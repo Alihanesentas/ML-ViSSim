@@ -82,3 +82,11 @@ def test_a_body_that_is_no_object(client, body):
     answer = client.post("/calculate_next_step", data=body, content_type="application/json")
     assert answer.status_code == 400
     assert "JSON" in answer.get_json()["error"]
+
+
+def test_a_slope_too_long_to_measure_is_null(step):
+    # The cost still fits into a number here, but the square of the slope does not.
+    answer = step(model="rosenbrock", current_w=[0, 1.2e153], hyperparameters={"learning_rate": 0})
+    assert answer.status_code == 200
+    assert "Infinity" not in answer.text and "NaN" not in answer.text
+    assert answer.get_json()["gradient_norm"] is None

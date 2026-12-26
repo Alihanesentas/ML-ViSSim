@@ -64,7 +64,7 @@ class DataService:
         y = rule(x)
         if pattern == "classes":
             # More noise makes the classes overlap more.
-            chance = 1 / (1 + np.exp(-y / max(noise, 1e-3)))
+            chance = 1 / (1 + np.exp(np.clip(-y / max(noise, 1e-3), -500, 500)))
             y = (rng.random(samples) < chance).astype(float)
             y[0], y[1] = 0.0, 1.0
         else:

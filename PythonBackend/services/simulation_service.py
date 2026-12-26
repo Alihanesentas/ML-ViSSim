@@ -39,12 +39,16 @@ class SimulationService:
         if cost is None:
             raise InvalidInput("The simulation diverged: try a smaller learning rate")
         place = _arrived(model, data, w)
+        with np.errstate(over="ignore", invalid="ignore"):
+            excess = model.excess_cost(data, w)
+            slope = np.linalg.norm(model.calculate_gradient_at_point(data, w))
+        excess, slope = _finite([excess, slope])
         return {
             "w": w.tolist(),
             "cost": cost,
             "iteration": iteration + 1,
-            "excess_cost": model.excess_cost(data, w),
-            "gradient_norm": float(np.linalg.norm(model.calculate_gradient_at_point(data, w))),
+            "excess_cost": excess,
+            "gradient_norm": slope,
             "converged": place in (MINIMUM, LOCAL_MINIMUM),
             "state": _pack(w, memory),
         }
@@ -120,6 +124,7 @@ def _arrived(model: BaseModel, data: Dataset, w: np.ndarray) -> str | None:
 
 
 def _finite(values: list[float]) -> list[float | None]:
+    """JSON has no word for infinity, so a number that is too large becomes null."""
     return [float(value) if np.isfinite(value) else None for value in values]
 
 
