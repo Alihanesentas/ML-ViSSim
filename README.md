@@ -32,7 +32,9 @@ Settings first. The browser does not mind, because `start.py` then takes another
 - Generate data or import a CSV table, choose a model, and compare up to three algorithms.
 - Type in a function of your own. Every other name in it becomes a parameter with a slider, and the
   surface, its values and the walks change with it. Or let a random surface be made up.
-- Turn the surface or look at it as a map. Double-click it to start somewhere else.
+- Look through the surface into a coordinate box with a cost axis, or switch to a solid block or a map.
+  A ball only ever stands at a calculated place, at its exact cost; nothing between two steps is made up.
+- Turn the surface. Double-click it to start somewhere else.
 - Play, pause and step. The cost, the slope and the fitted curve follow every step.
 - See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
 - See how far noise in the data could move the lowest point.

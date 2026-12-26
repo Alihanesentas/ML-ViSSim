@@ -394,7 +394,8 @@ function connect() {
   $("random").addEventListener("click", randomStart);
   $("max-steps").addEventListener("change", () => refresh(runAll));
 
-  for (const radio of document.getElementsByName("view")) radio.addEventListener("change", () => scene.setView(radio.value));
+  for (const radio of document.getElementsByName("view")) radio.addEventListener("change", () => { scene.setView(radio.value); $("look").hidden = radio.value === "2d"; });
+  for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => scene.setLook(radio.value));
   for (const radio of document.getElementsByName("height")) {
     radio.addEventListener("change", () => { state.heightChosen = radio.value; scene.setHeight(radio.value === "log"); showScale(); });
   }

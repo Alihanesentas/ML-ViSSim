@@ -14,6 +14,7 @@
   --low: light-dark(#6d7f86, #37444a);
   --high: light-dark(#f7f8f6, #aab7b9);
   --wall: light-dark(#8b9a9f, #2c373c);
+  --net: light-dark(#2e4a5a, #a9c0cc);
   --contour: light-dark(#4b5b62, #0f1517);
   --bad: light-dark(#dc3c3d, #f0716f);
   font: 14px/1.45 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;

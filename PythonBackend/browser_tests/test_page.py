@@ -351,3 +351,19 @@ def test_the_backend_has_forgotten_the_function(page, address):
     ready(page)
     expect(page.locator("#message")).to_have_text("")
     expect(page.locator("#numbers .run").first).to_be_visible()
+
+
+def test_looking_through_the_surface(page):
+    marks = page.locator("#labels span")
+    expect(marks.filter(has_text="cost")).to_have_count(1)
+    before = page.locator("#surface").screenshot()
+    page.click("text=Solid")
+    page.wait_for_timeout(300)
+    assert page.locator("#surface").screenshot() != before
+    # A map has no height, so there is nothing to look through and no cost axis.
+    page.click("text=2D map")
+    expect(page.locator("#look")).to_be_hidden()
+    expect(marks.filter(has_text="cost")).to_have_count(0)
+    page.click("text=3D surface")
+    page.click("text=Clear")
+    expect(marks.filter(has_text="cost")).to_have_count(1)
