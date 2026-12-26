@@ -1,0 +1,147 @@
+"""Uses the web client the way a person does, in a real browser.
+
+pip install -r requirements-browser.txt && playwright install chromium
+pytest browser_tests
+"""
+
+import math
+import os
+import threading
+from contextlib import contextmanager
+
+import pytest
+from playwright.sync_api import expect, sync_playwright
+from werkzeug.serving import make_server
+
+from app import create_app
+
+
+@pytest.fixture(scope="module")
+def address():
+    server = make_server("127.0.0.1", 0, create_app(), threaded=True)
+    thread = threading.Thread(target=server.serve_forever)
+    thread.start()
+    yield f"http://127.0.0.1:{server.port}/"
+    server.shutdown()
+    thread.join()
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            executable_path=os.environ.get("CHROMIUM"),
+            args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+        )
+        yield browser
+        browser.close()
+
+
+@contextmanager
+def opened(browser, address, **settings):
+    page = browser.new_page(**{"viewport": {"width": 1440, "height": 900}} | settings)
+    problems = []
+    page.on("pageerror", lambda error: problems.append(str(error)))
+    page.goto(address)
+    ready(page)
+    yield page
+    page.close()
+    assert not problems
+
+
+def ready(page):
+    page.wait_for_function(
+        "!document.body.hasAttribute('aria-busy') && document.querySelector('#numbers .run')"
+    )
+
+
+@pytest.fixture
+def page(browser, address):
+    with opened(browser, address) as page:
+        yield page
+
+
+def test_playback(page):
+    now = page.locator("#now")
+    expect(now).to_have_text("300 of 300")
+    page.click("#reset")
+    expect(now).to_have_text("0 of 300")
+    page.click("#step")
+    page.click("#step")
+    page.click("#back")
+    expect(now).to_have_text("1 of 300")
+    page.select_option("#speed", "120")
+    page.click("#play")
+    expect(page.locator("#play")).to_have_attribute("aria-label", "Play", timeout=15_000)
+    expect(now).to_have_text("300 of 300")
+
+
+def test_comparing_and_reloading(page):
+    page.click("#add")
+    ready(page)
+    expect(page.locator(".walker")).to_have_count(3)
+    expect(page.locator("#add")).to_be_hidden()
+    page.locator(".remove").first.click()
+    ready(page)
+    expect(page.locator("#numbers .run")).to_have_count(2)
+    before = page.locator("#numbers").inner_text()
+    page.reload()
+    ready(page)
+    assert page.locator("#numbers").inner_text() == before
+
+
+def test_start_on_the_surface(page):
+    before = page.input_value("#start0")
+    box = page.locator("#surface").bounding_box()
+    page.mouse.dblclick(box["x"] + box["width"] / 2, box["y"] + box["height"] * 0.3)
+    page.wait_for_function("old => document.getElementById('start0').value !== old", arg=before)
+    ready(page)
+    for tab in ("2D map", "True height"):
+        page.click(f"text={tab}")
+
+
+def test_learning_rates(page):
+    page.click("#tab-rates")
+    page.click("#try")
+    points = page.locator("#rates circle[fill=transparent]")
+    expect(points).to_have_count(25)
+    before = page.locator("#walkers input").first.input_value()
+    points.nth(3).click()
+    ready(page)
+    assert page.locator("#walkers input").first.input_value() != before
+
+
+def test_model_follows_the_data(page):
+    page.select_option("#pattern", "classes")
+    expect(page.locator("#model")).to_have_value("logistic_regression")
+    expect(page.locator("#message")).to_contain_text("cannot learn from this data")
+    ready(page)
+
+
+def test_own_table(page):
+    rows = [
+        f"{100 + 7 * i};x;{3 + 0.05 * i + math.sin(i):.3f}".replace(".", ",") for i in range(50)
+    ]
+    content = "\n".join(["km;note;litres", *rows]).encode()
+    page.click("text=Import CSV")
+    page.set_input_files("#file", {"name": "t.csv", "mimeType": "text/csv", "buffer": content})
+    expect(page.locator("#x-column")).to_have_value("km")
+    expect(page.locator("#y-column")).to_have_value("litres")
+    ready(page)
+    page.select_option("#y-column", "note")
+    expect(page.locator("#message")).to_contain_text("No number")
+
+
+def test_saved_steps_hold_every_step(page):
+    page.click("#tab-log")
+    with page.expect_download() as download:
+        page.click("#save")
+    lines = download.value.path().read_text().splitlines()
+    assert len(lines) == 302
+    assert lines[0].startswith('step,"Gradient descent w0"')
+
+
+def test_small_screens_do_not_scroll_sideways(browser, address):
+    for width in (360, 700, 1000):
+        with opened(browser, address, viewport={"width": width, "height": 800}) as page:
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

@@ -38,6 +38,14 @@ def test_nothing_is_lower_than_the_minimum(model, data):
     assert model.calculate_cost(data, lowest) <= grid.min()
 
 
+def test_all_lowest_places_are_equally_low(model, data):
+    places = model.lowest_places(data)
+    assert len(places) == {"himmelblau": 4, "neuron": 2}.get(model.name, 1)
+    assert len({tuple(np.round(w, 3)) for w in places}) == len(places)
+    for w in places:
+        assert model.excess_cost(data, w) < 1e-15
+
+
 def test_view_shows_the_minimum_and_the_start(model, data):
     view = model.view(data)
     for place in (model.minimum(data), view.start):

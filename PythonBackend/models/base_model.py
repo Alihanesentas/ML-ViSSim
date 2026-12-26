@@ -68,6 +68,10 @@ class BaseModel(ABC):
         found = [descend(self, data, np.array(start)) for start in self.starts]
         return min(found, key=lambda w: self.calculate_cost(data, w))
 
+    def lowest_places(self, data: Dataset) -> list[np.ndarray]:
+        """Every point with the lowest cost. Most surfaces have one."""
+        return [self.minimum(data)]
+
     def excess_cost(self, data: Dataset, w: np.ndarray) -> float:
         """How far the cost at `w` lies above the lowest possible cost.
 

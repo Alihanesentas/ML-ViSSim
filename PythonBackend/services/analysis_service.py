@@ -14,7 +14,11 @@ def analyze(model: BaseModel, data: Dataset) -> dict:
     flat = flattest <= steepest * data.size * np.finfo(float).eps
     limit = 2 / steepest if steepest > 0 else None
     return {
-        "minimum": {"w": lowest.tolist(), "cost": model.calculate_cost(data, lowest)},
+        "minimum": {
+            "w": lowest.tolist(),
+            "cost": model.calculate_cost(data, lowest),
+            "places": [w.tolist() for w in model.lowest_places(data)],
+        },
         "curvature": [0.0 if flat else flattest, steepest],
         "condition_number": None if flat else steepest / flattest,
         "learning_rate": {

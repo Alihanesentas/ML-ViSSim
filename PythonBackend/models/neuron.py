@@ -28,6 +28,10 @@ class Neuron(BaseModel):
         spread = max(float(data.x.std()), 1e-300)
         return make_view((0, 0), np.maximum([3 / spread, 2], 1.6 * lowest), (-0.15, 0.85))
 
+    def lowest_places(self, data: Dataset) -> list[np.ndarray]:
+        lowest = self.minimum(data)
+        return [lowest, -lowest]
+
     def cost_grid(self, data: Dataset, w0: np.ndarray, w1: np.ndarray) -> np.ndarray:
         errors = w1[..., None] * np.tanh(w0[..., None] * data.x) - data.y
         fit = np.einsum("...i,...i->...", errors, errors) / (2 * data.size)

@@ -1,0 +1,157 @@
+// One small line and scatter chart, drawn as SVG at the size of its element.
+import { drawing, short } from "./format.js";
+
+const EDGE = { top: 26, right: 14, bottom: 34, left: 58 };
+
+/**
+ * spec: {
+ *   x, y: { title, log, range? },
+ *   lines: [{ name, color, points: [[x, y], ...] }],
+ *   dots: [{ points: [[x, y, note?, hollow?], ...], color, radius, onpick? }],
+ *   references: [{ axis: "x" | "y", at, name }],
+ *   cursor, tooltip: whether hovering reads the lines out
+ * }
+ */
+export function plot(svg, spec) {
+  const width = svg.clientWidth, height = svg.clientHeight;
+  svg.classList.add("plot");
+  svg.replaceChildren();
+  if (width < 80 || height < 60) return;
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  const lines = spec.lines ?? [], dots = spec.dots ?? [], references = spec.references ?? [];
+  const all = [...lines, ...dots].flatMap((series) => series.points);
+  const extra = (axis) => references.filter((r) => r.axis === axis).map((r) => r.at);
+  const x = scale(spec.x, [...all.map((p) => p[0]), ...extra("x")], EDGE.left, width - EDGE.right);
+  const y = scale(spec.y, [...all.map((p) => p[1]), ...extra("y")], height - EDGE.bottom, EDGE.top);
+
+  for (const tick of y.ticks(Math.max(2, Math.floor(height / 45)))) {
+    svg.append(
+      drawing("line", { class: "rule", x1: EDGE.left, x2: width - EDGE.right, y1: y(tick), y2: y(tick) }),
+      drawing("text", { x: EDGE.left - 8, y: y(tick) + 4, "text-anchor": "end" }, short(tick, 3)),
+    );
+  }
+  for (const tick of x.ticks(Math.max(4, Math.floor(width / 90)))) {
+    svg.append(drawing("text", { x: x(tick), y: height - EDGE.bottom + 16, "text-anchor": "middle" }, short(tick, 3)));
+  }
+  svg.append(
+    drawing("text", { class: "title", x: width - EDGE.right, y: height - 3, "text-anchor": "end" }, spec.x.title),
+    drawing("text", { class: "title", x: 4, y: 12 }, spec.y.title),
+  );
+
+  const id = `${svg.id}-clip`;
+  svg.append(drawing("clipPath", { id }, drawing("rect", {
+    x: EDGE.left - 6, y: EDGE.top - 6, width: width - EDGE.left - EDGE.right + 12, height: height - EDGE.top - EDGE.bottom + 12,
+  })));
+  const inside = drawing("g", { "clip-path": `url(#${id})` });
+  svg.append(inside);
+  for (const { axis, at, name } of references) {
+    const place = axis === "x" ? { x1: x(at), x2: x(at), y1: EDGE.top, y2: height - EDGE.bottom } : { x1: EDGE.left, x2: width - EDGE.right, y1: y(at), y2: y(at) };
+    inside.append(drawing("line", { class: "reference", ...place }));
+    const left = axis === "x" && x(at) > width * 0.6;
+    svg.append(drawing("text", axis === "x"
+      ? { x: x(at) + (left ? -6 : 6), y: height - EDGE.bottom - 8, "text-anchor": left ? "end" : "start" }
+      : { x: width - EDGE.right, y: y(at) - 6, "text-anchor": "end" }, `${name} ${short(at, 3)}`));
+  }
+  const dotGroups = dots.map(({ points, color, radius = 2, opacity = 1, onpick }) => drawing("g", { opacity }, ...points.map(([px, py, note, hollow]) => {
+    const dot = drawing("circle", {
+      cx: x(px), cy: y(py), r: radius, style: hollow ? `fill:var(--panel);stroke:${color};stroke-width:2` : `fill:${color}`,
+    }, ...(note ? [drawing("title", {}, note)] : []));
+    if (!onpick) return dot;
+    const hit = drawing("circle", { cx: x(px), cy: y(py), r: 12, fill: "transparent", style: "cursor:pointer", onclick: () => onpick(px) }, drawing("title", {}, note ?? ""));
+    return drawing("g", {}, dot, hit);
+  })));
+  inside.append(...dotGroups);
+  for (const { points, color, faded } of lines) {
+    inside.append(drawing("path", { d: path(points, x, y), style: `stroke:${color}`, opacity: faded ? 0.3 : null }));
+  }
+  if (spec.cursor !== undefined) {
+    inside.append(drawing("line", { class: "cursor", x1: x(spec.cursor), x2: x(spec.cursor), y1: EDGE.top, y2: height - EDGE.bottom }));
+  }
+  if (spec.tooltip) addTooltip(svg, spec, lines, x, y, width, height);
+}
+
+function scale({ log, range }, values, from, to) {
+  const usable = values.filter((v) => Number.isFinite(v) && (!log || v > 0));
+  let low = range?.[0] ?? usable.reduce((a, b) => Math.min(a, b), Infinity);
+  let high = range?.[1] ?? usable.reduce((a, b) => Math.max(a, b), -Infinity);
+  if (!usable.length && !range) [low, high] = log ? [1, 10] : [0, 1];
+  if (low === high) [low, high] = log ? [low / 2, high * 2] : [low - 0.5, high + 0.5];
+  const f = log ? Math.log10 : (v) => v;
+  const [a, b] = [f(low), f(high)];
+  const place = (v) => from + ((f(v) - a) / (b - a)) * (to - from);
+  place.low = low;
+  place.high = high;
+  place.back = (pixel) => a + ((pixel - from) / (to - from)) * (b - a);
+  place.ticks = (count) => {
+    if (log && b - a >= 1.5) {
+      const every = Math.ceil((b - a) / count);
+      const found = [];
+      for (let power = Math.ceil(a / every) * every; power <= b + 1e-9; power += every) found.push(10 ** power);
+      return found;
+    }
+    if (log) {
+      const found = [];
+      for (let power = Math.floor(a); power <= b; power++) for (const n of [1, 2, 5]) found.push(n * 10 ** power);
+      return found.filter((tick) => tick >= low && tick <= high);
+    }
+    const rough = (high - low) / count, unit = 10 ** Math.floor(Math.log10(rough));
+    const step = [1, 2, 5, 10].map((n) => n * unit).find((n) => n >= rough);
+    const found = [];
+    for (let i = Math.ceil(low / step - 1e-9); i * step <= high + step * 1e-9; i++) found.push(i * step);
+    return found;
+  };
+  return place;
+}
+
+/** Lines with thousands of points are thinned to the lowest and highest one per pixel. */
+function path(points, x, y) {
+  const drawn = [];
+  let column = null, low, high, last;
+  const flush = () => {
+    if (column === null) return;
+    drawn.push(...[low, high].sort((p, q) => p[0] - q[0]));
+    if (last !== low && last !== high) drawn.push(last);
+  };
+  for (const point of points) {
+    const pixel = Math.round(x(point[0]));
+    if (pixel !== column) {
+      flush();
+      [column, low, high] = [pixel, point, point];
+    }
+    if (point[1] < low[1]) low = point;
+    if (point[1] > high[1]) high = point;
+    last = point;
+  }
+  flush();
+  let pen = "M";
+  return drawn.map(([px, py]) => {
+    const at = y(py);
+    if (!Number.isFinite(at)) { pen = "M"; return ""; }
+    const command = `${pen}${x(px).toFixed(1)} ${at.toFixed(1)}`;
+    pen = "L";
+    return command;
+  }).join("");
+}
+
+function addTooltip(svg, spec, lines, x, y, width, height) {
+  const layer = drawing("g", { class: "tip", visibility: "hidden" });
+  const hit = drawing("rect", { x: EDGE.left, y: EDGE.top, width: width - EDGE.left - EDGE.right, height: height - EDGE.top - EDGE.bottom, fill: "transparent" });
+  svg.append(layer, hit);
+  hit.addEventListener("pointerleave", () => layer.setAttribute("visibility", "hidden"));
+  hit.addEventListener("pointermove", (event) => {
+    const at = Math.round(x.back(event.clientX - svg.getBoundingClientRect().left));
+    const rows = lines.map(({ name, color, points }) => ({ name, color, point: points[at] })).filter((r) => r.point);
+    if (!rows.length) return;
+    const texts = [`${spec.x.title} ${at}`, ...rows.map((r) => `${r.name}: ${r.point[1] > 0 ? short(r.point[1]) : "0"}`)];
+    const boxWidth = Math.max(...texts.map((t) => t.length)) * 6.6 + 34, boxHeight = texts.length * 18 + 10;
+    const left = x(at) + boxWidth + 14 > width ? x(at) - boxWidth - 10 : x(at) + 10;
+    layer.replaceChildren(
+      drawing("line", { class: "cursor", x1: x(at), x2: x(at), y1: EDGE.top, y2: height - EDGE.bottom }),
+      ...rows.filter((r) => Number.isFinite(y(r.point[1]))).map((r) => drawing("circle", { cx: x(at), cy: y(r.point[1]), r: 4, style: `fill:${r.color};stroke:var(--panel);stroke-width:2` })),
+      drawing("rect", { x: left, y: EDGE.top, width: boxWidth, height: boxHeight, rx: 6 }),
+      ...texts.map((t, i) => drawing("text", { x: left + (i ? 24 : 10), y: EDGE.top + 19 + i * 18 }, t)),
+      ...rows.map((r, i) => drawing("circle", { cx: left + 14, cy: EDGE.top + 15 + (i + 1) * 18, r: 4, style: `fill:${r.color}` })),
+    );
+    layer.setAttribute("visibility", "visible");
+  });
+}

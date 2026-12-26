@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from models.base_model import BaseModel, View, make_view
+from models.base_model import BaseModel, View, descend, make_view
 from services.dataset import Dataset
 
 
@@ -55,6 +55,10 @@ class Himmelblau(Landscape):
 
     def find_minimum(self, data):
         return np.array([3.0, 2.0])
+
+    def lowest_places(self, data):
+        near = [(-2.8, 3.1), (-3.8, -3.3), (3.6, -1.8)]
+        return [self.minimum(data), *(descend(self, data, np.array(w)) for w in near)]
 
 
 class StyblinskiTang(Landscape):
