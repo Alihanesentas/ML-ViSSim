@@ -1,4 +1,4 @@
-from models.base_model import BaseModel
+from models.base_model import BaseModel, configure
 from models.curve_regression import CurveRegression
 from models.landscapes import Himmelblau, Rosenbrock, StyblinskiTang
 from models.linear_regression import LinearRegression
@@ -18,6 +18,6 @@ for model in (
     Himmelblau,
     StyblinskiTang,
 ):
-    MODELS.register(model())
+    MODELS.register(configure(model, {}))
 
-__all__ = ["MODELS", "BaseModel", "LinearRegression"]
+__all__ = ["MODELS", "BaseModel", "LinearRegression", "configure"]

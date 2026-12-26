@@ -3,6 +3,7 @@
 from algorithms import ALGORITHMS, BaseAlgorithm
 from algorithms.own_rule import EXAMPLES as RULES
 from models import MODELS, BaseModel
+from models.base_model import CHANGED
 from services.data_service import PATTERNS, DataService
 from services.dataset import Dataset
 from services.function_service import EXAMPLES, LOSSES
@@ -37,11 +38,14 @@ def catalog(data_service: DataService) -> dict:
 def describe_model(model: BaseModel) -> dict:
     return {
         "name": model.name,
+        "kind": model.name.split(CHANGED)[0],
         "label": model.label,
         "formula": model.formula,
         "cost_formula": model.cost_formula,
         "task": model.task,
         "algorithms": [a.name for a in ALGORITHMS if a.works_with(model)],
+        "hyperparameters": [h.as_dict() for h in model.hyperparameters],
+        "settings": model.settings,
     }
 
 

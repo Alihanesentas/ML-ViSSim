@@ -442,3 +442,114 @@ def test_an_own_rule(page):
     page.fill("[aria-label=Rule]", "v = g")
     page.press("[aria-label=Rule]", "Tab")
     expect(page.locator("#message")).to_contain_text("begins with w =")
+
+
+def box_of(page, text):
+    return page.locator("#labels span", has_text=text).first.bounding_box()
+
+
+def rest(page):
+    """Wait until the picture stands still."""
+    page.evaluate(
+        """async () => {
+            const where = () => document.querySelector("#labels").innerHTML;
+            for (let before; before !== where(); ) {
+                before = where();
+                await new Promise((done) => setTimeout(done, 400));
+            }
+        }"""
+    )
+
+
+def test_settings_of_a_model_change_the_surface(page):
+    about = page.locator("#about")
+    before, address = about.inner_text(), page.url
+    expect(page.locator("#model-defaults")).to_be_disabled()
+    expect(page.get_by_label("Robust beyond δ", exact=True)).to_have_count(0)
+    page.get_by_label("Loss", exact=True).select_option("robust")
+    ready(page)
+    page.get_by_label("Robust beyond δ", exact=True).fill("0.2")
+    page.get_by_label("Robust beyond δ", exact=True).press("Tab")
+    ready(page)
+    page.get_by_label("Penalty λ (L2), slider").fill("0.5")
+    ready(page)
+    assert page.get_by_label("Penalty λ (L2)", exact=True).input_value() == "1.25"
+    expect(page.locator("#formula")).to_contain_text("0.625 (w0² + w1²)")
+    changed = about.inner_text()
+    assert changed != before
+    page.reload()
+    ready(page)
+    assert about.inner_text() == changed
+    page.click("#model-defaults")
+    ready(page)
+    assert about.inner_text() == before
+    assert page.url == address
+
+
+def test_every_model_shows_its_settings(page):
+    for model, setting, value in (
+        ("neuron", "Shift b", "1.5"),
+        ("rosenbrock", "Steepness of the walls", "60"),
+        ("network", "Neurons", "3"),
+    ):
+        page.select_option("#model", model)
+        ready(page)
+        before = page.locator("#formula").inner_text()
+        page.get_by_label(setting, exact=True).fill(value)
+        page.get_by_label(setting, exact=True).press("Tab")
+        ready(page)
+        assert page.locator("#formula").inner_text() != before
+    page.select_option("#model", "neuron")
+    ready(page)
+    assert page.get_by_label("Shift b", exact=True).input_value() == "1.5"
+
+
+def test_the_start_follows_its_sliders(page):
+    page.get_by_label("Start, w0").fill("0.25")
+    ready(page)
+    page.click("#reset")
+    start = float(page.input_value("#start0"))
+    shown = page.locator("#numbers dd").nth(3).inner_text().replace("−", "-")
+    assert float(shown) == pytest.approx(start)
+
+
+def test_moving_through_the_space(page):
+    rest(page)
+    home = box_of(page, "lowest")
+    page.locator("#surface").focus()
+    page.keyboard.down("d")
+    page.wait_for_timeout(500)
+    page.keyboard.up("d")
+    rest(page)
+    assert box_of(page, "lowest")["x"] < home["x"] - 5
+    page.click("[data-place=whole]")
+    rest(page)
+    assert box_of(page, "lowest")["x"] == pytest.approx(home["x"], abs=2)
+    # The place under the pointer stays there while the wheel brings it closer.
+    page.mouse.move(home["x"] + home["width"] / 2, home["y"] - 20)
+    for _ in range(4):
+        page.mouse.wheel(0, -100)
+    rest(page)
+    near = box_of(page, "lowest")
+    assert abs(near["x"] - home["x"]) < 60
+    page.click("#follow")
+    expect(page.locator("#follow")).to_have_attribute("aria-pressed", "true")
+    rest(page)
+    page.click("[data-place=whole]")
+    expect(page.locator("#follow")).to_have_attribute("aria-pressed", "false")
+    rest(page)
+    assert box_of(page, "lowest")["x"] == pytest.approx(home["x"], abs=2)
+
+
+def test_depth_colours_can_be_switched_off(page):
+    rest(page)
+    canvas = page.locator("#surface")
+    coloured = canvas.screenshot()
+    expect(page.locator("#depth-scale")).to_be_visible()
+    page.locator("label:has(#depth)").click()
+    expect(page.locator("#depth-scale")).to_be_hidden()
+    rest(page)
+    assert canvas.screenshot() != coloured
+    page.locator("label:has(#depth)").click()
+    rest(page)
+    assert canvas.screenshot() == coloured

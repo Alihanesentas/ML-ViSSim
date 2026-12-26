@@ -1,6 +1,7 @@
 // The form for a function somebody types in: its text, its parameters and the range to look at.
 import { get, post } from "./api.js";
 import { element, short } from "./format.js";
+import { fill } from "./slider.js";
 import { $, state } from "./state.js";
 
 /** Whether the surface belongs to an own function. */
@@ -54,10 +55,12 @@ function slider(name, value) {
     draft().parameters[name] = number;
     changed({ live });
   };
-  drag.addEventListener("input", () => { exact.value = drag.valueAsNumber; set(drag.valueAsNumber, true); });
+  fill(drag);
+  drag.addEventListener("input", () => { fill(drag); exact.value = drag.valueAsNumber; set(drag.valueAsNumber, true); });
   exact.addEventListener("change", () => {
     if (!exact.reportValidity()) return;
     drag.value = exact.valueAsNumber;
+    fill(drag);
     set(exact.valueAsNumber, false);
   });
   return element("div", { class: "parameter", "data-name": name }, element("span", {}, name), drag, exact);

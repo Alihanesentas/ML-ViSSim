@@ -7,13 +7,14 @@ from algorithms import ALGORITHMS, BaseAlgorithm
 from algorithms.own_rule import read_rule
 from api import requests as read
 from errors import InvalidInput
-from models import MODELS, BaseModel
+from models import BaseModel
 from models.own_function import Window
 from services import DataService, Dataset
 from services.analysis_service import analyze
 from services.catalog import catalog, describe_dataset, describe_model
 from services.cost_surface_service import CostSurfaceService
 from services.function_service import PREFIX, FunctionService, describe_function, made_up
+from services.model_service import ModelService
 from services.search_service import search_learning_rate
 from services.settings_service import search_settings
 from services.simulation_service import SimulationService, finite
@@ -29,11 +30,12 @@ def create_api() -> Blueprint:
     surface_service = CostSurfaceService()
     simulation_service = SimulationService()
     function_service = FunctionService()
+    model_service = ModelService()
 
     def chosen(names) -> tuple[BaseModel, Dataset]:
         """The model and dataset a request names, if they belong together."""
         name = read.text(names, "model")
-        model = function_service.get(name) if name.startswith(PREFIX) else MODELS.get(name)
+        model = (function_service if name.startswith(PREFIX) else model_service).get(name)
         data = data_service.get_data(read.text(names, "data_id"))
         if not model.fits(data):
             raise InvalidInput(f"{model.label} needs {model.task} data, {data.name!r} is not")
@@ -71,6 +73,13 @@ def create_api() -> Blueprint:
             Window(*zip(*ranges, strict=True)),
         )
         return jsonify(describe_model(function) | describe_function(function))
+
+    @api.post("/configure_model")
+    def configure_model():
+        """A built-in model with other settings. Its name can be used as a model from then on."""
+        body = json_body()
+        given = read.table(body, "settings")
+        return jsonify(describe_model(model_service.configure(read.text(body, "model"), given)))
 
     @api.get("/made_up_function")
     def made_up_function():

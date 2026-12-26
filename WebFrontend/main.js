@@ -7,6 +7,8 @@ import { drawing, element, short } from "./format.js";
 import { connectOwn, defineOwn, describeOwn, isOwn, readOwn, showOwn } from "./own.js";
 import { showFacts, showStep } from "./readings.js";
 import { Scene } from "./scene.js";
+import { configured, keptSettings, kind, readSettings, showSettings } from "./settings.js";
+import { fill } from "./slider.js";
 import { $, COLORS, algorithm, chosen, hasRate, lastStep, state } from "./state.js";
 
 let nextId = 1;
@@ -79,14 +81,15 @@ function fitModel() {
   if (!state.model || !fits(state.model)) {
     const changed = state.model;
     state.model = state.catalog.models.find(fits);
-    $("model").value = state.model.name;
+    $("model").value = state.model.kind;
+    showSettings(settingChanged);
     if (changed) say(`${changed.label} cannot learn from this data. Changed to ${state.model.label.toLowerCase()}.`);
   }
 }
 
 /** `steady`: the surface is changing under a slider, so its kind of height stays as it is. */
 async function loadSurface(current, steady = false) {
-  const { model, own } = isOwn() ? await defineOwn() : { model: state.model, own: state.own };
+  const { model, own } = isOwn() ? await defineOwn() : { model: await configured(), own: state.own };
   if (!current()) return;
   const names = { model: model.name, data_id: state.data.id };
   const [grid, facts, points] = await Promise.all([
@@ -101,6 +104,7 @@ async function loadSurface(current, steady = false) {
   const log = state.heightChosen ?? (steady ? heightNow() : middle - costs[0] < 0.12 * (costs.at(-1) - costs[0]) ? "log" : "linear");
   document.querySelector(`[name=height][value=${log}]`).checked = true;
   scene.setSurface(grid, facts.minimum, facts.uncertainty?.ring ?? null, log === "log");
+  showStart();
   if (!state.start || state.moved) setStart(grid.start);
   state.moved = false;
   if (!state.walkers.length) addWalker("GradientDescent");
@@ -139,20 +143,25 @@ async function runAll(current) {
 }
 
 /** Redraw while a slider moves: always the newest value, but never two requests at a time. */
-let following = false, newer = false;
-async function follow() {
-  newer = true;
+const wholeSurface = (current) => loadSurface(current, true);
+let following = false, newer = null;
+async function follow(work = wholeSurface) {
+  // A new surface also brings new walks, but new walks bring no surface.
+  if (newer !== wholeSurface) newer = work === runAll ? runAll : wholeSurface;
   if (following) return;
   following = true;
   try {
     while (newer) {
-      newer = false;
-      await refresh((current) => loadSurface(current, true));
+      const next = newer;
+      newer = null;
+      await refresh(next);
     }
   } finally {
     following = false;
   }
 }
+
+const settingChanged = (live) => (live ? follow() : refresh(wholeSurface));
 
 const heightNow = () => document.querySelector("[name=height]:checked").value;
 
@@ -236,6 +245,25 @@ function setStart(w) {
   // The digits shown are the digits used.
   state.start = w.map((value) => Number(value.toPrecision(4)));
   [$("start0").value, $("start1").value] = state.start;
+  showStart();
+}
+
+/** Put the two handles where the start is, on the range that is shown. */
+function showStart() {
+  if (!state.grid || !state.start) return;
+  [state.grid.w0, state.grid.w1].forEach((axis, i) => {
+    const handle = $(`slide${i}`);
+    if (handle !== document.activeElement || !following) handle.value = (state.start[i] - axis[0]) / (axis.at(-1) - axis[0]);
+    fill(handle);
+  });
+}
+
+function slideStart() {
+  const w = [state.grid.w0, state.grid.w1].map((axis, i) => axis[0] + $(`slide${i}`).valueAsNumber * (axis.at(-1) - axis[0]));
+  state.start = w.map((value) => Number(value.toPrecision(4)));
+  [$("start0").value, $("start1").value] = state.start;
+  for (const i of [0, 1]) fill($(`slide${i}`));
+  follow(runAll);
 }
 
 function randomStart() {
@@ -251,7 +279,10 @@ function setTime(time) {
   if (!state.runs.length) return;
   state.time = Math.min(Math.max(time, 0), lastStep());
   const step = Math.floor(state.time);
-  $("time").value = step;
+  // While it plays, the handle glides. The balls and all numbers still go from step to step.
+  $("time").step = state.playing ? "any" : 1;
+  $("time").value = state.playing ? state.time : step;
+  fill($("time"));
   $("now").textContent = `${step} of ${lastStep()}`;
   scene.setTime(state.time);
   if (step !== state.shown?.step || state.runs !== state.shown.runs) {
@@ -266,7 +297,7 @@ function play(on) {
   cancelAnimationFrame(frame);
   $("play").setAttribute("aria-label", on ? "Pause" : "Play");
   $("play-icon").setAttribute("d", on ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M7 4v16l13-8z");
-  if (!on) return;
+  if (!on) return setTime(Math.floor(state.time));
   if (state.time >= lastStep()) setTime(0);
   let before = performance.now();
   const tick = (now) => {
@@ -289,6 +320,7 @@ const startAt = (w) => { setStart(w); refresh(runAll); };
 const rateChanged = () => { showWalkers(); refresh(runAll); };
 
 function showScale() {
+  [0, 0.5, 1].forEach((part, i) => { $("depth-scale").children[i + 1].textContent = short(scene.costAt(1 - part), 3); });
   $("scale").textContent = `Height: cost ${short(scene.costAt(0), 3)} to ${short(scene.costAt(1), 3)}${scene.log ? `, half way up ${short(scene.costAt(0.5), 3)}` : ""}`;
 }
 
@@ -305,7 +337,7 @@ function remember() {
 
 function settingsKey() {
   return JSON.stringify({
-    fields: Object.fromEntries(FIELDS.map((id) => [id, $(id).value])), model: isOwn() ? "own" : state.model.name, own: isOwn() ? state.own : undefined, start: state.start,
+    fields: Object.fromEntries(FIELDS.map((id) => [id, $(id).value])), model: isOwn() ? "own" : state.model.kind, own: isOwn() ? state.own : undefined, settings: isOwn() ? undefined : keptSettings(), start: state.start,
     walkers: state.walkers.map(({ color, algorithm: name, settings, touched }) => ({ color, algorithm: name, settings, touched })),
   });
 }
@@ -324,6 +356,8 @@ function apply(kept) {
   if (own) Object.assign(state, { own, draft: null });
   else state.model = known(state.catalog.models, kept.model) ?? null;
   $("model").value = own ? "own" : state.model?.name;
+  state.settings = state.model && !own ? { [state.model.name]: readSettings(state.model, kept.settings) } : {};
+  showSettings(settingChanged);
   for (const id of FIELDS) {
     const before = $(id).value;
     if (typeof kept.fields[id] === "string") $(id).value = kept.fields[id];
@@ -401,8 +435,9 @@ function connect() {
     state.moved = true;
     refresh(makeData);
   });
-  $("model").addEventListener("change", (event) => {
-    if (!isOwn()) state.model = state.catalog.models.find((m) => m.name === event.target.value);
+  $("model").addEventListener("change", () => {
+    if (!isOwn()) state.model = kind();
+    showSettings(settingChanged);
     state.moved = true;
     refresh(state.data ? loadSurface : makeData);
   });
@@ -428,19 +463,24 @@ function connect() {
       refresh(runAll);
     });
   }
+  for (const id of ["slide0", "slide1"]) $(id).addEventListener("input", slideStart);
   $("random").addEventListener("click", randomStart);
   $("max-steps").addEventListener("change", () => refresh(runAll));
 
-  for (const radio of document.getElementsByName("view")) radio.addEventListener("change", () => { scene.setView(radio.value); $("look").hidden = radio.value === "2d"; });
+  for (const radio of document.getElementsByName("view")) radio.addEventListener("change", () => { scene.setView(radio.value); for (const part of [$("look"), $("follow"), ...document.querySelectorAll("[data-place=w0], [data-place=w1]")]) part.hidden = radio.value === "2d"; });
   for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => scene.setLook(radio.value));
   for (const radio of document.getElementsByName("height")) {
     radio.addEventListener("change", () => { state.heightChosen = radio.value; scene.setHeight(radio.value === "log"); showScale(); });
   }
+  const showDepth = () => { scene.setDepth($("depth").checked); $("depth-scale").hidden = !$("depth").checked; };
+  $("depth").addEventListener("change", showDepth);
+  for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => { followBall(false); scene.cameras.visit(button.dataset.place); });
+  $("follow").addEventListener("click", () => followBall($("follow").getAttribute("aria-pressed") !== "true"));
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setTime(0); });
   $("back").addEventListener("click", () => jump(-1));
   $("step").addEventListener("click", () => jump(1));
-  $("time").addEventListener("input", (event) => { play(false); setTime(event.target.valueAsNumber); });
+  $("time").addEventListener("input", (event) => { const step = Math.round(event.target.valueAsNumber); play(false); setTime(step); });
 
   const tabs = [...document.querySelectorAll("[role=tab]")];
   const open = (tab) => {
@@ -472,13 +512,20 @@ function connect() {
 
   document.addEventListener("keydown", (event) => {
     if (event.target.closest("input, textarea, select, button, summary") || event.metaKey || event.ctrlKey || event.altKey) return;
-    const action = { " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); } }[event.key];
+    const action = { " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); }, 0: () => { followBall(false); scene.cameras.visit("whole"); }, f: () => $("follow").click() }[event.key];
+    if (scene.cameras.press(event.key.toLowerCase(), true)) return;
     if (!action || !state.runs.length) return;
     event.preventDefault();
     action();
   });
+  document.addEventListener("keyup", (event) => scene.cameras.press(event.key.toLowerCase(), false));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["record", "fit"]) watcher.observe($(id));
+}
+
+function followBall(on) {
+  $("follow").setAttribute("aria-pressed", on);
+  scene.follow(on);
 }
 
 function redraw() {
@@ -500,6 +547,7 @@ async function begin(current) {
   addWalker("Momentum");
   state.own = state.catalog.functions.find((f) => f.label === "Bowl with waves");
   $("model").value = state.model.name;
+  showSettings(settingChanged);
   if (location.hash.length > 1) recall();
   connect();
   await makeData(current);

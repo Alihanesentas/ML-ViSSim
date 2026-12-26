@@ -1,11 +1,14 @@
 """The contract every model follows."""
 
+import hashlib
+import json
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from functools import lru_cache
 
 import numpy as np
 
+from hyperparameters import Choice, Hyperparameter
 from services.dataset import REGRESSION, Dataset
 
 
@@ -19,7 +22,10 @@ class View:
 
 
 class BaseModel(ABC):
-    """A cost function over two variables, w = (w0, w1). It keeps no state between calls."""
+    """A cost function over two variables, w = (w0, w1). It keeps no state between calls.
+
+    Its settings belong to it for ever: `configure` gives another model for other settings.
+    """
 
     name: str
     label: str
@@ -31,6 +37,24 @@ class BaseModel(ABC):
     learning_rate: float | None = None
     # Where to look for the lowest point. More than one when there can be several valleys.
     starts: tuple[tuple[float, float], ...] = ((0.0, 0.0),)
+    # What a person can choose about this model. The surface depends on it.
+    hyperparameters: tuple[Hyperparameter | Choice, ...] = ()
+    settings: dict[str, float | str] = {}
+
+    def __init__(self, **given):
+        self.settings = {h.name: h.read(given) for h in self.hyperparameters}
+        self.changed = {h.name for h in self.hyperparameters if self.settings[h.name] != h.default}
+        if self.changed:
+            content = json.dumps(self.settings, sort_keys=True).encode()
+            self.name += CHANGED + hashlib.sha256(content).hexdigest()[:16]
+        self.describe()
+
+    def describe(self) -> None:  # noqa: B027
+        """Write the settings into `formula` and `cost_formula`."""
+
+    def variant(self, **changes) -> "BaseModel":
+        """The same model with some other settings. The same settings give the same object."""
+        return configure(type(self), {**self.settings, **changes})
 
     def fits(self, data: Dataset) -> bool:
         """Whether this model can learn from the data."""
@@ -146,6 +170,21 @@ class BaseModel(ABC):
         return spread / 2 if spread > 0 else 1.0
 
 
+# Stands between the name of a model and the fingerprint of its settings.
+CHANGED = "~"
+
+
+def configure(kind: type[BaseModel], given: dict) -> BaseModel:
+    """A model with these settings. Results are kept for every object, so it is always the same."""
+    settings = {h.name: h.read(given) for h in kind.hyperparameters}
+    return _configured(kind, tuple(settings.items()))
+
+
+@lru_cache(maxsize=400)
+def _configured(kind: type[BaseModel], settings: tuple) -> BaseModel:
+    return kind(**dict(settings))
+
+
 def make_view(center, half, start) -> View:
     """`start` is given as a part of the way from the center to the edge."""
     place = [c + s * h for c, h, s in zip(center, half, start, strict=True)]
@@ -157,6 +196,22 @@ def _minimum(model: BaseModel, data: Dataset) -> np.ndarray:
     lowest = model.find_minimum(data)
     lowest.setflags(write=False)
     return lowest
+
+
+def wide_enough(view: View, places) -> View:
+    """The same view, or a wider one if a lowest place would lie outside or close to the edge."""
+    center, half = np.array(view.center), np.array(view.half)
+    low = np.min([center - half, *(np.asarray(w) - 0.15 * half for w in places)], axis=0)
+    high = np.max([center + half, *(np.asarray(w) + 0.15 * half for w in places)], axis=0)
+    if (low == center - half).all() and (high == center + half).all():
+        return view
+    return View(tuple(((low + high) / 2).tolist()), tuple(((high - low) / 2).tolist()), view.start)
+
+
+def one_digit(rate: float) -> float:
+    """A learning rate rounded down to one digit."""
+    digit = 10 ** np.floor(np.log10(rate))
+    return float(f"{np.floor(rate / digit * (1 + 1e-12)) * digit:.0e}")
 
 
 def bowl(model: BaseModel, data: Dataset, w0: np.ndarray, w1: np.ndarray) -> np.ndarray:
@@ -201,3 +256,67 @@ def descend(model: BaseModel, data: Dataset, w: np.ndarray, steps: int = 200) ->
             return last if slope < np.linalg.norm(gradient) else w
         w, cost = new_w, new_cost
     return w
+
+
+MOST_TRIES = 500
+DIRECTIONS = [
+    (np.cos(angle), np.sin(angle)) for angle in np.linspace(0, 2 * np.pi, 16, endpoint=False)
+]
+
+
+def bottom(model, data, start, low, high, tile) -> np.ndarray:
+    """The lowest point of the valley around `start`, without leaving the window."""
+    w = descend(model, data, start, steps=60)
+    if np.isfinite(w).all() and ((w >= low) & (w <= high)).all():
+        slope = model.calculate_gradient_at_point(data, w)
+        hessian = model.calculate_hessian(data, w)
+        if np.isfinite(slope).all() and np.isfinite(hessian).all():
+            step, curvature = newton_step(slope, hessian)
+            if curvature > 0 and (np.abs(step) <= 1e-9 * (high - low)).all():
+                return w
+    else:
+        w = start
+    # No smooth bottom: a kink, a flat floor, or the edge. Feel around with ever shorter steps.
+    cost = model.calculate_cost(data, w)
+    reach = tile.copy()
+    directions = [np.array(d, dtype=float) for d in DIRECTIONS]
+    for _ in range(MOST_TRIES):
+        if (reach <= 1e-13 * (high - low)).all():
+            break
+        tried = [np.clip(w + d * reach, low, high) for d in directions]
+        costs = model.cost_grid(data, *np.array(tried).T)
+        best = int(np.nanargmin(costs)) if np.isfinite(costs).any() else 0
+        if costs[best] < cost:
+            w, cost = tried[best], costs[best]
+            reach = np.minimum(2 * reach, tile)
+        else:
+            reach /= 2
+    return w
+
+
+@lru_cache(maxsize=64)
+def valleys(model: BaseModel, data: Dataset, starts: tuple, reach: tuple) -> list[np.ndarray]:
+    """The lowest places that can be reached from these starts, the lowest one first."""
+    high = np.array(reach)
+    few = data
+    if model.task and data.size > FEW_ROWS:
+        few = data.take(np.random.default_rng(0).permutation(data.size)[:FEW_ROWS])
+    found = [bottom(model, few, np.array(w, dtype=float), -high, high, high / 50) for w in starts]
+    found = _different(model, few, found, high, 1e-3 if few is not data else 1e-10)
+    if few is not data:
+        found = [bottom(model, data, w, -high, high, high / 50) for w in found]
+        found = _different(model, data, found, high, 1e-10)
+    return found
+
+
+FEW_ROWS = 2000
+
+
+def _different(model, data, found, high, tolerance) -> list[np.ndarray]:
+    costs = [model.calculate_cost(data, w) for w in found]
+    places: list[np.ndarray] = []
+    for i in np.argsort(costs, kind="stable"):
+        new = all((np.abs(found[i] - w) > 1e-3 * high).any() for w in places)
+        if new and costs[i] <= min(costs) + tolerance * model.cost_scale(data):
+            places.append(found[i])
+    return places

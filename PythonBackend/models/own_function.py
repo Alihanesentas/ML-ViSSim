@@ -7,7 +7,7 @@ import numpy as np
 
 from errors import InvalidInput
 from expressions import Expression, Jet, variable
-from models.base_model import BaseModel, View, descend, make_view, newton_step
+from models.base_model import BaseModel, View, bottom, make_view, one_digit
 from services.dataset import Dataset
 
 VARIABLES = ("w0", "w1")
@@ -16,7 +16,6 @@ MOST_PARAMETERS = 8
 SCAN = 48
 SCAN_ROWS = 1000
 VALLEYS = 12
-MOST_TRIES = 500
 # More numbers than this are not held in memory at once.
 CHUNK = 400_000
 
@@ -164,9 +163,7 @@ class OwnFunction(BaseModel):
         steep = np.quantile([b for b in bends if np.isfinite(b)] or [0], 0.9)
         if steep <= 0:
             return None
-        rate = min(1 / steep, 0.1)
-        digit = 10 ** np.floor(np.log10(rate))
-        return float(f"{np.floor(rate / digit) * digit:.0e}")
+        return one_digit(min(1 / steep, 0.1))
 
 
 @lru_cache(maxsize=64)
@@ -200,7 +197,7 @@ def _valleys(model: OwnFunction, data: Dataset) -> tuple[list[np.ndarray], float
     best = np.argsort(cost[rows, columns], kind="stable")[:VALLEYS]
     starts = [np.array([axes[0][columns[i]], axes[1][rows[i]]]) for i in best]
     tile = (high - low) / SCAN
-    found = [_bottom(model, data, start, low, high, tile) for start in starts]
+    found = [bottom(model, data, start, low, high, tile) for start in starts]
     costs = [model.calculate_cost(data, w) for w in found]
     if not np.isfinite(costs).all():
         raise InvalidInput("The cost is no number in a part of this range. Choose another one.")
@@ -213,38 +210,3 @@ def _valleys(model: OwnFunction, data: Dataset) -> tuple[list[np.ndarray], float
         if costs[i] <= lowest + 1e-10 * scale and new:
             places.append(found[i])
     return places, scale
-
-
-def _bottom(model, data, start, low, high, tile) -> np.ndarray:
-    """The lowest point of the valley around `start`, without leaving the window."""
-    w = descend(model, data, start, steps=60)
-    if np.isfinite(w).all() and ((w >= low) & (w <= high)).all():
-        slope = model.calculate_gradient_at_point(data, w)
-        hessian = model.calculate_hessian(data, w)
-        if np.isfinite(slope).all() and np.isfinite(hessian).all():
-            step, curvature = newton_step(slope, hessian)
-            if curvature > 0 and (np.abs(step) <= 1e-9 * (high - low)).all():
-                return w
-    else:
-        w = start
-    # No smooth bottom: a kink, a flat floor, or the edge. Feel around with ever shorter steps.
-    cost = model.calculate_cost(data, w)
-    reach = tile.copy()
-    directions = [np.array(d, dtype=float) for d in DIRECTIONS]
-    for _ in range(MOST_TRIES):
-        if (reach <= 1e-13 * (high - low)).all():
-            break
-        tried = [np.clip(w + d * reach, low, high) for d in directions]
-        costs = model.cost_grid(data, *np.array(tried).T)
-        best = int(np.nanargmin(costs)) if np.isfinite(costs).any() else 0
-        if costs[best] < cost:
-            w, cost = tried[best], costs[best]
-            reach = np.minimum(2 * reach, tile)
-        else:
-            reach /= 2
-    return w
-
-
-DIRECTIONS = [
-    (np.cos(angle), np.sin(angle)) for angle in np.linspace(0, 2 * np.pi, 16, endpoint=False)
-]

@@ -15,6 +15,7 @@ export const ENDINGS = {
 
 export const state = {
   own: null, // the function somebody typed in: { formula, loss, parameters, window }
+  settings: {}, // what was changed about the built-in models: { neuron: { shift: 1 } }
   draft: null, // the same as the form says it, until the backend has understood it
   catalog: null, data: null, model: null, grid: null, facts: null, points: null,
   walkers: [], // { id, color, algorithm, settings }

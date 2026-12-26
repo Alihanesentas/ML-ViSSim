@@ -50,7 +50,13 @@ Settings first. The browser does not mind, because `start.py` then takes another
 - Try 25 learning rates at once, and save all steps as CSV.
 - The address holds the settings, so a reload or a copied link shows the same picture.
 
-Keys: space plays, the arrow keys step, R goes back to the start.
+- Every built-in model has settings: loss, L1 and L2 penalty, power, activation, number of neurons,
+  shape of the test surfaces and more. The surface moves into its new shape while a slider is dragged.
+- Move through the space with the mouse, the wheel (towards the pointer) or the keys, or let the camera
+  follow the ball. Depth colours can be switched off.
+
+Keys: space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up,
+F follows the ball, 0 shows the whole surface.
 
 ## Tests
 
@@ -68,8 +74,12 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
   `converged`. A walk has arrived when going on could lower the cost by no more than a millionth of
   a millionth of its typical size. Watching the cost is not enough: with a learning rate of 0.001 it
   changes by less than 0.0001 per step long before the lowest point, at 1.5 times the lowest cost.
-- The small network has 19 numbers, and its surface is a cut through the results of three real
+- The small network has 19 numbers with its usual settings, and its surface is a cut through the results of three real
   trainings. Its slope comes from backpropagation. A walk stays in the cut, which the page says.
+- The settings of a model change its real cost, slope and lowest point, not only the picture. An L1
+  penalty folds the surface along both axes, and its lowest point is searched on every side of the folds,
+  so a number that becomes zero is exactly zero. While the surface moves into a new shape, balls and
+  paths move with it; the numbers next to it are always those of the backend.
 - The slope of a typed-in function is exact as well: it follows the rules of calculus through the
   formula instead of comparing two costs. Typed in, the built-in models give the same path.
 - A run says where it ended: `minimum`, `local_minimum`, `saddle`, `diverged`, `step_limit`,
@@ -115,8 +125,9 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 | Request | Answer |
 |---|---|
 | `GET /health` | whether the backend is ready |
-| `GET /catalog` | all models, algorithms with their settings, datasets and patterns |
+| `GET /catalog` | all models and algorithms with their settings, datasets and patterns |
 | `POST /define_function` | a function of your own; `formula`, `loss`, `parameters`, `window`. Its `name` is then a model |
+| `POST /configure_model` | a built-in `model` with other `settings`. Its `name` is then a model |
 | `GET /made_up_function` | a random landscape; the same `seed` gives the same one |
 | `POST /read_rule` | the parameters of a typed-in algorithm. It runs as `OwnRule`, with `rule` and the parameters as `hyperparameters` |
 | `POST /generate_data` | a new dataset; `pattern` (`own` with a `formula` of x), `samples`, `noise`, `outliers`, `seed` |

@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from algorithms import ALGORITHMS
-from models import MODELS
+from models import MODELS, configure
 from models.own_function import OwnFunction, Window
 from services import DataService
 from services.simulation_service import SimulationService
@@ -42,7 +42,30 @@ def neuron(w, x, y):
 
 def with_penalty(rule, name):
     """The rule of a built-in model that adds a small bowl to the cost."""
-    little = Decimal(MODELS.get(name).penalty)
+    return bowl_added(rule, MODELS.get(name).penalty)
+
+
+def logistic(w, x, y):
+    z = w[0] + w[1] * x
+    chance = 1 / (1 + (-z).exp())
+    return -(chance if y == 1 else 1 - chance).ln(), chance - y, (chance - y) * x
+
+
+def bent_neuron(w, x, y):
+    chance = 1 / (1 + (-(w[0] * x + Decimal(0.5))).exp())
+    e = w[1] * chance - 1 - y
+    return e * e / 2, e * w[1] * chance * (1 - chance) * x, e * chance
+
+
+def robust_line(w, x, y):
+    d = Decimal(0.3)
+    e = w[0] + w[1] * x - y
+    root = (1 + (e / d) ** 2).sqrt()
+    return d * d * (root - 1), e / root, e / root * x
+
+
+def bowl_added(rule, penalty):
+    little = Decimal(penalty)
 
     def total(w, x, y):
         cost, a, b = rule(w, x, y)
@@ -52,13 +75,16 @@ def with_penalty(rule, name):
     return total
 
 
-def logistic(w, x, y):
-    z = w[0] + w[1] * x
-    chance = 1 / (1 + (-z).exp())
-    return -(chance if y == 1 else 1 - chance).ln(), chance - y, (chance - y) * x
-
+SET = {
+    "set_line": ("linear_regression", {"loss": "robust", "delta": 0.3, "penalty": 0.2}),
+    "set_curve": ("curve_regression", {"penalty": 0.2}),
+    "set_neuron": ("neuron", {"activation": "sigmoid", "shift": 0.5, "offset": -1.0}),
+}
 
 CASES = {
+    "set_line": ("line", bowl_added(robust_line, 0.2)),
+    "set_curve": ("curve", bowl_added(curve, 0.2)),
+    "set_neuron": ("wave", bowl_added(bent_neuron, 1e-3)),
     "linear_regression": ("line", line),
     "curve_regression": ("curve", curve),
     "neuron": ("wave", with_penalty(neuron, "neuron")),
@@ -95,6 +121,9 @@ def test_every_step_is_measured_exactly(case):
     if case in OWN:
         window = Window((-4.0, -4.0), (4.0, 4.0))
         model = OwnFunction(case, OWN[case], "(p - y)^2 / 2", {}, window)
+    elif case in SET:
+        name, settings = SET[case]
+        model = configure(type(MODELS.get(name)), settings)
     else:
         model = MODELS.get(case)
     rate = {"learning_rate": 0.1}

@@ -1,40 +1,12 @@
 """The contract every algorithm follows (Strategy pattern)."""
 
 from abc import ABC, abstractmethod
-from dataclasses import asdict, dataclass
 
 import numpy as np
 
-from errors import InvalidInput
+from hyperparameters import Hyperparameter
 from models import BaseModel
 from services.dataset import Dataset
-
-
-@dataclass(frozen=True)
-class Hyperparameter:
-    """One setting of an algorithm. Clients build their controls from this."""
-
-    name: str
-    label: str
-    default: float
-    low: float
-    high: float
-    whole: bool = False
-
-    def read(self, given: dict) -> float:
-        value = given.get(self.name, self.default)
-        if isinstance(value, bool) or not isinstance(value, int | float):
-            raise InvalidInput(f"{self.name} must be a number, not {value!r}")
-        if not self.low <= value <= self.high:
-            raise InvalidInput(
-                f"{self.name} must be between {self.low:g} and {self.high:g}, not {value!r}"
-            )
-        if self.whole and value != int(value):
-            raise InvalidInput(f"{self.name} must be a whole number, not {value!r}")
-        return int(value) if self.whole else float(value)
-
-    def as_dict(self) -> dict:
-        return asdict(self)
 
 
 # 0 is allowed: the Unity client uses it to ask for the cost of a point without moving.
