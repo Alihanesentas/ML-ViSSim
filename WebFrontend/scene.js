@@ -65,8 +65,12 @@ export class Scene {
     this.#resize();
   }
 
-  /** grid: { w0, w1, cost } of the backend, minimum: { places: [w, ...], cost } */
-  setSurface(grid, minimum, log) {
+  /**
+   * grid: { w0, w1, cost } of the backend, minimum: { places: [w, ...], cost },
+   * ring: the region around every minimum that the data cannot tell apart from it, or null
+   */
+  setSurface(grid, minimum, ring, log) {
+    this.ring = ring;
     this.grid = grid;
     this.minimum = minimum;
     this.log = log;
@@ -153,6 +157,16 @@ export class Scene {
     const contours = new THREE.BufferGeometry();
     contours.setAttribute("position", new THREE.Float32BufferAttribute(this.#contours(place), 3));
     this.surface.add(new THREE.LineSegments(contours, new THREE.LineBasicMaterial({ color: this.#color("--contour"), transparent: true, opacity: 0.45 })));
+
+    for (const w of this.ring ? this.minimum.places : []) {
+      const points = this.ring.map(([a, b]) => {
+        const [u, v] = this.#onMap(w[0] + a, w[1] + b), height = this.#ground(u, v);
+        return height === null ? null : new THREE.Vector3(u, height + 0.006, -v);
+      });
+      if (points.includes(null)) continue;
+      const curve = new THREE.CatmullRomCurve3(points, true);
+      this.surface.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 144, 0.0045, 6, true), new THREE.MeshBasicMaterial({ color: this.#color("--ink") })));
+    }
 
     this.#buildRuns();
     this.setTime(this.time);

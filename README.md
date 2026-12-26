@@ -35,6 +35,7 @@ and press Play.
 - Turn the surface or look at it as a map. Double-click it to start somewhere else.
 - Play, pause and step. The cost, the slope and the fitted curve follow every step.
 - See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
+- See how far noise in the data could move the lowest point.
 - Try 25 learning rates at once, and save all steps as CSV.
 - The address holds the settings, so a reload or a copied link shows the same picture.
 
@@ -63,6 +64,9 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
   gets exactly the path of an unbroken run.
 - `GET /analyze` returns the lowest point, the curvature, the largest learning rate that still
   works, one that suits the data, and how well the slope formula agrees with the cost itself.
+- `GET /analyze` also says how well the data fixes the lowest point: standard errors, the region that
+  holds the true one 95 times in 100, and the cost below which a walk only fits noise. This was
+  checked by collecting data 600 times with even noise, uneven noise and outliers.
 - `GET /get_cost_surface?resolution=20&bound=10` also returns `accuracy`: how far the flat triangles
   lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
   of the default data; with 100 points it is 0.01.

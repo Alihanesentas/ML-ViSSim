@@ -104,7 +104,7 @@ async function loadSurface(current) {
   const costs = grid.cost.flat().sort((a, b) => a - b), middle = costs[costs.length >> 1];
   const log = state.heightChosen ?? (middle - costs[0] < 0.12 * (costs.at(-1) - costs[0]) ? "log" : "linear");
   document.querySelector(`[name=height][value=${log}]`).checked = true;
-  scene.setSurface(grid, facts.minimum, log === "log");
+  scene.setSurface(grid, facts.minimum, facts.uncertainty?.ring ?? null, log === "log");
   if (!state.start) setStart(grid.start);
   if (!state.walkers.length) addWalker("GradientDescent");
   const usable = state.model.algorithms;
@@ -274,6 +274,7 @@ function showCost(step) {
     x: { title: "Step", range: [0, Math.max(lastStep(), 1)] },
     y: { title: "Height above the lowest cost", log: true },
     lines: state.runs.map((run, i) => ({ name: nameOf(state.walkers[i]), color: `var(${state.walkers[i].color})`, points: run.excess_cost.map((cost, k) => [k, cost]) })),
+    references: state.facts.uncertainty ? [{ axis: "y", at: state.facts.uncertainty.cost, name: "below this it fits only noise:" }] : [],
     cursor: step, tooltip: true,
   });
 }
@@ -322,11 +323,13 @@ function showFacts() {
   const rows = [
     ["Lowest cost", short(facts.minimum.cost, 6)],
     ...facts.minimum.places.map((w) => ["at w0, w1", w.map((value) => short(value)).join(", ")]),
+    ...(facts.uncertainty ? [["The data fixes w0 to", `± ${short(1.96 * facts.uncertainty.standard_error[0], 2)}`], ["and w1 to", `± ${short(1.96 * facts.uncertainty.standard_error[1], 2)}`]] : []),
     ["Valley, long to wide", facts.condition_number ? `${short(Math.sqrt(facts.condition_number), 3)} : 1` : "flat floor"],
     ["Largest stable rate", short(facts.learning_rate.largest_stable)],
     ["Error of the picture", `≤ ${short(grid.accuracy.max_error, 2)}`],
     ["Error of the slope", `≤ ${short(facts.gradient_error, 2)}`],
   ];
+  $("about-note").hidden = !facts.uncertainty;
   $("about").replaceChildren(...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
   showScale();
 }

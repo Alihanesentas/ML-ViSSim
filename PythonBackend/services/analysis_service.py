@@ -28,6 +28,38 @@ def analyze(model: BaseModel, data: Dataset) -> dict:
             "suggested": model.learning_rate or suggested_learning_rate(limit),
         },
         "gradient_error": gradient_error(model, data),
+        "uncertainty": None if flat else uncertainty(model, data),
+    }
+
+
+def uncertainty(model: BaseModel, data: Dataset) -> dict | None:
+    """How far the lowest point could lie elsewhere if the data had been collected again.
+
+    This is the "sandwich" estimate: how much the slopes of the single rows scatter, seen through
+    the curvature of the valley. It holds for outliers and uneven noise as well, and is an
+    approximation that gets better with more rows.
+    """
+    lowest = model.minimum(data)
+    slopes = model.row_slopes(data, lowest)
+    if slopes is None or data.size < 10:
+        return None
+    slopes = slopes - slopes.mean(axis=0)
+    hessian = model.calculate_hessian(data, lowest)
+    through = np.linalg.solve(hessian, slopes.T)
+    covariance = through @ through.T / (data.size * (data.size - 2))
+    spread, directions = np.linalg.eigh(covariance)
+    angles = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+    circle = np.stack([np.cos(angles), np.sin(angles)])
+    # Of all points around the lowest one, 95 % lie within this many standard deviations.
+    reach = np.sqrt(-2 * np.log(0.05))
+    ring = directions @ (np.sqrt(np.maximum(spread, 0))[:, None] * circle) * reach
+    return {
+        "standard_error": np.sqrt(np.diag(covariance)).tolist(),
+        # The 95 % region as steps away from the lowest point.
+        "ring": ring.T.tolist(),
+        # The true lowest point lies about this high in the valley, so going lower than this
+        # fits the noise and not the rule behind the data.
+        "cost": float(np.trace(hessian @ covariance)) / 2,
     }
 
 

@@ -28,6 +28,10 @@ class CurveRegression(BaseModel):
         terms = self._terms(data)
         return terms.T @ (terms @ w - data.y) / data.size
 
+    def row_slopes(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        errors = self.predict(data.x, w) - data.y
+        return errors[:, None] * self._terms(data)
+
     def calculate_hessian(self, data: Dataset, w: np.ndarray) -> np.ndarray:
         terms = self._terms(data)
         return terms.T @ terms / data.size

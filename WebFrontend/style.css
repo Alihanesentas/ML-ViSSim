@@ -124,6 +124,7 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 
 .plot text { fill: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
 .plot .title { fill: var(--ink); }
+.plot > text { paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
 .plot path { stroke-width: 2; }
 .plot .rule { stroke: var(--grid); stroke-width: 1; }
 .plot .reference { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 6 4; }

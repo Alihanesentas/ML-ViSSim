@@ -42,3 +42,8 @@ class Neuron(BaseModel):
         errors = w[1] * bent - data.y
         slope = np.array([errors @ (w[1] * (1 - bent**2) * data.x), errors @ bent])
         return slope / data.size + self.penalty * w
+
+    def row_slopes(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        bent = np.tanh(w[0] * data.x)
+        errors = w[1] * bent - data.y
+        return np.stack([errors * w[1] * (1 - bent**2) * data.x, errors * bent], axis=1)

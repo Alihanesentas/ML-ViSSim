@@ -24,6 +24,10 @@ class LinearRegression(BaseModel):
     def predict(self, x: np.ndarray, w: np.ndarray) -> np.ndarray:
         return w[0] + w[1] * x
 
+    def row_slopes(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        errors = self.predict(data.x, w) - data.y
+        return np.stack([errors, errors * data.x], axis=1)
+
     def calculate_hessian(self, data: Dataset, w: np.ndarray) -> np.ndarray:
         mean = data.x.mean()
         return np.array([[1.0, mean], [mean, data.x @ data.x / data.size]])

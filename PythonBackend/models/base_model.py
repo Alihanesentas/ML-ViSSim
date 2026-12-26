@@ -72,6 +72,13 @@ class BaseModel(ABC):
         """Every point with the lowest cost. Most surfaces have one."""
         return [self.minimum(data)]
 
+    def row_slopes(self, data: Dataset, w: np.ndarray) -> np.ndarray | None:
+        """The slope that every row alone would give, shape (n, 2), or None if it needs no data.
+
+        Their mean is the whole slope, apart from a penalty that does not depend on the data.
+        """
+        return None
+
     def excess_cost(self, data: Dataset, w: np.ndarray) -> float:
         """How far the cost at `w` lies above the lowest possible cost.
 

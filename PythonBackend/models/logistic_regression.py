@@ -38,6 +38,10 @@ class LogisticRegression(BaseModel):
         errors = self.predict(data.x, w) - data.y
         return np.array([errors.sum(), data.x @ errors]) / data.size + self.penalty * w
 
+    def row_slopes(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        errors = self.predict(data.x, w) - data.y
+        return np.stack([errors, errors * data.x], axis=1)
+
     def calculate_hessian(self, data: Dataset, w: np.ndarray) -> np.ndarray:
         z = w[0] + w[1] * data.x
         weight = sigmoid(z) * sigmoid(-z)
