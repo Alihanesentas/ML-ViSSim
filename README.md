@@ -29,7 +29,7 @@ Settings first. The browser does not mind, because `start.py` then takes another
 
 ## What the web client does
 
-- Generate data or import a CSV table, choose a model, and compare up to three algorithms.
+- Generate data from a pattern or a formula of your own, or import a CSV table, choose a model, and compare up to three algorithms.
 - Type in a function of your own. Every other name in it becomes a parameter with a slider, and the
   surface, its values and the walks change with it. Or let a random surface be made up.
 - Look through the surface into a coordinate box with a cost axis, or switch to a solid block or a map.
@@ -105,7 +105,7 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
   need no data (Rosenbrock, Himmelblau, Styblinski–Tang).
 - **Algorithms:** gradient descent, stochastic gradient descent, momentum, Nesterov, RMSProp, Adam,
   Newton, brute force and random search.
-- **Data:** generated from a pattern, or a CSV table of your own. It stays in memory.
+- **Data:** generated from a pattern or a typed-in formula, or a CSV table of your own. It stays in memory.
 
 ## Interface
 
@@ -115,7 +115,7 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 | `GET /catalog` | all models, algorithms with their settings, datasets and patterns |
 | `POST /define_function` | a function of your own; `formula`, `loss`, `parameters`, `window`. Its `name` is then a model |
 | `GET /made_up_function` | a random landscape; the same `seed` gives the same one |
-| `POST /generate_data` | a new dataset; `pattern`, `samples`, `noise`, `outliers`, `seed` |
+| `POST /generate_data` | a new dataset; `pattern` (`own` with a `formula` of x), `samples`, `noise`, `outliers`, `seed` |
 | `POST /import_data` | a dataset from CSV text; `content`, `x_column`, `y_column`, `standardize` |
 | `GET /data` | the points of a dataset |
 | `POST /predict` | the line or curve of a model at one position |

@@ -8,6 +8,7 @@ import numpy as np
 from sklearn.datasets import make_regression
 
 from errors import InvalidInput, NotFound
+from expressions import Expression
 from services.dataset import Dataset, Scale
 
 MAX_ROWS = 100_000
@@ -19,7 +20,26 @@ PATTERNS = {
     "curve": ("Curve", lambda x: 1.2 * x - 0.25 * x**3),
     "wave": ("S-shape", lambda x: 1.2 * np.tanh(1.5 * x)),
     "classes": ("Two classes", lambda x: 2.5 * x - 0.5),
+    # The rule comes with the request.
+    "own": ("Own formula", None),
 }
+
+
+def rule_of(formula: str):
+    """The rule somebody typed in, like `sin(2 x) + x / 2`."""
+    expression = Expression(formula, "formula of the data")
+    if unknown := [name for name in expression.names if name != "x"]:
+        raise InvalidInput(f"The data can only depend on x, not on {', '.join(unknown)}")
+
+    def rule(x):
+        with np.errstate(all="ignore"):
+            y = np.broadcast_to(np.asarray(expression({"x": x}), dtype=float), x.shape)
+        if not (np.abs(y) <= LARGEST).all():
+            at = x[~(np.abs(y) <= LARGEST)][0]
+            raise InvalidInput(f"The formula of the data has no usable value at x = {at:.3g}")
+        return y
+
+    return rule
 
 
 def standardized(values: np.ndarray) -> tuple[np.ndarray, Scale]:
@@ -54,11 +74,13 @@ class DataService:
         outliers: float = 0.0,
         seed: int = 0,
         name: str = "",
+        formula: str = "",
     ) -> Dataset:
         """Points around a known pattern. The same seed gives the same points."""
         if pattern not in PATTERNS:
             raise InvalidInput(f"pattern must be one of {', '.join(PATTERNS)}")
         label, rule = PATTERNS[pattern]
+        rule = rule or rule_of(formula)
         rng = np.random.default_rng(seed)
         x = rng.normal(size=samples)
         y = rule(x)
@@ -71,7 +93,8 @@ class DataService:
             y = y + noise * rng.normal(size=samples)
             far = rng.permutation(samples)[: round(outliers * samples)]
             y[far] += rng.choice([-1, 1], far.size) * rng.uniform(4, 8, far.size)
-        return self._add(self._new_id("synth"), name or label, x, y)
+        # The points of a typed-in formula must lie on that formula, so x stays as it is.
+        return self._add(self._new_id("synth"), name or label, x, y, scale_x=pattern != "own")
 
     def load_user_data(
         self,

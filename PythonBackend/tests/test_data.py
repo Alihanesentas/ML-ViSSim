@@ -84,3 +84,19 @@ def test_old_datasets_make_room(service):
     kept = [data.id for data in service]
     assert len(kept) == MAX_DATASETS
     assert "default_data" in kept and last.id in kept and first.id not in kept
+
+
+def test_data_from_a_formula(post, client):
+    body = {"pattern": "own", "formula": "sin(2x) + x/2", "noise": 0, "samples": 50}
+    points = client.get("/data", query_string={"data_id": post("/generate_data", **body)["id"]})
+    x, y = (np.array(points.get_json()[axis]) for axis in "xy")
+    assert y == pytest.approx(np.sin(2 * x) + x / 2, rel=1e-14)
+    for formula, message in {
+        "a * x": "only depend on x, not on a",
+        "log(x)": "no usable value at x",
+        "x +": "ends too early",
+        "": "is empty",
+    }.items():
+        answer = client.post("/generate_data", json=body | {"formula": formula})
+        assert answer.status_code == 400
+        assert message in answer.get_json()["error"]

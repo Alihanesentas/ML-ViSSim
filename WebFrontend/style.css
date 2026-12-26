@@ -144,6 +144,7 @@ figure { margin: 0 0 16px; }
 .map .value { font-size: 22px; line-height: 1.2; margin-top: 4px; }
 .map .value small { font-size: 13px; color: var(--soft); }
 .map p { margin: 0; color: var(--soft); }
+#cost-by { align-self: flex-end; margin: -42px 0 4px; }
 #save { align-self: flex-start; flex: none; }
 .scroll { overflow: auto; flex: 1; min-height: 0; }
 table { border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 100%; }

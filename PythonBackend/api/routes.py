@@ -85,6 +85,7 @@ def create_api() -> Blueprint:
             read.number(body, "outliers", 0, 0, 0.5),
             read.whole_number(body, "seed", 0, 0, 2**31 - 1),
             read.optional_text(body, "name")[:60],
+            read.optional_text(body, "formula"),
         )
         return jsonify(describe_dataset(data))
 

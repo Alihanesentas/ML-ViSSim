@@ -33,12 +33,16 @@ function showNumbers(step) {
 const epochOf = (run, at) => (run.epoch[at] === null || run.epoch[at] === at ? "" : `, epoch ${short(run.epoch[at], 3)}`);
 
 function showCost(step) {
+  // Where a step reads only a few rows, a fair comparison counts the rounds through the data.
+  $("cost-by").hidden = !state.runs.some((run) => epochOf(run, run.steps));
+  const epochs = !$("cost-by").hidden && document.querySelector("[name=cost-by]:checked").value === "epoch";
+  const at = (run, k) => (epochs ? run.epoch[k] : k), most = Math.max(...state.runs.map((run) => at(run, run.steps)));
   plot($("cost"), {
-    x: { title: "Step", range: [0, Math.max(lastStep(), 1)] },
+    x: { title: epochs ? "Epoch" : "Step", range: [0, epochs ? most : Math.max(lastStep(), 1)] },
     y: { title: "Height above the lowest cost", log: true },
-    lines: state.runs.map((run) => ({ name: nameOf(run.walker), color: `var(${run.walker.color})`, points: run.excess_cost.map((cost, k) => [k, cost]) })),
+    lines: state.runs.map((run) => ({ name: nameOf(run.walker), color: `var(${run.walker.color})`, points: run.excess_cost.map((cost, k) => [at(run, k), cost]) })),
     references: state.facts.uncertainty ? [{ axis: "y", at: state.facts.uncertainty.cost, name: "below this it fits only noise:" }] : [],
-    cursor: step, tooltip: true,
+    cursor: epochs ? undefined : step, tooltip: true,
   });
 }
 

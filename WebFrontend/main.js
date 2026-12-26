@@ -49,10 +49,10 @@ function say(text, bad = false) {
 async function makeData(current) {
   let data;
   if (source() === "generate") {
-    const fields = ["samples", "noise", "outliers", "seed"].map($);
+    const fields = [...(ownData() ? ["data-formula"] : []), "samples", "noise", "outliers", "seed"].map($);
     if (!fields.every((field) => field.reportValidity())) return;
-    const [samples, noise, outliers, seed] = fields.map((field) => field.valueAsNumber);
-    data = await post("generate_data", { pattern: $("pattern").value, samples, noise, outliers: outliers / 100, seed });
+    const [samples, noise, outliers, seed] = fields.slice(-4).map((field) => field.valueAsNumber);
+    data = await post("generate_data", { pattern: $("pattern").value, formula: $("data-formula").value, samples, noise, outliers: outliers / 100, seed });
   } else {
     if (!state.table) return;
     data = await post("import_data", {
@@ -265,7 +265,7 @@ function showScale() {
 
 // ---- The address holds the settings, so a reload or a shared link shows the same picture.
 
-const FIELDS = ["pattern", "samples", "noise", "outliers", "seed", "max-steps"];
+const FIELDS = ["pattern", "data-formula", "samples", "noise", "outliers", "seed", "max-steps"];
 
 function remember() {
   // Any change of the settings makes them something else than the example.
@@ -300,6 +300,7 @@ function apply(kept) {
     if (typeof kept.fields[id] === "string") $(id).value = kept.fields[id];
     if (!$(id).checkValidity()) $(id).value = before;
   }
+  showSource();
   if (kept.start?.length === 2 && kept.start.every(Number.isFinite)) setStart(kept.start);
   state.walkers = kept.walkers.slice(0, 3).filter((w) => known(state.catalog.algorithms, w.algorithm) && COLORS.includes(w.color)).map((w) => {
     const walker = { id: nextId++, color: w.color };
@@ -337,16 +338,20 @@ function showExample(example) {
 
 const source = () => document.querySelector("[name=source]:checked").value;
 
+const ownData = () => $("pattern").value === "own";
+
 function showSource() {
   $("generate").hidden = source() !== "generate";
   $("import").hidden = source() !== "import";
+  $("data-formula-part").hidden = !ownData();
 }
 
 function connect() {
   $("example").append(...EXAMPLES.map(({ label }, i) => element("option", { value: i }, label)));
   $("example").addEventListener("change", () => refresh(openExample));
   $("setup").addEventListener("submit", (event) => event.preventDefault());
-  for (const id of ["pattern", "samples", "noise", "outliers", "seed"]) $(id).addEventListener("change", () => refresh(makeData));
+  $("pattern").addEventListener("change", showSource);
+  for (const id of ["pattern", "data-formula", "samples", "noise", "outliers", "seed"]) $(id).addEventListener("change", () => refresh(makeData));
   for (const id of ["x-column", "y-column", "standardize"]) $(id).addEventListener("change", () => { state.moved = true; refresh(makeData); });
   for (const radio of document.getElementsByName("source")) {
     radio.addEventListener("change", () => {
@@ -430,7 +435,7 @@ function connect() {
   $("search").addEventListener("click", () => refresh(searchSettings));
   $("other").addEventListener("change", showSearch);
   $("walk-all").addEventListener("click", () => refresh((current) => walkAll(current, () => showMaps(startAt))));
-  for (const radio of document.getElementsByName("log")) radio.addEventListener("change", redraw);
+  for (const radio of document.querySelectorAll("[name=log], [name=cost-by]")) radio.addEventListener("change", redraw);
   $("save").addEventListener("click", saveSteps);
 
   document.addEventListener("keydown", (event) => {

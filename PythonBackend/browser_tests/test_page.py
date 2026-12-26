@@ -385,3 +385,32 @@ def test_the_log_by_epoch(page):
     page.select_option("#model", "himmelblau")
     ready(page)
     expect(page.locator("#log-by")).to_be_hidden()
+
+
+def test_data_from_an_own_formula(page):
+    expect(page.locator("#data-formula")).to_be_hidden()
+    page.select_option("#pattern", "own")
+    ready(page)
+    page.fill("#data-formula", "2 * sin(3 x)")
+    page.press("#data-formula", "Tab")
+    ready(page)
+    page.select_option("#model", "own")
+    ready(page)
+    page.select_option("#own-begin", label="Wave")
+    ready(page)
+    # The surface knows the rule behind the data: w1 sin(w0 x) with w0 = 3 and w1 = 2.
+    lowest = page.locator("#about dd").nth(1).text_content().replace("−", "-").split(", ")
+    assert [abs(float(w)) for w in lowest] == pytest.approx([3, 2], abs=0.1)
+    before = page.locator("#numbers").inner_text()
+    page.reload()
+    ready(page)
+    assert page.locator("#numbers").inner_text() == before
+    expect(page.locator("#data-formula")).to_be_visible()
+
+
+def test_the_cost_by_epoch(page):
+    expect(page.locator("#cost-by")).to_be_hidden()
+    page.locator(".walker select").first.select_option("StochasticGradientDescent")
+    ready(page)
+    page.locator("#cost-by span").last.click()
+    expect(page.locator("#cost .title").first).to_have_text("Epoch")

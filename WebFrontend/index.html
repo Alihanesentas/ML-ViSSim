@@ -24,6 +24,7 @@
       </div>
       <div id="generate">
         <label class="row">Pattern <select id="pattern"></select></label>
+        <label class="wide" id="data-formula-part" hidden>y without noise <input id="data-formula" type="text" required maxlength="400" value="sin(2 x) + x / 2" spellcheck="false" autocapitalize="off"></label>
         <label class="row">Points <input id="samples" type="number" required min="10" max="10000" step="1" value="200"></label>
         <label class="row">Noise <input id="noise" type="number" required min="0" max="10" step="any" value="0.3"></label>
         <label class="row">Outliers (%) <input id="outliers" type="number" required min="0" max="50" step="any" value="0"></label>
@@ -139,6 +140,10 @@
       <button type="button" role="tab" id="tab-others" aria-controls="panel-others" aria-selected="false">Other models</button>
     </div>
     <div id="panel-cost" role="tabpanel" aria-labelledby="tab-cost">
+      <div class="switch" id="cost-by" hidden>
+        <label><input type="radio" name="cost-by" value="step" checked><span>Per step</span></label>
+        <label><input type="radio" name="cost-by" value="epoch"><span>Per epoch</span></label>
+      </div>
       <svg id="cost" role="img" aria-label="Height above the lowest cost for every step"></svg>
     </div>
     <div id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
