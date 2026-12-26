@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from errors import InvalidInput
 from models import BaseModel
 from services.dataset import Dataset
 
@@ -29,11 +30,14 @@ class CostSurfaceService:
     def get_grid(self, model: BaseModel, data: Dataset, resolution: int) -> dict:
         """The part of the surface worth looking at, as lists: cost[row of w1][column of w0]"""
         view = model.view(data)
+        resolution = min(resolution, model.finest_grid(data))
         w0, w1 = (
             np.linspace(center - half, center + half, resolution)
             for center, half in zip(view.center, view.half, strict=True)
         )
         cost = model.cost_map(data, *np.meshgrid(w0, w1))
+        if not np.isfinite(cost).all():
+            raise InvalidInput("The cost is no number in a part of this range. Choose another one.")
         return {
             "w0": w0.tolist(),
             "w1": w1.tolist(),

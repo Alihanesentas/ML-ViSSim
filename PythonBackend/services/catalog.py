@@ -4,6 +4,7 @@ from algorithms import ALGORITHMS, BaseAlgorithm
 from models import MODELS, BaseModel
 from services.data_service import PATTERNS, DataService
 from services.dataset import Dataset
+from services.function_service import EXAMPLES, LOSSES
 from services.settings_service import TUNABLES, describe_tunable
 
 
@@ -13,6 +14,17 @@ def catalog(data_service: DataService) -> dict:
         "algorithms": [describe_algorithm(algorithm) for algorithm in ALGORITHMS],
         "datasets": [describe_dataset(data) for data in data_service],
         "patterns": [{"name": name, "label": label} for name, (label, _rule) in PATTERNS.items()],
+        "functions": [
+            {
+                "label": label,
+                "formula": formula,
+                "loss": LOSSES[0][1],
+                "parameters": parameters,
+                "window": {"w0": window, "w1": window},
+            }
+            for label, formula, parameters, window in EXAMPLES
+        ],
+        "losses": [{"label": label, "formula": formula} for label, formula in LOSSES],
         "tunables": [describe_tunable(tunable) for tunable in TUNABLES.values()],
     }
 

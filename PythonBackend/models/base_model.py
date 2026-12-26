@@ -26,10 +26,17 @@ class BaseModel(ABC):
     formula: str
     # The kind of dataset this model can learn from, or None if it needs no data.
     task: str | None = REGRESSION
-    # Where to look for the lowest point. More than one when there can be several valleys.
-    # A learning rate that suits plain gradient descent, or None to use the one of the algorithm.
     learning_rate: float | None = None
+    # Where to look for the lowest point. More than one when there can be several valleys.
     starts: tuple[tuple[float, float], ...] = ((0.0, 0.0),)
+
+    def fits(self, data: Dataset) -> bool:
+        """Whether this model can learn from the data."""
+        return self.task in (None, data.task)
+
+    def suggested_rate(self, data: Dataset) -> float | None:
+        """A learning rate that suits gradient descent, or None to derive it from the valley."""
+        return self.learning_rate
 
     @abstractmethod
     def cost_grid(self, data: Dataset, w0: np.ndarray, w1: np.ndarray) -> np.ndarray:
@@ -87,6 +94,14 @@ class BaseModel(ABC):
         """
         return None
 
+    def has_lowest_point(self, data: Dataset) -> bool:
+        """Whether `minimum` is the bottom of a valley. A typed-in function may have none."""
+        return True
+
+    def finest_grid(self, data: Dataset) -> int:
+        """The most points per side that a picture of the surface can have in reasonable time."""
+        return 1000
+
     def excess_cost(self, data: Dataset, w: np.ndarray) -> float:
         """How far the cost at `w` lies above the lowest possible cost.
 
@@ -105,6 +120,10 @@ class BaseModel(ABC):
         curvature = np.diag(self.calculate_hessian(data, lowest))
         half = np.sqrt(50 * self.cost_scale(data) / np.maximum(curvature, 1e-300))
         return make_view(lowest, half, (-0.7, -0.6))
+
+    def where_to_check(self, data: Dataset, bound: float) -> tuple[np.ndarray, np.ndarray]:
+        """Center and half size of the area in which the slope formula is checked."""
+        return np.zeros(2), np.full(2, bound)
 
     def cost_scale(self, data: Dataset) -> float:
         """The size of a typical cost, to judge whether a change of the cost is a small one."""
@@ -139,6 +158,8 @@ def newton_step(gradient: np.ndarray, hessian: np.ndarray) -> tuple[np.ndarray, 
     Where the ground bends down, the step goes downhill all the same instead of up to a saddle.
     A direction without curvature is left alone.
     """
+    if not (np.isfinite(hessian).all() and np.isfinite(gradient).all()):
+        return np.zeros(2), 0.0
     curvature, directions = np.linalg.eigh(hessian)
     size = np.abs(curvature)
     usable = size > size.max() * 1e-14

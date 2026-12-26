@@ -7,10 +7,12 @@ from algorithms import ALGORITHMS, BaseAlgorithm
 from api import requests as read
 from errors import InvalidInput
 from models import MODELS, BaseModel
+from models.own_function import Window
 from services import DataService, Dataset
 from services.analysis_service import analyze
-from services.catalog import catalog, describe_dataset
+from services.catalog import catalog, describe_dataset, describe_model
 from services.cost_surface_service import CostSurfaceService
+from services.function_service import PREFIX, FunctionService, describe_function, made_up
 from services.search_service import search_learning_rate
 from services.settings_service import search_settings
 from services.simulation_service import SimulationService
@@ -25,12 +27,14 @@ def create_api() -> Blueprint:
     data_service = DataService()
     surface_service = CostSurfaceService()
     simulation_service = SimulationService()
+    function_service = FunctionService()
 
     def chosen(names) -> tuple[BaseModel, Dataset]:
         """The model and dataset a request names, if they belong together."""
-        model = MODELS.get(read.text(names, "model"))
+        name = read.text(names, "model")
+        model = function_service.get(name) if name.startswith(PREFIX) else MODELS.get(name)
         data = data_service.get_data(read.text(names, "data_id"))
-        if model.task not in (None, data.task):
+        if not model.fits(data):
             raise InvalidInput(f"{model.label} needs {model.task} data, {data.name!r} is not")
         return model, data
 
@@ -51,6 +55,25 @@ def create_api() -> Blueprint:
     @api.get("/catalog")
     def get_catalog():
         return jsonify(catalog(data_service))
+
+    @api.post("/define_function")
+    def define_function():
+        """A typed-in cost surface. Its name can be used as a model from then on."""
+        body = json_body()
+        window = read.table(body, "window")
+        ranges = [read.point(window, axis).tolist() for axis in ("w0", "w1")]
+        parameters = read.table(body, "parameters")
+        function = function_service.define(
+            read.optional_text(body, "formula"),
+            read.optional_text(body, "loss"),
+            {name: read.number(parameters, name, 1, -1e6, 1e6) for name in parameters},
+            Window(*zip(*ranges, strict=True)),
+        )
+        return jsonify(describe_model(function) | describe_function(function))
+
+    @api.get("/made_up_function")
+    def made_up_function():
+        return jsonify(made_up(read.argument(request.args, "seed", int, 0, 0, 2**31 - 1)))
 
     @api.post("/generate_data")
     def generate_data():
