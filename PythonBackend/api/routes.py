@@ -122,7 +122,7 @@ def create_api() -> Blueprint:
         if model.task is None:
             raise InvalidInput(f"{model.label} makes no predictions")
         x = np.linspace(data.x.min(), data.x.max(), 80)
-        y = model.predict(x, read.point(body, "w"))
+        y = model.predict_with(data, x, read.point(body, "w"))
         return jsonify({"x": x.tolist(), "y": finite(y)})
 
     @api.get("/get_cost_surface")

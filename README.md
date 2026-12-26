@@ -39,7 +39,7 @@ Settings first. The browser does not mind, because `start.py` then takes another
 - See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
 - See how far noise in the data could move the lowest point.
 - Type in an algorithm of your own, line by line, and let it run against the known ones.
-- Open one of six examples, from a learning rate that is too large to a walk that leaves a saddle.
+- Open one of seven examples, from a learning rate that is too large to a walk that leaves a saddle.
   Each one says what to look for.
 - See the steepest way down as an arrow on every ball, and by how many degrees the next step turns
   off from it.
@@ -68,6 +68,8 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
   `converged`. A walk has arrived when going on could lower the cost by no more than a millionth of
   a millionth of its typical size. Watching the cost is not enough: with a learning rate of 0.001 it
   changes by less than 0.0001 per step long before the lowest point, at 1.5 times the lowest cost.
+- The small network has 19 numbers, and its surface is a cut through the results of three real
+  trainings. Its slope comes from backpropagation. A walk stays in the cut, which the page says.
 - The slope of a typed-in function is exact as well: it follows the rules of calculus through the
   formula instead of comparing two costs. Typed in, the built-in models give the same path.
 - A run says where it ended: `minimum`, `local_minimum`, `saddle`, `diverged`, `step_limit`,
@@ -102,7 +104,7 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 
 ## What there is to choose from
 
-- **Models:** straight line, curve, logistic regression, one neuron, and three test surfaces that
+- **Models:** straight line, curve, logistic regression, one neuron, a small network, and three test surfaces that
   need no data (Rosenbrock, Himmelblau, Styblinski–Tang).
 - **Algorithms:** gradient descent, stochastic gradient descent, momentum, Nesterov, RMSProp, Adam,
   Newton, brute force, random search, and any rule you type in.

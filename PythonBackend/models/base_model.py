@@ -77,6 +77,10 @@ class BaseModel(ABC):
         """What the model says for the feature values `x`, or None if it needs no data."""
         return None
 
+    def predict_with(self, data: Dataset, x: np.ndarray, w: np.ndarray) -> np.ndarray | None:
+        """The same for models whose variables mean something else for every dataset."""
+        return self.predict(x, w)
+
     def minimum(self, data: Dataset) -> np.ndarray:
         """The point with the lowest cost, as exactly as double precision allows."""
         return _minimum(self, data)

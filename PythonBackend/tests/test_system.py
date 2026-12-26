@@ -15,7 +15,7 @@ def test_every_choice_in_the_catalog_works(client, post):
     data = {None: "default_data", "regression": "default_data"}
     data["classification"] = post("/generate_data", pattern="classes")["id"]
     catalog = client.get("/catalog").get_json()
-    assert len(catalog["models"]) == 7 and len(catalog["algorithms"]) == 10
+    assert len(catalog["models"]) == 8 and len(catalog["algorithms"]) == 10
     for model in catalog["models"]:
         chosen = {"model": model["name"], "data_id": data[model["task"]]}
         grid = client.get("/cost_grid", query_string=chosen | {"resolution": 10}).get_json()

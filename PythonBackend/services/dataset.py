@@ -27,6 +27,8 @@ class Dataset:
     y: np.ndarray
     x_scale: Scale = Scale()
     y_scale: Scale = Scale()
+    # The dataset these rows were taken from, or None if they are all there is.
+    source: "Dataset | None" = None
 
     def __post_init__(self):
         for field in ("x", "y"):
@@ -45,6 +47,10 @@ class Dataset:
         classes = np.isin(self.y, (0.0, 1.0)).all() and self.y.min() < self.y.max()
         return CLASSIFICATION if classes else REGRESSION
 
+    @property
+    def whole(self) -> "Dataset":
+        return self.source or self
+
     def take(self, rows: np.ndarray) -> "Dataset":
         """A few rows as a dataset of their own, for algorithms that look at a part of the data."""
-        return replace(self, x=self.x[rows], y=self.y[rows])
+        return replace(self, x=self.x[rows], y=self.y[rows], source=self.whole)

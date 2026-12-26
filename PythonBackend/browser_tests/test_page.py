@@ -247,6 +247,7 @@ def test_a_look_at_the_import_keeps_the_start(page):
         ("Leaving a saddle", ["Still moving", "Arrived"]),
         ("Learning from a few rows", ["Still moving", "Still moving", "Arrived"]),
         ("A bent valley", ["Still moving", "Arrived", "Arrived"]),
+        ("One network, trained three times", ["Still moving", "Arrived", "Arrived"]),
     ],
 )
 def test_an_example_shows_what_its_text_says(page, example, endings):

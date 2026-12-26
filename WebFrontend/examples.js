@@ -55,4 +55,11 @@ export const EXAMPLES = [
     [["GradientDescent", { learning_rate: 0.005 }], ["Momentum", { learning_rate: 0.005, momentum: 0.9 }], ["Newton"]],
     { "max-steps": "1000" },
   ),
+  make(
+    "One network, trained three times",
+    "Three trainings of the same small network began at different random numbers. The surface goes through all three results: valleys almost equally deep, with ridges between them. Which one a walk finds depends on where it starts.",
+    "network", [7.577, 5.449],
+    [["GradientDescent", { learning_rate: 0.1 }], ["Momentum", { learning_rate: 0.1, momentum: 0.9 }], ["Adam", { learning_rate: 0.2 }]],
+    { pattern: "own", "data-formula": "sin(2 x) + x / 2" },
+  ),
 ];
