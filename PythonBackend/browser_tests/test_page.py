@@ -145,3 +145,27 @@ def test_small_screens_do_not_scroll_sideways(browser, address):
     for width in (360, 700, 1000):
         with opened(browser, address, viewport={"width": width, "height": 800}) as page:
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_walking_from_many_starts(page):
+    page.select_option("#model", "himmelblau")
+    ready(page)
+    page.click("#tab-starts")
+    page.click("#walk-all")
+    expect(page.locator(".map")).to_have_count(2, timeout=20000)
+    ready(page)
+    expect(page.locator(".map").first).to_contain_text("100 % arrive")
+    assert page.locator(".map").first.locator("rect").count() == 144
+
+    # A click on the first tile, the upper left one, starts there.
+    page.locator(".map").first.locator("svg").click(position={"x": 6, "y": 6})
+    ready(page)
+    assert page.input_value("#start0").startswith("-4.58")
+    assert page.input_value("#start1").startswith("4.58")
+    expect(page.locator(".map")).to_have_count(2)
+
+    # A map of settings that are no longer there would mislead.
+    page.locator(".walker input").first.fill("0.001")
+    page.locator(".walker input").first.press("Tab")
+    ready(page)
+    expect(page.locator(".map")).to_have_count(1)

@@ -36,6 +36,8 @@ and press Play.
 - Play, pause and step. The cost, the slope and the fitted curve follow every step.
 - See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
 - See how far noise in the data could move the lowest point.
+- Walk from 144 starts at once, and see from where each algorithm arrives, how fast and in which
+  valley.
 - Try 25 learning rates at once, and save all steps as CSV.
 - The address holds the settings, so a reload or a copied link shows the same picture.
 
@@ -67,6 +69,9 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 - `GET /analyze` also says how well the data fixes the lowest point: standard errors, the region that
   holds the true one 95 times in 100, and the cost below which a walk only fits noise. This was
   checked by collecting data 600 times with even noise, uneven noise and outliers.
+- Algorithms are compared from many starts, by the steps to a cost close to the lowest one and by
+  how often they read all the data. A step of Newton's method reads it twice, a step of stochastic
+  gradient descent only in part.
 - `GET /get_cost_surface?resolution=20&bound=10` also returns `accuracy`: how far the flat triangles
   lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
   of the default data; with 100 points it is 0.01.
@@ -95,6 +100,7 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 | `POST /calculate_next_step` | one step |
 | `POST /run_simulation` | a whole run |
 | `POST /search_learning_rate` | the steps needed with many learning rates |
+| `POST /try_starts` | one algorithm from `side` x `side` starts: which arrive, steps, looks at the data |
 
 ## How the backend is built
 

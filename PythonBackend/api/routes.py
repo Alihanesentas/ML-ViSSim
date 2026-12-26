@@ -13,6 +13,7 @@ from services.catalog import catalog, describe_dataset
 from services.cost_surface_service import CostSurfaceService
 from services.search_service import search_learning_rate
 from services.simulation_service import SimulationService
+from services.starts_service import try_starts
 
 MAX_STEPS = 5000
 SHOWN_POINTS = 1000
@@ -154,6 +155,20 @@ def create_api() -> Blueprint:
             read.point(body, "start"),
             read.whole_number(body, "max_steps", 300, 1, 1000),
             read.whole_number(body, "count", 25, 3, 40),
+        )
+        return jsonify(result)
+
+    @api.post("/try_starts")
+    def starts():
+        body = json_body()
+        model, data = chosen(body)
+        algorithm = chosen_algorithm(body, model)
+        result = try_starts(
+            model,
+            algorithm(read.table(body, "hyperparameters")),
+            data,
+            read.whole_number(body, "max_steps", 300, 1, 1000),
+            read.whole_number(body, "side", 12, 2, 24),
         )
         return jsonify(result)
 

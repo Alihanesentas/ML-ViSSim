@@ -19,6 +19,7 @@ const state = {
   catalog: null, data: null, model: null, grid: null, facts: null, points: null,
   walkers: [], // { id, color, algorithm, settings }
   runs: [], // the answer of the backend for every walker, in the same order
+  maps: new Map(), // what came out of many starts, for every walker
   start: null, time: 0, playing: false, table: null,
 };
 let nextId = 1;
@@ -132,6 +133,7 @@ async function runAll(current) {
   $("rates-for").replaceChildren(...state.walkers.filter(hasRate).map((w) => element("option", { value: w.id }, algorithm(w).label)));
   $("try").disabled = !$("rates-for").options.length;
   setTime(last);
+  if (!$("panel-starts").hidden) showMaps();
 }
 
 // ---- Algorithms
@@ -376,6 +378,76 @@ function showRates() {
   });
 }
 
+// ---- Many starts
+
+const MISSED = { local_minimum: "stuck too high", saddle: "stopped on a saddle", diverged: "diverged", step_limit: "ran out of steps", finished: "tried every point" };
+const walkFrom = (walker) => ({
+  ...chosen(), algorithm: walker.algorithm, hyperparameters: walker.settings, max_steps: Math.min($("max-steps").valueAsNumber, 1000),
+});
+
+async function walkAll(current) {
+  $("walk-all").disabled = true;
+  try {
+    // One after another, so that the first maps are there while the slow ones still walk.
+    for (const walker of [...state.walkers]) {
+      const body = walkFrom(walker), result = await post("try_starts", body);
+      if (!current()) return;
+      state.maps.set(walker, { key: JSON.stringify(body), result });
+      showMaps();
+    }
+  } finally {
+    $("walk-all").disabled = false;
+  }
+}
+
+function showMaps() {
+  // A map of other settings than the present ones would mislead.
+  const maps = state.walkers.flatMap((walker) => {
+    const map = state.maps.get(walker);
+    return map?.key === JSON.stringify(walkFrom(walker)) ? [{ walker, ...map.result }] : [];
+  });
+  $("starts-note").textContent = maps.length
+    ? "Strong colour: few steps. Empty: did not arrive. Medians of those that do; one look reads all data once."
+    : "One start proves little. This shows from where each algorithm arrives, and how fast.";
+  // One scale for all maps, so that the same strength means the same number of steps.
+  const needed = maps.flatMap((map) => map.steps.filter((_, i) => map.place[i] !== null)).map((steps) => Math.log1p(steps));
+  const least = Math.min(...needed), span = Math.max(...needed) - least || 1;
+  const strength = (steps) => 100 - (80 * (Math.log1p(steps) - least)) / span;
+  $("maps").replaceChildren(...maps.map((map) => drawMap(map, strength)));
+}
+
+function drawMap({ walker, w0, w1, steps, stopped, place, arrived, median_steps, median_looks }, strength) {
+  const n = w0.length, name = nameOf(walker), at = (i, j) => (i < n && j < n ? place[i * n + j] : null);
+  const tiles = [], borders = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const k = i * n + j, here = place[k], y = n - 1 - i;
+      const text = here === null ? MISSED[stopped[k]] : `arrives after ${steps[k]} steps`;
+      tiles.push(drawing("rect", {
+        x: j, y, width: 1.02, height: 1.02, ...(here === null ? { class: "missed" } : { style: `fill:color-mix(in oklab, var(${walker.color}) ${strength(steps[k])}%, var(--panel))` }),
+        onclick: () => { setStart([w0[j], w1[i]]); refresh(runAll); },
+      }, drawing("title", {}, `From ${short(w0[j], 3)}, ${short(w1[i], 3)}: ${text}`)));
+      const differs = (other) => here !== null && other !== null && other !== here;
+      if (differs(at(i, j + 1))) borders.push(`M${j + 1} ${y}v1`);
+      if (differs(at(i + 1, j))) borders.push(`M${j} ${y}h1`);
+    }
+  }
+  const part = (axis, w) => ((w - axis[0]) / (axis.at(-1) - axis[0])) * (n - 1) + 0.5;
+  const missed = Object.entries(MISSED).map(([end, text]) => [stopped.filter((s) => s === end).length, text]).filter(([count]) => count);
+  return element("section", { class: "map", style: `--run:var(${walker.color})` },
+    drawing("svg", { viewBox: `0 0 ${n} ${n}`, role: "img", "aria-label": `${name}: starts that arrive, over w0 and w1` }, ...tiles,
+      drawing("path", { d: borders.join("") }),
+      drawing("circle", { class: "here", cx: part(w0, state.start[0]), cy: n - part(w1, state.start[1]), r: 0.42, "pointer-events": "none" })),
+    element("div", {},
+      element("div", { class: "top" }, element("i", { class: "dot" }), name),
+      element("div", { class: "value" }, `${Math.round(100 * arrived)} % `, element("small", {}, "arrive")),
+      ...(median_steps === null ? [] : [
+        element("p", {}, `${short(median_steps, 3)} steps`),
+        element("p", {}, `${short(median_looks, 3)} looks`),
+      ]),
+      ...missed.map(([count, text]) => element("p", {}, `${count} ${text}`))));
+}
+
 // ---- Files
 
 function readTable(name, content) {
@@ -516,6 +588,7 @@ function connect() {
     });
   });
   $("try").addEventListener("click", () => refresh(tryRates));
+  $("walk-all").addEventListener("click", () => refresh(walkAll));
   $("save").addEventListener("click", saveSteps);
 
   document.addEventListener("keydown", (event) => {
@@ -533,6 +606,7 @@ function redraw() {
   if (!state.shown) return;
   showStep(state.shown.step);
   if (!$("panel-rates").hidden) showRates();
+  if (!$("panel-starts").hidden) showMaps();
 }
 
 async function begin(current) {

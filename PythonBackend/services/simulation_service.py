@@ -35,7 +35,8 @@ class SimulationService:
     ) -> dict:
         """One step. `state` is the text the last step returned, or empty for the first one."""
         current_w, memory = _unpack(state, current_w)
-        w, cost = _advance(model, algorithm, data, current_w, iteration, memory)
+        w = _move(model, algorithm, data, current_w, iteration, memory)
+        cost = _cost(model, data, w)
         if cost is None:
             raise InvalidInput("The simulation diverged: try a smaller learning rate")
         place = _arrived(model, data, w)
@@ -65,23 +66,7 @@ class SimulationService:
 
         The lists in the answer hold one value per step. The first one belongs to the start.
         """
-        w, memory = start, {}
-        with np.errstate(over="ignore", invalid="ignore"):
-            cost = model.calculate_cost(data, w)
-        if not np.isfinite(cost):
-            raise InvalidInput("The cost at the start is too large to calculate")
-        path, costs, stopped = [w], [cost], _arrived(model, data, w)
-        while not stopped and len(path) <= max_steps:
-            if algorithm.finished(len(path) - 1):
-                stopped = FINISHED
-                break
-            w, cost = _advance(model, algorithm, data, w, len(path) - 1, memory)
-            if cost is None:
-                stopped = DIVERGED
-                break
-            path.append(w)
-            costs.append(cost)
-            stopped = _arrived(model, data, w)
+        path, costs, stopped = walk(model, algorithm, data, start, max_steps)
         with np.errstate(over="ignore", invalid="ignore"):
             excess = [model.excess_cost(data, w) for w in path]
             slopes = [np.linalg.norm(model.calculate_gradient_at_point(data, w)) for w in path]
@@ -91,19 +76,64 @@ class SimulationService:
             "cost": costs,
             "excess_cost": _finite(excess),
             "gradient_norm": _finite(slopes),
-            "stopped": stopped or STEP_LIMIT,
+            "stopped": stopped,
             "steps": len(path) - 1,
             # Only a search without slopes can end higher than it once was.
             "best_step": int(np.argmin(costs)),
         }
 
 
-def _advance(model, algorithm, data, w, iteration, memory) -> tuple[np.ndarray, float | None]:
-    """One step and the cost there, or None for the cost if a number became too large."""
+def walk(
+    model: BaseModel,
+    algorithm: BaseAlgorithm,
+    data: Dataset,
+    start: np.ndarray,
+    max_steps: int,
+    seen_by_algorithm: BaseModel | None = None,
+    close_enough: float | None = None,
+) -> tuple[list[np.ndarray], list[float], str]:
+    """Every place, the cost there, and why the walk ended.
+
+    `seen_by_algorithm` stands in for the model inside the steps, to watch what they ask.
+    With `close_enough` the walk ends as soon as it is no higher than that above the lowest cost.
+    """
+
+    def ending(w: np.ndarray) -> str | None:
+        if close_enough is not None and model.excess_cost(data, w) <= close_enough:
+            return MINIMUM
+        return _arrived(model, data, w)
+
+    w, memory = start, {}
     with np.errstate(over="ignore", invalid="ignore"):
-        w = algorithm.step(model, data, w, iteration, memory)
+        cost = model.calculate_cost(data, w)
+    if not np.isfinite(cost):
+        raise InvalidInput("The cost at the start is too large to calculate")
+    path, costs, stopped = [w], [cost], ending(w)
+    while not stopped and len(path) <= max_steps:
+        if algorithm.finished(len(path) - 1):
+            stopped = FINISHED
+            break
+        w = _move(seen_by_algorithm or model, algorithm, data, w, len(path) - 1, memory)
+        cost = _cost(model, data, w)
+        if cost is None:
+            stopped = DIVERGED
+            break
+        path.append(w)
+        costs.append(cost)
+        stopped = ending(w)
+    return path, costs, stopped or STEP_LIMIT
+
+
+def _move(model, algorithm, data, w, iteration, memory) -> np.ndarray:
+    with np.errstate(over="ignore", invalid="ignore"):
+        return algorithm.step(model, data, w, iteration, memory)
+
+
+def _cost(model: BaseModel, data: Dataset, w: np.ndarray) -> float | None:
+    """The cost at `w`, or None if a number became too large."""
+    with np.errstate(over="ignore", invalid="ignore"):
         cost = model.calculate_cost(data, w) if np.isfinite(w).all() else np.inf
-    return w, cost if np.isfinite(cost) else None
+    return cost if np.isfinite(cost) else None
 
 
 def _arrived(model: BaseModel, data: Dataset, w: np.ndarray) -> str | None:
