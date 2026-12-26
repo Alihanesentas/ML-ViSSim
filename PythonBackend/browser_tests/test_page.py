@@ -414,3 +414,30 @@ def test_the_cost_by_epoch(page):
     ready(page)
     page.locator("#cost-by span").last.click()
     expect(page.locator("#cost .title").first).to_have_text("Epoch")
+
+
+def test_an_own_rule(page):
+    page.locator(".walker select").first.select_option("OwnRule")
+    ready(page)
+    page.select_option("[aria-label='Begin with a rule']", label="Momentum")
+    ready(page)
+    expect(page.locator(".walker").first.locator("input")).to_have_count(2)
+    # The same numbers as the built-in momentum next to it give the same walk.
+    for name, value in {"rate": "0.04", "m": "0.9"}.items():
+        page.get_by_label(name, exact=True).fill(value)
+        page.get_by_label(name, exact=True).press("Tab")
+        ready(page)
+    costs = page.locator("#numbers .value").all_text_contents()
+    assert costs[0] == costs[1]
+
+    page.fill("[aria-label=Rule]", "w = w - rate")
+    page.press("[aria-label=Rule]", "Tab")
+    expect(page.locator(".walker").first.locator("input")).to_have_count(1)
+    ready(page)
+    before = page.locator("#numbers").inner_text()
+    page.reload()
+    ready(page)
+    assert page.locator("#numbers").inner_text() == before
+    page.fill("[aria-label=Rule]", "v = g")
+    page.press("[aria-label=Rule]", "Tab")
+    expect(page.locator("#message")).to_contain_text("begins with w =")

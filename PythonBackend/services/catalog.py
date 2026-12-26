@@ -1,6 +1,7 @@
 """Describes what there is to choose from, so that no client needs a list of its own."""
 
 from algorithms import ALGORITHMS, BaseAlgorithm
+from algorithms.own_rule import EXAMPLES as RULES
 from models import MODELS, BaseModel
 from services.data_service import PATTERNS, DataService
 from services.dataset import Dataset
@@ -25,6 +26,10 @@ def catalog(data_service: DataService) -> dict:
             for label, formula, parameters, window in EXAMPLES
         ],
         "losses": [{"label": label, "formula": formula} for label, formula in LOSSES],
+        "rules": [
+            {"label": label, "rule": rule, "parameters": parameters}
+            for label, rule, parameters in RULES
+        ],
         "tunables": [describe_tunable(tunable) for tunable in TUNABLES.values()],
     }
 

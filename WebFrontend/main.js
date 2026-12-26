@@ -161,6 +161,11 @@ const heightNow = () => document.querySelector("[name=height]:checked").value;
 function setAlgorithm(walker, name) {
   walker.algorithm = name;
   walker.touched = false;
+  if (name === "OwnRule") {
+    const [{ rule, parameters }] = state.catalog.rules;
+    walker.settings = { rule, ...parameters, ...(state.facts && { rate: state.facts.learning_rate.suggested }) };
+    return;
+  }
   walker.settings = Object.fromEntries(algorithm(walker).hyperparameters.map((h) => [h.name, h.default]));
   if (algorithm(walker).follows_slope && state.facts) walker.settings.learning_rate = state.facts.learning_rate.suggested;
 }
@@ -181,7 +186,9 @@ function showWalkers() {
       "aria-label": "Algorithm",
       onchange: (event) => { setAlgorithm(walker, event.target.value); showWalkers(); refresh(runAll); },
     }, ...names.map((name) => element("option", { value: name, selected: name === walker.algorithm }, state.catalog.algorithms.find((a) => a.name === name).label)));
-    const settings = kind.hyperparameters.map((h) => element("label", { class: "row" }, h.label, element("input", {
+    const own = kind.name === "OwnRule";
+    const wanted = own ? Object.keys(walker.settings).filter((name) => name !== "rule").map((name) => ({ name, label: name, low: -1e6, high: 1e6 })) : kind.hyperparameters;
+    const settings = wanted.map((h) => element("label", { class: "row" }, h.label, element("input", {
       type: "number", min: h.low, max: h.high, step: h.whole ? 1 : "any", value: walker.settings[h.name], required: true,
       onchange: (event) => {
         if (!event.target.reportValidity()) return;
@@ -196,9 +203,31 @@ function showWalkers() {
     }, drawing("svg", { viewBox: "0 0 24 24" }, drawing("path", { d: "M5 5l14 14M19 5 5 19" })));
     return element("div", { class: "walker", style: `--run:var(${walker.color})` },
       element("div", { class: "top" }, element("i", { class: "dot" }), choice, ...(state.walkers.length > 1 ? [remove] : [])),
-      element("p", { class: "hint" }, kind.description), element("p", { class: "hint formula" }, kind.formula), ...settings);
+      element("p", { class: "hint" }, kind.description), own ? ruleOf(walker) : element("p", { class: "hint formula" }, kind.formula), ...settings);
   }));
   $("add").hidden = state.walkers.length >= COLORS.length;
+}
+
+/** The text of an own algorithm. Its parameters are whatever names stand in it. */
+function ruleOf(walker) {
+  const change = (rule, values) => refresh(async (current) => {
+    const { parameters } = await post("read_rule", { rule });
+    if (!current()) return;
+    const known = { ...walker.settings, ...values };
+    walker.settings = { rule, ...Object.fromEntries(parameters.map((name) => [name, known[name] ?? 0.1])) };
+    walker.touched = true;
+    showWalkers();
+    await runAll(current);
+  });
+  const { rules } = state.catalog;
+  return element("div", {},
+    element("select", { "aria-label": "Begin with a rule", onchange: (event) => { const { rule, parameters } = rules[event.target.value]; change(rule, parameters); } },
+      element("option", { value: "", disabled: true, selected: true }, "Begin with"), ...rules.map(({ label }, i) => element("option", { value: i }, label))),
+    element("label", { class: "wide" }, element("textarea", {
+      "aria-label": "Rule", rows: 1 + walker.settings.rule.split("\n").reduce((rows, line) => rows + Math.ceil(line.length / 25), 0), maxlength: 2000, spellcheck: "false", autocapitalize: "off",
+      onchange: (event) => change(event.target.value),
+    }, walker.settings.rule)),
+    element("p", { class: "hint" }, "A name with a line of its own is remembered for the next step."));
 }
 
 // ---- Start
@@ -306,6 +335,9 @@ function apply(kept) {
     const walker = { id: nextId++, color: w.color };
     setAlgorithm(walker, w.algorithm);
     for (const key of Object.keys(walker.settings)) if (Number.isFinite(w.settings?.[key])) walker.settings[key] = w.settings[key];
+    if (w.algorithm === "OwnRule" && typeof w.settings?.rule === "string") {
+      walker.settings = { rule: w.settings.rule, ...Object.fromEntries(Object.entries(w.settings).filter(([, value]) => Number.isFinite(value))) };
+    }
     return Object.assign(walker, { touched: w.touched === true });
   });
 }

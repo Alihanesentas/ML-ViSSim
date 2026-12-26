@@ -7,6 +7,7 @@ from algorithms.gradient_descent import (
     StochasticGradientDescent,
 )
 from algorithms.newton import Newton
+from algorithms.own_rule import OwnRule
 from algorithms.search import BruteForce, RandomSearch
 from registry import Registry
 
@@ -21,6 +22,7 @@ for algorithm in (
     Newton,
     BruteForce,
     RandomSearch,
+    OwnRule,
 ):
     ALGORITHMS.register(algorithm)
 

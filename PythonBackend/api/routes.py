@@ -4,6 +4,7 @@ import numpy as np
 from flask import Blueprint, jsonify, request
 
 from algorithms import ALGORITHMS, BaseAlgorithm
+from algorithms.own_rule import read_rule
 from api import requests as read
 from errors import InvalidInput
 from models import MODELS, BaseModel
@@ -74,6 +75,11 @@ def create_api() -> Blueprint:
     @api.get("/made_up_function")
     def made_up_function():
         return jsonify(made_up(read.argument(request.args, "seed", int, 0, 0, 2**31 - 1)))
+
+    @api.post("/read_rule")
+    def read_the_rule():
+        """The parameters of a typed-in algorithm, or what is wrong with it."""
+        return jsonify({"parameters": read_rule(read.text(json_body(), "rule")).parameters})
 
     @api.post("/generate_data")
     def generate_data():

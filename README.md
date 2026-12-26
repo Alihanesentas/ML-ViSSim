@@ -38,6 +38,7 @@ Settings first. The browser does not mind, because `start.py` then takes another
 - Play, pause and step. The cost, the slope and the fitted curve follow every step.
 - See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
 - See how far noise in the data could move the lowest point.
+- Type in an algorithm of your own, line by line, and let it run against the known ones.
 - Open one of six examples, from a learning rate that is too large to a walk that leaves a saddle.
   Each one says what to look for.
 - See the steepest way down as an arrow on every ball, and by how many degrees the next step turns
@@ -104,7 +105,7 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 - **Models:** straight line, curve, logistic regression, one neuron, and three test surfaces that
   need no data (Rosenbrock, Himmelblau, Styblinski–Tang).
 - **Algorithms:** gradient descent, stochastic gradient descent, momentum, Nesterov, RMSProp, Adam,
-  Newton, brute force and random search.
+  Newton, brute force, random search, and any rule you type in.
 - **Data:** generated from a pattern or a typed-in formula, or a CSV table of your own. It stays in memory.
 
 ## Interface
@@ -115,6 +116,7 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 | `GET /catalog` | all models, algorithms with their settings, datasets and patterns |
 | `POST /define_function` | a function of your own; `formula`, `loss`, `parameters`, `window`. Its `name` is then a model |
 | `GET /made_up_function` | a random landscape; the same `seed` gives the same one |
+| `POST /read_rule` | the parameters of a typed-in algorithm. It runs as `OwnRule`, with `rule` and the parameters as `hyperparameters` |
 | `POST /generate_data` | a new dataset; `pattern` (`own` with a `formula` of x), `samples`, `noise`, `outliers`, `seed` |
 | `POST /import_data` | a dataset from CSV text; `content`, `x_column`, `y_column`, `standardize` |
 | `GET /data` | the points of a dataset |
