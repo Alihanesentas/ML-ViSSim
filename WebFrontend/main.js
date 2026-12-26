@@ -15,7 +15,7 @@ const scene = new Scene($("surface"), $("labels"), { onpick: (w) => startAt(w) }
 // ---- Talking to the backend. A newer request makes an older one worthless.
 
 let latest = 0;
-async function refresh(work) {
+async function refresh(work, again = true) {
   const mine = ++latest;
   const current = () => mine === latest;
   document.body.setAttribute("aria-busy", "true");
@@ -27,6 +27,8 @@ async function refresh(work) {
     remember();
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
+    // The backend keeps data only in memory. After a restart it has to get it again.
+    if (current() && error.status === 404 && again) return refresh(makeData, false);
     if (current()) say(error.message, true);
   } finally {
     if (current()) document.body.removeAttribute("aria-busy");

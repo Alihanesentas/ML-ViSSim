@@ -1,6 +1,11 @@
 // All calculations happen in Python. This file only sends requests.
 
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
 
 export async function get(path, query = {}) {
   return answer(fetch(`${path}?${new URLSearchParams(query)}`));
@@ -23,7 +28,7 @@ async function answer(request) {
   }
   const content = await response.json().catch(() => null);
   if (!response.ok || !content) {
-    throw new ApiError(content?.error ?? `The backend answered with error ${response.status}`);
+    throw new ApiError(content?.error ?? `The backend answered with error ${response.status}`, response.status);
   }
   return content;
 }

@@ -263,3 +263,15 @@ def test_an_example_shows_what_its_text_says(page, example, endings):
     page.click("#random")
     ready(page)
     expect(page.locator("#example-text")).to_have_text("")
+
+
+def test_the_backend_has_forgotten_the_data(page, address):
+    # It keeps the 50 newest datasets. A restart has the same effect.
+    for _ in range(50):
+        page.request.post(f"{address}generate_data", data={"pattern": "line", "samples": 10})
+    before = page.locator("#numbers").text_content()
+    page.fill("#start0", "0.5")
+    page.press("#start0", "Tab")
+    ready(page)
+    expect(page.locator("#message")).to_have_text("")
+    assert page.locator("#numbers").text_content() != before
