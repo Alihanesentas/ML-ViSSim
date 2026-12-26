@@ -359,9 +359,9 @@ export class Scene {
   }
 }
 
-/** About five round numbers inside a range, and where they are between -1 and 1. */
+/** Three to six round numbers inside a range, and where they are between -1 and 1. */
 function ticks(axis) {
-  const low = axis[0], high = axis.at(-1), rough = (high - low) / 4;
+  const low = axis[0], high = axis.at(-1), rough = (high - low) / 6;
   const unit = 10 ** Math.floor(Math.log10(rough));
   const step = [1, 2, 5, 10].map((n) => n * unit).find((n) => n >= rough);
   const found = [];

@@ -130,7 +130,8 @@ function path(points, x, y) {
   flush();
   let pen = "M";
   return drawn.map(([px, py]) => {
-    const at = y(py);
+    // A diverged walk predicts numbers so large that SVG cannot read them. Far outside is enough.
+    const at = Math.min(Math.max(y(py), -1e6), 1e6);
     if (!Number.isFinite(at)) { pen = "M"; return ""; }
     const command = `${pen}${x(px).toFixed(1)} ${at.toFixed(1)}`;
     pen = "L";

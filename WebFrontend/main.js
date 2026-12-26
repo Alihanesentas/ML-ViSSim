@@ -18,8 +18,11 @@ const ENDINGS = {
 const state = {
   catalog: null, data: null, model: null, grid: null, facts: null, points: null,
   walkers: [], // { id, color, algorithm, settings }
-  runs: [], // the answer of the backend for every walker, in the same order
+  // The answers of the backend. Each keeps the walker, model and data it was made with, because the
+  // settings may already be others while the next answer is on its way.
+  runs: [],
   maps: new Map(), // what came out of many starts, for every walker
+  moved: false, // whether the next surface is another one, which needs a start of its own
   start: null, time: 0, playing: false, table: null,
 };
 let nextId = 1;
@@ -36,6 +39,7 @@ async function refresh(work) {
   try {
     await work(current);
     if (!current()) return;
+    if (state.runs.length) for (const id of ["stage", "facts", "record"]) $(id).inert = false;
     if ($("message").classList.contains("bad")) say("");
     remember();
   } catch (error) {
@@ -106,7 +110,8 @@ async function loadSurface(current) {
   const log = state.heightChosen ?? (middle - costs[0] < 0.12 * (costs.at(-1) - costs[0]) ? "log" : "linear");
   document.querySelector(`[name=height][value=${log}]`).checked = true;
   scene.setSurface(grid, facts.minimum, facts.uncertainty?.ring ?? null, log === "log");
-  if (!state.start) setStart(grid.start);
+  if (!state.start || state.moved) setStart(grid.start);
+  state.moved = false;
   if (!state.walkers.length) addWalker("GradientDescent");
   const usable = state.model.algorithms;
   for (const walker of state.walkers) {
@@ -121,15 +126,19 @@ async function loadSurface(current) {
 async function runAll(current) {
   const steps = $("max-steps");
   if (!steps.reportValidity() || !state.grid) return;
-  const runs = await Promise.all(state.walkers.map((walker) => post("run_simulation", {
-    ...chosen(), algorithm: walker.algorithm, hyperparameters: walker.settings, start: state.start, max_steps: steps.valueAsNumber,
+  const made = chosen();
+  const runs = await Promise.all(state.walkers.map(async (walker) => ({
+    walker: { ...walker, settings: { ...walker.settings } }, made,
+    ...await post("run_simulation", {
+      ...made, algorithm: walker.algorithm, hyperparameters: walker.settings, start: state.start, max_steps: steps.valueAsNumber,
+    }),
   })));
   if (!current()) return;
   state.runs = runs;
   state.predictions = new Map();
   const last = Math.max(...runs.map((run) => run.steps));
   $("time").max = last;
-  scene.setRuns(runs.map((run, i) => ({ ...run, color: state.walkers[i].color })));
+  scene.setRuns(runs.map((run) => ({ ...run, color: run.walker.color })));
   $("rates-for").replaceChildren(...state.walkers.filter(hasRate).map((w) => element("option", { value: w.id }, algorithm(w).label)));
   $("try").disabled = !$("rates-for").options.length;
   setTime(last);
@@ -186,9 +195,9 @@ function showWalkers() {
 }
 
 /** Two walkers can use the same algorithm. Their learning rates tell them apart. */
-function nameOf(walker) {
+function nameOf(walker, among = state.runs.map((run) => run.walker)) {
   const { label } = algorithm(walker);
-  const twins = state.walkers.filter((w) => w.algorithm === walker.algorithm);
+  const twins = among.filter((w) => w.algorithm === walker.algorithm);
   if (twins.length < 2) return label;
   return walker.settings.learning_rate === undefined ? `${label} ${twins.indexOf(walker) + 1}` : `${label}, rate ${short(walker.settings.learning_rate)}`;
 }
@@ -202,6 +211,7 @@ function setStart(w) {
 }
 
 function randomStart() {
+  if (!state.grid) return;
   const between = (axis) => axis[0] + (0.08 + 0.84 * Math.random()) * (axis.at(-1) - axis[0]);
   setStart([between(state.grid.w0), between(state.grid.w1)]);
   refresh(runAll);
@@ -212,6 +222,7 @@ function randomStart() {
 const lastStep = () => Number($("time").max);
 
 function setTime(time) {
+  if (!state.runs.length) return;
   state.time = Math.min(Math.max(time, 0), lastStep());
   const step = Math.floor(state.time);
   $("time").value = step;
@@ -256,8 +267,8 @@ function showStep(step) {
 }
 
 function showNumbers(step) {
-  $("numbers").replaceChildren(...state.runs.map((run, i) => {
-    const at = Math.min(step, run.steps), ended = step >= run.steps, walker = state.walkers[i];
+  $("numbers").replaceChildren(...state.runs.map((run) => {
+    const at = Math.min(step, run.steps), ended = step >= run.steps, { walker } = run;
     const searched = algorithm(walker).name === "BruteForce" && ended;
     const rows = [
       ["Above the lowest cost", short(run.excess_cost[at])], ["Slope", short(run.gradient_norm[at])],
@@ -277,7 +288,7 @@ function showCost(step) {
   plot($("cost"), {
     x: { title: "Step", range: [0, Math.max(lastStep(), 1)] },
     y: { title: "Height above the lowest cost", log: true },
-    lines: state.runs.map((run, i) => ({ name: nameOf(state.walkers[i]), color: `var(${state.walkers[i].color})`, points: run.excess_cost.map((cost, k) => [k, cost]) })),
+    lines: state.runs.map((run) => ({ name: nameOf(run.walker), color: `var(${run.walker.color})`, points: run.excess_cost.map((cost, k) => [k, cost]) })),
     references: state.facts.uncertainty ? [{ axis: "y", at: state.facts.uncertainty.cost, name: "below this it fits only noise:" }] : [],
     cursor: step, tooltip: true,
   });
@@ -288,30 +299,29 @@ function showLog(step) {
   for (let k = step; k >= from; k--) {
     rows.push(element("tr", {}, element("td", {}, String(k)), ...state.runs.flatMap((run) => [run.w0, run.w1, run.cost, run.gradient_norm].map((list) => element("td", {}, k in list ? short(list[k], 6) : "")))));
   }
-  const heads = state.walkers.flatMap((walker) => ["w0", "w1", "cost", "slope"].map((name) => element("th", { style: `--run:var(${walker.color})`, title: nameOf(walker) }, element("i", { class: "dot" }), name)));
+  const heads = state.runs.flatMap(({ walker }) => ["w0", "w1", "cost", "slope"].map((name) => element("th", { style: `--run:var(${walker.color})`, title: nameOf(walker) }, element("i", { class: "dot" }), name)));
   $("log").replaceChildren(element("thead", {}, element("tr", {}, element("th", {}, "Step"), ...heads)), element("tbody", {}, ...rows));
 }
 
 let asking = false;
 async function showFit(step) {
-  const needed = state.model.task !== null;
+  const { runs, points: data } = state, needed = data !== null && state.catalog.models.find((m) => m.name === runs[0].made.model).task !== null;
   $("fit-figure").hidden = !needed;
   if (!needed || asking) return;
   // While playing, only the newest step is worth asking for.
   asking = true;
-  const { runs, walkers } = state, body = chosen();
   try {
     const lines = await Promise.all(runs.map((run) => {
       const at = Math.min(step, run.steps);
-      return post("predict", { ...body, w: [run.w0[at], run.w1[at]] });
+      return post("predict", { ...run.made, w: [run.w0[at], run.w1[at]] });
     }));
     if (runs === state.runs) {
-      const points = state.points.x.map((x, i) => [x, state.points.y[i]]);
+      const points = data.x.map((x, i) => [x, data.y[i]]);
       const ys = points.map((p) => p[1]), low = Math.min(...ys), high = Math.max(...ys), room = (high - low) * 0.06 || 1;
       plot($("fit"), {
         x: { title: "Feature x" }, y: { title: state.data.task === "classification" ? "Class, chance" : "Target y", range: [low - room, high + room] },
         dots: [{ points, color: "var(--soft)", radius: 1.8, opacity: 0.55 }],
-        lines: lines.map((line, i) => ({ name: nameOf(walkers[i]), color: `var(${walkers[i].color})`, points: line.x.map((x, k) => [x, line.y[k]]) })),
+        lines: lines.map((line, i) => ({ name: nameOf(runs[i].walker), color: `var(${runs[i].walker.color})`, points: line.x.map((x, k) => [x, line.y[k]]) })),
       });
     }
   } catch (error) {
@@ -350,7 +360,7 @@ async function tryRates(current) {
   try {
     const result = await post("search_learning_rate", { ...chosen(), algorithm: walker.algorithm, hyperparameters: walker.settings, start: state.start, max_steps: 300 });
     if (!current()) return;
-    state.rates = { walker, result, first: state.runs[state.walkers.indexOf(walker)].excess_cost[0] };
+    state.rates = { walker, result, first: state.runs.find((run) => run.walker.id === walker.id)?.excess_cost[0] ?? 1 };
     showRates();
   } finally {
     $("try").disabled = false;
@@ -420,7 +430,7 @@ function showMaps() {
 }
 
 function drawMap({ walker, w0, w1, steps, stopped, place, arrived, median_steps, median_looks }, strength) {
-  const n = w0.length, name = nameOf(walker), at = (i, j) => (i < n && j < n ? place[i * n + j] : null);
+  const n = w0.length, name = nameOf(walker, state.walkers), at = (i, j) => (i < n && j < n ? place[i * n + j] : null);
   const tiles = [], borders = [];
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
@@ -520,7 +530,7 @@ function readTable(name, content) {
 }
 
 function saveSteps() {
-  const names = state.walkers.map(nameOf), columns = ["w0", "w1", "cost", "excess_cost", "gradient_norm", "slope0", "slope1", "turn"];
+  const names = state.runs.map((run) => nameOf(run.walker)), columns = ["w0", "w1", "cost", "excess_cost", "gradient_norm", "slope0", "slope1", "turn"];
   const quote = (text) => `"${text.replaceAll('"', '""')}"`;
   const lines = [["step", ...names.flatMap((name) => columns.map((c) => quote(`${name} ${c}`)))].join(",")];
   for (let k = 0; k <= lastStep(); k++) lines.push([k, ...state.runs.flatMap((run) => columns.map((c) => run[c][k] ?? ""))].join(","));
@@ -548,7 +558,11 @@ function recall() {
     kept = JSON.parse(decodeURIComponent(location.hash.slice(1)));
     const known = (list, name) => list.find((item) => item.name === name);
     state.model = known(state.catalog.models, kept.model) ?? null;
-    for (const id of FIELDS) if (typeof kept.fields[id] === "string") $(id).value = kept.fields[id];
+    for (const id of FIELDS) {
+      const before = $(id).value;
+      if (typeof kept.fields[id] === "string") $(id).value = kept.fields[id];
+      if (!$(id).checkValidity()) $(id).value = before;
+    }
     if (kept.start?.length === 2 && kept.start.every(Number.isFinite)) setStart(kept.start);
     state.walkers = kept.walkers.slice(0, 3).filter((w) => known(state.catalog.algorithms, w.algorithm) && COLORS.includes(w.color)).map((w) => {
       const walker = { id: nextId++, color: w.color };
@@ -568,12 +582,12 @@ const source = () => document.querySelector("[name=source]:checked").value;
 function connect() {
   $("setup").addEventListener("submit", (event) => event.preventDefault());
   for (const id of ["pattern", "samples", "noise", "outliers", "seed"]) $(id).addEventListener("change", () => refresh(makeData));
-  for (const id of ["x-column", "y-column", "standardize"]) $(id).addEventListener("change", () => { state.start = null; refresh(makeData); });
+  for (const id of ["x-column", "y-column", "standardize"]) $(id).addEventListener("change", () => { state.moved = true; refresh(makeData); });
   for (const radio of document.getElementsByName("source")) {
     radio.addEventListener("change", () => {
       $("generate").hidden = source() !== "generate";
       $("import").hidden = source() !== "import";
-      state.start = null;
+      state.moved = true;
       refresh(makeData);
     });
   }
@@ -583,13 +597,13 @@ function connect() {
     if (!file) return;
     if (file.size > 9e6) return say("This file is larger than 9 MB.", true);
     readTable(file.name, await file.text());
-    state.start = null;
+    state.moved = true;
     refresh(makeData);
   });
   $("model").addEventListener("change", (event) => {
     state.model = state.catalog.models.find((m) => m.name === event.target.value);
-    state.start = null;
-    refresh(loadSurface);
+    state.moved = true;
+    refresh(state.data ? loadSurface : makeData);
   });
   $("add").addEventListener("click", () => {
     const unused = ["Momentum", "Adam", "Newton", "GradientDescent"].find((name) => !state.walkers.some((w) => w.algorithm === name));
@@ -657,7 +671,7 @@ function connect() {
 }
 
 function redraw() {
-  if (!state.shown) return;
+  if (!state.runs.length) return;
   showStep(state.shown.step);
   if (!$("panel-rates").hidden) showRates();
   if (!$("panel-starts").hidden) showMaps();

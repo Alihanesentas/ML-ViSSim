@@ -201,3 +201,35 @@ def test_the_next_step_against_the_steepest_way_down(page):
     assert turns[0] == "0.0°"
     assert float(turns[1].rstrip("°")) > 1
     expect(page.locator(".formula").first).to_have_text("w ← w − rate · slope")
+
+
+def test_a_removed_algorithm_while_the_backend_is_slow(page):
+    """The numbers belong to the walkers they were made with, not to the present ones."""
+    page.route("**/run_simulation", lambda route: None)
+    page.locator(".remove").first.click()
+    expect(page.locator(".walker")).to_have_count(1)
+    page.click("#reset")
+    page.click("#step")
+    expect(page.locator("#numbers .run")).to_have_count(2)
+    expect(page.locator("#numbers .run").first).to_contain_text("Gradient descent")
+
+
+def test_an_unusable_value_does_not_come_back_after_a_reload(page):
+    page.fill("#samples", "")
+    page.press("#samples", "Tab")
+    page.fill("#noise", "0.4")
+    page.press("#noise", "Tab")
+    page.evaluate("history.replaceState(null, '', location.hash.replace('%22200%22', '%22%22'))")
+    page.reload()
+    ready(page)
+    assert page.input_value("#samples") == "200"
+
+
+def test_a_look_at_the_import_keeps_the_start(page):
+    before = page.input_value("#start0")
+    page.locator("label:has([value=import])").click()
+    page.locator(".walker input").first.fill("0.02")
+    page.locator(".walker input").first.press("Tab")
+    ready(page)
+    assert page.input_value("#start0") == before
+    expect(page.locator("#message")).to_have_text("")
