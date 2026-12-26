@@ -10,7 +10,7 @@ Made for students who want to see what gradient descent does, one step at a time
 | `PythonBackend/` | All calculations, behind a small HTTP interface |
 | `WebFrontend/` | The client for the browser, served by the backend |
 | `UnityFrontend/` | The client for the desktop (Unity 6000.0.60f1) |
-| `docx/` | Project proposal, requirements and design documents |
+| `docx/` | Project proposal, requirements and design documents, and [what is done of them](docx/requirements-status.md) |
 
 ## Run it
 
