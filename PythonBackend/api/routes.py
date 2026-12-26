@@ -12,6 +12,7 @@ from services.analysis_service import analyze
 from services.catalog import catalog, describe_dataset
 from services.cost_surface_service import CostSurfaceService
 from services.search_service import search_learning_rate
+from services.settings_service import search_settings
 from services.simulation_service import SimulationService
 from services.starts_service import try_starts
 
@@ -171,6 +172,12 @@ def create_api() -> Blueprint:
             read.whole_number(body, "side", 12, 2, 24),
         )
         return jsonify(result)
+
+    @api.post("/search_hyperparameter")
+    def settings():
+        body = json_body()
+        data = data_service.get_data(read.text(body, "data_id"))
+        return jsonify(search_settings(read.text(body, "model"), data))
 
     return api
 

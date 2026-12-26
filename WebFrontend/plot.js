@@ -8,6 +8,7 @@ const EDGE = { top: 26, right: 14, bottom: 34, left: 58 };
  *   x, y: { title, log, range? },
  *   lines: [{ name, color, points: [[x, y], ...] }],
  *   dots: [{ points: [[x, y, note?, hollow?], ...], color, radius, onpick? }],
+ *   bars: [[x, low, high], ...],
  *   references: [{ axis: "x" | "y", at, name }],
  *   cursor, tooltip: whether hovering reads the lines out
  * }
@@ -20,7 +21,8 @@ export function plot(svg, spec) {
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   const lines = spec.lines ?? [], dots = spec.dots ?? [], references = spec.references ?? [];
   const all = [...lines, ...dots].flatMap((series) => series.points);
-  const extra = (axis) => references.filter((r) => r.axis === axis).map((r) => r.at);
+  const bars = spec.bars ?? [];
+  const extra = (axis) => [...references.filter((r) => r.axis === axis).map((r) => r.at), ...(axis === "y" ? bars.flatMap((b) => [b[1], b[2]]) : [])];
   const x = scale(spec.x, [...all.map((p) => p[0]), ...extra("x")], EDGE.left, width - EDGE.right);
   const y = scale(spec.y, [...all.map((p) => p[1]), ...extra("y")], height - EDGE.bottom, EDGE.top);
 
@@ -60,10 +62,13 @@ export function plot(svg, spec) {
     const hit = drawing("circle", { cx: x(px), cy: y(py), r: 12, fill: "transparent", style: "cursor:pointer", onclick: () => onpick(px) }, drawing("title", {}, note ?? ""));
     return drawing("g", {}, dot, hit);
   })));
-  inside.append(...dotGroups);
+  inside.append(...bars.map(([at, low, high]) => drawing("line", { class: "bar", x1: x(at), x2: x(at), y1: y(low), y2: y(high) })));
+  if (!dots.some((group) => group.onpick)) inside.append(...dotGroups);
   for (const { points, color, faded } of lines) {
     inside.append(drawing("path", { d: path(points, x, y), style: `stroke:${color}`, opacity: faded ? 0.3 : null }));
   }
+  // Points to click lie on top of the lines, a cloud of data below them.
+  if (dots.some((group) => group.onpick)) inside.append(...dotGroups);
   if (spec.cursor !== undefined) {
     inside.append(drawing("line", { class: "cursor", x1: x(spec.cursor), x2: x(spec.cursor), y1: EDGE.top, y2: height - EDGE.bottom }));
   }

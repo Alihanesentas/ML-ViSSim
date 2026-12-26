@@ -169,3 +169,24 @@ def test_walking_from_many_starts(page):
     page.locator(".walker input").first.press("Tab")
     ready(page)
     expect(page.locator(".map")).to_have_count(1)
+
+
+def test_models_without_a_surface(page):
+    page.click("#tab-others")
+    page.click("#search")
+    expect(page.locator("#others-note")).to_contain_text("best on unseen rows")
+    ready(page)
+    title = page.locator("#other-fit .title").last
+    before = title.text_content()
+    page.locator("#errors circle[fill=transparent]").first.click()
+    expect(title).to_have_text("Target y with neighbours 1")
+    assert before != "Target y with neighbours 1"
+
+    # The answer belongs to one dataset and one model.
+    page.select_option("#other", "random_forest")
+    expect(page.locator("#errors *")).to_have_count(0)
+    page.click("#search")
+    expect(page.locator("#others-note")).to_contain_text("Depth", timeout=20000)
+    page.select_option("#pattern", "classes")
+    ready(page)
+    expect(page.locator("#errors *")).to_have_count(0)

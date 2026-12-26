@@ -134,6 +134,7 @@ async function runAll(current) {
   $("try").disabled = !$("rates-for").options.length;
   setTime(last);
   if (!$("panel-starts").hidden) showMaps();
+  if (!$("panel-others").hidden) showSearch();
 }
 
 // ---- Algorithms
@@ -448,6 +449,55 @@ function drawMap({ walker, w0, w1, steps, stopped, place, arrived, median_steps,
       ...missed.map(([count, text]) => element("p", {}, `${count} ${text}`))));
 }
 
+// ---- Models without a surface
+
+const other = () => state.catalog.tunables.find((t) => t.name === $("other").value);
+
+async function searchSettings(current) {
+  $("search").disabled = true;
+  try {
+    const body = { model: $("other").value, data_id: state.data.id }, result = await post("search_hyperparameter", body);
+    if (!current()) return;
+    state.search = { ...body, result, chosen: result.simplest };
+    showSearch();
+  } finally {
+    $("search").disabled = false;
+  }
+}
+
+function showSearch() {
+  const { search, data } = state, { description, setting } = other();
+  const valid = search?.data_id === data.id && search.model === $("other").value;
+  $("others-note").textContent = description;
+  for (const id of ["errors", "other-fit"]) if (!valid) $(id).replaceChildren();
+  if (!valid) return;
+  const { values, error_seen, error_unseen, standard_error, best, simplest, x, curves } = search.result, at = search.chosen;
+  const classes = data.task === "classification", name = classes ? "Share of wrong answers" : "Mean squared error";
+  $("others-note").textContent = `${setting}: ${values[best]} is best on unseen rows, ${best === simplest ? "and no simpler setting is as good" : `but ${values[simplest]} is simpler and as good, as far as this data can tell`}.`;
+  const draw = (list) => values.map((value, i) => [value, list[i]]);
+  plot($("errors"), {
+    x: { title: setting, log: values.at(-1) > 20 }, y: { title: `${name}: filled unseen rows, hollow seen ones` },
+    bars: values.map((value, i) => [value, error_unseen[i] - standard_error[i], error_unseen[i] + standard_error[i]]),
+    lines: [{ color: "var(--soft)", faded: true, points: draw(error_seen) }, { color: "var(--run-1)", points: draw(error_unseen) }],
+    dots: [
+      { color: "var(--soft)", radius: 3, points: draw(error_seen).map(([a, b]) => [a, b, `${setting} ${a}: ${short(b, 3)} on seen rows`, true]) },
+      {
+        color: "var(--run-1)", radius: 4.5,
+        points: draw(error_unseen).map(([a, b], i) => [a, b, `${setting} ${a}: ${short(b, 3)} ± ${short(standard_error[i], 2)} on unseen rows`]),
+        onpick: (value) => { search.chosen = values.indexOf(value); showSearch(); },
+      },
+    ],
+    cursor: values[at],
+  });
+  const points = state.points.x.map((value, i) => [value, state.points.y[i]]);
+  const heights = [...points.map((p) => p[1]), ...curves[at]], low = Math.min(...heights), high = Math.max(...heights), room = (high - low) * 0.06 || 1;
+  plot($("other-fit"), {
+    x: { title: "Feature x" }, y: { title: `${classes ? "Class, chance" : "Target y"} with ${setting.toLowerCase()} ${values[at]}`, range: [low - room, high + room] },
+    dots: [{ points, color: "var(--soft)", radius: 1.8, opacity: 0.55 }],
+    lines: [{ color: "var(--run-1)", points: x.map((value, i) => [value, curves[at][i]]) }],
+  });
+}
+
 // ---- Files
 
 function readTable(name, content) {
@@ -588,6 +638,8 @@ function connect() {
     });
   });
   $("try").addEventListener("click", () => refresh(tryRates));
+  $("search").addEventListener("click", () => refresh(searchSettings));
+  $("other").addEventListener("change", showSearch);
   $("walk-all").addEventListener("click", () => refresh(walkAll));
   $("save").addEventListener("click", saveSteps);
 
@@ -607,12 +659,14 @@ function redraw() {
   showStep(state.shown.step);
   if (!$("panel-rates").hidden) showRates();
   if (!$("panel-starts").hidden) showMaps();
+  if (!$("panel-others").hidden) showSearch();
 }
 
 async function begin(current) {
   state.catalog = await get("catalog");
   $("pattern").replaceChildren(...state.catalog.patterns.map((p) => element("option", { value: p.name }, p.label)));
   $("model").replaceChildren(...state.catalog.models.map((m) => element("option", { value: m.name }, m.label)));
+  $("other").replaceChildren(...state.catalog.tunables.map((t) => element("option", { value: t.name }, t.label)));
   $("pattern").value = "curve";
   state.model = state.catalog.models.find((m) => m.name === "curve_regression");
   addWalker("GradientDescent");

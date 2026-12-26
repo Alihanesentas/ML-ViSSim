@@ -109,6 +109,7 @@
       <button type="button" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false">Log</button>
       <button type="button" role="tab" id="tab-rates" aria-controls="panel-rates" aria-selected="false">Learning rates</button>
       <button type="button" role="tab" id="tab-starts" aria-controls="panel-starts" aria-selected="false">Starts</button>
+      <button type="button" role="tab" id="tab-others" aria-controls="panel-others" aria-selected="false">Other models</button>
     </div>
     <div id="panel-cost" role="tabpanel" aria-labelledby="tab-cost">
       <svg id="cost" role="img" aria-label="Height above the lowest cost for every step"></svg>
@@ -131,6 +132,17 @@
         <span class="hint" id="starts-note"></span>
       </div>
       <div id="maps"></div>
+    </div>
+    <div id="panel-others" role="tabpanel" aria-labelledby="tab-others" hidden>
+      <div class="controls">
+        <label>Model <select id="other"></select></label>
+        <button type="button" id="search">Try every setting</button>
+        <span class="hint" id="others-note"></span>
+      </div>
+      <div class="two">
+        <svg id="errors" role="img" aria-label="Error of every setting, on seen and unseen rows"></svg>
+        <svg id="other-fit" role="img" aria-label="Data points with the answer of the chosen setting"></svg>
+      </div>
     </div>
   </section>
 </main>

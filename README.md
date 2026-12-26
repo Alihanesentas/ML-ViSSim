@@ -38,6 +38,8 @@ and press Play.
 - See how far noise in the data could move the lowest point.
 - Walk from 144 starts at once, and see from where each algorithm arrives, how fast and in which
   valley.
+- Try every setting of models that have no surface (nearest neighbours, decision tree, random
+  forest), and see where they begin to learn the noise by heart.
 - Try 25 learning rates at once, and save all steps as CSV.
 - The address holds the settings, so a reload or a copied link shows the same picture.
 
@@ -72,6 +74,9 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 - Algorithms are compared from many starts, by the steps to a cost close to the lowest one and by
   how often they read all the data. A step of Newton's method reads it twice, a step of stochastic
   gradient descent only in part.
+- Settings of models without a surface are judged by rows the model has not seen (five parts, each
+  predicted from the others). Every error has a standard error, and settings that the data cannot
+  tell apart are not ranked: the simplest of them is proposed.
 - `GET /get_cost_surface?resolution=20&bound=10` also returns `accuracy`: how far the flat triangles
   lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
   of the default data; with 100 points it is 0.01.
@@ -101,6 +106,7 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 | `POST /run_simulation` | a whole run |
 | `POST /search_learning_rate` | the steps needed with many learning rates |
 | `POST /try_starts` | one algorithm from `side` x `side` starts: which arrive, steps, looks at the data |
+| `POST /search_hyperparameter` | the error of `knn`, `decision_tree` or `random_forest` for every setting |
 
 ## How the backend is built
 
