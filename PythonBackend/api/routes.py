@@ -15,7 +15,7 @@ from services.cost_surface_service import CostSurfaceService
 from services.function_service import PREFIX, FunctionService, describe_function, made_up
 from services.search_service import search_learning_rate
 from services.settings_service import search_settings
-from services.simulation_service import SimulationService
+from services.simulation_service import SimulationService, finite
 from services.starts_service import try_starts
 
 MAX_STEPS = 5000
@@ -115,7 +115,8 @@ def create_api() -> Blueprint:
         if model.task is None:
             raise InvalidInput(f"{model.label} makes no predictions")
         x = np.linspace(data.x.min(), data.x.max(), 80)
-        return jsonify({"x": x.tolist(), "y": model.predict(x, read.point(body, "w")).tolist()})
+        y = model.predict(x, read.point(body, "w"))
+        return jsonify({"x": x.tolist(), "y": finite(y)})
 
     @api.get("/get_cost_surface")
     def get_cost_surface():

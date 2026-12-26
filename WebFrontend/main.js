@@ -4,6 +4,7 @@ import { searchSettings, showMaps, showRates, showSearch, tryRates, walkAll } fr
 import { EXAMPLES } from "./examples.js";
 import { readTable, saveSteps } from "./files.js";
 import { drawing, element, short } from "./format.js";
+import { connectOwn, defineOwn, describeOwn, isOwn, readOwn, showOwn } from "./own.js";
 import { showFacts, showStep } from "./readings.js";
 import { Scene } from "./scene.js";
 import { $, COLORS, algorithm, chosen, hasRate, lastStep, state } from "./state.js";
@@ -69,10 +70,12 @@ async function makeData(current) {
 function fitModel() {
   const fits = (model) => model.task === null || model.task === state.data.task;
   for (const option of $("model").options) {
+    if (option.value === "own") continue;
     const model = state.catalog.models.find((m) => m.name === option.value);
     option.disabled = !fits(model);
     option.textContent = model.label + (fits(model) ? "" : model.task === "classification" ? " (needs two classes)" : " (needs numbers to predict)");
   }
+  if (isOwn()) return;
   if (!state.model || !fits(state.model)) {
     const changed = state.model;
     state.model = state.catalog.models.find(fits);
@@ -81,16 +84,21 @@ function fitModel() {
   }
 }
 
-async function loadSurface(current) {
+/** `steady`: the surface is changing under a slider, so its kind of height stays as it is. */
+async function loadSurface(current, steady = false) {
+  const { model, own } = isOwn() ? await defineOwn() : { model: state.model, own: state.own };
+  if (!current()) return;
+  const names = { model: model.name, data_id: state.data.id };
   const [grid, facts, points] = await Promise.all([
-    get("cost_grid", { ...chosen(), resolution: 110 }), get("analyze", chosen()), get("data", { data_id: state.data.id }),
+    get("cost_grid", { ...names, resolution: 110 }), get("analyze", names), get("data", { data_id: names.data_id }),
   ]);
   if (!current()) return;
-  Object.assign(state, { grid, facts, points });
-  $("formula").textContent = state.model.formula;
+  Object.assign(state, { model, own, draft: null, grid, facts, points });
+  showOwn();
+  $("formula").textContent = isOwn() ? describeOwn() : model.formula;
   // In a deep landscape almost everything is low. Compressed heights keep its valleys visible.
   const costs = grid.cost.flat().sort((a, b) => a - b), middle = costs[costs.length >> 1];
-  const log = state.heightChosen ?? (middle - costs[0] < 0.12 * (costs.at(-1) - costs[0]) ? "log" : "linear");
+  const log = state.heightChosen ?? (steady ? heightNow() : middle - costs[0] < 0.12 * (costs.at(-1) - costs[0]) ? "log" : "linear");
   document.querySelector(`[name=height][value=${log}]`).checked = true;
   scene.setSurface(grid, facts.minimum, facts.uncertainty?.ring ?? null, log === "log");
   if (!state.start || state.moved) setStart(grid.start);
@@ -110,9 +118,9 @@ async function loadSurface(current) {
 async function runAll(current) {
   const steps = $("max-steps");
   if (!steps.reportValidity() || !state.grid) return;
-  const made = chosen();
+  const made = chosen(), { model } = state;
   const runs = await Promise.all(state.walkers.map(async (walker) => ({
-    walker: { ...walker, settings: { ...walker.settings } }, made,
+    walker: { ...walker, settings: { ...walker.settings } }, made, model,
     ...await post("run_simulation", {
       ...made, algorithm: walker.algorithm, hyperparameters: walker.settings, start: state.start, max_steps: steps.valueAsNumber,
     }),
@@ -129,6 +137,24 @@ async function runAll(current) {
   if (!$("panel-starts").hidden) showMaps(startAt);
   if (!$("panel-others").hidden) showSearch();
 }
+
+/** Redraw while a slider moves: always the newest value, but never two requests at a time. */
+let following = false, newer = false;
+async function follow() {
+  newer = true;
+  if (following) return;
+  following = true;
+  try {
+    while (newer) {
+      newer = false;
+      await refresh((current) => loadSurface(current, true));
+    }
+  } finally {
+    following = false;
+  }
+}
+
+const heightNow = () => document.querySelector("[name=height]:checked").value;
 
 // ---- Algorithms
 
@@ -250,7 +276,7 @@ function remember() {
 
 function settingsKey() {
   return JSON.stringify({
-    fields: Object.fromEntries(FIELDS.map((id) => [id, $(id).value])), model: state.model.name, start: state.start,
+    fields: Object.fromEntries(FIELDS.map((id) => [id, $(id).value])), model: isOwn() ? "own" : state.model.name, own: isOwn() ? state.own : undefined, start: state.start,
     walkers: state.walkers.map(({ color, algorithm: name, settings, touched }) => ({ color, algorithm: name, settings, touched })),
   });
 }
@@ -265,7 +291,10 @@ function recall() {
 
 function apply(kept) {
   const known = (list, name) => list.find((item) => item.name === name);
-  state.model = known(state.catalog.models, kept.model) ?? null;
+  const own = kept.model === "own" ? readOwn(kept.own) : null;
+  if (own) Object.assign(state, { own, draft: null });
+  else state.model = known(state.catalog.models, kept.model) ?? null;
+  $("model").value = own ? "own" : state.model?.name;
   for (const id of FIELDS) {
     const before = $(id).value;
     if (typeof kept.fields[id] === "string") $(id).value = kept.fields[id];
@@ -288,7 +317,6 @@ async function openExample(current) {
   document.querySelector("[name=source][value=generate]").checked = true;
   showSource();
   apply(example.kept);
-  $("model").value = state.model.name;
   state.moved = false;
   await makeData(current);
   if (!current()) return;
@@ -337,9 +365,17 @@ function connect() {
     refresh(makeData);
   });
   $("model").addEventListener("change", (event) => {
-    state.model = state.catalog.models.find((m) => m.name === event.target.value);
+    if (!isOwn()) state.model = state.catalog.models.find((m) => m.name === event.target.value);
     state.moved = true;
     refresh(state.data ? loadSurface : makeData);
+  });
+  connectOwn(async ({ live = false, moved = false, first }) => {
+    state.moved ||= moved;
+    if (live) return follow();
+    await refresh(async (current) => {
+      await first?.();
+      if (current()) await loadSurface(current);
+    });
   });
   $("add").addEventListener("click", () => {
     const unused = ["Momentum", "Adam", "Newton", "GradientDescent"].find((name) => !state.walkers.some((w) => w.algorithm === name));
@@ -396,7 +432,7 @@ function connect() {
   $("save").addEventListener("click", saveSteps);
 
   document.addEventListener("keydown", (event) => {
-    if (event.target.closest("input, select, button") || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.target.closest("input, textarea, select, button, summary") || event.metaKey || event.ctrlKey || event.altKey) return;
     const action = { " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); } }[event.key];
     if (!action || !state.runs.length) return;
     event.preventDefault();
@@ -417,14 +453,15 @@ function redraw() {
 async function begin(current) {
   state.catalog = await get("catalog");
   $("pattern").replaceChildren(...state.catalog.patterns.map((p) => element("option", { value: p.name }, p.label)));
-  $("model").replaceChildren(...state.catalog.models.map((m) => element("option", { value: m.name }, m.label)));
+  $("model").replaceChildren(...state.catalog.models.map((m) => element("option", { value: m.name }, m.label)), element("option", { value: "own" }, "Own function"));
   $("other").replaceChildren(...state.catalog.tunables.map((t) => element("option", { value: t.name }, t.label)));
   $("pattern").value = "curve";
   state.model = state.catalog.models.find((m) => m.name === "curve_regression");
   addWalker("GradientDescent");
   addWalker("Momentum");
+  state.own = state.catalog.functions.find((f) => f.label === "Bowl with waves");
+  $("model").value = state.model.name;
   if (location.hash.length > 1) recall();
-  $("model").value = state.model?.name;
   connect();
   await makeData(current);
 }

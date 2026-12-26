@@ -74,7 +74,7 @@ class Jet:
 
 
 def variable(value: float, which: int) -> Jet:
-    return Jet(value, (1.0, 0.0) if which == 0 else (0.0, 1.0), (0.0, 0.0, 0.0))
+    return Jet(np.float64(value), (1.0, 0.0) if which == 0 else (0.0, 1.0), (0.0, 0.0, 0.0))
 
 
 def as_jet(value) -> Jet:
@@ -181,9 +181,11 @@ class Expression:
     def _evaluate(self, node, values):
         kind, *parts = node
         if kind == "number":
-            return parts[0]
+            return np.float64(parts[0])
         if kind == "name":
-            return values[parts[0]]
+            value = values[parts[0]]
+            # Division by zero gives infinity in numpy and an exception in Python.
+            return np.float64(value) if isinstance(value, float | int) else value
         if kind == "call":
             name, *arguments = parts
             results = [self._evaluate(a, values) for a in arguments]

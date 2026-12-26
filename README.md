@@ -30,6 +30,8 @@ Settings first. The browser does not mind, because `start.py` then takes another
 ## What the web client does
 
 - Generate data or import a CSV table, choose a model, and compare up to three algorithms.
+- Type in a function of your own. Every other name in it becomes a parameter with a slider, and the
+  surface, its values and the walks change with it. Or let a random surface be made up.
 - Turn the surface or look at it as a map. Double-click it to start somewhere else.
 - Play, pause and step. The cost, the slope and the fitted curve follow every step.
 - See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
@@ -63,8 +65,10 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
   `converged`. A walk has arrived when going on could lower the cost by no more than a millionth of
   a millionth of its typical size. Watching the cost is not enough: with a learning rate of 0.001 it
   changes by less than 0.0001 per step long before the lowest point, at 1.5 times the lowest cost.
-- A run says where it ended: `minimum`, `local_minimum`, `saddle`, `diverged`, `step_limit` or
-  `finished` (a search has tried everything).
+- The slope of a typed-in function is exact as well: it follows the rules of calculus through the
+  formula instead of comparing two costs. Typed in, the built-in models give the same path.
+- A run says where it ended: `minimum`, `local_minimum`, `saddle`, `diverged`, `step_limit`,
+  `finished` (a search has tried everything) or `outside` (a valley beyond the range of an own function).
 - Every step returns a `state` text to send back with the next one. It holds the exact position and
   what the algorithm remembers, so a client that rounds to single precision, as Unity does, still
   gets exactly the path of an unbroken run.
@@ -100,6 +104,8 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 |---|---|
 | `GET /health` | whether the backend is ready |
 | `GET /catalog` | all models, algorithms with their settings, datasets and patterns |
+| `POST /define_function` | a function of your own; `formula`, `loss`, `parameters`, `window`. Its `name` is then a model |
+| `GET /made_up_function` | a random landscape; the same `seed` gives the same one |
 | `POST /generate_data` | a new dataset; `pattern`, `samples`, `noise`, `outliers`, `seed` |
 | `POST /import_data` | a dataset from CSV text; `content`, `x_column`, `y_column`, `standardize` |
 | `GET /data` | the points of a dataset |
@@ -115,6 +121,7 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 
 ## How the backend is built
 
+- `expressions.py`: reads typed-in formulas and calculates their exact slopes and curvatures.
 - `models/`: cost functions. A new one implements `BaseModel` and is registered in
   `models/__init__.py`.
 - `algorithms/`: ways to walk over the surface. A new one implements `BaseAlgorithm` and is
@@ -128,4 +135,5 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
   knows, `api.js` sends the requests.
 - `scene.js`: the surface, the paths and the balls. `plot.js`: the small line and scatter charts.
 - `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
+- `own.js`: the form for a function of your own.
 - `examples.js`: the examples. A new one is one more entry.

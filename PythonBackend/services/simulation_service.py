@@ -18,6 +18,8 @@ TOLERANCE = 1e-12
 MINIMUM = "minimum"
 LOCAL_MINIMUM = "local_minimum"
 SADDLE = "saddle"
+# Only an own function has valleys that nobody looked for: those outside of its range.
+OUTSIDE = "outside"
 DIVERGED = "diverged"
 STEP_LIMIT = "step_limit"
 FINISHED = "finished"
@@ -43,14 +45,14 @@ class SimulationService:
         with np.errstate(over="ignore", invalid="ignore"):
             excess = model.excess_cost(data, w)
             slope = np.linalg.norm(model.calculate_gradient_at_point(data, w))
-        excess, slope = _finite([excess, slope])
+        excess, slope = finite([excess, slope])
         return {
             "w": w.tolist(),
             "cost": cost,
             "iteration": iteration + 1,
             "excess_cost": excess,
             "gradient_norm": slope,
-            "converged": place in (MINIMUM, LOCAL_MINIMUM),
+            "converged": place in (MINIMUM, LOCAL_MINIMUM, OUTSIDE),
             "state": _pack(w, memory),
         }
 
@@ -75,10 +77,10 @@ class SimulationService:
             "w0": [float(w[0]) for w in path],
             "w1": [float(w[1]) for w in path],
             "cost": costs,
-            "excess_cost": _finite(excess),
-            "gradient_norm": _finite(lengths),
-            "slope0": _finite([slope[0] for slope in slopes]),
-            "slope1": _finite([slope[1] for slope in slopes]),
+            "excess_cost": finite(excess),
+            "gradient_norm": finite(lengths),
+            "slope0": finite([slope[0] for slope in slopes]),
+            "slope1": finite([slope[1] for slope in slopes]),
             "turn": _turns(path, slopes),
             "stopped": stopped,
             "steps": len(path) - 1,
@@ -154,7 +156,10 @@ def _arrived(model: BaseModel, data: Dataset, w: np.ndarray) -> str | None:
         return None
     if curvature < -1e-9 * np.abs(hessian).max():
         return SADDLE
-    return MINIMUM if model.excess_cost(data, w) <= 1e-6 * scale else LOCAL_MINIMUM
+    excess = model.excess_cost(data, w)
+    if excess < -1e-6 * scale:
+        return OUTSIDE
+    return MINIMUM if excess <= 1e-6 * scale else LOCAL_MINIMUM
 
 
 def _turns(path: list[np.ndarray], slopes: list[np.ndarray]) -> list[float | None]:
@@ -176,7 +181,7 @@ def _turns(path: list[np.ndarray], slopes: list[np.ndarray]) -> list[float | Non
     return [*turns, None]
 
 
-def _finite(values: list[float]) -> list[float | None]:
+def finite(values: list[float]) -> list[float | None]:
     """JSON has no word for infinity, so a number that is too large becomes null."""
     return [float(value) if np.isfinite(value) else None for value in values]
 

@@ -61,12 +61,16 @@ class CostSurfaceService:
             (between0, w1, (cost[:, 1:] + cost[:, :-1]) / 2),
             (between0, between1, (cost[:-1, 1:] + cost[1:, :-1]) / 2),
         ]
-        errors = np.concatenate(
+        measured = np.concatenate(
             [
                 np.abs(mesh - model.cost_map(data, *np.meshgrid(u, v))).ravel()
                 for u, v, mesh in edges
             ]
         )
+        # Next to a pole the surface can have no height between two points that do.
+        errors = measured[np.isfinite(measured)]
+        if errors.size < measured.size:
+            return {"max_error": None, "mean_error": None}
         return {"max_error": float(errors.max()), "mean_error": float(errors.mean())}
 
     @staticmethod

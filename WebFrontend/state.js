@@ -7,12 +7,15 @@ export const ENDINGS = {
   minimum: "Arrived at the lowest point",
   local_minimum: "Stuck in a valley that is not the lowest",
   saddle: "Stopped on a saddle: flat, but not a valley",
+  outside: "Arrived in a deeper valley outside the range",
   diverged: "Diverged: the learning rate is too large",
   step_limit: "Still moving when the steps ran out",
   finished: "Tried every point",
 };
 
 export const state = {
+  own: null, // the function somebody typed in: { formula, loss, parameters, window }
+  draft: null, // the same as the form says it, until the backend has understood it
   catalog: null, data: null, model: null, grid: null, facts: null, points: null,
   walkers: [], // { id, color, algorithm, settings }
   // The answers of the backend. Each keeps the walker, model and data it was made with, because the

@@ -50,7 +50,7 @@ function showLog(step) {
 
 let asking = false;
 async function showFit(step) {
-  const { runs, points: data } = state, needed = data !== null && state.catalog.models.find((m) => m.name === runs[0].made.model).task !== null;
+  const { runs, points: data } = state, needed = data !== null && runs[0].model.task !== null;
   $("fit-figure").hidden = !needed;
   if (!needed || asking) return;
   // While playing, only the newest step is worth asking for.
@@ -80,14 +80,15 @@ async function showFit(step) {
 export function showFacts() {
   const { facts, grid } = state;
   const rows = [
-    ["Lowest cost", short(facts.minimum.cost, 6)],
+    [facts.minimum.is_bottom ? "Lowest cost" : "Lowest cost in view", short(facts.minimum.cost, 6)],
     ...facts.minimum.places.map((w) => ["at w0, w1", w.map((value) => short(value)).join(", ")]),
     ...(facts.uncertainty ? [["The data fixes w0 to", `± ${short(1.96 * facts.uncertainty.standard_error[0], 2)}`], ["and w1 to", `± ${short(1.96 * facts.uncertainty.standard_error[1], 2)}`]] : []),
-    ["Valley, long to wide", facts.condition_number ? `${short(Math.sqrt(facts.condition_number), 3)} : 1` : "flat floor"],
+    ["Valley, long to wide", facts.condition_number ? `${short(Math.sqrt(facts.condition_number), 3)} : 1` : facts.minimum.is_bottom ? "flat floor" : "–"],
     ["Largest stable rate", short(facts.learning_rate.largest_stable)],
-    ["Error of the picture", `≤ ${short(grid.accuracy.max_error, 2)}`],
+    ["Error of the picture", grid.accuracy.max_error === null ? "–" : `≤ ${short(grid.accuracy.max_error, 2)}`],
     ["Error of the slope", `≤ ${short(facts.gradient_error, 2)}`],
   ];
+  $("about-edge").hidden = facts.minimum.is_bottom;
   $("about-note").hidden = !facts.uncertainty;
   $("about").replaceChildren(...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
 }

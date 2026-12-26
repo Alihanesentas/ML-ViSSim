@@ -13,9 +13,11 @@ def analyze(model: BaseModel, data: Dataset) -> dict:
     if not np.isfinite(hessian).all():
         hessian = np.zeros((2, 2))
     flattest, steepest = np.linalg.eigvalsh(hessian).tolist()
+    if not np.isfinite([flattest, steepest]).all():
+        flattest = steepest = 0.0
     # Less curvature than rounding makes is none: the valley has a flat floor.
     flat = flattest <= steepest * data.size * np.finfo(float).eps
-    limit = 2 / steepest if steepest > 0 else None
+    limit = 2 / steepest if steepest > 1e-300 else None
     return {
         "minimum": {
             "w": lowest.tolist(),
@@ -28,7 +30,7 @@ def analyze(model: BaseModel, data: Dataset) -> dict:
         "learning_rate": {
             # Above this, plain gradient descent moves away from the lowest point.
             "largest_stable": limit,
-            "fastest": 2 / (steepest + flattest) if steepest > 0 else None,
+            "fastest": 2 / (steepest + max(flattest, 0)) if steepest > 1e-300 else None,
             "suggested": model.suggested_rate(data) or suggested_learning_rate(limit),
         },
         "gradient_error": gradient_error(model, data),
@@ -51,6 +53,8 @@ def uncertainty(model: BaseModel, data: Dataset) -> dict | None:
     hessian = model.calculate_hessian(data, lowest)
     through = np.linalg.solve(hessian, slopes.T)
     covariance = through @ through.T / (data.size * (data.size - 2))
+    if not np.isfinite(covariance).all():
+        return None
     spread, directions = np.linalg.eigh(covariance)
     angles = np.linspace(0, 2 * np.pi, 72, endpoint=False)
     circle = np.stack([np.cos(angles), np.sin(angles)])

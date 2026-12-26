@@ -200,7 +200,7 @@ def test_the_next_step_against_the_steepest_way_down(page):
     turns = page.locator("#numbers dd:nth-of-type(3)").all_text_contents()
     assert turns[0] == "0.0°"
     assert float(turns[1].rstrip("°")) > 1
-    expect(page.locator(".formula").first).to_have_text("w ← w − rate · slope")
+    expect(page.locator(".walker .formula").first).to_have_text("w ← w − rate · slope")
 
 
 def test_a_removed_algorithm_while_the_backend_is_slow(page):
@@ -275,3 +275,79 @@ def test_the_backend_has_forgotten_the_data(page, address):
     ready(page)
     expect(page.locator("#message")).to_have_text("")
     assert page.locator("#numbers").text_content() != before
+
+
+def test_an_own_function(page):
+    page.select_option("#model", "own")
+    ready(page)
+    # Without x, the function is the cost itself.
+    expect(page.locator("#own-loss-part")).to_be_hidden()
+    page.fill("#own-formula", "(w0 - m)^2 + 2 * w1^2 + c")
+    page.press("#own-formula", "Enter")
+    expect(page.locator(".parameter")).to_have_count(2)
+    ready(page)
+    lowest = page.locator("#about dd")
+    expect(lowest.nth(0)).to_have_text("1")
+    expect(lowest.nth(1)).to_have_text("1, 0")
+
+    # A parameter changes the surface, and with it everything that is measured on it.
+    page.fill("[aria-label='Value of m']", "-2")
+    page.press("[aria-label='Value of m']", "Tab")
+    expect(lowest.nth(1)).to_have_text("−2, 0")
+    slider = page.locator("[aria-label='Parameter c']")
+    slider.press("End")
+    expect(lowest.nth(0)).to_have_text("2")
+    ready(page)
+
+    before = page.locator("#numbers").inner_text()
+    page.reload()
+    ready(page)
+    assert page.locator("#numbers").inner_text() == before
+    assert page.input_value("#own-formula") == "(w0 - m)^2 + 2 * w1^2 + c"
+
+
+def test_an_own_function_that_learns_from_data(page):
+    page.select_option("#model", "own")
+    ready(page)
+    page.select_option("#own-begin", label="Wave")
+    expect(page.locator("#own-loss-part")).to_be_visible()
+    ready(page)
+    expect(page.locator("#fit-figure")).to_be_visible()
+    page.select_option("#own-losses", label="Absolute error")
+    expect(page.locator("#own-loss")).to_have_value("abs(p - y)")
+    ready(page)
+    page.select_option("#pattern", "classes")
+    ready(page)
+    expect(page.locator("#model")).to_have_value("own")
+
+
+def test_a_wrong_function_is_explained_and_forgotten(page):
+    page.select_option("#model", "own")
+    ready(page)
+    page.fill("#own-formula", "w0 *")
+    page.press("#own-formula", "Enter")
+    expect(page.locator("#own-problem")).to_contain_text("ends too early")
+    page.reload()
+    ready(page)
+    expect(page.locator("#own-problem")).to_have_text("")
+    page.click("#own-random")
+    expect(page.locator(".parameter").nth(2)).to_be_visible()
+    ready(page)
+    page.select_option("#model", "himmelblau")
+    ready(page)
+    expect(page.locator("#own")).to_be_hidden()
+
+
+def test_the_backend_has_forgotten_the_function(page, address):
+    page.select_option("#model", "own")
+    ready(page)
+    for i in range(200):
+        window = {"w0": [-1, 1], "w1": [-1, 1]}
+        page.request.post(
+            f"{address}define_function", data={"formula": f"w0+{i}", "window": window}
+        )
+    page.fill("#start0", "0.5")
+    page.press("#start0", "Tab")
+    ready(page)
+    expect(page.locator("#message")).to_have_text("")
+    expect(page.locator("#numbers .run").first).to_be_visible()

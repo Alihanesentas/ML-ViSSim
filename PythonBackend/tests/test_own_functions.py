@@ -177,3 +177,27 @@ def test_every_example_works(client, post, facts):
     for example in client.get("/catalog").get_json()["functions"]:
         own = post("/define_function", **{k: v for k, v in example.items() if k != "label"})
         assert facts(own["name"])["gradient_error"] < 1e-5, example["label"]
+
+
+def test_a_deeper_valley_outside_the_range(define, post):
+    own = define("(w0^2 - 4)^2 + w0 + w1^2", window=(0, 4))
+    body = {"data_id": "default_data", "algorithm": "GradientDescent", "max_steps": 500}
+    body["hyperparameters"] = {"learning_rate": 0.02}
+    inside = post("/run_simulation", model=own["name"], start=[1, 1], **body)
+    outside = post("/run_simulation", model=own["name"], start=[-1, 1], **body)
+    assert inside["stopped"] == "minimum"
+    assert outside["stopped"] == "outside"
+    assert outside["excess_cost"][-1] < -3
+
+
+@pytest.mark.parametrize(
+    "formula", ["w0 * w1", "w0 / w1", "w1 / w0 + w0 / 0", "log(w1)", "abs(w0 w1)^-1", "1e200^w0"]
+)
+def test_awkward_functions_are_drawn_or_refused(client, define, formula):
+    """Poles, saddles and huge numbers end in an answer or in a message, never in a crash."""
+    query = {"model": define(formula, window=(-1, 2))["name"], "data_id": "default_data"}
+    body = query | {"start": [0, 0], "current_w": [0, 0], "w": [0, 0], "algorithm": "Newton"}
+    answers = [client.get(path, query_string=query) for path in ("/analyze", "/cost_grid")]
+    answers += [client.post(p, json=body) for p in ("/run_simulation", "/calculate_next_step")]
+    assert {answer.status_code for answer in answers} <= {200, 400}
+    assert not any("NaN" in answer.text or "Infinity" in answer.text for answer in answers)

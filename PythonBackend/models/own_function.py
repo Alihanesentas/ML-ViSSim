@@ -16,8 +16,9 @@ MOST_PARAMETERS = 8
 SCAN = 48
 SCAN_ROWS = 1000
 VALLEYS = 12
+MOST_TRIES = 500
 # More numbers than this are not held in memory at once.
-CHUNK = 2_000_000
+CHUNK = 400_000
 
 
 @dataclass(frozen=True)
@@ -140,6 +141,13 @@ class OwnFunction(BaseModel):
         lowest = self.minimum(data)
         return bool(((lowest > low + away) & (lowest < high - away)).all())
 
+    def excess_cost(self, data: Dataset, w: np.ndarray) -> float:
+        # Outside of the window it can be lower than anywhere inside.
+        difference = self.calculate_cost(data, w) - self.calculate_cost(data, self.minimum(data))
+        if difference < -1e-9 * self.cost_scale(data):
+            return difference
+        return super().excess_cost(data, w)
+
     def cost_scale(self, data: Dataset) -> float:
         return _valleys(self, data)[1]
 
@@ -193,6 +201,8 @@ def _valleys(model: OwnFunction, data: Dataset) -> tuple[list[np.ndarray], float
     tile = (high - low) / SCAN
     found = [_bottom(model, data, start, low, high, tile) for start in starts]
     costs = [model.calculate_cost(data, w) for w in found]
+    if not np.isfinite(costs).all():
+        raise InvalidInput("The cost is no number in a part of this range. Choose another one.")
     lowest = min(costs)
     scale = float(np.median(cost) - lowest) / 25
     scale = scale if scale > 0 else 1.0
@@ -220,12 +230,15 @@ def _bottom(model, data, start, low, high, tile) -> np.ndarray:
     cost = model.calculate_cost(data, w)
     reach = tile.copy()
     directions = [np.array(d, dtype=float) for d in DIRECTIONS]
-    while (reach > 1e-13 * (high - low)).any():
+    for _ in range(MOST_TRIES):
+        if (reach <= 1e-13 * (high - low)).all():
+            break
         tried = [np.clip(w + d * reach, low, high) for d in directions]
         costs = model.cost_grid(data, *np.array(tried).T)
         best = int(np.nanargmin(costs)) if np.isfinite(costs).any() else 0
         if costs[best] < cost:
             w, cost = tried[best], costs[best]
+            reach = np.minimum(2 * reach, tile)
         else:
             reach /= 2
     return w

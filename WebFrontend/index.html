@@ -43,7 +43,27 @@
     <fieldset>
       <legend>Model</legend>
       <select id="model" aria-label="Model"></select>
-      <p class="hint" id="formula"></p>
+      <div id="own" hidden>
+        <div class="pair two-of">
+          <select id="own-begin" aria-label="Begin with"><option value="" disabled selected>Begin with</option></select>
+          <button type="button" id="own-random">Random surface</button>
+        </div>
+        <label class="wide">Function of w0, w1 and x <textarea id="own-formula" rows="3" required maxlength="400" spellcheck="false" autocapitalize="off"></textarea></label>
+        <p class="problem" id="own-problem" role="alert"></p>
+        <div id="own-loss-part">
+          <label class="wide">Cost of one point: prediction p against y
+            <select id="own-losses"><option value="" disabled>Own loss</option></select>
+            <input id="own-loss" type="text" aria-label="Formula of the loss" required maxlength="400" spellcheck="false" autocapitalize="off">
+          </label>
+        </div>
+        <div id="own-parameters"></div>
+        <div class="range">w0 from <input id="own-w0-0" type="number" step="any" required aria-label="Lowest w0 shown"> to <input id="own-w0-1" type="number" step="any" required aria-label="Highest w0 shown"></div>
+        <div class="range">w1 from <input id="own-w1-0" type="number" step="any" required aria-label="Lowest w1 shown"> to <input id="own-w1-1" type="number" step="any" required aria-label="Highest w1 shown"></div>
+        <details><summary>What can I write?</summary>
+          <p class="hint">+ − * / ^ and brackets. sin, cos, tan, tanh, exp, log, sqrt, abs, sigmoid, softplus, relu, atan, max(a, b), min(a, b), pi, e. Any other name becomes a parameter with a slider.</p>
+        </details>
+      </div>
+      <p class="hint formula" id="formula"></p>
     </fieldset>
 
     <fieldset>
@@ -101,6 +121,7 @@
     <section id="analysis">
       <h2>About this surface</h2>
       <dl id="about"></dl>
+      <p class="hint" id="about-edge">This surface goes on falling beyond the range shown. Heights are measured from the lowest place in view.</p>
       <p class="hint" id="about-note">New data from the same source would move the lowest point. The ring around it holds the true one 95 times in 100.</p>
     </section>
   </aside>
