@@ -1,10 +1,27 @@
+from algorithms.adaptive import Adam, RMSProp
 from algorithms.base_algorithm import BaseAlgorithm
-from algorithms.brute_force import BruteForce
-from algorithms.gradient_descent import GradientDescent
+from algorithms.gradient_descent import (
+    GradientDescent,
+    Momentum,
+    Nesterov,
+    StochasticGradientDescent,
+)
+from algorithms.newton import Newton
+from algorithms.search import BruteForce, RandomSearch
 from registry import Registry
 
 ALGORITHMS: Registry[type[BaseAlgorithm]] = Registry("algorithm")
-ALGORITHMS.register(GradientDescent)
-ALGORITHMS.register(BruteForce)
+for algorithm in (
+    GradientDescent,
+    StochasticGradientDescent,
+    Momentum,
+    Nesterov,
+    RMSProp,
+    Adam,
+    Newton,
+    BruteForce,
+    RandomSearch,
+):
+    ALGORITHMS.register(algorithm)
 
-__all__ = ["ALGORITHMS", "BaseAlgorithm", "BruteForce", "GradientDescent"]
+__all__ = ["ALGORITHMS", "BaseAlgorithm"]

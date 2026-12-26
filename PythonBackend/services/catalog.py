@@ -1,0 +1,39 @@
+"""Describes what there is to choose from, so that no client needs a list of its own."""
+
+from algorithms import ALGORITHMS, BaseAlgorithm
+from models import MODELS, BaseModel
+from services.data_service import PATTERNS, DataService
+from services.dataset import Dataset
+
+
+def catalog(data_service: DataService) -> dict:
+    return {
+        "models": [describe_model(model) for model in MODELS],
+        "algorithms": [describe_algorithm(algorithm) for algorithm in ALGORITHMS],
+        "datasets": [describe_dataset(data) for data in data_service],
+        "patterns": [{"name": name, "label": label} for name, (label, _rule) in PATTERNS.items()],
+    }
+
+
+def describe_model(model: BaseModel) -> dict:
+    return {
+        "name": model.name,
+        "label": model.label,
+        "formula": model.formula,
+        "task": model.task,
+        "algorithms": [a.name for a in ALGORITHMS if a.works_with(model)],
+    }
+
+
+def describe_algorithm(algorithm: type[BaseAlgorithm]) -> dict:
+    return {
+        "name": algorithm.name,
+        "label": algorithm.label,
+        "description": algorithm.description,
+        "follows_slope": algorithm.follows_slope,
+        "hyperparameters": [h.as_dict() for h in algorithm.hyperparameters],
+    }
+
+
+def describe_dataset(data: Dataset) -> dict:
+    return {"id": data.id, "name": data.name, "size": data.size, "task": data.task}

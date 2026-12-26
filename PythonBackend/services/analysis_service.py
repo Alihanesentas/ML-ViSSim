@@ -12,17 +12,27 @@ def analyze(model: BaseModel, data: Dataset) -> dict:
     flattest, steepest = np.linalg.eigvalsh(model.calculate_hessian(data, lowest)).tolist()
     # Less curvature than rounding makes is none: the valley has a flat floor.
     flat = flattest <= steepest * data.size * np.finfo(float).eps
+    limit = 2 / steepest if steepest > 0 else None
     return {
         "minimum": {"w": lowest.tolist(), "cost": model.calculate_cost(data, lowest)},
         "curvature": [0.0 if flat else flattest, steepest],
         "condition_number": None if flat else steepest / flattest,
         "learning_rate": {
             # Above this, plain gradient descent moves away from the lowest point.
-            "largest_stable": 2 / steepest if steepest > 0 else None,
+            "largest_stable": limit,
             "fastest": 2 / (steepest + flattest) if steepest > 0 else None,
+            "suggested": model.learning_rate or suggested_learning_rate(limit),
         },
         "gradient_error": gradient_error(model, data),
     }
+
+
+def suggested_learning_rate(limit: float | None) -> float:
+    """0.1, or half of the limit if that is less, rounded down to one digit."""
+    if limit is None or limit >= 0.2:
+        return 0.1
+    digit = 10 ** np.floor(np.log10(limit / 2))
+    return float(np.floor(limit / 2 / digit) * digit)
 
 
 def gradient_error(model: BaseModel, data: Dataset, points: int = 32, bound: float = 10.0) -> float:

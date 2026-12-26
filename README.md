@@ -36,14 +36,44 @@ cd PythonBackend
 ## How exact it is
 
 - Every step also returns `gradient_norm`, `excess_cost` (height above the lowest possible cost) and
-  `converged`. A walk has arrived when the ground is flat, with a slope below 1e-6. Watching the cost
-  is not enough: with a learning rate of 0.001 it changes by less than 0.0001 per step long before
-  the lowest point, at 1.5 times the lowest cost.
+  `converged`. A walk has arrived when going on could lower the cost by no more than a millionth of
+  a millionth of its typical size. Watching the cost is not enough: with a learning rate of 0.001 it
+  changes by less than 0.0001 per step long before the lowest point, at 1.5 times the lowest cost.
+- A run says where it ended: `minimum`, `local_minimum`, `saddle`, `diverged`, `step_limit` or
+  `finished` (a search has tried everything).
+- Every step returns a `state` text to send back with the next one. It holds the exact position and
+  what the algorithm remembers, so a client that rounds to single precision, as Unity does, still
+  gets exactly the path of an unbroken run.
 - `GET /analyze` returns the lowest point, the curvature, the largest learning rate that still
-  works, and how well the slope formula agrees with the cost itself.
+  works, one that suits the data, and how well the slope formula agrees with the cost itself.
 - `GET /get_cost_surface?resolution=20&bound=10` also returns `accuracy`: how far the flat triangles
   lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
   of the default data; with 100 points it is 0.01.
+
+## What there is to choose from
+
+- **Models:** straight line, curve, logistic regression, one neuron, and three test surfaces that
+  need no data (Rosenbrock, Himmelblau, Styblinski–Tang).
+- **Algorithms:** gradient descent, stochastic gradient descent, momentum, Nesterov, RMSProp, Adam,
+  Newton, brute force and random search.
+- **Data:** generated from a pattern, or a CSV table of your own. It stays in memory.
+
+## Interface
+
+| Request | Answer |
+|---|---|
+| `GET /health` | whether the backend is ready |
+| `GET /catalog` | all models, algorithms with their settings, datasets and patterns |
+| `POST /generate_data` | a new dataset; `pattern`, `samples`, `noise`, `outliers`, `seed` |
+| `POST /import_data` | a dataset from CSV text; `content`, `x_column`, `y_column`, `standardize` |
+| `GET /data` | the points of a dataset |
+| `POST /predict` | the line or curve of a model at one position |
+| `GET /cost_grid` | the surface as lists, over a range that suits the data |
+| `GET /get_cost_surface` | the surface as a mesh, for Unity |
+| `GET /analyze` | facts about the surface |
+| `POST /calculate_next_step` | one step |
+| `POST /run_simulation` | a whole run |
+| `POST /search_learning_rate` | the steps needed with many learning rates |
 
 ## How the backend is built
 
@@ -51,5 +81,5 @@ cd PythonBackend
   `models/__init__.py`.
 - `algorithms/`: ways to walk over the surface. A new one implements `BaseAlgorithm` and is
   registered in `algorithms/__init__.py`.
-- `services/`: datasets, the surface mesh and single steps.
+- `services/`: datasets, surfaces, runs, analysis and the catalog.
 - `api/`: reads requests and turns errors into JSON answers with a message.

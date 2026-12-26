@@ -1,16 +1,32 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
+
+REGRESSION = "regression"
+CLASSIFICATION = "classification"
+
+
+@dataclass(frozen=True)
+class Scale:
+    """How a stored column relates to the numbers it came from: original = shift + scale * stored"""
+
+    shift: float = 0.0
+    scale: float = 1.0
 
 
 @dataclass(frozen=True, eq=False)
 class Dataset:
-    """One feature and one target, both of shape (n,). The arrays cannot be written to."""
+    """One feature and one target, both of shape (n,). The arrays cannot be written to.
+
+    In a classification dataset the target holds only 0 and 1.
+    """
 
     id: str
     name: str
     x: np.ndarray
     y: np.ndarray
+    x_scale: Scale = Scale()
+    y_scale: Scale = Scale()
 
     def __post_init__(self):
         for field in ("x", "y"):
@@ -23,3 +39,12 @@ class Dataset:
     @property
     def size(self) -> int:
         return self.x.size
+
+    @property
+    def task(self) -> str:
+        classes = np.isin(self.y, (0.0, 1.0)).all() and self.y.min() < self.y.max()
+        return CLASSIFICATION if classes else REGRESSION
+
+    def take(self, rows: np.ndarray) -> "Dataset":
+        """A few rows as a dataset of their own, for algorithms that look at a part of the data."""
+        return replace(self, x=self.x[rows], y=self.y[rows])

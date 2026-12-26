@@ -23,26 +23,44 @@ class CostSurfaceService:
         return {
             "vertices": vertices,
             "triangles": self._triangles(resolution).tolist(),
-            "accuracy": self._accuracy(model, data, axis, cost),
+            "accuracy": self._accuracy(model, data, axis, axis, cost),
+        }
+
+    def get_grid(self, model: BaseModel, data: Dataset, resolution: int) -> dict:
+        """The part of the surface worth looking at, as lists: cost[row of w1][column of w0]"""
+        view = model.view(data)
+        w0, w1 = (
+            np.linspace(center - half, center + half, resolution)
+            for center, half in zip(view.center, view.half, strict=True)
+        )
+        cost = model.cost_grid(data, *np.meshgrid(w0, w1))
+        return {
+            "w0": w0.tolist(),
+            "w1": w1.tolist(),
+            "cost": cost.tolist(),
+            "start": list(view.start),
+            "accuracy": self._accuracy(model, data, w0, w1, cost),
         }
 
     @staticmethod
-    def _accuracy(model: BaseModel, data: Dataset, axis: np.ndarray, cost: np.ndarray) -> dict:
+    def _accuracy(
+        model: BaseModel, data: Dataset, w0: np.ndarray, w1: np.ndarray, cost: np.ndarray
+    ) -> dict:
         """How far the flat triangles lie from the true surface.
 
         A client that lets a ball roll over the mesh shows heights with this error. It is measured
         in the middle of every edge, where a flat triangle is furthest from a parabola.
         """
-        middle = (axis[1:] + axis[:-1]) / 2
+        between0, between1 = ((axis[1:] + axis[:-1]) / 2 for axis in (w0, w1))
         edges = [
-            (axis, middle, (cost[1:] + cost[:-1]) / 2),
-            (middle, axis, (cost[:, 1:] + cost[:, :-1]) / 2),
-            (middle, middle, (cost[:-1, 1:] + cost[1:, :-1]) / 2),
+            (w0, between1, (cost[1:] + cost[:-1]) / 2),
+            (between0, w1, (cost[:, 1:] + cost[:, :-1]) / 2),
+            (between0, between1, (cost[:-1, 1:] + cost[1:, :-1]) / 2),
         ]
         errors = np.concatenate(
             [
-                np.abs(mesh - model.cost_grid(data, *np.meshgrid(w0, w1))).ravel()
-                for w0, w1, mesh in edges
+                np.abs(mesh - model.cost_grid(data, *np.meshgrid(u, v))).ravel()
+                for u, v, mesh in edges
             ]
         )
         return {"max_error": float(errors.max()), "mean_error": float(errors.mean())}

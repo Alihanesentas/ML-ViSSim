@@ -8,6 +8,7 @@ from errors import SimulationError
 
 def create_app() -> Flask:
     app = Flask(__name__)
+    app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
     app.register_blueprint(create_api())
 
     @app.errorhandler(SimulationError)

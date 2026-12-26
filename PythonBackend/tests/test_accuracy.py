@@ -76,7 +76,7 @@ def test_largest_stable_learning_rate(step, data):
 
 def test_a_slow_walk_has_not_arrived(step):
     """The old rule, "the cost changed by less than 0.0001", stopped at 1.5 times the lowest."""
-    w, cost = [6.0, -6.0], math.inf
+    w, cost = [0.5, 0.4], math.inf
     for _ in range(4000):
         answer = step(current_w=w, hyperparameters={"learning_rate": 0.001}).get_json()
         if abs(cost - answer["cost"]) < 1e-4:
@@ -109,6 +109,14 @@ def test_analysis(client):
     assert facts["condition_number"] == pytest.approx(1)
     assert facts["learning_rate"]["largest_stable"] == pytest.approx(2)
     assert facts["gradient_error"] < 1e-8
+
+
+@pytest.mark.parametrize("scale", [0.01, 1, 40, 5000])
+def test_suggested_learning_rate_works_for_any_unit(scale):
+    x = np.random.default_rng(2).normal(size=50) * scale
+    data = Dataset("t", "t", x, 3 * x + 1)
+    rates = analyze(MODEL, data)["learning_rate"]
+    assert 0 < rates["suggested"] <= min(0.1, rates["largest_stable"] / 2)
 
 
 def test_a_valley_with_a_flat_floor():

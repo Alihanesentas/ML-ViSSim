@@ -9,6 +9,18 @@ def client():
 
 
 @pytest.fixture
+def post(client):
+    """Send a JSON body and return the answer, which must be a good one."""
+
+    def send(path, **body):
+        answer = client.post(path, json=body)
+        assert answer.status_code == 200, answer.get_json()
+        return answer.get_json()
+
+    return send
+
+
+@pytest.fixture
 def step(client):
     def send(**changes):
         body = {

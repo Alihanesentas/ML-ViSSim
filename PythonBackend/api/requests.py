@@ -14,6 +14,13 @@ def text(body: dict, key: str) -> str:
     return value
 
 
+def optional_text(body: dict, key: str) -> str:
+    value = body.get(key) or ""
+    if not isinstance(value, str):
+        raise InvalidInput(f"{key} must be text")
+    return value
+
+
 def point(body: dict, key: str) -> np.ndarray:
     value = body.get(key)
     if not isinstance(value, list) or len(value) != 2 or not all(map(_is_number, value)):
@@ -38,6 +45,20 @@ def argument(arguments, key: str, kind: type, default, low, high):
         word = "whole number" if kind is int else "number"
         raise InvalidInput(f"{key} must be a {word} between {low} and {high}")
     return value
+
+
+def flag(body: dict, key: str, default: bool) -> bool:
+    value = body.get(key, default)
+    if not isinstance(value, bool):
+        raise InvalidInput(f"{key} must be true or false")
+    return value
+
+
+def number(body: dict, key: str, default: float, low: float, high: float) -> float:
+    value = body.get(key, default)
+    if not _is_number(value) or not low <= value <= high:
+        raise InvalidInput(f"{key} must be a number between {low:g} and {high:g}")
+    return float(value)
 
 
 def table(body: dict, key: str) -> dict:

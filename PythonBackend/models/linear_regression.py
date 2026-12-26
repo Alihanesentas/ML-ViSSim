@@ -11,6 +11,7 @@ class LinearRegression(BaseModel):
 
     name = "linear_regression"
     label = "Linear regression"
+    formula = "y = w0 + w1 x"
 
     def cost_grid(self, data: Dataset, w0: np.ndarray, w1: np.ndarray) -> np.ndarray:
         errors = w0[..., None] + w1[..., None] * data.x - data.y
@@ -20,11 +21,14 @@ class LinearRegression(BaseModel):
         errors = w[0] + w[1] * data.x - data.y
         return np.array([errors.sum(), data.x @ errors]) / data.size
 
+    def predict(self, x: np.ndarray, w: np.ndarray) -> np.ndarray:
+        return w[0] + w[1] * x
+
     def calculate_hessian(self, data: Dataset, w: np.ndarray) -> np.ndarray:
         mean = data.x.mean()
         return np.array([[1.0, mean], [mean, data.x @ data.x / data.size]])
 
-    def minimum(self, data: Dataset) -> np.ndarray:
+    def find_minimum(self, data: Dataset) -> np.ndarray:
         features = np.stack([np.ones(data.size), data.x], axis=1)
         return np.linalg.lstsq(features, data.y, rcond=None)[0]
 

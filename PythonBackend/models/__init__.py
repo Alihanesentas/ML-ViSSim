@@ -1,8 +1,21 @@
 from models.base_model import BaseModel
+from models.curve_regression import CurveRegression
+from models.landscapes import Himmelblau, Rosenbrock, StyblinskiTang
 from models.linear_regression import LinearRegression
+from models.logistic_regression import LogisticRegression
+from models.neuron import Neuron
 from registry import Registry
 
 MODELS: Registry[BaseModel] = Registry("model")
-MODELS.register(LinearRegression())
+for model in (
+    LinearRegression,
+    CurveRegression,
+    LogisticRegression,
+    Neuron,
+    Rosenbrock,
+    Himmelblau,
+    StyblinskiTang,
+):
+    MODELS.register(model())
 
 __all__ = ["MODELS", "BaseModel", "LinearRegression"]
