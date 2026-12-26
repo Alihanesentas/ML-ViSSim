@@ -1,5 +1,6 @@
 // Connects the settings, the backend and the pictures.
 import { ApiError, get, post } from "./api.js";
+import { EXAMPLES } from "./examples.js";
 import { drawing, element, short } from "./format.js";
 import { plot } from "./plot.js";
 import { Scene } from "./scene.js";
@@ -544,49 +545,87 @@ function saveSteps() {
 const FIELDS = ["pattern", "samples", "noise", "outliers", "seed", "max-steps"];
 
 function remember() {
+  // Any change of the settings makes them something else than the example.
+  if (state.example && (source() !== "generate" || state.example !== settingsKey())) showExample(null);
   if (source() !== "generate") return history.replaceState(null, "", location.pathname);
-  const kept = {
+  history.replaceState(null, "", `#${encodeURIComponent(settingsKey())}`);
+}
+
+function settingsKey() {
+  return JSON.stringify({
     fields: Object.fromEntries(FIELDS.map((id) => [id, $(id).value])), model: state.model.name, start: state.start,
     walkers: state.walkers.map(({ color, algorithm: name, settings, touched }) => ({ color, algorithm: name, settings, touched })),
-  };
-  history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify(kept))}`);
+  });
 }
 
 function recall() {
-  let kept;
   try {
-    kept = JSON.parse(decodeURIComponent(location.hash.slice(1)));
-    const known = (list, name) => list.find((item) => item.name === name);
-    state.model = known(state.catalog.models, kept.model) ?? null;
-    for (const id of FIELDS) {
-      const before = $(id).value;
-      if (typeof kept.fields[id] === "string") $(id).value = kept.fields[id];
-      if (!$(id).checkValidity()) $(id).value = before;
-    }
-    if (kept.start?.length === 2 && kept.start.every(Number.isFinite)) setStart(kept.start);
-    state.walkers = kept.walkers.slice(0, 3).filter((w) => known(state.catalog.algorithms, w.algorithm) && COLORS.includes(w.color)).map((w) => {
-      const walker = { id: nextId++, color: w.color };
-      setAlgorithm(walker, w.algorithm);
-      for (const key of Object.keys(walker.settings)) if (Number.isFinite(w.settings?.[key])) walker.settings[key] = w.settings[key];
-      return Object.assign(walker, { touched: w.touched === true });
-    });
+    apply(JSON.parse(decodeURIComponent(location.hash.slice(1))));
   } catch {
     // An address from elsewhere, or none. The defaults are fine.
   }
+}
+
+function apply(kept) {
+  const known = (list, name) => list.find((item) => item.name === name);
+  state.model = known(state.catalog.models, kept.model) ?? null;
+  for (const id of FIELDS) {
+    const before = $(id).value;
+    if (typeof kept.fields[id] === "string") $(id).value = kept.fields[id];
+    if (!$(id).checkValidity()) $(id).value = before;
+  }
+  if (kept.start?.length === 2 && kept.start.every(Number.isFinite)) setStart(kept.start);
+  state.walkers = kept.walkers.slice(0, 3).filter((w) => known(state.catalog.algorithms, w.algorithm) && COLORS.includes(w.color)).map((w) => {
+    const walker = { id: nextId++, color: w.color };
+    setAlgorithm(walker, w.algorithm);
+    for (const key of Object.keys(walker.settings)) if (Number.isFinite(w.settings?.[key])) walker.settings[key] = w.settings[key];
+    return Object.assign(walker, { touched: w.touched === true });
+  });
+}
+
+// ---- Examples
+
+async function openExample(current) {
+  const example = EXAMPLES[$("example").value];
+  play(false);
+  document.querySelector("[name=source][value=generate]").checked = true;
+  showSource();
+  apply(example.kept);
+  $("model").value = state.model.name;
+  state.moved = false;
+  await makeData(current);
+  if (!current()) return;
+  state.example = settingsKey();
+  showExample(example);
+  play(true);
+}
+
+function showExample(example) {
+  if (!example) {
+    state.example = null;
+    $("example").value = "";
+  }
+  $("example-text").textContent = example?.text ?? "";
 }
 
 // ---- Controls
 
 const source = () => document.querySelector("[name=source]:checked").value;
 
+function showSource() {
+  $("generate").hidden = source() !== "generate";
+  $("import").hidden = source() !== "import";
+}
+
 function connect() {
+  $("example").append(...EXAMPLES.map(({ label }, i) => element("option", { value: i }, label)));
+  $("example").addEventListener("change", () => refresh(openExample));
   $("setup").addEventListener("submit", (event) => event.preventDefault());
   for (const id of ["pattern", "samples", "noise", "outliers", "seed"]) $(id).addEventListener("change", () => refresh(makeData));
   for (const id of ["x-column", "y-column", "standardize"]) $(id).addEventListener("change", () => { state.moved = true; refresh(makeData); });
   for (const radio of document.getElementsByName("source")) {
     radio.addEventListener("change", () => {
-      $("generate").hidden = source() !== "generate";
-      $("import").hidden = source() !== "import";
+      showSource();
       state.moved = true;
       refresh(makeData);
     });

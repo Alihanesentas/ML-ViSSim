@@ -38,6 +38,7 @@ h2, legend, figcaption { font-size: 14px; font-weight: 600; margin: 0 0 8px; pad
 fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 14px 0 16px; }
 legend { float: left; width: 100%; }
 legend + * { clear: both; }
+#example-text { color: var(--ink); margin: 8px 0 14px; }
 .hint { color: var(--soft); font-size: 13px; margin: 6px 0; }
 
 input, select, button { font: inherit; color: inherit; }

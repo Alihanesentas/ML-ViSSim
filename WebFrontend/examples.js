@@ -1,0 +1,58 @@
+// Settings that show one thing each. They have the same form as the settings in the address.
+// The browser tests check that every example still shows what its text says.
+
+const DATA = { pattern: "line", samples: "200", noise: "0.3", outliers: "0", seed: "1", "max-steps": "300" };
+const make = (label, text, model, start, walkers, fields = {}) => ({
+  label, text,
+  kept: {
+    fields: { ...DATA, ...fields }, model, start,
+    walkers: walkers.map(([algorithm, settings = {}], i) => ({ color: `--run-${i + 1}`, algorithm, settings, touched: true })),
+  },
+});
+
+export const EXAMPLES = [
+  make(
+    "How long should a step be?",
+    "Three learning rates on the same bowl. 0.1 walks straight down. 1.8 jumps across the valley with every step and still arrives. 2.05 lands a little higher each time: above 2, no walk on this surface arrives.",
+    "linear_regression", [-4, -3],
+    [["GradientDescent", { learning_rate: 0.1 }], ["GradientDescent", { learning_rate: 1.8 }], ["GradientDescent", { learning_rate: 2.05 }]],
+    { "max-steps": "60" },
+  ),
+  make(
+    "A long, narrow valley",
+    "Down the walls is easy, along the floor is slow. Gradient descent is still on its way after 300 steps. Momentum gathers speed along the floor. Newton's method knows the curvature and needs one step.",
+    "curve_regression", [-1.5, -0.6],
+    [["GradientDescent", { learning_rate: 0.04 }], ["Momentum", { learning_rate: 0.04, momentum: 0.9 }], ["Newton"]],
+    { pattern: "curve" },
+  ),
+  make(
+    "Stuck in the wrong valley",
+    "The slope only knows the way down from here. Gradient descent and Newton's method stop in the first valley they meet. Momentum rolls through it into the lowest one, but only because of this start: open Starts to see how often.",
+    "styblinski_tang", [-2, 4.3],
+    [["GradientDescent", { learning_rate: 0.02 }], ["Momentum", { learning_rate: 0.02, momentum: 0.9 }], ["Newton"]],
+  ),
+  make(
+    "Leaving a saddle",
+    "At w0 = w1 = 0 the ground is flat, but no valley. Next to it the slope is tiny, so gradient descent hardly gets lower for about 50 steps. RMSProp divides by the size of the slope and is on its way after 7.",
+    "neuron", [0.02, -0.03],
+    [["GradientDescent", { learning_rate: 0.1 }], ["RMSProp", { learning_rate: 0.05 }]],
+    { pattern: "wave" },
+  ),
+  make(
+    "Learning from a few rows",
+    "One row per step gives a wild path, 16 rows a calmer one, all 200 a smooth one. But one row costs 200 times less to read. The first two never come to rest: they go on trembling around the lowest point.",
+    "linear_regression", [-3, -3],
+    [
+      ["StochasticGradientDescent", { learning_rate: 0.1, batch_size: 1, seed: 1 }],
+      ["StochasticGradientDescent", { learning_rate: 0.1, batch_size: 16, seed: 1 }],
+      ["GradientDescent", { learning_rate: 0.1 }],
+    ],
+  ),
+  make(
+    "A bent valley",
+    "Every step down the slope soon points at the wall of the bend. Gradient descent has not arrived after 1000 steps, momentum arrives after some hundred, Newton's method after a few.",
+    "rosenbrock", [-0.75, 1.5],
+    [["GradientDescent", { learning_rate: 0.005 }], ["Momentum", { learning_rate: 0.005, momentum: 0.9 }], ["Newton"]],
+    { "max-steps": "1000" },
+  ),
+];

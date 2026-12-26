@@ -233,3 +233,33 @@ def test_a_look_at_the_import_keeps_the_start(page):
     ready(page)
     assert page.input_value("#start0") == before
     expect(page.locator("#message")).to_have_text("")
+
+
+@pytest.mark.parametrize(
+    ("example", "endings"),
+    [
+        ("How long should a step be?", ["Still moving", "Still moving", "Still moving"]),
+        (
+            "A long, narrow valley",
+            ["Still moving", "Arrived", "Arrived at the lowest point, step 1"],
+        ),
+        ("Stuck in the wrong valley", ["Stuck", "Arrived", "Stuck"]),
+        ("Leaving a saddle", ["Still moving", "Arrived"]),
+        ("Learning from a few rows", ["Still moving", "Still moving", "Arrived"]),
+        ("A bent valley", ["Still moving", "Arrived", "Arrived"]),
+    ],
+)
+def test_an_example_shows_what_its_text_says(page, example, endings):
+    page.select_option("#example", label=example)
+    expect(page.locator("#example-text")).not_to_have_text("")
+    ready(page)
+    page.click("#play")
+    page.locator("#time").press("End")
+    states = page.locator("#numbers .status")
+    expect(states).to_have_count(len(endings))
+    for i, ending in enumerate(endings):
+        expect(states.nth(i)).to_contain_text(ending)
+
+    page.click("#random")
+    ready(page)
+    expect(page.locator("#example-text")).to_have_text("")

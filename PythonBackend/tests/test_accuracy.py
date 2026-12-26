@@ -143,6 +143,18 @@ def test_a_step_of_gradient_descent_never_turns(post):
         assert math.hypot(run["slope0"][k], run["slope1"][k]) == pytest.approx(norm)
 
 
+def test_the_numbers_in_the_saddle_example(post):
+    """The text of the example in the web client names these steps."""
+    data_id = post("/generate_data", pattern="wave", samples=200, noise=0.3, seed=1)["id"]
+    body = {"model": "neuron", "data_id": data_id, "start": [0.02, -0.03]}
+    for algorithm, rate, steps in (("GradientDescent", 0.1, 51), ("RMSProp", 0.05, 7)):
+        settings = {"learning_rate": rate}
+        run = post("/run_simulation", **body, algorithm=algorithm, hyperparameters=settings)
+        first = run["excess_cost"][0]
+        lower = next(k for k, excess in enumerate(run["excess_cost"]) if excess < 0.9 * first)
+        assert lower == steps
+
+
 def test_newton_turns_towards_the_minimum(post):
     """In a parabola the step leads straight to the lowest point, whatever the slope says."""
     query = {"model": "curve_regression", "data_id": "default_data"}
