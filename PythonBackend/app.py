@@ -1,5 +1,6 @@
 """Starts the Python backend of ML-ViSSim: `python app.py`."""
 
+import logging
 from argparse import ArgumentParser
 from pathlib import Path
 
@@ -30,4 +31,8 @@ def create_app() -> Flask:
 if __name__ == "__main__":
     options = ArgumentParser(description="The backend and web client of ML-ViSSim")
     options.add_argument("--port", type=int, default=5000, help="the Unity client expects 5000")
-    create_app().run(host="127.0.0.1", port=options.parse_args().port)
+    options.add_argument("--quiet", action="store_true", help="do not print every request")
+    chosen = options.parse_args()
+    if chosen.quiet:
+        logging.getLogger("werkzeug").setLevel(logging.ERROR)
+    create_app().run(host="127.0.0.1", port=chosen.port)

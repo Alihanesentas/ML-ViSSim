@@ -17,17 +17,15 @@ Made for students who want to see what gradient descent does, one step at a time
 Needs Python 3.12 or newer.
 
 ```sh
-cd PythonBackend
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python app.py
+python3 start.py
 ```
 
-Then open <http://127.0.0.1:5000>. Nothing is loaded from the internet.
+The first start sets up `PythonBackend/.venv`, which takes a few minutes and needs the internet.
+After that nothing is loaded from the internet. The page opens in the browser by itself.
 
-On a Mac, AirPlay Receiver uses the same port. Switch it off in System Settings, or start with
-`--port 8000`. The Unity client always uses 5000: start the backend, open `UnityFrontend/` in Unity
-and press Play.
+**Unity client:** start the backend the same way, open `UnityFrontend/` in Unity and press Play. It
+always looks at port 5000. On a Mac, AirPlay Receiver uses that port: switch it off in System
+Settings first. The browser does not mind, because `start.py` then takes another port.
 
 ## What the web client does
 
