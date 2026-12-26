@@ -138,7 +138,7 @@ def test_saved_steps_hold_every_step(page):
         page.click("#save")
     lines = download.value.path().read_text().splitlines()
     assert len(lines) == 302
-    assert lines[0].startswith('step,"Gradient descent w0"')
+    assert lines[0].startswith('step,"Gradient descent epoch","Gradient descent w0"')
 
 
 def test_small_screens_do_not_scroll_sideways(browser, address):
@@ -367,3 +367,21 @@ def test_looking_through_the_surface(page):
     page.click("text=3D surface")
     page.click("text=Clear")
     expect(marks.filter(has_text="cost")).to_have_count(1)
+
+
+def test_the_log_by_epoch(page):
+    page.locator(".walker select").first.select_option("StochasticGradientDescent")
+    ready(page)
+    page.click("#tab-log")
+    page.click("text=Every epoch")
+    # 200 points, 16 at a time: 13 steps are one epoch, and 300 steps are 23 and a part.
+    expect(page.locator("#log th").first).to_have_text("Epoch")
+    expect(page.locator("#numbers .status").first).to_contain_text("epoch 23.1")
+    page.locator("#time").evaluate("e => { e.value = 26; e.dispatchEvent(new Event('input')) }")
+    first = page.locator("#log tbody tr").nth(24).locator("td")
+    expect(first.first).to_have_text("2")
+    shown = page.locator("#numbers .value").first.text_content().split()[0]
+    expect(first.nth(3)).to_have_text(shown)
+    page.select_option("#model", "himmelblau")
+    ready(page)
+    expect(page.locator("#log-by")).to_be_hidden()

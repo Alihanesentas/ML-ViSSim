@@ -34,6 +34,7 @@ def describe_model(model: BaseModel) -> dict:
         "name": model.name,
         "label": model.label,
         "formula": model.formula,
+        "cost_formula": model.cost_formula,
         "task": model.task,
         "algorithms": [a.name for a in ALGORITHMS if a.works_with(model)],
     }

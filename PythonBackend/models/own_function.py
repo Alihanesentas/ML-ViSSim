@@ -50,6 +50,7 @@ class OwnFunction(BaseModel):
         self.task = "any" if "x" in names else None
         self._loss = Expression(loss, "loss") if self.task else None
         self.loss = self._loss.text if self._loss else ""
+        self.cost_formula = f"cost = mean of {self.loss}" if self._loss else ""
         if self._loss:
             if "p" not in self._loss.names:
                 raise InvalidInput("The loss needs p, the prediction")

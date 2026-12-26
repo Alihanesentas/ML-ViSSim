@@ -144,3 +144,40 @@ def test_a_broken_state_is_refused(step, state):
     answer = step(state=state)
     assert answer.status_code == 400
     assert "state" in answer.get_json()["error"]
+
+
+@pytest.mark.parametrize("batch_size", [1, 16, 40, 100])
+def test_an_epoch_reads_every_row_once(batch_size):
+    data = DataService().generate("line", 40, 0.3, 0, 0, "")
+    read = []
+
+    class Watched:
+        def calculate_gradient_at_point(self, rows, w):
+            read.extend(rows.x.tolist())
+            return np.zeros(2)
+
+    algorithm = ALGORITHMS.get("StochasticGradientDescent")({"batch_size": batch_size})
+    orders = []
+    step = 0
+    for epoch in range(3):
+        while algorithm.epochs(step, data) < epoch + 1:
+            algorithm.step(Watched(), data, np.zeros(2), step, {})
+            step += 1
+        assert algorithm.epochs(step, data) == epoch + 1
+        assert sorted(read) == sorted(data.x.tolist())
+        orders.append(tuple(read))
+        read.clear()
+    assert len(set(orders)) == 3
+
+
+def test_steps_and_epochs(post):
+    body = {"model": "linear_regression", "data_id": "default_data", "start": [1, 1]}
+    rows = post("/generate_data", pattern="line", samples=100)["id"]
+    settings = {"batch_size": 30}
+    body |= {"data_id": rows, "max_steps": 8, "hyperparameters": settings}
+    run = post("/run_simulation", algorithm="StochasticGradientDescent", **body)
+    assert run["epoch"] == pytest.approx([0, 0.3, 0.6, 0.9, 1, 1.3, 1.6, 1.9, 2])
+    body["hyperparameters"] = {}
+    assert post("/run_simulation", algorithm="Adam", **body)["epoch"] == list(range(9))
+    body["model"] = "himmelblau"
+    assert set(post("/run_simulation", algorithm="Adam", **body)["epoch"]) == {None}

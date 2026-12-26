@@ -79,6 +79,10 @@ class BaseAlgorithm(ABC):
         """Whether there is nothing left to try after this many steps."""
         return False
 
+    def epochs(self, iteration: int, data: Dataset) -> float:
+        """Rounds through all the data after this many steps. Most steps are a full one."""
+        return float(iteration)
+
     @classmethod
     def works_with(cls, model: BaseModel) -> bool:
         return model.task is not None or not cls.needs_data

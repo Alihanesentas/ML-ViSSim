@@ -50,6 +50,7 @@ class SimulationService:
             "w": w.tolist(),
             "cost": cost,
             "iteration": iteration + 1,
+            "epoch": algorithm.epochs(iteration + 1, data) if model.task else None,
             "excess_cost": excess,
             "gradient_norm": slope,
             "converged": place in (MINIMUM, LOCAL_MINIMUM, OUTSIDE),
@@ -77,6 +78,8 @@ class SimulationService:
             "w0": [float(w[0]) for w in path],
             "w1": [float(w[1]) for w in path],
             "cost": costs,
+            # Surfaces without data have steps, but no rounds through any data.
+            "epoch": [algorithm.epochs(k, data) if model.task else None for k in range(len(path))],
             "excess_cost": finite(excess),
             "gradient_norm": finite(lengths),
             "slope0": finite([slope[0] for slope in slopes]),

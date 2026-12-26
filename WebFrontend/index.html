@@ -143,7 +143,14 @@
     </div>
     <div id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
       <div class="scroll"><table id="log"></table></div>
-      <button type="button" id="save">Save all steps as CSV</button>
+      <div class="controls">
+        <div class="switch" id="log-by">
+          <label><input type="radio" name="log" value="step" checked><span>Every step</span></label>
+          <label><input type="radio" name="log" value="epoch"><span>Every epoch</span></label>
+        </div>
+        <button type="button" id="save">Save all steps with all digits as CSV</button>
+        <span class="hint">An epoch reads every row once.</span>
+      </div>
     </div>
     <div id="panel-rates" role="tabpanel" aria-labelledby="tab-rates" hidden>
       <div class="controls">

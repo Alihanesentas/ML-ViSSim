@@ -17,6 +17,7 @@ class Neuron(BaseModel):
     name = "neuron"
     label = "One neuron"
     formula = "y = w1 tanh(w0 x)"
+    cost_formula = "cost = mean of ½ (prediction − y)² + 0.0005 (w0² + w1²)"
     penalty = 1e-3
     starts = ((0.5, 1.0), (0.5, -1.0), (3.0, 1.0), (3.0, -1.0))
 

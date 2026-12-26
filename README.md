@@ -74,6 +74,13 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 - Every step returns a `state` text to send back with the next one. It holds the exact position and
   what the algorithm remembers, so a client that rounds to single precision, as Unity does, still
   gets exactly the path of an unbroken run.
+- Every step of a walk was measured a second time with 60 digits, for all models that learn from data.
+  The cost agrees to 14 digits, the slope to 13. The height above the lowest cost agrees to 4 digits
+  even where it is only 10⁻²⁰ of a typical cost. Subtracting two costs would give nothing but rounding
+  errors there (`tests/test_exact.py`).
+- An epoch is one round through the data. Stochastic gradient descent shuffles the rows for every
+  epoch and reads each of them once; all other algorithms read all rows in every step. The cost shown
+  is always that of all rows, never of the few that were just read.
 - `GET /analyze` returns the lowest point, the curvature, the largest learning rate that still
   works, one that suits the data, and how well the slope formula agrees with the cost itself.
 - `GET /analyze` also says how well the data fixes the lowest point: standard errors, the region that

@@ -8,6 +8,7 @@ from services.dataset import Dataset
 
 class Landscape(BaseModel):
     task = None
+    cost_formula = ""
     window: tuple[tuple[float, float], ...]
 
     def view(self, data: Dataset) -> View:

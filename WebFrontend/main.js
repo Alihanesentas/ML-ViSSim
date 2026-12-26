@@ -95,7 +95,7 @@ async function loadSurface(current, steady = false) {
   if (!current()) return;
   Object.assign(state, { model, own, draft: null, grid, facts, points });
   showOwn();
-  $("formula").textContent = isOwn() ? describeOwn() : model.formula;
+  $("formula").textContent = isOwn() ? describeOwn() : [model.formula, model.cost_formula].filter(Boolean).join("\n");
   // In a deep landscape almost everything is low. Compressed heights keep its valleys visible.
   const costs = grid.cost.flat().sort((a, b) => a - b), middle = costs[costs.length >> 1];
   const log = state.heightChosen ?? (steady ? heightNow() : middle - costs[0] < 0.12 * (costs.at(-1) - costs[0]) ? "log" : "linear");
@@ -430,6 +430,7 @@ function connect() {
   $("search").addEventListener("click", () => refresh(searchSettings));
   $("other").addEventListener("change", showSearch);
   $("walk-all").addEventListener("click", () => refresh((current) => walkAll(current, () => showMaps(startAt))));
+  for (const radio of document.getElementsByName("log")) radio.addEventListener("change", redraw);
   $("save").addEventListener("click", saveSteps);
 
   document.addEventListener("keydown", (event) => {

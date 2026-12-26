@@ -45,6 +45,7 @@ class LogisticRegression(BaseModel):
     name = "logistic_regression"
     label = "Logistic regression"
     formula = "p = 1 / (1 + exp(−w0 − w1 x))"
+    cost_formula = "cost = mean of −log(chance of the right class) + 0.0005 (w0² + w1²)"
     task = CLASSIFICATION
     penalty = 1e-3
     learning_rate = 1.0

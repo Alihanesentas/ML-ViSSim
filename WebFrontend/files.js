@@ -20,7 +20,8 @@ export function readTable(name, content) {
 }
 
 export function saveSteps() {
-  const names = state.runs.map((run) => nameOf(run.walker)), columns = ["w0", "w1", "cost", "excess_cost", "gradient_norm", "slope0", "slope1", "turn"];
+  const names = state.runs.map((run) => nameOf(run.walker)), columns = ["epoch", "w0", "w1", "cost", "excess_cost", "gradient_norm", "slope0", "slope1", "turn"];
+  // JavaScript writes as many digits as it takes to read exactly the same number again.
   const quote = (text) => `"${text.replaceAll('"', '""')}"`;
   const lines = [["step", ...names.flatMap((name) => columns.map((c) => quote(`${name} ${c}`)))].join(",")];
   for (let k = 0; k <= lastStep(); k++) lines.push([k, ...state.runs.flatMap((run) => columns.map((c) => run[c][k] ?? ""))].join(","));

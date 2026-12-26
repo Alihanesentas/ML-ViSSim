@@ -18,16 +18,19 @@ function showNumbers(step) {
     const rows = [
       ["Above the lowest cost", short(run.excess_cost[at])], ["Slope", short(run.gradient_norm[at])],
       ["Next step turns off by", run.turn[at] === null ? "–" : `${run.turn[at].toFixed(run.turn[at] < 9.95 ? 1 : 0)}°`],
-      ["w0", short(run.w0[at], 6)], ["w1", short(run.w1[at], 6)],
+      ["w0", short(run.w0[at], 9)], ["w1", short(run.w1[at], 9)],
     ];
     if (searched) rows.push([`Best cost, at step ${run.best_step}`, short(run.cost[run.best_step], 6)]);
     return element("section", { class: "run", style: `--run:var(${walker.color})` },
       element("div", { class: "top" }, element("i", { class: "dot" }), nameOf(walker)),
-      element("div", { class: "value" }, `${short(run.cost[at], 6)} `, element("small", {}, "cost")),
+      element("div", { class: "value" }, `${short(run.cost[at], 10)} `, element("small", {}, "cost")),
       element("dl", {}, ...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)])),
-      element("p", { class: `status${ended && run.stopped === "diverged" ? " bad" : ""}` }, ended ? `${ENDINGS[run.stopped]}, step ${run.steps}` : `Step ${at} of ${run.steps}`));
+      element("p", { class: `status${ended && run.stopped === "diverged" ? " bad" : ""}` }, ended ? `${ENDINGS[run.stopped]}, step ${run.steps}${epochOf(run, at)}` : `Step ${at} of ${run.steps}${epochOf(run, at)}`));
   }));
 }
+
+/** Only worth saying where a step is not a full round through the data. */
+const epochOf = (run, at) => (run.epoch[at] === null || run.epoch[at] === at ? "" : `, epoch ${short(run.epoch[at], 3)}`);
 
 function showCost(step) {
   plot($("cost"), {
@@ -40,12 +43,17 @@ function showCost(step) {
 }
 
 function showLog(step) {
-  const from = Math.max(0, step - 99), rows = [];
-  for (let k = step; k >= from; k--) {
-    rows.push(element("tr", {}, element("td", {}, String(k)), ...state.runs.flatMap((run) => [run.w0, run.w1, run.cost, run.gradient_norm].map((list) => element("td", {}, k in list ? short(list[k], 6) : "")))));
+  // Surfaces without data have no epochs.
+  const known = state.runs[0].epoch[0] !== null, epochs = known && document.querySelector("[name=log]:checked").value === "epoch";
+  $("log-by").hidden = !known;
+  // For every run: which step belongs to a row of the table.
+  const at = state.runs.map((run) => (epochs ? run.epoch.flatMap((e, k) => (Number.isInteger(e) && k <= step ? [k] : [])) : run.cost.slice(0, step + 1).map((_, k) => k)));
+  const last = Math.max(...at.map((steps) => steps.length)) - 1, from = Math.max(0, last - 99), rows = [];
+  for (let k = last; k >= from; k--) {
+    rows.push(element("tr", {}, element("td", {}, String(k)), ...state.runs.flatMap((run, i) => [run.w0, run.w1, run.cost, run.excess_cost, run.gradient_norm].map((list) => element("td", {}, k in at[i] ? short(list[at[i][k]], 10) : "")))));
   }
-  const heads = state.runs.flatMap(({ walker }) => ["w0", "w1", "cost", "slope"].map((name) => element("th", { style: `--run:var(${walker.color})`, title: nameOf(walker) }, element("i", { class: "dot" }), name)));
-  $("log").replaceChildren(element("thead", {}, element("tr", {}, element("th", {}, "Step"), ...heads)), element("tbody", {}, ...rows));
+  const heads = state.runs.flatMap(({ walker }) => ["w0", "w1", "cost", "above lowest", "slope"].map((name) => element("th", { style: `--run:var(${walker.color})`, title: nameOf(walker) }, element("i", { class: "dot" }), name)));
+  $("log").replaceChildren(element("thead", {}, element("tr", {}, element("th", {}, epochs ? "Epoch" : "Step"), ...heads)), element("tbody", {}, ...rows));
 }
 
 let asking = false;

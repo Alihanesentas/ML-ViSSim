@@ -24,6 +24,8 @@ class BaseModel(ABC):
     name: str
     label: str
     formula: str
+    # What the cost of a prediction is, or empty if the formula is the cost itself.
+    cost_formula: str = "cost = mean of ½ (prediction − y)²"
     # The kind of dataset this model can learn from, or None if it needs no data.
     task: str | None = REGRESSION
     learning_rate: float | None = None
@@ -105,10 +107,19 @@ class BaseModel(ABC):
     def excess_cost(self, data: Dataset, w: np.ndarray) -> float:
         """How far the cost at `w` lies above the lowest possible cost.
 
-        The plain difference is noise once both costs agree in all 16 digits. Models that know a
-        formula without this subtraction override it.
+        The plain difference is noise once both costs agree in all 16 digits. Close to a lowest
+        point the surface is a parabola, and its height follows from the distance instead. Models
+        that are a parabola everywhere override this.
         """
         difference = self.calculate_cost(data, w) - self.calculate_cost(data, self.minimum(data))
+        scale = self.cost_scale(data)
+        if difference < 1e-9 * scale:
+            for lowest in self.lowest_places(data):
+                away = np.asarray(w) - lowest
+                height = float(away @ self.calculate_hessian(data, lowest) @ away) / 2
+                # At a kink or in another valley the parabola is wrong, and the two disagree.
+                if 0 <= height and abs(height - difference) < 1e-12 * scale:
+                    return height
         return max(difference, 0.0)
 
     def view(self, data: Dataset) -> View:

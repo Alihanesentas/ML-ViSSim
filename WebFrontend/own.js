@@ -113,5 +113,5 @@ export function describeOwn() {
   const { own, model } = state;
   if (model.task === null) return "This function is the cost itself. It needs no data. Use x to predict y from the data.";
   const values = Object.entries(own.parameters).map(([name, value]) => `${name} = ${short(value)}`);
-  return [`p = ${own.formula}`, `cost = mean of ${own.loss}`, values.join(", ")].filter(Boolean).join("\n");
+  return [`p = ${own.formula}`, model.cost_formula, values.join(", ")].filter(Boolean).join("\n");
 }

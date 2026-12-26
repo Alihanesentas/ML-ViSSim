@@ -1,12 +1,12 @@
 // Numbers and small helpers for building the page.
 
-/** Four significant digits, with powers of ten only where a plain number would be hard to read. */
+/** Four significant digits, or as many as asked for, with powers of ten only where a plain number would be hard to read. */
 export function short(value, digits = 4) {
   if (value === null || value === undefined || !Number.isFinite(value)) return "–";
   if (value === 0) return "0";
   const size = Math.abs(value);
   if (size >= 1e5 || size < 1e-3) {
-    const [number, power] = value.toExponential(Math.min(digits - 1, 2)).split("e");
+    const [number, power] = value.toExponential(digits > 6 ? digits - 1 : Math.min(digits - 1, 2)).split("e");
     const front = Number(number) === 1 ? "" : `${minus(String(Number(number)))}×`;
     return `${front}10${raised(Number(power))}`;
   }

@@ -1,5 +1,7 @@
 """Plain gradient descent and the versions that remember where they were going."""
 
+from functools import lru_cache
+
 import numpy as np
 
 from algorithms.base_algorithm import SEED, BaseAlgorithm, Hyperparameter, learning_rate
@@ -24,7 +26,10 @@ class StochasticGradientDescent(BaseAlgorithm):
     name = "StochasticGradientDescent"
     label = "Stochastic gradient descent"
     formula = "w ← w − rate · slope of a few rows"
-    description = "Looks at a few random rows per step. Cheap, but the path trembles."
+    description = (
+        "Looks at a few rows per step, and at every row once per epoch. "
+        "Cheap, but the path trembles."
+    )
     follows_slope = True
     hyperparameters = (
         learning_rate(0.05),
@@ -34,11 +39,27 @@ class StochasticGradientDescent(BaseAlgorithm):
     needs_data = True
 
     def step(self, model, data, current_w, iteration, memory):
-        # The seed and the step number choose the rows, so a run can be repeated exactly.
-        rng = np.random.default_rng([self.settings["seed"], iteration])
-        rows = rng.choice(data.size, min(self.settings["batch_size"], data.size), replace=False)
+        epoch, part = divmod(iteration, self._steps_per_epoch(data))
+        size = self.settings["batch_size"]
+        rows = _shuffled(self.settings["seed"], epoch, data.size)[part * size : (part + 1) * size]
         slope = model.calculate_gradient_at_point(data.take(rows), current_w)
         return current_w - self.settings["learning_rate"] * slope
+
+    def _steps_per_epoch(self, data):
+        return -(-data.size // self.settings["batch_size"])
+
+    def epochs(self, iteration, data):
+        full, part = divmod(iteration, self._steps_per_epoch(data))
+        return full + part * self.settings["batch_size"] / data.size
+
+
+@lru_cache(maxsize=4)
+def _shuffled(seed: int, epoch: int, rows: int) -> np.ndarray:
+    """Every epoch reads each row once, in an order of its own.
+
+    The seed and the epoch decide the order, so a run can be repeated exactly.
+    """
+    return np.random.default_rng([seed, epoch]).permutation(rows)
 
 
 class Momentum(BaseAlgorithm):
