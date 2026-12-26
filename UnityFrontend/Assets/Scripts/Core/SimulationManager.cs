@@ -16,7 +16,9 @@ public class SimulationManager : MonoBehaviour
     private float simulationSpeed = 2.0f; 
     
     private float[] current_w = { 0f, 0f }; 
-    private float currentCost = float.MaxValue; 
+    private int iteration = 0;
+    private string stepState = ""; // what the backend needs back with the next step
+    private int runNumber = 0; // a loop that is waiting stops when a newer one has begun
 
     // --- Configuration ---
     public string model { get; set; } = "linear_regression";
@@ -27,7 +29,6 @@ public class SimulationManager : MonoBehaviour
 
     private float boundMin = -20f;
     private float boundMax = 20f;
-    private float stopThreshold = 0.0001f; 
 
     void Start()
     {
@@ -47,7 +48,7 @@ public class SimulationManager : MonoBehaviour
         if (isRunning) return;
         Debug.Log($"Simulation: Started. LR = {hyperparameters.learning_rate}");
         isRunning = true;
-        RunSimulationLoop();
+        RunSimulationLoop(++runNumber);
     }
 
     public void PauseSimulation()
@@ -78,7 +79,8 @@ public class SimulationManager : MonoBehaviour
         float w1 = (Random.value > 0.5f) ? Random.Range(4f, 8f) : Random.Range(-8f, -4f);
 
         current_w = new float[] { w0, w1 };
-        currentCost = float.MaxValue; 
+        iteration = 0;
+        stepState = "";
 
         Debug.Log($"Simulation: New Start Point Set: [{w0}, {w1}]");
 
@@ -114,9 +116,9 @@ public class SimulationManager : MonoBehaviour
         }
     }
 
-    private async void RunSimulationLoop()
+    private async void RunSimulationLoop(int run)
     {
-        while (isRunning)
+        while (isRunning && run == runNumber)
         {
             await ExecuteSingleStep();
             int delay = (int)(1000 / simulationSpeed);
@@ -132,6 +134,8 @@ public class SimulationManager : MonoBehaviour
             data_id = this.data_id,
             current_w = this.current_w,
             algorithm = this.algorithm,
+            iteration = this.iteration,
+            state = this.stepState,
             hyperparameters = this.hyperparameters
         };
         
@@ -142,9 +146,9 @@ public class SimulationManager : MonoBehaviour
 
             if (response != null)
             {
-                // Convergence Check
-                float costDiff = Mathf.Abs(currentCost - response.cost);
-                if (costDiff < stopThreshold)
+                // The backend knows when the ground is flat. A small change of the cost is no
+                // sign of that: with a small learning rate it changes little everywhere.
+                if (response.converged)
                 {
                     Debug.Log("<color=green>Minimum Reached!</color>");
                     isRunning = false;
@@ -160,7 +164,8 @@ public class SimulationManager : MonoBehaviour
 
                 // 3. Update Internal Data
                 this.current_w = response.w.ToArray();
-                this.currentCost = response.cost;      
+                this.iteration = response.iteration;
+                this.stepState = response.state;
                 
                 // 4. Update Visuals
                 if (pointController != null)

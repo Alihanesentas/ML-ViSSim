@@ -1,7 +1,4 @@
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.UIElements;
 
 public class PointController : MonoBehaviour
 {
@@ -83,5 +80,6 @@ public class PointController : MonoBehaviour
         // Apply instantly to both Transform and Target to prevent smoothing/sliding
         transform.position = pos;
         targetPosition = pos;
+        currentXZ = pos; // Update() moves on from here
     }
 }
