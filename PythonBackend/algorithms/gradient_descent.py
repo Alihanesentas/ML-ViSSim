@@ -1,4 +1,3 @@
-
 from algorithms.base_algorithm import BaseAlgorithm
 
 
