@@ -1,34 +1,16 @@
 // Connects the settings, the backend and the pictures.
 import { ApiError, get, post } from "./api.js";
+import { searchSettings, showMaps, showRates, showSearch, tryRates, walkAll } from "./compare.js";
 import { EXAMPLES } from "./examples.js";
+import { readTable, saveSteps } from "./files.js";
 import { drawing, element, short } from "./format.js";
-import { plot } from "./plot.js";
+import { showFacts, showStep } from "./readings.js";
 import { Scene } from "./scene.js";
+import { $, COLORS, algorithm, chosen, hasRate, lastStep, state } from "./state.js";
 
-const $ = (id) => document.getElementById(id);
-const COLORS = ["--run-1", "--run-2", "--run-3"];
-const ENDINGS = {
-  minimum: "Arrived at the lowest point",
-  local_minimum: "Stuck in a valley that is not the lowest",
-  saddle: "Stopped on a saddle: flat, but not a valley",
-  diverged: "Diverged: the learning rate is too large",
-  step_limit: "Still moving when the steps ran out",
-  finished: "Tried every point",
-};
-
-const state = {
-  catalog: null, data: null, model: null, grid: null, facts: null, points: null,
-  walkers: [], // { id, color, algorithm, settings }
-  // The answers of the backend. Each keeps the walker, model and data it was made with, because the
-  // settings may already be others while the next answer is on its way.
-  runs: [],
-  maps: new Map(), // what came out of many starts, for every walker
-  moved: false, // whether the next surface is another one, which needs a start of its own
-  start: null, time: 0, playing: false, table: null,
-};
 let nextId = 1;
 
-const scene = new Scene($("surface"), $("labels"), { onpick: (w) => { setStart(w); refresh(runAll); } });
+const scene = new Scene($("surface"), $("labels"), { onpick: (w) => startAt(w) });
 
 // ---- Talking to the backend. A newer request makes an older one worthless.
 
@@ -97,8 +79,6 @@ function fitModel() {
   }
 }
 
-const chosen = () => ({ model: state.model.name, data_id: state.data.id });
-
 async function loadSurface(current) {
   const [grid, facts, points] = await Promise.all([
     get("cost_grid", { ...chosen(), resolution: 110 }), get("analyze", chosen()), get("data", { data_id: state.data.id }),
@@ -121,6 +101,7 @@ async function loadSurface(current) {
   }
   showWalkers();
   showFacts();
+  showScale();
   await runAll(current);
 }
 
@@ -143,14 +124,11 @@ async function runAll(current) {
   $("rates-for").replaceChildren(...state.walkers.filter(hasRate).map((w) => element("option", { value: w.id }, algorithm(w).label)));
   $("try").disabled = !$("rates-for").options.length;
   setTime(last);
-  if (!$("panel-starts").hidden) showMaps();
+  if (!$("panel-starts").hidden) showMaps(startAt);
   if (!$("panel-others").hidden) showSearch();
 }
 
 // ---- Algorithms
-
-const algorithm = (walker) => state.catalog.algorithms.find((a) => a.name === walker.algorithm);
-const hasRate = (walker) => algorithm(walker).hyperparameters.some((h) => h.name === "learning_rate");
 
 function setAlgorithm(walker, name) {
   walker.algorithm = name;
@@ -195,14 +173,6 @@ function showWalkers() {
   $("add").hidden = state.walkers.length >= COLORS.length;
 }
 
-/** Two walkers can use the same algorithm. Their learning rates tell them apart. */
-function nameOf(walker, among = state.runs.map((run) => run.walker)) {
-  const { label } = algorithm(walker);
-  const twins = among.filter((w) => w.algorithm === walker.algorithm);
-  if (twins.length < 2) return label;
-  return walker.settings.learning_rate === undefined ? `${label} ${twins.indexOf(walker) + 1}` : `${label}, rate ${short(walker.settings.learning_rate)}`;
-}
-
 // ---- Start
 
 function setStart(w) {
@@ -219,8 +189,6 @@ function randomStart() {
 }
 
 // ---- Time
-
-const lastStep = () => Number($("time").max);
 
 function setTime(time) {
   if (!state.runs.length) return;
@@ -258,286 +226,13 @@ function jump(change) {
   setTime(Math.floor(state.time) + change);
 }
 
-// ---- Pictures and numbers for one step
+// ---- What a click in the comparisons does
 
-function showStep(step) {
-  showNumbers(step);
-  if (!$("panel-cost").hidden) showCost(step);
-  if (!$("panel-log").hidden) showLog(step);
-  showFit(step);
-}
-
-function showNumbers(step) {
-  $("numbers").replaceChildren(...state.runs.map((run) => {
-    const at = Math.min(step, run.steps), ended = step >= run.steps, { walker } = run;
-    const searched = algorithm(walker).name === "BruteForce" && ended;
-    const rows = [
-      ["Above the lowest cost", short(run.excess_cost[at])], ["Slope", short(run.gradient_norm[at])],
-      ["Next step turns off by", run.turn[at] === null ? "–" : `${run.turn[at].toFixed(run.turn[at] < 9.95 ? 1 : 0)}°`],
-      ["w0", short(run.w0[at], 6)], ["w1", short(run.w1[at], 6)],
-    ];
-    if (searched) rows.push([`Best cost, at step ${run.best_step}`, short(run.cost[run.best_step], 6)]);
-    return element("section", { class: "run", style: `--run:var(${walker.color})` },
-      element("div", { class: "top" }, element("i", { class: "dot" }), nameOf(walker)),
-      element("div", { class: "value" }, `${short(run.cost[at], 6)} `, element("small", {}, "cost")),
-      element("dl", {}, ...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)])),
-      element("p", { class: `status${ended && run.stopped === "diverged" ? " bad" : ""}` }, ended ? `${ENDINGS[run.stopped]}, step ${run.steps}` : `Step ${at} of ${run.steps}`));
-  }));
-}
-
-function showCost(step) {
-  plot($("cost"), {
-    x: { title: "Step", range: [0, Math.max(lastStep(), 1)] },
-    y: { title: "Height above the lowest cost", log: true },
-    lines: state.runs.map((run) => ({ name: nameOf(run.walker), color: `var(${run.walker.color})`, points: run.excess_cost.map((cost, k) => [k, cost]) })),
-    references: state.facts.uncertainty ? [{ axis: "y", at: state.facts.uncertainty.cost, name: "below this it fits only noise:" }] : [],
-    cursor: step, tooltip: true,
-  });
-}
-
-function showLog(step) {
-  const from = Math.max(0, step - 99), rows = [];
-  for (let k = step; k >= from; k--) {
-    rows.push(element("tr", {}, element("td", {}, String(k)), ...state.runs.flatMap((run) => [run.w0, run.w1, run.cost, run.gradient_norm].map((list) => element("td", {}, k in list ? short(list[k], 6) : "")))));
-  }
-  const heads = state.runs.flatMap(({ walker }) => ["w0", "w1", "cost", "slope"].map((name) => element("th", { style: `--run:var(${walker.color})`, title: nameOf(walker) }, element("i", { class: "dot" }), name)));
-  $("log").replaceChildren(element("thead", {}, element("tr", {}, element("th", {}, "Step"), ...heads)), element("tbody", {}, ...rows));
-}
-
-let asking = false;
-async function showFit(step) {
-  const { runs, points: data } = state, needed = data !== null && state.catalog.models.find((m) => m.name === runs[0].made.model).task !== null;
-  $("fit-figure").hidden = !needed;
-  if (!needed || asking) return;
-  // While playing, only the newest step is worth asking for.
-  asking = true;
-  try {
-    const lines = await Promise.all(runs.map((run) => {
-      const at = Math.min(step, run.steps);
-      return post("predict", { ...run.made, w: [run.w0[at], run.w1[at]] });
-    }));
-    if (runs === state.runs) {
-      const points = data.x.map((x, i) => [x, data.y[i]]);
-      const ys = points.map((p) => p[1]), low = Math.min(...ys), high = Math.max(...ys), room = (high - low) * 0.06 || 1;
-      plot($("fit"), {
-        x: { title: "Feature x" }, y: { title: state.data.task === "classification" ? "Class, chance" : "Target y", range: [low - room, high + room] },
-        dots: [{ points, color: "var(--soft)", radius: 1.8, opacity: 0.55 }],
-        lines: lines.map((line, i) => ({ name: nameOf(runs[i].walker), color: `var(${runs[i].walker.color})`, points: line.x.map((x, k) => [x, line.y[k]]) })),
-      });
-    }
-  } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-  } finally {
-    asking = false;
-  }
-  if (state.shown.step !== step || state.runs !== runs) showFit(state.shown.step);
-}
-
-function showFacts() {
-  const { facts, grid } = state;
-  const rows = [
-    ["Lowest cost", short(facts.minimum.cost, 6)],
-    ...facts.minimum.places.map((w) => ["at w0, w1", w.map((value) => short(value)).join(", ")]),
-    ...(facts.uncertainty ? [["The data fixes w0 to", `± ${short(1.96 * facts.uncertainty.standard_error[0], 2)}`], ["and w1 to", `± ${short(1.96 * facts.uncertainty.standard_error[1], 2)}`]] : []),
-    ["Valley, long to wide", facts.condition_number ? `${short(Math.sqrt(facts.condition_number), 3)} : 1` : "flat floor"],
-    ["Largest stable rate", short(facts.learning_rate.largest_stable)],
-    ["Error of the picture", `≤ ${short(grid.accuracy.max_error, 2)}`],
-    ["Error of the slope", `≤ ${short(facts.gradient_error, 2)}`],
-  ];
-  $("about-note").hidden = !facts.uncertainty;
-  $("about").replaceChildren(...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
-  showScale();
-}
+const startAt = (w) => { setStart(w); refresh(runAll); };
+const rateChanged = () => { showWalkers(); refresh(runAll); };
 
 function showScale() {
   $("scale").textContent = `Height: cost ${short(scene.costAt(0), 3)} to ${short(scene.costAt(1), 3)}${scene.log ? `, half way up ${short(scene.costAt(0.5), 3)}` : ""}`;
-}
-
-// ---- Learning rates
-
-async function tryRates(current) {
-  const walker = state.walkers.find((w) => w.id === Number($("rates-for").value));
-  $("try").disabled = true;
-  try {
-    const result = await post("search_learning_rate", { ...chosen(), algorithm: walker.algorithm, hyperparameters: walker.settings, start: state.start, max_steps: 300 });
-    if (!current()) return;
-    state.rates = { walker, result, first: state.runs.find((run) => run.walker.id === walker.id)?.excess_cost[0] ?? 1 };
-    showRates();
-  } finally {
-    $("try").disabled = false;
-  }
-}
-
-function showRates() {
-  if (!state.rates || !state.walkers.includes(state.rates.walker)) return $("rates").replaceChildren();
-  const { walker, result } = state.rates;
-  const arrived = (run) => run.stopped === "minimum" || run.stopped === "local_minimum";
-  $("rates-note").textContent = "Filled points arrived earlier than that. Click a point to use its rate.";
-  // A diverged run ends anywhere. It is drawn at the top edge, as high as the walk began.
-  const first = Math.max(state.rates.first, 1e-12), end = (run) => Math.min(Math.max(run.excess_cost ?? Infinity, 1e-14), first * 3);
-  plot($("rates"), {
-    x: { title: "Learning rate", log: true }, y: { title: `Height above the lowest cost after ${result.max_steps} steps`, log: true },
-    references: algorithm(walker).follows_slope ? [{ axis: "x", at: result.largest_stable, name: "gradient descent is stable up to" }] : [],
-    dots: [{
-      color: `var(${walker.color})`, radius: 5,
-      points: result.runs.map((run) => [run.learning_rate, run.stopped === "diverged" ? first * 3 : end(run), `Learning rate ${short(run.learning_rate, 3)}: ${ENDINGS[run.stopped].toLowerCase()}, step ${run.steps}`, !arrived(run)]),
-      onpick: (rate) => {
-        walker.settings.learning_rate = Number(rate.toPrecision(3));
-        walker.touched = true;
-        showWalkers();
-        refresh(runAll);
-      },
-    }],
-  });
-}
-
-// ---- Many starts
-
-const MISSED = { local_minimum: "stuck too high", saddle: "stopped on a saddle", diverged: "diverged", step_limit: "ran out of steps", finished: "tried every point" };
-const walkFrom = (walker) => ({
-  ...chosen(), algorithm: walker.algorithm, hyperparameters: walker.settings, max_steps: Math.min($("max-steps").valueAsNumber, 1000),
-});
-
-async function walkAll(current) {
-  $("walk-all").disabled = true;
-  try {
-    // One after another, so that the first maps are there while the slow ones still walk.
-    for (const walker of [...state.walkers]) {
-      const body = walkFrom(walker), result = await post("try_starts", body);
-      if (!current()) return;
-      state.maps.set(walker, { key: JSON.stringify(body), result });
-      showMaps();
-    }
-  } finally {
-    $("walk-all").disabled = false;
-  }
-}
-
-function showMaps() {
-  // A map of other settings than the present ones would mislead.
-  const maps = state.walkers.flatMap((walker) => {
-    const map = state.maps.get(walker);
-    return map?.key === JSON.stringify(walkFrom(walker)) ? [{ walker, ...map.result }] : [];
-  });
-  const sample = maps[0]?.rows < state.data.size && state.model.task ? ` Walked on ${maps[0].rows} random rows.` : "";
-  $("starts-note").textContent = maps.length
-    ? `Strong colour: few steps. Empty: did not arrive. Medians of those that do; one look reads all data once.${sample}`
-    : "One start proves little. This shows from where each algorithm arrives, and how fast.";
-  // One scale for all maps, so that the same strength means the same number of steps.
-  const needed = maps.flatMap((map) => map.steps.filter((_, i) => map.place[i] !== null)).map((steps) => Math.log1p(steps));
-  const least = Math.min(...needed), span = Math.max(...needed) - least || 1;
-  const strength = (steps) => 100 - (80 * (Math.log1p(steps) - least)) / span;
-  $("maps").replaceChildren(...maps.map((map) => drawMap(map, strength)));
-}
-
-function drawMap({ walker, w0, w1, steps, stopped, place, arrived, median_steps, median_looks }, strength) {
-  const n = w0.length, name = nameOf(walker, state.walkers), at = (i, j) => (i < n && j < n ? place[i * n + j] : null);
-  const tiles = [], borders = [];
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < n; j++) {
-      const k = i * n + j, here = place[k], y = n - 1 - i;
-      const text = here === null ? MISSED[stopped[k]] : `arrives after ${steps[k]} steps`;
-      tiles.push(drawing("rect", {
-        x: j, y, width: 1.02, height: 1.02, ...(here === null ? { class: "missed" } : { style: `fill:color-mix(in oklab, var(${walker.color}) ${strength(steps[k])}%, var(--panel))` }),
-        onclick: () => { setStart([w0[j], w1[i]]); refresh(runAll); },
-      }, drawing("title", {}, `From ${short(w0[j], 3)}, ${short(w1[i], 3)}: ${text}`)));
-      const differs = (other) => here !== null && other !== null && other !== here;
-      if (differs(at(i, j + 1))) borders.push(`M${j + 1} ${y}v1`);
-      if (differs(at(i + 1, j))) borders.push(`M${j} ${y}h1`);
-    }
-  }
-  const part = (axis, w) => ((w - axis[0]) / (axis.at(-1) - axis[0])) * (n - 1) + 0.5;
-  const missed = Object.entries(MISSED).map(([end, text]) => [stopped.filter((s) => s === end).length, text]).filter(([count]) => count);
-  return element("section", { class: "map", style: `--run:var(${walker.color})` },
-    drawing("svg", { viewBox: `0 0 ${n} ${n}`, role: "img", "aria-label": `${name}: starts that arrive, over w0 and w1` }, ...tiles,
-      drawing("path", { d: borders.join("") }),
-      drawing("circle", { class: "here", cx: part(w0, state.start[0]), cy: n - part(w1, state.start[1]), r: 0.42, "pointer-events": "none" })),
-    element("div", {},
-      element("div", { class: "top" }, element("i", { class: "dot" }), name),
-      element("div", { class: "value" }, `${Math.round(100 * arrived)} % `, element("small", {}, "arrive")),
-      ...(median_steps === null ? [] : [
-        element("p", {}, `${short(median_steps, 3)} steps`),
-        element("p", {}, `${short(median_looks, 3)} looks`),
-      ]),
-      ...missed.map(([count, text]) => element("p", {}, `${count} ${text}`))));
-}
-
-// ---- Models without a surface
-
-const other = () => state.catalog.tunables.find((t) => t.name === $("other").value);
-
-async function searchSettings(current) {
-  $("search").disabled = true;
-  try {
-    const body = { model: $("other").value, data_id: state.data.id }, result = await post("search_hyperparameter", body);
-    if (!current()) return;
-    state.search = { ...body, result, chosen: result.simplest };
-    showSearch();
-  } finally {
-    $("search").disabled = false;
-  }
-}
-
-function showSearch() {
-  const { search, data } = state, { description, setting } = other();
-  const valid = search?.data_id === data.id && search.model === $("other").value;
-  $("others-note").textContent = description;
-  for (const id of ["errors", "other-fit"]) if (!valid) $(id).replaceChildren();
-  if (!valid) return;
-  const { values, error_seen, error_unseen, standard_error, best, simplest, x, curves } = search.result, at = search.chosen;
-  const classes = data.task === "classification", name = classes ? "Share of wrong answers" : "Mean squared error";
-  $("others-note").textContent = `${setting}: ${values[best]} is best on unseen rows, ${best === simplest ? "and no simpler setting is as good" : `but ${values[simplest]} is simpler and as good, as far as this data can tell`}.`;
-  const draw = (list) => values.map((value, i) => [value, list[i]]);
-  plot($("errors"), {
-    x: { title: setting, log: values.at(-1) > 20 }, y: { title: `${name}: filled unseen rows, hollow seen ones` },
-    bars: values.map((value, i) => [value, error_unseen[i] - standard_error[i], error_unseen[i] + standard_error[i]]),
-    lines: [{ color: "var(--soft)", faded: true, points: draw(error_seen) }, { color: "var(--run-1)", points: draw(error_unseen) }],
-    dots: [
-      { color: "var(--soft)", radius: 3, points: draw(error_seen).map(([a, b]) => [a, b, `${setting} ${a}: ${short(b, 3)} on seen rows`, true]) },
-      {
-        color: "var(--run-1)", radius: 4.5,
-        points: draw(error_unseen).map(([a, b], i) => [a, b, `${setting} ${a}: ${short(b, 3)} ± ${short(standard_error[i], 2)} on unseen rows`]),
-        onpick: (value) => { search.chosen = values.indexOf(value); showSearch(); },
-      },
-    ],
-    cursor: values[at],
-  });
-  const points = state.points.x.map((value, i) => [value, state.points.y[i]]);
-  const heights = [...points.map((p) => p[1]), ...curves[at]], low = Math.min(...heights), high = Math.max(...heights), room = (high - low) * 0.06 || 1;
-  plot($("other-fit"), {
-    x: { title: "Feature x" }, y: { title: `${classes ? "Class, chance" : "Target y"} with ${setting.toLowerCase()} ${values[at]}`, range: [low - room, high + room] },
-    dots: [{ points, color: "var(--soft)", radius: 1.8, opacity: 0.55 }],
-    lines: [{ color: "var(--run-1)", points: x.map((value, i) => [value, curves[at][i]]) }],
-  });
-}
-
-// ---- Files
-
-function readTable(name, content) {
-  const first = content.replace(/^\ufeff/, "").trimStart().split(/\r?\n/, 1)[0];
-  const separator = [";", "\t", ","].reduce((a, b) => (first.split(b).length > first.split(a).length ? b : a));
-  const cells = first.split(separator).map((cell) => cell.trim().replace(/^"|"$/g, ""));
-  const named = cells.some((cell) => cell && Number.isNaN(Number(cell.replace(",", "."))));
-  state.table = { name, content };
-  // Begin with the first two columns that hold numbers.
-  const second = (content.split(/\r?\n/).slice(1).find((line) => line.trim()) ?? "").split(separator);
-  const numbers = second.flatMap((cell, i) => (cell.trim() && !Number.isNaN(Number(cell.replace(",", "."))) ? [i] : []));
-  const [x = 0, y = 1] = numbers;
-  $("columns").hidden = !named;
-  for (const [id, position] of [["x-column", x], ["y-column", y]]) {
-    $(id).replaceChildren(...(named ? cells.map((cell, i) => element("option", { value: cell, selected: i === position }, cell)) : []));
-  }
-  $("file-note").textContent = name;
-}
-
-function saveSteps() {
-  const names = state.runs.map((run) => nameOf(run.walker)), columns = ["w0", "w1", "cost", "excess_cost", "gradient_norm", "slope0", "slope1", "turn"];
-  const quote = (text) => `"${text.replaceAll('"', '""')}"`;
-  const lines = [["step", ...names.flatMap((name) => columns.map((c) => quote(`${name} ${c}`)))].join(",")];
-  for (let k = 0; k <= lastStep(); k++) lines.push([k, ...state.runs.flatMap((run) => columns.map((c) => run[c][k] ?? ""))].join(","));
-  const url = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" }));
-  element("a", { href: url, download: "ml-vissim-steps.csv" }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ---- The address holds the settings, so a reload or a shared link shows the same picture.
@@ -692,10 +387,10 @@ function connect() {
       next.focus();
     });
   });
-  $("try").addEventListener("click", () => refresh(tryRates));
+  $("try").addEventListener("click", () => refresh(async (current) => { await tryRates(current); if (current()) showRates(rateChanged); }));
   $("search").addEventListener("click", () => refresh(searchSettings));
   $("other").addEventListener("change", showSearch);
-  $("walk-all").addEventListener("click", () => refresh(walkAll));
+  $("walk-all").addEventListener("click", () => refresh((current) => walkAll(current, () => showMaps(startAt))));
   $("save").addEventListener("click", saveSteps);
 
   document.addEventListener("keydown", (event) => {
@@ -712,8 +407,8 @@ function connect() {
 function redraw() {
   if (!state.runs.length) return;
   showStep(state.shown.step);
-  if (!$("panel-rates").hidden) showRates();
-  if (!$("panel-starts").hidden) showMaps();
+  if (!$("panel-rates").hidden) showRates(rateChanged);
+  if (!$("panel-starts").hidden) showMaps(startAt);
   if (!$("panel-others").hidden) showSearch();
 }
 

@@ -123,3 +123,11 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
   registered in `algorithms/__init__.py`.
 - `services/`: datasets, surfaces, runs, analysis and the catalog.
 - `api/`: reads requests and turns errors into JSON answers with a message.
+
+## How the web client is built
+
+- `main.js`: connects the settings, the backend and the pictures. `state.js` holds what the page
+  knows, `api.js` sends the requests.
+- `scene.js`: the surface, the paths and the balls. `plot.js`: the small line and scatter charts.
+- `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
+- `examples.js`: the examples. A new one is one more entry.

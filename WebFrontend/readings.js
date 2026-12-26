@@ -1,0 +1,93 @@
+// The numbers and pictures that belong to one step, and the facts about the surface.
+import { ApiError, post } from "./api.js";
+import { element, short } from "./format.js";
+import { plot } from "./plot.js";
+import { $, ENDINGS, algorithm, lastStep, nameOf, state } from "./state.js";
+
+export function showStep(step) {
+  showNumbers(step);
+  if (!$("panel-cost").hidden) showCost(step);
+  if (!$("panel-log").hidden) showLog(step);
+  showFit(step);
+}
+
+function showNumbers(step) {
+  $("numbers").replaceChildren(...state.runs.map((run) => {
+    const at = Math.min(step, run.steps), ended = step >= run.steps, { walker } = run;
+    const searched = algorithm(walker).name === "BruteForce" && ended;
+    const rows = [
+      ["Above the lowest cost", short(run.excess_cost[at])], ["Slope", short(run.gradient_norm[at])],
+      ["Next step turns off by", run.turn[at] === null ? "–" : `${run.turn[at].toFixed(run.turn[at] < 9.95 ? 1 : 0)}°`],
+      ["w0", short(run.w0[at], 6)], ["w1", short(run.w1[at], 6)],
+    ];
+    if (searched) rows.push([`Best cost, at step ${run.best_step}`, short(run.cost[run.best_step], 6)]);
+    return element("section", { class: "run", style: `--run:var(${walker.color})` },
+      element("div", { class: "top" }, element("i", { class: "dot" }), nameOf(walker)),
+      element("div", { class: "value" }, `${short(run.cost[at], 6)} `, element("small", {}, "cost")),
+      element("dl", {}, ...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)])),
+      element("p", { class: `status${ended && run.stopped === "diverged" ? " bad" : ""}` }, ended ? `${ENDINGS[run.stopped]}, step ${run.steps}` : `Step ${at} of ${run.steps}`));
+  }));
+}
+
+function showCost(step) {
+  plot($("cost"), {
+    x: { title: "Step", range: [0, Math.max(lastStep(), 1)] },
+    y: { title: "Height above the lowest cost", log: true },
+    lines: state.runs.map((run) => ({ name: nameOf(run.walker), color: `var(${run.walker.color})`, points: run.excess_cost.map((cost, k) => [k, cost]) })),
+    references: state.facts.uncertainty ? [{ axis: "y", at: state.facts.uncertainty.cost, name: "below this it fits only noise:" }] : [],
+    cursor: step, tooltip: true,
+  });
+}
+
+function showLog(step) {
+  const from = Math.max(0, step - 99), rows = [];
+  for (let k = step; k >= from; k--) {
+    rows.push(element("tr", {}, element("td", {}, String(k)), ...state.runs.flatMap((run) => [run.w0, run.w1, run.cost, run.gradient_norm].map((list) => element("td", {}, k in list ? short(list[k], 6) : "")))));
+  }
+  const heads = state.runs.flatMap(({ walker }) => ["w0", "w1", "cost", "slope"].map((name) => element("th", { style: `--run:var(${walker.color})`, title: nameOf(walker) }, element("i", { class: "dot" }), name)));
+  $("log").replaceChildren(element("thead", {}, element("tr", {}, element("th", {}, "Step"), ...heads)), element("tbody", {}, ...rows));
+}
+
+let asking = false;
+async function showFit(step) {
+  const { runs, points: data } = state, needed = data !== null && state.catalog.models.find((m) => m.name === runs[0].made.model).task !== null;
+  $("fit-figure").hidden = !needed;
+  if (!needed || asking) return;
+  // While playing, only the newest step is worth asking for.
+  asking = true;
+  try {
+    const lines = await Promise.all(runs.map((run) => {
+      const at = Math.min(step, run.steps);
+      return post("predict", { ...run.made, w: [run.w0[at], run.w1[at]] });
+    }));
+    if (runs === state.runs) {
+      const points = data.x.map((x, i) => [x, data.y[i]]);
+      const ys = points.map((p) => p[1]), low = Math.min(...ys), high = Math.max(...ys), room = (high - low) * 0.06 || 1;
+      plot($("fit"), {
+        x: { title: "Feature x" }, y: { title: state.data.task === "classification" ? "Class, chance" : "Target y", range: [low - room, high + room] },
+        dots: [{ points, color: "var(--soft)", radius: 1.8, opacity: 0.55 }],
+        lines: lines.map((line, i) => ({ name: nameOf(runs[i].walker), color: `var(${runs[i].walker.color})`, points: line.x.map((x, k) => [x, line.y[k]]) })),
+      });
+    }
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+  } finally {
+    asking = false;
+  }
+  if (state.shown.step !== step || state.runs !== runs) showFit(state.shown.step);
+}
+
+export function showFacts() {
+  const { facts, grid } = state;
+  const rows = [
+    ["Lowest cost", short(facts.minimum.cost, 6)],
+    ...facts.minimum.places.map((w) => ["at w0, w1", w.map((value) => short(value)).join(", ")]),
+    ...(facts.uncertainty ? [["The data fixes w0 to", `± ${short(1.96 * facts.uncertainty.standard_error[0], 2)}`], ["and w1 to", `± ${short(1.96 * facts.uncertainty.standard_error[1], 2)}`]] : []),
+    ["Valley, long to wide", facts.condition_number ? `${short(Math.sqrt(facts.condition_number), 3)} : 1` : "flat floor"],
+    ["Largest stable rate", short(facts.learning_rate.largest_stable)],
+    ["Error of the picture", `≤ ${short(grid.accuracy.max_error, 2)}`],
+    ["Error of the slope", `≤ ${short(facts.gradient_error, 2)}`],
+  ];
+  $("about-note").hidden = !facts.uncertainty;
+  $("about").replaceChildren(...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
+}
