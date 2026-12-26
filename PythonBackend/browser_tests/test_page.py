@@ -190,3 +190,14 @@ def test_models_without_a_surface(page):
     page.select_option("#pattern", "classes")
     ready(page)
     expect(page.locator("#errors *")).to_have_count(0)
+
+
+def test_the_next_step_against_the_steepest_way_down(page):
+    page.click("#reset")
+    # Plain gradient descent never turns off, momentum does as soon as it has a memory.
+    for _ in range(3):
+        page.click("#step")
+    turns = page.locator("#numbers dd:nth-of-type(3)").all_text_contents()
+    assert turns[0] == "0.0°"
+    assert float(turns[1].rstrip("°")) > 1
+    expect(page.locator(".formula").first).to_have_text("w ← w − rate · slope")

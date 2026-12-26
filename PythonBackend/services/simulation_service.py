@@ -69,13 +69,17 @@ class SimulationService:
         path, costs, stopped = walk(model, algorithm, data, start, max_steps)
         with np.errstate(over="ignore", invalid="ignore"):
             excess = [model.excess_cost(data, w) for w in path]
-            slopes = [np.linalg.norm(model.calculate_gradient_at_point(data, w)) for w in path]
+            slopes = [model.calculate_gradient_at_point(data, w) for w in path]
+            lengths = [np.linalg.norm(slope) for slope in slopes]
         return {
             "w0": [float(w[0]) for w in path],
             "w1": [float(w[1]) for w in path],
             "cost": costs,
             "excess_cost": _finite(excess),
-            "gradient_norm": _finite(slopes),
+            "gradient_norm": _finite(lengths),
+            "slope0": _finite([slope[0] for slope in slopes]),
+            "slope1": _finite([slope[1] for slope in slopes]),
+            "turn": _turns(path, slopes),
             "stopped": stopped,
             "steps": len(path) - 1,
             # Only a search without slopes can end higher than it once was.
@@ -151,6 +155,25 @@ def _arrived(model: BaseModel, data: Dataset, w: np.ndarray) -> str | None:
     if curvature < -1e-9 * np.abs(hessian).max():
         return SADDLE
     return MINIMUM if model.excess_cost(data, w) <= 1e-6 * scale else LOCAL_MINIMUM
+
+
+def _turns(path: list[np.ndarray], slopes: list[np.ndarray]) -> list[float | None]:
+    """How many degrees every next step turns away from the steepest way down.
+
+    None where there is no next step, where it does not move, and on flat ground.
+    """
+    turns = []
+    for here, there, slope in zip(path, path[1:], slopes, strict=False):
+        # Scaled first, so that neither tiny nor huge numbers are lost in the products.
+        step, down = there - here, -slope
+        sizes = np.abs(step).max(), np.abs(down).max()
+        if not all(np.isfinite(size) and size > 0 for size in sizes):
+            turns.append(None)
+            continue
+        step, down = step / sizes[0], down / sizes[1]
+        across, along = step[0] * down[1] - step[1] * down[0], step @ down
+        turns.append(float(np.degrees(np.arctan2(abs(across), along))))
+    return [*turns, None]
 
 
 def _finite(values: list[float]) -> list[float | None]:

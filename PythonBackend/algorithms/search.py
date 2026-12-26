@@ -10,6 +10,7 @@ BOUND = Hyperparameter("bound", "Search from −b to b", 10, 0.001, 1000)
 class BruteForce(BaseAlgorithm):
     name = "BruteForce"
     label = "Brute force"
+    formula = "w ← next point of the grid"
     description = "Tries the points of a grid one after another, wherever the walk stands."
     hyperparameters = (
         Hyperparameter("resolution", "Points per side", 20, 2, 200, whole=True),
@@ -35,6 +36,7 @@ class BruteForce(BaseAlgorithm):
 class RandomSearch(BaseAlgorithm):
     name = "RandomSearch"
     label = "Random search"
+    formula = "w ← w + a random step, if the cost is lower there"
     description = "Jumps to a random place near by and stays there only if it is lower."
     hyperparameters = (Hyperparameter("reach", "Length of a jump", 1.0, 1e-6, 1000), SEED)
 

@@ -8,6 +8,7 @@ const TALL = 0.95;
 const BASE = -0.06;
 const LEVELS = 16;
 const PIECES = 6000;
+const ARROW = 0.2;
 
 export class Scene {
   constructor(canvas, labels, { onpick }) {
@@ -84,7 +85,7 @@ export class Scene {
     this.rebuild();
   }
 
-  /** runs: [{ color, w0, w1, cost }] with one value per step */
+  /** runs: [{ color, w0, w1, cost, slope0, slope1 }] with one value per step */
   setRuns(runs) {
     this.runs = runs;
     this.#buildRuns();
@@ -219,6 +220,8 @@ export class Scene {
     this.world.add(this.paths);
     if (!this.grid) return;
     const up = new THREE.Vector3(0, 1, 0), nowhere = new THREE.Matrix4().makeScale(0, 0, 0);
+    const ink = new THREE.MeshBasicMaterial({ color: this.#color("--ink") });
+    const spans = [this.grid.w0, this.grid.w1].map((axis) => axis.at(-1) - axis[0]);
     this.walkers = this.runs.map((run, order) => {
       const places = run.w0.map((w, k) => this.#onMap(w, run.w1[k]));
       const inside = ([u, v]) => Math.abs(u) <= 1 && Math.abs(v) <= 1;
@@ -250,8 +253,15 @@ export class Scene {
       places.forEach((p, k) => dots.setMatrixAt(k, inside(p) ? new THREE.Matrix4().makeTranslation(p[0], this.height(run.cost[k]) + lift, -p[1]) : nowhere));
       const ball = new THREE.Mesh(new THREE.SphereGeometry(0.036, 24, 16), material);
       for (const mesh of [line, dots]) mesh.frustumCulled = false;
-      this.paths.add(line, dots, ball);
-      return { places, until, line, dots, ball, steps: places.length - 1 };
+      // Points down the steepest way. It is laid out along y and turned into place for every step.
+      const arrow = new THREE.Group(), shaft = new THREE.CylinderGeometry(0.009, 0.009, 0.7, 8), tip = new THREE.ConeGeometry(0.026, 0.3, 14);
+      arrow.add(new THREE.Mesh(shaft.translate(0, 0.35, 0), ink), new THREE.Mesh(tip.translate(0, 0.85, 0), ink));
+      const ways = run.slope0.map((slope, k) => {
+        const [u, v] = [-slope / spans[0], -run.slope1[k] / spans[1]], size = Math.hypot(u, v);
+        return size > 0 && Number.isFinite(size) ? [u / size, v / size] : null;
+      });
+      this.paths.add(line, dots, ball, arrow);
+      return { arrow, ways, places, until, line, dots, ball, steps: places.length - 1 };
     });
   }
 
@@ -268,8 +278,19 @@ export class Scene {
       const height = this.#ground(u, v);
       walker.ball.visible = height !== null;
       if (height !== null) walker.ball.position.set(u, height + 0.032, -v);
+      this.#aim(walker, now === walker.steps ? null : walker.ways[step], u, v);
     }
     this.draw();
+  }
+
+  #aim({ arrow, ball }, way, u, v) {
+    const height = way && this.#ground(u + way[0] * ARROW, v + way[1] * ARROW);
+    arrow.visible = ball.visible && height !== null;
+    if (!arrow.visible) return;
+    arrow.position.copy(ball.position);
+    const along = new THREE.Vector3(u + way[0] * ARROW, height + 0.032, -(v + way[1] * ARROW)).sub(ball.position), length = along.length();
+    arrow.scale.set(1, length, 1);
+    arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), along.divideScalar(length));
   }
 
   #color(name) {

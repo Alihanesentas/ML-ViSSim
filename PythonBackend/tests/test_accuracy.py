@@ -124,3 +124,32 @@ def test_a_valley_with_a_flat_floor():
     assert facts["condition_number"] is None
     assert facts["curvature"][0] == 0
     assert facts["minimum"]["cost"] == pytest.approx(1 / 3)
+
+
+def test_a_step_of_gradient_descent_never_turns(post):
+    run = post(
+        "/run_simulation",
+        model="rosenbrock",
+        data_id="default_data",
+        algorithm="GradientDescent",
+        hyperparameters={"learning_rate": 0.005},
+        start=[-0.75, 1.5],
+        max_steps=50,
+    )
+    assert run["turn"][-1] is None
+    assert max(run["turn"][:-1]) < 1e-6
+    # The two parts of the slope are the slope.
+    for k, norm in enumerate(run["gradient_norm"]):
+        assert math.hypot(run["slope0"][k], run["slope1"][k]) == pytest.approx(norm)
+
+
+def test_newton_turns_towards_the_minimum(post):
+    """In a parabola the step leads straight to the lowest point, whatever the slope says."""
+    query = {"model": "curve_regression", "data_id": "default_data"}
+    start = [3.0, -2.0]
+    run = post("/run_simulation", **query, algorithm="Newton", start=start, max_steps=5)
+    step = [run["w0"][1] - start[0], run["w1"][1] - start[1]]
+    down = [-run["slope0"][0], -run["slope1"][0]]
+    cosine = (step[0] * down[0] + step[1] * down[1]) / math.hypot(*step) / math.hypot(*down)
+    assert run["turn"][0] == pytest.approx(math.degrees(math.acos(cosine)), abs=1e-6)
+    assert run["turn"][0] > 1

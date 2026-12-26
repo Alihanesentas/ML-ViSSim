@@ -11,6 +11,7 @@ TINY = 1e-8
 class RMSProp(BaseAlgorithm):
     name = "RMSProp"
     label = "RMSProp"
+    formula = "s ← decay · s + (1 − decay) · slope²\nw ← w − rate · slope / √s"
     description = "Divides each step by the usual slope, so steep and flat directions move alike."
     hyperparameters = (
         learning_rate(0.05),
@@ -28,6 +29,7 @@ class RMSProp(BaseAlgorithm):
 class Adam(BaseAlgorithm):
     name = "Adam"
     label = "Adam"
+    formula = "m, s ← running means of slope and slope²\nw ← w − rate · m / √s"
     description = "Momentum and RMSProp together. The usual choice for neural networks."
     hyperparameters = (
         learning_rate(0.2),

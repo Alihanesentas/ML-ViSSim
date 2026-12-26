@@ -10,6 +10,7 @@ NOTHING = np.zeros(2)
 class GradientDescent(BaseAlgorithm):
     name = "GradientDescent"
     label = "Gradient descent"
+    formula = "w ← w − rate · slope"
     description = "Walks against the slope. The steeper the ground, the longer the step."
     follows_slope = True
     hyperparameters = (learning_rate(0.1),)
@@ -22,6 +23,7 @@ class GradientDescent(BaseAlgorithm):
 class StochasticGradientDescent(BaseAlgorithm):
     name = "StochasticGradientDescent"
     label = "Stochastic gradient descent"
+    formula = "w ← w − rate · slope of a few rows"
     description = "Looks at a few random rows per step. Cheap, but the path trembles."
     follows_slope = True
     hyperparameters = (
@@ -42,6 +44,7 @@ class StochasticGradientDescent(BaseAlgorithm):
 class Momentum(BaseAlgorithm):
     name = "Momentum"
     label = "Momentum"
+    formula = "v ← momentum · v − rate · slope\nw ← w + v"
     description = "Rolls like a ball: earlier steps carry on. Fast in long valleys, may overshoot."
     follows_slope = True
     hyperparameters = (
@@ -59,6 +62,7 @@ class Momentum(BaseAlgorithm):
 class Nesterov(BaseAlgorithm):
     name = "Nesterov"
     label = "Nesterov momentum"
+    formula = "v ← momentum · v − rate · slope at (w + momentum · v)\nw ← w + v"
     description = "Momentum that measures the slope where it is about to be. Overshoots less."
     follows_slope = True
     hyperparameters = Momentum.hyperparameters

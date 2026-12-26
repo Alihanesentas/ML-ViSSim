@@ -5,6 +5,7 @@ from models.base_model import newton_step
 class Newton(BaseAlgorithm):
     name = "Newton"
     label = "Newton's method"
+    formula = "w ← w − step length · slope / curvature"
     description = "Uses the curvature as well. One step is enough for a perfect bowl."
     hyperparameters = (Hyperparameter("damping", "Step length", 1.0, 0, 1),)
 

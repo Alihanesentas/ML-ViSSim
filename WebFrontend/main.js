@@ -180,7 +180,7 @@ function showWalkers() {
     }, drawing("svg", { viewBox: "0 0 24 24" }, drawing("path", { d: "M5 5l14 14M19 5 5 19" })));
     return element("div", { class: "walker", style: `--run:var(${walker.color})` },
       element("div", { class: "top" }, element("i", { class: "dot" }), choice, ...(state.walkers.length > 1 ? [remove] : [])),
-      element("p", { class: "hint" }, kind.description), ...settings);
+      element("p", { class: "hint" }, kind.description), element("p", { class: "hint formula" }, kind.formula), ...settings);
   }));
   $("add").hidden = state.walkers.length >= COLORS.length;
 }
@@ -261,6 +261,7 @@ function showNumbers(step) {
     const searched = algorithm(walker).name === "BruteForce" && ended;
     const rows = [
       ["Above the lowest cost", short(run.excess_cost[at])], ["Slope", short(run.gradient_norm[at])],
+      ["Next step turns off by", run.turn[at] === null ? "–" : `${run.turn[at].toFixed(run.turn[at] < 9.95 ? 1 : 0)}°`],
       ["w0", short(run.w0[at], 6)], ["w1", short(run.w1[at], 6)],
     ];
     if (searched) rows.push([`Best cost, at step ${run.best_step}`, short(run.cost[run.best_step], 6)]);
@@ -518,7 +519,7 @@ function readTable(name, content) {
 }
 
 function saveSteps() {
-  const names = state.walkers.map(nameOf), columns = ["w0", "w1", "cost", "excess_cost", "gradient_norm"];
+  const names = state.walkers.map(nameOf), columns = ["w0", "w1", "cost", "excess_cost", "gradient_norm", "slope0", "slope1", "turn"];
   const quote = (text) => `"${text.replaceAll('"', '""')}"`;
   const lines = [["step", ...names.flatMap((name) => columns.map((c) => quote(`${name} ${c}`)))].join(",")];
   for (let k = 0; k <= lastStep(); k++) lines.push([k, ...state.runs.flatMap((run) => columns.map((c) => run[c][k] ?? ""))].join(","));

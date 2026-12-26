@@ -54,6 +54,7 @@ class BaseAlgorithm(ABC):
 
     name: str
     label: str
+    formula: str
     description: str
     hyperparameters: tuple[Hyperparameter, ...] = ()
     needs_data = False

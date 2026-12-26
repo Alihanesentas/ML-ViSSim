@@ -36,6 +36,8 @@ and press Play.
 - Play, pause and step. The cost, the slope and the fitted curve follow every step.
 - See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
 - See how far noise in the data could move the lowest point.
+- See the steepest way down as an arrow on every ball, and by how many degrees the next step turns
+  off from it.
 - Walk from 144 starts at once, and see from where each algorithm arrives, how fast and in which
   valley.
 - Try every setting of models that have no surface (nearest neighbours, decision tree, random
