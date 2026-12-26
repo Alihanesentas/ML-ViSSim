@@ -68,6 +68,22 @@ def table(body: dict, key: str) -> dict:
     return value
 
 
+def one_of(body: dict, key: str, default: str, known) -> str:
+    value = body.get(key, default)
+    if not isinstance(value, str) or value not in known:
+        raise InvalidInput(f"{key} must be one of {', '.join(known)}")
+    return value
+
+
+def sizes(body: dict, key: str, default: tuple, most: int, largest: int) -> tuple[int, ...]:
+    """The number of neurons of every hidden layer."""
+    value = body.get(key, list(default))
+    good = isinstance(value, list) and 1 <= len(value) <= most
+    if not good or not all(type(n) is int and 1 <= n <= largest for n in value):
+        raise InvalidInput(f"{key} must hold 1 to {most} whole numbers from 1 to {largest}")
+    return tuple(value)
+
+
 def _is_number(value) -> bool:
     if isinstance(value, bool) or not isinstance(value, int | float):
         return False

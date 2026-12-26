@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whole network – ML-ViSSim</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
+<script type="module" src="network.js"></script>
+</head>
+<body>
+<main>
+  <form id="setup" aria-label="Settings" autocomplete="off">
+    <h1>ML-ViSSim</h1>
+    <nav class="switch pages" aria-label="Pages"></nav>
+    <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
+    <p class="hint" id="example-text" role="status"></p>
+    <fieldset><legend>Data</legend><div id="data-controls"></div></fieldset>
+    <fieldset><legend>Hidden layers</legend><div id="layers"></div><button type="button" id="add">Add a layer</button></fieldset>
+    <fieldset><legend>Network</legend><div id="network-controls"></div></fieldset>
+    <fieldset><legend>Training</legend><div id="training-controls"></div></fieldset>
+  </form>
+
+  <section id="stage" inert aria-label="Training">
+    <canvas id="net" role="img" aria-label="The network. Every neuron shows what it answers for every place of the data."></canvas>
+    <div id="space" hidden>
+      <canvas id="surface" aria-label="The loss around the way of the training"></canvas>
+      <div id="labels" aria-hidden="true"></div>
+    </div>
+    <div id="view">
+      <div class="switch">
+        <label><input type="radio" name="show" value="net" checked><span>Neurons</span></label>
+        <label><input type="radio" name="show" value="space"><span>Loss surface</span></label>
+      </div>
+      <div class="switch in-space" hidden>
+        <label><input type="radio" name="look" value="clear" checked><span>Clear</span></label>
+        <label><input type="radio" name="look" value="solid"><span>Solid</span></label>
+      </div>
+      <label class="toggle in-space" hidden><input id="depth" type="checkbox" checked><i></i> Depth colours</label>
+      <p id="scale"></p>
+    </div>
+    <div id="places" class="in-space" role="group" aria-label="Camera" hidden>
+      <button type="button" data-place="whole">Whole</button>
+      <button type="button" id="follow" aria-pressed="false">Follow ball</button>
+    </div>
+    <div id="player" role="group" aria-label="Playback">
+      <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+      <button type="button" id="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
+      <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Epoch">
+      <output id="now"></output>
+      <button type="button" id="best" title="The epoch with the lowest loss on new points" style="width:auto;padding:0 10px">Best epoch</button>
+    </div>
+  </section>
+
+  <aside id="facts" inert aria-label="Result">
+    <figure id="answer-figure"><figcaption>What the network answers</figcaption><canvas id="answer" role="img" aria-label="The answer of the network for every place, with the points it learns from"></canvas></figure>
+    <div class="pairs" id="scores"></div>
+    <p id="say"></p>
+    <dl id="about"></dl>
+  </aside>
+
+  <section id="record" inert aria-label="Record">
+    <div role="tablist" class="tabs">
+      <button type="button" role="tab" id="tab-loss" aria-controls="panel-loss" aria-selected="true">Loss</button>
+      <button type="button" role="tab" id="tab-right" aria-controls="panel-right" aria-selected="false" tabindex="-1">Right answers</button>
+      <button type="button" role="tab" id="tab-slopes" aria-controls="panel-slopes" aria-selected="false" tabindex="-1">Slope of every layer</button>
+    </div>
+    <div id="panel-loss" role="tabpanel" aria-labelledby="tab-loss"><div class="keys"><span style="--run:var(--run-1)"><i></i>points it learns from</span><span style="--run:var(--run-2)"><i></i>1,000 new points</span></div><svg id="loss" role="img" aria-label="Loss after every epoch"></svg></div>
+    <div id="panel-right" role="tabpanel" aria-labelledby="tab-right" hidden><div class="keys"><span style="--run:var(--run-1)"><i></i>points it learns from</span><span style="--run:var(--run-2)"><i></i>1,000 new points</span></div><svg id="right" role="img" aria-label="Share of right answers after every epoch"></svg></div>
+    <div id="panel-slopes" role="tabpanel" aria-labelledby="tab-slopes" hidden><div class="keys" id="slope-keys"></div><svg id="slopes" role="img" aria-label="Length of the slope of every layer after every epoch"></svg></div>
+  </section>
+</main>
+<p id="message" role="status"></p>
+</body>
+</html>

@@ -55,6 +55,19 @@ Settings first. The browser does not mind, because `start.py` then takes another
 - Move through the space with the mouse, the wheel (towards the pointer) or the keys, or let the camera
   follow the ball. Depth colours can be switched off.
 
+### A whole network
+
+The second page trains a network with up to 8 layers of 32 neurons. Everything on it is calculated by
+a real training, with slopes from backpropagation; nothing is a prepared animation.
+
+- See what every neuron answers for every place of the data, and how strong each connection is, epoch by epoch.
+- Choose the layers, activation, first weights, algorithm, learning rate, batch, penalty and data.
+- Compare the loss on the network's own points with that on 1,000 new ones: where they part, it
+  begins to learn by heart.
+- See the length of the slope in every layer, and how it vanishes in a deep sigmoid network.
+- See the loss surface in the plane of the two main directions of the training. The page says how
+  much of the way lies in this plane. The ball stands at its real loss, on or off the surface.
+
 Keys: space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up,
 F follows the ball, 0 shows the whole surface.
 
@@ -129,6 +142,8 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 | `POST /define_function` | a function of your own; `formula`, `loss`, `parameters`, `window`. Its `name` is then a model |
 | `POST /configure_model` | a built-in `model` with other `settings`. Its `name` is then a model |
 | `GET /made_up_function` | a random landscape; the same `seed` gives the same one |
+| `GET /network_choices` | data shapes, activations, first weights and algorithms for `/train_network` |
+| `POST /train_network` | a whole training: losses, slopes, pictures of the neurons and the loss surface |
 | `POST /read_rule` | the parameters of a typed-in algorithm. It runs as `OwnRule`, with `rule` and the parameters as `hyperparameters` |
 | `POST /generate_data` | a new dataset; `pattern` (`own` with a `formula` of x), `samples`, `noise`, `outliers`, `seed` |
 | `POST /import_data` | a dataset from CSV text; `content`, `x_column`, `y_column`, `standardize` |
@@ -160,4 +175,6 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 - `scene.js`: the surface, the paths and the balls. `plot.js`: the small line and scatter charts.
 - `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
 - `own.js`: the form for a function of your own.
+- `network.js`: the page of the whole network. `neurons.js` draws the network and its answers.
+- `pages.js`: the list of pages in the navigation. A new page is one more line.
 - `examples.js`: the examples. A new one is one more entry.
