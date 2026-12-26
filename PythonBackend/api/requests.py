@@ -1,0 +1,44 @@
+"""Reads values out of a JSON request and says clearly what is wrong with them."""
+
+import math
+
+import numpy as np
+
+from errors import InvalidInput
+
+
+def text(body: dict, key: str) -> str:
+    value = body.get(key)
+    if not isinstance(value, str) or not value:
+        raise InvalidInput(f"{key} must be a name")
+    return value
+
+
+def point(body: dict, key: str) -> np.ndarray:
+    value = body.get(key)
+    if not isinstance(value, list) or len(value) != 2 or not all(map(_is_number, value)):
+        raise InvalidInput(f"{key} must be a list of two numbers")
+    return np.array(value, dtype=np.float64)
+
+
+def whole_number(body: dict, key: str, default: int, low: int, high: int) -> int:
+    value = body.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+        raise InvalidInput(f"{key} must be a whole number between {low} and {high}")
+    return value
+
+
+def table(body: dict, key: str) -> dict:
+    value = body.get(key) or {}
+    if not isinstance(value, dict):
+        raise InvalidInput(f"{key} must be an object")
+    return value
+
+
+def _is_number(value) -> bool:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False

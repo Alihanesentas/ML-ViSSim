@@ -1,36 +1,21 @@
+"""Straight line through one feature, with half the mean squared error as cost."""
+
 import numpy as np
+
 from models.base_model import BaseModel
+from services.dataset import Dataset
 
-# This is our first *concrete* model, implementing the new BaseModel contract.
+
 class LinearRegression(BaseModel):
-    
-    def calculate_cost(self, data, w):
-        # This implementation is based on our discussion
-        x = np.array(data["x"]).ravel()
-        y = np.array(data["y"]).ravel()
-        n_samples = len(y)
-        
-        # y_pred = w0 + w1*x
-        y_pred = w[0] + (w[1] * x)
-        
-        # Cost = 1/2N * sum( (y_pred - y)^2 )
-        cost = np.sum((y_pred - y)**2) / (2 * n_samples)
-        return cost
+    """prediction = w0 + w1 * x, cost = sum((prediction - y)^2) / (2 n)"""
 
-    def calculate_gradient_at_point(self, data, w):
-        # This implementation is based on our discussion
-        x = np.array(data["x"]).ravel()
-        y = np.array(data["y"]).ravel()
-        n_samples = len(y)
-        
-        # y_pred = w0 + w1*x
-        y_pred = w[0] + (w[1] * x)
-        
-        # Error vector
-        errors = y_pred - y
-        
-        # Partial derivatives (gradients)
-        dw0 = (1 / n_samples) * np.sum(errors)
-        dw1 = (1 / n_samples) * np.dot(x, errors)
-        
-        return np.array([dw0, dw1])
+    name = "linear_regression"
+    label = "Linear regression"
+
+    def cost_grid(self, data: Dataset, w0: np.ndarray, w1: np.ndarray) -> np.ndarray:
+        errors = w0[..., None] + w1[..., None] * data.x - data.y
+        return np.einsum("...i,...i->...", errors, errors) / (2 * data.size)
+
+    def calculate_gradient_at_point(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        errors = w[0] + w[1] * data.x - data.y
+        return np.array([errors.sum(), data.x @ errors]) / data.size
