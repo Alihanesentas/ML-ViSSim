@@ -35,6 +35,14 @@ class BaseModel(ABC):
     def cost_grid(self, data: Dataset, w0: np.ndarray, w1: np.ndarray) -> np.ndarray:
         """The cost for every pair in two arrays of the same shape. Returns that shape."""
 
+    def cost_map(self, data: Dataset, w0: np.ndarray, w1: np.ndarray) -> np.ndarray:
+        """The same as `cost_grid`, for thousands of pairs at once.
+
+        Asking every row for every pair would take minutes and gigabytes with a large table, so
+        models that need data override this with a shorter way to the same numbers.
+        """
+        return self.cost_grid(data, w0, w1)
+
     @abstractmethod
     def calculate_gradient_at_point(self, data: Dataset, w: np.ndarray) -> np.ndarray:
         """The slope at `w`: the two partial derivatives, without any learning rate."""
@@ -115,6 +123,14 @@ def _minimum(model: BaseModel, data: Dataset) -> np.ndarray:
     lowest = model.find_minimum(data)
     lowest.setflags(write=False)
     return lowest
+
+
+def bowl(model: BaseModel, data: Dataset, w0: np.ndarray, w1: np.ndarray) -> np.ndarray:
+    """The cost map of a model whose surface is a parabola: known from its lowest point alone."""
+    lowest = model.minimum(data)
+    a, b = w0 - lowest[0], w1 - lowest[1]
+    (aa, ab), (_, bb) = model.calculate_hessian(data, lowest)
+    return model.calculate_cost(data, lowest) + (aa * a**2 + 2 * ab * a * b + bb * b**2) / 2
 
 
 def newton_step(gradient: np.ndarray, hessian: np.ndarray) -> tuple[np.ndarray, float]:

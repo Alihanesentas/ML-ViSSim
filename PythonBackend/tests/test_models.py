@@ -71,3 +71,22 @@ def test_very_sure_predictions_do_not_overflow():
     data = Dataset("t", "t", [-1, 1], [0, 1])
     # Wrong by 1000 on both rows, so the cost is 1000 and not infinite. The rest is the penalty.
     assert model.calculate_cost(data, np.array([0, -1000.0])) == pytest.approx(1000 + 500)
+
+
+@pytest.mark.parametrize("tails", ["normal", "heavy"])
+@pytest.mark.parametrize("rows", [50, 20_000])
+def test_the_short_way_to_a_cost_map_gives_the_same_numbers(model, rows, tails):
+    rng = np.random.default_rng(3)
+    x = rng.normal(size=rows) if tails == "normal" else rng.standard_t(2, size=rows)
+    x = (x - x.mean()) / x.std()
+    y = np.sin(x) + rng.normal(size=rows)
+    if model.task == "classification":
+        y = (y > 0).astype(float)
+    data = Dataset("map", "map", x, y)
+    view = model.view(data)
+    axes = [np.linspace(c - h, c + h, 7) for c, h in zip(view.center, view.half, strict=True)]
+    pairs = np.meshgrid(*axes)
+    direct = model.cost_grid(data, *pairs)
+    condensed = model.task == "classification" and rows > 1600
+    allowed = 1e-6 if condensed else 1e-12
+    assert np.abs(model.cost_map(data, *pairs) - direct).max() <= allowed * direct.max()

@@ -13,7 +13,7 @@ class CostSurfaceService:
         """Vertices (x = w0, y = cost, z = w1) row by row, and the triangles between them."""
         axis = np.linspace(-bound, bound, resolution)
         w0, w1 = np.meshgrid(axis, axis)
-        cost = model.cost_grid(data, w0, w1)
+        cost = model.cost_map(data, w0, w1)
         vertices = [
             {"x": x, "y": y, "z": z}
             for x, y, z in zip(
@@ -33,7 +33,7 @@ class CostSurfaceService:
             np.linspace(center - half, center + half, resolution)
             for center, half in zip(view.center, view.half, strict=True)
         )
-        cost = model.cost_grid(data, *np.meshgrid(w0, w1))
+        cost = model.cost_map(data, *np.meshgrid(w0, w1))
         return {
             "w0": w0.tolist(),
             "w1": w1.tolist(),
@@ -59,7 +59,7 @@ class CostSurfaceService:
         ]
         errors = np.concatenate(
             [
-                np.abs(mesh - model.cost_grid(data, *np.meshgrid(u, v))).ravel()
+                np.abs(mesh - model.cost_map(data, *np.meshgrid(u, v))).ravel()
                 for u, v, mesh in edges
             ]
         )

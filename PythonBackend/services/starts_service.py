@@ -11,6 +11,9 @@ from services.simulation_service import MINIMUM, walk
 # A walk is close enough when it is no higher above the lowest cost than this part of a typical
 # cost. To demand the last digit would be wrong here: random steps never get there.
 CLOSE_ENOUGH = 1e-3
+# Hundreds of walks over more rows than this would take minutes. A random part of the data has
+# nearly the same surface.
+MOST_ROWS = 3000
 
 
 class Counted:
@@ -58,6 +61,8 @@ def try_starts(
     # The middle of every tile, so that the tiles together cover the view.
     parts = (2 * np.arange(side) + 1) / side - 1
     w0, w1 = (c + h * parts for c, h in zip(view.center, view.half, strict=True))
+    if data.size > MOST_ROWS:
+        data = data.take(np.random.default_rng(0).permutation(data.size)[:MOST_ROWS])
     lowest = model.lowest_places(data)
     half = np.array(view.half)
     close_enough = CLOSE_ENOUGH * model.cost_scale(data)
@@ -85,6 +90,7 @@ def try_starts(
         # Only over the starts that arrived. The others have no number of steps they need.
         "median_steps": float(np.median([steps[i] for i in arrived])) if arrived else None,
         "median_looks": float(np.median([looks[i] for i in arrived])) if arrived else None,
+        "rows": data.size,
         "close_enough": close_enough,
         "max_steps": max_steps,
     }

@@ -1,5 +1,7 @@
 """The chance of belonging to one of two classes."""
 
+from functools import lru_cache
+
 import numpy as np
 
 from models.base_model import BaseModel, View, make_view
@@ -10,6 +12,27 @@ def sigmoid(z: np.ndarray) -> np.ndarray:
     # exp only ever sees numbers below 0, so it cannot overflow.
     small = np.exp(-np.abs(z))
     return np.where(z >= 0, 1 / (1 + small), small / (1 + small))
+
+
+@lru_cache(maxsize=8)
+def _condensed(data: Dataset, pieces: int = 400) -> tuple[np.ndarray, np.ndarray]:
+    """Few values of the feature that stand for all of them, and the share of the rows each has.
+
+    Neighbouring rows are replaced by two points with the same mean and the same spread. For a
+    smooth function the average over the rows then stays the same to about seven digits.
+    """
+    x = np.sort(data.x)
+    if x.size <= 4 * pieces:
+        return x, np.full(x.size, 1 / x.size)
+    # Pieces of equal width keep the tails apart, pieces of equal size the crowded middle.
+    edges = np.union1d(
+        np.searchsorted(x, np.linspace(x[0], x[-1], pieces + 1)[:-1]),
+        np.linspace(0, x.size, pieces, endpoint=False).astype(int),
+    )
+    count = np.diff(np.append(edges, x.size))
+    mean = np.add.reduceat(x, edges) / count
+    spread = np.sqrt(np.add.reduceat((x - np.repeat(mean, count)) ** 2, edges) / count)
+    return np.concatenate([mean - spread, mean + spread]), np.tile(count / (2 * x.size), 2)
 
 
 class LogisticRegression(BaseModel):
@@ -32,6 +55,19 @@ class LogisticRegression(BaseModel):
     def cost_grid(self, data: Dataset, w0: np.ndarray, w1: np.ndarray) -> np.ndarray:
         z = w0[..., None] + w1[..., None] * data.x
         entropy = np.logaddexp(0, np.where(data.y == 1, -z, z)).mean(axis=-1)
+        return entropy + self.penalty / 2 * (w0**2 + w1**2)
+
+    def cost_map(self, data: Dataset, w0: np.ndarray, w1: np.ndarray) -> np.ndarray:
+        # log(1 + exp(-z)) = log(1 + exp(z)) - z, so the classes only appear in two sums.
+        x, share = _condensed(data)
+        flat0, flat1 = w0.ravel(), w1.ravel()
+        entropy = np.empty(flat0.size)
+        size = max(1, 1_000_000 // x.size)
+        for i in range(0, flat0.size, size):
+            z = flat0[i : i + size, None] + flat1[i : i + size, None] * x
+            entropy[i : i + size] = np.logaddexp(0, z) @ share
+        entropy = entropy.reshape(w0.shape)
+        entropy -= (w0 * data.y.sum() + w1 * (data.y @ data.x)) / data.size
         return entropy + self.penalty / 2 * (w0**2 + w1**2)
 
     def calculate_gradient_at_point(self, data: Dataset, w: np.ndarray) -> np.ndarray:

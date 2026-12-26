@@ -74,3 +74,10 @@ def test_an_odd_side_is_refused(client):
     answer = client.post("/try_starts", json=body)
     assert answer.status_code == 400
     assert "even" in answer.get_json()["error"]
+
+
+def test_a_large_table_is_walked_on_a_part_of_it(starts, post):
+    large = post("/generate_data", pattern="line", samples=10_000)["id"]
+    result = starts(model="linear_regression", data_id=large)
+    assert result["rows"] == 3000
+    assert result["arrived"] == 1

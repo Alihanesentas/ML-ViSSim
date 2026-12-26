@@ -37,6 +37,17 @@ class Neuron(BaseModel):
         fit = np.einsum("...i,...i->...", errors, errors) / (2 * data.size)
         return fit + self.penalty / 2 * (w0**2 + w1**2)
 
+    def cost_map(self, data: Dataset, w0: np.ndarray, w1: np.ndarray) -> np.ndarray:
+        # w1 only stretches the curve, so the rows are read once for every different w0.
+        different, which = np.unique(w0, return_inverse=True)
+        squares, products = np.empty((2, different.size))
+        for i, w in enumerate(different):
+            bent = np.tanh(w * data.x)
+            squares[i], products[i] = bent @ bent, bent @ data.y
+        squares, products = squares[which].reshape(w0.shape), products[which].reshape(w0.shape)
+        fit = (w1**2 * squares - 2 * w1 * products + data.y @ data.y) / (2 * data.size)
+        return fit + self.penalty / 2 * (w0**2 + w1**2)
+
     def calculate_gradient_at_point(self, data: Dataset, w: np.ndarray) -> np.ndarray:
         bent = np.tanh(w[0] * data.x)
         errors = w[1] * bent - data.y

@@ -76,6 +76,9 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 - Algorithms are compared from many starts, by the steps to a cost close to the lowest one and by
   how often they read all the data. A step of Newton's method reads it twice, a step of stochastic
   gradient descent only in part.
+- Tables of up to 100,000 rows give the same surface as the direct sum over all rows, to twelve
+  digits, and to six for logistic regression. Only the comparisons over many starts or settings use
+  a random part of a large table, and they say so.
 - Settings of models without a surface are judged by rows the model has not seen (five parts, each
   predicted from the others). Every error has a standard error, and settings that the data cannot
   tell apart are not ranked: the simplest of them is proposed.

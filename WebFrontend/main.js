@@ -408,8 +408,9 @@ function showMaps() {
     const map = state.maps.get(walker);
     return map?.key === JSON.stringify(walkFrom(walker)) ? [{ walker, ...map.result }] : [];
   });
+  const sample = maps[0]?.rows < state.data.size && state.model.task ? ` Walked on ${maps[0].rows} random rows.` : "";
   $("starts-note").textContent = maps.length
-    ? "Strong colour: few steps. Empty: did not arrive. Medians of those that do; one look reads all data once."
+    ? `Strong colour: few steps. Empty: did not arrive. Medians of those that do; one look reads all data once.${sample}`
     : "One start proves little. This shows from where each algorithm arrives, and how fast.";
   // One scale for all maps, so that the same strength means the same number of steps.
   const needed = maps.flatMap((map) => map.steps.filter((_, i) => map.place[i] !== null)).map((steps) => Math.log1p(steps));
