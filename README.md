@@ -33,6 +33,18 @@ cd PythonBackend
 .venv/bin/ruff check . && .venv/bin/pytest -q
 ```
 
+## How exact it is
+
+- Every step also returns `gradient_norm`, `excess_cost` (height above the lowest possible cost) and
+  `converged`. A walk has arrived when the ground is flat, with a slope below 1e-6. Watching the cost
+  is not enough: with a learning rate of 0.001 it changes by less than 0.0001 per step long before
+  the lowest point, at 1.5 times the lowest cost.
+- `GET /analyze` returns the lowest point, the curvature, the largest learning rate that still
+  works, and how well the slope formula agrees with the cost itself.
+- `GET /get_cost_surface?resolution=20&bound=10` also returns `accuracy`: how far the flat triangles
+  lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
+  of the default data; with 100 points it is 0.01.
+
 ## How the backend is built
 
 - `models/`: cost functions. A new one implements `BaseModel` and is registered in

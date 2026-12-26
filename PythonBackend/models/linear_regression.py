@@ -19,3 +19,17 @@ class LinearRegression(BaseModel):
     def calculate_gradient_at_point(self, data: Dataset, w: np.ndarray) -> np.ndarray:
         errors = w[0] + w[1] * data.x - data.y
         return np.array([errors.sum(), data.x @ errors]) / data.size
+
+    def calculate_hessian(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        mean = data.x.mean()
+        return np.array([[1.0, mean], [mean, data.x @ data.x / data.size]])
+
+    def minimum(self, data: Dataset) -> np.ndarray:
+        features = np.stack([np.ones(data.size), data.x], axis=1)
+        return np.linalg.lstsq(features, data.y, rcond=None)[0]
+
+    def excess_cost(self, data: Dataset, w: np.ndarray) -> float:
+        # The surface is a parabola, so the height above its lowest point follows from the distance.
+        away = np.asarray(w) - self.minimum(data)
+        moved = away[0] + away[1] * data.x
+        return float(moved @ moved) / (2 * data.size)

@@ -7,6 +7,7 @@ from api import requests as read
 from errors import InvalidInput
 from models import MODELS
 from services import DataService
+from services.analysis_service import analyze
 from services.cost_surface_service import CostSurfaceService
 from services.simulation_service import SimulationService
 
@@ -21,7 +22,19 @@ def create_api() -> Blueprint:
     def get_cost_surface():
         model = MODELS.get(request.args.get("model", "linear_regression"))
         data = data_service.get_data(request.args.get("data_id", "default_data"))
-        return jsonify(surface_service.get_surface(model, data))
+        surface = surface_service.get_surface(
+            model,
+            data,
+            read.argument(request.args, "resolution", int, 20, 2, 200),
+            read.argument(request.args, "bound", float, 10.0, 0.001, 1000),
+        )
+        return jsonify(surface)
+
+    @api.get("/analyze")
+    def get_analysis():
+        model = MODELS.get(request.args.get("model", "linear_regression"))
+        data = data_service.get_data(request.args.get("data_id", "default_data"))
+        return jsonify(analyze(model, data))
 
     @api.post("/calculate_next_step")
     def calculate_next_step():

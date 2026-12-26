@@ -28,6 +28,18 @@ def whole_number(body: dict, key: str, default: int, low: int, high: int) -> int
     return value
 
 
+def argument(arguments, key: str, kind: type, default, low, high):
+    """A number from the query string."""
+    try:
+        value = kind(arguments.get(key, default))
+    except ValueError:
+        value = None
+    if value is None or not low <= value <= high:
+        word = "whole number" if kind is int else "number"
+        raise InvalidInput(f"{key} must be a {word} between {low} and {high}")
+    return value
+
+
 def table(body: dict, key: str) -> dict:
     value = body.get(key) or {}
     if not isinstance(value, dict):
