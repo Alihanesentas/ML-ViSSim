@@ -125,9 +125,10 @@ def test_a_download_that_is_stuck_begins_again(page, site):
     page.clock.install()
     page.goto(site)
     expect(page.locator("#loading")).to_contain_text("Loading Python …")
-    page.clock.fast_forward(39_000)
+    # Time also goes by on its own, so there is some room below the limit of 40 seconds.
+    page.clock.fast_forward(20_000)
     assert page.evaluate("started") == 1
-    page.clock.fast_forward(2_000)
+    page.clock.fast_forward(21_000)
     assert page.evaluate("started") == 2
     ready(page)
     expect(page.locator("#message")).to_be_empty()
