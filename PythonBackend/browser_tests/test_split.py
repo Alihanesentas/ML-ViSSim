@@ -7,7 +7,7 @@ from urllib.parse import unquote
 import pytest
 from playwright.sync_api import expect
 from test_network_page import colours, fact, page  # noqa: F401
-from test_page import address, browser  # noqa: F401
+from test_page import address, browser, stop  # noqa: F401
 
 
 def plan(page):  # noqa: F811
@@ -19,8 +19,7 @@ def settled(page):  # noqa: F811
 
 
 def last_epoch(page):  # noqa: F811
-    if page.get_by_role("button", name="Pause").count():
-        page.get_by_role("button", name="Pause").click()
+    stop(page)
     page.evaluate(
         "const t = document.querySelector('#time'); t.step = 1; t.value = t.max;"
         "t.dispatchEvent(new Event('input'))"

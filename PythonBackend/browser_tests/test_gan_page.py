@@ -10,7 +10,7 @@ import pytest
 from playwright.sync_api import expect
 from test_diffusion_page import fact, go_to, plan_of
 from test_film import saved
-from test_page import address, browser  # noqa: F401
+from test_page import address, browser, stop  # noqa: F401
 
 QUICK = {"steps": 60, "g_neurons": 16, "d_neurons": 16, "g_layers": 2, "d_layers": 2, "batch": 32}
 
@@ -25,8 +25,7 @@ def shown(page):
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')",
         timeout=120_000,
     )
-    if page.get_by_role("button", name="Pause").count():
-        page.get_by_role("button", name="Pause").click()
+    stop(page)
 
 
 def game(page, address):  # noqa: F811

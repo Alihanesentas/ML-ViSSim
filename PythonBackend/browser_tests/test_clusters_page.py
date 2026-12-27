@@ -6,7 +6,7 @@ from urllib.parse import unquote
 import pytest
 from playwright.sync_api import expect
 from test_film import saved
-from test_page import SEEN, address, browser  # noqa: F401
+from test_page import SEEN, address, browser, stop  # noqa: F401
 
 
 @pytest.fixture
@@ -27,8 +27,7 @@ def found(page):
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
     )
-    if page.get_by_role("button", name="Pause").count():
-        page.get_by_role("button", name="Pause").click()
+    stop(page)
     to_step(page, "t.max")
 
 
