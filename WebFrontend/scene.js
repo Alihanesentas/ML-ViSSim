@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { Bowl, bowlOf } from "./bowl.js";
 import { Cameras, calm, left } from "./camera.js";
 import { element, short } from "./format.js";
+import { Ground } from "./ground.js";
 import { Swarm } from "./swarm.js";
 
 const TALL = 0.95;
@@ -21,6 +22,8 @@ const OLDEST = 0.5;
 const FAR = 5.7;
 // A changed surface moves into its new shape. After this many milliseconds a third of the way is left.
 const MORPH = 75;
+// How much of the surface is left under the nets that some rows make.
+const UNDER = 0.4;
 
 /** Draws on a canvas. Without 3D pictures nothing works here, so the page says why it stays empty. */
 export function rendererOf(canvas) {
@@ -98,7 +101,7 @@ export class Scene {
       const { clear } = this;
       this.view = view;
       if (clear !== this.clear) this.rebuild();
-      this.draw();
+      this.setTime(this.time);
     });
   }
 
@@ -142,7 +145,24 @@ export class Scene {
     this.setTime(this.time);
   }
 
-  /** runs: [{ color, w0, w1, cost, slope0, slope1, bowl }] with one value per step. Not every run has bowls. */
+  /** Whether the ground is drawn that the rows of the next step see. Seen from above it would show nothing. */
+  setGrounds(on) {
+    this.grounds = on;
+    this.setTime(this.time);
+  }
+
+  /** A clear surface steps back while nets hang over it. */
+  #veil() {
+    if (!this.ground || !this.clear) return;
+    const under = (this.walkers ?? []).some(({ ground }) => ground?.group.visible);
+    this.ground.material.opacity = (this.depth ? 0.62 : 0.3) * (under ? UNDER : 1);
+  }
+
+  /**
+   * runs: [{ color, w0, w1, cost, slope0, slope1, bowl, ground }] with one value per step. Not every run
+   * has bowls. ground(step), where there is one, gives the costs that the next step sees, a net over the
+   * whole range, null for none, or undefined while they are on their way.
+   */
   setRuns(runs) {
     this.runs = runs;
     this.#buildRuns();
@@ -216,7 +236,8 @@ export class Scene {
     top.setAttribute("color", new THREE.Float32BufferAttribute(color, 3));
     top.setIndex(index);
     const { clear } = this;
-    this.ground = new THREE.Mesh(top, new THREE.MeshStandardMaterial({ ...PAINT, vertexColors: true, ...(clear && { transparent: true, opacity: this.depth ? 0.62 : 0.3, depthWrite: false }) }));
+    this.ground = new THREE.Mesh(top, new THREE.MeshStandardMaterial({ ...PAINT, vertexColors: true, ...(clear && { transparent: true, depthWrite: false }) }));
+    this.#veil();
     this.ground.frustumCulled = false;
     this.surface.add(this.ground);
     this.#buildBox(clear);
@@ -520,8 +541,10 @@ export class Scene {
       // Painted from the back to the front, over the surface: it would dull what lies on it.
       [pin, edge, ...shine, line, dots, arrow.children[0], arrow.children[1], glow, ring, core].forEach((part, k) => { part.renderOrder = k + 1; });
       const bowl = new Bowl(color, 12 + 2 * order);
+      const ground = run.ground && new Ground(color, 40 + 2 * order);
+      if (ground) this.paths.add(ground.group);
       this.paths.add(line, edge, ...shine, dots, ball, pin, arrow, bowl.group);
-      return { run, bowl, arrow, ways, places, costs: run.cost, until, age, lines: [line, edge, ...shine], dots, ball, pin, steps: places.length - 1 };
+      return { run, bowl, ground, arrow, ways, places, costs: run.cost, until, age, lines: [line, edge, ...shine], dots, ball, pin, steps: places.length - 1 };
     });
   }
 
@@ -544,8 +567,13 @@ export class Scene {
       }
       const { run, bowl } = walker, bend = this.bowls && !this.morphing && !this.swarm && run.bowl?.[step];
       bowl.lay(bend ? bowlOf([run.w0[step], run.w1[step]], [run.slope0[step], run.slope1[step]], bend) : null, run.cost[step], (w0, w1) => this.#onMap(w0, w1), (cost) => this.#further(cost), BASE);
+      if (walker.ground) {
+        const seen = this.grounds && this.view === "3d" && !this.morphing && !this.swarm ? run.ground(step) : null;
+        if (seen !== undefined) walker.ground.go(seen && Array.from(seen, (cost) => this.#further(cost)), TALL, BASE);
+      }
       this.#aim(walker, step === walker.steps ? null : walker.ways[step], u, v);
     }
+    this.#veil();
     this.draw();
   }
 
@@ -603,13 +631,13 @@ export class Scene {
       this.waiting = undefined;
       // After a rest, the first frame counts as one of 60 in a second.
       const ms = this.last ? Math.min(now - this.last, 60) : 16;
-      const morphing = this.#morph(ms), moving = this.cameras.move(ms);
+      const morphing = this.#morph(ms), moving = this.cameras.move(ms), swinging = (this.walkers ?? []).map(({ ground }) => ground?.move(ms)).some(Boolean);
       this.#face();
       this.renderer.render(this.scene, this.camera);
       this.#dispose();
       this.#drawLabels();
       this.ondrawn?.();
-      this.last = morphing || moving ? now : 0;
+      this.last = morphing || moving || swinging ? now : 0;
       if (this.last) this.draw();
     });
   }

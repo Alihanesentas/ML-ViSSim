@@ -1,5 +1,6 @@
 // Connects the settings, the backend and the pictures.
 import { ApiError, get, post } from "./api.js";
+import { addGrounds, readsBatches } from "./batch.js";
 import { searchSettings, showMaps, showRates, showSearch, tryRates, walkAll, walkFrom } from "./compare.js";
 import { EXAMPLES } from "./examples.js";
 import { readTable, saveSteps } from "./files.js";
@@ -136,11 +137,13 @@ async function runAll(current) {
   if (!current()) return;
   leaveSwarm();
   state.runs = runs;
+  for (const run of runs) if (readsBatches(run.walker)) addGrounds(run, () => { scene.setTime(state.time); redraw(); }, (error) => say(error.message, true));
   state.predictions = new Map();
   const last = Math.max(...runs.map((run) => run.steps));
   $("time").max = last;
   scene.setRuns(runs.map((run) => ({ ...run, color: run.walker.color })));
   showBowlButton();
+  showBatchButton();
   $("rates-for").replaceChildren(...state.walkers.filter(hasRate).map((w) => element("option", { value: w.id }, algorithm(w).label)));
   $("try").disabled = !$("rates-for").options.length;
   setTime(last);
@@ -335,6 +338,7 @@ async function startSwarm(current, which = 0) {
   scene.setSwarm({ places: new Float32Array(unpack(result.paths).buffer), steps: result.steps }, colors);
   $("swarm").setAttribute("aria-pressed", "true");
   showBowlButton();
+  showBatchButton();
   $("swarm-for").hidden = state.walkers.length < 2;
   $("swarm-for").replaceChildren(...state.walkers.map((walker, k) => element("label", {},
     element("input", { type: "radio", name: "swarm-for", checked: k === which, onchange: () => refresh((now) => startSwarm(now, k)) }), element("span", {}, nameOf(walker, state.walkers)))));
@@ -357,12 +361,26 @@ function showBowlButton() {
   Object.assign($("bowl"), { disabled: !some, title: some ? BOWL : state.swarm ? "A swarm has too many bowls to show." : "These algorithms do not step to the bottom of a bowl. Gradient descent, RMSProp and Newton's method do." });
 }
 
+/** The ground that the rows of the next step show. */
+function setBatches(on) {
+  state.batches = on;
+  $("batch").setAttribute("aria-pressed", on);
+  if (on && state.time >= lastStep()) setTime(0);
+  scene.setGrounds(on);
+  redraw();
+}
+
+function showBatchButton() {
+  $("batch").hidden = !!state.swarm || document.querySelector("[name=view]:checked").value === "2d" || !state.runs.some((run) => run.ground);
+}
+
 function leaveSwarm() {
   if (!state.swarm) return;
   state.swarm = state.shown = null;
   scene.setSwarm(null);
   $("swarm").setAttribute("aria-pressed", "false");
   showBowlButton();
+  showBatchButton();
   $("crowd").hidden = $("swarm-for").hidden = true;
 }
 
@@ -474,9 +492,10 @@ async function openExample(current) {
   state.example = settingsKey();
   showExample(example);
   setBowls(!!example.bowl);
+  setBatches(!!example.batch);
   if (example.swarm) await startSwarm(current);
-  // A bowl belongs to one step, so it is for the reader to go on.
-  else if (example.bowl) setTime(0);
+  // A bowl or a batch belongs to one step, so it is for the reader to go on.
+  else if (example.bowl || example.batch) setTime(0);
   else play(true);
 }
 
@@ -555,7 +574,7 @@ function connect() {
   $("random").addEventListener("click", randomStart);
   $("max-steps").addEventListener("change", () => refresh(runAll));
 
-  for (const radio of document.getElementsByName("view")) radio.addEventListener("change", () => { scene.setView(radio.value); for (const part of [$("look"), $("follow"), ...document.querySelectorAll("[data-place=w0], [data-place=w1]")]) part.hidden = radio.value === "2d"; });
+  for (const radio of document.getElementsByName("view")) radio.addEventListener("change", () => { scene.setView(radio.value); for (const part of [$("look"), $("follow"), ...document.querySelectorAll("[data-place=w0], [data-place=w1]")]) part.hidden = radio.value === "2d"; showBatchButton(); });
   for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => scene.setLook(radio.value));
   for (const radio of document.getElementsByName("height")) {
     radio.addEventListener("change", () => { state.heightChosen = radio.value; scene.setHeight(radio.value === "log"); showScale(); });
@@ -566,6 +585,7 @@ function connect() {
   $("follow").addEventListener("click", () => followBall($("follow").getAttribute("aria-pressed") !== "true"));
   filmButton($("film"), walkFilm, say);
   $("bowl").addEventListener("click", () => { play(false); setBowls($("bowl").getAttribute("aria-pressed") !== "true"); });
+  $("batch").addEventListener("click", () => { play(false); setBatches(!state.batches); });
   $("swarm").addEventListener("click", () => {
     if (!state.runs.length) return;
     if (!state.swarm) return refresh((current) => startSwarm(current));

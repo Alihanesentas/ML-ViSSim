@@ -88,10 +88,12 @@ files can serve it.
 - See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
 - See how far noise in the data could move the lowest point.
 - Type in an algorithm of your own, line by line, and let it run against the known ones.
-- Open one of nine examples, from a learning rate that is too large to a walk that leaves a saddle.
+- Open one of ten examples, from a learning rate that is too large to a walk that leaves a saddle.
   Each one says what to look for.
 - Press **Bowl** to see what a step takes the ground for: a bowl with the same slope, whose bottom it goes
   to. A learning rate is the width of that bowl; Newton's method measures it.
+- With stochastic gradient descent, press **Batch** to see the ground as the few rows of the next step show
+  it: a net that swings over the surface with every step. Those rows are marked in the data.
 - See the steepest way down as an arrow on every ball, and by how many degrees the next step turns
   off from it.
 - Walk from 144 starts at once, and see from where each algorithm arrives, how fast and in which
@@ -269,6 +271,7 @@ server has its own tests in `browser_tests/test_site.py`.
   `signals.js` the way of a point through it, `fold.js` the sheet that is folded,
   `wall.js` the sixteen networks.
 - `swarm.js`: hundreds of balls at once. `bowl.js`: the bowl whose bottom a step goes to.
+  `batch.js`, `ground.js`: the ground that the rows of one step show.
 - `maze.js`: the page of the learning agent. `mazescene.js` draws the maze, `flow.js` the
   lights on all ways, `mazeexamples.js` holds its examples.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
