@@ -109,6 +109,8 @@ The second page trains a network with up to 8 layers of 32 neurons. Everything o
 a real training, with slopes from backpropagation; nothing is a prepared animation.
 
 - See what every neuron answers for every place of the data, and how strong each connection is, epoch by epoch.
+- Watch **signals** run through it: the way of one point, with the real answer of every neuron and the
+  share of every connection. Click a point to send that one.
 - Choose the layers, activation, first weights, algorithm, learning rate, batch, penalty and data.
 - Compare the loss on the network's own points with that on 1,000 new ones: where they part, it
   begins to learn by heart.
@@ -247,8 +249,9 @@ server has its own tests in `browser_tests/test_site.py`.
 - `scene.js`: the surface, the paths and the balls. `plot.js`: the small line and scatter charts.
 - `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
 - `own.js`: the form for a function of your own. `tour.js`: the cards of the tour. `film.js`: the video.
+- `network.js`: the page of the whole network. `neurons.js` draws the network and its answers,
+  `signals.js` the way of a point through it.
 - `swarm.js`: hundreds of balls at once.
-- `network.js`: the page of the whole network. `neurons.js` draws the network and its answers.
 - `maze.js`: the page of the learning agent. `mazescene.js` draws the maze, `mazeexamples.js` holds its examples.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
 - `examples.js`: the examples. A new one is one more entry.

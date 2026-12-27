@@ -1,10 +1,12 @@
 // The page on which a whole network is trained, with all its numbers.
 import { ApiError, get, post } from "./api.js";
+import { calm } from "./camera.js";
 import { element, short } from "./format.js";
-import { drawAnswer, drawNet, unpack } from "./neurons.js";
+import { drawAnswer, drawNet, layoutOf, unpack } from "./neurons.js";
 import { plot } from "./plot.js";
 import { showPages } from "./pages.js";
 import { Scene } from "./scene.js";
+import { Signals } from "./signals.js";
 import { fill, slider } from "./slider.js";
 import { offerTour } from "./tour.js";
 
@@ -38,6 +40,11 @@ const EXAMPLES = [
 
 const state = { plan: structuredClone(USUAL), choices: null, run: null, frame: 0, playing: false };
 const scene = new Scene($("surface"), $("labels"), { names: ["main direction", "second direction", "loss"] });
+const signals = new Signals($("signals"), () => {
+  const { run, frame } = state;
+  if (!run || !$("space").hidden || $("net").clientWidth < 200 || $("net").clientHeight < 220) return null;
+  return { run, frame: run.frames[Math.floor(frame)], layout: layoutOf($("net"), run.sizes) };
+});
 
 // ---- Training
 
@@ -76,7 +83,7 @@ function say(text) {
 
 function show(run) {
   for (const frame of run.frames) Object.assign(frame, { output: unpack(frame.output), neurons: unpack(frame.neurons) });
-  state.run = { ...run, sizes: [2, ...state.plan.layers, 1] };
+  state.run = { ...run, sizes: [2, ...state.plan.layers, 1], activation: state.plan.activation };
   const { surface, frames } = run;
   $("time").max = frames.length - 1;
   const lowest = Math.min(...[...surface.path_cost, ...surface.cost.flat()].filter((cost) => cost !== null));
@@ -233,10 +240,22 @@ function connect() {
       const space = radio.value === "space";
       $("net").hidden = space;
       for (const part of [$("space"), ...document.querySelectorAll(".in-space")]) part.hidden = !space;
+      for (const part of document.querySelectorAll(".in-net")) part.hidden = space;
       $("scale").textContent = space ? "Compressed heights. The ball stands at its real loss, which can lie off this cut." : "";
       redraw();
     });
   }
+  $("lights").addEventListener("change", () => signals.set($("lights").checked));
+  // Whoever wants less movement on the screen can still switch it on.
+  $("lights").checked = !calm();
+  signals.set($("lights").checked);
+  $("answer").addEventListener("click", (event) => {
+    if (!state.run) return;
+    const { points, reach } = state.run, box = $("answer").getBoundingClientRect();
+    const a = ((event.clientX - box.left) / box.width) * 2 * reach - reach, b = reach - ((event.clientY - box.top) / box.height) * 2 * reach;
+    const far = points.x.map(([x, y]) => Math.hypot(x - a, y - b));
+    signals.send(far.indexOf(Math.min(...far)));
+  });
   for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => scene.setLook(radio.value));
   $("depth").addEventListener("change", () => scene.setDepth($("depth").checked));
   const follow = (on) => { $("follow").setAttribute("aria-pressed", on); scene.follow(on); };
@@ -276,7 +295,7 @@ function connect() {
 }
 
 const TOUR = [
-  ["#stage", "Every small picture is a neuron", "Its colours show what it answers for every place of the data: blue for one class, orange for the other. A thick line is a strong connection."],
+  ["#stage", "Every small picture is a neuron", "Its colours show what it answers for every place of the data: blue for one class, orange for the other. A thick line is a strong connection. The lights show one point after the other on its way to the answer."],
   ["#player", "Watch it learn", "At first the network guesses. With every epoch, one round through the data, its neurons bend into a better answer.", () => { play(false); setFrame(0); play(true); }],
   ["#answer-figure", "What it has learned", "The dots are the data. The colours behind them are the answer of the whole network."],
   ["#example", "Begin with an example", "Two spirals are the hard one. Another example shows a network that learns its own mistakes by heart."],

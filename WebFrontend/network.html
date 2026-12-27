@@ -33,6 +33,7 @@
 
   <section id="stage" inert aria-label="Training">
     <canvas id="net" role="img" aria-label="The network. Every neuron shows what it answers for every place of the data."></canvas>
+    <canvas id="signals" aria-hidden="true"></canvas>
     <div id="space" hidden>
       <canvas id="surface" aria-label="The loss around the way of the training"></canvas>
       <div id="labels" aria-hidden="true"></div>
@@ -42,6 +43,7 @@
         <label><input type="radio" name="show" value="net" checked><span>Neurons</span></label>
         <label><input type="radio" name="show" value="space"><span>Loss surface</span></label>
       </div>
+      <label class="toggle in-net" title="Sends one point after the other through the network. Click a point in the answer to send that one."><input id="lights" type="checkbox"><i></i> Signals</label>
       <div class="switch in-space" hidden>
         <label><input type="radio" name="look" value="clear" checked><span>Clear</span></label>
         <label><input type="radio" name="look" value="solid"><span>Solid</span></label>

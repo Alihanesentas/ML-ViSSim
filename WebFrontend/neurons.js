@@ -45,26 +45,40 @@ export function drawAnswer(canvas, output, points, reach) {
   });
 }
 
-export function drawNet(canvas, run, k) {
-  const { pen, width, height } = prepare(canvas);
-  if (width < 200 || height < 220) return;
-  const { sizes } = run, { neurons, weights, output } = run.frames[k];
-  const most = Math.max(...sizes), top = 74, bottom = document.getElementById("player").offsetHeight + 36, room = height - top - bottom;
+/** Where everything of the network stands: every neuron, and every place of a connection between two. */
+export function layoutOf({ clientWidth: width, clientHeight: height }, sizes) {
+  const most = Math.max(...sizes), top = 84, bottom = document.getElementById("player").offsetHeight + 36, room = height - top - bottom;
   const side = Math.min(46, (room / most) * 0.84, (width / sizes.length) * 0.5);
   const last = Math.min(room * 0.6, width / sizes.length, 132);
-  const style = getComputedStyle(canvas), ink = style.color, [low, , high] = TONES;
   const across = (layer) => 40 + ((width - 60 - last) * layer) / (sizes.length - 1);
   const at = (layer, i) => {
     const gap = Math.min(room / sizes[layer], side * 1.5);
     return [across(layer), top + room / 2 + (i - (sizes[layer] - 1) / 2) * gap];
   };
+  const ends = (l, i, j) => {
+    const [x0, y0] = at(l, i), [x1, y1] = at(l + 1, j);
+    return [x0 + side / 2, y0, x1 - (l + 2 === sizes.length ? 0 : side / 2), y1];
+  };
+  /** A connection is a bow. `part` goes from 0 at its beginning to 1 at its end. */
+  const wire = (l, i, j, part) => {
+    const [from, y0, to, y1] = ends(l, i, j), rest = 1 - part, bend = 3 * rest * part;
+    return [rest ** 3 * from + (bend * (from + to)) / 2 + part ** 3 * to, (rest ** 3 + bend * rest) * y0 + (part ** 3 + bend * part) * y1];
+  };
+  return { top, side, last, across, at, ends, wire };
+}
+
+export function drawNet(canvas, run, k) {
+  const { pen, width, height } = prepare(canvas);
+  if (width < 200 || height < 220) return;
+  const { sizes } = run, { neurons, weights, output } = run.frames[k], { top, side, last, across, at, ends } = layoutOf(canvas, sizes);
+  const style = getComputedStyle(canvas), ink = style.color, [low, , high] = TONES;
   // Strong connections are thick. Their colour tells whether they speak for or against.
   weights.forEach((layer, l) => {
     const strongest = Math.max(...layer.flat().map(Math.abs)) || 1;
     layer.forEach((row, i) => row.forEach((weight, j) => {
       const strength = Math.abs(weight) / strongest;
       if (strength < 0.03) return;
-      const [x0, y0] = at(l, i), [x1, y1] = at(l + 1, j), from = x0 + side / 2, to = x1 - (l + 2 === sizes.length ? 0 : side / 2), middle = (from + to) / 2;
+      const [from, y0, to, y1] = ends(l, i, j), middle = (from + to) / 2;
       pen.beginPath();
       pen.moveTo(from, y0);
       pen.bezierCurveTo(middle, y0, middle, y1, to, y1);
