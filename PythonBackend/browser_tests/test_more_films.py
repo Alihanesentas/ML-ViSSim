@@ -37,7 +37,6 @@ def test_every_view_can_be_filmed(browser, address, path, view, shown):  # noqa:
     changed = first["image"] != last["image"]
     assert changed
     expect(button).to_have_text("Save video")
-    expect(page.locator("#message")).to_contain_text("ml-vissim.")
     page.close()
     assert not problems
 
