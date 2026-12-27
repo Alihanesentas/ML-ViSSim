@@ -208,7 +208,7 @@ function filmOf() {
   if (view === "fold") {
     const { epoch } = run.frames[Math.floor(state.frame)], last = run.folds.length;
     fold.replay();
-    const words = () => fold.at >= last || state.view !== view || state.run !== run ? null : [{ color: "--run-2", text: `Epoch ${epoch}, ${fold.at < 1 ? "the data" : `layer ${Math.floor(fold.at)}`}` }];
+    const words = () => fold.at >= last || state.view !== view || state.run !== run ? null : [{ color: "--run-2", text: `Epoch ${epoch}, ${fold.at < 0.5 ? "the data" : `layer ${Math.round(fold.at)}`}` }];
     return { scene: fold, words };
   }
   setFrame(0);
