@@ -269,8 +269,6 @@ main * { scroll-margin-top: 8px; }
   #example-text:empty { display: none; }
   #example-text { padding: 0 4px; }
   #stage { order: 1; flex: none; height: clamp(320px, 66vh, 520px); }
-  /* The buttons and the player cover the lower end, so the picture moves up. */
-  #stage { --raised: 44; }
   #record { order: 2; flex: none; height: 340px; }
   #facts { order: 3; }
   fieldset { order: 4; background: var(--panel); border: 0; border-radius: 14px; box-shadow: var(--lift); padding: 14px 16px 16px; }
@@ -307,4 +305,6 @@ main * { scroll-margin-top: 8px; }
   #now { min-width: 0; }
   #card { left: 10px !important; right: 10px; top: auto !important; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; }
 }
+/* Upright, the buttons and the player cover more than the switches above, so the picture moves up. */
+@media (max-width: 640px) and (min-height: 481px) { #stage { --raised: 44; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
