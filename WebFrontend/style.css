@@ -251,6 +251,7 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
   #setup, #facts { overflow: visible; }
 }
 /* The tour: a ring around the part it speaks of, and a card with the words */
+main * { scroll-margin-top: 8px; }
 #ring { position: fixed; z-index: 7; border-radius: 14px; pointer-events: none; box-shadow: 0 0 0 3px var(--run-1), 0 0 0 100vmax rgb(0 0 0 / .34); transition: all .3s var(--ease); }
 #card { position: fixed; z-index: 8; width: min(330px, calc(100vw - 20px)); padding: 16px 18px; border-radius: 14px; background: var(--panel); box-shadow: 0 8px 40px rgb(0 0 0 / .3); }
 #card h2 { font-size: 16px; margin: 0 0 6px; }
@@ -275,6 +276,7 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
   input[type=number], input[type=text], select, button { height: 44px; }
   input[type=range] { height: 40px; }
   .switch span { padding: 11px 10px; }
+  .pages span { padding: 11px 4px; }
   .remove { width: 44px; }
   .layer { grid-template-columns: 1fr 64px 44px; }
   .parameter { grid-template-columns: minmax(20px, auto) 1fr 88px; }

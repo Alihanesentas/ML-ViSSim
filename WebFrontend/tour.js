@@ -37,9 +37,15 @@ function show(name, steps) {
     const [left, top] = places.find(([a, b]) => a >= gap && b >= gap && a + width <= innerWidth - gap && b + height <= innerHeight - gap) ?? [middle(box.right - width - gap, width, innerWidth), middle(box.bottom - height - gap, height, innerHeight)];
     Object.assign(card.style, { left: `${left}px`, top: `${top}px` });
   };
+  let later;
+  /** Bring the part into sight. On a phone the card covers the lower end of the window. */
+  const look = () => {
+    const target = document.querySelector(steps[at][0]), { top, bottom } = target.getBoundingClientRect(), covered = card.offsetWidth > innerWidth - 40 ? card.offsetHeight + 20 : 0;
+    if (top < 0 || bottom > innerHeight - covered) target.scrollIntoView({ block: "start" });
+  };
   const go = (to) => {
     at = to;
-    const [selector, heading, words, act] = steps[at];
+    const [, heading, words, act] = steps[at];
     title.textContent = heading;
     text.textContent = words;
     count.textContent = `${at + 1} of ${steps.length}`;
@@ -47,15 +53,17 @@ function show(name, steps) {
     skip.hidden = at === steps.length - 1;
     next.textContent = at === steps.length - 1 ? "Done" : "Next";
     act?.();
-    const target = document.querySelector(selector), top = target.getBoundingClientRect().top;
-    // On a phone the card covers the lower end of the window, so the part has to be above it.
-    if (top < 0 || target.getBoundingClientRect().bottom > innerHeight - (card.offsetWidth > innerWidth - 40 ? card.offsetHeight + 20 : 0)) target.scrollIntoView({ block: "start" });
+    look();
     place();
+    // What stands above the part may still change its height.
+    clearTimeout(later);
+    later = setTimeout(look, 250);
     next.focus({ preventScroll: true });
   };
   const key = (event) => { if (event.key === "Escape") close(); };
   close = () => {
     close = () => {};
+    clearTimeout(later);
     ring.remove();
     card.remove();
     removeEventListener("scroll", place, true);
