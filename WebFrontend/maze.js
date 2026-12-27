@@ -305,10 +305,9 @@ function trainingFilm() {
   if (!state.run) return null;
   play(false);
   setFrame(0, 0);
-  play(true);
   const { run } = state;
-  const words = () => !state.playing || state.run !== run ? null : run.agents.map(({ name, color, frames }) => ({ color, text: `${name}, episode ${frames[state.frame].episode}: its way is worth ${short(frames[state.frame].worth)}` }));
-  return { scene, words };
+  const words = () => run.agents.map(({ name, color, frames }) => ({ color, text: `${name}, episode ${frames[state.frame].episode}: its way is worth ${short(frames[state.frame].worth)}` }));
+  return { scene, words, play: () => play(true), over: () => !state.playing || state.run !== run };
 }
 
 // ---- Settings
