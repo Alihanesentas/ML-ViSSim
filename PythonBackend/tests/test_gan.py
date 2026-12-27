@@ -198,7 +198,7 @@ def test_the_parts_of_a_game_do_not_change_it():
 
 
 def test_numbers_that_become_too_large_end_the_game():
-    game = Game(Plan(**QUICK | {"steps": 500}, loss="wgan", g_rate=1.0, d_rate=1.0))
+    game = Game(Plan(**QUICK | {"steps": 500}, loss="wgan", g_rate=3.0, d_rate=3.0))
     game.go_on(1000)
     assert game.state == "diverged"
     assert np.isfinite(game.losses).all()
