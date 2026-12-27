@@ -7,7 +7,7 @@ from urllib.parse import quote, unquote
 
 import pytest
 from playwright.sync_api import expect
-from test_film import saved
+from test_film import LISTEN, saved
 from test_page import SEEN, address, browser  # noqa: F401
 
 EXAMPLES = [
@@ -251,11 +251,13 @@ def test_other_models_and_strange_addresses_work(browser, address, page):  # noq
 def test_all_surfaces_are_filmed_together(page):
     page.select_option("#speed", "120")
     button = page.locator("#film")
+    page.evaluate(LISTEN)
     _, video = saved(page, button.click)
     panes = page.locator("#panes").bounding_box()
     # The strips above and below the surfaces hold the words of the film.
     assert video["size"] == pytest.approx([panes["width"], panes["height"] + 94], abs=2)
-    assert video["seconds"] > 1.2
+    assert video["seconds"] > 0.6
+    assert page.evaluate("written.at(-1)") == "Step 148 of 148"
     first, last = video["pictures"]
     assert first["colors"] > 500 and last["colors"] > 500
     changed = first["image"] != last["image"]

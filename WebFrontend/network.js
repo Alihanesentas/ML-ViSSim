@@ -317,7 +317,7 @@ function filmOf() {
     const { epoch } = run.frames[Math.floor(state.frame)];
     fold.rewind();
     const words = () => [{ color: "--run-2", text: `Epoch ${epoch}, ${fold.at < 0.5 ? "the data" : `layer ${Math.round(fold.at)}`}` }];
-    return { scene: fold, words, play: () => fold.replay(), over: () => fold.at >= run.folds.length || changed() };
+    return { scene: fold, words, play: () => fold.replay(), over: () => fold.at >= run.folds.length, gone: changed };
   }
   setFrame(0);
   const words = () => {
@@ -325,7 +325,7 @@ function filmOf() {
     const { epoch } = run.frames[Math.floor(state.frame)], share = (list) => `${(100 * list[epoch]).toFixed(0)} % right`;
     return [{ color: "--run-1", text: `Epoch ${epoch}, own points: ${share(run.history.right_seen)}` }, { color: "--run-2", text: `New points: ${share(run.history.right_unseen)}` }];
   };
-  return { scene: { net: plain, many: wall, split: parts, space: scene }[view], words, play: () => play(true), over: () => !state.playing || changed() };
+  return { scene: { net: plain, many: wall, split: parts, space: scene }[view], words, play: () => play(true), over: () => !state.playing, gone: changed };
 }
 
 // ---- Settings
