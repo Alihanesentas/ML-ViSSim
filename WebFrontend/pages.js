@@ -3,11 +3,12 @@ import { element } from "./format.js";
 
 const PAGES = {
   "Going downhill": [["index.html", "Two numbers"], ["race.html", "All algorithms"], ["compare-surfaces.html", "Side by side"]],
-  "Learning from examples": [["borders.html", "Drawing borders"], ["lab.html?page=curves", "Curves and doubt"]],
-  "Finding order": [["clusters.html", "Finding groups"], ["lab.html?page=nearness", "Groups by nearness"], ["lab.html?page=dimensions", "Many directions to two"]],
-  "Neural networks": [["network.html", "Whole network"], ["attention.html", "Attention"]],
-  "Making something new": [["diffusion.html", "Diffusion"], ["gan.html", "Two rivals"]],
-  "Learning by trying": [["maze.html", "Learning agent"]],
+  "Learning from examples": [["borders.html", "Drawing borders"], ["lab.html?page=curves", "Curves and doubt"], ["lab.html?page=tables", "Filling the holes"]],
+  "Finding order": [["clusters.html", "Finding groups"], ["lab.html?page=nearness", "Groups by nearness"], ["lab.html?page=dimensions", "Many directions to two"], ["lab.html?page=ties", "Known by their friends"]],
+  "Neural networks": [["network.html", "Whole network"], ["lab.html?page=digits", "Reading digits"], ["lab.html?page=memory", "Networks with a memory"], ["attention.html", "Attention"], ["lab.html?page=patterns", "Remembering pictures"]],
+  "Making something new": [["diffusion.html", "Diffusion"], ["gan.html", "Two rivals"], ["lab.html?page=making", "Where points come from"]],
+  "Learning by trying": [["maze.html", "Learning agent"], ["lab.html?page=world", "Seven ways to act"], ["lab.html?page=bandits", "Try or stay"]],
+  "Following in time": [["lab.html?page=tracking", "Following the unseen"]],
 };
 
 /** Fills the navigation: the open page, and a list of all of them below it. */

@@ -60,6 +60,7 @@ class Lab:
     examples: tuple[Example, ...]
     clicks: str = ""  # what a click into the picture adds, if it adds something
     equal: bool = True  # whether both directions of the picture have the same scale
+    rules: bool = True  # whether numbers stand at its edges
 
 
 @dataclass
@@ -122,7 +123,7 @@ def number(value: float) -> str:
     return f"{0 if abs(value) < 1e-9 else value:.3g}".replace("-", "−")
 
 
-def pack(frames: list[Frame], equal: bool) -> dict:
+def pack(frames: list[Frame], lab: Lab) -> dict:
     """The answer for the page. A layer that several frames share is sent once."""
     layers, places, told = [], {}, []
     for frame in frames:
@@ -141,7 +142,7 @@ def pack(frames: list[Frame], equal: bool) -> dict:
                 "box": frame.box,
             }
         )
-    return {"frames": told, "layers": layers, "equal": equal}
+    return {"frames": told, "layers": layers, "equal": lab.equal, "rules": lab.rules}
 
 
 def _marks(value):

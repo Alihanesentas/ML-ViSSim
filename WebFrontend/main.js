@@ -643,7 +643,7 @@ const TOUR = [
   ["#numbers .run", "How good is it now?", "The large number is the cost at this step: how wrong the model still is. Every number here is calculated exactly."],
   ["#places", "Look deeper", "Bowl shows what the next step takes the ground for, and why it lands where it does. Swarm lets 256 balls start all over the surface at once."],
   ["#example", "Begin with an example", "Each one shows one thing and says what to look for, such as steps that are too long or a walk that ends in the wrong valley."],
-  [".pages", "Two numbers, a network, an agent", "The second page trains a whole network and shows how it folds its data. On the third, an agent learns to cross a maze."],
+  [".pages", "Many more simulations", "This list opens all of them: networks that read, groups that are found, agents that learn to act, and points made out of noise."],
 ];
 
 showPages();

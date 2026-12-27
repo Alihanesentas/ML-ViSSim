@@ -44,7 +44,7 @@ export class LabPlane {
     const frame = run.frames[k];
     if (!this.#prepare(frame.box, run.equal)) return;
     const colors = palette(this.canvas.parentElement);
-    if (!this.small && !run.bare) this.#rules(colors);
+    if (!this.small && run.rules) this.#rules(colors);
     for (const at of frame.layers) this[`_${run.layers[at].kind}`](run.layers[at], colors);
     if (cross) this.#cross(cross, colors);
   }
@@ -58,8 +58,9 @@ export class LabPlane {
   }
 
   _dots(layer, colors) {
-    const { pen, small } = this, { at, size = 1, alpha = 1, ring } = layer, usual = small ? 1.3 : at.length > 250 ? 3 : 3.8;
+    const { pen, small } = this, { at, size = 1, ring } = layer, usual = small ? 1.3 : at.length > 250 ? 3 : 3.8;
     at.forEach((place, i) => {
+      const alpha = Array.isArray(layer.alpha) ? layer.alpha[i] : layer.alpha ?? 1;
       const [x, y] = this.at(place), color = this.#color(layer, i, colors), radius = usual * (Array.isArray(size) ? size[i] : size);
       pen.beginPath();
       pen.arc(x, y, ring ? radius + (small ? 1.5 : 5) : radius, 0, 7);
@@ -99,12 +100,12 @@ export class LabPlane {
     pen.fill();
   }
 
-  /** A table. Values above 0 are blue and below 0 orange, or with `gray` from black to white. */
+  /** A table. Values above 0 are blue and below 0 orange, or with `gray` from black to white, or all of one `tint`. */
   _cells(layer, colors) {
-    const { pen } = this, { rows, columns, values, box: [left, bottom, right, top], gray, smooth, alpha = 0.6 } = layer;
+    const { pen } = this, { rows, columns, values, box: [left, bottom, right, top], gray, tint, smooth, alpha = 0.6 } = layer;
     const sheet = new OffscreenCanvas(columns, rows), ink = sheet.getContext("2d"), image = ink.createImageData(columns, rows);
     values.forEach((v, i) => {
-      const color = gray ? Array(3).fill(24 + 231 * Math.max(v, 0)) : colors.numbers[v > 0 ? 0 : 1];
+      const color = gray ? Array(3).fill(24 + 231 * Math.max(v, 0)) : tint ? colors[tint] : colors.numbers[v > 0 ? 0 : 1];
       image.data.set([...color, gray ? 255 : 255 * alpha * Math.abs(v)], 4 * i);
     });
     ink.putImageData(image, 0, 0);

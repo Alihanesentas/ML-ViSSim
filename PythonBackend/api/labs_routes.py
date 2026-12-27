@@ -50,7 +50,7 @@ def create_labs_api() -> Blueprint:
         frames = list(method.run(settings))
         if read.flag(body, "last", False):
             frames = frames[-1:]
-        return jsonify(pack(frames, lab.equal))
+        return jsonify(pack(frames, lab))
 
     return api
 
