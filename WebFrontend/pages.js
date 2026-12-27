@@ -7,6 +7,7 @@ const PAGES = [
   ["network.html", "Whole network"],
   ["maze.html", "Learning agent"],
   ["compare-surfaces.html", "Side by side"],
+  ["borders.html", "Drawing borders"],
   ["clusters.html", "Finding groups"],
   ["diffusion.html", "Diffusion"],
   ["gan.html", "Two rivals"],

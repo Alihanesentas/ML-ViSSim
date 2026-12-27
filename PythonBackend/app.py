@@ -7,6 +7,7 @@ from pathlib import Path
 from flask import Flask, jsonify
 
 from api.attention_routes import create_attention_api
+from api.borders_routes import create_borders_api
 from api.clusters_routes import create_clusters_api
 from api.diffusion_routes import create_diffusion_api
 from api.gan_routes import create_gan_api
@@ -23,6 +24,7 @@ PARTS = (
     create_network_api,
     create_maze_api,
     create_clusters_api,
+    create_borders_api,
     create_diffusion_api,
     create_gan_api,
     create_attention_api,

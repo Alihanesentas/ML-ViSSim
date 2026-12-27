@@ -19,6 +19,7 @@ from playwright.sync_api import TimeoutError, expect, sync_playwright
 from test_page import SEEN
 
 from app import create_app
+from services.border_steps import METHODS
 
 BUILD = Path(__file__).resolve().parents[2] / "BrowserBackend" / "build.py"
 # The first page has to load Python. A slow computer takes its time.
@@ -281,6 +282,24 @@ def test_the_page_with_several_surfaces(page, site):
         rows = page.locator("#results tbody tr").count()
         assert rows == page.locator(".pane:not([hidden])").count() >= 2
     # It needs no more than the first page.
+    assert not any("scipy" in url or "scikit" in url for url in loaded)
+
+
+def test_borders_are_learned_without_a_server(page, site):
+    loaded = []
+    page.on("request", lambda request: loaded.append(request.url))
+    plan = {"kind": "circles", "method": "street", "cost": 10, "narrow": 2, "tab": "all"}
+    page.goto(f"{site}borders.html#{quote(json.dumps(plan))}")
+    expect(page.locator("#all-text")).to_contain_text("Best in this test", timeout=PATIENCE)
+    expect(page.locator("#ends button")).to_have_count(10)
+    client = create_app().test_client()
+    marks = [
+        client.post("/judge_border", json=plan | {"method": name}).get_json()["test"]
+        for name in METHODS
+    ]
+    shown = page.locator("#ends small").all_inner_texts()
+    assert shown == [f"{100 * mark:.1f} % in the test" for mark in marks]
+    expect(page.locator("#message")).to_be_empty()
     assert not any("scipy" in url or "scikit" in url for url in loaded)
 
 
