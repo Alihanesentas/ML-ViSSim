@@ -1,6 +1,6 @@
 """Starts ML-ViSSim and opens it in the browser: `python3 start.py`
 
-The first start sets everything up inside PythonBackend/.venv. That needs the internet once.
+The first start sets everything up inside backend/.venv. That needs the internet once.
 """
 
 import json
@@ -15,12 +15,12 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
 
-BACKEND = Path(__file__).resolve().parent / "PythonBackend"
+BACKEND = Path(__file__).resolve().parent / "backend"
 ENVIRONMENT = BACKEND / ".venv"
 PYTHON = ENVIRONMENT / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 # Written last, so that a setup that was interrupted is done again.
 DONE = ENVIRONMENT / "ready-for.txt"
-USUAL_PORT = 5000  # The Unity client looks here.
+USUAL_PORT = 5000
 
 
 def set_up() -> None:
@@ -82,8 +82,6 @@ def main() -> None:
             time.sleep(0.2)
         address = f"http://127.0.0.1:{port}"
         print(f"ML-ViSSim runs at {address}\nPress Ctrl+C here to stop it.")
-        if port != USUAL_PORT:
-            print(f"Port {USUAL_PORT} is taken, so the Unity client cannot connect.")
         webbrowser.open(address)
         backend.wait()
     except KeyboardInterrupt:

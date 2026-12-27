@@ -2,6 +2,9 @@
 
 ## 0.2.0 (not released)
 
+- **All simulations in pictures:** a new page to begin with. It opens at once, before anything is loaded.
+- The folders are now `backend/`, `frontend/`, `standalone/` and `docs/`. The first client, made in Unity, is gone; it is
+  still in the history up to version 0.1.0.
 - **36 algorithms** instead of nine: averaged SGD, SAM, Adadelta, Rprop, AdamW, Nadam, AMSGrad, Adamax, RAdam,
   AdaBelief, Lion, LAMB, FTRL, steepest and coordinate descent, conjugate gradient, BFGS, L-BFGS, a trust region,
   simulated annealing, Nelder–Mead, particle swarm, differential evolution, a genetic algorithm, CMA-ES,
@@ -12,6 +15,11 @@
   steps or the same amount of work, and a ranking.
 - **Whole network:** 20 algorithms and the same ten plans. The view **Algorithms** trains the same network
   with each of them, next to each other.
+- **Formula:** a new tab writes out the step of a ball line by line, every formula with the numbers it is worked
+  out with. It also shows typed-in rules.
+- **Notebooks:** what is on the page as a file for Jupyter or Google Colab: data, surface and algorithms as plain NumPy.
+  The notebook compares itself with the page, and with PyTorch where it has the same algorithm.
+- Every algorithm is now written twice, and both have to walk the same path (`tests/test_recipes.py`).
 - **Loss curves:** the cost when only one of the two numbers changes, with the slope at every ball, and the
   loss of every single row.
 - **Rules and functions in your own words:** `theta -= lr * grad` and `w_{t+1} = w_t - η ∇L(w_t)` are understood

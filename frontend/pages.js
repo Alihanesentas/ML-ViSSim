@@ -1,0 +1,60 @@
+// The simulations of the web client. A new one is one more line here.
+import { element } from "./format.js";
+// The address, the name, the picture in the gallery, and what is to be seen.
+export const PAGES = {
+  "Going downhill": [
+    ["index.html", "Two numbers", "index", "Balls walk down a cost surface in 3D. 36 algorithms, or a rule you type in."],
+    ["race.html", "All algorithms", "race", "All of them on the same surface at once, with a ranking by steps or by work."],
+    ["compare-surfaces.html", "Side by side", "side", "Up to four surfaces with other settings, turned and played together."],
+  ],
+  "Learning from examples": [
+    ["borders.html", "Drawing borders", "borders", "Ten classifiers part two classes, from the perceptron to gradient boosting."],
+    ["lab.html?page=curves", "Curves and doubt", "curves", "Gaussian processes, ridge, lasso and more, with a band for what they do not know."],
+    ["lab.html?page=tables", "Filling the holes", "tables", "Matrix factorization guesses the ratings nobody has given."],
+  ],
+  "Finding order": [
+    ["clusters.html", "Finding groups", "clusters", "k-means, a mixture of Gaussians and DBSCAN, step by step."],
+    ["lab.html?page=nearness", "Groups by nearness", "nearness", "Hierarchical grouping, mean shift and spectral grouping."],
+    ["lab.html?page=dimensions", "Many directions to two", "dimensions", "t-SNE, UMAP, PCA and an autoencoder lay ten directions on a plane."],
+    ["lab.html?page=ties", "Known by their friends", "ties", "A graph network, label spreading and PageRank."],
+  ],
+  "Neural networks": [
+    ["network.html", "Whole network", "network", "What every neuron answers, epoch by epoch, and how the plane is folded."],
+    ["lab.html?page=digits", "Reading digits", "digits", "What a convolutional network looks for in a handwritten digit."],
+    ["lab.html?page=memory", "Networks with a memory", "memory", "What RNN, LSTM and GRU hold at every moment."],
+    ["attention.html", "Attention", "attention", "A small transformer, and what each of its heads looks at."],
+    ["lab.html?page=patterns", "Remembering pictures", "patterns", "Hopfield networks repair a damaged picture dot by dot."],
+  ],
+  "Making something new": [
+    ["diffusion.html", "Diffusion", "diffusion", "Noise turns into a shape, a word or your own drawing."],
+    ["gan.html", "Two rivals", "gan", "A GAN: one network makes points, the other tries to catch them."],
+    ["lab.html?page=making", "Where points come from", "making", "A normalizing flow, a variational autoencoder and kernel density."],
+  ],
+  "Learning by trying": [
+    ["maze.html", "Learning agent", "maze", "Agents learn to cross a maze. Click to build walls in their way."],
+    ["lab.html?page=world", "Seven ways to act", "world", "From Monte Carlo to actor-critic, a deep Q-network and tree search."],
+    ["lab.html?page=bandits", "Try or stay", "bandits", "Six machines, one unknown best: Thompson sampling, UCB and others."],
+  ],
+  "Following in time": [
+    ["lab.html?page=tracking", "Following the unseen", "tracking", "Kalman and particle filters, and a hidden Markov model."],
+  ],
+};
+
+/** Fills the navigation: the open page, and a list of all of them below it. */
+export function showPages() {
+  const here = location.pathname.split("/").at(-1) || "index.html", page = new URLSearchParams(location.search).get("page");
+  const open = here === "lab.html" ? `${here}?page=${page ?? "curves"}` : here;
+  const all = Object.values(PAGES).flat(), [, title] = all.find(([href]) => href === open) ?? [null, "Pages"];
+  const menu = element("details", {},
+    element("summary", {}, element("span", {}, title), element("small", {}, `all ${all.length}`)),
+    element("div", {}, element("a", { href: "simulations.html", class: "gallery" }, "All of them in pictures"), ...Object.entries(PAGES).map(([name, pages]) => element("section", {}, element("h2", {}, name),
+      ...pages.map(([href, label]) => element("a", { href, "aria-current": href === open ? "page" : false }, label))))));
+  document.querySelector(".pages").replaceChildren(menu);
+  document.addEventListener("click", ({ target }) => { if (!menu.contains(target)) menu.open = false; });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !menu.open) return;
+    event.stopPropagation();
+    menu.open = false;
+    menu.firstChild.focus();
+  });
+}
