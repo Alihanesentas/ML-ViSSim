@@ -2,7 +2,7 @@
 
 import pytest
 from playwright.sync_api import expect
-from test_page import address, browser, page, ready  # noqa: F401
+from test_page import address, browser, page, ready, shows  # noqa: F401
 
 MARKED = "#fit circle[r='4']"
 
@@ -31,7 +31,7 @@ def test_the_net_swings_with_every_step(opened):
     button.click()
     expect(opened.locator(MARKED)).to_have_count(26)
     opened.wait_for_timeout(300)
-    assert canvas.screenshot() == shown
+    shows(canvas, shown)
     opened.locator("#step").click()
     expect(opened.locator(MARKED).first).not_to_have_attribute("cx", first)
 
