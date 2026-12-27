@@ -195,6 +195,21 @@ written in NumPy.
   and the loss next to the lowest one there is.
 - Learn from twenty points, and it learns them by heart.
 
+### Two rivals: a generator against a discriminator
+
+The page *Two rivals* trains a GAN. One network makes points out of noise, the other learns to tell them
+from real ones, and the first learns from the second. Both, their slopes and Adam are written in NumPy.
+
+- See real and made points at every kept moment of the game, on ground that shows where the discriminator
+  takes a point for real. **Hills** makes a landscape of it.
+- Switch on **Pushes** to see where the discriminator sends each point, **Bent noise** to see how the
+  generator folds a square into the shape, and **Trail** to follow the middle of its points.
+- Choose the classic loss, the first one, which gets stuck, or WGAN with a penalty on the slope.
+- Read the distance to real points next to the one between real points, and how many parts of the shape get
+  points at all. That is how mode collapse is counted.
+- Give each network its own layers, neurons and learning rate, and watch the game go wrong: a generator
+  that leaves out most dots, one that stands still, and two that run round in circles.
+
 ### Attention
 
 The page *Attention* trains a small transformer in a few seconds and shows what it looks at. It has up to 4 layers
@@ -280,6 +295,10 @@ server has its own tests in `browser_tests/test_site.py`.
   given set of points: the page shows the lowest loss that can be reached at all. The distance to real
   points is a sliced Wasserstein distance to 20 fresh clouds, and the same distance between real
   clouds stands next to it. The network calculates with 4-byte numbers.
+- The two rivals are judged by the same distance, and by how many parts of the shape get at least a quarter of
+  their even share of points. The slope of the WGAN penalty is exact and agrees with measured slopes for every
+  single number. The game itself is chaotic: the last digits of another processor lead to another game after a
+  few hundred steps, on the same computer it is always the same.
 - The transformer is tested on up to 400 sequences that its training never draws, or on the last fifth
   of a text. An answer counts only if every symbol of it is right. Its slopes agree with measured
   ones for every single number, and a second, slow version written from the formula gives the same
@@ -325,6 +344,9 @@ server has its own tests in `browser_tests/test_site.py`.
 | `POST /walk_diffusion` | all points in every step from noise to shape, at one `moment` of the training, and their distance to real points |
 | `POST /noise_diffusion` | real points in every step into the noise |
 | `POST /arrows_diffusion` | the noise the network sees at every place of a grid, in every step |
+| `GET /gan_choices` | shapes and losses for the two rivals |
+| `POST /begin_gan` | a game as far as it is; a new one has not begun to learn. Its `id` is used below |
+| `POST /train_gan` | goes on with it for a quarter of a second, and sends the losses after step `since` and the kept moments after the first `frames` |
 | `GET /attention_choices` | the tasks for the transformer |
 | `POST /train_attention` | prepares a training, or finds the one with the same settings. Its `id` is used below |
 | `POST /continue_attention` | trains for a moment and tells how far it is: losses, and scores on sequences it has never seen |
@@ -377,6 +399,8 @@ server has its own tests in `browser_tests/test_site.py`.
   surface over it, `clustertries.js` the many starts and scores, `clusterexamples.js` holds the examples.
 - `diffusion.js`: the page of the diffusion model. `cloud.js` draws its points and paths, `sketch.js`
   takes a drawing, `diffusionexamples.js` holds its examples.
+- `gan.js`: the page of the two rivals. `rivalscene.js` draws their game, `ganexamples.js` holds its
+  examples. `planform.js`: the settings of this page and the diffusion page, and how the address keeps them.
 - `attention.js`: the page of the transformer. `arcs.js` draws its lines and heat maps,
   `attentionexamples.js` holds its examples.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.

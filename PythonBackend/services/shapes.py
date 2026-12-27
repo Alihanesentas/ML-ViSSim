@@ -55,6 +55,11 @@ def _flower():
     return [_polar(np.cos(2.5 * angle), angle)]
 
 
+def _ring():
+    corners = _polar(1, np.arange(8) * np.pi / 4)
+    return [np.stack([corner, corner]) for corner in corners]
+
+
 def _dots():
     return [np.array([[x, y], [x, y]], dtype=float) for x in (-1, 0, 1) for y in (-1, 0, 1)]
 
@@ -68,6 +73,7 @@ SHAPES = {
     "rings": ("Three rings", lambda: [_polar(0.2), _polar(0.6), _polar(1)]),
     "flower": ("Flower", _flower),
     "moons": ("Two moons", _moons),
+    "ring": ("Ring of eight dots", _ring),
     "dots": ("Nine dots", _dots),
     "text": ("Text", None),
     "drawing": ("Own drawing", None),
@@ -111,13 +117,37 @@ class Shape:
 
     def away(self, points: np.ndarray) -> np.ndarray:
         """How far every point is from the nearest stroke."""
-        begin, step, _share = self._pieces
-        square, nearest = np.maximum((step**2).sum(axis=1), 1e-300), []
+        return self.nearest(points)[0]
+
+    def nearest(self, points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """How far every point is from the strokes, and where on them the nearest place is.
+
+        The place is a share of the length of all strokes, from 0 to 1.
+        """
+        begin, step, share = self._pieces
+        length, square = np.diff(share, prepend=0), (step**2).sum(axis=1)
+        dots, points = square == 0, np.asarray(points, float)
+        away, places = [], []
         for i in range(0, len(points), 200):
-            off = points[i : i + 200, None] - begin
-            along = np.clip((off * step).sum(axis=2) / square, 0, 1)
-            nearest.append(((off - along[..., None] * step) ** 2).sum(axis=2).min(axis=1))
-        return np.sqrt(np.concatenate(nearest))
+            p = points[i : i + 200]
+            # The square of a length as |p|^2 - 2 p b + |b|^2 needs only one product of matrices.
+            off = (p**2).sum(axis=1)[:, None] - 2 * p @ begin.T + (begin**2).sum(axis=1)
+            ahead = p @ step.T - (begin * step).sum(axis=1)
+            along = np.clip(ahead / np.where(dots, 1, square), 0, 1)
+            off += along * (along * square - 2 * ahead)
+            piece, rows = off.argmin(axis=1), np.arange(len(p))
+            nearest = begin[piece] + along[rows, piece, None] * step[piece]
+            away.append(np.sqrt(((p - nearest) ** 2).sum(axis=1)))
+            # A dot has no direction, so its points count for its middle.
+            part = np.where(dots[piece], 0.5, along[rows, piece])
+            places.append(share[piece] - (1 - part) * length[piece])
+        return np.concatenate(away), np.concatenate(places) / share[-1]
+
+    @property
+    def dots(self) -> int:
+        """How many dots the shape consists of, or 0 if it has lines."""
+        _begin, step, share = self._pieces
+        return 0 if step.any() else share.size
 
 
 def _cut(strokes: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

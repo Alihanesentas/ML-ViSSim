@@ -7,17 +7,15 @@ import { filmButton } from "./film.js";
 import { element, short } from "./format.js";
 import { plot } from "./plot.js";
 import { showPages } from "./pages.js";
-import { Sketch, drawPoints, strokesFromText, strokesToText } from "./sketch.js";
-import { fill, slider } from "./slider.js";
+import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "./planform.js";
+import { Sketch, drawPoints } from "./sketch.js";
+import { fill } from "./slider.js";
 import { offerTour } from "./tour.js";
 
 const $ = (id) => document.getElementById(id);
-const pick = (name, label) => ({ name, label, pick: true });
-const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
-const whole = { whole: true }, fine = { fine: true };
 const CONTROLS = {
   "shape-controls": [
-    pick("shape", "Shape"), { name: "text", label: "Text", words: true }, amount("thickness", "Thickness", 0, 0.3, fine),
+    pick("shape", "Shape"), TEXT, amount("thickness", "Thickness", 0, 0.3, fine),
     amount("rows", "Points it learns from", 5, 10000, { ...whole, fine: true }), amount("data_seed", "Seed of the points", 0, 99, whole),
   ],
   "walk-controls": [
@@ -60,7 +58,7 @@ async function learn({ wait = 0, then, same = false } = {}) {
     if (mine !== turn) return;
     walks.clear();
     Object.assign(state, { job, loss: job.loss, moment: -1, shown: null, stopped: same && state.stopped && job.id === state.job?.id });
-    remember();
+    remember(plan, drawing);
     say("");
     const noise = await post("noise_diffusion", { id: job.id, points: plan.points });
     if (mine !== turn) return;
@@ -326,18 +324,8 @@ function beginDrawing() {
 }
 
 function showControls() {
-  const { plan, choices } = state;
-  for (const [id, controls] of Object.entries(CONTROLS)) {
-    $(id).replaceChildren(...controls.filter((control) => !control.words || plan.shape === "text").map((control) => {
-      const { name, label } = control;
-      const set = (value) => { plan[name] = value; if (name === "shape") chooseShape(); else changed({ name }); };
-      if (control.words) return element("label", { class: "row" }, label, element("input", { type: "text", value: plan.text, maxlength: choices.most_letters, spellcheck: "false", pattern: "[A-Za-z0-9 +.!?\\-]*[A-Za-z0-9+.!?\\-][A-Za-z0-9 +.!?\\-]*", required: true, title: "Letters from A to Z, digits or + - . ! ?", oninput: (event) => { if (event.target.checkValidity()) set(event.target.value.toUpperCase()); }, onchange: (event) => event.target.reportValidity() }));
-      if (!control.pick) return slider(control, plan[name], set);
-      return element("label", { class: "row" }, label, element("select", { "aria-label": label, onchange: (event) => set(event.target.value) },
-        ...choices[name].map((c) => element("option", { value: c.name, selected: c.name === plan[name] }, c.label))));
-    }));
-  }
-  const own = plan.shape === "drawing";
+  showForm(CONTROLS, state.plan, state.choices, (name) => (name === "shape" ? chooseShape() : changed({ name })));
+  const own = state.plan.shape === "drawing";
   $("clear").hidden = !own;
   $("pad-hint").textContent = own ? "Every stroke adds to the shape and begins a new training." : "Draw here to use a shape of your own.";
 }
@@ -355,28 +343,6 @@ function emptyPad() {
   state.drawing.length = 0;
   sketch.strokes = state.drawing;
   sketch.setPlaces([]);
-}
-
-function remember() {
-  const { plan, drawing } = state, kept = plan.shape === "drawing" ? { ...plan, drawing: strokesToText(drawing) } : plan;
-  history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify(kept))}`);
-}
-
-function recall() {
-  try {
-    const kept = JSON.parse(decodeURIComponent(location.hash.slice(1)));
-    for (const control of Object.values(CONTROLS).flat()) {
-      const value = kept[control.name];
-      const fits = control.words ? typeof value === "string" && /^[A-Z0-9 +.!?-]{1,8}$/.test(value) && value.trim()
-        : control.pick ? state.choices[control.name].some((c) => c.name === value)
-          : Number.isFinite(value) && value >= control.low && value <= control.high && (!control.whole || Number.isInteger(value));
-      if (fits) state.plan[control.name] = value;
-    }
-    state.drawing.push(...strokesFromText(kept.drawing ?? ""));
-  } catch {
-    // An address from elsewhere, or none.
-  }
-  if (state.plan.shape === "drawing" && !state.drawing.length) state.plan.shape = USUAL.shape;
 }
 
 function setLook(name) {
@@ -476,7 +442,7 @@ showPages();
 state.choices = await get("diffusion_choices").catch((error) => { say(error.message); throw error; });
 // A link to certain settings is there to show them, not the tour.
 const shared = location.hash.length > 1;
-if (shared) recall();
+if (shared) state.drawing = recall(CONTROLS, state.plan, state.choices);
 sketch.strokes = state.drawing;
 showControls();
 connect();

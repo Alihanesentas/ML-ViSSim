@@ -8,8 +8,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from models import denoiser
-from models.denoiser import Adam, Denoiser
+from models import layers
+from models.denoiser import Denoiser
+from models.layers import Adam
 from services.diffusion_service import (
     SCHEDULES,
     Exam,
@@ -44,7 +45,7 @@ def trained(plan):
 @pytest.mark.parametrize("in_browser", [False, True])
 @pytest.mark.parametrize("waves", [0, 2])
 def test_backpropagation_agrees_with_the_loss(waves, in_browser, monkeypatch):
-    monkeypatch.setattr(denoiser, "IN_BROWSER", in_browser)
+    monkeypatch.setattr(layers, "IN_BROWSER", in_browser)
     net, rng = Denoiser((5, 4), waves), np.random.default_rng(3)
     x, noise, time = rng.normal(size=(30, 2)), rng.normal(size=(30, 2)), rng.random(30)
     w = net.begin(rng, float) + 0.3 * rng.normal(size=net.count)

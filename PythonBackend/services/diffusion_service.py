@@ -9,7 +9,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from models.denoiser import Adam, Denoiser
+from models.denoiser import Denoiser
+from models.layers import Adam
 from services.shapes import Shape
 
 MOMENTS = 8

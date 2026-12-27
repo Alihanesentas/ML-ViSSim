@@ -8,6 +8,7 @@ const PAGES = [
   ["compare-surfaces.html", "Side by side"],
   ["clusters.html", "Finding groups"],
   ["diffusion.html", "Diffusion"],
+  ["gan.html", "Two rivals"],
   ["attention.html", "Attention"],
 ];
 

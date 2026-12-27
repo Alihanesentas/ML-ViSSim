@@ -9,7 +9,7 @@ const TALL = 0.85;
 const RULES = 4; // every fourth line of places is drawn
 
 /** Round points with a thin white ring and a faint glow, as large from near as from far. */
-const DOTS = {
+export const DOTS = {
   vertexShader: `attribute vec4 tone; uniform float size; varying vec4 shade;
     void main() { shade = tone; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = size; }`,
   fragmentShader: `varying vec4 shade;
