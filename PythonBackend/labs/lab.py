@@ -1,0 +1,163 @@
+"""What every lab is made of: methods that yield pictures, and settings with their limits.
+
+A method is a generator. It gets its settings and yields a Frame for every step it wants to show. The page
+draws the layers of a frame and knows nothing about the method, so a new method needs no new page.
+"""
+
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+from types import SimpleNamespace
+
+import numpy as np
+
+SQUARE = (-2.0, -2.0, 2.0, 2.0)
+
+
+@dataclass(frozen=True)
+class Dial:
+    """A number that can be set."""
+
+    name: str
+    label: str
+    value: float
+    low: float
+    high: float
+    whole: bool = False
+    fine: bool = False  # small values get more room on the slider
+
+
+@dataclass(frozen=True)
+class Choice:
+    """One of several names. The first one is usual."""
+
+    name: str
+    label: str
+    options: dict[str, str]
+
+
+@dataclass(frozen=True)
+class Method:
+    label: str
+    about: str
+    run: Callable[[SimpleNamespace], Iterator["Frame"]]
+    settings: tuple[Dial | Choice, ...] = ()
+
+
+@dataclass(frozen=True)
+class Example:
+    label: str
+    text: str
+    method: str
+    settings: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Lab:
+    title: str
+    about: str
+    methods: dict[str, Method]
+    settings: tuple[Dial | Choice, ...]  # of the data, the same for all methods
+    examples: tuple[Example, ...]
+    clicks: str = ""  # what a click into the picture adds, if it adds something
+    equal: bool = True  # whether both directions of the picture have the same scale
+    rules: bool = True  # whether numbers stand at its edges
+
+
+@dataclass
+class Frame:
+    step: int
+    say: str
+    layers: list[dict]  # from the lowest to the highest
+    scores: list[tuple[str, str]]  # the large numbers: [value, what it is]
+    # One chart for every name: a value, or several lines that share a unit.
+    marks: dict[str, float | None | dict[str, float]]
+    facts: dict[str, str] = field(default_factory=dict)
+    box: tuple[float, float, float, float] = SQUARE  # left, bottom, right, top
+
+
+def dots(places, color=0, **more) -> dict:
+    """Points. `color` is a number of the palette, a name, or one number for each point."""
+    return {"kind": "dots", "at": _short(places), "color": _plain(color), **_all(more)}
+
+
+def lines(paths, color="ink", **more) -> dict:
+    """Any number of paths. More: width, alpha, dash."""
+    paths = [_short(path) for path in paths]
+    return {"kind": "lines", "paths": paths, "color": _plain(color), **_all(more)}
+
+
+def curve(x, y, color="ink", **more) -> dict:
+    return lines([np.column_stack([x, y])], color, **more)
+
+
+def band(x, low, high, color=0, **more) -> dict:
+    x, low, high = _short(x), _short(low), _short(high)
+    return {"kind": "band", "x": x, "low": low, "high": high, "color": color, **more}
+
+
+def cells(values, box, **more) -> dict:
+    """A table as colours, its first row on top. The values go from -1 to 1."""
+    values = np.asarray(values)
+    rows, columns = values.shape
+    flat = _short(np.clip(values, -1, 1).ravel())
+    return {"kind": "cells", "rows": rows, "columns": columns, "values": flat, "box": box, **more}
+
+
+def words(places, texts, **more) -> dict:
+    return {"kind": "words", "at": _short(places), "texts": list(texts), **_all(more)}
+
+
+def shown(count: int, most: int = 80) -> set[int]:
+    """Which of the steps 0 to `count` are shown: the first ones all, later ones with growing gaps."""
+    if count <= most:
+        return set(range(count + 1))
+    return {0, *(int(k) for k in np.unique(np.geomspace(1, count, most).round()))}
+
+
+def percent(part: float) -> str:
+    return f"{100 * part:.1f} %"
+
+
+def number(value: float) -> str:
+    """Three digits that are easy to read."""
+    return f"{0 if abs(value) < 1e-9 else value:.3g}".replace("-", "−")
+
+
+def pack(frames: list[Frame], lab: Lab) -> dict:
+    """The answer for the page. A layer that several frames share is sent once."""
+    layers, places, told = [], {}, []
+    for frame in frames:
+        for layer in frame.layers:
+            if id(layer) not in places:
+                places[id(layer)] = len(layers)
+                layers.append(layer)
+        told.append(
+            {
+                "step": frame.step,
+                "say": frame.say,
+                "layers": [places[id(layer)] for layer in frame.layers],
+                "scores": frame.scores,
+                "marks": {name: _marks(value) for name, value in frame.marks.items()},
+                "facts": list(frame.facts.items()),
+                "box": frame.box,
+            }
+        )
+    return {"frames": told, "layers": layers, "equal": lab.equal, "rules": lab.rules}
+
+
+def _marks(value):
+    if isinstance(value, dict):
+        return {name: _marks(one) for name, one in value.items()}
+    return None if value is None or not np.isfinite(value) else float(value)
+
+
+def _short(values) -> list:
+    return np.asarray(values, dtype=float).round(4).tolist()
+
+
+def _plain(value):
+    return value.tolist() if isinstance(value, np.ndarray) else value
+
+
+def _all(more: dict) -> dict:
+    return {name: _plain(value) for name, value in more.items()}

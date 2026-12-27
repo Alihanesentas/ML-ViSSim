@@ -12,9 +12,9 @@
 
 ![Three algorithms walk down the same surface. Two stop in the first valley, one rolls on into the lowest](images/walk.gif)
 
-An interactive 3D simulation for everyone who wants to understand what gradient descent, momentum,
-Adam and others really do. Choose data, a model and up to three algorithms, and watch them step by step
-with the exact cost, slope and distance to the lowest point.
+Interactive simulations for everyone who wants to understand what learning machines really do: 36 ways down a
+cost surface, from gradient descent to CMA-ES, and more than 60 models, from a straight line to a transformer.
+Choose data and a method, change every number, and watch each step with its exact values.
 
 | | |
 |---|---|
@@ -24,6 +24,8 @@ with the exact cost, slope and distance to the lowest point.
 | **A whole network, neuron by neuron.** See what each one answers, epoch by epoch, and send a point through it. | **An agent that learns by trying.** A light from every place shows where its best moves lead. |
 | ![A round and a long bowl under a ball on a surface](images/bowl.png) | ![Sixteen small pictures, four of them with the right answer](images/wall.png) |
 | **What a step believes.** Every step goes to the bottom of a bowl, and the learning rate is its width. | **A matter of luck.** The same training from sixteen beginnings: some find the rule, others stay stuck. |
+| ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png) | ![Orange points made from noise have the shape of two moons](images/flow.png) |
+| **What a network sees in a digit.** The patterns its windows look for, and where it finds them. | **Points out of noise.** A flow bends a straight net until noise has the shape of the data. |
 
 **Three things to try first**, from the list *Open an example*:
 
@@ -44,9 +46,9 @@ python3 start.py
 The first start sets up `PythonBackend/.venv`, which takes a few minutes and needs the internet.
 After that nothing is loaded from the internet. The page opens in the browser by itself.
 
-**Unity client:** start the backend the same way, open `UnityFrontend/` in Unity and press Play. It
-always looks at port 5000. On a Mac, AirPlay Receiver uses that port: switch it off in System
-Settings first. The browser does not mind, because `start.py` then takes another port.
+The project began with a client made in Unity. It still shows the cost surface and one walk, but everything new is in
+the browser. To see it, start the backend, open `UnityFrontend/` in Unity and press Play. It looks at port 5000,
+which AirPlay Receiver uses on a Mac: switch that off in System Settings first.
 
 ## Without a server
 
@@ -68,7 +70,7 @@ files can serve it.
 | `PythonBackend/` | All calculations, behind a small HTTP interface |
 | `WebFrontend/` | The client for the browser, served by the backend |
 | `BrowserBackend/` | What it takes to run both without a server |
-| `UnityFrontend/` | The client for the desktop (Unity 6000.0.60f1) |
+| `UnityFrontend/` | The first client, for the desktop (Unity 6000.0.60f1) |
 | `design/` | The first sketch of the interface |
 
 ## What the web client does
@@ -209,6 +211,28 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
+### Twelve labs
+
+These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
+on the same data. The list at the upper left opens them.
+
+| Lab | Methods |
+|---|---|
+| Curves and doubt | Gaussian process, Bayesian regression, ridge, lasso, support vector regression, gradient boosting |
+| Filling the holes | matrix factorization with alternating least squares and stochastic gradient descent |
+| Groups by nearness | hierarchical grouping, mean shift, spectral grouping |
+| Many directions to two | t-SNE, UMAP, PCA, self-organizing map, autoencoder |
+| Known by their friends | graph network (GCN), label spreading, PageRank |
+| Reading digits | convolutional network, full network, softmax regression |
+| Networks with a memory | LSTM, GRU, plain RNN |
+| Remembering pictures | Hopfield network, modern Hopfield network, restricted Boltzmann machine |
+| Where points come from | normalizing flow, variational autoencoder, kernel density |
+| Seven ways to act | actor-critic, REINFORCE, deep Q-network, Dyna-Q, double Q-learning, Monte Carlo, tree search |
+| Try or stay | Thompson sampling, UCB, epsilon-greedy, gradient bandit |
+| Following the unseen | Kalman filter, particle filter, hidden Markov model with Viterbi |
+
+In *Curves and doubt* and *Groups by nearness* a click adds points of your own.
+
 ### Diffusion: from noise to a shape
 
 The page *Diffusion* trains a small diffusion model and lets it turn noise into a shape: a heart, a
@@ -322,6 +346,12 @@ server has its own tests in `browser_tests/test_site.py`.
 - The classifiers are compared with scikit-learn (`tests/test_borders.py`): the same trees, the same chances for
   naive Bayes, LDA, QDA and neighbours, the same errors for AdaBoost and the same loss for gradient boosting. The
   support vectors agree with libsvm to the accuracy at which the search stops. The test points are never learned from.
+- The labs are checked in another way wherever there is one: against scikit-learn, SciPy and libsvm for curves, groups
+  and densities, against one large Gaussian for the Kalman filter, against the eigenvector for PageRank, against
+  thousands of walks for the worth of an agent's way. The slopes of every network agree with measured ones
+  (`tests/test_lab_methods.py`, `tests/test_lab_models.py`).
+- UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
+  therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a
   given set of points: the page shows the lowest loss that can be reached at all. The distance to real
   points is a sliced Wasserstein distance to 20 fresh clouds, and the same distance between real
@@ -373,6 +403,8 @@ server has its own tests in `browser_tests/test_site.py`.
 | `POST /find_groups` | one search for groups with all its steps; `surface` adds pictures of the whole plane |
 | `POST /try_group_starts` | the same search from many starts: scores, how many got stuck, the different results |
 | `POST /score_groups` | inertia, silhouette and BIC for one number of `groups` |
+| `GET /lab_choices/<lab>` | title, methods, settings with their limits, and examples of one lab |
+| `POST /run_lab/<lab>` | all steps of a `method`: layers to draw, numbers and a sentence for each; `last` asks only for the end |
 | `GET /diffusion_choices` | shapes, noise schedules and methods for the diffusion model |
 | `POST /begin_diffusion` | a training as far as it is; a new one has not learned yet. Its `id` is used below |
 | `POST /train_diffusion` | goes on with it for a quarter of a second. Ask again while its `state` is `learning` |
@@ -411,6 +443,8 @@ server has its own tests in `browser_tests/test_site.py`.
   `models/__init__.py`.
 - `algorithms/`: ways to walk over the surface. A new one implements `BaseAlgorithm` and is
   registered in `algorithms/__init__.py`.
+- `labs/`: the methods of the labs. Each is a generator that yields a `Frame` for every step, made of dots, lines, bands
+  and tables. A new method needs no new page. `slopes.py` finds the slopes of any calculation, for all networks here.
 - `services/`: datasets, surfaces, runs, analysis and the catalog.
 - `api/`: reads requests and turns errors into JSON answers with a message. One file for every page,
   listed in `app.py`.
@@ -436,6 +470,8 @@ server has its own tests in `browser_tests/test_site.py`.
   `sheet.js` makes one picture of all of them for the video.
 - `borders.js`: the page that draws borders. `borderplane.js` draws the points and the border, `bordertrials.js`
   the comparisons, `borderexamples.js` holds the examples. `paper.js`: the plane it shares with the next page.
+- `lab.js`: the page of all labs. `labplane.js` draws the layers of a step and knows no method.
+  `pages.js`: the list of all pages.
 - `clusters.js`: the page that finds groups. `clusterplane.js` draws the plane, `clusterspace.js` the
   surface over it, `clustertries.js` the many starts and scores, `clusterexamples.js` holds the examples.
 - `diffusion.js`: the page of the diffusion model. `cloud.js` draws its points and paths, `sketch.js`

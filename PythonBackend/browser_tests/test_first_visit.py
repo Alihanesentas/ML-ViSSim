@@ -26,9 +26,13 @@ def finished(page):
 
 PAGES = ["race", "network", "maze", "compare-surfaces", "borders", "clusters", "diffusion", "gan"]
 PAGES += ["attention"]
+LABS = ["lab.html?page=curves", "lab.html?page=world"]
 
 
-@pytest.mark.parametrize(("path", "steps"), [("", 6), *((f"{page}.html", 5) for page in PAGES)])
+@pytest.mark.parametrize(
+    ("path", "steps"),
+    [("", 6), *((f"{page}.html", 5) for page in PAGES), *((page, 5) for page in LABS)],
+)
 def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps):  # noqa: F811
     page = visitor.new_page()
     page.goto(f"{address}{path}")

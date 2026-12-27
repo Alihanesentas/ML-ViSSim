@@ -21,7 +21,10 @@ from app import create_app
 SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent",
     "side-by-side", "finding-groups", "diffusion", "two-rivals", "attention",
     "all-algorithms", "drawing-borders"])
-    localStorage.setItem(`tour-${page}`, "seen");"""
+    localStorage.setItem(`tour-${page}`, "seen");
+for (const lab of ["curves", "nearness", "dimensions", "memory", "making", "patterns", "tables",
+    "tracking", "bandits", "world", "ties", "digits"])
+    localStorage.setItem(`tour-lab-${lab}`, "seen");"""
 
 
 @pytest.fixture(scope="module")

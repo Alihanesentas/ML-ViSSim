@@ -23,6 +23,20 @@
 - **Drawing borders:** ten classifiers learn to tell two classes apart, step by step: perceptron, support vectors,
   naive Bayes, LDA, QDA, nearest neighbours, decision tree, random forest, AdaBoost and gradient boosting. Compare
   all of them on the same points, or one setting over all its values.
+- **Twelve labs** with 45 more methods that share one page. Every step is calculated and can be played:
+  - *Curves and doubt*: Gaussian process, Bayesian regression, ridge, lasso, support vector regression, gradient boosting
+  - *Groups by nearness*: hierarchical grouping, mean shift, spectral grouping
+  - *Many directions to two*: t-SNE, UMAP, PCA, self-organizing map, autoencoder
+  - *Networks with a memory*: LSTM, GRU, plain RNN
+  - *Reading digits*: a convolutional network, a full network and softmax regression on real handwritten digits
+  - *Where points come from*: normalizing flow, variational autoencoder, kernel density
+  - *Remembering pictures*: Hopfield network, modern Hopfield network, Boltzmann machine
+  - *Seven ways to act*: actor-critic, policy gradient, deep Q-network, Dyna-Q, double Q-learning, Monte Carlo, tree search
+  - *Try or stay*: Thompson sampling, upper bounds, epsilon-greedy, gradient bandit
+  - *Following the unseen*: Kalman filter, particle filter, hidden Markov model with Viterbi
+  - *Known by their friends*: graph network, label spreading, PageRank
+  - *Filling the holes*: matrix factorization with alternating least squares and stochastic gradient descent
+- **A list of all simulations** in groups, on every page.
 - **Finding groups:** k-means, a mixture of Gaussians (EM) and DBSCAN, step by step, with points you can
   add, centres you can move, and the density as a surface.
 - **Diffusion:** a small diffusion model learns a shape, a word or your own drawing and makes it out of noise,

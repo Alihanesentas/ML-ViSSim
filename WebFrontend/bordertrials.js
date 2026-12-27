@@ -98,6 +98,6 @@ function showSetting(mine, run, on) {
   plot($("setting"), {
     x: { title: label, log }, y: { title: "Right answers in %" }, lines,
     dots: lines.map(({ points, color, name: title }) => ({ points: points.map(([x, y]) => [x, y, `${short(x)}: ${y.toFixed(1)} % (${title})`]), color, radius: 4, onpick: (value) => on.onvalue(name, value) })),
-    references: [{ axis: "x", at: run.plan[name], name: "now" }],
+    references: [{ axis: "x", at: run.plan[name], name: "now" }], legend: true,
   });
 }

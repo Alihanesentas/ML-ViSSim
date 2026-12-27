@@ -19,6 +19,7 @@ from playwright.sync_api import TimeoutError, expect, sync_playwright
 from test_page import SEEN
 
 from app import create_app
+from labs import LABS
 from services.border_steps import METHODS
 
 BUILD = Path(__file__).resolve().parents[2] / "BrowserBackend" / "build.py"
@@ -237,6 +238,7 @@ def test_every_example_opens(page, site):
 
 def test_the_page_of_the_whole_network(page, site):
     page.goto(site)
+    page.locator(".pages summary").click()
     page.get_by_role("link", name="Whole network").click()
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
@@ -301,6 +303,24 @@ def test_borders_are_learned_without_a_server(page, site):
     assert shown == [f"{100 * mark:.1f} % in the test" for mark in marks]
     expect(page.locator("#message")).to_be_empty()
     assert not any("scipy" in url or "scikit" in url for url in loaded)
+
+
+def test_the_labs_run_without_a_server(page, site):
+    """One method of every lab, with the numbers of the ordinary backend."""
+    client = create_app().test_client()
+    for name, lab in LABS.items():
+        page.goto(
+            f"{site}lab.html?page={name}#{quote(json.dumps({'method': list(lab.methods)[-1]}))}"
+        )
+        page.wait_for_function(
+            "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')",
+            timeout=PATIENCE,
+        )
+        expect(page.locator("#message")).to_be_empty()
+        page.locator("#time").press("End")
+        body = {"method": list(lab.methods)[-1], "last": True}
+        frame = client.post(f"/run_lab/{name}", json=body).get_json()["frames"][0]
+        expect(page.locator("#now")).to_have_text(f"Step {frame['step']} of {frame['step']}")
 
 
 def test_the_page_that_finds_groups(page, site):
