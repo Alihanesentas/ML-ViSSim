@@ -7,6 +7,7 @@ pytest browser_tests
 import math
 import os
 import threading
+from base64 import b64encode
 from contextlib import contextmanager
 
 import pytest
@@ -474,10 +475,37 @@ def box_of(page, text):
     return page.locator("#labels span", has_text=text).first.bounding_box()
 
 
+def stop(page):
+    """End the playback if it still runs. It could end by itself between a look and a click."""
+    page.evaluate("document.querySelector('#play[aria-label=Pause]')?.click()")
+
+
+def apart(page, *pictures):
+    """The largest difference between two screenshots: 0 for the same, 255 for black and white."""
+    return page.evaluate(
+        """async (pictures) => {
+            const [one, other] = await Promise.all(pictures.map(async (text) => {
+                const image = new Image();
+                image.src = `data:image/png;base64,${text}`;
+                await image.decode();
+                const pen = new OffscreenCanvas(image.width, image.height).getContext("2d");
+                pen.drawImage(image, 0, 0);
+                return pen.getImageData(0, 0, image.width, image.height).data;
+            }));
+            if (one.length !== other.length) return 255;
+            return one.reduce((most, value, k) => Math.max(most, Math.abs(value - other[k])), 0);
+        }""",
+        [b64encode(picture).decode() for picture in pictures],
+    )
+
+
 def shows(canvas, picture):
-    """Wait until it is the one from before, digit by digit. A slow machine takes its time."""
+    """Wait until it is the one from before. A slow machine takes its time.
+
+    Under a half transparent panel the browser may round a colour differently.
+    """
     for _ in range(50):
-        if canvas.screenshot() == picture:
+        if apart(canvas.page, canvas.screenshot(), picture) <= 2:
             return
         canvas.page.wait_for_timeout(200)
     raise AssertionError("The picture is another one")
@@ -588,7 +616,7 @@ def test_depth_colours_can_be_switched_off(page):
     page.locator("label:has(#depth)").click()
     expect(page.locator("#depth-scale")).to_be_hidden()
     rest(page)
-    assert canvas.screenshot() != coloured
+    assert apart(page, canvas.screenshot(), coloured) > 50
     page.locator("label:has(#depth)").click()
     shows(canvas, coloured)
 

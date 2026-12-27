@@ -5,13 +5,13 @@ much a score depends on the points that happen to lie in a part, or all get the 
 with other numbers, which shows what happens to the score that one chooses by.
 """
 
-from base64 import b64encode
 from dataclasses import replace
 
 import numpy as np
 
 from errors import InvalidInput
 from models.activations import ACTIVATIONS, sigmoid
+from packing import packed_bytes
 from services.many_networks import MANY, MOST_WORK, SIDE, walk_many
 from services.plane_data import Points
 from services.training_service import Net, Plan, _bytes, _frames, _grid
@@ -58,7 +58,7 @@ def train_splits(
             continue
         pictures.append(_bytes(sigmoid(net.outputs(w, grid)[-1][..., 0])))
         good, costs = _marks(net, w, points)
-        hits.append(b64encode(np.packbits(good, axis=-1).tobytes()).decode())
+        hits.append(packed_bytes(np.packbits(good, axis=-1)))
         for name, own in parts.items():
             right[name].append(np.take_along_axis(good, own, axis=1).mean(axis=1).tolist())
             loss[name].append(np.take_along_axis(costs, own, axis=1).mean(axis=1).tolist())
@@ -76,7 +76,7 @@ def train_splits(
         "points": {"x": points.x.tolist(), "y": points.y.tolist()},
         "sizes": {name: own.shape[1] for name, own in parts.items()} | {"world": world.y.size},
         # For every network the part of every point, as a number: the place in PARTS.
-        "parts": b64encode(member.tobytes()).decode(),
+        "parts": packed_bytes(member),
         "pictures": pictures,
         # For every frame and network one bit per point: whether its answer is right.
         "hits": hits,

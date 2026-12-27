@@ -1,11 +1,11 @@
 """Finds groups in points and keeps every step on the way, with pictures of the plane."""
 
-from base64 import b64encode
 from dataclasses import dataclass
 
 import numpy as np
 
 from errors import InvalidInput
+from packing import packed_bytes
 from services import cluster_steps as steps
 from services.cluster_data import Cloud
 from services.cluster_scores import agreement
@@ -198,4 +198,4 @@ def _field(reach: float) -> np.ndarray:
 
 def packed(parts, kind) -> str:
     """Numbers as bytes. Single precision keeps seven digits and is a tenth of the text."""
-    return b64encode(np.asarray(parts).astype(np.dtype(kind).newbyteorder("<")).tobytes()).decode()
+    return packed_bytes(np.asarray(parts).astype(np.dtype(kind).newbyteorder("<")))

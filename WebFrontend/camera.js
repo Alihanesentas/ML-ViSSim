@@ -1,6 +1,7 @@
 // Moving through the space of the surface: turning, zooming, flying and following, all without jerks.
 import * as THREE from "three";
 import { OrbitControls } from "./vendor/OrbitControls.js";
+import { calm } from "./page.js";
 
 const NEAREST = 0.12, FURTHEST = 9;
 const ROOM = 1.6; // how far from the middle the camera may look
@@ -16,8 +17,6 @@ const PLACES = {
 /** What a key does: to the right, up, and forward. */
 const KEYS = { d: [1, 0, 0], a: [-1, 0, 0], e: [0, 1, 0], q: [0, -1, 0], w: [0, 0, 1], s: [0, 0, -1] };
 
-const still = matchMedia("(prefers-reduced-motion: reduce)");
-export const calm = () => still.matches;
 /** How much of the way is left after `ms`, when `pace` ms bring it down to a third. */
 export const left = (ms, pace) => (calm() ? 0 : Math.exp(-ms / pace));
 

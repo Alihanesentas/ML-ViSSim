@@ -1,11 +1,10 @@
 """The cost as plain curves along one number, and the loss of single rows."""
 
-from base64 import b64encode
-
 import numpy as np
 
 from models import BaseModel
 from models.base_model import CHANCE
+from packing import packed
 from services.dataset import Dataset
 from services.simulation_service import finite
 
@@ -63,4 +62,4 @@ def losses(model: BaseModel, data: Dataset, places: np.ndarray) -> dict:
 
 
 def pack(values: np.ndarray) -> str:
-    return b64encode(np.asarray(values).astype("<f4").tobytes()).decode()
+    return packed(values)

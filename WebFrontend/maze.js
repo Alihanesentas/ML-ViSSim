@@ -4,12 +4,12 @@ import { filmButton } from "./film.js";
 import { element, short } from "./format.js";
 import { EXAMPLES, USUAL } from "./mazeexamples.js";
 import { FREE, GOAL, MazeScene, PIT, PRIZE, WALL, WAYS } from "./mazescene.js";
+import { $, say, showScores, showAbout, connectTabs, connectKeys, clock } from "./page.js";
 import { plot } from "./plot.js";
 import { showPages } from "./pages.js";
 import { fill, slider } from "./slider.js";
 import { offerTour } from "./tour.js";
 
-const $ = (id) => document.getElementById(id);
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
 const whole = { whole: true }, fine = { fine: true };
 const CONTROLS = {
@@ -65,14 +65,6 @@ async function train(then) {
   const { then: next } = train;
   train.then = null;
   if (state.run) next?.();
-}
-
-let quiet;
-function say(text, bad = !!text) {
-  $("message").textContent = text;
-  $("message").classList.toggle("bad", bad);
-  clearTimeout(quiet);
-  if (text && !bad) quiet = setTimeout(() => say(""), 4000);
 }
 
 function show(run, plan) {
@@ -197,14 +189,14 @@ function showFacts() {
   const off = maze.reachable.map((cell) => Math.abs(Math.max(...state.now.table[cell]) - top[cell]));
   const mean = Math.sqrt(off.reduce((sum, x) => sum + x * x, 0) / off.length);
   const over = done === actions.length, reward = over ? agent.history.reward[k] : places.slice(1, done + 1).reduce((sum, cell) => sum + maze.rewards[cell], 0);
-  $("scores").replaceChildren(...[[short(now.worth), over ? "value of the learned way" : "learned way after this walk"], [short(best), "value of the best way"]].map(([value, text]) => element("div", {}, element("strong", {}, value), element("span", {}, text))));
+  showScores([[short(now.worth), over ? "value of the learned way" : "learned way after this walk"], [short(best), "value of the best way"]]);
   const rows = [
     ["This walk", over ? ENDS[agent.history.end[k]] : "On its way"], ["Moves", String(done)], [over ? "Reward" : "Reward so far", short(reward)],
     ["Random moves", `${short(100 * now.explore, 3)} %`], ...(run.plan.slip ? [["Pushed by the floor", String(slips.filter((s) => s < done).length)]] : []),
     ["Error over all places", short(mean)], ["Largest error", short(Math.max(...off))], ["Error at the start", short(Math.abs(Math.max(...state.now.table[maze.start]) - top[maze.start]))],
     ["Places ever tried", `${agent.history.visited[k]} of ${maze.reachable.length}`],
   ];
-  $("about").replaceChildren(...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
+  showAbout(rows);
   $("say").textContent = verdict(now, state.now.ways[state.agent], over);
 }
 
@@ -262,34 +254,31 @@ function redraw() {
   if (state.run) update();
 }
 
-let moving;
+let debt = 0;
+const moving = clock((passed) => {
+  debt += Math.min(passed, 200);
+  const last = state.run.agents[0].frames.length - 1;
+  let { frame, step } = state;
+  for (;;) {
+    const length = walkLength(frame), pace = paceOf(frame, length), rest = step >= length;
+    if (debt < pace) break;
+    if (rest && frame === last) break;
+    debt -= pace;
+    if (rest) [frame, step] = [frame + 1, $("speed").value === "episodes" ? Infinity : 0];
+    else step++;
+    step = Math.min(step, walkLength(frame));
+  }
+  if (frame !== state.frame || step !== state.step) setFrame(frame, step);
+  if (frame === last && step >= walkLength(last)) play(false);
+  return state.playing;
+});
 function play(on) {
   state.playing = on;
-  cancelAnimationFrame(moving);
-  $("play").setAttribute("aria-label", on ? "Pause" : "Play");
-  $("play-icon").setAttribute("d", on ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M7 4v16l13-8z");
-  if (!on || !state.run) return;
+  if (!on || !state.run) return moving(false);
   const last = state.run.agents[0].frames.length - 1;
   if (state.frame === last && state.step === walkLength(last)) setFrame(0, 0);
-  let before = performance.now(), debt = 0;
-  const tick = (now) => {
-    debt += Math.min(now - before, 200);
-    before = now;
-    let { frame, step } = state;
-    for (;;) {
-      const length = walkLength(frame), pace = paceOf(frame, length), rest = step >= length;
-      if (debt < pace) break;
-      if (rest && frame === last) break;
-      debt -= pace;
-      if (rest) [frame, step] = [frame + 1, $("speed").value === "episodes" ? Infinity : 0];
-      else step++;
-      step = Math.min(step, walkLength(frame));
-    }
-    if (frame !== state.frame || step !== state.step) setFrame(frame, step);
-    if (frame === last && step >= walkLength(last)) play(false);
-    else moving = requestAnimationFrame(tick);
-  };
-  moving = requestAnimationFrame(tick);
+  debt = 0;
+  moving(true);
 }
 
 /** Milliseconds for one move. A quick playback gives long walks no more time than short ones. */
@@ -439,36 +428,9 @@ function connect() {
     next.focus();
   });
 
-  const tabs = [...document.querySelectorAll("[role=tab]")];
-  tabs.forEach((tab, i) => {
-    const open = () => {
-      for (const other of tabs) {
-        other.setAttribute("aria-selected", other === tab);
-        other.tabIndex = other === tab ? 0 : -1;
-        $(other.getAttribute("aria-controls")).hidden = other !== tab;
-      }
-      redraw();
-    };
-    tab.addEventListener("click", open);
-    tab.addEventListener("keydown", (event) => {
-      const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      if (!by) return;
-      event.stopPropagation();
-      const next = tabs[(i + by + tabs.length) % tabs.length];
-      next.click();
-      next.focus();
-    });
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.target.closest("input, select, button") || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (scene.cameras.press(event.key.toLowerCase(), true)) return;
-    const action = { " ": () => play(!state.playing), ArrowRight: () => { play(false); move(1); }, ArrowLeft: () => { play(false); move(-1); }, r: () => { play(false); setFrame(0, 0); },
-      f: () => $("follow").click(), 0: () => document.querySelector("[data-place]").click() }[event.key];
-    if (!action || !state.run) return;
-    event.preventDefault();
-    action();
-  });
-  document.addEventListener("keyup", (event) => scene.cameras.press(event.key.toLowerCase(), false));
+  connectTabs(redraw);
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); move(1); }, ArrowLeft: () => { play(false); move(-1); }, r: () => { play(false); setFrame(0, 0); },
+      f: () => $("follow").click(), 0: () => document.querySelector("[data-place]").click() }, () => state.run, (key, down) => scene.cameras.press(key, down));
   new ResizeObserver(redraw).observe($("record"));
 }
 

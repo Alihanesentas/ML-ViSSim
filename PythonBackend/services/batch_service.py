@@ -1,12 +1,11 @@
 """The ground that every step sees when it looks at a few rows only."""
 
-from base64 import b64encode
-
 import numpy as np
 
 from algorithms import BaseAlgorithm
 from errors import InvalidInput
 from models import BaseModel
+from packing import packed
 from services.dataset import Dataset
 
 SIDE = 25
@@ -38,6 +37,6 @@ def batch_grounds(
     return {
         "first": first,
         "side": SIDE,
-        "costs": b64encode(np.array(costs).astype("<f4").tobytes()).decode(),
+        "costs": packed(costs),
         "points": points,
     }

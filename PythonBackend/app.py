@@ -11,21 +11,29 @@ from api.clusters_routes import create_clusters_api
 from api.diffusion_routes import create_diffusion_api
 from api.gan_routes import create_gan_api
 from api.maze_routes import create_maze_api
-from api.routes import create_api
+from api.network_routes import create_network_api
+from api.surface_routes import create_surface_api
 from errors import SimulationError
 
 WEB_CLIENT = Path(__file__).resolve().parent.parent / "WebFrontend"
+
+# One for every kind of simulation. A new one is one more line here.
+PARTS = (
+    create_surface_api,
+    create_network_api,
+    create_maze_api,
+    create_clusters_api,
+    create_diffusion_api,
+    create_gan_api,
+    create_attention_api,
+)
 
 
 def create_app() -> Flask:
     app = Flask(__name__, static_folder=WEB_CLIENT, static_url_path="")
     app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
-    app.register_blueprint(create_api())
-    app.register_blueprint(create_maze_api())
-    app.register_blueprint(create_clusters_api())
-    app.register_blueprint(create_diffusion_api())
-    app.register_blueprint(create_gan_api())
-    app.register_blueprint(create_attention_api())
+    for create in PARTS:
+        app.register_blueprint(create())
 
     @app.get("/")
     def web_client():

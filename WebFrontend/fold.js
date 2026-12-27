@@ -1,8 +1,8 @@
 // How a network parts what no straight line can part: it lays the plane of the data over a sheet and
 // folds it, layer by layer, until one flat cut is enough. Every place of the sheet is a real answer of
 // the layer, seen from the three directions that the backend chose.
+import { calm } from "./page.js";
 import * as THREE from "three";
-import { calm } from "./camera.js";
 import { PLANE, featuresOf } from "./features.js";
 import { TONES } from "./neurons.js";
 import { rendererOf, soft } from "./scene.js";

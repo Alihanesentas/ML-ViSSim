@@ -1,9 +1,9 @@
 // The page on which two networks play against each other: one makes points, the other judges them.
 import { ApiError, get, post } from "./api.js";
-import { calm } from "./camera.js";
 import { filmButton } from "./film.js";
 import { element, short } from "./format.js";
 import { EXAMPLES, USUAL } from "./ganexamples.js";
+import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, clock, calm } from "./page.js";
 import { showPages } from "./pages.js";
 import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "./planform.js";
 import { plot } from "./plot.js";
@@ -12,7 +12,6 @@ import { Sketch } from "./sketch.js";
 import { fill } from "./slider.js";
 import { offerTour } from "./tour.js";
 
-const $ = (id) => document.getElementById(id);
 const many = { ...whole, ...fine };
 const CONTROLS = {
   "shape-controls": [pick("shape", "Shape"), TEXT, amount("thickness", "Thickness", 0, 0.3, fine)],
@@ -33,9 +32,7 @@ const MEAN = 25; // steps of the smooth line of a loss
 const state = { plan: structuredClone(USUAL), drawing: [], choices: null, run: null, frame: 0, playing: false };
 const scene = new RivalScene($("surface"), $("labels"));
 const sketch = new Sketch($("pad"), { onbegin: beginDrawing, onstroke: () => changed({ wait: 900 }) });
-const unpack = (text) => new Float32Array(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer);
-const pause = (ms) => new Promise((done) => setTimeout(done, ms));
-const unpacked = (frame) => ({ ...frame, ...Object.fromEntries(DRAWN.map((name) => [name, unpack(frame[name])])) });
+const unpacked = (frame) => ({ ...frame, ...Object.fromEntries(DRAWN.map((name) => [name, floats(frame[name])])) });
 
 // ---- The game. Every change begins a new turn; what an older turn still gets is thrown away.
 
@@ -55,7 +52,7 @@ async function learn({ wait = 0, then } = {}) {
   try {
     const { plan, drawing } = state, begun = await post("begin_gan", { ...plan, drawing });
     if (mine !== turn) return;
-    const run = { ...begun, real: unpack(begun.real), frames: begun.frames.map(unpacked), losses: begun.losses, plan: { ...plan }, stopped: false };
+    const run = { ...begun, real: floats(begun.real), frames: begun.frames.map(unpacked), losses: begun.losses, plan: { ...plan }, stopped: false };
     state.run = run;
     remember(plan, drawing);
     say("");
@@ -110,7 +107,7 @@ function showTime() {
   $("time").value = frame;
   $("time").setAttribute("aria-valuetext", `Step ${step}`);
   fill($("time"));
-  $("now").textContent = `Step ${step.toLocaleString("en")} of ${run.steps.toLocaleString("en")}`;
+  $("now").textContent = `Step ${grouped(step)} of ${grouped(run.steps)}`;
 }
 
 function setFrame(frame) {
@@ -132,16 +129,16 @@ function drawFacts() {
     [now.distance.toFixed(3), "from made points to real ones"], [run.floor.toFixed(3), "from real points to other real ones"],
     [`${now.covered} of ${run.parts}`, `${run.dots ? "dots" : "parts of the shape"} get points`], [percent(close), "of the made points lie close to it"],
   ];
-  $("scores").replaceChildren(...tiles.map(([value, text]) => element("div", {}, element("strong", {}, value), element("span", {}, text))));
+  showScores(tiles);
   $("say").textContent = verdict(run, now, close);
   const answer = (value) => (scores ? short(value, 3) : percent(value));
   const rows = [
     ["Loss of the generator", short(g, 3)], ["Loss of the discriminator", short(d, 3)],
     [scores ? "Mean score of real points" : "It takes real points for real", answer(now.answer_real)], [scores ? "Mean score of made points" : "It takes made points for real", answer(now.answer_made)],
     ["Mean push on a made point", short(now.pushed, 2)], ["Times round the middle", turns(run, frame).toFixed(1)],
-    ["Numbers learned", run.numbers.map((n) => n.toLocaleString("en")).join(" and ")],
+    ["Numbers learned", run.numbers.map(grouped).join(" and ")],
   ];
-  $("about").replaceChildren(...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
+  showAbout(rows);
   $("ground-hint").textContent = scores
     ? "The ground shows the scores. Only their differences mean something, so they count from the middle between both clouds."
     : "The ground shows how sure the discriminator is. On the pale line it cannot tell.";
@@ -208,27 +205,24 @@ function redraw() {
 
 // ---- Playback
 
-let moving;
+let due = 0;
+const moving = clock((passed) => {
+  const { run: game } = state, last = game.frames.length - 1;
+  due += (passed / 1000) * Number($("speed").value);
+  const steps = Math.floor(due);
+  if (steps && state.frame < last) setFrame(Math.min(state.frame + steps, last));
+  // At the newest moment it waits for the next one, as long as both still learn.
+  due = state.frame < last ? due - steps : Math.min(due, 1);
+  if (state.frame >= last && !open(game)) play(false);
+  return state.playing;
+});
 function play(on) {
-  const { run } = state;
-  state.playing = on && !!run;
-  cancelAnimationFrame(moving);
-  $("play").setAttribute("aria-label", state.playing ? "Pause" : "Play");
-  $("play-icon").setAttribute("d", state.playing ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M7 4v16l13-8z");
-  if (!state.playing) return;
-  if (state.frame >= run.frames.length - 1 && !open(run)) setFrame(0);
-  let before = performance.now(), due = 0;
-  const tick = (now) => {
-    due += (Math.max(now - before, 0) / 1000) * Number($("speed").value);
-    before = now;
-    const last = run.frames.length - 1, steps = Math.floor(due);
-    if (steps && state.frame < last) setFrame(Math.min(state.frame + steps, last));
-    // At the newest moment it waits for the next one, as long as both still learn.
-    due = state.frame < last ? due - steps : Math.min(due, 1);
-    if (state.frame >= last && !open(run)) return play(false);
-    moving = requestAnimationFrame(tick);
-  };
-  moving = requestAnimationFrame(tick);
+  const { run: game } = state;
+  state.playing = on && !!game;
+  if (!state.playing) return moving(false);
+  if (state.frame >= game.frames.length - 1 && !open(game)) setFrame(0);
+  due = 0;
+  moving(true);
 }
 
 function goTo(frame) {
@@ -245,7 +239,7 @@ function gameFilm() {
   const words = () => {
     const now = run.frames[state.frame];
     return [
-      { color: "--run-2", text: `Generator, step ${now.step.toLocaleString("en")}: ${now.covered} of ${run.parts} ${run.dots ? "dots" : "parts"}, distance ${now.distance.toFixed(3)}` },
+      { color: "--run-2", text: `Generator, step ${grouped(now.step)}: ${now.covered} of ${run.parts} ${run.dots ? "dots" : "parts"}, distance ${now.distance.toFixed(3)}` },
       { color: "--run-1", text: run.plan.loss === "wgan" ? `Discriminator: ${short(now.answer_real - now.answer_made, 2)} between the scores` : `Discriminator takes ${percent(now.answer_made)} of the made points for real` },
     ];
   };
@@ -253,14 +247,6 @@ function gameFilm() {
 }
 
 // ---- Settings
-
-let quiet;
-function say(text, bad = !!text) {
-  $("message").textContent = text;
-  $("message").classList.toggle("bad", bad);
-  clearTimeout(quiet);
-  if (text && !bad) quiet = setTimeout(() => say(""), 4000);
-}
 
 function changed({ wait = 250, name } = {}) {
   $("example").value = "";
@@ -337,35 +323,8 @@ function connect() {
   for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => setLook(radio.value));
   for (const name of SHOWN) $(name).addEventListener("change", () => setShown(name, $(name).checked));
   filmButton($("film"), gameFilm, say);
-  const tabs = [...document.querySelectorAll("[role=tab]")];
-  tabs.forEach((tab, i) => {
-    const show = () => {
-      for (const other of tabs) {
-        other.setAttribute("aria-selected", other === tab);
-        other.tabIndex = other === tab ? 0 : -1;
-        $(other.getAttribute("aria-controls")).hidden = other !== tab;
-      }
-      drawCharts();
-    };
-    tab.addEventListener("click", show);
-    tab.addEventListener("keydown", (event) => {
-      const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      if (!by) return;
-      event.stopPropagation();
-      const next = tabs[(i + by + tabs.length) % tabs.length];
-      next.click();
-      next.focus();
-    });
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.target.closest("input, select, button") || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (scene.cameras.press(event.key.toLowerCase(), true)) return;
-    const action = { " ": () => play(!state.playing), ArrowRight: () => goTo(state.frame + 1), ArrowLeft: () => goTo(state.frame - 1), r: () => goTo(0), 0: () => scene.whole() }[event.key];
-    if (!action || !state.run) return;
-    event.preventDefault();
-    action();
-  });
-  document.addEventListener("keyup", (event) => scene.cameras.press(event.key.toLowerCase(), false));
+  connectTabs(drawCharts);
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => goTo(state.frame + 1), ArrowLeft: () => goTo(state.frame - 1), r: () => goTo(0), 0: () => scene.whole() }, () => state.run, (key, down) => scene.cameras.press(key, down));
   new ResizeObserver(drawCharts).observe($("record"));
 }
 

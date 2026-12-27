@@ -3,7 +3,6 @@
 from flask import Blueprint, jsonify
 
 from api import requests as read
-from api.routes import json_body
 from errors import InvalidInput
 from services.cluster_data import KINDS, Cloud, Recipe, make_cloud
 from services.cluster_scores import score_count, starts_for, try_many_starts
@@ -36,13 +35,13 @@ def create_clusters_api() -> Blueprint:
     @api.post("/find_groups")
     def find_groups():
         """One search with all its steps."""
-        body = json_body()
+        body = read.json_body()
         return jsonify(service.find(_cloud(body), _search(body)))
 
     @api.post("/try_group_starts")
     def try_group_starts():
         """The same search from many starts: how often it gets stuck, and in what."""
-        body = json_body()
+        body = read.json_body()
         cloud, search = _cloud(body), _search(body)
         if search.method == "density":
             raise InvalidInput("DBSCAN has no start: it always finds the same groups")
@@ -57,7 +56,7 @@ def create_clusters_api() -> Blueprint:
     @api.post("/score_groups")
     def score_groups():
         """Inertia, silhouette and BIC for one number of groups. The page asks for one at a time."""
-        body = json_body()
+        body = read.json_body()
         cloud, search = _cloud(body), _search(body)
         enough_points(cloud.x, search.groups)
         return jsonify(score_count(cloud.x, search.groups, search.shape, search.narrowest, TRIES))

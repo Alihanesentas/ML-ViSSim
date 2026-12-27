@@ -2,7 +2,7 @@
 
 import pytest
 from playwright.sync_api import expect
-from test_page import SEEN, address, browser, page, ready  # noqa: F401
+from test_page import SEEN, address, browser, page, ready, stop  # noqa: F401
 
 
 def counts(page):  # noqa: F811
@@ -12,8 +12,7 @@ def counts(page):  # noqa: F811
 
 
 def to_the_end(page):  # noqa: F811
-    if page.get_by_role("button", name="Pause").count():
-        page.get_by_role("button", name="Pause").click()
+    stop(page)
     page.evaluate(
         "() => { const t = document.querySelector('#time');"
         "t.value = t.max; t.dispatchEvent(new Event('input')); }"

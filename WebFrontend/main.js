@@ -8,6 +8,7 @@ import { filmButton } from "./film.js";
 import { drawing, element, short } from "./format.js";
 import { unpack } from "./neurons.js";
 import { connectOwn, defineOwn, isOwn, readOwn, showOwn } from "./own.js";
+import { connectTabs, connectKeys, clock, say as tell } from "./page.js";
 import { showPages } from "./pages.js";
 import { showFacts, showStep } from "./readings.js";
 import { ruleOf } from "./rule.js";
@@ -45,13 +46,7 @@ async function refresh(work, again = true) {
   }
 }
 
-let quiet;
-function say(text, bad = false) {
-  $("message").textContent = text;
-  $("message").classList.toggle("bad", bad);
-  clearTimeout(quiet);
-  quiet = setTimeout(() => { $("message").textContent = ""; }, bad ? 9000 : 4000);
-}
+const say = (text, bad = false) => tell(text, bad, bad ? 9000 : 4000);
 
 // ---- Data
 
@@ -294,22 +289,19 @@ function setTime(time) {
   }
 }
 
-let frame;
+const moving = clock((passed) => {
+  setTime(state.time + (passed / 1000) * Number($("speed").value));
+  if (state.time >= lastStep()) play(false);
+  return state.playing;
+});
 function play(on) {
   state.playing = on;
-  cancelAnimationFrame(frame);
-  $("play").setAttribute("aria-label", on ? "Pause" : "Play");
-  $("play-icon").setAttribute("d", on ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M7 4v16l13-8z");
-  if (!on) return setTime(Math.floor(state.time));
+  if (!on) {
+    moving(false);
+    return setTime(Math.floor(state.time));
+  }
   if (state.time >= lastStep()) setTime(0);
-  let before = performance.now();
-  const tick = (now) => {
-    setTime(state.time + ((now - before) / 1000) * Number($("speed").value));
-    before = now;
-    if (state.time >= lastStep()) play(false);
-    else frame = requestAnimationFrame(tick);
-  };
-  frame = requestAnimationFrame(tick);
+  moving(true);
 }
 
 function jump(change) {
@@ -593,27 +585,7 @@ function connect() {
   $("step").addEventListener("click", () => jump(1));
   $("time").addEventListener("input", (event) => { const step = Math.round(event.target.valueAsNumber); play(false); setTime(step); });
 
-  const tabs = [...document.querySelectorAll("[role=tab]")];
-  const open = (tab) => {
-    for (const other of tabs) {
-      other.setAttribute("aria-selected", other === tab);
-      other.tabIndex = other === tab ? 0 : -1;
-      $(other.getAttribute("aria-controls")).hidden = other !== tab;
-    }
-    redraw();
-  };
-  tabs.forEach((tab, i) => {
-    tab.tabIndex = i ? -1 : 0;
-    tab.addEventListener("click", () => open(tab));
-    tab.addEventListener("keydown", (event) => {
-      const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      if (!move) return;
-      event.stopPropagation();
-      const next = tabs[(i + move + tabs.length) % tabs.length];
-      open(next);
-      next.focus();
-    });
-  });
+  connectTabs(redraw);
   $("try").addEventListener("click", () => refresh(async (current) => { await tryRates(current); if (current()) showRates(rateChanged); }));
   $("search").addEventListener("click", () => refresh(searchSettings));
   $("other").addEventListener("change", showSearch);
@@ -621,15 +593,7 @@ function connect() {
   for (const radio of document.querySelectorAll("[name=log], [name=cost-by]")) radio.addEventListener("change", redraw);
   $("save").addEventListener("click", saveSteps);
 
-  document.addEventListener("keydown", (event) => {
-    if (event.target.closest("input, textarea, select, button, summary") || event.metaKey || event.ctrlKey || event.altKey) return;
-    const action = { " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); }, 0: () => { followBall(false); scene.cameras.visit("whole"); }, f: () => $("follow").click() }[event.key];
-    if (scene.cameras.press(event.key.toLowerCase(), true)) return;
-    if (!action || !state.runs.length) return;
-    event.preventDefault();
-    action();
-  });
-  document.addEventListener("keyup", (event) => scene.cameras.press(event.key.toLowerCase(), false));
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); }, 0: () => { followBall(false); scene.cameras.visit("whole"); }, f: () => $("follow").click() }, () => state.runs.length, (key, down) => scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["record", "fit"]) watcher.observe($(id));
 }
