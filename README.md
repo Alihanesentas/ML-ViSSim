@@ -68,6 +68,20 @@ a real training, with slopes from backpropagation; nothing is a prepared animati
 - See the loss surface in the plane of the two main directions of the training. The page says how
   much of the way lies in this plane. The ball stands at its real loss, on or off the surface.
 
+### Finding groups
+
+This page looks for groups in points without labels, with k-means, a mixture of Gaussians (EM) or
+DBSCAN, and shows every single step of the real calculation.
+
+- Watch centres move and leave a trail, ellipses turn into the shape of their points, or DBSCAN walk
+  from neighbour to neighbour. A point that belongs to several groups gets a mixture of their colours.
+- Make blobs of different size, width and stretch, take another shape, or click in points of your own.
+  Drag a centre to start from there.
+- Look at the surface over the plane: the density of the mixture, the squared distance to the nearest
+  centre, or the number of neighbours.
+- See how 200 starts end (80 for a mixture), how many of them get stuck, and open any of the results.
+- Compare BIC, silhouette and inertia for one to eight groups.
+
 Keys: space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up,
 F follows the ball, 0 shows the whole surface.
 
@@ -121,6 +135,10 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 - Settings of models without a surface are judged by rows the model has not seen (five parts, each
   predicted from the others). Every error has a standard error, and settings that the data cannot
   tell apart are not ranked: the simplest of them is proposed.
+- Inertia never rises and the likelihood of a mixture never falls, to the last digits a computer
+  keeps. A group may not become narrower than a set width: it is raised to it along its own axes, which
+  is the most likely group allowed, instead of adding something to every spread. The ends of k-means,
+  EM and DBSCAN agree with those of scikit-learn from the same start (`tests/test_clusters.py`).
 - `GET /get_cost_surface?resolution=20&bound=10` also returns `accuracy`: how far the flat triangles
   lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
   of the default data; with 100 points it is 0.01.
@@ -144,6 +162,10 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 | `GET /made_up_function` | a random landscape; the same `seed` gives the same one |
 | `GET /network_choices` | data shapes, activations, first weights and algorithms for `/train_network` |
 | `POST /train_network` | a whole training: losses, slopes, pictures of the neurons and the loss surface |
+| `GET /group_choices` | kinds of points, methods, starts and group shapes for `/find_groups` |
+| `POST /find_groups` | one search for groups with all its steps; `surface` adds pictures of the whole plane |
+| `POST /try_group_starts` | the same search from many starts: scores, how many got stuck, the different results |
+| `POST /score_groups` | inertia, silhouette and BIC for one to eight groups |
 | `POST /read_rule` | the parameters of a typed-in algorithm. It runs as `OwnRule`, with `rule` and the parameters as `hyperparameters` |
 | `POST /generate_data` | a new dataset; `pattern` (`own` with a `formula` of x), `samples`, `noise`, `outliers`, `seed` |
 | `POST /import_data` | a dataset from CSV text; `content`, `x_column`, `y_column`, `standardize` |
@@ -176,5 +198,7 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 - `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
 - `own.js`: the form for a function of your own.
 - `network.js`: the page of the whole network. `neurons.js` draws the network and its answers.
+- `clusters.js`: the page that finds groups. `clusterplane.js` draws the plane, `clusterspace.js` the
+  surface over it, `clustertries.js` the many starts and scores, `clusterexamples.js` holds the examples.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
 - `examples.js`: the examples. A new one is one more entry.

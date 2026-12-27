@@ -148,7 +148,7 @@ function addTooltip(svg, spec, lines, x, y, width, height) {
     const at = Math.round(x.back(event.clientX - svg.getBoundingClientRect().left));
     const rows = lines.map(({ name, color, points }) => ({ name, color, point: points.find((p) => p[0] === at) })).filter((r) => r.point);
     if (!rows.length) return;
-    const texts = [`${spec.x.title} ${at}`, ...rows.map((r) => `${r.name}: ${r.point[1] > 0 ? short(r.point[1]) : "0"}`)];
+    const texts = [`${spec.x.title} ${at}`, ...rows.map((r) => `${r.name}: ${r.point[1] > 0 || !spec.y.log ? short(r.point[1]) : "0"}`)];
     const boxWidth = Math.max(...texts.map((t) => t.length)) * 6.6 + 34, boxHeight = texts.length * 18 + 10;
     const left = x(at) + boxWidth + 14 > width ? x(at) - boxWidth - 10 : x(at) + 10;
     layer.replaceChildren(

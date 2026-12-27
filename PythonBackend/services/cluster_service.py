@@ -1,0 +1,202 @@
+"""Finds groups in points and keeps every step on the way, with pictures of the plane."""
+
+from base64 import b64encode
+from dataclasses import dataclass
+
+import numpy as np
+
+from errors import InvalidInput
+from services import cluster_steps as steps
+from services.cluster_data import Cloud
+from services.cluster_scores import agreement
+
+METHODS = {"means": "k-means", "mixture": "Mixture", "density": "DBSCAN"}
+SIDE = 65  # places along each side of the pictures of the plane
+AROUND = 1.15  # how much further than the points these pictures go
+MOST_GROUPS = 8
+
+
+@dataclass(frozen=True)
+class Search:
+    """How the groups are searched. The same search in the same points gives the same steps."""
+
+    method: str = "means"
+    groups: int = 4
+    start: str = "spread"
+    seed: int = 0
+    centres: tuple[tuple[float, float], ...] = ()  # for the start "own"
+    shape: str = "full"
+    narrowest: float = 0.03
+    near: float = 0.2
+    enough: int = 5
+    most: int = 100
+    surface: bool = False  # whether the answer holds pictures of the plane, for the view in space
+
+
+class ClusterService:
+    def find(self, cloud: Cloud, search: Search) -> dict:
+        """Every step, each with its score and everything needed to draw it."""
+        field = _field(cloud.reach * AROUND) if search.surface else np.empty((0, 2))
+        if search.method == "density":
+            found = _density(cloud, search, field)
+        else:
+            centres = _start(cloud.x, search)
+            found = (_means if search.method == "means" else _mixture)(
+                cloud, search, centres, field
+            )
+        return found | {
+            "points": cloud.x.tolist(),
+            "made": cloud.made.tolist(),
+            "reach": cloud.reach,
+            "field_reach": cloud.reach * AROUND,
+            "side": SIDE,
+        }
+
+
+def _start(x: np.ndarray, search: Search) -> np.ndarray:
+    if search.start == "own":
+        if len(search.centres) != search.groups:
+            raise InvalidInput("There must be one starting centre for every group")
+        return np.array(search.centres, dtype=float)
+    enough_points(x, search.groups)
+    return steps.first_centres(x, search.groups, search.start, search.seed)
+
+
+def enough_points(x: np.ndarray, groups: int):
+    if len(x) < groups:
+        raise InvalidInput("There must be at least as many points as groups")
+
+
+def _means(cloud: Cloud, search: Search, centres: np.ndarray, field: np.ndarray) -> dict:
+    x = cloud.x
+    labels, squares = steps.join(x, centres)
+    frames, all_labels, heights, grounds, owners = [], [], [], [], []
+
+    def keep(did: str, moved: float, changed: int):
+        # After a move, the points still belong to the centre they have chosen before.
+        own = ((x - centres[labels]) ** 2).sum(axis=1)
+        owner, ground = steps.join(field, centres)
+        sizes = np.bincount(labels, minlength=len(centres))
+        frames.append(
+            {
+                "did": did,
+                "centres": centres.tolist(),
+                "shares": (sizes / len(x)).tolist(),
+                "score": float(own.sum()),
+                "agreement": agreement(cloud.made, labels),
+                "moved": moved,
+                "changed": changed,
+            }
+        )
+        all_labels.append(labels)
+        heights.append(own)
+        grounds.append(ground)
+        owners.append(owner)
+
+    keep("start", 0, 0)
+    settled = False
+    for _ in range(search.most):
+        old = centres
+        centres = steps.move(x, labels, centres)
+        keep("move", float(np.linalg.norm(centres - old, axis=1).max()), 0)
+        new, squares = steps.join(x, centres)
+        changed = int((new != labels).sum())
+        if not changed:
+            settled = True
+            break
+        labels = new
+        keep("join", 0, changed)
+    return {
+        "frames": frames,
+        "settled": settled,
+        "labels": packed(all_labels, np.uint8),
+        "heights": packed(heights, np.float32),
+        "field": packed(grounds, np.float32),
+        "owners": packed(owners, np.uint8),
+    }
+
+
+def _mixture(cloud: Cloud, search: Search, centres: np.ndarray, field: np.ndarray) -> dict:
+    x, narrowest = cloud.x, search.narrowest
+    mixture, parts = steps.first_mixture(x, centres, narrowest), None
+    frames, memberships, heights, grounds, owners = [], [], [], [], []
+    settled = False
+    for step in range(search.most + 1):
+        if step:
+            mixture = steps.maximize(x, parts, mixture, search.shape, narrowest)
+        parts, logs = steps.expect(x, mixture)
+        shares, middles, spreads = mixture
+        moved = float(np.linalg.norm(middles - centres, axis=1).max()) if step else 0.0
+        centres = middles
+        ground_parts, ground = steps.expect(field, mixture)
+        frames.append(
+            {
+                "did": "fit" if step else "start",
+                "centres": middles.tolist(),
+                "shares": shares.tolist(),
+                "spreads": spreads.tolist(),
+                "peaks": np.exp(steps.expect(middles, mixture)[1]).tolist(),
+                "score": float(logs.mean()),
+                "agreement": agreement(cloud.made, parts.argmax(axis=1)),
+                "moved": moved,
+            }
+        )
+        memberships.append(parts)
+        heights.append(np.exp(logs))
+        grounds.append(np.exp(ground))
+        owners.append(np.round(ground_parts * 255))
+        if step and frames[-1]["score"] - frames[-2]["score"] <= steps.SETTLED:
+            settled = True
+            break
+    free = steps.free_numbers(search.groups, search.shape)
+    return {
+        "frames": frames,
+        "settled": settled,
+        "bic": free * np.log(len(x)) - 2 * len(x) * frames[-1]["score"],
+        "parts": packed(memberships, np.float32),
+        "heights": packed(heights, np.float32),
+        "field": packed(grounds, np.float32),
+        "owners": packed(owners, np.uint8),
+    }
+
+
+def _density(cloud: Cloud, search: Search, field: np.ndarray) -> dict:
+    x = cloud.x
+    labels, counts, events = steps.density_groups(x, search.near, search.enough)
+    now = np.full(len(x), -1)
+    agreements = [agreement(cloud.made, now)]
+    for point, _from, group, _what in events:
+        now[point] = group
+        agreements.append(agreement(cloud.made, now))
+    away = np.sqrt(steps.squares_to(x, x))
+    around = np.sqrt(steps.squares_to(field, x)) <= search.near
+    # Of all core points close to a place, the nearest one says to which group it would belong.
+    core = np.flatnonzero(counts >= search.enough)
+    owner = np.full(len(field), 255)
+    if len(core) and len(field):
+        nearest, square = steps.join(field, x[core])
+        owner = np.where(np.sqrt(square) <= search.near, labels[core][nearest] % 255, 255)
+    return {
+        "events": events,
+        "agreements": agreements,
+        "settled": True,
+        "counts": counts.tolist(),
+        "groups": int(labels.max() + 1),
+        # How far the neighbour is that would make each point a core point, sorted.
+        "distances": np.sort(np.sort(away, axis=1)[:, min(search.enough, len(x)) - 1]).tolist(),
+        "heights": packed([counts], np.float32),
+        "field": packed([around.sum(axis=1)], np.float32),
+        "owners": packed([owner], np.uint8),
+    }
+
+
+def _field(reach: float) -> np.ndarray:
+    """Places from the top left to the bottom right, as a picture is drawn, edges included."""
+    line = np.linspace(-reach, reach, SIDE)
+    a, b = np.meshgrid(line, -line)
+    return np.stack([a.ravel(), b.ravel()], axis=1)
+
+
+def packed(parts, kind) -> str:
+    """Numbers as bytes. Single precision keeps seven digits and is a tenth of the text."""
+    return b64encode(np.asarray(parts).astype(np.dtype(kind).newbyteorder("<")).tobytes()).decode()
