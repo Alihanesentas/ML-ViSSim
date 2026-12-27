@@ -129,6 +129,7 @@ WALK = {
         ("search_learning_rate", WALK),
         ("read_rule", {"rule": "w - a g"}),
         ("train_network", {"epochs": 20}),
+        ("train_splits", {"epochs": 20, "layers": [6]}),
         ("maze_choices", None),
         ("train_agent", {"rules": ["q", "sarsa", "expected"], "slip": 0.1, "episodes": 100}),
         ("run_simulation", WALK | {"start": "here"}),
@@ -191,6 +192,9 @@ def test_the_page_of_the_whole_network(page, site):
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
     )
+    page.locator("#view label:has([name=show][value=split])").click()
+    expect(page.locator("#scores div")).to_have_count(4, timeout=60000)
+    expect(page.locator("#message")).to_be_empty()
 
 
 def test_the_page_of_the_learning_agent(page, site):

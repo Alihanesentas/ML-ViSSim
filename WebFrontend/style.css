@@ -239,14 +239,14 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 .pages a { flex: 1 0 45%; }
 
 /* The page of the whole network */
-#net, #signals, #folds, #wall { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#net, #signals, #folds, #wall, #parts { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #signals { pointer-events: none; }
 #answer { cursor: pointer; }
-#wall { cursor: pointer; }
+#wall, #parts { cursor: pointer; }
 #folds { touch-action: none; }
 #fold-note { top: 56px; max-width: 300px; color: var(--soft); }
 #fold-note strong { color: var(--ink); }
-#net[hidden], #folds[hidden], #wall[hidden] { display: none; }
+#net[hidden], #folds[hidden], #wall[hidden], #parts[hidden] { display: none; }
 #space { position: absolute; inset: 0; }
 .layer { display: grid; grid-template-columns: 1fr 56px 32px; gap: 2px 8px; align-items: center; margin-top: 8px; }
 .layer input[type=range] { grid-column: 1 / -1; }

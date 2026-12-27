@@ -8,6 +8,8 @@
   lands where it does.
 - **Batch:** the ground as the few rows of one step show it, a net that swings over the surface.
 - **All ways:** a light from every place of the maze shows where the learned moves lead from there.
+- **Split:** train, validation and test with their live scores, for 16 splits at once, next to the score on
+  2,000 new points. It shows what a score is worth and why one keeps a test aside.
 - **16 starts:** the same training from sixteen beginnings, next to each other, shows what was luck.
 - **Folding:** the network folds the plane of the data in space, layer by layer, until a flat cut parts it.
 - **Signals:** lights show the way of one point through the network, with its real numbers.
