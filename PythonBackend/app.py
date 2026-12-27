@@ -11,6 +11,7 @@ from api.borders_routes import create_borders_api
 from api.clusters_routes import create_clusters_api
 from api.diffusion_routes import create_diffusion_api
 from api.gan_routes import create_gan_api
+from api.labs_routes import create_labs_api
 from api.maze_routes import create_maze_api
 from api.network_routes import create_network_api
 from api.surface_routes import create_surface_api
@@ -28,12 +29,14 @@ PARTS = (
     create_diffusion_api,
     create_gan_api,
     create_attention_api,
+    create_labs_api,
 )
 
 
 def create_app() -> Flask:
     app = Flask(__name__, static_folder=WEB_CLIENT, static_url_path="")
     app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
+    app.json.sort_keys = False  # settings are shown in the order in which they are written
     for create in PARTS:
         app.register_blueprint(create())
 

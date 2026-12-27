@@ -10,6 +10,7 @@ const EDGE = { top: 26, right: 14, bottom: 34, left: 58 };
  *   dots: [{ points: [[x, y, note?, hollow?], ...], color, radius, above?, onpick? }],
  *   bars: [[x, low, high], ...],
  *   references: [{ axis: "x" | "y", at, name, top? }],
+ *   legend: whether the names of the lines stand above them
  *   cursor, tooltip: whether hovering reads the lines out
  * }
  */
@@ -39,6 +40,10 @@ export function plot(svg, spec) {
     drawing("text", { class: "title", x: width - EDGE.right, y: height - 3, "text-anchor": "end" }, spec.x.title),
     drawing("text", { class: "title", x: 4, y: 12 }, spec.y.title),
   );
+
+  if (spec.legend) {
+    svg.append(drawing("text", { x: width - EDGE.right, y: 12, "text-anchor": "end" }, ...lines.map(({ name, color }, i) => drawing("tspan", { style: `fill:${color}`, dx: i ? 12 : 0 }, name))));
+  }
 
   const id = `${svg.id}-clip`;
   svg.append(drawing("clipPath", { id }, drawing("rect", {

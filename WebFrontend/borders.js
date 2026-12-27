@@ -209,7 +209,7 @@ function drawCharts(k) {
 function drawProgress(run, k) {
   const frames = run.frames ?? [], line = (key, name, color) => ({ name, color, points: frames.filter((f) => f[key] !== null).map((f) => [f.step, 100 * f[key]]) });
   const lines = [line("train", "learned points", "var(--run-5)"), line("test", "test", "var(--run-3)")].filter((l) => l.points.length);
-  plot($("progress"), { x: { title: "Step", range: [0, Math.max(run.steps ?? 1, 1)] }, y: { title: "Right answers in %" }, lines, dots: frames.length <= 60 ? lines.map(({ points, color }) => ({ points, color, radius: 2.5 })) : [], cursor: frames[k]?.step ?? 0, tooltip: true });
+  plot($("progress"), { x: { title: "Step", range: [0, Math.max(run.steps ?? 1, 1)] }, y: { title: "Right answers in %" }, lines, dots: frames.length <= 60 ? lines.map(({ points, color }) => ({ points, color, radius: 2.5 })) : [], cursor: frames[k]?.step ?? 0, tooltip: true, legend: true });
 }
 
 function redraw() {
