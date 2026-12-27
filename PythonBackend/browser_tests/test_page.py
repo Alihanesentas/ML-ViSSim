@@ -564,7 +564,7 @@ def test_depth_colours_can_be_switched_off(page):
     assert canvas.screenshot() == coloured
 
 
-@pytest.mark.parametrize("path", ["", "network.html"])
+@pytest.mark.parametrize("path", ["", "network.html", "maze.html"])
 def test_a_browser_without_3d_pictures_says_so(browser, address, path):
     page = browser.new_page()
     page.add_init_script(
