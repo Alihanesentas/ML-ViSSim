@@ -2,6 +2,9 @@
 :root {
   --goal: #e6bd68;
   --pit: #8a4a57;
+  --prize: #6fd08c;
+  --lost: #f0566f;
+  --circle: #55c4e4;
   --stone: #57506f;
   --floor: #1d1a28;
   /* A value of zero is pale. Above it the lavender grows stronger, below it turns to mauve. */

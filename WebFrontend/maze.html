@@ -50,8 +50,10 @@
       <div class="switch" id="whose" role="group" aria-label="Values of"></div>
       <label class="toggle"><input id="arrows" type="checkbox" checked><i></i> Best moves</label>
       <label class="toggle"><input id="routes" type="checkbox" checked><i></i> Learned way</label>
+      <label class="toggle" title="A light from every place follows the best moves. Its colour tells where it ends."><input id="flow" type="checkbox"><i></i> All ways</label>
     </div>
     <div id="depth-scale"><b></b><span id="highest"></span><span id="scale-name"></span><span id="lowest"></span></div>
+    <p id="fates" role="status" hidden></p>
     <div id="places" role="group" aria-label="Camera">
       <button type="button" data-place="whole">Whole</button>
       <button type="button" id="follow" aria-pressed="false">Follow agent</button>

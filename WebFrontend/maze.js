@@ -217,6 +217,13 @@ function verdict({ worth }, { route, end }, over) {
   return `It has found a way to the goal with ${route.length - 1} moves. The shortest has ${maze.shortest}.`;
 }
 
+/** How many places have a way, and where the others end. */
+function showFates(count, all) {
+  const { cells } = state.run.maze, names = [[GOAL, "--goal", "reach the goal"], [PRIZE, "--prize", "take the small prize"], [PIT, "--lost", "fall into a pit"], ["circle", "--circle", "go in circles"], ["unknown", "--soft", "know no way"]];
+  const lines = names.filter(([end]) => count[end] || end === GOAL || end === "circle" || cells.includes(end));
+  $("fates").replaceChildren(element("strong", {}, `From all ${all} places`), ...lines.map(([end, color, text]) => element("span", {}, element("i", { class: "dot", style: `--run:var(${color})` }), `${count[end] ?? 0} ${text}`)));
+}
+
 /** The four numbers the agent has for one place, next to the true ones. */
 function showPlace(cell) {
   const { run } = state;
@@ -387,6 +394,16 @@ function connect() {
   for (const radio of document.getElementsByName("view")) radio.addEventListener("change", () => { $("stage").classList.toggle("flat", radio.value === "2d"); scene.setView(radio.value); });
   for (const radio of document.getElementsByName("show")) radio.addEventListener("change", () => { state.show = radio.value; redraw(); });
   for (const what of ["arrows", "routes"]) $(what).addEventListener("change", () => scene.setShown(what, $(what).checked));
+  // The lights show the best moves as well, so the arrows only stand in their way.
+  let arrows = true;
+  $("flow").addEventListener("change", () => {
+    const on = $("flow").checked;
+    if (on) arrows = $("arrows").checked;
+    $("arrows").checked = !on && arrows;
+    scene.setShown("arrows", $("arrows").checked);
+    $("fates").hidden = !on;
+    scene.setFlow(on, showFates);
+  });
   const follow = (on) => { $("follow").setAttribute("aria-pressed", on); scene.follow(on); };
   $("follow").addEventListener("click", () => follow($("follow").getAttribute("aria-pressed") !== "true"));
   document.querySelector("[data-place]").addEventListener("click", () => { follow(false); scene.whole(); });

@@ -2,6 +2,7 @@
 // World units: the longer side of the maze runs from -REACH to REACH, the height from 0 to TALL.
 import * as THREE from "three";
 import { Cameras } from "./camera.js";
+import { Flow, waysOf } from "./flow.js";
 import { element } from "./format.js";
 import { fading, soft, veil } from "./scene.js";
 
@@ -15,6 +16,8 @@ const BENDS = 6; // pieces of a line within one cell
 const FROM = new THREE.Vector3(0.38, 0.86, 0.95).normalize(); // where the viewer stands
 const ROOM = { top: 84, side: 26 }; // what the controls cover of the stage, in pixels
 export const [FREE, WALL, GOAL, PIT, PRIZE] = [0, 1, 2, 3, 4];
+/** Where a light ends decides its colour. */
+const FATES = { [GOAL]: "--goal", [PRIZE]: "--prize", [PIT]: "--lost", circle: "--circle", unknown: "--soft" };
 /** Up, right, down, left: how the row and the column change. */
 export const WAYS = [[-1, 0], [0, 1], [1, 0], [0, -1]];
 const PAINT = { roughness: 1 };
@@ -104,6 +107,49 @@ export class MazeScene {
   setShown(what, on) {
     this[what] = on;
     this.#update();
+  }
+
+  /** A light from every place on the way the best moves make. onfates({ goal: 12, … }) counts how they end. */
+  setFlow(on, onfates = () => {}) {
+    Object.assign(this, { flowing: on, onfates });
+    this.#layFlow();
+    this.draw();
+  }
+
+  #layFlow() {
+    if (!this.flowing || !this.values) {
+      this.flow?.group.removeFromParent();
+      this.flow = null;
+      return;
+    }
+    const { cells, rows, columns } = this.maze, starts = [...this.open].filter((cell) => cells[cell] === FREE);
+    const next = (cell) => {
+      const { best } = this, [way] = best[cell];
+      if (cells[cell] !== FREE || way === undefined) return null;
+      const row = Math.floor(cell / columns) + WAYS[way][0], column = (cell % columns) + WAYS[way][1], to = row * columns + column;
+      // Against a wall it stays where it is, again and again.
+      return row < 0 || column < 0 || row >= rows || column >= columns || cells[to] === WALL ? cell : to;
+    };
+    if (!this.flow || this.flow.maze !== this.maze) {
+      this.flow?.group.removeFromParent();
+      this.flow = Object.assign(new Flow(starts.length, this.size * 0.085), { maze: this.maze });
+      this.world.add(this.flow.group);
+      this.tints = Object.fromEntries(Object.entries(FATES).map(([end, name]) => [end, this.#color(name)]));
+    }
+    const ways = waysOf(cells, starts, next, FREE);
+    this.flow.set(starts, next, ways.map(({ end }) => this.tints[end]), Math.max(...ways.map(({ moves }) => moves), 1));
+    const count = {};
+    for (const { end } of ways) count[end] = (count[end] ?? 0) + 1;
+    this.onfates(count, starts.length);
+  }
+
+  /** A place between two cells. The light crosses their edge at the height of the higher one. */
+  #between(from, to, part) {
+    const a = this.#place(from), lift = this.size * 0.07;
+    if (to === null) return a.setY(a.y + lift);
+    const b = this.#place(to), top = Math.max(a.y, b.y), eased = part * part * (3 - 2 * part);
+    const y = part < 0.5 ? a.y + (top - a.y) * Math.min(part * 2.4, 1) : b.y + (top - b.y) * Math.min((1 - part) * 2.4, 1);
+    return a.lerp(b, eased).setY(y + lift);
   }
 
   /** Keep the agent whose values are shown in the middle of the picture. */
@@ -255,6 +301,7 @@ export class MazeScene {
       const at = this.#place(places.at(-1));
       this.balls[order].position.set(at.x + aside, at.y + size * BALL * 1.4, at.z + aside);
     });
+    this.#layFlow();
     this.draw();
   }
 
@@ -327,7 +374,8 @@ export class MazeScene {
   draw() {
     this.waiting ??= requestAnimationFrame((now) => {
       this.waiting = undefined;
-      const moving = this.cameras.move(this.last ? Math.min(now - this.last, 60) : 16);
+      const gone = this.last ? Math.min(now - this.last, 60) : 16, moving = this.cameras.move(gone) || !!this.flow;
+      this.flow?.move(gone, (from, to, part) => this.#between(from, to, part));
       if (this.frame) {
         this.frame.visible = this.pointed !== null && !!this.values;
         if (this.frame.visible) this.frame.position.copy(this.#place(this.pointed)).add(new THREE.Vector3(0, 0.006, 0));
