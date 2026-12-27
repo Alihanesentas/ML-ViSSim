@@ -309,7 +309,6 @@ def test_the_labs_run_without_a_server(page, site):
     """One method of every lab, with the numbers of the ordinary backend."""
     client = create_app().test_client()
     for name, lab in LABS.items():
-        page.goto("about:blank")
         page.goto(
             f"{site}lab.html?page={name}#{quote(json.dumps({'method': list(lab.methods)[-1]}))}"
         )
