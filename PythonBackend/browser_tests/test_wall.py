@@ -53,3 +53,11 @@ def test_the_example_opens_the_wall(page):  # noqa: F811
     settled(page)
     expect(page.locator("#wall")).to_be_hidden()
     expect(page.locator("#net")).to_be_visible()
+
+
+def test_too_much_work_is_said_and_not_waited_for(page):  # noqa: F811
+    page.route("**/train_many", lambda route: route.fulfill(status=400, json={"error": "Too long"}))
+    page.locator("label", has_text="16 starts").click()
+    expect(page.locator("#message")).to_have_text("Too long")
+    settled(page)
+    assert colours(page, "wall") == 1

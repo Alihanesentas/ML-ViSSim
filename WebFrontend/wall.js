@@ -23,9 +23,10 @@ function places({ clientWidth: width, clientHeight: height }, count) {
   return { size, at: (i) => [left + (i % columns) * (size + GAP), top + Math.floor(i / columns) * down] };
 }
 
-/** many: the answer of the backend, or null while the networks still learn. */
+/** many: the answer of the backend, null while the networks still learn, or undefined when there is none. */
 export function drawWall(canvas, many, k, seed) {
   const { pen, width, height } = prepare(canvas);
+  if (many === undefined) return;
   if (!many) {
     const { color, fontFamily } = getComputedStyle(canvas);
     Object.assign(pen, { textAlign: "center", fillStyle: color, font: `14px ${fontFamily}`, globalAlpha: 0.7 });
