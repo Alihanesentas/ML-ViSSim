@@ -169,6 +169,7 @@ WALK = {
         ("diffusion_choices", None),
         ("begin_diffusion", {"shape": "text", "text": "HI"}),
         ("gan_choices", None),
+        ("train_algorithms", {"epochs": 10, "layers": [4]}),
         ("attention_choices", None),
         ("read_rule", {"rule": "theta -= lr * grad", "settings": {"lr": 0.2}}),
         (
@@ -388,6 +389,12 @@ def test_the_page_of_attention(page, site):
     # It learns with 4-byte numbers, so the last digits depend on the processor.
     assert loss == pytest.approx(right[2], rel=1e-2)
     assert not any("scipy" in url or "scikit" in url for url in loaded)
+
+
+def test_every_algorithm_walks_without_a_server(page, site):
+    page.goto(f"{site}race.html")
+    expect(page.locator("#scores strong").first).to_have_text("30 of 34")
+    expect(page.locator("#message")).to_be_empty()
 
 
 def test_the_walk_can_be_saved_as_a_video(page, site):

@@ -61,3 +61,30 @@ def test_too_much_work_is_said_and_not_waited_for(page):  # noqa: F811
     expect(page.locator("#message")).to_have_text("Too long")
     settled(page)
     assert colours(page, "wall") == 1
+
+
+def test_every_algorithm_trains_the_same_network(page):  # noqa: F811
+    with page.expect_response("**/train_algorithms") as answer:
+        page.locator("label", has_text="Algorithms").click()
+    many = answer.value.json()
+    settled(page)
+    assert colours(page, "wall") > 100
+    place = page.evaluate(
+        """async (names) => {
+            const { networkAt } = await import(new URL("wall.js", location.href).href);
+            const canvas = document.getElementById("wall"), many = { labels: names };
+            for (let y = 0; y < canvas.clientHeight; y += 5)
+                for (let x = 0; x < canvas.clientWidth; x += 5)
+                    if (networkAt(canvas, many, x, y) === names.indexOf("lion")) return { x, y };
+        }""",
+        many["algorithms"],
+    )
+    page.locator("#wall").click(position=place)
+    settled(page)
+    chosen = plan(page)
+    assert (chosen["optimizer"], chosen["rate"]) == ("lion", 0.002)
+    # One that needs all points at every step leaves nothing to choose there.
+    expect(page.locator("[data-name=batch]")).to_have_count(1)
+    page.select_option("[aria-label=Algorithm]", "rprop")
+    settled(page)
+    expect(page.locator("[data-name=batch]")).to_have_count(0)

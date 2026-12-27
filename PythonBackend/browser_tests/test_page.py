@@ -7,9 +7,10 @@ pytest browser_tests
 import math
 import os
 import threading
-from base64 import b64encode
+from base64 import b64decode, b64encode
 from contextlib import contextmanager
 
+import numpy as np
 import pytest
 from playwright.sync_api import expect, sync_playwright
 from werkzeug.serving import make_server
@@ -18,7 +19,8 @@ from app import create_app
 
 # Somebody who has been here before. The tour of a first visit has its own tests.
 SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent",
-    "side-by-side", "finding-groups", "diffusion", "two-rivals", "attention"])
+    "side-by-side", "finding-groups", "diffusion", "two-rivals", "attention",
+    "all-algorithms"])
     localStorage.setItem(`tour-${page}`, "seen");"""
 
 
@@ -629,3 +631,48 @@ def test_a_browser_without_3d_pictures_says_so(browser, address, path):
     page.goto(f"{address}{path}")
     expect(page.locator("#message")).to_contain_text("no 3D pictures")
     page.close()
+
+
+def test_a_plan_for_the_learning_rate_and_its_steps(page):
+    walker = page.locator(".walker").first
+    expect(walker.get_by_label("Steps of this plan")).to_have_count(0)
+    with page.expect_response("**/run_simulation") as answer:
+        walker.get_by_label("Rate over time").select_option("cosine")
+    ready(page)
+    run = answer.value.json()
+    assert run["rate"][0] > run["rate"][150] > run["rate"][-1]
+    expect(walker.get_by_label("Steps of this plan")).to_have_count(1)
+    page.click("#tab-sizes")
+    expect(page.locator("#lengths path").first).to_be_visible()
+    expect(page.locator("#rate-plan path").first).to_be_visible()
+    page.reload()
+    ready(page)
+    expect(walker.get_by_label("Rate over time")).to_have_value("cosine")
+
+
+def test_a_swarm_of_birds_is_drawn_at_its_real_places(page):
+    with page.expect_response(
+        lambda answer: "ParticleSwarm" in (answer.request.post_data or "")
+    ) as answer:
+        page.locator(".walker select").first.select_option("ParticleSwarm")
+    ready(page)
+    company = answer.value.json()["company"]
+    assert (company["shape"], company["count"]) == ("points", 12)
+    drawn = page.evaluate(
+        """async (company) => {
+            const here = (file) => import(new URL(file, location.href).href);
+            const { Company } = await here("company.js"), THREE = await import("three");
+            const birds = new Company({ company }, new THREE.Color("white"), 1);
+            const matrix = new THREE.Matrix4();
+            const lay = (step) => birds.lay(step, (a, b) => [a, b], (u, v) => u + v, 0.5);
+            lay(0);
+            const before = birds.group.visible;
+            lay(3);
+            birds.balls.getMatrixAt(2, matrix);
+            return { before, now: birds.group.visible, at: matrix.elements.slice(12, 15) };
+        }""",
+        company,
+    )
+    w0, w1 = np.frombuffer(b64decode(company["places"]), "<f4").reshape(-1, 12, 2)[3, 2]
+    assert (drawn["before"], drawn["now"]) == (False, True)
+    assert drawn["at"] == pytest.approx([w0, w0 + w1 + 0.5, -w1], rel=1e-5)

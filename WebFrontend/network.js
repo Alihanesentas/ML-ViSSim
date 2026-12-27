@@ -29,7 +29,7 @@ const CONTROLS = {
     pick("activation", "Activation"), pick("beginning", "First weights"), amount("seed", "Seed of the training", 0, 99, { whole: true }),
   ],
   "training-controls": [
-    pick("optimizer", "Algorithm"), pick("schedule", "Plan of the rate"), amount("rate", "Learning rate", 0.0001, 10, { fine: true }), amount("batch", "Points per step", 1, 1000, { whole: true }),
+    pick("optimizer", "Algorithm"), pick("schedule", "Rate over time"), amount("rate", "Learning rate", 0.0001, 10, { fine: true }), amount("batch", "Points per step", 1, 1000, { whole: true }),
     amount("penalty", "Penalty λ (L2)", 0, 0.1, { fine: true }), amount("epochs", "Epochs", 2, 1000, { whole: true }),
   ],
 };
