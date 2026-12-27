@@ -90,6 +90,8 @@ files can serve it.
   off from it.
 - Walk from 144 starts at once, and see from where each algorithm arrives, how fast and in which
   valley.
+- Press **Swarm** and 256 balls start all over the surface at once. The colour of a ball is that of the
+  valley it will come to rest in, so the first step already shows which valley catches which part.
 - Try every setting of models that have no surface (nearest neighbours, decision tree, random
   forest), and see where they begin to learn the noise by heart.
 - Try 25 learning rates at once, and save all steps as CSV.
@@ -244,6 +246,7 @@ server has its own tests in `browser_tests/test_site.py`.
 - `scene.js`: the surface, the paths and the balls. `plot.js`: the small line and scatter charts.
 - `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
 - `own.js`: the form for a function of your own. `tour.js`: the cards of the tour. `film.js`: the video.
+- `swarm.js`: hundreds of balls at once.
 - `network.js`: the page of the whole network. `neurons.js` draws the network and its answers.
 - `maze.js`: the page of the learning agent. `mazescene.js` draws the maze, `mazeexamples.js` holds its examples.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
