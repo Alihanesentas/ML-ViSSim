@@ -40,6 +40,8 @@ def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps): 
     for step in range(1, steps + 1):
         expect(card).to_contain_text(f"{step} of {steps}", timeout=30_000)
         page.wait_for_timeout(400)
+        # A slow computer moves the page once more after that.
+        page.wait_for_function("document.querySelector('#ring').getBoundingClientRect().top >= -1")
         room = page.viewport_size
         box, ring = card.bounding_box(), page.locator("#ring").bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= room["width"]

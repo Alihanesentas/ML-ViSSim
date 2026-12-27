@@ -37,7 +37,7 @@ function show(name, steps) {
     const [left, top] = places.find(([a, b]) => a >= gap && b >= gap && a + width <= innerWidth - gap && b + height <= innerHeight - gap) ?? [middle(box.right - width - gap, width, innerWidth), middle(box.bottom - height - gap, height, innerHeight)];
     Object.assign(card.style, { left: `${left}px`, top: `${top}px` });
   };
-  let later;
+  let later = [];
   const watcher = new ResizeObserver(() => place());
   /** Bring the part into sight. On a phone the card covers the lower end of the window. */
   const look = () => {
@@ -59,14 +59,15 @@ function show(name, steps) {
     watcher.observe(document.querySelector(steps[at][0]));
     look();
     place();
-    clearTimeout(later);
-    later = setTimeout(look, 250);
+    later.forEach(clearTimeout);
+    // The page may still move while its pictures and numbers arrive, longer on a slow computer.
+    later = [250, 1000].map((wait) => setTimeout(() => { look(); place(); }, wait));
     next.focus({ preventScroll: true });
   };
   const key = (event) => { if (event.key === "Escape") close(); };
   close = () => {
     close = () => {};
-    clearTimeout(later);
+    later.forEach(clearTimeout);
     watcher.disconnect();
     ring.remove();
     card.remove();
