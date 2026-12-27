@@ -154,14 +154,14 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: ro
 #depth-scale { position: absolute; right: 14px; top: 92px; height: 150px; display: grid; grid-template-columns: auto 10px; grid-template-rows: auto 1fr auto; column-gap: 8px; justify-items: end; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; pointer-events: none; }
 #depth-scale b { grid-area: 1 / 2 / -1 / 3; width: 10px; border-radius: 5px; background: linear-gradient(to top, var(--depth-0), var(--depth-1), var(--depth-2), var(--depth-3), var(--depth-4)); }
 #depth-scale span { grid-column: 1; align-self: center; }
-#places { position: absolute; left: 12px; bottom: 68px; display: flex; flex-wrap: wrap; gap: 6px; }
-#places button { height: 30px; border-radius: 15px; padding: 0 12px; border-color: transparent; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); }
-#crowd { position: absolute; left: 12px; top: 92px; margin: 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
+#places, #stages { position: absolute; left: 12px; bottom: 68px; display: flex; flex-wrap: wrap; gap: 6px; }
+#places button, #stages button { height: 30px; border-radius: 15px; padding: 0 12px; border-color: transparent; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); }
+#crowd, #fates, #fold-note { position: absolute; left: 12px; top: 92px; margin: 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
 #swarm-for:not([hidden]) ~ #scale { display: none; }
-#crowd strong { display: block; font-weight: 600; }
-#crowd span { display: flex; align-items: center; gap: 7px; color: var(--soft); }
-#crowd .dot { width: 9px; height: 9px; }
-#places [aria-pressed=true] { background: var(--press); color: var(--on-press); }
+#crowd strong, #fates strong, #fold-note strong { display: block; font-weight: 600; }
+#crowd span, #fates span { display: flex; align-items: center; gap: 7px; color: var(--soft); }
+#crowd .dot, #fates .dot { width: 9px; height: 9px; }
+#places [aria-pressed=true], #stages [aria-pressed=true] { background: var(--press); color: var(--on-press); }
 #scale { margin: 0 2px 0 auto; color: var(--soft); font-size: 13px; align-self: center; }
 #player {
   position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 4px;
@@ -238,10 +238,13 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 .pages a { flex: 1 0 45%; }
 
 /* The page of the whole network */
-#net, #signals { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#net, #signals, #folds { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #signals { pointer-events: none; }
 #answer { cursor: pointer; }
-#net[hidden] { display: none; }
+#folds { touch-action: none; }
+#fold-note { top: 56px; max-width: 300px; color: var(--soft); }
+#fold-note strong { color: var(--ink); }
+#net[hidden], #folds[hidden] { display: none; }
 #space { position: absolute; inset: 0; }
 .layer { display: grid; grid-template-columns: 1fr 56px 32px; gap: 2px 8px; align-items: center; margin-top: 8px; }
 .layer input[type=range] { grid-column: 1 / -1; }
@@ -305,10 +308,10 @@ main * { scroll-margin-top: 8px; }
   #view .toggle { background: color-mix(in srgb, var(--panel) 82%, transparent); border-radius: 10px; padding: 0 10px; min-height: 0; }
   #scale { margin: 0 4px; }
   #depth-scale, #places [data-place=w0], #places [data-place=w1] { display: none; }
-  #places { bottom: 116px; left: 8px; }
-  #crowd { top: 58px; left: 8px; padding: 6px 10px; }
-  #places button { padding: 0 11px; font-size: 14px; }
-  #places button { height: 40px; border-radius: 20px; }
+  #places, #stages { bottom: 116px; left: 8px; }
+  #crowd, #fates, #fold-note { top: 58px; left: 8px; padding: 6px 10px; }
+  #places button, #stages button { padding: 0 11px; font-size: 14px; }
+  #places button, #stages button { height: 40px; border-radius: 20px; }
   #player { left: 8px; right: 8px; bottom: 8px; flex-wrap: wrap; justify-content: space-between; padding: 4px 8px 8px; }
   #player button { width: 44px; }
   #time { order: -2; flex: 1 0 calc(100% - 158px); }

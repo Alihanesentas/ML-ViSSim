@@ -110,6 +110,9 @@ The second page trains a network with up to 8 layers of 32 neurons. Everything o
 a real training, with slopes from backpropagation; nothing is a prepared animation.
 
 - See what every neuron answers for every place of the data, and how strong each connection is, epoch by epoch.
+- Open **Folding** to see how it does that. The network lays the plane of the data over a sheet and folds it
+  layer by layer, until one flat cut parts the two colours. The sheet follows every epoch. A layer with
+  more than three neurons is seen from the three directions that hold most of it, and the page says how much.
 - Watch **signals** run through it: the way of one point, with the real answer of every neuron and the
   share of every connection. Click a point to send that one.
 - Choose the layers, activation, first weights, algorithm, learning rate, batch, penalty and data.
@@ -126,6 +129,8 @@ the agent has for it, and every move changes exactly the number it really change
 
 - Compare Q-learning, SARSA and expected SARSA in rooms, narrow mazes, a stony field or along a cliff,
   with pits, a price for every move and a slippery floor.
+- Switch on **All ways**: a light from every place follows the best moves the agent knows. Its colour tells
+  whether they lead to the goal, into a pit or in circles, and a list counts them.
 - Click a place to put or remove a wall, and the agents learn the new maze.
 - See the learned values, the true ones from value iteration, and the error between them.
 - See what the learned way really brings on average, calculated and not estimated from walks.
@@ -251,9 +256,10 @@ server has its own tests in `browser_tests/test_site.py`.
 - `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
 - `own.js`: the form for a function of your own. `tour.js`: the cards of the tour. `film.js`: the video.
 - `network.js`: the page of the whole network. `neurons.js` draws the network and its answers,
-  `signals.js` the way of a point through it.
+  `signals.js` the way of a point through it, `fold.js` the sheet that is folded.
 - `swarm.js`: hundreds of balls at once. `bowl.js`: the bowl whose bottom a step goes to.
-- `maze.js`: the page of the learning agent. `mazescene.js` draws the maze, `mazeexamples.js` holds its examples.
+- `maze.js`: the page of the learning agent. `mazescene.js` draws the maze, `flow.js` the
+  lights on all ways, `mazeexamples.js` holds its examples.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
 - `examples.js`: the examples. A new one is one more entry.
 
