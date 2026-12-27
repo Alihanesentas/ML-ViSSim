@@ -13,15 +13,17 @@
   --run-3: light-dark(#00b894, #00a888);
   --low: light-dark(#6d7f86, #37444a);
   --high: light-dark(#f7f8f6, #aab7b9);
-  --wall: light-dark(#8b9a9f, #2c373c);
-  --net: light-dark(#2e4a5a, #a9c0cc);
+  --wall: light-dark(#b7afcb, #2d2840);
+  --net: light-dark(#4a3f78, #cfc6ee);
+  /* The pale edge of a path on the surface */
+  --edge: light-dark(#ffffff, #14101c);
   --contour: light-dark(#4b5b62, #0f1517);
   /* Deep places are dark. One hue, which none of the paths has. */
   --depth-0: light-dark(#3a1266, #4a1c86);
   --depth-1: light-dark(#6f3aa0, #7440ad);
   --depth-2: light-dark(#a878c8, #a070c6);
-  --depth-3: light-dark(#d6bce6, #cbaadd);
-  --depth-4: light-dark(#f6eefa, #f1e6f7);
+  --depth-3: light-dark(#d6bce6, #b795dc);
+  --depth-4: light-dark(#f6eefa, #d8c6f2);
   --lift: 0 1px 2px rgb(0 0 0 / .06), 0 6px 20px rgb(0 0 0 / .07);
   --ease: cubic-bezier(.2, .8, .2, 1);
   --bad: light-dark(#dc3c3d, #f0716f);
@@ -207,7 +209,7 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 .plot text { fill: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
 .plot .title { fill: var(--ink); }
 .plot > text { paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
-.plot path { stroke-width: 2; }
+.plot path { stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
 .plot .rule { stroke: var(--grid); stroke-width: 1; }
 .plot .reference { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .plot .bar { stroke: var(--soft); stroke-width: 1.5; }

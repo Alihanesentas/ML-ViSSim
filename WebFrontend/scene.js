@@ -10,7 +10,11 @@ const LEVELS = 16;
 const PIECES = 6000;
 const NET = 26;
 const ARROW = 0.2;
-const BALL = 0.017;
+const BALL = 0.0145;
+// The white ring around a ball, as a part of its size, and the soft light around both.
+const RING = 1.45, GLOW = 7;
+// How much of the colour is left at the oldest end of a path.
+const OLDEST = 0.5;
 // How far from the center the camera is at first. The ball keeps the size it has from there.
 const FAR = 5.7;
 // A changed surface moves into its new shape. After this many milliseconds a third of the way is left.
@@ -38,6 +42,7 @@ export class Scene {
     this.fine = 1; // how much thinner the paths are, seen from close up
     this.log = false;
     this.runs = [];
+    this.spent = [];
     this.time = 0;
 
     canvas.addEventListener("dblclick", (event) => {
@@ -160,9 +165,15 @@ export class Scene {
     this.setTime(this.time);
   }
 
+  /** Take a group out of the picture. What it holds is given back once its successor is drawn, which shares its shaders. */
   #clear(group) {
-    this[group]?.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); o.dispose?.(); });
-    this[group]?.removeFromParent();
+    if (!this[group]) return;
+    this[group].removeFromParent();
+    this.spent.push(this[group]);
+  }
+
+  #dispose() {
+    for (const group of this.spent.splice(0)) group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); o.dispose?.(); });
   }
 
   /** Give the surface, and all that lies on it, the present heights. */
@@ -191,7 +202,7 @@ export class Scene {
     contours.setAttribute("position", new THREE.Float32BufferAttribute(this.#contours(place), 3));
     // On a see-through surface they would hide what is behind them. They lie on the floor instead.
     if (clear) contours.scale(1, 0, 1).translate(0, BASE, 0);
-    this.marks.add(this.#lines(contours, "--contour", clear ? 0.35 : 0.45));
+    this.marks.add(this.#lines(contours, "--contour", clear ? 0.22 : 0.35));
 
     for (const w of this.ring ? this.minimum.places : []) {
       const points = this.ring.map(([a, b]) => {
@@ -210,7 +221,7 @@ export class Scene {
       });
       const stem = new THREE.BufferGeometry();
       stem.setAttribute("position", new THREE.Float32BufferAttribute(stems, 3));
-      this.marks.add(this.#lines(stem, "--ink", 0.8));
+      this.marks.add(this.#lines(stem, "--ink", 0.4));
     }
   }
 
@@ -258,7 +269,7 @@ export class Scene {
     }
     const net = new THREE.BufferGeometry();
     net.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * corners.length), 3));
-    this.net = { corners, lines: this.#lines(net, "--net", this.depth ? 0.32 : 0.5) };
+    this.net = { corners, lines: this.#lines(net, "--net", this.depth ? 0.2 : 0.35) };
     this.net.lines.frustumCulled = false;
     this.surface.add(this.net.lines);
   }
@@ -385,7 +396,7 @@ export class Scene {
     this.world.add(this.paths);
     if (!this.grid) return;
     const up = new THREE.Vector3(0, 1, 0), nowhere = new THREE.Matrix4().makeScale(0, 0, 0);
-    const ink = new THREE.MeshBasicMaterial({ color: this.#color("--ink") });
+    const ink = veil(this.#color("--ink"), 0.75);
     const spans = [this.grid.w0, this.grid.w1].map((axis) => axis.at(-1) - axis[0]);
     this.walkers = this.runs.map((run, order) => {
       const places = run.w0.map((w, k) => this.#onMap(w, run.w1[k]));
@@ -393,10 +404,10 @@ export class Scene {
       // The line follows the ground, so long steps are cut into short pieces.
       const lengths = places.slice(1).map((p, k) => (inside(p) || inside(places[k]) ? Math.min(Math.hypot(p[0] - places[k][0], p[1] - places[k][1]), 4) : 0));
       const piece = Math.max(0.02, (2 * lengths.reduce((a, b) => a + b, 0)) / (this.morphing ? PIECES / 4 : PIECES));
-      const material = new THREE.MeshBasicMaterial({ color: this.#color(run.color) });
+      const color = this.#color(run.color), age = { value: 1 };
       const matrices = [], until = [0];
       // A solid surface would swallow half of a line that lies exactly on it.
-      const lift = this.clear ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0032 : 0.0045) * this.fine;
+      const lift = this.clear ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0036 : 0.0042) * this.fine;
       lengths.forEach((length, k) => {
         const count = Math.ceil(length / piece);
         const point = (part) => {
@@ -409,28 +420,41 @@ export class Scene {
           const from = point(c / count), to = point((c + 1) / count);
           if (!from || !to) { matrices.push(nowhere); continue; }
           const along = to.clone().sub(from), size = along.length();
-          matrices.push(new THREE.Matrix4().compose(from.add(to).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(up, along.normalize()), new THREE.Vector3(1, size * 1.08, 1)));
+          matrices.push(new THREE.Matrix4().compose(from.add(to).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(up, along.normalize()), new THREE.Vector3(1, size * 1.02, 1)));
         }
         until.push(matrices.length);
       });
-      const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 6, 1), material, Math.max(matrices.length, 1));
+      // A pale edge keeps the line apart from the surface and from itself where it crosses.
+      const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), fading(color, age), Math.max(matrices.length, 1));
+      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * 1.8, thick * 1.8, 1, 8, 1, true), fading(this.#color("--edge"), age, 0.55), line.instanceMatrix.count);
       matrices.forEach((m, k) => line.setMatrixAt(k, m));
-      const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(thick * 2.2, 10, 8), material, places.length);
-      places.forEach((p, k) => dots.setMatrixAt(k, inside(p) ? new THREE.Matrix4().makeTranslation(p[0], this.#lying(p, run.cost[k]) + lift, -p[1]) : nowhere));
-      // A thin dark rim sets the ball off from its path, and a pin shows where it stands on the map.
-      const ball = new THREE.Group(), rim = new THREE.MeshBasicMaterial({ color: this.#color("--ink"), side: THREE.BackSide });
-      ball.add(new THREE.Mesh(new THREE.SphereGeometry(BALL, 32, 20), material), new THREE.Mesh(new THREE.SphereGeometry(BALL * 1.28, 32, 20), rim));
-      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 1, 6), ink);
-      for (const mesh of [line, dots]) mesh.frustumCulled = false;
+      edge.instanceMatrix = line.instanceMatrix;
+      // Every calculated step has a dot, unless it would only thicken the line.
+      const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(thick * 1.75, 14, 10), veil(color, 1), places.length);
+      let shown = null;
+      places.forEach((p, k) => {
+        const apart = inside(p) && (!shown || Math.hypot(p[0] - shown[0], p[1] - shown[1]) > thick * 14);
+        if (apart) shown = p;
+        dots.setMatrixAt(k, apart ? new THREE.Matrix4().makeTranslation(p[0], this.#lying(p, run.cost[k]) + lift, -p[1]) : nowhere);
+      });
+      // A white ring sets the ball off from its path, and a pin shows where it stands on the map.
+      const ball = new THREE.Group(), glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color, opacity: 0.5, depthWrite: false }));
+      glow.scale.setScalar(BALL * GLOW);
+      const ring = new THREE.Mesh(new THREE.SphereGeometry(BALL * RING, 32, 20), veil(new THREE.Color("white"), 1)), core = new THREE.Mesh(new THREE.SphereGeometry(BALL, 32, 20), veil(color, 1));
+      ball.add(glow, ring, core);
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 1, 6), veil(this.#color("--ink"), 0.35));
+      for (const mesh of [line, edge, dots]) mesh.frustumCulled = false;
       // Points down the steepest way. It is laid out along y and turned into place for every step.
-      const arrow = new THREE.Group(), shaft = new THREE.CylinderGeometry(0.0035, 0.0035, 0.8, 8), tip = new THREE.ConeGeometry(0.014, 0.2, 14);
-      arrow.add(new THREE.Mesh(shaft.translate(0, 0.4, 0), ink), new THREE.Mesh(tip.translate(0, 0.9, 0), ink));
+      const arrow = new THREE.Group(), shaft = new THREE.CylinderGeometry(0.0022, 0.0022, 0.87, 8), tip = new THREE.ConeGeometry(0.0095, 0.13, 18);
+      arrow.add(new THREE.Mesh(shaft.translate(0, 0.435, 0), ink), new THREE.Mesh(tip.translate(0, 0.935, 0), ink));
       const ways = run.slope0.map((slope, k) => {
         const [u, v] = [-slope / spans[0], -run.slope1[k] / spans[1]], size = Math.hypot(u, v);
         return size > 0 && Number.isFinite(size) ? [u / size, v / size] : null;
       });
-      this.paths.add(line, dots, ball, pin, arrow);
-      return { arrow, ways, places, costs: run.cost, until, line, dots, ball, pin, steps: places.length - 1 };
+      // Painted from the back to the front, over the surface: it would dull what lies on it.
+      [pin, edge, line, dots, arrow.children[0], arrow.children[1], glow, ring, core].forEach((part, k) => { part.renderOrder = k + 1; });
+      this.paths.add(line, edge, dots, ball, pin, arrow);
+      return { arrow, ways, places, costs: run.cost, until, age, line, edge, dots, ball, pin, steps: places.length - 1 };
     });
   }
 
@@ -439,7 +463,8 @@ export class Scene {
     this.time = time;
     for (const walker of this.walkers ?? []) {
       const step = Math.min(Math.floor(time), walker.steps), [u, v] = walker.places[step];
-      walker.line.count = walker.until[step];
+      walker.line.count = walker.edge.count = walker.until[step];
+      walker.age.value = Math.max(walker.until[step], 1);
       walker.dots.count = step + 1;
       walker.ball.visible = Math.abs(u) <= 1 && Math.abs(v) <= 1;
       walker.pin.visible = walker.ball.visible && this.clear;
@@ -458,7 +483,7 @@ export class Scene {
   #lying([u, v], cost) { return this.morphing ? this.#ground(u, v) : this.height(cost); }
 
   /** How far the middle of a ball is above its cost: on a solid surface it lies on top. */
-  #under() { return this.clear ? 0 : BALL; }
+  #under() { return this.clear ? 0 : BALL * RING; }
 
   #aim({ arrow, ball }, way, u, v) {
     const height = way && this.#ground(u + way[0] * ARROW, v + way[1] * ARROW);
@@ -511,6 +536,7 @@ export class Scene {
       const morphing = this.#morph(ms), moving = this.cameras.move(ms);
       this.#face();
       this.renderer.render(this.scene, this.camera);
+      this.#dispose();
       this.#drawLabels();
       this.last = morphing || moving ? now : 0;
       if (this.last) this.draw();
@@ -568,6 +594,33 @@ export class Scene {
 }
 
 const PAINT = { roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
+
+/** A plain colour that is painted over the surface, but still hidden by what is solid in front of it. */
+const veil = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false });
+
+/** A path of many pieces, faint where it is old. `age` holds how many pieces are shown. */
+function fading(color, age, opacity = 1) {
+  const material = veil(color, opacity);
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.pieces = age;
+    shader.vertexShader = `uniform float pieces;\nvarying float young;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nyoung = float(gl_InstanceID + 1) / pieces;");
+    shader.fragmentShader = `varying float young;\n${shader.fragmentShader}`.replace("#include <color_fragment>", `#include <color_fragment>\ndiffuseColor.a *= mix(${OLDEST.toFixed(2)}, 1.0, young);`);
+  };
+  return material;
+}
+
+let light;
+/** A round light that fades out to its edge. */
+function soft() {
+  if (light) return light;
+  const canvas = Object.assign(document.createElement("canvas"), { width: 128, height: 128 }), pen = canvas.getContext("2d");
+  const fade = pen.createRadialGradient(64, 64, 8, 64, 64, 64);
+  for (const [at, much] of [[0, 1], [0.35, 0.5], [0.7, 0.12], [1, 0]]) fade.addColorStop(at, `rgb(255 255 255 / ${much})`);
+  pen.fillStyle = fade;
+  pen.fillRect(0, 0, 128, 128);
+  light = new THREE.CanvasTexture(canvas);
+  return light;
+}
 
 /** Three to six round numbers inside a range, and where they are between -1 and 1. */
 function ticks(axis) {

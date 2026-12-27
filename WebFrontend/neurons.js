@@ -69,8 +69,8 @@ export function drawNet(canvas, run, k) {
       pen.beginPath();
       pen.moveTo(from, y0);
       pen.bezierCurveTo(middle, y0, middle, y1, to, y1);
-      pen.strokeStyle = `rgba(${weight < 0 ? low : high}, ${0.12 + 0.68 * strength})`;
-      pen.lineWidth = 0.4 + 3.6 * strength;
+      pen.strokeStyle = `rgba(${weight < 0 ? low : high}, ${(0.08 + 0.62 * strength ** 1.3).toFixed(3)})`;
+      pen.lineWidth = 0.5 + 1.7 * strength;
       pen.stroke();
     }));
   });
