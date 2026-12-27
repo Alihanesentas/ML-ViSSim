@@ -3,7 +3,7 @@
 import { TONES, picture, prepare } from "./neurons.js";
 
 const FOUND = 0.95; // so many new points right, and a network has found the rule
-const TOP = 86, GAP = 12, WORDS = 20;
+const TOP = 96, GAP = 12, WORDS = 20;
 
 /** How many networks have found the rule after a frame. */
 export const found = ({ right_unseen: right }, k) => right[k].filter((share) => share > FOUND).length;
