@@ -1,6 +1,6 @@
 // The points of a training, parted into train, validation and test, with the score of every part. Below,
 // the scores of sixteen networks: they show how far a score can lie from what it is meant to tell.
-import { calm } from "./camera.js";
+import { calm } from "./page.js";
 import { TONES, picture, prepare, unpack } from "./neurons.js";
 import { waiting } from "./wall.js";
 

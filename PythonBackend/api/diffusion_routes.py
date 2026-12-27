@@ -1,13 +1,11 @@
 """The HTTP interface of the diffusion model. A training goes on in short parts."""
 
-from base64 import b64encode
-
 import numpy as np
 from flask import Blueprint, jsonify
 
 from api import requests as read
-from api.routes import json_body
 from errors import InvalidInput
+from packing import packed
 from services.diffusion_service import (
     GRID,
     REACH,
@@ -49,12 +47,12 @@ def create_diffusion_api() -> Blueprint:
     @api.post("/begin_diffusion")
     def begin_diffusion():
         """The training with these settings, as far as it is. A new one has not learned yet."""
-        return jsonify(trainings.begin(_plan(json_body())).describe())
+        return jsonify(trainings.begin(_plan(read.json_body())).describe())
 
     @api.post("/train_diffusion")
     def train_diffusion():
         """Goes on with a training for a moment. The page asks again until it is done."""
-        body = json_body()
+        body = read.json_body()
         training, since = named(body), read.whole_number(body, "since", 0, 0, 10**6)
         training.go_on()
         return jsonify(training.describe(since))
@@ -62,7 +60,7 @@ def create_diffusion_api() -> Blueprint:
     @api.post("/noise_diffusion")
     def noise_diffusion():
         """The real points of a training, and their way into the noise."""
-        body = json_body()
+        body = read.json_body()
         plan = named(body).plan
         path = add_noise(plan, read.whole_number(body, "points", 1000, 10, MOST_POINTS))
         return jsonify(
@@ -77,7 +75,7 @@ def create_diffusion_api() -> Blueprint:
     @api.post("/walk_diffusion")
     def walk_diffusion():
         """Points on their way from noise to the shape, and how far they are from real ones."""
-        body = json_body()
+        body = read.json_body()
         training, moment = named(body), read.whole_number(body, "moment", 0, 0, 100)
         walk = Walk(
             kind=read.one_of(body, "kind", "ddim", WALKS),
@@ -92,7 +90,7 @@ def create_diffusion_api() -> Blueprint:
     @api.post("/arrows_diffusion")
     def arrows_diffusion():
         """The noise the network sees at every place of a grid, for every step of a walk."""
-        body = json_body()
+        body = read.json_body()
         training, moment = named(body), read.whole_number(body, "moment", 0, 0, 100)
         noise = trainings.arrows(training, moment, _walk_steps(body))
         return jsonify({"grid": GRID, "reach": REACH, "noise": packed(noise)})
@@ -146,8 +144,3 @@ def _drawing(body: dict) -> tuple:
     if max(np.abs(stroke).max() for stroke in points) > EDGE:
         raise InvalidInput(f"drawing must stay between -{EDGE} and {EDGE}")
     return tuple(tuple(map(tuple, np.array(stroke).tolist())) for stroke in points)
-
-
-def packed(numbers: np.ndarray) -> str:
-    """Many numbers as text: base64 of their 4-byte form, lowest byte first."""
-    return b64encode(numbers.astype("<f4").tobytes()).decode()

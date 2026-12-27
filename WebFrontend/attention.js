@@ -4,16 +4,13 @@ import { drawLines, drawMaps, drawTiles, layout, tone } from "./arcs.js";
 import { EXAMPLES, FIRST, TASKS, USUAL } from "./attentionexamples.js";
 import { filmButton } from "./film.js";
 import { drawing, element, short } from "./format.js";
+import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, showPlaying, calm } from "./page.js";
 import { showPages } from "./pages.js";
 import { plot } from "./plot.js";
 import { fill, slider } from "./slider.js";
 import { offerTour } from "./tour.js";
 
-const $ = (id) => document.getElementById(id);
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const pause = (time) => new Promise((done) => setTimeout(done, time));
 const percent = (part, digits = 1) => `${(100 * part).toFixed(digits)}\u00a0%`;
-const many = (count) => count.toLocaleString("en");
 const NAMES = { " ": "␣" };
 const MOST_TEXT = 6000;
 
@@ -88,7 +85,7 @@ async function watch(mine) {
     if (job.state !== "running" || (state.stopped && state.reading)) break;
     $("learning").hidden = false;
     $("learned").value = job.step / job.steps;
-    $("learning-text").textContent = `Step ${many(job.step)} of ${many(job.steps)}`;
+    $("learning-text").textContent = `Step ${grouped(job.step)} of ${grouped(job.steps)}`;
     const next = await post("continue_attention", { id: job.id, since: state.loss.length });
     if (mine !== turn) return;
     state.loss = state.loss.concat(next.loss);
@@ -112,7 +109,7 @@ async function readOut(mine, anew = false) {
     return ask(state.sequence = job.examples[0]);
   });
   if (mine !== turn) return;
-  for (const frame of reading.frames) Object.assign(frame, { attention: numbers(frame.attention), chances: numbers(frame.chances) });
+  for (const frame of reading.frames) Object.assign(frame, { attention: floats(frame.attention), chances: floats(frame.chances) });
   if (known) reading.frames.unshift(...known.frames);
   const first = !state.reading;
   state.reading = reading;
@@ -122,7 +119,6 @@ async function readOut(mine, anew = false) {
   setFrame(anew ? state.frame : reading.frames.length - 1);
 }
 
-const numbers = (text) => new Float32Array(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer);
 const begin = () => state.reading.given.length - 1; // the first place that has to write
 const places = () => state.reading.given.length + state.reading.frames[0].written.length - 1;
 const sign = (k) => NAMES[state.job.alphabet[k]] ?? state.job.alphabet[k];
@@ -130,14 +126,6 @@ const isOn = (layer, head) => !state.off.has(`${layer} ${head}`);
 const color = (head) => `var(--head-${head + 1})`;
 /** The sequence at the moment shown: what was given, then what was written behind it. */
 const tokens = (frame = state.reading.frames[state.frame]) => [...state.reading.given, ...frame.written];
-
-let quiet;
-function say(text, bad = !!text) {
-  $("message").textContent = text;
-  $("message").classList.toggle("bad", bad);
-  clearTimeout(quiet);
-  if (text && !bad) quiet = setTimeout(() => say(""), 4000);
-}
 
 /** Reads the sequence again, for example with other heads. The training stays as it is. */
 async function again() {
@@ -169,7 +157,7 @@ function setFrame(frame) {
   state.frame = Math.min(Math.max(Math.round(frame), 0), last);
   const { step } = frames[state.frame];
   show($("time"), last, state.frame, `${step} steps`);
-  $("now").textContent = `after ${many(step)} step${step === 1 ? "" : "s"}`;
+  $("now").textContent = `after ${grouped(step)} step${step === 1 ? "" : "s"}`;
   redraw();
 }
 
@@ -262,13 +250,13 @@ function drawFacts() {
   $("next").replaceChildren(...order.map((k) => element("div", { role: "listitem", class: k === next && place >= begin() ? "chosen" : null, "data-sign": sign(k) },
     element("b", {}, sign(k)), element("i", { style: `--share:${(100 * chances[k]).toFixed(3)}%` }), element("span", {}, percent(chances[k])), element("em", { title: k === right ? "the right one" : null }, k === right ? "✓" : ""))));
   const pairs = [[exam.answers, "whole answers right"], [places() - begin() > 1 || plan.task === "text" ? exam.right : null, plan.task === "text" ? "of the characters guessed right" : "symbols right, each behind right ones"]];
-  $("scores").replaceChildren(...pairs.filter(([value]) => value !== null).map(([value, text]) => element("div", {}, element("strong", {}, percent(value)), element("span", {}, text))));
+  showScores(pairs.filter(([value]) => value !== null).map(([value, text]) => [percent(value), text]));
   $("say").textContent = verdict(exam);
   const rows = [
-    [plan.task === "text" ? "Pieces of text tested" : "New sequences tested", many(job.tests)], ["Loss on them", short(exam.loss, 5)],
-    ["Numbers learned", many(job.numbers)],
+    [plan.task === "text" ? "Pieces of text tested" : "New sequences tested", grouped(job.tests)], ["Loss on them", short(exam.loss, 5)],
+    ["Numbers learned", grouped(job.numbers)],
   ];
-  $("about").replaceChildren(...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
+  showAbout(rows);
   showHeads();
 }
 
@@ -322,7 +310,7 @@ function writeHeads(frame) {
     small.textContent = `Looks ${looks}${percent(before, 0)}\u00a0one\u00a0back`;
   }));
   $("heads").dataset.frame = frame;
-  $("heads-hint").textContent = `Measured after ${many(job.moments[frame].step)} steps. Turn a head off, and everything is calculated again without it.`;
+  $("heads-hint").textContent = `Measured after ${grouped(job.moments[frame].step)} steps. Turn a head off, and everything is calculated again without it.`;
 }
 
 // ---- The tabs below
@@ -396,8 +384,7 @@ let moving;
 function play(what, then) {
   clearTimeout(moving);
   state.playing = what;
-  $("play").setAttribute("aria-label", what === "time" ? "Pause" : "Play");
-  $("play-icon").setAttribute("d", what === "time" ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M7 4v16l13-8z");
+  showPlaying(what === "time");
   $("write").setAttribute("aria-pressed", what === "write");
   if (!what || !state.reading) return;
   const time = what === "time", last = () => (time ? state.reading.frames.length - 1 : places() - 1);
@@ -433,7 +420,7 @@ function filmOf() {
   let over = false;
   const words = () => {
     const { step, exam } = state.reading.frames[state.frame], text = state.run.task === "text";
-    return [{ color: "--depth-2", text: `After ${many(step)} steps: ${percent(exam.answers ?? exam.right, 0)} of the ${text ? "characters guessed" : "answers"} right` }];
+    return [{ color: "--depth-2", text: `After ${grouped(step)} steps: ${percent(exam.answers ?? exam.right, 0)} of the ${text ? "characters guessed" : "answers"} right` }];
   };
   const start = () => play("time", () => play("write", () => { over = true; }));
   return { scene: film, words, play: start, over: () => over || !state.playing, gone: () => state.job.id !== job.id };
@@ -584,36 +571,12 @@ function connect() {
   $("lines").addEventListener("pointerleave", () => { $("hover").hidden = true; });
   $("lines").addEventListener("click", (event) => { const spot = state.reading && hovered(event); if (spot) goTo(setPlace, spot.from); });
 
-  const tabs = [...document.querySelectorAll("[role=tab]")];
-  tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => {
-      for (const other of tabs) {
-        other.setAttribute("aria-selected", other === tab);
-        other.tabIndex = other === tab ? 0 : -1;
-        $(other.getAttribute("aria-controls")).hidden = other !== tab;
-      }
-      if (state.reading) drawRecord();
-    });
-    tab.addEventListener("keydown", (event) => {
-      const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      if (!move) return;
-      event.stopPropagation();
-      const next = tabs[(i + move + tabs.length) % tabs.length];
-      next.click();
-      next.focus();
-    });
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.target.closest("input, select, button, textarea") || event.metaKey || event.ctrlKey || event.altKey) return;
-    const action = {
+  connectTabs(() => { if (state.reading) drawRecord(); });
+  connectKeys({
       " ": () => play(state.playing === "time" ? null : "time"), w: () => play(state.playing === "write" ? null : "write"), r: () => goTo(setFrame, 0),
       ArrowRight: () => goTo(setPlace, state.all ? begin() : state.place + 1), ArrowLeft: () => goTo(setPlace, state.place - 1),
       ArrowUp: () => goTo(setFrame, state.frame + 1), ArrowDown: () => goTo(setFrame, state.frame - 1), Escape: () => goTo((place) => setPlace(place, true), state.place),
-    }[event.key];
-    if (!action || !state.reading) return;
-    event.preventDefault();
-    action();
-  });
+    }, () => state.reading);
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record"]) watcher.observe($(id));
 }

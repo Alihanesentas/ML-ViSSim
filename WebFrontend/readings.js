@@ -1,6 +1,7 @@
 // The numbers and pictures that belong to one step, and the facts about the surface.
 import { ApiError, post } from "./api.js";
 import { element, short } from "./format.js";
+import { showAbout } from "./page.js";
 import { plot } from "./plot.js";
 import { $, ENDINGS, algorithm, lastStep, nameOf, state } from "./state.js";
 
@@ -107,5 +108,5 @@ export function showFacts() {
   ];
   $("about-edge").hidden = facts.minimum.is_bottom;
   $("about-note").hidden = !facts.uncertainty;
-  $("about").replaceChildren(...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
+  showAbout(rows);
 }

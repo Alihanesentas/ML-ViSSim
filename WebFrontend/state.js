@@ -1,7 +1,8 @@
 // What the page knows, and small questions about it that several parts ask.
 import { short } from "./format.js";
+import { $ } from "./page.js";
 
-export const $ = (id) => document.getElementById(id);
+export { $ };
 export const COLORS = ["--run-1", "--run-2", "--run-3"];
 export const ENDINGS = {
   minimum: "Arrived at the lowest point",

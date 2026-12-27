@@ -1,11 +1,11 @@
 // The page on which a whole network is trained, with all its numbers.
 import { ApiError, get, post } from "./api.js";
-import { calm } from "./camera.js";
 import { Fold } from "./fold.js";
 import { FEATURES, PLANE, bytesOf } from "./features.js";
 import { filmButton } from "./film.js";
 import { element, short } from "./format.js";
 import { drawAnswer, drawNet, layoutOf, picture, unpack } from "./neurons.js";
+import { $, say, showScores, showAbout, connectTabs, connectKeys, clock, calm } from "./page.js";
 import { plot } from "./plot.js";
 import { showPages } from "./pages.js";
 import { Scene } from "./scene.js";
@@ -15,7 +15,6 @@ import { offerTour } from "./tour.js";
 import { PARTS, Split, meaning, open, percent } from "./split.js";
 import { drawWall, frameAt, seedAt } from "./wall.js";
 
-const $ = (id) => document.getElementById(id);
 const pick = (name, label) => ({ name, label, pick: true });
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
 const CONTROLS = {
@@ -106,7 +105,6 @@ async function train(then) {
   if (state.run) next?.();
 }
 
-let quiet;
 /** Only one calculation runs at a time. */
 async function busy(work) {
   working = true;
@@ -163,13 +161,6 @@ function choose(seed) {
   train(() => { setFrame(Math.min(frame, state.run.frames.length - 1)); if (playing) play(true); });
 }
 
-function say(text, bad = !!text) {
-  $("message").textContent = text;
-  $("message").classList.toggle("bad", bad);
-  clearTimeout(quiet);
-  if (text && !bad) quiet = setTimeout(() => say(""), 4000);
-}
-
 function remember() {
   history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify(state.plan))}`);
 }
@@ -211,7 +202,7 @@ function setFrame(frame) {
   else if (state.view === "many") drawWall($("wall"), state.many, state.many && frameAt(state.many, epoch), state.plan.seed);
   else if (state.view === "fold") fold.set(run, run.frames[k]);
   else scene.setTime(k);
-  showScores([["seen", "its own points"], ["unseen", "new points"]].map(([name, text]) => [past[`right_${name}`][epoch], `right on ${text}`]));
+  showShares([["seen", "its own points"], ["unseen", "new points"]].map(([name, text]) => [past[`right_${name}`][epoch], `right on ${text}`]));
   const slopes = past.slopes.map((list) => list[epoch]);
   const rows = [
     ["Loss, own points", short(past.loss_seen[epoch], 6)], ["Loss, new points", short(past.loss_unseen[epoch], 6)],
@@ -223,8 +214,7 @@ function setFrame(frame) {
   drawCharts(epoch);
 }
 
-const showScores = (scores) => $("scores").replaceChildren(...scores.map(([share, text]) => element("div", {}, element("strong", {}, percent(share)), element("span", {}, text))));
-const showAbout = (rows) => $("about").replaceChildren(...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
+const showShares = (scores) => showScores(scores.map(([share, text]) => [percent(share), text]));
 
 /** The view of the three parts. All numbers next to it are those of the network it shows. */
 function showSplit(epoch) {
@@ -233,7 +223,7 @@ function showSplit(epoch) {
   if (!split) return;
   const { i } = parts, { right, loss, sizes, best } = split, cells = split.side ** 2, at = best[i];
   drawAnswer($("answer"), split.pictures[k].subarray(i * cells, (i + 1) * cells), split.points, state.run.reach);
-  showScores(PARTS.map(({ name, label }) => [right[name][k][i], name === "world" ? "right on 2,000 new points" : `${label}, ${sizes[name]} points`]));
+  showShares(PARTS.map(({ name, label }) => [right[name][k][i], name === "world" ? "right on 2,000 new points" : `${label}, ${sizes[name]} points`]));
   showAbout([
     ...PARTS.map(({ name, label }) => [`Loss, ${label.toLowerCase()}`, short(loss[name][k][i], 6)]),
     ["Validation stops at", `epoch ${split.epochs[at]}`], ["Test score there", percent(right.test[at][i])], ["New points there", percent(right.world[at][i])],
@@ -283,23 +273,19 @@ function redraw() {
   setFrame(state.frame);
 }
 
-let moving;
+const moving = clock((passed) => {
+  setFrame(state.frame + passed / 80);
+  if (state.frame >= state.run.frames.length - 1) play(false);
+  return state.playing;
+});
 function play(on) {
   state.playing = on;
-  cancelAnimationFrame(moving);
-  $("play").setAttribute("aria-label", on ? "Pause" : "Play");
-  $("play-icon").setAttribute("d", on ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M7 4v16l13-8z");
-  if (!on || !state.run) return setFrame(Math.floor(state.frame));
-  const most = state.run.frames.length - 1;
-  if (state.frame >= most) setFrame(0);
-  let before = performance.now();
-  const tick = (now) => {
-    setFrame(state.frame + (now - before) / 80);
-    before = now;
-    if (state.frame >= state.run.frames.length - 1) play(false);
-    else moving = requestAnimationFrame(tick);
-  };
-  moving = requestAnimationFrame(tick);
+  if (!on || !state.run) {
+    moving(false);
+    return setFrame(Math.floor(state.frame));
+  }
+  if (state.frame >= state.run.frames.length - 1) setFrame(0);
+  moving(true);
 }
 
 // The neurons and the lights lie on two canvases, and the wall on one. They draw themselves.
@@ -474,35 +460,8 @@ function connect() {
   const follow = (on) => { $("follow").setAttribute("aria-pressed", on); scene.follow(on); };
   $("follow").addEventListener("click", () => follow($("follow").getAttribute("aria-pressed") !== "true"));
   document.querySelector("[data-place]").addEventListener("click", () => { follow(false); scene.cameras.visit("whole"); });
-  const tabs = [...document.querySelectorAll("[role=tab]")];
-  tabs.forEach((tab, i) => {
-    const open = () => {
-      for (const other of tabs) {
-        other.setAttribute("aria-selected", other === tab);
-        other.tabIndex = other === tab ? 0 : -1;
-        $(other.getAttribute("aria-controls")).hidden = other !== tab;
-      }
-      redraw();
-    };
-    tab.addEventListener("click", open);
-    tab.addEventListener("keydown", (event) => {
-      const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      if (!move) return;
-      event.stopPropagation();
-      const next = tabs[(i + move + tabs.length) % tabs.length];
-      next.click();
-      next.focus();
-    });
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.target.closest("input, select, button") || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (state.view === "space" && scene.cameras.press(event.key.toLowerCase(), true)) return;
-    const action = { " ": () => play(!state.playing), ArrowRight: () => { play(false); setFrame(state.frame + 1); }, ArrowLeft: () => { play(false); setFrame(state.frame - 1); }, r: () => { play(false); setFrame(0); } }[event.key];
-    if (!action || !state.run) return;
-    event.preventDefault();
-    action();
-  });
-  document.addEventListener("keyup", (event) => scene.cameras.press(event.key.toLowerCase(), false));
+  connectTabs(redraw);
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setFrame(state.frame + 1); }, ArrowLeft: () => { play(false); setFrame(state.frame - 1); }, r: () => { play(false); setFrame(0); } }, () => state.run, (key, down) => (!down || state.view === "space") && scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "answer-figure"]) watcher.observe($(id));
 }

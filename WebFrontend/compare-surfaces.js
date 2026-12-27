@@ -3,6 +3,7 @@ import { ApiError, get, post } from "./api.js";
 import { EXAMPLES } from "./compare-examples.js";
 import { filmButton } from "./film.js";
 import { element, short } from "./format.js";
+import { say, connectKeys, clock } from "./page.js";
 import { showPages } from "./pages.js";
 import { plot } from "./plot.js";
 import { Scene } from "./scene.js";
@@ -113,14 +114,6 @@ async function update(then) {
   const go = next;
   next = null;
   if (state.shown) go?.();
-}
-
-let quiet;
-function say(text, bad = !!text) {
-  $("message").textContent = text;
-  $("message").classList.toggle("bad", bad);
-  clearTimeout(quiet);
-  if (text && !bad) quiet = setTimeout(() => say(""), 4000);
 }
 
 // ---- What tells the surfaces apart
@@ -302,22 +295,19 @@ function setTime(time) {
   showCost(step);
 }
 
-let frame;
+const moving = clock((passed) => {
+  setTime(state.time + (passed / 1000) * Number($("speed").value));
+  if (state.time >= state.shown.last) play(false);
+  return state.playing;
+});
 function play(on) {
   state.playing = on;
-  cancelAnimationFrame(frame);
-  $("play").setAttribute("aria-label", on ? "Pause" : "Play");
-  $("play-icon").setAttribute("d", on ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M7 4v16l13-8z");
-  if (!on || !state.shown) return setTime(Math.floor(state.time));
+  if (!on || !state.shown) {
+    moving(false);
+    return setTime(Math.floor(state.time));
+  }
   if (state.time >= state.shown.last) setTime(0);
-  let before = performance.now();
-  const tick = (now) => {
-    setTime(state.time + ((now - before) / 1000) * Number($("speed").value));
-    before = now;
-    if (state.time >= state.shown.last) play(false);
-    else frame = requestAnimationFrame(tick);
-  };
-  frame = requestAnimationFrame(tick);
+  moving(true);
 }
 
 const jump = (step) => { play(false); setTime(step); };
@@ -494,15 +484,10 @@ function connect() {
   $("step").addEventListener("click", () => jump(Math.floor(state.time) + 1));
   $("time").addEventListener("input", (event) => jump(Math.round(event.target.valueAsNumber)));
   filmButton($("film"), walksFilm, say);
-  document.addEventListener("keydown", (event) => {
-    if (event.target.closest("input, select, button") || event.metaKey || event.ctrlKey || event.altKey || !state.shown) return;
-    if (panes[leader].scene.cameras.press(event.key.toLowerCase(), true)) return;
-    const action = { " ": () => play(!state.playing), ArrowRight: () => jump(Math.floor(state.time) + 1), ArrowLeft: () => jump(Math.floor(state.time) - 1), r: () => jump(0), 0: whole }[event.key];
-    if (!action) return;
-    event.preventDefault();
-    action();
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(Math.floor(state.time) + 1), ArrowLeft: () => jump(Math.floor(state.time) - 1), r: () => jump(0), 0: whole }, () => state.shown, (key, down) => {
+    if (down) return state.shown && panes[leader].scene.cameras.press(key, true);
+    eachScene((scene) => scene.cameras.press(key, false));
   });
-  document.addEventListener("keyup", (event) => eachScene((scene) => scene.cameras.press(event.key.toLowerCase(), false)));
   new ResizeObserver(() => { if (state.shown) showCost(state.moment); }).observe($("cost"));
 }
 

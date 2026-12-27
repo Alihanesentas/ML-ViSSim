@@ -2,10 +2,11 @@
 // w1 from 1 to -1 along z, and the height from 0 to TALL.
 import * as THREE from "three";
 import { Bowl, bowlOf } from "./bowl.js";
-import { Cameras, calm, left } from "./camera.js";
+import { Cameras, left } from "./camera.js";
 import { element, short } from "./format.js";
 import { Ground } from "./ground.js";
 import { Swarm } from "./swarm.js";
+import { calm } from "./page.js";
 
 const TALL = 0.95;
 const BASE = -0.06;

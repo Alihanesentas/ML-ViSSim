@@ -3,8 +3,8 @@
 from flask import Blueprint, jsonify
 
 from api import requests as read
-from api.diffusion_routes import packed, shape_of
-from api.routes import json_body
+from api.diffusion_routes import shape_of
+from packing import packed
 from services.gan_service import GROUND, LOSSES, REACH, SHEET, Plan, moments
 from services.gan_trainings import Game, Games
 from services.letters import MOST_LETTERS
@@ -30,7 +30,7 @@ def create_gan_api() -> Blueprint:
     @api.post("/begin_gan")
     def begin_gan():
         """The game with these settings, as far as it is. A new one has not begun to learn."""
-        game = games.begin(_plan(json_body()))
+        game = games.begin(_plan(read.json_body()))
         return jsonify(
             _progress(game, 0, 0)
             | {
@@ -50,7 +50,7 @@ def create_gan_api() -> Blueprint:
     @api.post("/train_gan")
     def train_gan():
         """Goes on with a game for a moment. The page asks again until it is done."""
-        body = json_body()
+        body = read.json_body()
         game = games.get(read.text(body, "id"))
         since = read.whole_number(body, "since", 0, 0, 10**6)
         frames = read.whole_number(body, "frames", 0, 0, 10**6)

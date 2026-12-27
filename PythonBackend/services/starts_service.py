@@ -1,12 +1,11 @@
 """Lets one algorithm walk from many places, because a single start proves little."""
 
-from base64 import b64encode
-
 import numpy as np
 
 from algorithms import BaseAlgorithm
 from errors import InvalidInput
 from models import BaseModel
+from packing import packed
 from services.crowd import can_walk_together, walk_together
 from services.dataset import Dataset
 from services.simulation_service import LOCAL_MINIMUM, MINIMUM, walk
@@ -119,7 +118,7 @@ def try_starts(
         ends = [path[-1] for path in paths]
         answer |= _valleys(ends, stopped, places, lowest, half * SAME_VALLEY)
         # One walk after the other, w0 and w1 of every place, as 32-bit numbers.
-        answer["paths"] = b64encode(np.concatenate(paths).astype("<f4").tobytes()).decode()
+        answer["paths"] = packed(np.concatenate(paths))
     return answer
 
 

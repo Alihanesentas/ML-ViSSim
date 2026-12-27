@@ -1,10 +1,10 @@
 // The page on which a diffusion model learns a shape and makes new points of it out of noise.
 import { ApiError, get, post } from "./api.js";
-import { calm } from "./camera.js";
 import { Cloud, colours } from "./cloud.js";
 import { EXAMPLES, USUAL } from "./diffusionexamples.js";
 import { filmButton } from "./film.js";
 import { element, short } from "./format.js";
+import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, showPlaying, calm } from "./page.js";
 import { plot } from "./plot.js";
 import { showPages } from "./pages.js";
 import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "./planform.js";
@@ -12,7 +12,6 @@ import { Sketch, drawPoints } from "./sketch.js";
 import { fill } from "./slider.js";
 import { offerTour } from "./tour.js";
 
-const $ = (id) => document.getElementById(id);
 const CONTROLS = {
   "shape-controls": [
     pick("shape", "Shape"), TEXT, amount("thickness", "Thickness", 0, 0.3, fine),
@@ -34,8 +33,6 @@ const state = { plan: structuredClone(USUAL), drawing: [], choices: null, job: n
 const walks = new Map();
 const cloud = new Cloud($("surface"), $("labels"));
 const sketch = new Sketch($("pad"), { onbegin: beginDrawing, onstroke: () => changed({ wait: 900 }) });
-const unpack = (text) => new Float32Array(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer);
-const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // ---- Training. Every change begins a new turn; what an older turn still gets is thrown away.
 
@@ -62,7 +59,7 @@ async function learn({ wait = 0, then, same = false } = {}) {
     say("");
     const noise = await post("noise_diffusion", { id: job.id, points: plan.points });
     if (mine !== turn) return;
-    state.noise = { ...noise, path: unpack(noise.path), most: plan.noise_steps, count: noise.points };
+    state.noise = { ...noise, path: floats(noise.path), most: plan.noise_steps, count: noise.points };
     const real = state.noise.path.subarray(0, 2 * noise.points);
     sketch.setPlaces(real);
     cloud.setReal(real);
@@ -84,7 +81,7 @@ async function goOn(mine) {
     const { job } = state, newest = job.moments.length - 1;
     $("learning").hidden = false;
     $("learned").value = job.step / job.steps;
-    $("learning-text").textContent = `Step ${job.step.toLocaleString("en")} of ${job.steps.toLocaleString("en")}`;
+    $("learning-text").textContent = `Step ${grouped(job.step)} of ${grouped(job.steps)}`;
     if (newest > seen) await showMoment(seen = newest, mine, !state.playing);
     if (mine !== turn) return false;
     const next = await post("train_diffusion", { id: job.id, since: state.loss.length });
@@ -124,7 +121,7 @@ async function walkOf(moment) {
   if (kept) return kept;
   const { job } = state, { kind, walk_steps, points, walk_seed } = state.plan;
   const walk = await post("walk_diffusion", { id: job.id, moment, kind, walk_steps, points, walk_seed });
-  const path = unpack(walk.path), most = state.plan.noise_steps;
+  const path = floats(walk.path), most = state.plan.noise_steps;
   const whole = { ...walk, path, most, count: points, colour: colours(path, points) };
   if (job.id === state.job.id && WALK.every((name) => state.plan[name] === { kind, walk_steps, points, walk_seed }[name])) walks.set(moment, whole);
   return whole;
@@ -139,7 +136,7 @@ async function showMoment(moment, mine = turn, atEnd = false) {
   $("moment").value = moment;
   $("moment").setAttribute("aria-valuetext", `${walk.step} steps`);
   fill($("moment"));
-  $("moment-text").textContent = `${walk.step.toLocaleString("en")} steps`;
+  $("moment-text").textContent = `${grouped(walk.step)} steps`;
   if (state.way === "back") {
     cloud.setWalk(walk);
     setFrame(end ? walk.levels.length - 1 : state.frame);
@@ -160,7 +157,7 @@ async function loadArrows() {
   if (!walk.field) {
     const field = await post("arrows_diffusion", { id: job.id, moment, walk_steps: state.plan.walk_steps }).catch(() => null);
     if (!field) return;
-    walk.field = { ...field, noise: unpack(field.noise) };
+    walk.field = { ...field, noise: floats(field.noise) };
   }
   if (cloud.walk === walk) cloud.setField(walk.field);
 }
@@ -188,16 +185,16 @@ function setFrame(frame) {
 function drawFacts(k) {
   const { job, walk, moment, way, noise } = state, now = played(), learned = job.moments[moment];
   const { floor } = walk, end = walk.distance.at(-1);
-  $("scores").replaceChildren(...[[end, "from the points made here"], [floor.mean, "from real points to other real ones"]].map(([value, text]) => element("div", {}, element("strong", {}, value.toFixed(3)), element("span", {}, text))));
+  showScores([[end.toFixed(3), "from the points made here"], [floor.mean.toFixed(3), "from real points to other real ones"]]);
   $("say").textContent = verdict(walk, learned);
   const back = way === "back", rows = [
     back ? ["Step of the walk", `${k} of ${now.levels.length - 1}`] : ["Noise added", `${k} of ${now.levels.length - 1} times`],
     ...(back ? [["Distance in this step", short(walk.distance[k], 3)]] : []),
     ["Off the shape, made here", short(walk.off, 2)], ["Off the shape, real", short(walk.floor_off, 2)],
     ["Loss, own points", short(learned.loss_own, 4)], ["Loss, new points", short(learned.loss_new, 4)], ["Lowest possible, own", short(job.lowest_loss, 4)],
-    ["Numbers learned", job.numbers.toLocaleString("en")],
+    ["Numbers learned", grouped(job.numbers)],
   ];
-  $("about").replaceChildren(...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
+  showAbout(rows);
   const line = (name, color, part) => ({ name, color, points: noise.kept.map((a, t) => [t, Math.sqrt(part(a))]) });
   plot($("mix"), { x: { title: "Noise step t", range: [0, noise.most] }, y: { title: "", range: [0, 1] }, lines: [line("shape", "var(--run-1)", (a) => a), line("noise", "var(--run-2)", (a) => 1 - a)], cursor: now.levels[k], tooltip: true });
   if (!$("panel-distance").hidden) drawCharts();
@@ -245,7 +242,7 @@ function drawStrip() {
   const { job, moment } = state, strip = $("strip");
   if (strip.dataset.job !== job.id || strip.children.length !== job.moments.length) {
     strip.dataset.job = job.id;
-    strip.replaceChildren(...job.moments.map(({ step }, k) => element("button", { type: "button", onclick: () => { play(false); turnless(k); } }, element("canvas"), element("span", {}, `${step.toLocaleString("en")} steps`), element("small", {}, "\u00a0"))));
+    strip.replaceChildren(...job.moments.map(({ step }, k) => element("button", { type: "button", onclick: () => { play(false); turnless(k); } }, element("canvas"), element("span", {}, `${grouped(step)} steps`), element("small", {}, "\u00a0"))));
   }
   if ($("panel-strip").hidden) return;
   const reach = stripReach();
@@ -274,8 +271,7 @@ let moving;
 function play(on, then) {
   state.playing = on;
   cancelAnimationFrame(moving);
-  $("play").setAttribute("aria-label", on ? "Pause" : "Play");
-  $("play-icon").setAttribute("d", on ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M7 4v16l13-8z");
+  showPlaying(on);
   if (!on || !played()) return;
   if (state.frame >= played().levels.length - 1) setFrame(0);
   const from = state.frame, begun = performance.now();
@@ -296,14 +292,6 @@ function goTo(frame) {
 }
 
 // ---- Settings
-
-let quiet;
-function say(text, bad = !!text) {
-  $("message").textContent = text;
-  $("message").classList.toggle("bad", bad);
-  clearTimeout(quiet);
-  if (text && !bad) quiet = setTimeout(() => say(""), 4000);
-}
 
 function changed({ wait = 250, name } = {}) {
   $("example").value = "";
@@ -385,34 +373,8 @@ function connect() {
   for (const name of ["paths", "real"]) $(name).addEventListener("change", () => cloud.show({ [name]: $(name).checked }));
   $("arrows").addEventListener("change", loadArrows);
   filmButton($("film"), walkFilm, say);
-  const tabs = [...document.querySelectorAll("[role=tab]")];
-  tabs.forEach((tab, i) => {
-    const open = () => {
-      for (const other of tabs) {
-        other.setAttribute("aria-selected", other === tab);
-        other.tabIndex = other === tab ? 0 : -1;
-        $(other.getAttribute("aria-controls")).hidden = other !== tab;
-      }
-      if (state.job) drawStrip();
-      drawCharts();
-    };
-    tab.addEventListener("click", open);
-    tab.addEventListener("keydown", (event) => {
-      const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      if (!move) return;
-      event.stopPropagation();
-      const next = tabs[(i + move + tabs.length) % tabs.length];
-      next.click();
-      next.focus();
-    });
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.target.closest("input, select, button") || event.metaKey || event.ctrlKey || event.altKey) return;
-    const action = { " ": () => play(!state.playing), ArrowRight: () => goTo(state.frame + 1), ArrowLeft: () => goTo(state.frame - 1), r: () => goTo(0) }[event.key];
-    if (!action || !played()) return;
-    event.preventDefault();
-    action();
-  });
+  connectTabs(() => { if (state.job) drawStrip(); drawCharts(); });
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => goTo(state.frame + 1), ArrowLeft: () => goTo(state.frame - 1), r: () => goTo(0) }, played);
   const watcher = new ResizeObserver(redraw);
   for (const id of ["record", "mix"]) watcher.observe($(id));
 }
@@ -425,7 +387,7 @@ function walkFilm() {
   const from = played(), noisy = () => Math.round(100 * (1 - from.kept[state.frame]));
   const words = () => [
     { color: "--run-1", text: `Step ${state.frame} of ${from.levels.length - 1}: ${noisy()} % noise` },
-    ...(state.way === "back" ? [{ color: "--run-2", text: `${from.distance[state.frame].toFixed(3)} from real points, trained for ${from.step.toLocaleString("en")} steps` }] : []),
+    ...(state.way === "back" ? [{ color: "--run-2", text: `${from.distance[state.frame].toFixed(3)} from real points, trained for ${grouped(from.step)} steps` }] : []),
   ];
   return { scene: cloud, words, play: () => play(true), over: () => !state.playing, gone: () => played() !== from };
 }

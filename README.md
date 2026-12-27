@@ -377,12 +377,16 @@ server has its own tests in `browser_tests/test_site.py`.
 - `algorithms/`: ways to walk over the surface. A new one implements `BaseAlgorithm` and is
   registered in `algorithms/__init__.py`.
 - `services/`: datasets, surfaces, runs, analysis and the catalog.
-- `api/`: reads requests and turns errors into JSON answers with a message.
+- `api/`: reads requests and turns errors into JSON answers with a message. One file for every page,
+  listed in `app.py`.
+- `packing.py`: turns many numbers into short text for the client.
 
 ## How the web client is built
 
 - `main.js`: connects the settings, the backend and the pictures. `state.js` holds what the page
   knows, `api.js` sends the requests through `transport.js`.
+- `page.js`: what every page needs: messages, tabs, keys, the clock of the playback, and the numbers
+  beside the picture.
 - `scene.js`: the surface, the paths and the balls. `plot.js`: the small line and scatter charts.
 - `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
 - `own.js`: the form for a function of your own. `tour.js`: the cards of the tour. `film.js`: the video.

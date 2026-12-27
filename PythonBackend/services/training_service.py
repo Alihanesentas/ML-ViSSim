@@ -1,12 +1,12 @@
 """Trains a whole neural network, with every weight, and keeps what it was after every epoch."""
 
-from base64 import b64encode
 from dataclasses import dataclass
 
 import numpy as np
 
 from errors import InvalidInput
 from models.activations import ACTIVATIONS, Activation, sigmoid
+from packing import packed_bytes
 from services import folding
 from services.features import PLANE
 from services.features import seen as features_of
@@ -243,7 +243,7 @@ def _picture(net: Net, path: np.ndarray, epoch: int) -> dict:
 
 
 def _bytes(parts: np.ndarray) -> str:
-    return b64encode(np.round(parts * 255).astype(np.uint8).tobytes()).decode()
+    return packed_bytes(np.round(parts * 255).astype(np.uint8))
 
 
 def _folds(net: Net, last: np.ndarray) -> list[dict]:

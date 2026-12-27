@@ -6,12 +6,12 @@ import { Plane } from "./clusterplane.js";
 import { ClusterSpace } from "./clusterspace.js";
 import { filmButton } from "./film.js";
 import { element, short } from "./format.js";
+import { $, bytes, floats, say, box, showAbout, openTab, connectTabs, connectKeys, clock } from "./page.js";
 import { plot } from "./plot.js";
 import { showPages } from "./pages.js";
 import { fill, slider } from "./slider.js";
 import { offerTour } from "./tour.js";
 
-const $ = (id) => document.getElementById(id);
 const pick = (name, label, only) => ({ name, label, pick: true, only });
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
 const whole = { whole: true }, fine = { fine: true };
@@ -76,16 +76,6 @@ async function find(then = () => setFrame(state.run.count - 1)) {
 /** How many points a person still has to add before there is anything to calculate. */
 const missing = (plan) => (plan.kind === "own" ? Math.max((plan.method === "density" ? 1 : plan.groups) - plan.added.length, 0) : 0);
 
-let quiet;
-function say(text, bad = !!text) {
-  $("message").textContent = text;
-  $("message").classList.toggle("bad", bad);
-  clearTimeout(quiet);
-  if (text && !bad) quiet = setTimeout(() => say(""), 4000);
-}
-
-const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
-const floats = (text) => new Float32Array(bytes(text).buffer);
 
 function take(answer, plan) {
   const { method } = plan, empty = !answer.settled && !answer.frames && !answer.events;
@@ -153,7 +143,6 @@ function draw(k = Math.floor(state.frame)) {
 const groupsAt = (run, k) => new Set(run.labelsAt(k).filter((g) => g >= 0)).size;
 const percent = (part) => `${(100 * part).toFixed(1)} %`;
 const place = (at) => at.map((v) => short(Number(v.toFixed(3)))).join(", ");
-const box = (value, text) => element("div", {}, element("strong", {}, value), element("span", {}, text));
 
 function showFacts(run, k) {
   const frame = run.frames?.[k], { method } = run, agree = frame ? frame.agreement : run.agreements?.[k];
@@ -171,7 +160,7 @@ function showFacts(run, k) {
     },
     none: () => [],
   }[method]();
-  $("about").replaceChildren(...[...rows, ["Points", String(run.points.length)]].flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
+  showAbout([...rows, ["Points", String(run.points.length)]]);
 }
 
 function verdict(run, k) {
@@ -268,24 +257,21 @@ function redraw() {
 
 // ---- Playback
 
-let moving;
+const moving = clock((passed) => {
+  // A few steps are shown slowly, many of them in about ten seconds.
+  const pace = Math.min(600, 10000 / state.run.count) / Number($("speed").value);
+  setFrame(state.frame + passed / pace);
+  if (state.frame >= state.run.count - 1) play(false);
+  return state.playing;
+});
 function play(on) {
   state.playing = on;
-  cancelAnimationFrame(moving);
-  $("play").setAttribute("aria-label", on ? "Pause" : "Play");
-  $("play-icon").setAttribute("d", on ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M7 4v16l13-8z");
-  if (!on || !state.run) return setFrame(Math.floor(state.frame));
+  if (!on || !state.run) {
+    moving(false);
+    return setFrame(Math.floor(state.frame));
+  }
   if (state.frame >= state.run.count - 1) setFrame(0);
-  let before = performance.now();
-  const tick = (now) => {
-    // A few steps are shown slowly, many of them in about ten seconds.
-    const pace = Math.min(600, 10000 / state.run.count) / Number($("speed").value);
-    setFrame(state.frame + (now - before) / pace);
-    before = now;
-    if (state.frame >= state.run.count - 1) play(false);
-    else moving = requestAnimationFrame(tick);
-  };
-  moving = requestAnimationFrame(tick);
+  moving(true);
 }
 
 // ---- The video
@@ -358,7 +344,7 @@ function showControls(from) {
   $("clicks").hidden = dense || inSpace();
   $("tab-near").hidden = !dense;
   $("tab-starts").hidden = $("tab-counts").hidden = dense;
-  if (document.querySelector("[role=tab][aria-selected=true]").hidden) openTab("progress");
+  if (document.querySelector("[role=tab][aria-selected=true]").hidden) openTab($("tab-progress"));
 }
 
 // ---- The plane as a place to click
@@ -487,14 +473,6 @@ function showTip([x, y]) {
 
 // ---- The page
 
-function openTab(name) {
-  for (const tab of document.querySelectorAll("[role=tab]")) {
-    const on = tab.id === `tab-${name}`;
-    tab.setAttribute("aria-selected", on);
-    tab.tabIndex = on ? 0 : -1;
-    $(tab.getAttribute("aria-controls")).hidden = !on;
-  }
-}
 
 function openView(show) {
   const on = show === "space";
@@ -531,7 +509,7 @@ function connect() {
   $("example").addEventListener("change", (event) => {
     const [, text, plan, tab = "progress"] = EXAMPLES[event.target.value];
     state.plan = structuredClone({ ...USUAL, ...plan });
-    openTab(tab);
+    openTab($(`tab-${tab}`));
     showControls();
     $("example-text").textContent = text;
     play(false);
@@ -553,28 +531,8 @@ function connect() {
   for (const radio of document.getElementsByName("click")) radio.addEventListener("change", () => $("plane").classList.toggle("move", radio.value === "move"));
   filmButton($("film"), filmOf, say);
   for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => space?.cameras.visit(button.dataset.place));
-  const tabs = [...document.querySelectorAll("[role=tab]")];
-  const change = (tab) => { openTab(tab.id.slice(4)); redraw(); remember(); };
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => change(tab));
-    tab.addEventListener("keydown", (event) => {
-      const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      if (!move) return;
-      event.stopPropagation();
-      const shown = tabs.filter((other) => !other.hidden), next = shown[(shown.indexOf(tab) + move + shown.length) % shown.length];
-      change(next);
-      next.focus();
-    });
-  }
-  document.addEventListener("keydown", (event) => {
-    if (event.target.closest("input, select, button") || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (inSpace() && space?.cameras.press(event.key.toLowerCase(), true)) return;
-    const action = { " ": () => play(!state.playing), ArrowRight: () => { play(false); setFrame(state.frame + 1); }, ArrowLeft: () => { play(false); setFrame(state.frame - 1); }, r: () => { play(false); setFrame(0); } }[event.key];
-    if (!action || !state.run) return;
-    event.preventDefault();
-    action();
-  });
-  document.addEventListener("keyup", (event) => space?.cameras.press(event.key.toLowerCase(), false));
+  connectTabs(() => { redraw(); remember(); });
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setFrame(state.frame + 1); }, ArrowLeft: () => { play(false); setFrame(state.frame - 1); }, r: () => { play(false); setFrame(0); } }, () => state.run, (key, down) => (!down || inSpace()) && space?.cameras.press(key, down));
   connectPlane();
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record"]) watcher.observe($(id));

@@ -4,8 +4,8 @@
 // World units are those of the points. The noise steps lie along x, from the noise (left) to the
 // shape (right). Seen from the right end, the points look just as they do on the flat picture, so
 // the flat picture is the same space with its x axis folded up.
+import { calm } from "./page.js";
 import * as THREE from "three";
-import { calm } from "./camera.js";
 import { element } from "./format.js";
 import { rendererOf } from "./scene.js";
 import { OrbitControls } from "./vendor/OrbitControls.js";

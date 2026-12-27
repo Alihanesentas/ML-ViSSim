@@ -1,13 +1,11 @@
 """The HTTP interface of the transformer. Every request for more carries its training on."""
 
-from base64 import b64encode
-
 import numpy as np
 from flask import Blueprint, jsonify
 
 from api import requests as read
-from api.routes import json_body
 from errors import InvalidInput
+from packing import packed
 from services.attention_jobs import AttentionJobs, Job
 from services.attention_service import Plan
 from services.sequence_tasks import TASKS, Text
@@ -36,12 +34,12 @@ def create_attention_api() -> Blueprint:
     @api.post("/train_attention")
     def train_attention():
         """Prepares a training, or finds the one with the same settings."""
-        return jsonify(jobs.start(_plan(json_body())).describe())
+        return jsonify(jobs.start(_plan(read.json_body())).describe())
 
     @api.post("/continue_attention")
     def continue_attention():
         """Trains for a moment, and tells how far it is."""
-        body = json_body()
+        body = read.json_body()
         job = named(body)
         job.go_on()
         return jsonify(job.describe(read.whole_number(body, "since", 0, 0, 10**6)))
@@ -49,26 +47,26 @@ def create_attention_api() -> Blueprint:
     @api.post("/read_attention")
     def read_attention():
         """What the network writes behind a sequence at every moment, and where it looks."""
-        body = json_body()
+        body = read.json_body()
         job = named(body)
         since = read.whole_number(body, "since", 0, 0, 1000)
         result = job.read(read.optional_text(body, "sequence"), _heads(body, job), since)
         for frame in result["frames"]:
             frame["chances"], frame["attention"] = map(
-                _packed, (frame["chances"], frame["attention"])
+                packed, (frame["chances"], frame["attention"])
             )
         return jsonify(result)
 
     @api.post("/heads_attention")
     def heads_attention():
         """Where every head looks at one moment, and what would be left without it."""
-        body = json_body()
+        body = read.json_body()
         return jsonify({"heads": named(body).heads(read.whole_number(body, "moment", 0, 0, 1000))})
 
     @api.post("/symbols_attention")
     def symbols_attention():
         """The symbols and places as points on their two main directions, at every moment."""
-        job = named(json_body())
+        job = named(read.json_body())
         return jsonify(job.course.map_of_symbols(list(job.networks)))
 
     return api
@@ -106,8 +104,3 @@ def _heads(body: dict, job: Job) -> np.ndarray:
             raise InvalidInput("off must be a list of [layer, head], both counted from 0")
         on[tuple(pair)] = 0
     return on
-
-
-def _packed(numbers: np.ndarray) -> str:
-    """Many numbers as text: base64 of their 4-byte form, lowest byte first."""
-    return b64encode(numbers.astype("<f4").tobytes()).decode()

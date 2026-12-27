@@ -3,7 +3,6 @@
 from flask import Blueprint, jsonify
 
 from api import requests as read
-from api.routes import json_body
 from errors import InvalidInput
 from services.agent_service import RULES, AgentService, Habits, World
 from services.maze import KINDS, make_maze
@@ -23,7 +22,7 @@ def create_maze_api() -> Blueprint:
     @api.post("/train_agent")
     def train_agent():
         """Every episode of one to three agents, and the exact steps and tables of some of them."""
-        body = json_body()
+        body = read.json_body()
         maze = make_maze(
             read.one_of(body, "kind", "rooms", KINDS),
             read.whole_number(body, "size", 11, 5, 20),

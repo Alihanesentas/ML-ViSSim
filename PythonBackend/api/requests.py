@@ -3,8 +3,17 @@
 import math
 
 import numpy as np
+from flask import request
 
 from errors import InvalidInput
+
+
+def json_body() -> dict:
+    """The object in the request that is being answered."""
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        raise InvalidInput("The request must be a JSON object")
+    return body
 
 
 def text(body: dict, key: str) -> str:
