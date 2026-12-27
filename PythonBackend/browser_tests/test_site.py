@@ -224,6 +224,24 @@ def test_the_page_of_the_learning_agent(page, site):
     assert not any("scipy" in url or "scikit" in url for url in loaded)
 
 
+def test_the_page_with_several_surfaces(page, site):
+    loaded = []
+    page.on("request", lambda request: loaded.append(request.url))
+    page.goto(f"{site}compare-surfaces.html")
+    options = page.locator("#example option:not([disabled])")
+    for example in [None, *range(options.count())]:
+        if example is not None:
+            page.select_option("#example", str(example))
+        page.wait_for_function(
+            "!document.body.hasAttribute('aria-busy') && document.querySelector('#results td')"
+        )
+        expect(page.locator("#message")).to_be_empty()
+        rows = page.locator("#results tbody tr").count()
+        assert rows == page.locator(".pane:not([hidden])").count() >= 2
+    # It needs no more than the first page.
+    assert not any("scipy" in url or "scikit" in url for url in loaded)
+
+
 def test_the_walk_can_be_saved_as_a_video(page, site):
     page.goto(site)
     ready(page)

@@ -38,8 +38,9 @@ export function rendererOf(canvas) {
 }
 
 export class Scene {
-  constructor(canvas, labels, { onpick = () => {}, names = ["w0", "w1", "cost"] } = {}) {
-    this.names = names;
+  constructor(canvas, labels, { onpick = () => {}, names = ["w0", "w1", "cost"], bold = 1 } = {}) {
+    // bold: how much thicker the paths and larger the balls are, for a small picture
+    Object.assign(this, { names, bold });
     this.canvas = canvas;
     this.labels = labels;
     this.renderer = rendererOf(canvas);
@@ -123,14 +124,21 @@ export class Scene {
   /**
    * grid: { w0, w1, cost } of the backend, minimum: { places: [w, ...], cost },
    * ring: the region around every minimum that the data cannot tell apart from it, or null
+   * range: see setRange
    */
-  setSurface(grid, minimum, ring, log) {
+  setSurface(grid, minimum, ring, log, range = this.range) {
     this.ring = ring;
     this.grid = grid;
     this.minimum = minimum;
     this.log = log;
-    this.floor = Math.min(minimum.cost, ...grid.cost.map((row) => Math.min(...row)));
-    this.top = Math.max(...grid.cost.map((row) => Math.max(...row)));
+    this.own = { floor: Math.min(minimum.cost, ...grid.cost.map((row) => Math.min(...row))), top: Math.max(...grid.cost.map((row) => Math.max(...row))) };
+    this.setRange(range);
+  }
+
+  /** Draw the heights between two given costs, { floor, top }. Without them, between the lowest and highest of this surface. */
+  setRange(range) {
+    this.range = range;
+    Object.assign(this, this.own, range);
     this.rebuild(true);
   }
 
@@ -492,7 +500,7 @@ export class Scene {
       const color = this.#color(run.color), age = { value: 1 };
       const matrices = [], until = [0];
       // A solid surface would swallow half of a line that lies exactly on it.
-      const lift = this.clear ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0036 : 0.0042) * this.fine;
+      const lift = this.clear ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0036 : 0.0042) * this.fine * this.bold;
       lengths.forEach((length, k) => {
         const count = Math.ceil(length / piece);
         const point = (part) => {
@@ -631,15 +639,27 @@ export class Scene {
       this.waiting = undefined;
       // After a rest, the first frame counts as one of 60 in a second.
       const ms = this.last ? Math.min(now - this.last, 60) : 16;
-      const morphing = this.#morph(ms), moving = this.cameras.move(ms), swinging = (this.walkers ?? []).map(({ ground }) => ground?.move(ms)).some(Boolean);
-      this.#face();
-      this.renderer.render(this.scene, this.camera);
-      this.#dispose();
-      this.#drawLabels();
-      this.ondrawn?.();
-      this.last = morphing || moving || swinging ? now : 0;
+      this.last = this.#paint(ms) ? now : 0;
       if (this.last) this.draw();
     });
+  }
+
+  /** Draw at once, `ms` after the last picture. This keeps several scenes in the same frame. */
+  drawNow(ms) {
+    cancelAnimationFrame(this.waiting);
+    this.waiting = undefined;
+    if (this.#paint(ms)) this.draw();
+  }
+
+  /** One picture. Returns whether the next one will differ by itself. */
+  #paint(ms) {
+    const morphing = this.#morph(ms), moving = this.cameras.move(ms), swinging = (this.walkers ?? []).map(({ ground }) => ground?.move(ms)).some(Boolean);
+    this.#face();
+    this.renderer.render(this.scene, this.camera);
+    this.#dispose();
+    this.#drawLabels();
+    this.ondrawn?.(ms);
+    return morphing || moving || swinging;
   }
 
   /** Where the viewer stands: the edges in front carry the numbers, the walls behind the rules. */
@@ -659,7 +679,7 @@ export class Scene {
     }
     this.swarm?.setView(flat, 1);
     // Close up or far away, the ball is as large on the screen as before.
-    for (const { ball } of this.walkers ?? []) ball.scale.setScalar(flat ? 1 / this.camera.zoom : Math.min(this.camera.position.distanceTo(ball.position) / FAR, 1.5));
+    for (const { ball } of this.walkers ?? []) ball.scale.setScalar(this.bold * (flat ? 1 / this.camera.zoom : Math.min(this.camera.position.distanceTo(ball.position) / FAR, 1.5)));
   }
 
   #drawLabels() {
@@ -680,7 +700,7 @@ export class Scene {
     add(this.names[1], side * (flat ? 1.2 : 1.28), y, 0, "axis");
     if (!flat) {
       for (const { value, height } of this.costTicks) add(short(value), -side * 1.1, height, front * 1.1);
-      add(this.names[2], -side * 1.1, TALL + 0.12, front * 1.1, "axis");
+      add(this.names[2], -side * 1.1, TALL + 0.12 * Math.max(1, 520 / height), front * 1.1, "axis");
     }
     for (const w of this.minimum.places) {
       const [u, v] = this.#onMap(...w), ground = this.#ground(u, v);

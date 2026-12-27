@@ -20,11 +20,14 @@ def visitor(browser, request):  # noqa: F811
 def finished(page):
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy')"
-        " && document.querySelector('#numbers .run, #scores strong')"
+        " && document.querySelector('#numbers .run, #scores strong, #results td')"
     )
 
 
-@pytest.mark.parametrize(("path", "steps"), [("", 6), ("network.html", 5), ("maze.html", 5)])
+@pytest.mark.parametrize(
+    ("path", "steps"),
+    [("", 6), ("network.html", 5), ("maze.html", 5), ("compare-surfaces.html", 5)],
+)
 def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps):  # noqa: F811
     page = visitor.new_page()
     page.goto(f"{address}{path}")

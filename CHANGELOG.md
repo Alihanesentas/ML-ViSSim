@@ -9,6 +9,7 @@
   they do, and asks where something may have been meant differently.
 - **Features:** the network can be given x₁², x₂², x₁x₂ and two waves besides x₁ and x₂. One neuron is enough
   for a ring when it sees the squares.
+- **Side by side:** up to four surfaces with other settings or algorithms, one camera and one playback for all.
 
 ## 0.1.0
 
