@@ -115,3 +115,12 @@ def test_two_taps_put_the_start_there(phone):
         )
     phone.wait_for_function("old => document.getElementById('start0').value !== old", arg=before)
     ready(phone)
+
+
+def test_the_choice_of_epochs_leaves_the_tabs_free(phone):
+    phone.select_option("#example", label="Learning from a few rows")
+    expect(phone.locator("#cost-by")).to_be_visible(timeout=30000)
+    choice = phone.locator("#cost-by").bounding_box()
+    for tab in phone.get_by_role("tab").all():
+        box = tab.bounding_box()
+        assert box["y"] + box["height"] <= choice["y"], tab.inner_text()
