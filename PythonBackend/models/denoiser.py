@@ -4,7 +4,7 @@ import sys
 
 import numpy as np
 
-# Inside a browser numpy has no fast matrix product of its own. This way takes half the time there.
+# Inside a browser numpy has no fast matrix product. This way takes about a quarter less time there.
 IN_BROWSER = sys.platform == "emscripten"
 TIMES = np.pi / 2 * 2.0 ** np.arange(6)  # how fast the waves of the time are
 
