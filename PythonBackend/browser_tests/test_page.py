@@ -562,3 +562,18 @@ def test_depth_colours_can_be_switched_off(page):
     page.locator("label:has(#depth)").click()
     rest(page)
     assert canvas.screenshot() == coloured
+
+
+@pytest.mark.parametrize("path", ["", "network.html"])
+def test_a_browser_without_3d_pictures_says_so(browser, address, path):
+    page = browser.new_page()
+    page.add_init_script(
+        SEEN
+        + """const real = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (kind, ...more) {
+            return kind.includes("webgl") ? null : real.call(this, kind, ...more);
+        };"""
+    )
+    page.goto(f"{address}{path}")
+    expect(page.locator("#message")).to_contain_text("no 3D pictures")
+    page.close()
