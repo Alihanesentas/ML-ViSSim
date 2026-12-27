@@ -214,6 +214,7 @@ def _picture(net: Net, path: np.ndarray, epoch: int) -> dict:
         "output": _bytes(chance),
         "neurons": _bytes(shown),
         "weights": [weights.round(4).tolist() for weights, _shifts in layers],
+        "shifts": [shifts.round(4).tolist() for _weights, shifts in layers],
     }
 
 

@@ -237,7 +237,9 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 .pages a { flex: 1 0 45%; }
 
 /* The page of the whole network */
-#net { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#net, #signals { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#signals { pointer-events: none; }
+#answer { cursor: pointer; }
 #net[hidden] { display: none; }
 #space { position: absolute; inset: 0; }
 .layer { display: grid; grid-template-columns: 1fr 56px 32px; gap: 2px 8px; align-items: center; margin-top: 8px; }
