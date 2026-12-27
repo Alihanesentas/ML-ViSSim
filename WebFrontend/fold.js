@@ -135,7 +135,7 @@ export class Fold {
     if (this.run !== run) {
       const deepest = run.sizes.length - 2, was = this.run && this.run.sizes.length - 2;
       this.goal = was === undefined || this.goal === was ? deepest : Math.min(this.goal, deepest);
-      this.at = Math.min(this.at, deepest);
+      this.at = calm() ? this.goal : Math.min(this.at, deepest);
       this.run = run;
       this.points = [...this.sheetPoints.map(([a, b]) => [a * run.reach, b * run.reach]), ...run.points.x];
       this.#balls(run.points);
