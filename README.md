@@ -68,7 +68,24 @@ a real training, with slopes from backpropagation; nothing is a prepared animati
 - See the loss surface in the plane of the two main directions of the training. The page says how
   much of the way lies in this plane. The ball stands at its real loss, on or off the surface.
 
-Keys: space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up,
+### Attention
+
+This page trains a small transformer in a few seconds and shows what it looks at. It has up to 4
+layers with 4 heads each, written in numpy together with its slopes and Adam.
+
+- Let it learn to copy, reverse or sort, to go on with a pattern, to count brackets, or to guess the
+  characters of a text of your own.
+- See for every symbol which ones each head looks at, as curved lines or heat maps, with the exact
+  weights in a table. Play the training and watch the pattern form.
+- Step through the answer symbol by symbol, with the chance of every symbol that could come next.
+- Turn a head off. Everything is calculated again, so you see what it was good for.
+- Watch an induction head form with two layers, and what one layer makes of the same task.
+- Type in a sequence of your own. The scores come from sequences that were kept out of the training.
+
+Its keys: space plays the training, W writes the answer, left and right move through the answer, up and
+down through the training, R goes back to the start.
+
+Keys of the other pages: space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up,
 F follows the ball, 0 shows the whole surface.
 
 ## Tests
@@ -121,6 +138,10 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 - Settings of models without a surface are judged by rows the model has not seen (five parts, each
   predicted from the others). Every error has a standard error, and settings that the data cannot
   tell apart are not ranked: the simplest of them is proposed.
+- The transformer is tested on up to 400 sequences that its training never draws, or on the last fifth
+  of a text. An answer counts only if every symbol of it is right. Its slopes agree with measured
+  ones for every single number, and a second, slow version written from the formula gives the same
+  attention. It learns with 4-byte numbers; the weights shown are calculated with 8 bytes.
 - `GET /get_cost_surface?resolution=20&bound=10` also returns `accuracy`: how far the flat triangles
   lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
   of the default data; with 100 points it is 0.01.
@@ -144,6 +165,13 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 | `GET /made_up_function` | a random landscape; the same `seed` gives the same one |
 | `GET /network_choices` | data shapes, activations, first weights and algorithms for `/train_network` |
 | `POST /train_network` | a whole training: losses, slopes, pictures of the neurons and the loss surface |
+| `GET /attention_choices` | the tasks for the transformer |
+| `POST /train_attention` | starts a training in the background, or finds the one with the same settings. Its `id` is used below |
+| `GET /attention_training` | how far the training `id` is: losses, and scores on sequences it has never seen |
+| `POST /cancel_attention` | stops it. What it learned so far can still be used |
+| `POST /read_attention` | what it writes behind a `sequence` at every moment, all attention weights and chances; `off` lists heads to leave out |
+| `POST /heads_attention` | where every head looks at one `moment`, and the scores without it |
+| `POST /symbols_attention` | symbols and places as points on their two main directions |
 | `POST /read_rule` | the parameters of a typed-in algorithm. It runs as `OwnRule`, with `rule` and the parameters as `hyperparameters` |
 | `POST /generate_data` | a new dataset; `pattern` (`own` with a `formula` of x), `samples`, `noise`, `outliers`, `seed` |
 | `POST /import_data` | a dataset from CSV text; `content`, `x_column`, `y_column`, `standardize` |
@@ -176,5 +204,7 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 - `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
 - `own.js`: the form for a function of your own.
 - `network.js`: the page of the whole network. `neurons.js` draws the network and its answers.
+- `attention.js`: the page of the transformer. `arcs.js` draws its lines and heat maps,
+  `attentionexamples.js` holds its examples.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
 - `examples.js`: the examples. A new one is one more entry.

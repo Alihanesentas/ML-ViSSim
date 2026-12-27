@@ -19,7 +19,7 @@ function picture(bytes, side, strength) {
   return canvas;
 }
 
-function prepare(canvas) {
+export function prepare(canvas) {
   const { clientWidth: width, clientHeight: height } = canvas, sharp = Math.min(devicePixelRatio, 2);
   if (canvas.width !== Math.round(width * sharp) || canvas.height !== Math.round(height * sharp)) Object.assign(canvas, { width: Math.round(width * sharp), height: Math.round(height * sharp) });
   const pen = canvas.getContext("2d");
