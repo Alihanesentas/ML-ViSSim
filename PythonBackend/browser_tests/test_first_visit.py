@@ -126,20 +126,25 @@ def test_the_choice_of_epochs_leaves_the_tabs_free(phone):
         assert box["y"] + box["height"] <= choice["y"], tab.inner_text()
 
 
+@pytest.mark.parametrize("path", ["", "network.html"])
 @pytest.mark.parametrize("size", [(360, 640), (390, 760), (412, 839)])
-def test_a_phone_shows_the_names_of_both_axes(browser, address, size):  # noqa: F811
+def test_a_phone_shows_the_names_of_all_axes(browser, address, size, path):  # noqa: F811
     width, height = size
     context = browser.new_context(**PHONE | {"viewport": {"width": width, "height": height}})
     page = context.new_page()
-    page.goto(address)
+    page.goto(f"{address}{path}")
     page.get_by_role("button", name="Skip").tap()
     finished(page)
+    if path:
+        page.locator("#view label", has_text="Loss surface").tap()
     rest(page)
     buttons, switches = (page.locator(part).bounding_box() for part in ("#places", "#view"))
-    for name in ("w0", "w1", "cost"):
-        box = page.locator("#labels .axis", has_text=name).bounding_box()
-        assert box["y"] + box["height"] <= buttons["y"], name
-        assert box["y"] >= switches["y"] + switches["height"], name
+    names = page.locator("#labels .axis")
+    expect(names).to_have_count(3)
+    for name in names.all():
+        box = name.bounding_box()
+        assert box["y"] + box["height"] <= buttons["y"], name.inner_text()
+        assert box["y"] >= switches["y"] + switches["height"], name.inner_text()
     context.close()
 
 
