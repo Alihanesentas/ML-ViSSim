@@ -2,9 +2,10 @@
 import { ApiError, get, post } from "./api.js";
 import { calm } from "./camera.js";
 import { Fold } from "./fold.js";
+import { FEATURES, PLANE, bytesOf } from "./features.js";
 import { filmButton } from "./film.js";
 import { element, short } from "./format.js";
-import { drawAnswer, drawNet, layoutOf, unpack } from "./neurons.js";
+import { drawAnswer, drawNet, layoutOf, picture, unpack } from "./neurons.js";
 import { plot } from "./plot.js";
 import { showPages } from "./pages.js";
 import { Scene } from "./scene.js";
@@ -34,7 +35,7 @@ const CONTROLS = {
   ],
 };
 const USUAL = {
-  shape: "moons", rows: 200, noise: 0.15, wrong: 0, data_seed: 0, layers: [6, 6], activation: "tanh", beginning: "xavier", seed: 0,
+  shape: "moons", rows: 200, noise: 0.15, wrong: 0, data_seed: 0, features: PLANE, layers: [6, 6], activation: "tanh", beginning: "xavier", seed: 0,
   optimizer: "adam", rate: 0.01, batch: 32, penalty: 0, epochs: 200,
   validation: 20, test: 20, split_seed: 0,
 };
@@ -43,6 +44,7 @@ const EXAMPLES = [
   ["Learning by heart", "Fifty points, some with the wrong label, and far too many neurons. The loss on its own points goes on falling while the loss on new points climbs: the network learns the mistakes.", { rows: 50, noise: 0.2, wrong: 0.15, layers: [32, 32], rate: 0.02, epochs: 600 }],
   ["Slope that vanishes", "Six layers with sigmoid. Open “Slope of every layer”: the first layer gets a slope thousands of times smaller than the last one, so it hardly learns. Try ReLU with He weights.", { activation: "sigmoid", layers: [8, 8, 8, 8, 8, 8], optimizer: "sgd", rate: 0.5, epochs: 200 }],
   ["One neuron is too few", "Four corners need two lines, and one neuron can only draw one. Add neurons to the layer and watch the corners come apart.", { shape: "squares", noise: 0.05, layers: [1], rate: 0.05, epochs: 200 }],
+  ["The right features", "A ring around a core, and a single neuron. With x₁ and x₂ it can only draw a straight line. Given their squares, it knows how far a point is from the middle, and one line is enough. Press x₁² to take it away.", { shape: "circles", features: ["x1_squared", "x2_squared"], layers: [1], rate: 0.05 }],
   ["A matter of luck", "Four corners and only three neurons. The same training begins 16 times with other numbers, and only a few of the networks find the rule. The others are stuck. Often two of their neurons look at the same corner, or one is 0 for every point and can learn no more. Choose a network to look into it.", { shape: "squares", noise: 0.05, layers: [3], activation: "relu", rate: 0.05, epochs: 200 }, "many"],
   ["What a score is worth", "Sixty points, and twelve of them are the test. All sixteen networks are about equally good: 82 to 89 % on new points. But their tests say anything from 58 to 100 %. Take 1,000 points, and the scores move together.", { rows: 60, noise: 0.3, rate: 0.02 }, "split"],
   ["Chosen by its score", "Sixteen networks learn, and validation chooses the best. That is a good choice, but its 95 % are too good to be true, since they were the reason to choose it. Only the test, which chose nothing, comes close to what new points say.", { shape: "spirals", noise: 0.1, layers: [12, 12], rate: 0.02, seed: 14, validation: 10, split_seed: 1 }, "split", "start"],
@@ -174,7 +176,7 @@ function remember() {
 
 function show(run, key) {
   for (const frame of run.frames) Object.assign(frame, { output: unpack(frame.output), neurons: unpack(frame.neurons) });
-  state.run = Object.assign(run, { key, sizes: [2, ...state.plan.layers, 1], activation: state.plan.activation });
+  state.run = Object.assign(run, { key, sizes: [state.plan.features.length, ...state.plan.layers, 1], features: state.plan.features, activation: state.plan.activation });
   const { surface, frames } = run;
   $("time").max = frames.length - 1;
   const lowest = Math.min(...[...surface.path_cost, ...surface.cost.flat()].filter((cost) => cost !== null));
@@ -345,7 +347,28 @@ function showControls() {
         ...choices[name].map((c) => element("option", { value: c.name, selected: c.name === plan[name] }, c.label))));
     }));
   }
+  showFeatures();
   showLayers();
+}
+
+/** Each one is a button with its picture, as in the network. One of them always stays. */
+function showFeatures() {
+  const { plan } = state;
+  $("features").replaceChildren(...Object.entries(FEATURES).map(([name, [label]]) => {
+    const used = plan.features.includes(name), image = element("canvas", { width: 20, height: 20 });
+    image.getContext("2d").drawImage(picture(bytesOf(name, 20, 1.8), 20, 0.95), 0, 0);
+    return element("button", {
+      type: "button", "aria-pressed": String(used), "aria-disabled": String(used && plan.features.length === 1),
+      onclick: () => {
+        const names = Object.keys(FEATURES).filter((other) => (other === name ? !used : plan.features.includes(other)));
+        if (!names.length) return say("The network needs at least one feature.");
+        plan.features = names;
+        showFeatures();
+        $("features").children[Object.keys(FEATURES).indexOf(name)].focus();
+        changed();
+      },
+    }, image, label);
+  }));
 }
 
 function showLayers() {
@@ -367,6 +390,8 @@ function recall() {
       const fits = control.pick ? state.choices[control.name].some((c) => c.name === value) : Number.isFinite(value) && value >= control.low && value <= control.high && (!control.whole || Number.isInteger(value));
       if (fits) state.plan[control.name] = value;
     }
+    const names = Object.keys(FEATURES).filter((name) => Array.isArray(kept.features) && kept.features.includes(name));
+    if (names.length) state.plan.features = names;
     const { layers } = kept;
     if (Array.isArray(layers) && layers.length && layers.length <= 8 && layers.every((n) => Number.isInteger(n) && n > 0 && n <= 32)) state.plan.layers = layers;
   } catch {

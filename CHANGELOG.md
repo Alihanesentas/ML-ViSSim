@@ -5,6 +5,8 @@
 - **Loss curves:** the cost when only one of the two numbers changes, with the slope at every ball, and the
   loss of every single row.
 - **Side by side:** up to four surfaces with other settings or algorithms, one camera and one playback for all.
+- **Features:** the network can be given x₁², x₂², x₁x₂ and two waves besides x₁ and x₂. One neuron is enough
+  for a ring when it sees the squares.
 
 ## 0.1.0
 

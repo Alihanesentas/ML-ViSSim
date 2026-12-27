@@ -1,4 +1,5 @@
 // Draws the network with what every neuron answers, and the answer of the whole network.
+import { FEATURES, bytesOf } from "./features.js";
 
 /** Class 0, no opinion, class 1. The colours are those of --run-1, the panel and --run-2. */
 export const TONES = [[51, 140, 237], [25, 29, 31], [231, 102, 36]];
@@ -50,7 +51,9 @@ export function layoutOf({ clientWidth: width, clientHeight: height }, sizes) {
   const most = Math.max(...sizes), top = 84, bottom = document.getElementById("player").offsetHeight + 36, room = height - top - bottom;
   const side = Math.min(46, (room / most) * 0.84, (width / sizes.length) * 0.5);
   const last = Math.min(room * 0.6, width / sizes.length, 132);
-  const across = (layer) => 40 + ((width - 60 - last) * layer) / (sizes.length - 1);
+  // The names of the features stand in front of them where there is room.
+  const named = width > 560, first = named ? 84 : 40;
+  const across = (layer) => first + ((width - first - 20 - last) * layer) / (sizes.length - 1);
   const at = (layer, i) => {
     const gap = Math.min(room / sizes[layer], side * 1.5);
     return [across(layer), top + room / 2 + (i - (sizes[layer] - 1) / 2) * gap];
@@ -64,13 +67,13 @@ export function layoutOf({ clientWidth: width, clientHeight: height }, sizes) {
     const [from, y0, to, y1] = ends(l, i, j), rest = 1 - part, bend = 3 * rest * part;
     return [rest ** 3 * from + (bend * (from + to)) / 2 + part ** 3 * to, (rest ** 3 + bend * rest) * y0 + (part ** 3 + bend * part) * y1];
   };
-  return { top, side, last, across, at, ends, wire };
+  return { top, side, last, named, across, at, ends, wire };
 }
 
 export function drawNet(canvas, run, k) {
   const { pen, width, height } = prepare(canvas);
   if (width < 200 || height < 220) return;
-  const { sizes } = run, { neurons, weights, output } = run.frames[k], { top, side, last, across, at, ends } = layoutOf(canvas, sizes);
+  const { sizes } = run, { neurons, weights, output } = run.frames[k], { top, side, last, named, across, at, ends } = layoutOf(canvas, sizes);
   const style = getComputedStyle(canvas), ink = style.color, [low, , high] = TONES;
   // Strong connections are thick. Their colour tells whether they speak for or against.
   weights.forEach((layer, l) => {
@@ -109,10 +112,14 @@ export function drawNet(canvas, run, k) {
       tile(picture(neurons.subarray(n * cells, (n + 1) * cells), 20, 0.95), x - side / 2, y, side);
     }
   }
-  const slope = (way) => Uint8Array.from({ length: cells }, (_, c) => Math.round((((way ? 19 - Math.floor(c / 20) : c % 20) + 0.5) / 20) * 255));
-  [0, 1].forEach((i) => {
+  run.features.forEach((name, i) => {
     const [x, y] = at(0, i);
-    tile(picture(slope(i), 20, 0.95), x - side / 2, y, side);
+    tile(picture(bytesOf(name, 20, run.reach), 20, 0.95), x - side / 2, y, side);
+    if (!named) return;
+    pen.fillStyle = ink;
+    pen.font = `12px ${style.fontFamily}`;
+    pen.textAlign = "right";
+    pen.fillText(FEATURES[name][0], x - side / 2 - 8, y + 4);
   });
   const [x, y] = at(sizes.length - 1, 0);
   tile(picture(output, Math.sqrt(output.length), 0.8), x, y, last);

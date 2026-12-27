@@ -1,6 +1,8 @@
 // One point of the data on its way through the network. Every light is a real number of this very
 // point: what a neuron answers, times the weight of the connection it runs along.
 
+import { PLANE, featuresOf } from "./features.js";
+
 export const BEND = {
   tanh: Math.tanh, sigmoid: (z) => 1 / (1 + Math.exp(-z)), relu: (z) => Math.max(z, 0),
   softplus: (z) => Math.max(z, 0) + Math.log1p(Math.exp(-Math.abs(z))), sine: Math.sin,
@@ -10,9 +12,9 @@ const REST = 900; // so long the answer can be read
 const MOST = 140; // lights between two layers
 const COLORS = ["51, 140, 237", "231, 102, 36"]; // against and for class 1, as everywhere on the page
 
-/** What every neuron answers to one point, layer by layer. The last one is the chance of class 1. */
-export function forward(point, { weights, shifts }, activation) {
-  const answers = [point];
+/** The features of one point and what every neuron answers, layer by layer. The last one is the chance of class 1. */
+export function forward(point, { weights, shifts }, activation, features = PLANE) {
+  const answers = [featuresOf(point, features)];
   weights.forEach((layer, l) => {
     const z = shifts[l].map((shift, j) => layer.reduce((sum, row, i) => sum + row[j] * answers[l][i], shift));
     answers.push(z.map(l === weights.length - 1 ? BEND.sigmoid : BEND[activation]));
@@ -52,7 +54,7 @@ export class Signals {
 
   /** The way of one point: the lights between the layers, with the strongest ones only. */
   #begin(time, { run, frame }) {
-    const { x, y } = run.points, index = this.next ?? (this.turn++ * 61) % x.length, answers = forward(x[index], frame, run.activation);
+    const { x, y } = run.points, index = this.next ?? (this.turn++ * 61) % x.length, answers = forward(x[index], frame, run.activation, run.features);
     this.next = undefined;
     const lights = frame.weights.map((layer, l) => {
       const all = layer.flatMap((row, i) => row.map((weight, j) => ({ i, j, much: weight * answers[l][i] })));
