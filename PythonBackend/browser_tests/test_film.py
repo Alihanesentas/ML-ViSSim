@@ -36,6 +36,8 @@ WATCH = """async ([content, format]) => {
 def saved(page, act):  # noqa: F811
     with page.expect_download(timeout=60_000) as download:
         act()
+    # The page says so for a few seconds, which is less than it takes to watch the film.
+    expect(page.locator("#message")).to_contain_text("ml-vissim.")
     content = base64.b64encode(download.value.path().read_bytes()).decode()
     name, _, format = download.value.suggested_filename.partition(".")
     assert name == "ml-vissim" and format in ("mp4", "webm")
@@ -50,7 +52,7 @@ def test_the_walk_is_saved_as_a_video(page):  # noqa: F811
         button.click()
         expect(button).to_have_text("Stop and save")
 
-    format, video = saved(page, film)
+    _, video = saved(page, film)
     stage = page.locator("#surface").bounding_box()
     assert video["size"] == pytest.approx([stage["width"], stage["height"]], abs=2)
     # 300 steps at 120 a second, and the last picture stays for a moment.
@@ -60,7 +62,6 @@ def test_the_walk_is_saved_as_a_video(page):  # noqa: F811
     assert first["image"] != last["image"]
     expect(button).to_have_text("Save video")
     expect(page.locator("#now")).to_have_text("300 of 300")
-    expect(page.locator("#message")).to_contain_text(f"ml-vissim.{format}")
 
 
 def test_a_film_can_be_ended_early(page):  # noqa: F811
