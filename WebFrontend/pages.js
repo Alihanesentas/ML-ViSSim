@@ -6,6 +6,7 @@ const PAGES = [
   ["network.html", "Whole network"],
   ["maze.html", "Learning agent"],
   ["compare-surfaces.html", "Side by side"],
+  ["clusters.html", "Finding groups"],
 ];
 
 /** Fills the navigation of the page, with the open page marked. */

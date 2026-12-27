@@ -143,6 +143,12 @@ WALK = {
         ("train_splits", {"epochs": 20, "layers": [6]}),
         ("maze_choices", None),
         ("train_agent", {"rules": ["q", "sarsa", "expected"], "slip": 0.1, "episodes": 100}),
+        ("group_choices", None),
+        ("find_groups", {"groups": 3, "surface": True, "rows": 100}),
+        ("find_groups", {"method": "mixture", "groups": 3, "most": 20, "rows": 100}),
+        ("find_groups", {"method": "density", "kind": "moons"}),
+        ("try_group_starts", {"groups": 3}),
+        ("score_groups", {"groups": 3}),
         ("run_simulation", WALK | {"start": "here"}),
         ("search_hyperparameter", {"model": "decision_tree", "data_id": "default_data"}),
     ],
@@ -228,6 +234,10 @@ def test_the_page_with_several_surfaces(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
     page.goto(f"{site}compare-surfaces.html")
+def test_the_page_that_finds_groups(page, site):
+    loaded = []
+    page.on("request", lambda request: loaded.append(request.url))
+    page.goto(f"{site}clusters.html")
     options = page.locator("#example option:not([disabled])")
     for example in [None, *range(options.count())]:
         if example is not None:
@@ -238,6 +248,13 @@ def test_the_page_with_several_surfaces(page, site):
         expect(page.locator("#message")).to_be_empty()
         rows = page.locator("#results tbody tr").count()
         assert rows == page.locator(".pane:not([hidden])").count() >= 2
+            "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
+        )
+        expect(page.locator("#message")).to_be_empty()
+    page.select_option("#example", label="How many groups?")
+    expect(page.locator("#counts-text")).to_contain_text("best with 4", timeout=PATIENCE)
+    page.get_by_role("tab", name="Many starts").click()
+    expect(page.locator("#results button").first).to_contain_text("Best", timeout=PATIENCE)
     # It needs no more than the first page.
     assert not any("scipy" in url or "scikit" in url for url in loaded)
 

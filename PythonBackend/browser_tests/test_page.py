@@ -17,6 +17,7 @@ from app import create_app
 
 # Somebody who has been here before. The tour of a first visit has its own tests.
 SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent", "side-by-side"])
+SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent", "finding-groups"])
     localStorage.setItem(`tour-${page}`, "seen");"""
 
 
