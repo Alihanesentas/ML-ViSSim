@@ -21,8 +21,8 @@ export class Swarm {
     this.balls = new THREE.InstancedMesh(new THREE.SphereGeometry(BALL, 12, 8), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), this.count);
     colors.forEach((color, k) => this.balls.setColorAt(k, color.clone().lerp(new THREE.Color("white"), 0.35)));
     // Where a ball has set out, a dot in its colour stays: a map of what every valley catches.
-    this.starts = new THREE.InstancedMesh(new THREE.SphereGeometry(BALL * 0.8, 10, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.6, depthWrite: false }), this.count);
-    colors.forEach((color, k) => this.starts.setColorAt(k, color));
+    this.starts = new THREE.InstancedMesh(new THREE.SphereGeometry(BALL * 1.35, 12, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false }), this.count);
+    colors.forEach((color, k) => this.starts.setColorAt(k, color.clone().lerp(new THREE.Color("white"), 0.12)));
     const spots = new THREE.BufferGeometry();
     spots.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * this.count), 3));
     spots.setAttribute("color", new THREE.Float32BufferAttribute(colors.flatMap((color) => color.toArray()), 3));
