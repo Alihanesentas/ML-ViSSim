@@ -21,6 +21,10 @@ class View:
     start: tuple[float, float]
 
 
+ERROR = "Prediction − y"
+CHANCE = "Chance of the right class"
+
+
 class BaseModel(ABC):
     """A cost function over two variables, w = (w0, w1). It keeps no state between calls.
 
@@ -111,6 +115,17 @@ class BaseModel(ABC):
     def predict_with(self, data: Dataset, x: np.ndarray, w: np.ndarray) -> np.ndarray | None:
         """The same for models whose variables mean something else for every dataset."""
         return self.predict(x, w)
+
+    # What the loss of a row is drawn over, or None if there are no rows.
+    loss_axis: str | None = None
+
+    def row_losses(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        """Two lists: for every row what `loss_axis` says, and what the row costs."""
+        raise NotImplementedError
+
+    def loss_curves(self, values: np.ndarray) -> list[np.ndarray]:
+        """The curves those rows lie on, or none if one row's loss is not a matter of its error."""
+        return []
 
     def minimum(self, data: Dataset) -> np.ndarray:
         """The point with the lowest cost, as exactly as double precision allows."""

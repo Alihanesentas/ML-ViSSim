@@ -4,7 +4,7 @@ import numpy as np
 
 from hyperparameters import Hyperparameter
 from models.activations import ACTIVATION, ACTIVATIONS
-from models.base_model import BaseModel, View, make_view, valleys
+from models.base_model import ERROR, BaseModel, View, make_view, valleys
 from services.dataset import Dataset
 
 SCAN_ROWS = 2000
@@ -48,6 +48,15 @@ class Neuron(BaseModel):
 
     def predict(self, x: np.ndarray, w: np.ndarray) -> np.ndarray:
         return w[1] * self._bent(w[0], x) + self.offset
+
+    loss_axis = ERROR
+
+    def row_losses(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        errors = self.predict(data.x, w) - data.y
+        return np.stack([errors, errors**2 / 2])
+
+    def loss_curves(self, values: np.ndarray) -> list[np.ndarray]:
+        return [values**2 / 2]
 
     def view(self, data: Dataset) -> View:
         # The range stays while the penalty changes, so that one sees the surface move.
