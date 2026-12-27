@@ -6,6 +6,9 @@ from pathlib import Path
 
 from flask import Flask, jsonify
 
+from api.attention_routes import create_attention_api
+from api.clusters_routes import create_clusters_api
+from api.diffusion_routes import create_diffusion_api
 from api.maze_routes import create_maze_api
 from api.routes import create_api
 from errors import SimulationError
@@ -18,6 +21,9 @@ def create_app() -> Flask:
     app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
     app.register_blueprint(create_api())
     app.register_blueprint(create_maze_api())
+    app.register_blueprint(create_clusters_api())
+    app.register_blueprint(create_diffusion_api())
+    app.register_blueprint(create_attention_api())
 
     @app.get("/")
     def web_client():

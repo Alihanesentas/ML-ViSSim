@@ -30,9 +30,14 @@ jobs:
       - run: ruff check ../BrowserBackend ../.github --config pyproject.toml
       - run: pytest -q
 
+  # Four computers share these tests: every one of them runs in exactly one part.
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: PythonBackend
@@ -46,6 +51,8 @@ jobs:
       - run: pip install -r requirements-browser.txt
       - run: playwright install --with-deps chromium --only-shell
       - run: pytest -q browser_tests --ignore browser_tests/test_site.py
+        env:
+          PART: ${{ matrix.part }}/4
 
   # The version without a server, in the engines of Chrome and Safari.
   site:

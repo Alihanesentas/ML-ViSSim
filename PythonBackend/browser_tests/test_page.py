@@ -16,7 +16,8 @@ from werkzeug.serving import make_server
 from app import create_app
 
 # Somebody who has been here before. The tour of a first visit has its own tests.
-SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent"])
+SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent",
+    "side-by-side", "finding-groups", "diffusion", "attention"])
     localStorage.setItem(`tour-${page}`, "seen");"""
 
 
@@ -289,6 +290,11 @@ def test_an_own_function(page):
     ready(page)
     # Without x, the function is the cost itself.
     expect(page.locator("#own-loss-part")).to_be_hidden()
+    page.fill("#own-formula", "np.exp(w_0")
+    expect(page.locator("#own-problem")).to_contain_text("')' is missing")
+    page.fill("#own-formula", "(w_0 - m)**2 + 2 w1^2 + c")
+    expect(page.locator("#own-problem")).to_be_empty()
+    expect(page.locator("#own-read")).to_contain_text("cost = (w0 − m)² + 2·w1² + c")
     page.fill("#own-formula", "(w0 - m)^2 + 2 * w1^2 + c")
     page.press("#own-formula", "Enter")
     expect(page.locator(".parameter")).to_have_count(2)
@@ -437,6 +443,20 @@ def test_an_own_rule(page):
     costs = page.locator("#numbers .value").all_text_contents()
     assert costs[0] == costs[1]
 
+    # What was understood shows while one types, and before the rule is used.
+    read = page.locator(".walker .read")
+    page.fill("[aria-label=Rule]", "theta -= lr * grad")
+    expect(read).to_contain_text("w = w − lr·g")
+    expect(read).to_contain_text("the slope there (your grad)")
+    expect(read).to_contain_text("It walks downhill.")
+    page.fill("[aria-label=Rule]", "w = w - 0.1 ")
+    page.click(".walker .words summary")
+    page.locator(".walker .words button", has_text="sign").click()
+    page.keyboard.type("g")
+    assert page.input_value("[aria-label=Rule]") == "w = w - 0.1 sign(g)"
+    page.fill("[aria-label=Rule]", "w = w - lr grda")
+    expect(read).to_contain_text("Did you mean grad?")
+
     page.fill("[aria-label=Rule]", "w = w - rate")
     page.press("[aria-label=Rule]", "Tab")
     expect(page.locator(".walker").first.locator("input")).to_have_count(1)
@@ -573,7 +593,7 @@ def test_depth_colours_can_be_switched_off(page):
     shows(canvas, coloured)
 
 
-@pytest.mark.parametrize("path", ["", "network.html", "maze.html"])
+@pytest.mark.parametrize("path", ["", "network.html", "maze.html", "diffusion.html"])
 def test_a_browser_without_3d_pictures_says_so(browser, address, path):
     page = browser.new_page()
     page.add_init_script(

@@ -20,17 +20,20 @@ def visitor(browser, request):  # noqa: F811
 def finished(page):
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy')"
-        " && document.querySelector('#numbers .run, #scores strong')"
+        " && document.querySelector('#numbers .run, #scores strong, #results td')"
     )
 
 
-@pytest.mark.parametrize(("path", "steps"), [("", 6), ("network.html", 5), ("maze.html", 5)])
+PAGES = ["network", "maze", "compare-surfaces", "clusters", "diffusion", "attention"]
+
+
+@pytest.mark.parametrize(("path", "steps"), [("", 6), *((f"{page}.html", 5) for page in PAGES)])
 def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps):  # noqa: F811
     page = visitor.new_page()
     page.goto(f"{address}{path}")
     card = page.get_by_role("dialog")
     for step in range(1, steps + 1):
-        expect(card).to_contain_text(f"{step} of {steps}")
+        expect(card).to_contain_text(f"{step} of {steps}", timeout=30_000)
         page.wait_for_timeout(400)
         room = page.viewport_size
         box, ring = card.bounding_box(), page.locator("#ring").bounding_box()

@@ -4,8 +4,18 @@
 
 - **Loss curves:** the cost when only one of the two numbers changes, with the slope at every ball, and the
   loss of every single row.
+- **Rules and functions in your own words:** `theta -= lr * grad` and `w_{t+1} = w_t - η ∇L(w_t)` are understood
+  like `w = w - lr * g`. The page writes back how it has read them, what every name means and what
+  they do, and asks where something may have been meant differently.
 - **Features:** the network can be given x₁², x₂², x₁x₂ and two waves besides x₁ and x₂. One neuron is enough
   for a ring when it sees the squares.
+- **Side by side:** up to four surfaces with other settings or algorithms, one camera and one playback for all.
+- **Finding groups:** k-means, a mixture of Gaussians (EM) and DBSCAN, step by step, with points you can
+  add, centres you can move, and the density as a surface.
+- **Diffusion:** a small diffusion model learns a shape, a word or your own drawing and makes it out of noise,
+  point by point and step by step.
+- **Attention:** a small transformer learns to reverse, sort, count or go on with a pattern. See which symbols each
+  of its heads looks at, watch an induction head form, and turn single heads off.
 
 ## 0.1.0
 

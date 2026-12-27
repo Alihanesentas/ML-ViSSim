@@ -33,6 +33,46 @@ def test_reading(text, value):
 
 
 @pytest.mark.parametrize(
+    ("text", "written"),
+    [
+        ("2x^2 - 3(x+1)", "2·x² − 3·(x + 1)"),
+        ("a - (b - c) - (d + e)", "a − (b − c) − (d + e)"),
+        ("a/b/c*d", "a / b / c·d"),
+        ("a/(b c)", "a / (b·c)"),
+        ("(-a)^2 + -b", "(−a)² + (−b)"),
+        ("-a^2", "−a²"),
+        ("(a^b)^c^2", "(a^b)^(c²)"),
+        ("np.sqrt(2π) √(x)", "sqrt(2·π)·sqrt(x)"),
+        ("1e-8 + 12000", "1e-8 + 12000"),
+        ("maximum(a, sgn(w₀))", "max(a, sign(w0))"),
+    ],
+)
+def test_writing_what_was_read(text, written):
+    assert Expression(text).written() == written
+
+
+def test_what_is_written_means_the_same():
+    """Random formulas, written out and read again, give the same numbers."""
+    rng = np.random.default_rng(0)
+
+    def made(depth):
+        if depth == 0 or rng.random() < 0.15:
+            return str(rng.choice(["a", "b", "2", "0.5", "pi", "1e-3"]))
+        one, two = made(depth - 1), made(depth - 1)
+        kind = rng.integers(8)
+        if kind < 5:
+            return f"({one}) {'+-*/^'[kind]} ({two})"
+        return [f"-({one})", f"tanh({one})", f"min({one}, {two})"][kind - 5]
+
+    values = {"a": 1.7, "b": 0.6}
+    for _ in range(400):
+        read = Expression(made(3))
+        with np.errstate(all="ignore"):
+            first, second = read(values), Expression(read.written())(values)
+        assert second == pytest.approx(first, rel=1e-12, nan_ok=True), read.text
+
+
+@pytest.mark.parametrize(
     ("text", "message"),
     [
         ("", "empty"),

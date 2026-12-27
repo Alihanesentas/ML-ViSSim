@@ -2,11 +2,14 @@
 
 from algorithms import ALGORITHMS, BaseAlgorithm
 from algorithms.own_rule import EXAMPLES as RULES
+from algorithms.own_rule import GIVEN
+from expressions import MEANINGS
 from models import MODELS, BaseModel
 from models.base_model import CHANGED
 from services.data_service import PATTERNS, DataService
 from services.dataset import Dataset
 from services.function_service import EXAMPLES, LOSSES
+from services.reading_service import FORMULA_WORDS
 from services.settings_service import TUNABLES, describe_tunable
 
 
@@ -31,8 +34,21 @@ def catalog(data_service: DataService) -> dict:
             {"label": label, "rule": rule, "parameters": parameters}
             for label, rule, parameters in RULES
         ],
+        "words": {
+            "rule": _words(GIVEN),
+            "function": _words(FORMULA_WORDS),
+        },
         "tunables": [describe_tunable(tunable) for tunable in TUNABLES.values()],
     }
+
+
+def _words(names: dict[str, str]) -> list[dict]:
+    """What can be typed in: names, and functions that need brackets."""
+    return [
+        {"word": word, "means": means, "call": call}
+        for table, call in ((names, False), (MEANINGS, True))
+        for word, means in table.items()
+    ]
 
 
 def describe_model(model: BaseModel) -> dict:

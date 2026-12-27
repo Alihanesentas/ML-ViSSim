@@ -1,6 +1,7 @@
 // The form for a function somebody types in: its text, its parameters and the range to look at.
 import { get, post } from "./api.js";
-import { element, short } from "./format.js";
+import { element } from "./format.js";
+import { watchReading, wordButtons } from "./reading.js";
 import { fill } from "./slider.js";
 import { $, state } from "./state.js";
 
@@ -40,13 +41,16 @@ export function showOwn() {
   $("own-loss-part").hidden = model.task === null;
   $("own-losses").value = state.catalog.losses.some((l) => l.formula === own.loss) ? own.loss : "";
   for (const axis of ["w0", "w1"]) own.window[axis].forEach((value, i) => { $(`own-${axis}-${i}`).value = value; });
+  // While a slider moves, only the numbers change.
+  const key = JSON.stringify(own);
+  if (key !== explained) { clearTimeout(waiting); waiting = setTimeout(() => { explained = key; explain(); }, 100); }
   // A slider that is being dragged must not be replaced.
   const names = Object.keys(own.parameters);
   if ($("own-parameters").contains(document.activeElement) && names.join() === [...$("own-parameters").children].map((row) => row.dataset.name).join()) return;
   $("own-parameters").replaceChildren(...names.map((name) => slider(name, own.parameters[name])));
 }
 
-let changed;
+let changed, explain, explained, waiting;
 function slider(name, value) {
   const most = nice(2 * Math.abs(value) || 1);
   const drag = element("input", { type: "range", min: -most, max: most, step: most / 200, value, "aria-label": `Parameter ${name}` });
@@ -78,7 +82,10 @@ const draft = () => (state.draft ??= structuredClone(state.own));
 /** `onchange` gets { live } while a slider moves and { moved } when another place is shown. */
 export function connectOwn(onchange) {
   changed = onchange;
-  const { functions, losses } = state.catalog;
+  const { functions, losses, words } = state.catalog;
+  const fields = [$("own-formula"), $("own-loss")];
+  explain = watchReading(fields, $("own-read"), () => post("read_function", { ...(state.draft ?? state.own), formula: fields[0].value, loss: fields[1].value }), $("own-problem"));
+  $("own-words").append(...wordButtons(words.function, fields[0]));
   $("own-begin").append(...functions.map(({ label }, i) => element("option", { value: i }, label)));
   $("own-losses").append(...losses.map(({ label, formula }) => element("option", { value: formula }, label)));
   $("own-begin").addEventListener("change", (event) => {
@@ -109,12 +116,4 @@ export function connectOwn(onchange) {
       });
     }
   }
-}
-
-/** The formula with the numbers of its parameters, to show under the name of the model. */
-export function describeOwn() {
-  const { own, model } = state;
-  if (model.task === null) return "This function is the cost itself. It needs no data. Use x to predict y from the data.";
-  const values = Object.entries(own.parameters).map(([name, value]) => `${name} = ${short(value)}`);
-  return [`p = ${own.formula}`, model.cost_formula, values.join(", ")].filter(Boolean).join("\n");
 }

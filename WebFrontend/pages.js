@@ -5,6 +5,10 @@ const PAGES = [
   ["index.html", "Two numbers"],
   ["network.html", "Whole network"],
   ["maze.html", "Learning agent"],
+  ["compare-surfaces.html", "Side by side"],
+  ["clusters.html", "Finding groups"],
+  ["diffusion.html", "Diffusion"],
+  ["attention.html", "Attention"],
 ];
 
 /** Fills the navigation of the page, with the open page marked. */

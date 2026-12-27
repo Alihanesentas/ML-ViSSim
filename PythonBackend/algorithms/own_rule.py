@@ -7,9 +7,27 @@ import numpy as np
 
 from algorithms.base_algorithm import BaseAlgorithm
 from errors import InvalidInput
-from expressions import CONSTANTS, FUNCTIONS, PAIRS, Expression
+from expressions import CONSTANTS, FUNCTIONS, PAIRS, Expression, doubt, near_miss
 
-GIVEN = ("w", "g", "t")
+GIVEN = {
+    "w": "the position",
+    "g": "the slope there",
+    "t": "the number of the step, from 1",
+}
+# What else people write for them. A name with a line of its own always means that line.
+OTHER_WORDS = {
+    "w": ("W", "weight", "weights", "theta", "θ", "position", "x"),
+    "g": ("G", "grad", "grads", "gradient", "slope", "dw", "dtheta"),
+    "t": ("iteration", "iter"),
+}
+WEIGHT = r"(?:w|W|x|θ|theta)"
+LOSS = r"(?:[LJCEf]|loss|cost)"
+SLOPE = re.compile(
+    rf"∇(?:_?{WEIGHT})?{LOSS}?(?:\({WEIGHT}(?:_t)?\))?|[d∂]{LOSS}?\s*/\s*[d∂]{WEIGHT}\b"
+)
+# w_t, v_{t-1}, w_{t+1}, w_new: which step a value belongs to.
+MOMENT = re.compile(r"(?<=\w)_(?:\{\s*t\s*([-+]\s*1)?\s*\}|(t)\b|(new|next|old|prev)\b)")
+ASSIGN = re.compile(r"\s*([^\W\d]\w*)\s*(←|<-|:=|[-+*/]?=)(.*)", re.S)
 MOST_LINES = 8
 MOST_PARAMETERS = 8
 LARGEST_PARAMETER = 1e6
@@ -22,6 +40,7 @@ EXAMPLES = (
     ("Momentum", "v = m v - rate g\nw = w + v", {"m": 0.9, "rate": 0.05}),
     ("Steps of one length per direction", "w = w - rate * g / (abs(g) + small)",
      {"rate": 0.02, "small": 1e-8}),
+    ("Only the direction of the slope", "w = w - rate * sign(g)", {"rate": 0.05}),
     ("Slope cut off", "w = w - rate * max(-most, min(most, g))", {"rate": 0.1, "most": 1.0}),
     ("Adam", "m = a m + (1 - a) g\ns = b s + (1 - b) g^2\n"
      "w = w - rate * (m / (1 - a^t)) / (sqrt(s / (1 - b^t)) + small)",
@@ -37,27 +56,148 @@ class Rule:
     """
 
     def __init__(self, text: str):
-        lines = [line for line in re.split(r"[\n;]", text) if line.strip()]
+        lines = [line for line in re.split(r"[\n;]", re.sub(r"#.*", "", text)) if line.strip()]
         if not lines:
             raise InvalidInput("The rule is empty")
         if len(lines) > MOST_LINES:
             raise InvalidInput(f"The rule has more than {MOST_LINES} lines")
-        self.lines = []
-        for line in lines:
-            name, sign, formula = line.replace("←", "=").partition("=")
-            name = name.strip()
-            if not sign or not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name):
-                raise InvalidInput(f"A line of the rule must look like w = ..., not {line.strip()}")
+        parts = _assignments(lines)
+        same = _same_words({name for name, _ in parts})
+        self.lines, self.translated = [], {}
+        for name, formula in parts:
+            if name in same:
+                self.translated[name] = name = same[name]
             if name in {"g", "t", *FUNCTIONS, *PAIRS, *CONSTANTS}:
                 raise InvalidInput(f"The rule cannot change {name}")
-            self.lines.append((name, Expression(formula, f"line for {name}")))
+            expression = Expression(formula, f"line for {name}", same)
+            self.translated |= expression.translated
+            self.lines.append((name, expression))
         self.memory = {name for name, _ in self.lines} - {"w"}
         if "w" not in {name for name, _ in self.lines}:
             raise InvalidInput("The rule needs a line that begins with w =")
-        used = dict.fromkeys(n for _, formula in self.lines for n in formula.names)
-        self.parameters = [n for n in used if n not in self.memory and n not in GIVEN]
+        self._used = dict.fromkeys(n for _, formula in self.lines for n in formula.names)
+        self.parameters = [n for n in self._used if n not in self.memory and n not in GIVEN]
         if len(self.parameters) > MOST_PARAMETERS:
             raise InvalidInput(f"More than {MOST_PARAMETERS} parameters")
+
+    def move(self, w, g, t: int, memory: dict, settings: dict) -> np.ndarray:
+        """The next position. What the rule remembers is changed in `memory`."""
+        values = {
+            **settings,
+            **{name: memory.get(name, np.zeros(2)) for name in self.memory},
+            **{"w": w, "g": g, "t": float(t)},
+        }
+        with np.errstate(all="ignore"):
+            for name, formula in self.lines:
+                values[name] = np.broadcast_to(np.asarray(formula(values), dtype=float), 2).copy()
+        memory.update({name: values[name] for name in self.memory})
+        return values["w"]
+
+    def explain(self, settings: dict | None = None) -> dict:
+        """How the rule was understood, for the person who typed it."""
+        words = [
+            *((n, text) for n, text in GIVEN.items() if n in self._used or n == "w"),
+            *((n, "remembered, 0 at first") for n, _ in self.lines if n in self.memory),
+            *((n, "a number you choose") for n in self.parameters),
+        ]
+        return {
+            "parameters": self.parameters,
+            "lines": [f"{name} = {formula.written()}" for name, formula in self.lines],
+            "words": [{"word": word, "means": means} for word, means in dict(words).items()],
+            "translated": [{"from": a, "to": b} for a, b in self.translated.items()],
+            "doubts": self._doubts(),
+            "does": self._does({n: _number(settings or {}, n) for n in self.parameters}),
+        }
+
+    def _does(self, settings: dict) -> list[str]:
+        """What the rule does with a few slopes, tried out with these numbers."""
+
+        def steps(*slopes) -> np.ndarray:
+            w, memory, taken = np.array([0.7, -0.4]), {}, []
+            for t, slope in enumerate(slopes, 1):
+                after = self.move(w, slope, t, memory, settings)
+                with np.errstate(all="ignore"):
+                    taken.append(after - w)
+                w = after
+            return np.array(taken)
+
+        slope, none = np.array([0.03, -0.02]), np.zeros(2)
+        gentle, steep = steps(slope)[0], steps(10 * slope)[0]
+        rolling = steps(slope, none)[1]
+        if not all(np.isfinite(step).all() for step in (gentle, steep, rolling)):
+            return []
+        if not gentle.any():
+            return ["The first step stays where it is."]
+        found = []
+        if (gentle * slope > 0).all():
+            found.append("It walks uphill, along the slope and not against it.")
+        elif (gentle * slope < 0).all():
+            found.append("It walks downhill.")
+        if np.allclose(steep, 10 * gentle, rtol=1e-3, atol=0):
+            found.append("Ten times the slope makes ten times the step.")
+        elif np.allclose(steep, gentle, rtol=1e-3, atol=0):
+            found.append("Its first step is equally long on steep and on gentle ground.")
+        if np.abs(rolling).max() > 1e-9 * np.abs(gentle).max():
+            found.append("It keeps moving where the ground is flat.")
+        return found
+
+    def _doubts(self) -> list[str]:
+        """What was read in one way, but may have been meant in another."""
+        more = [*(n for n in self.memory if len(n) > 2), *OTHER_WORDS["g"]]
+        found = []
+        for name in self.parameters:
+            for k in (*GIVEN, *self.memory):
+                if name.endswith(k) and name[: -len(k)] in USUAL_RATES:
+                    found.append(doubt(name, f"{name[: -len(k)]} * {k}"))
+                    break
+            else:
+                if text := near_miss(name, more):
+                    found.append(text)
+        if "g" not in self._used:
+            found.append("The slope g does not appear, so this rule does not know where down is.")
+        return found
+
+
+USUAL_RATES = ("lr", "rate", "eta", "alpha", "η", "α", "a", "r")
+
+
+def _assignments(lines: list[str]) -> list[tuple[str, str]]:
+    """The name and the formula of every line, without marks for the step they belong to."""
+    parts, done = [], set()
+    for line in lines:
+        plain = SLOPE.sub(" g ", line)
+        match = ASSIGN.fullmatch(MOMENT.sub("", plain))
+        if not match:
+            raise InvalidInput(f"A line of the rule must look like w = ..., not {line.strip()}")
+        name, sign, formula = match.groups()
+        # After its own line a name stands for the new value, so the old one is out of reach.
+        for mark in MOMENT.finditer(plain[plain.index("=") if "=" in plain else 0 :]):
+            before, now, word = mark.groups()
+            whose = re.search(r"\w+$", mark.string[: mark.start()]).group()
+            old = word in ("old", "prev") or (before or "").startswith("-")
+            old = old or (whose in WEIGHTS and word is None and before is None)
+            if old and whose in done:
+                raise InvalidInput(
+                    f"{whose + mark.group()} was already replaced by the line for {whose}. "
+                    f"Use it in a line above that one"
+                )
+        if sign[0] in "-+*/":
+            if not formula.strip():
+                raise InvalidInput(f"A line of the rule ends too early: {line.strip()}")
+            formula = f"{name} {sign[0]} ({formula})"
+        done.add(name)
+        parts.append((name, formula))
+    return parts
+
+
+WEIGHTS = {"w", *OTHER_WORDS["w"]}
+
+
+def _same_words(assigned: set[str]) -> dict[str, str]:
+    same = {word: name for name in "gt" for word in OTHER_WORDS[name] if word not in assigned}
+    if "w" not in assigned:
+        same |= {word: "w" for word in OTHER_WORDS["w"] if word in assigned}
+    return same
 
 
 @lru_cache(maxsize=64)
@@ -79,18 +219,8 @@ class OwnRule(BaseAlgorithm):
         self.settings = {name: _number(given, name) for name in self._rule.parameters}
 
     def step(self, model, data, current_w, iteration, memory):
-        values = {
-            **self.settings,
-            **{name: memory.get(name, np.zeros(2)) for name in self._rule.memory},
-            "w": current_w,
-            "g": model.calculate_gradient_at_point(data, current_w),
-            "t": float(iteration + 1),
-        }
-        with np.errstate(all="ignore"):
-            for name, formula in self._rule.lines:
-                values[name] = np.broadcast_to(np.asarray(formula(values), dtype=float), 2).copy()
-        memory.update({name: values[name] for name in self._rule.memory})
-        return values["w"]
+        slope = model.calculate_gradient_at_point(data, current_w)
+        return self._rule.move(current_w, slope, iteration + 1, memory, self.settings)
 
 
 def _number(given: dict, name: str) -> float:

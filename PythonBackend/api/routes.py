@@ -20,6 +20,7 @@ from services.function_service import PREFIX, FunctionService, describe_function
 from services.many_networks import train_many
 from services.model_service import ModelService
 from services.plane_data import SHAPES, make_points
+from services.reading_service import explain_function
 from services.search_service import search_learning_rate
 from services.settings_service import search_settings
 from services.simulation_service import SimulationService, finite
@@ -68,20 +69,29 @@ def create_api() -> Blueprint:
     def get_catalog():
         return jsonify(catalog(data_service))
 
-    @api.post("/define_function")
-    def define_function():
-        """A typed-in cost surface. Its name can be used as a model from then on."""
+    def typed_function():
+        """The function in a request: its text, its loss, its parameters and its range."""
         body = json_body()
         window = read.table(body, "window")
         ranges = [read.point(window, axis).tolist() for axis in ("w0", "w1")]
         parameters = read.table(body, "parameters")
-        function = function_service.define(
+        return (
             read.optional_text(body, "formula"),
             read.optional_text(body, "loss"),
             {name: read.number(parameters, name, 1, -1e6, 1e6) for name in parameters},
             Window(*zip(*ranges, strict=True)),
         )
+
+    @api.post("/define_function")
+    def define_function():
+        """A typed-in cost surface. Its name can be used as a model from then on."""
+        function = function_service.define(*typed_function())
         return jsonify(describe_model(function) | describe_function(function))
+
+    @api.post("/read_function")
+    def read_the_function():
+        """How a typed-in function is understood, or what is wrong with it."""
+        return jsonify(explain_function(function_service.read(*typed_function())))
 
     @api.post("/configure_model")
     def configure_model():
@@ -96,8 +106,9 @@ def create_api() -> Blueprint:
 
     @api.post("/read_rule")
     def read_the_rule():
-        """The parameters of a typed-in algorithm, or what is wrong with it."""
-        return jsonify({"parameters": read_rule(read.text(json_body(), "rule")).parameters})
+        """How a typed-in algorithm was understood, or what is wrong with it."""
+        body = json_body()
+        return jsonify(read_rule(read.text(body, "rule")).explain(read.table(body, "settings")))
 
     @api.post("/generate_data")
     def generate_data():

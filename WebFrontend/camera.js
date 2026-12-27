@@ -47,7 +47,7 @@ export class Cameras {
 
   #controls(camera, settings) {
     const controls = Object.assign(new OrbitControls(camera, this.canvas), { enableDamping: !calm(), dampingFactor: 0.09, screenSpacePanning: true, ...settings });
-    controls.addEventListener("change", this.ondraw);
+    controls.addEventListener("change", () => { if (!this.leader) this.ondraw(); });
     return controls;
   }
 
@@ -62,7 +62,7 @@ export class Cameras {
       this.sliding.enabled = flat;
       then();
     };
-    if (flat === this.flat) return change();
+    if (flat === this.flat || this.leader) return change();
     if (flat) {
       this.back = { from: this.space.position.toArray(), to: this.turning.target.toArray() };
       this.sliding.target.set(0, 0, 0);
@@ -132,8 +132,30 @@ export class Cameras {
     this.ondraw();
   }
 
+  /** Look from where other cameras look, now and from now on. Null: move by itself again. */
+  imitate(leader) {
+    this.leader = leader;
+    if (leader) Object.assign(this, { flight: null, zoom: 0 });
+  }
+
+  #copy({ space, turning, map, sliding }) {
+    this.space.position.copy(space.position);
+    this.turning.target.copy(turning.target);
+    this.space.lookAt(turning.target);
+    this.map.position.copy(map.position);
+    this.sliding.target.copy(sliding.target);
+    if (this.map.zoom === map.zoom) return;
+    this.map.zoom = map.zoom;
+    this.map.updateProjectionMatrix();
+  }
+
   /** One frame. Returns whether the picture will go on changing by itself. */
   move(ms) {
+    if (this.leader) {
+      this.controls.update(); // lets an old turn of its own die away
+      this.#copy(this.leader);
+      return false;
+    }
     if (this.flight) return this.#onward(ms);
     let going = this.controls.update();
     if (Math.abs(this.zoom) > 1e-3) {
@@ -224,7 +246,7 @@ export class Cameras {
     // A narrow window sees less to the sides, so the camera opens up.
     this.space.fov = Math.min(32 * Math.max(1, 1.3 / this.space.aspect), 70);
     this.space.updateProjectionMatrix();
-    const room = Math.min(width / 2.35, (height - 130) / 2.2);
+    const room = Math.min(width / 2.6, (height - 130) / 2.2);
     Object.assign(this.map, { left: -width / 2 / room, right: width / 2 / room, top: height / 2 / room, bottom: -height / 2 / room });
     this.map.updateProjectionMatrix();
   }

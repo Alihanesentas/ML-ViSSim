@@ -12,6 +12,7 @@ import sys
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
@@ -129,6 +130,25 @@ WALK = {
         ("search_learning_rate", WALK),
         ("slices", WALK | {"model": "neuron", "places": [[4.0, -6.0], [0.5, 1.0]]}),
         ("read_rule", {"rule": "w - a g"}),
+        ("group_choices", None),
+        ("find_groups", {"groups": 3, "surface": True, "rows": 100}),
+        ("find_groups", {"method": "mixture", "groups": 3, "most": 20, "rows": 100}),
+        ("find_groups", {"method": "density", "kind": "moons"}),
+        ("try_group_starts", {"groups": 3}),
+        ("score_groups", {"groups": 3}),
+        ("diffusion_choices", None),
+        ("begin_diffusion", {"shape": "text", "text": "HI"}),
+        ("attention_choices", None),
+        ("read_rule", {"rule": "theta -= lr * grad", "settings": {"lr": 0.2}}),
+        (
+            "read_function",
+            {
+                "formula": "log(w_0) + tahn x",
+                "loss": "(pred - y)^2",
+                "parameters": {"tahn": 2.5},
+                "window": {"w0": [-1, 1], "w1": [-1, 1]},
+            },
+        ),
         ("train_network", {"epochs": 20}),
         ("train_splits", {"epochs": 20, "layers": [6]}),
         ("maze_choices", None),
@@ -211,6 +231,99 @@ def test_the_page_of_the_learning_agent(page, site):
         )
         expect(page.locator("#message")).to_be_empty()
     # It needs no more than the first page.
+    assert not any("scipy" in url or "scikit" in url for url in loaded)
+
+
+def test_the_page_with_several_surfaces(page, site):
+    loaded = []
+    page.on("request", lambda request: loaded.append(request.url))
+    page.goto(f"{site}compare-surfaces.html")
+    options = page.locator("#example option:not([disabled])")
+    for example in [None, *range(options.count())]:
+        if example is not None:
+            page.select_option("#example", str(example))
+        page.wait_for_function(
+            "!document.body.hasAttribute('aria-busy') && document.querySelector('#results td')"
+        )
+        expect(page.locator("#message")).to_be_empty()
+        rows = page.locator("#results tbody tr").count()
+        assert rows == page.locator(".pane:not([hidden])").count() >= 2
+    # It needs no more than the first page.
+    assert not any("scipy" in url or "scikit" in url for url in loaded)
+
+
+def test_the_page_that_finds_groups(page, site):
+    loaded = []
+    page.on("request", lambda request: loaded.append(request.url))
+    page.goto(f"{site}clusters.html")
+    options = page.locator("#example option:not([disabled])")
+    for example in [None, *range(options.count())]:
+        if example is not None:
+            page.select_option("#example", str(example))
+        page.wait_for_function(
+            "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
+        )
+        expect(page.locator("#message")).to_be_empty()
+    page.select_option("#example", label="How many groups?")
+    expect(page.locator("#counts-text")).to_contain_text("best with 4", timeout=PATIENCE)
+    page.get_by_role("tab", name="Many starts").click()
+    expect(page.locator("#results button").first).to_contain_text("Best", timeout=PATIENCE)
+    # It needs no more than the first page.
+    assert not any("scipy" in url or "scikit" in url for url in loaded)
+
+
+def test_the_page_of_the_diffusion_model(page, site):
+    loaded = []
+    page.on("request", lambda request: loaded.append(request.url))
+    # A small training: here Python calculates several times slower than on a server.
+    plan = {"steps": 300, "neurons": 24, "noise_steps": 30, "walk_steps": 30, "points": 300}
+    page.goto(f"{site}diffusion.html#{quote(json.dumps(plan))}")
+    page.wait_for_function(
+        "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
+    )
+    expect(page.locator("#message")).to_be_empty()
+    expect(page.locator("#moment-text")).to_have_text("300 steps")
+    expect(page.locator("#strip button")).to_have_count(8)
+    # It has learned: the points are nearer to the real ones than those of the first network.
+    distances = page.locator("#strip small")
+    expect(distances.last).to_contain_text("distance")
+    expect(distances.first).to_contain_text("distance")
+    first, last = (float(d.inner_text().split()[1]) for d in (distances.first, distances.last))
+    assert last < first / 2
+    assert not any("scipy" in url or "scikit" in url for url in loaded)
+
+
+def test_the_page_of_attention(page, site):
+    loaded = []
+    page.on("request", lambda request: loaded.append(request.url))
+    page.goto(f"{site}attention.html")
+    page.wait_for_function(
+        "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
+    )
+    expect(page.locator("#message")).to_be_empty()
+    # The same training as with a server, cut into other pieces.
+    plan = {"length": 4, "symbols": 5, "steps": 40, "layers": 2, "network": True}
+    client = create_app().test_client()
+
+    def here(path, body):
+        status, content = ask(page, path, body)
+        assert status == 200, content
+        return content
+
+    def there(path, body):
+        return client.post(path, json=body).get_json()
+
+    ends = []
+    for send in (here, there):
+        job, loss = send("train_attention", plan), []
+        while job["state"] == "running":
+            job = send("continue_attention", {"id": job["id"], "since": len(loss)})
+            loss += job["loss"]
+        ends.append((job["state"], job["examples"], loss))
+    (state, examples, loss), right = ends
+    assert (state, examples) == right[:2]
+    # It learns with 4-byte numbers, so the last digits depend on the processor.
+    assert loss == pytest.approx(right[2], rel=1e-2)
     assert not any("scipy" in url or "scikit" in url for url in loaded)
 
 

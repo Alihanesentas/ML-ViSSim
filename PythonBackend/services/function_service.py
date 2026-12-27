@@ -39,6 +39,10 @@ class FunctionService:
             raise NotFound(f"Unknown function {name!r}")
         return self._store[name]
 
+    def read(self, formula: str, loss: str, parameters: dict, window: Window) -> OwnFunction:
+        """The function a person is still typing. Nobody keeps it."""
+        return OwnFunction(PREFIX, formula, loss, parameters, window)
+
     def define(self, formula: str, loss: str, parameters: dict, window: Window) -> OwnFunction:
         """The same function gets the same name, however often it is defined."""
         for low, high in zip(window.low, window.high, strict=True):
