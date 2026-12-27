@@ -47,7 +47,7 @@ export function drawAnswer(canvas, output, points, reach) {
 
 /** Where everything of the network stands: every neuron, and every place of a connection between two. */
 export function layoutOf({ clientWidth: width, clientHeight: height }, sizes) {
-  const most = Math.max(...sizes), top = 74, bottom = document.getElementById("player").offsetHeight + 36, room = height - top - bottom;
+  const most = Math.max(...sizes), top = 84, bottom = document.getElementById("player").offsetHeight + 36, room = height - top - bottom;
   const side = Math.min(46, (room / most) * 0.84, (width / sizes.length) * 0.5);
   const last = Math.min(room * 0.6, width / sizes.length, 132);
   const across = (layer) => 40 + ((width - 60 - last) * layer) / (sizes.length - 1);
