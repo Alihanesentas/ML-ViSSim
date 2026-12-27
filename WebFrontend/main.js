@@ -3,6 +3,7 @@ import { ApiError, get, post } from "./api.js";
 import { searchSettings, showMaps, showRates, showSearch, tryRates, walkAll } from "./compare.js";
 import { EXAMPLES } from "./examples.js";
 import { readTable, saveSteps } from "./files.js";
+import { canFilm, film } from "./film.js";
 import { drawing, element, short } from "./format.js";
 import { connectOwn, defineOwn, describeOwn, isOwn, readOwn, showOwn } from "./own.js";
 import { showPages } from "./pages.js";
@@ -10,7 +11,7 @@ import { showFacts, showStep } from "./readings.js";
 import { Scene } from "./scene.js";
 import { configured, keptSettings, kind, readSettings, showSettings } from "./settings.js";
 import { fill } from "./slider.js";
-import { $, COLORS, algorithm, chosen, hasRate, lastStep, state } from "./state.js";
+import { $, COLORS, algorithm, chosen, hasRate, lastStep, nameOf, state } from "./state.js";
 import { offerTour } from "./tour.js";
 
 let nextId = 1;
@@ -316,6 +317,30 @@ function jump(change) {
   setTime(Math.floor(state.time) + change);
 }
 
+/** Play the walk once and save it as a video. A second click ends it early. */
+let endFilm = null;
+function saveFilm() {
+  if (endFilm) return endFilm();
+  if (!state.runs.length) return;
+  play(false);
+  setTime(0);
+  play(true);
+  // With a pause, the film is over as well.
+  const words = () => state.playing ? state.runs.map((run) => {
+    const step = Math.min(Math.floor(state.time), run.cost.length - 1);
+    return { color: run.walker.color, text: `${nameOf(run.walker)}, step ${step}: cost ${short(run.cost[step], 4)}` };
+  }) : null;
+  const button = $("film");
+  button.textContent = "Stop and save";
+  button.setAttribute("aria-pressed", "true");
+  endFilm = film(scene, words, (name) => {
+    endFilm = null;
+    button.textContent = "Save video";
+    button.removeAttribute("aria-pressed");
+    say(name ? `${name} is saved with your downloads.` : "This browser could not make the video.", !name);
+  });
+}
+
 // ---- What a click in the comparisons does
 
 const startAt = (w) => { setStart(w); refresh(runAll); };
@@ -478,6 +503,8 @@ function connect() {
   $("depth").addEventListener("change", showDepth);
   for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => { followBall(false); scene.cameras.visit(button.dataset.place); });
   $("follow").addEventListener("click", () => followBall($("follow").getAttribute("aria-pressed") !== "true"));
+  $("film").addEventListener("click", saveFilm);
+  if (!canFilm()) Object.assign($("film"), { disabled: true, textContent: "No video here", title: "This browser cannot record a video. The present Chrome, Edge, Firefox and Safari can." });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setTime(0); });
   $("back").addEventListener("click", () => jump(-1));

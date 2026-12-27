@@ -1,0 +1,85 @@
+"""The walk as a video. Only the browser itself can tell whether the file is a good one."""
+
+import base64
+
+import pytest
+from playwright.sync_api import expect
+from test_page import SEEN, address, browser, page, ready  # noqa: F401
+
+# Opens the file in the page and tells its size and how many colours a picture of it has.
+WATCH = """async ([content, format]) => {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.src = `data:video/${format};base64,${content}`;
+    const pictures = [];
+    const look = () => {
+        const canvas = document.createElement("canvas");
+        [canvas.width, canvas.height] = [video.videoWidth, video.videoHeight];
+        const pen = canvas.getContext("2d");
+        pen.drawImage(video, 0, 0);
+        const { data } = pen.getImageData(0, 0, canvas.width, canvas.height);
+        const colors = new Set();
+        for (let k = 0; k < data.length; k += 4)
+            colors.add(data[k] << 16 | data[k + 1] << 8 | data[k + 2]);
+        pictures.push({ colors: colors.size, image: canvas.toDataURL() });
+    };
+    await new Promise((done, fail) => {
+        Object.assign(video, { onended: done, onerror: () => fail("no video") });
+        video.requestVideoFrameCallback(look);
+        video.play();
+    });
+    look();
+    return { size: [video.videoWidth, video.videoHeight], seconds: video.currentTime, pictures };
+}"""
+
+
+def saved(page, act):  # noqa: F811
+    with page.expect_download(timeout=60_000) as download:
+        act()
+    content = base64.b64encode(download.value.path().read_bytes()).decode()
+    name, _, format = download.value.suggested_filename.partition(".")
+    assert name == "ml-vissim" and format in ("mp4", "webm")
+    return format, page.evaluate(WATCH, [content, format])
+
+
+def test_the_walk_is_saved_as_a_video(page):  # noqa: F811
+    page.select_option("#speed", "120")
+    button = page.locator("#film")
+
+    def film():
+        button.click()
+        expect(button).to_have_text("Stop and save")
+
+    format, video = saved(page, film)
+    stage = page.locator("#surface").bounding_box()
+    assert video["size"] == pytest.approx([stage["width"], stage["height"]], abs=2)
+    # 300 steps at 120 a second, and the last picture stays for a moment.
+    assert video["seconds"] > 2.5
+    first, last = video["pictures"]
+    assert first["colors"] > 500 and last["colors"] > 500
+    assert first["image"] != last["image"]
+    expect(button).to_have_text("Save video")
+    expect(page.locator("#now")).to_have_text("300 of 300")
+    expect(page.locator("#message")).to_contain_text(f"ml-vissim.{format}")
+
+
+def test_a_film_can_be_ended_early(page):  # noqa: F811
+    page.select_option("#speed", "2")
+    button = page.locator("#film")
+    button.click()
+    page.wait_for_timeout(800)
+    _, video = saved(page, button.click)
+    assert 0.3 < video["seconds"] < 20
+    expect(button).to_have_text("Save video")
+    # The playback goes on, and a second film begins at the start.
+    ready(page)
+
+
+def test_a_browser_that_cannot_film_says_so(browser, address):  # noqa: F811
+    page = browser.new_page()  # noqa: F811
+    page.add_init_script(SEEN + "delete window.MediaRecorder")
+    page.goto(address)
+    ready(page)
+    expect(page.locator("#film")).to_have_text("No video here")
+    expect(page.locator("#film")).to_be_disabled()
+    page.close()

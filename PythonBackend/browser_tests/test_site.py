@@ -209,6 +209,19 @@ def test_the_page_of_the_learning_agent(page, site):
     assert not any("scipy" in url or "scikit" in url for url in loaded)
 
 
+def test_the_walk_can_be_saved_as_a_video(page, site):
+    page.goto(site)
+    ready(page)
+    button = page.locator("#film")
+    if button.is_disabled():
+        return expect(button).to_have_text("No video here")
+    page.select_option("#speed", "120")
+    with page.expect_download() as download:
+        button.click()
+    print(download.value.suggested_filename)
+    assert download.value.path().stat().st_size > 50_000
+
+
 def test_a_visitor_without_the_internet_is_told(visitor, site):
     page = visitor.new_page()
     page.route("**/cdn.jsdelivr.net/**", lambda route: route.abort())
