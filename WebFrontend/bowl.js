@@ -43,7 +43,7 @@ export class Bowl {
     this.group = new THREE.Group();
     this.group.add(
       new THREE.Mesh(part(faces), new THREE.MeshBasicMaterial({ ...seen, side: THREE.DoubleSide, opacity: 0.2 })),
-      new THREE.LineSegments(part(lines), new THREE.LineBasicMaterial({ ...seen, opacity: 0.75, blending: THREE.AdditiveBlending })),
+      new THREE.LineSegments(part(lines), new THREE.LineBasicMaterial({ ...seen, opacity: 0.6, blending: THREE.AdditiveBlending })),
     );
     this.group.children.forEach((child, k) => Object.assign(child, { frustumCulled: false, renderOrder: order + k }));
   }
@@ -61,7 +61,7 @@ export class Bowl {
       const [u, v] = onMap(bottom[0] + x * a[0] + y * b[0], bottom[1] + x * a[1] + y * b[1]), high = height(cost + drop * (out * out - 1));
       this.places.setXYZ(k, u, Math.max(high, base), -v);
       const off = Math.max(Math.abs(u), Math.abs(v));
-      this.shades.setW(k, Math.min(Math.max((GONE - off) / (GONE - EDGE), 0), 1) * (high < base ? 0.25 : 1));
+      this.shades.setW(k, Math.min(Math.max((GONE - off) / (GONE - EDGE), 0), 1) * (high < base ? 0 : 1));
     }
     this.places.needsUpdate = this.shades.needsUpdate = true;
   }

@@ -70,3 +70,12 @@ def test_a_rolling_ball_has_no_bowl(algorithm):
 def test_without_a_rate_there_is_no_bowl():
     _, _, found = run("himmelblau", "GradientDescent", steps=2, learning_rate=0)
     assert set(found["bowl"]) == {None}
+
+
+def test_the_numbers_in_the_example():
+    """The text in the web client says that twice the rate lands higher than before."""
+    model, data = ModelService().get("himmelblau"), DataService().get_data("default_data")
+    for rate, higher in ((0.01, False), (0.02, True)):
+        walker = ALGORITHMS.get("GradientDescent")({"learning_rate": rate})
+        found = SimulationService().run(model, walker, data, np.array([4.6, 0.6]), 1)
+        assert (found["cost"][1] > found["cost"][0]) is higher

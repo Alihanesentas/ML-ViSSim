@@ -28,10 +28,10 @@ export const EXAMPLES = [
   {
     ...make(
       "What a step believes",
-      "Every step takes the ground for a bowl that touches it under the ball, and goes to its bottom. Newton's method measures how the ground bends: here its bowl is the valley itself. Gradient descent only knows the slope. Its bowl is as wide as its rate, a little too wide, so it lands on the other wall. Press → for the next step.",
-      "curve_regression", [-1.5, -0.6],
-      [["GradientDescent", { learning_rate: 0.08 }], ["Newton"]],
-      { pattern: "curve", "max-steps": "40" },
+      "Every step takes the ground for a bowl that touches it under the ball, and goes to its bottom. Gradient descent only knows the slope: its bowl is round, and the learning rate is its width. Newton's method measures how the ground bends, so its bowl fits the valley. Press → for the next step. Then try a rate of 0.02: the ball lands on the other side, higher than before.",
+      "himmelblau", [4.6, 0.6],
+      [["GradientDescent", { learning_rate: 0.01 }], ["Newton"]],
+      { "max-steps": "40" },
     ),
     bowl: true,
   },
