@@ -7,16 +7,11 @@ keep their own terms.
 
 | Files | From | Terms |
 |---|---|---|
-| `WebFrontend/vendor/` | [three.js](https://threejs.org) | MIT, see [`LICENSE-three`](WebFrontend/vendor/LICENSE-three) |
-| `UnityFrontend/Assets/TextMesh Pro/` | Unity Technologies | [Unity Companion License](https://unity.com/legal/licenses/unity-companion-license) |
-| `UnityFrontend/Assets/TextMesh Pro/Fonts/LiberationSans.ttf` and the font assets made from it | Google, Red Hat | SIL Open Font License 1.1, in the same folder |
-| `UnityFrontend/Assets/TextMesh Pro/Sprites/EmojiOne.*` | EmojiOne | see the attribution in the same folder |
-| `UnityFrontend/Assets/TutorialInfo/`, `Readme.asset`, `Settings/`, `InputSystem_Actions.inputactions` | the project template of Unity Technologies | Unity Companion License |
-| The four pictures (`.png`, `.jpeg`, `.avif`, `.jpg`) directly in `UnityFrontend/Assets/` | stock pictures from the internet | not covered by the MIT license; their terms are not known |
+| `frontend/vendor/` | [three.js](https://threejs.org) | MIT, see [`LICENSE-three`](frontend/vendor/LICENSE-three) |
 
 ## Loaded, but not in this repository
 
-`start.py` and `BrowserBackend/build.py` fetch the packages named in the `requirements.txt` files.
+`start.py` and `standalone/build.py` fetch the packages named in the `requirements.txt` files.
 
 | Package | Terms |
 |---|---|

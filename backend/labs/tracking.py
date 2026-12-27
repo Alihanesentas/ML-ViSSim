@@ -1,0 +1,298 @@
+"""Following a thing that is only seen now and then, and never exactly."""
+
+import numpy as np
+
+from labs.lab import Dial, Example, Frame, Lab, Method, cells, dots, lines, number
+
+R = 2.0
+BOX = (-R, -R, R, R)
+FIELDS = 40
+
+
+def make(s):
+    """The true way of the thing, and where it was seen: a row of nan when it was not."""
+    rng = np.random.default_rng(s.data_seed)
+    place, turn, way = rng.uniform(-1, 1, 2), rng.uniform(0, 2 * np.pi), []
+    for _ in range(s.moments):
+        turn += rng.normal() * s.turns
+        # It turns back towards the middle when it comes near the edge.
+        out = np.arctan2(-place[1], -place[0])
+        if np.abs(place).max() > 1.3:
+            turn += 0.6 * np.sin(out - turn)
+        place = np.clip(place + 0.1 * np.array([np.cos(turn), np.sin(turn)]), -1.95, 1.95)
+        way.append(place)
+    way = np.array(way)
+    seen = way + s.noise * rng.normal(size=way.shape)
+    wild = rng.random(len(way)) < s.wild
+    seen[wild] = rng.uniform(-R, R, (wild.sum(), 2))
+    seen[rng.random(len(way)) < s.hidden] = np.nan
+    if s.gap:
+        middle = len(way) // 2
+        seen[middle : middle + s.gap] = np.nan
+    if np.isnan(seen[0]).any():
+        seen[0] = way[0]
+    return way, seen
+
+
+def _frames(s, way, seen, steps):
+    """steps yields for every moment: the guess, layers, a sentence and facts."""
+    guesses = []
+    ok = ~np.isnan(seen).any(axis=1)
+    for t, (guess, layers, say, facts) in enumerate(steps):
+        guesses.append(guess)
+        path = np.array(guesses)
+        off = np.sqrt(((path - way[: t + 1]) ** 2).sum(axis=1))
+        # Without a method: the last place at which the thing was seen.
+        before = [seen[np.flatnonzero(ok[: k + 1])[-1]] for k in range(t + 1)]
+        plain = np.sqrt(((np.array(before) - way[: t + 1]) ** 2).sum(axis=1))
+        yield Frame(
+            t,
+            say if ok[t] else "Now it is not seen. The guess goes on, and grows less sure.",
+            [
+                *layers,
+                lines([way[: t + 1]], "soft", dash=True),
+                dots(seen[: t + 1][ok[: t + 1]], 1, alpha=0.75, size=0.8),
+                lines([path], 0, width=2.5),
+                dots([guess], 0, size=1.5),
+                dots([way[t]], "ink", ring=True),
+            ],
+            [
+                (number(float(off.mean())), "away from the truth, so far"),
+                (number(float(plain.mean())), "with the last sighting only"),
+            ],
+            {
+                "away from the truth": {
+                    "this method": float(off[-1]),
+                    "last sighting": float(plain[-1]),
+                }
+            },
+            {"Seen": f"{ok[: t + 1].sum()} of {t + 1} times", **facts},
+            BOX,
+        )
+
+
+def ellipse(middle, spread, size=2.0):
+    turn = np.linspace(0, 2 * np.pi, 60)
+    wide, ways = np.linalg.eigh(spread)
+    return (
+        middle
+        + size
+        * np.column_stack([np.cos(turn), np.sin(turn)])
+        * np.sqrt(np.maximum(wide, 0))
+        @ ways.T
+    )
+
+
+def model(s):
+    """Place and speed: how they go on, how much chance comes in, and what is seen of them."""
+    on = np.eye(4)
+    on[0, 2] = on[1, 3] = 1
+    chance = s.nimble**2 * np.kron([[0.25, 0.5], [0.5, 1]], np.eye(2)) + 1e-10 * np.eye(4)
+    return on, chance, np.eye(2, 4), max(s.believed, 1e-3) ** 2 * np.eye(2)
+
+
+def kalman(s):
+    way, seen = make(s)
+    on, chance, look, blur = model(s)
+
+    def steps():
+        state, spread = np.append(seen[0], [0, 0]), np.diag([1, 1, 0.05, 0.05]) * 1.0
+        for t, sight in enumerate(seen):
+            if t:
+                state, spread = on @ state, on @ spread @ on.T + chance
+            before, gain = ellipse(state[:2], spread[:2, :2]), 0.0
+            if not np.isnan(sight).any():
+                pull = spread @ look.T @ np.linalg.inv(look @ spread @ look.T + blur)
+                state = state + pull @ (sight - look @ state)
+                spread, gain = (np.eye(4) - pull @ look) @ spread, float(pull[0, 0])
+            layers = [
+                lines([before], "soft", alpha=0.7, width=1),
+                lines([ellipse(state[:2], spread[:2, :2])], 0, width=1.6),
+            ]
+            layers.append(lines([[state[:2], state[:2] + 3 * state[2:]]], 0, alpha=0.6, width=1.2))
+            yield (
+                state[:2].copy(),
+                layers,
+                "It guesses where the thing should be (gray), sees it, and settles between both (blue).",
+                {
+                    "Trust in what it sees": f"{100 * gain:.0f} %",
+                    "Width of its doubt": number(4 * np.sqrt(spread[0, 0])),
+                },
+            )
+
+    yield from _frames(s, way, seen, steps())
+
+
+def _likely(far, s):
+    """How well a sighting fits to places at these squared distances. Some sightings are simply wrong."""
+    blur = max(s.believed, 1e-3)
+    return (
+        (1 - s.doubt) * np.exp(-far / (2 * blur**2)) / (2 * np.pi * blur**2)
+        + s.doubt / (2 * R) ** 2
+        + 1e-300
+    )
+
+
+def particles(s):
+    way, seen = make(s)
+    rng = np.random.default_rng(s.seed)
+
+    def steps():
+        n = s.particles
+        place = seen[0] + max(s.believed, 1e-3) * rng.normal(size=(n, 2))
+        speed = 0.15 * rng.normal(size=(n, 2))
+        for t, sight in enumerate(seen):
+            if t:
+                push = s.nimble * rng.normal(size=(n, 2))
+                place, speed = place + speed + push / 2, speed + push
+            weight = np.ones(n) / n
+            if not np.isnan(sight).any():
+                weight = _likely(((place - sight) ** 2).sum(axis=1), s)
+                weight /= weight.sum()
+            guess, alive = weight @ place, 1 / (weight**2).sum()
+            some = slice(0, 400)
+            cloud = dots(
+                place[some], 0, alpha=0.35, size=np.clip(np.sqrt(weight[some] * n), 0.35, 2.2) * 0.6
+            )
+            yield (
+                guess,
+                [cloud],
+                "Every blue dot is a guess of its own. Those that fit to what is seen live on, the others are replaced by copies.",
+                {"Guesses that count": f"{alive:.0f} of {n}"},
+            )
+            # Drawn anew with one throw for all, so that good guesses are not lost by chance.
+            who = np.minimum(
+                np.searchsorted(weight.cumsum(), (rng.random() + np.arange(n)) / n), n - 1
+            )
+            place, speed = place[who], speed[who]
+
+    yield from _frames(s, way, seen, steps())
+
+
+def hidden(s):
+    """A hidden Markov model: the thing is in one of many fields. Forward, then back (Viterbi)."""
+    way, seen = make(s)
+    line = (np.arange(FIELDS) + 0.5) / FIELDS * 2 * R - R
+    step = np.exp(-((line[:, None] - line) ** 2) / (2 * s.stride**2))
+    step /= step.sum(axis=1, keepdims=True)
+    with np.errstate(divide="ignore"):
+        log_step = np.log(step)
+    history = []
+
+    def fits(sight):
+        if np.isnan(sight).any():
+            return np.ones((FIELDS, FIELDS))
+        return _likely((line[:, None] - sight[0]) ** 2 + (line - sight[1]) ** 2, s)
+
+    def steps():
+        belief = np.full((FIELDS, FIELDS), 1 / FIELDS**2)
+        best = np.zeros((FIELDS, FIELDS))
+        for t, sight in enumerate(seen):
+            fit = fits(sight)
+            if t:
+                belief = step.T @ belief @ step
+                # The best way to every field, one direction after the other.
+                first = best[:, None, :] + log_step[:, :, None]
+                from_x, best = first.argmax(axis=0), first.max(axis=0)
+                second = best[:, :, None] + log_step[None]
+                from_y, best = second.argmax(axis=1), second.max(axis=1)
+                history.append((from_x, from_y))
+            belief = belief * fit
+            belief /= belief.sum()
+            best = best + np.log(fit)
+            guess = np.array([belief.sum(axis=1) @ line, belief.sum(axis=0) @ line])
+            sure = belief[belief > 0]
+            layers = [cells(np.sqrt(belief / belief.max()).T[::-1], BOX, alpha=0.75)]
+            say = "The bluer a field, the surer it is that the thing is there."
+            if t == len(seen) - 1:
+                layers.append(lines([_back(best, history, line)], 4, width=2.2))
+                say = "At the end the yellow line is the one way that explains all sightings best (Viterbi)."
+            yield (
+                guess,
+                layers,
+                say,
+                {"Fields that count": f"{np.exp(-(sure * np.log(sure)).sum()):.0f} of {FIELDS**2}"},
+            )
+
+    yield from _frames(s, way, seen, steps())
+
+
+def _back(best, history, line):
+    i, j = np.unravel_index(best.argmax(), best.shape)
+    path = [(i, j)]
+    for from_x, from_y in reversed(history):
+        middle = from_y[i, j]
+        i, j = from_x[i, middle], middle
+        path.append((i, j))
+    return line[np.array(path[::-1])]
+
+
+BELIEVED = Dial("believed", "Blur it expects", 0.15, 0.02, 1, fine=True)
+NIMBLE = Dial("nimble", "How suddenly it may turn", 0.05, 0.005, 0.3, fine=True)
+DOUBT = Dial("doubt", "Share of sightings it expects to be wrong", 0.05, 0, 0.5)
+
+TRACKING = Lab(
+    "Following the unseen",
+    "A thing moves over the plane. It is only seen blurred, at times not at all, at times in a wrong place. Three methods say where it is, and how sure they are. The dashed line is the truth.",
+    {
+        "kalman": Method(
+            "Kalman filter",
+            "Its belief is one Gaussian about place and speed. It says where the thing should be now, and corrects itself by what it sees. If everything is Gaussian, nothing does better.",
+            kalman,
+            (BELIEVED, NIMBLE),
+        ),
+        "particles": Method(
+            "Particle filter",
+            "Many guesses move on their own, and those that fit live on. The belief can have any shape, and a wrong sighting does not pull them all away.",
+            particles,
+            (
+                Dial("particles", "Guesses", 800, 20, 3000, whole=True),
+                BELIEVED,
+                NIMBLE,
+                DOUBT,
+                Dial("seed", "Seed of the method", 0, 0, 99, whole=True),
+            ),
+        ),
+        "hidden": Method(
+            "Hidden Markov model",
+            "Cuts the plane into 1600 fields and keeps the exact chance of each. It knows no speed. At the end it finds the one best way through all fields.",
+            hidden,
+            (Dial("stride", "Usual step", 0.1, 0.05, 0.5, fine=True), BELIEVED, DOUBT),
+        ),
+    },
+    (
+        Dial("moments", "Moments", 60, 10, 100, whole=True),
+        Dial("noise", "Blur of what is seen", 0.15, 0, 0.6),
+        Dial("hidden", "Share of moments without a sighting", 0.1, 0, 0.8),
+        Dial("wild", "Share of wrong sightings", 0, 0, 0.4),
+        Dial("gap", "Moments behind a wall", 0, 0, 30, whole=True),
+        Dial("turns", "How much it turns", 0.2, 0, 1),
+        Dial("data_seed", "Seed of the way", 0, 0, 99, whole=True),
+    ),
+    (
+        Example(
+            "Better than its eyes",
+            "Each sighting is blurred, but the filter knows how things move. Its way is smoother and nearer to the truth than what it sees.",
+            "kalman",
+            {"noise": 0.25, "believed": 0.25},
+        ),
+        Example(
+            "Behind a wall",
+            "For 15 moments nothing is seen. The filter goes on as before, and its doubt grows until the thing comes back.",
+            "kalman",
+            {"gap": 15, "hidden": 0},
+        ),
+        Example(
+            "Eyes that lie",
+            "A fifth of the sightings is simply wrong. The Kalman filter would jump each time; the guesses here expect it.",
+            "particles",
+            {"wild": 0.2, "doubt": 0.2},
+        ),
+        Example(
+            "The best way of all",
+            "Every field has a chance of its own. In the last step the yellow line looks back over everything that was seen.",
+            "hidden",
+            {"wild": 0.1, "doubt": 0.1},
+        ),
+    ),
+)

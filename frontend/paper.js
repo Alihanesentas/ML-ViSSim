@@ -1,0 +1,107 @@
+// The plane as a sheet with rules: where a place is on the picture, and what several pages draw on it.
+import { element, short } from "./format.js";
+
+const EDGE = { top: 60, side: 18 };
+
+/** A colour of the page as [red, green, blue]. */
+export function readColor(host, name) {
+  const probe = element("i", { style: `color:var(${name})` });
+  host.append(probe);
+  const color = getComputedStyle(probe).color.match(/[\d.]+/g).slice(0, 3).map(Number);
+  probe.remove();
+  return color;
+}
+
+export const rgba = (color, alpha = 1) => `rgba(${color.map(Math.round)}, ${alpha})`;
+
+export class Paper {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.reach = 2;
+  }
+
+  /** Clears the sheet and measures it. Says whether there is room to draw. */
+  prepare() {
+    const { canvas } = this, { clientWidth: width, clientHeight: height } = canvas, sharp = Math.min(devicePixelRatio, 2);
+    const size = [Math.round(width * sharp), Math.round(height * sharp)];
+    if (canvas.width !== size[0] || canvas.height !== size[1]) [canvas.width, canvas.height] = size;
+    this.pen = canvas.getContext("2d");
+    this.pen.setTransform(sharp, 0, 0, sharp, 0, 0);
+    this.pen.clearRect(0, 0, width, height);
+    // On a phone the bar for playing is higher.
+    const bottom = document.getElementById("player").offsetHeight + 30, room = Math.min(width - 2 * EDGE.side, height - EDGE.top - bottom);
+    Object.assign(this, { width, height, sharp, bottom, unit: room / (2 * this.reach), middle: [width / 2, EDGE.top + (height - EDGE.top - bottom) / 2] });
+    return room > 40;
+  }
+
+  /** From the plane to the picture, and back. */
+  at([a, b]) { return [this.middle[0] + a * this.unit, this.middle[1] - b * this.unit]; }
+  place(x, y) { return [(x - this.middle[0]) / this.unit, (this.middle[1] - y) / this.unit]; }
+
+  /** Thin rules at whole numbers, so that places can be read off. */
+  rules(colors) {
+    const { pen, width, height } = this, [low] = this.place(0, 0), high = -low;
+    pen.font = `12px ${getComputedStyle(this.canvas).fontFamily}`;
+    pen.fillStyle = rgba(colors.soft, 0.75);
+    pen.strokeStyle = rgba(colors.soft, 0.13);
+    pen.lineWidth = 1;
+    const line = (...ends) => { pen.beginPath(); pen.moveTo(ends[0], ends[1]); pen.lineTo(ends[2], ends[3]); pen.stroke(); };
+    pen.textAlign = "center";
+    for (let v = Math.ceil(low); v <= high; v++) {
+      const [x] = this.at([v, 0]);
+      line(x, 0, x, height);
+      if (x > 16 && x < width - 16) pen.fillText(short(v), x, height - this.bottom + 8);
+    }
+    pen.textAlign = "left";
+    for (let v = Math.ceil(this.place(0, height)[1]); v <= this.place(0, 0)[1]; v++) {
+      const y = this.at([0, v])[1];
+      line(0, y, width, y);
+      if (y > EDGE.top && y < height - this.bottom - 8) pen.fillText(short(v), 10, y - 4);
+    }
+  }
+
+  /** Gaussians as soft clouds of their own shape, with lines at one and two standard deviations.
+   * each: { centre, spread, color, strong } */
+  clouds(list) {
+    const { pen, unit } = this;
+    const each = list.map(({ centre, spread: [[a, b], [, c]], ...rest }) => {
+      const l = Math.sqrt(a), m = b / l, n = Math.sqrt(Math.max(c - m * m, 0)), [x, y] = this.at(centre);
+      return { ...rest, turn: [l * unit, -m * unit, 0, -n * unit, x, y] };
+    });
+    for (const { color, strong, turn } of each) {
+      pen.save();
+      pen.transform(...turn);
+      const cloud = pen.createRadialGradient(0, 0, 0, 0, 0, 3);
+      for (let r = 0; r <= 3; r += 0.25) cloud.addColorStop(r / 3, rgba(color, 0.42 * strong * (Math.exp((-r * r) / 2) - Math.exp(-4.5))));
+      pen.fillStyle = cloud;
+      pen.beginPath();
+      pen.arc(0, 0, 3, 0, 7);
+      pen.fill();
+      pen.restore();
+    }
+    for (const { color, strong, turn } of each) {
+      for (const [r, alpha] of [[1, 0.75], [2, 0.4]]) {
+        pen.save();
+        pen.transform(...turn);
+        pen.beginPath();
+        pen.arc(0, 0, r, 0, 2 * Math.PI);
+        pen.restore();
+        pen.strokeStyle = rgba(color, alpha * strong);
+        pen.lineWidth = 1.25;
+        pen.stroke();
+      }
+    }
+  }
+
+  cross(place, colors) {
+    const { pen } = this, [x, y] = this.at(place);
+    pen.strokeStyle = rgba(colors.ink, 0.8);
+    pen.lineWidth = 1.25;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      pen.beginPath();
+      pen.moveTo(x + 4 * dx, y + 4 * dy);
+      pen.lineTo(x + 12 * dx, y + 12 * dy);
+      pen.stroke();
+    }
+  }
+}

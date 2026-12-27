@@ -1,0 +1,231 @@
+# The pages
+
+[Back to the start](../README.md). All of them in pictures: [the gallery](https://alihanesentas.github.io/ML-ViSSim/simulations.html).
+
+## Two numbers
+
+- Generate data from a pattern or a formula of your own, or import a CSV table, choose a model, and compare up to three algorithms.
+- Type in a function of your own. Every other name in it becomes a parameter with a slider, and the
+  surface, its values and the walks change with it. Or let a random surface be made up.
+- Look through the surface into a coordinate box with a cost axis, or switch to a solid block or a map.
+  A ball only ever stands at a calculated place, at its exact cost; nothing between two steps is made up.
+- Turn the surface. Double-click it to start somewhere else, or tap it twice on a phone.
+- Take the tour: 30 seconds on what is to be seen. A first visit begins with it, and **Tour** in the
+  title opens it again.
+- Play, pause and step. The cost, the slope and the fitted curve follow every step.
+- **Save video**, on every page, plays what is shown once and hands it over as a file, with its most
+  important numbers in the picture. The view can be turned meanwhile. It is MP4 or WebM, whichever the
+  browser makes; one that makes neither says so.
+- See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
+- See how far noise in the data could move the lowest point.
+- Type in an algorithm of your own, line by line, and let it run against the known ones. While you type, the
+  page writes back how it reads the rule and what the rule does. It never guesses in silence. Functions of
+  your own are read the same way.
+- Open one of ten examples, from a learning rate that is too large to a walk that leaves a saddle.
+  Each one says what to look for.
+- Press **Bowl** to see what a step takes the ground for: a bowl with the same slope, whose bottom it goes
+  to. A learning rate is the width of that bowl; Newton's method measures it.
+- Open **Formula** to see the last step worked out line by line, with its real numbers. *0.9 · 4.8056 + (1 − 0.9) · 28.61*
+  can be typed into any calculator.
+- **Save as a notebook** takes data, surface and algorithms along as plain NumPy for Jupyter or Google Colab. At its end the
+  notebook compares itself with the page, and with PyTorch where it has the same algorithm.
+- Open **Loss curves** for the plain picture: the cost when only w0 or only w1 changes, the slope at every
+  ball, and what every row of the data adds to the cost.
+- With stochastic gradient descent, press **Batch** to see the ground as the few rows of the next step show
+  it: a net that swings over the surface with every step. Those rows are marked in the data.
+- See the steepest way down as an arrow on every ball, and by how many degrees the next step turns
+  off from it.
+- Walk from 144 starts at once, and see from where each algorithm arrives, how fast and in which
+  valley.
+- Press **Swarm** and 256 balls start all over the surface at once. The colour of a ball is that of the
+  valley it will come to rest in, so the first step already shows which valley catches which part.
+  A dot stays where each one has set out.
+- Try every setting of models that have no surface (nearest neighbours, decision tree, random
+  forest), and see where they begin to learn the noise by heart.
+- Try 25 learning rates at once, and save all steps as CSV.
+- The address holds the settings, so a reload or a copied link shows the same picture.
+
+- Every built-in model has settings: loss, L1 and L2 penalty, power, activation, number of neurons,
+  shape of the test surfaces and more. The surface moves into its new shape while a slider is dragged.
+- Move through the space with the mouse, the wheel (towards the pointer) or the keys, or let the camera
+  follow the ball. Depth colours can be switched off.
+
+- Follow an algorithm that sends out many points, such as a particle swarm or CMA-ES. All its points stand on
+  the surface at every step.
+- Let the learning rate follow one of ten plans, and open **Steps** to see it next to the length of every step.
+
+![A round and a long bowl under a ball on a surface](images/bowl.png)
+
+## All algorithms
+
+Every algorithm walks down the same surface from the same start, each on a small map of its own.
+
+- Press any place on a map to begin there, choose another surface or type in one of your own.
+- Choose **Same work** for a fair race: one step of a swarm asks for dozens of costs, one step of gradient
+  descent for a single slope. The page counts how often each one looks at the surface.
+- Open **Ranking** to see who needs how many steps and how much work, and a link to watch any of them in 3D.
+- Make every learning rate ten times larger, or let all of them follow a plan.
+
+## A whole network
+
+The second page trains a network with up to 8 layers of 32 neurons. Everything on it is calculated by
+a real training, with slopes from backpropagation; nothing is a prepared animation.
+
+- See what every neuron answers for every place of the data, and how strong each connection is, epoch by epoch.
+- Choose **16 starts** and the same training begins 16 times with other numbers. The networks learn next to
+  each other, and one sees how much of a success was luck. Click one to look into it.
+- Choose **Algorithms** and the same training runs once with each of 20 algorithms, from gradient descent to
+  Lion, LAMB and Muon, each at a learning rate that suits it.
+- Open **Split** and the points part into train, validation and test, each with its live score. The same
+  training runs with 16 splits, so one sees how far a score can lie from the one on 2,000 new points.
+  **Best of 16** lets validation choose one of 16 networks, and shows why the test must not take part in that.
+- Open **Folding** to see how it does that. The network lays the plane of the data over a sheet and folds it
+  layer by layer, until one flat cut parts the two colours. The sheet follows every epoch. A layer with
+  more than three neurons is seen from the three directions that hold most of it, and the page says how much.
+- Watch **signals** run through it: the way of one point, with the real answer of every neuron and the
+  share of every connection. Click a point to send that one.
+- Choose the **features** the network is given of a point: x₁, x₂, their squares and product, or waves.
+- Choose the layers, activation, first weights, algorithm, learning rate, batch, penalty and data.
+- Compare the loss on the network's own points with that on 1,000 new ones: where they part, it
+  begins to learn by heart.
+- See the length of the slope in every layer, and how it vanishes in a deep sigmoid network.
+- See the loss surface in the plane of the two main directions of the training. The page says how
+  much of the way lies in this plane. The ball stands at its real loss, on or off the surface.
+
+![Sixty points parted into train, validation and test, and the scores of sixteen such splits](images/split.png)
+
+![The way of the training down the loss surface](images/loss.png)
+
+![A network that has learned two spirals](images/network.png)
+
+![Sixteen small pictures, four of them with the right answer](images/wall.png)
+
+## A learning agent
+
+The third page lets agents learn to cross a maze by trying. Every place stands as high as the value
+the agent has for it, and every move changes exactly the number it really changed.
+
+- Compare Q-learning, SARSA and expected SARSA in rooms, narrow mazes, a stony field or along a cliff,
+  with pits, a price for every move and a slippery floor.
+- Switch on **All ways**: a light from every place follows the best moves the agent knows. Its colour tells
+  whether they lead to the goal, into a pit or in circles, and a list counts them.
+- Click a place to put or remove a wall, and the agents learn the new maze.
+- See the learned values, the true ones from value iteration, and the error between them.
+- See what the learned way really brings on average, calculated and not estimated from walks.
+
+![Lights cross a maze, some to the goal and some in circles](images/maze.png)
+
+## Side by side
+
+The page *Side by side* shows two to four surfaces next to each other: the same model with other settings, or
+another algorithm on the same surface. All are real surfaces and walks from the same start.
+
+- They turn, zoom and play together, so each one is seen from the same side at the same step.
+- With **One height scale** the same height is the same cost everywhere. With **Own scales** each surface
+  fills its box. The page always says which one is shown and what it covers.
+- Below, one chart holds the cost of all walks, and a table where each of them ended and how far that is
+  from the lowest point.
+
+## Drawing borders
+
+The page *Drawing borders* teaches ten classifiers to tell two classes of points apart: the perceptron, support
+vectors, naive Bayes, LDA, QDA, nearest neighbours, a decision tree, a random forest, AdaBoost and gradient boosting.
+
+- Watch every step: a line that turns, the points that hold the street, the cuts of a tree, the points that grow
+  heavy. The colour of a place is the answer there, and the stronger it is, the surer.
+- Some points are kept for the test, so you see when a method only learns by heart.
+- Click in points of your own, or give some of them the wrong label.
+- Open **All ten** for the border of every method on the same points, and **One setting** to see how the test
+  changes with it.
+
+## Finding groups
+
+The page *Finding groups* looks for groups in points without labels, with k-means, a mixture of Gaussians (EM) or
+DBSCAN, and shows every single step of the real calculation.
+
+- Watch centres move and leave a trail, ellipses turn into the shape of their points, or DBSCAN walk
+  from neighbour to neighbour. A point that belongs to several groups gets a mixture of their colours.
+- Make blobs of different size, width and stretch, take another shape, or click in points of your own.
+  Drag a centre to start from there.
+- Look at the surface over the plane: the density of the mixture, the squared distance to the nearest
+  centre, or the number of neighbours.
+- See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
+- Compare BIC, silhouette and inertia for one to eight groups.
+
+## Twelve labs
+
+These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
+on the same data. The list at the upper left opens them.
+
+| Lab | Methods |
+|---|---|
+| Curves and doubt | Gaussian process, Bayesian regression, ridge, lasso, support vector regression, gradient boosting |
+| Filling the holes | matrix factorization with alternating least squares and stochastic gradient descent |
+| Groups by nearness | hierarchical grouping, mean shift, spectral grouping |
+| Many directions to two | t-SNE, UMAP, PCA, self-organizing map, autoencoder |
+| Known by their friends | graph network (GCN), label spreading, PageRank |
+| Reading digits | convolutional network, full network, softmax regression |
+| Networks with a memory | LSTM, GRU, plain RNN |
+| Remembering pictures | Hopfield network, modern Hopfield network, restricted Boltzmann machine |
+| Where points come from | normalizing flow, variational autoencoder, kernel density |
+| Seven ways to act | actor-critic, REINFORCE, deep Q-network, Dyna-Q, double Q-learning, Monte Carlo, tree search |
+| Try or stay | Thompson sampling, UCB, epsilon-greedy, gradient bandit |
+| Following the unseen | Kalman filter, particle filter, hidden Markov model with Viterbi |
+
+In *Curves and doubt* and *Groups by nearness* a click adds points of your own.
+
+![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
+
+![Orange points made from noise have the shape of two moons](images/flow.png)
+
+## Diffusion: from noise to a shape
+
+The page *Diffusion* trains a small diffusion model and lets it turn noise into a shape: a heart, a
+butterfly, a word you type or something you draw. The network, its slopes, Adam, DDPM and DDIM are
+written in NumPy.
+
+- See every point walk from noise to the shape, flat or with the noise step as the third axis. A point
+  only ever stands at a place that was calculated; nothing is made up between two steps.
+- Go back in the training and see what the same noise became when the network had learned less.
+- Switch on **Arrows** to see at every place where the network leads a point.
+- Compare the new points with real ones. The distance stands next to the one between real points,
+  and the loss next to the lowest one there is.
+- Learn from twenty points, and it learns them by heart.
+
+## Two rivals: a generator against a discriminator
+
+The page *Two rivals* trains a GAN. One network makes points out of noise, the other learns to tell them
+from real ones, and the first learns from the second. Both, their slopes and Adam are written in NumPy.
+
+- See real and made points at every kept moment of the game, on ground that shows where the discriminator
+  takes a point for real. **Hills** makes a landscape of it.
+- Switch on **Pushes** to see where the discriminator sends each point, **Bent noise** to see how the
+  generator folds a square into the shape, and **Trail** to follow the middle of its points.
+- Choose the classic loss, the first one, which gets stuck, or WGAN with a penalty on the slope.
+- Read the distance to real points next to the one between real points, and how many parts of the shape get
+  points at all. That is how mode collapse is counted.
+- Give each network its own layers, neurons and learning rate, and watch the game go wrong: a generator
+  that leaves out most dots, one that stands still, and two that run round in circles.
+
+## Attention
+
+The page *Attention* trains a small transformer in a few seconds and shows what it looks at. It has up to 4 layers
+with 4 heads each, written in numpy together with its slopes.
+
+- Let it learn to reverse, copy or sort, to go on with a pattern, to count brackets, or to guess the
+  characters of a text of your own.
+- See which symbols each head looks at, as curved lines or heat maps, with the exact weights in a table.
+  Play the training and watch the pattern form.
+- Step through the answer symbol by symbol, with the chance of every symbol that could come next.
+- Turn a head off. Everything is calculated again without it, so you see what it was good for.
+- Watch an induction head form with two layers, and see what one layer makes of the same task.
+
+Here space plays the training, W writes the answer, left and right move through the answer, up and down
+through the training.
+
+![Two layers of a transformer that goes on with a pattern](images/attention.png)
+
+## Keys
+
+On the pages with a surface, space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up, F follows
+the ball, 0 shows the whole surface.

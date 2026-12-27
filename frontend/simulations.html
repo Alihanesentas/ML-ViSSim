@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML-ViSSim: all simulations</title>
+<meta name="description" content="22 interactive simulations of how machines learn, from gradient descent to a transformer. Every number is really calculated, in your browser.">
+<meta name="theme-color" content="#101415">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ML-ViSSim: all simulations">
+<meta property="og:description" content="22 interactive simulations of how machines learn, from gradient descent to a transformer. Every number is really calculated, in your browser.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/simulations.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/preview.png">
+<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="simulations.css">
+<script type="module" src="simulations.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>See how a machine learns</h1>
+  <p class="lead">22 simulations that run in your browser. Change any number, play every step, and check the calculation yourself.</p>
+  <p class="actions">
+    <a class="first" href="index.html">Start with two numbers</a>
+    <a href="https://github.com/Alihanesentas/ML-ViSSim">Code on GitHub</a>
+  </p>
+</header>
+
+<div id="simulations"></div>
+
+<section class="open" aria-labelledby="open-title">
+  <h2 id="open-title">Nothing is hidden</h2>
+  <p>No picture here is a prepared animation. This is one line of the third step of Adam, as the page writes it out. Type it into a calculator:</p>
+  <p class="sample"><span id="sample-formula">m = β₁ · m + (1 − β₁) · g</span><span id="sample-numbers">0.9 · 4.8056 + (1 − 0.9) · 28.61</span><b id="sample-value">= 7.186</b></p>
+  <ul>
+    <li><b>Formula</b> A tab with every line of a step and the numbers it was worked out with.</li>
+    <li><b>Notebook</b> One click saves data, surface and algorithm as plain NumPy for Jupyter or Google Colab.</li>
+    <li><b>PyTorch</b> The notebook takes the same walk with PyTorch and prints the difference, for the twelve algorithms that both have.</li>
+    <li><b>Written twice</b> Each of the 36 algorithms exists in two versions, and a test makes both walk the same path.</li>
+  </ul>
+  <p class="limits">What it is not: a tool for training large models. The networks are small, so that every number in them can be shown. The code is open under the MIT license.</p>
+</section>
+</body>
+</html>

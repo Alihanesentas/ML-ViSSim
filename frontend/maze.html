@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning agent – ML-ViSSim</title>
+<meta name="description" content="Agents learn to cross a maze by trying. Every place stands as high as the value the agent has for it. Build your own maze in your browser.">
+<meta name="theme-color" content="#101415">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Learning agent – ML-ViSSim">
+<meta property="og:description" content="Agents learn to cross a maze by trying. Every place stands as high as the value the agent has for it. Build your own maze in your browser.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/maze.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/preview.png">
+<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="maze.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
+<script type="module" src="maze.js"></script>
+</head>
+<body>
+<main>
+  <form id="setup" aria-label="Settings" autocomplete="off">
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
+    <nav class="pages" aria-label="Pages"></nav>
+    <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
+    <p class="hint" id="example-text" role="status"></p>
+    <fieldset><legend>Maze</legend><div id="maze-controls"></div>
+      <div id="maze-buttons"><button type="button" id="another">Another maze</button><button type="button" id="undo" hidden></button></div></fieldset>
+    <fieldset><legend>Rewards</legend><div id="reward-controls"></div></fieldset>
+    <fieldset><legend>Agents</legend><div id="agents"></div><div id="habit-controls"></div></fieldset>
+    <fieldset><legend>Exploration</legend><div id="explore-controls"></div></fieldset>
+    <fieldset><legend>Training</legend><div id="training-controls"></div></fieldset>
+  </form>
+
+  <section id="stage" inert aria-label="Maze">
+    <canvas id="surface" aria-label="The maze. Every place stands as high as its value."></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="view">
+      <div class="switch">
+        <label><input type="radio" name="view" value="3d" checked><span>3D</span></label>
+        <label><input type="radio" name="view" value="2d"><span>Map</span></label>
+      </div>
+      <div class="switch">
+        <label><input type="radio" name="show" value="learned" checked><span>Learned</span></label>
+        <label><input type="radio" name="show" value="true"><span>True</span></label>
+        <label><input type="radio" name="show" value="error"><span>Error</span></label>
+      </div>
+      <div class="switch" id="whose" role="group" aria-label="Values of"></div>
+      <label class="toggle"><input id="arrows" type="checkbox" checked><i></i> Best moves</label>
+      <label class="toggle"><input id="routes" type="checkbox" checked><i></i> Learned way</label>
+      <label class="toggle" title="A light from every place follows the best moves. Its colour tells where it ends."><input id="flow" type="checkbox"><i></i> All ways</label>
+    </div>
+    <div id="depth-scale"><b></b><span id="highest"></span><span id="scale-name"></span><span id="lowest"></span></div>
+    <p id="fates" role="status" hidden></p>
+    <div id="places" role="group" aria-label="Camera">
+      <button type="button" data-place="whole">Whole</button>
+      <button type="button" id="follow" aria-pressed="false">Follow agent</button>
+      <button type="button" id="film" title="Plays the training once and saves it as a video.">Save video</button>
+    </div>
+    <div id="player" role="group" aria-label="Playback">
+      <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+      <button type="button" id="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
+      <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Episode">
+      <output id="now"></output>
+      <select id="speed" aria-label="Playback speed">
+        <option value="moves">Every move</option>
+        <option value="quick" selected>Quick</option>
+        <option value="episodes">Episodes only</option>
+      </select>
+    </div>
+  </section>
+
+  <aside id="facts" inert aria-label="Result">
+    <figure><figcaption>Click a place to put or remove a wall</figcaption><div id="plan" role="group" aria-label="Plan of the maze"></div>
+      <p class="legend"><span><i class="start"></i>start</span><span style="--of:var(--goal)"><i></i>goal</span><span style="--of:var(--pit)"><i></i>pit</span><span style="--of:var(--stone)"><i></i>wall</span></p></figure>
+    <div class="pairs" id="scores"></div>
+    <p id="say"></p>
+    <dl id="about"></dl>
+    <div id="place"></div>
+  </aside>
+
+  <section id="record" inert aria-label="Record">
+    <div role="tablist" class="tabs">
+      <button type="button" role="tab" id="tab-reward" aria-controls="panel-reward" aria-selected="true">Reward</button>
+      <button type="button" role="tab" id="tab-moves" aria-controls="panel-moves" aria-selected="false" tabindex="-1">Moves</button>
+      <button type="button" role="tab" id="tab-error" aria-controls="panel-error" aria-selected="false" tabindex="-1">Error of the values</button>
+      <button type="button" role="tab" id="tab-worth" aria-controls="panel-worth" aria-selected="false" tabindex="-1">Learned way</button>
+    </div>
+    <div id="panel-reward" role="tabpanel" aria-labelledby="tab-reward"><div class="keys"></div><svg id="reward" role="img" aria-label="Reward of every episode"></svg></div>
+    <div id="panel-moves" role="tabpanel" aria-labelledby="tab-moves" hidden><div class="keys"></div><svg id="moves" role="img" aria-label="Moves of every episode"></svg></div>
+    <div id="panel-error" role="tabpanel" aria-labelledby="tab-error" hidden><div class="keys"></div><svg id="error" role="img" aria-label="Error of the learned values after every episode"></svg></div>
+    <div id="panel-worth" role="tabpanel" aria-labelledby="tab-worth" hidden><div class="keys"></div><svg id="worth" role="img" aria-label="What the learned way really brings, after the episodes shown"></svg></div>
+  </section>
+</main>
+<p id="message" role="status"></p>
+</body>
+</html>

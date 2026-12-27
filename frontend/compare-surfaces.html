@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Side by side – ML-ViSSim</title>
+<meta name="description" content="Up to four real cost surfaces next to each other, with one camera and one clock: other settings, another algorithm, the same data.">
+<meta name="theme-color" content="#101415">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Side by side – ML-ViSSim">
+<meta property="og:description" content="Up to four real cost surfaces next to each other, with one camera and one clock: other settings, another algorithm, the same data.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/compare-surfaces.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/preview.png">
+<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="compare-surfaces.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
+<script type="module" src="compare-surfaces.js"></script>
+</head>
+<body>
+<main>
+  <form id="setup" aria-label="Settings" autocomplete="off">
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
+    <nav class="pages" aria-label="Pages"></nav>
+    <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
+    <p class="hint" id="example-text" role="status"></p>
+    <fieldset>
+      <legend>Surfaces</legend>
+      <div class="pair two-of">
+        <div class="switch" id="tabs" role="group" aria-label="Surface to change"></div>
+        <button type="button" id="add" title="One more surface, a copy of this one">Add</button>
+      </div>
+      <div id="pane-settings"></div>
+      <button type="button" id="remove">Remove this surface</button>
+    </fieldset>
+    <fieldset>
+      <legend>The same for all</legend>
+      <label class="row">Model <select id="model"></select></label>
+      <div id="of-data">
+        <label class="row">Data <select id="pattern"></select></label>
+        <div id="data-controls"></div>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Start of every walk</legend>
+      <div class="pair">
+        <label>w0 <input id="start0" type="number" required step="any"></label>
+        <label>w1 <input id="start1" type="number" required step="any"></label>
+      </div>
+      <p class="hint">Or double-click one of the surfaces.</p>
+      <label class="row">Most steps <input id="max-steps" type="number" required min="1" max="5000" step="1"></label>
+    </fieldset>
+  </form>
+
+  <section id="stage" inert aria-label="Cost surfaces">
+    <div id="ways">
+      <div id="view">
+        <div class="switch" role="group" aria-label="Height scale">
+          <label title="The same height is the same cost on every surface"><input type="radio" name="range" value="shared" checked><span>One height scale</span></label>
+          <label title="Every surface fills its own box"><input type="radio" name="range" value="own"><span>Own scales</span></label>
+        </div>
+        <div class="switch">
+          <label><input type="radio" name="height" value="linear" checked><span>True height</span></label>
+          <label><input type="radio" name="height" value="log"><span>Compressed</span></label>
+        </div>
+        <div class="switch">
+          <label><input type="radio" name="view" value="3d" checked><span>3D</span></label>
+          <label><input type="radio" name="view" value="2d"><span>Map</span></label>
+        </div>
+        <div class="switch" id="look">
+          <label><input type="radio" name="look" value="clear" checked><span>Clear</span></label>
+          <label><input type="radio" name="look" value="solid"><span>Solid</span></label>
+        </div>
+      </div>
+      <p id="scale" role="status"></p>
+    </div>
+    <div id="panes"><canvas id="sheet" aria-hidden="true"></canvas></div>
+    <div id="places" role="group" aria-label="Camera">
+      <button type="button" id="whole" title="The whole surfaces (0)">Whole</button>
+      <button type="button" id="film" title="Plays all walks once and saves them as a video.">Save video</button>
+    </div>
+    <div id="player" role="group" aria-label="Playback of all surfaces">
+      <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+      <button type="button" id="back" title="One step back (←)" aria-label="One step back"><svg viewBox="0 0 24 24"><path d="m15 5-9 7 9 7"/></svg></button>
+      <button type="button" id="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
+      <button type="button" id="step" title="One step (→)" aria-label="One step"><svg viewBox="0 0 24 24"><path d="m9 5 9 7-9 7"/></svg></button>
+      <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Step">
+      <output id="now"></output>
+      <select id="speed" aria-label="Speed">
+        <option value="2">2 steps/s</option><option value="10">10 steps/s</option>
+        <option value="30" selected>30 steps/s</option><option value="120">120 steps/s</option>
+      </select>
+    </div>
+  </section>
+
+  <section id="record" inert aria-label="Comparison">
+    <figure>
+      <figcaption><span id="cost-title"></span><span class="keys" id="keys"></span></figcaption>
+      <svg id="cost" role="img" aria-label="Cost of every walk, epoch by epoch"></svg>
+    </figure>
+    <div class="scroll">
+      <table id="results"></table>
+      <p class="hint" id="cost-note" hidden></p>
+    </div>
+  </section>
+</main>
+<p id="message" role="status"></p>
+</body>
+</html>

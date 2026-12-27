@@ -16,36 +16,43 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: PythonBackend
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: PythonBackend/requirements*.txt
+          cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-dev.txt
-      - run: ruff format --check . ../BrowserBackend ../.github --config pyproject.toml
+      - run: ruff format --check . ../standalone ../.github --config pyproject.toml
       - run: ruff check .
-      - run: ruff check ../BrowserBackend ../.github --config pyproject.toml
+      - run: ruff check ../standalone ../.github --config pyproject.toml
       - run: pytest -q
 
+  # Four computers share these tests: every one of them runs in exactly one part.
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     defaults:
       run:
-        working-directory: PythonBackend
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: PythonBackend/requirements*.txt
+          cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-browser.txt
       - run: playwright install --with-deps chromium --only-shell
       - run: pytest -q browser_tests --ignore browser_tests/test_site.py
+        env:
+          PART: ${{ matrix.part }}/4
 
   # The version without a server, in the engines of Chrome and Safari.
   site:
@@ -57,7 +64,7 @@ jobs:
         engine: [chromium, webkit]
     defaults:
       run:
-        working-directory: PythonBackend
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -65,8 +72,8 @@ jobs:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: |
-            PythonBackend/requirements*.txt
-            BrowserBackend/requirements.txt
+            backend/requirements*.txt
+            standalone/requirements.txt
       - run: pip install -r requirements-browser.txt
       - run: playwright install --with-deps ${{ matrix.engine }}
       - run: pytest -q browser_tests/test_site.py
@@ -92,7 +99,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: python BrowserBackend/build.py site
+      - run: python standalone/build.py site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

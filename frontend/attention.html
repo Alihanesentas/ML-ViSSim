@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attention – ML-ViSSim</title>
+<meta name="description" content="A small transformer learns to reverse, sort or go on with a pattern. See which symbols each of its heads looks at, in your browser.">
+<meta name="theme-color" content="#101415">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Attention – ML-ViSSim">
+<meta property="og:description" content="A small transformer learns to reverse, sort or go on with a pattern. See which symbols each of its heads looks at, in your browser.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/attention.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/preview.png">
+<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="attention.css">
+<script type="module" src="attention.js"></script>
+</head>
+<body>
+<main>
+  <form id="setup" aria-label="Settings" autocomplete="off">
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
+    <nav class="pages" aria-label="Pages"></nav>
+    <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
+    <p class="hint" id="example-text" role="status"></p>
+    <fieldset><legend>Task</legend>
+      <div id="task-controls"></div>
+      <p class="hint" id="task-hint"></p>
+      <label class="wide" id="text-field" hidden>Text it learns from<textarea id="text" rows="6" spellcheck="false" aria-describedby="text-problem"></textarea></label>
+      <p class="problem" id="text-problem" role="alert"></p>
+    </fieldset>
+    <fieldset><legend id="sequence-title">Your sequence</legend>
+      <div class="pair two-of"><input type="text" id="sequence" aria-labelledby="sequence-title" aria-describedby="sequence-problem" spellcheck="false" autocapitalize="none"><button type="button" id="another" title="A sequence it has never seen in training">Another</button></div>
+      <p class="problem" id="sequence-problem" role="alert"></p>
+      <p class="hint">Needs no new training.</p>
+    </fieldset>
+    <fieldset><legend>Transformer</legend><div id="net-controls"></div></fieldset>
+    <fieldset><legend>Training</legend><div id="training-controls"></div></fieldset>
+  </form>
+
+  <section id="stage" inert aria-label="Attention">
+    <canvas id="lines" role="img" aria-label="Which symbols every symbol looks at. The exact weights are in the table below."></canvas>
+    <div id="names"></div>
+    <div id="tiles" role="group" aria-label="The sequence. Choose a symbol to see where it looks."></div>
+    <div id="view">
+      <div class="switch">
+        <label><input type="radio" name="look" value="lines" checked><span>Lines</span></label>
+        <label><input type="radio" name="look" value="maps"><span>Heat maps</span></label>
+      </div>
+      <label class="toggle" id="all-toggle"><input id="all" type="checkbox" checked><i></i> All symbols at once</label>
+      <button type="button" id="film" title="Plays the training and then the answer, and saves both as a video.">Save video</button>
+      <div class="keys" id="head-keys"></div>
+    </div>
+    <div id="learning" role="status" hidden><span id="learning-text"></span><progress id="learned" max="1" value="0" aria-label="Training"></progress><button type="button" id="cancel">Stop</button></div>
+    <p id="hover" aria-hidden="true" hidden></p>
+    <div id="player" role="group" aria-label="Playback">
+      <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+      <button type="button" id="play" title="Play or pause the training (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
+      <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Moment of the training">
+      <output id="now"></output>
+      <div id="writing">
+        <button type="button" id="write" title="Write the answer symbol by symbol (W)">Write</button>
+        <input id="place" type="range" min="0" max="1" value="0" step="1" aria-label="Symbol of the answer">
+        <output id="place-text"></output>
+      </div>
+    </div>
+  </section>
+
+  <aside id="facts" inert aria-label="Result">
+    <figure id="next-figure"><figcaption id="next-title">Next symbol</figcaption><div id="next" role="list"></div></figure>
+    <div class="pairs" id="scores"></div>
+    <p id="say"></p>
+    <section id="heads-part">
+      <h2>Heads: what is right without each one</h2>
+      <div id="heads"></div>
+      <p class="hint" id="heads-hint">Turn a head off, and everything is calculated again without it.</p>
+    </section>
+    <dl id="about"></dl>
+  </aside>
+
+  <section id="record" inert aria-label="Record">
+    <div role="tablist" class="tabs">
+      <button type="button" role="tab" id="tab-right" aria-controls="panel-right" aria-selected="true">Right answers</button>
+      <button type="button" role="tab" id="tab-loss" aria-controls="panel-loss" aria-selected="false" tabindex="-1">Loss</button>
+      <button type="button" role="tab" id="tab-weights" aria-controls="panel-weights" aria-selected="false" tabindex="-1">Exact weights</button>
+      <button type="button" role="tab" id="tab-space" aria-controls="panel-space" aria-selected="false" tabindex="-1">Symbols as points</button>
+    </div>
+    <div id="panel-right" role="tabpanel" aria-labelledby="tab-right"><div class="keys" id="right-keys"></div><svg id="right" role="img" aria-label="Share of right answers on sequences it has never seen, during the training"></svg></div>
+    <div id="panel-loss" role="tabpanel" aria-labelledby="tab-loss" hidden><div class="keys"><span style="--run:var(--soft)"><i></i>64 sequences of every step</span><span style="--run:var(--run-2)"><i></i>sequences it has never seen</span></div><svg id="loss" role="img" aria-label="Loss after every step"></svg></div>
+    <div id="panel-weights" role="tabpanel" aria-labelledby="tab-weights" hidden><p class="hint" id="weights-title"></p><div class="scroll"><table id="weights"></table></div></div>
+    <div id="panel-space" role="tabpanel" aria-labelledby="tab-space" hidden><div class="two"><figure><figcaption id="symbols-title"></figcaption><svg id="symbols" role="img" aria-label="Every symbol as a point"></svg></figure><figure id="places-figure"><figcaption id="places-title"></figcaption><svg id="places-map" role="img" aria-label="Every place of the sequence as a point"></svg></figure></div></div>
+  </section>
+</main>
+<p id="message" role="status"></p>
+</body>
+</html>

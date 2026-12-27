@@ -1,22 +1,60 @@
 # Changes
 
-## 0.2.0
+## 0.2.0 (not released)
 
-- **A learning agent:** Q-learning, SARSA and expected SARSA cross a maze by trying, next to the true
-  values. Click a place to build your own maze. The page works without a server and on a phone as well.
-- **Bowl:** what a step of gradient descent, RMSProp or Newton's method takes the ground for, and why it
-  lands where it does.
-- **Batch:** the ground as the few rows of one step show it, a net that swings over the surface.
-- **All ways:** a light from every place of the maze shows where the learned moves lead from there.
-- **Split:** train, validation and test with their live scores, for 16 splits at once, next to the score on
-  2,000 new points. It shows what a score is worth and why one keeps a test aside.
-- **16 starts:** the same training from sixteen beginnings, next to each other, shows what was luck.
-- **Folding:** the network folds the plane of the data in space, layer by layer, until a flat cut parts it.
-- **Signals:** lights show the way of one point through the network, with its real numbers.
-- **Swarm:** 256 balls roll down the surface at once, each in the colour of the valley that catches it.
-  Many walks now take their steps together, which makes this and the maps of the starts many times faster.
-- **Save video:** the walk down the surface, the training of a network, its folding or the way of an agent
-  as a file, with one button.
+- **All simulations in pictures:** a new page to begin with. It opens at once, before anything is loaded.
+- The folders are now `backend/`, `frontend/`, `standalone/` and `docs/`. The first client, made in Unity, is gone; it is
+  still in the history up to version 0.1.0.
+- **36 algorithms** instead of nine: averaged SGD, SAM, Adadelta, Rprop, AdamW, Nadam, AMSGrad, Adamax, RAdam,
+  AdaBelief, Lion, LAMB, FTRL, steepest and coordinate descent, conjugate gradient, BFGS, L-BFGS, a trust region,
+  simulated annealing, Nelder–Mead, particle swarm, differential evolution, a genetic algorithm, CMA-ES,
+  Bayesian optimisation and more. The points a swarm sends out are shown on the surface.
+- **Plans for the learning rate:** ten of them, such as cosine, warm-up and one cycle. The tab **Steps** shows the
+  rate and the length of every step.
+- **All algorithms:** a new page on which all of them walk down the same surface at once, with the same number of
+  steps or the same amount of work, and a ranking.
+- **Whole network:** 20 algorithms and the same ten plans. The view **Algorithms** trains the same network
+  with each of them, next to each other.
+- **Formula:** a new tab writes out the step of a ball line by line, every formula with the numbers it is worked
+  out with. It also shows typed-in rules.
+- **Notebooks:** what is on the page as a file for Jupyter or Google Colab: data, surface and algorithms as plain NumPy.
+  The notebook compares itself with the page, and with PyTorch where it has the same algorithm.
+- Every algorithm is now written twice, and both have to walk the same path (`tests/test_recipes.py`).
+- **Loss curves:** the cost when only one of the two numbers changes, with the slope at every ball, and the
+  loss of every single row.
+- **Rules and functions in your own words:** `theta -= lr * grad` and `w_{t+1} = w_t - η ∇L(w_t)` are understood
+  like `w = w - lr * g`. The page writes back how it has read them, what every name means and what
+  they do, and asks where something may have been meant differently.
+- **Features:** the network can be given x₁², x₂², x₁x₂ and two waves besides x₁ and x₂. One neuron is enough
+  for a ring when it sees the squares.
+- **Side by side:** up to four surfaces with other settings or algorithms, one camera and one playback for all.
+- **Drawing borders:** ten classifiers learn to tell two classes apart, step by step: perceptron, support vectors,
+  naive Bayes, LDA, QDA, nearest neighbours, decision tree, random forest, AdaBoost and gradient boosting. Compare
+  all of them on the same points, or one setting over all its values.
+- **Twelve labs** with 45 more methods that share one page. Every step is calculated and can be played:
+  - *Curves and doubt*: Gaussian process, Bayesian regression, ridge, lasso, support vector regression, gradient boosting
+  - *Groups by nearness*: hierarchical grouping, mean shift, spectral grouping
+  - *Many directions to two*: t-SNE, UMAP, PCA, self-organizing map, autoencoder
+  - *Networks with a memory*: LSTM, GRU, plain RNN
+  - *Reading digits*: a convolutional network, a full network and softmax regression on real handwritten digits
+  - *Where points come from*: normalizing flow, variational autoencoder, kernel density
+  - *Remembering pictures*: Hopfield network, modern Hopfield network, Boltzmann machine
+  - *Seven ways to act*: actor-critic, policy gradient, deep Q-network, Dyna-Q, double Q-learning, Monte Carlo, tree search
+  - *Try or stay*: Thompson sampling, upper bounds, epsilon-greedy, gradient bandit
+  - *Following the unseen*: Kalman filter, particle filter, hidden Markov model with Viterbi
+  - *Known by their friends*: graph network, label spreading, PageRank
+  - *Filling the holes*: matrix factorization with alternating least squares and stochastic gradient descent
+- **A list of all simulations** in groups, on every page.
+- **Finding groups:** k-means, a mixture of Gaussians (EM) and DBSCAN, step by step, with points you can
+  add, centres you can move, and the density as a surface.
+- **Diffusion:** a small diffusion model learns a shape, a word or your own drawing and makes it out of noise,
+  point by point and step by step.
+- **Two rivals:** a GAN, two networks that play against each other on points in the plane, with three losses.
+  See the discriminator's answer as ground under the points, where it pushes them, and mode collapse, counted.
+- **Attention:** a small transformer learns to reverse, sort, count or go on with a pattern. See which symbols each
+  of its heads looks at, watch an induction head form, and turn single heads off.
+- **Fixed:** without a server, a download that is stuck begins again by itself.
+- **Fixed:** the last picture of a video carries the number of the last step.
 
 ## 0.1.0
 
@@ -36,6 +74,21 @@ and run `python3 start.py` (Python 3.12 or newer).
 - **A whole network** of up to 8 layers, with what every neuron answers, the slope of every layer and
   the loss surface around the training.
 - **Your own data** from a formula or a CSV table. It stays on your computer.
+- **A learning agent:** Q-learning, SARSA and expected SARSA cross a maze by trying, next to the true
+  values. Click a place to build your own maze. The page works without a server and on a phone as well.
+- **Bowl:** what a step of gradient descent, RMSProp or Newton's method takes the ground for, and why it
+  lands where it does.
+- **Batch:** the ground as the few rows of one step show it, a net that swings over the surface.
+- **All ways:** a light from every place of the maze shows where the learned moves lead from there.
+- **Split:** train, validation and test with their live scores, for 16 splits at once, next to the score on
+  2,000 new points. It shows what a score is worth and why one keeps a test aside.
+- **16 starts:** the same training from sixteen beginnings, next to each other, shows what was luck.
+- **Folding:** the network folds the plane of the data in space, layer by layer, until a flat cut parts it.
+- **Signals:** lights show the way of one point through the network, with its real numbers.
+- **Swarm:** 256 balls roll down the surface at once, each in the colour of the valley that catches it.
+  Many walks now take their steps together, which makes this and the maps of the starts many times faster.
+- **Save video:** the walk down the surface, the training of a network, its folding or the way of an agent
+  as a file, with one button.
 - **For the first visit and for phones:** a tour of 30 seconds, a loading screen that says what is going
   on, and a layout that puts the picture first. One finger turns the surface, two zoom, two taps start
   the walk elsewhere.

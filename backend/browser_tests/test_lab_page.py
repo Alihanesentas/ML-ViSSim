@@ -1,0 +1,167 @@
+"""The page of all labs, and the list that leads to every page."""
+
+import json
+from urllib.parse import quote, unquote
+
+import pytest
+from playwright.sync_api import expect
+from test_film import saved
+from test_page import SEEN, address, browser, stop  # noqa: F401
+
+from labs import LABS
+
+
+@pytest.fixture
+def page(browser):  # noqa: F811
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.add_init_script(SEEN)
+    problems = []
+    page.on("pageerror", lambda error: problems.append(str(error)))
+    yield page
+    page.close()
+    assert not problems
+
+
+def ready(page):
+    """Waits for the numbers, stops the playback and goes to the last step."""
+    page.wait_for_function(
+        "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
+    )
+    stop(page)
+    to_part(page, 1)
+
+
+def to_part(page, part):
+    page.evaluate(
+        "(part) => { const t = document.querySelector('#time'); t.step = 1;"
+        "t.value = Math.round(t.max * part); t.dispatchEvent(new Event('input')); }",
+        part,
+    )
+
+
+def open_lab(page, address, lab, **settings):  # noqa: F811
+    wanted = f"#{quote(json.dumps(settings))}" if settings else ""
+    page.goto(f"{address}lab.html?page={lab}{wanted}")
+    ready(page)
+
+
+def plan(page):
+    return json.loads(unquote(page.url.split("#")[1]))
+
+
+def coloured(page):
+    """How many different colours the picture has."""
+    return page.evaluate(
+        """() => { const c = document.querySelector('#plane');
+        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set();
+        const round = (i) => d[i] >> 4;
+        for (let i = 0; i < d.length; i += 16) seen.add([0, 1, 2].map((k) => round(i + k)).join());
+        return seen.size; }"""
+    )
+
+
+@pytest.mark.parametrize("lab", LABS)
+def test_every_method_shows_the_numbers_of_the_backend(page, address, lab):  # noqa: F811
+    open_lab(page, address, lab)
+    expect(page.locator(".pages summary")).to_contain_text(LABS[lab].title)
+    assert page.title() == f"{LABS[lab].title} – ML-ViSSim"
+    for name, method in LABS[lab].methods.items():
+        page.select_option("#method", name)
+        page.wait_for_function(
+            '(name) => decodeURIComponent(location.hash).includes(`"method":"${name}"`)', arg=name
+        )
+        ready(page)
+        expect(page.locator("#method-text")).to_have_text(method.about)
+        answer = page.request.post(f"{address}run_lab/{lab}", data=plan(page)).json()
+        for part in (0, 1):
+            to_part(page, part)
+            frame = answer["frames"][-part]
+            shown = page.locator("#scores strong").all_inner_texts()
+            assert shown == [value for value, _ in frame["scores"]]
+            expect(page.locator("#say")).to_have_text(frame["say"])
+        assert coloured(page) > 8
+        charts = {name for frame in answer["frames"] for name in frame["marks"]}
+        assert page.locator("#charts svg").count() == len(charts)
+        expect(page.locator("#message")).to_be_empty()
+
+
+@pytest.mark.parametrize("lab", LABS)
+def test_all_methods_next_to_each_other(page, address, lab):  # noqa: F811
+    open_lab(page, address, lab)
+    page.get_by_role("tab", name="All methods").click()
+    cards = page.locator("#ends button")
+    expect(cards).to_have_count(len(LABS[lab].methods), timeout=20_000)
+    last = list(LABS[lab].methods)[-1]
+    cards.last.click()
+    expect(page.locator("#method")).to_have_value(last)
+    expect(cards.last).to_have_attribute("aria-pressed", "true")
+    ready(page)
+
+
+def test_a_click_adds_a_point_and_another_takes_it_away(page, address):  # noqa: F811
+    open_lab(page, address, "curves")
+    box = page.locator("#plane").bounding_box()
+    at = box["x"] + 0.6 * box["width"], box["y"] + 0.3 * box["height"]
+    page.mouse.click(*at)
+    expect(page.locator("#clear")).to_have_text("Remove my point")
+    ready(page)
+    expect(page.locator("#about")).to_contain_text("26 of 26")
+    page.reload()
+    ready(page)
+    assert len(plan(page)["added"]) == 1
+    page.mouse.click(*at)
+    expect(page.locator("#clear")).to_be_hidden()
+    page.locator("#plane").focus()
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Enter")
+    expect(page.locator("#clear")).to_have_text("Remove my point")
+
+
+def test_an_example_brings_its_settings_and_its_text(page, address):  # noqa: F811
+    open_lab(page, address, "patterns")
+    page.get_by_label("Examples").select_option(label="Too many pictures")
+    expect(page.locator("#example-text")).to_contain_text("Eight pictures are too many")
+    expect(page.get_by_label("Pictures to learn", exact=True)).to_have_value("8")
+    page.wait_for_function("decodeURIComponent(location.hash).includes('\"count\":8')")
+    ready(page)
+    expect(page.locator("#say")).to_contain_text("nobody has taught")
+
+
+def test_the_list_leads_to_every_page(page, address):  # noqa: F811
+    open_lab(page, address, "curves")
+    links = page.locator(".pages a")
+    expect(links.first).to_be_hidden()
+    page.locator(".pages summary").click()
+    expect(links.first).to_be_visible()
+    expect(page.locator(".pages [aria-current]")).to_have_text("Curves and doubt")
+    wanted = links.evaluate_all("(all) => all.map((a) => a.href)")
+    assert len(wanted) == len(set(wanted)) >= 22
+    for lab in LABS:
+        assert f"{address}lab.html?page={lab}" in wanted
+    assert all(page.request.get(link).ok for link in wanted)
+    page.keyboard.press("Escape")
+    expect(links.first).to_be_hidden()
+    page.locator(".pages summary").click()
+    links.get_by_text("Try or stay").click()
+    expect(page).to_have_title("Try or stay – ML-ViSSim")
+
+
+def test_a_lab_is_saved_as_a_video(page, address):  # noqa: F811
+    open_lab(page, address, "nearness", method="spectral")
+    page.select_option("#speed", "3")
+    _, video = saved(page, page.locator("#film").click)
+    assert video["seconds"] > 1
+
+
+@pytest.mark.parametrize("lab", ["digits", "world", "dimensions"])
+def test_a_phone_shows_a_lab_without_scrolling_sideways(browser, address, lab):  # noqa: F811
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    page.add_init_script(SEEN)
+    open_lab(page, address, lab)
+    for tab in ("All methods", "Every step"):
+        page.get_by_role("tab", name=tab).tap()
+        assert page.evaluate("document.documentElement.scrollWidth") == 390
+    page.locator(".pages summary").tap()
+    expect(page.locator(".pages a").first).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth") == 390
+    page.close()

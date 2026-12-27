@@ -6,7 +6,7 @@ on:
   push:
     tags: ["v*"]
   pull_request:
-    paths: [start.py, PythonBackend/requirements.txt, .github/try_package.py, .github/workflows/release.yml]
+    paths: [start.py, backend/requirements.txt, .github/try_package.py, .github/workflows/release.yml]
 
 permissions:
   contents: read
@@ -21,8 +21,8 @@ jobs:
           version=${GITHUB_REF_NAME#v}
           case "$GITHUB_REF" in refs/tags/*) ;; *) version=trial ;; esac
           git archive --prefix="ml-vissim-$version/" -o "ml-vissim-$version.zip" HEAD \
-            start.py README.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md images \
-            WebFrontend PythonBackend ':!PythonBackend/tests' ':!PythonBackend/browser_tests'
+            start.py README.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md docs \
+            frontend backend ':!backend/tests' ':!backend/browser_tests'
       - uses: actions/upload-artifact@v4
         with:
           name: package

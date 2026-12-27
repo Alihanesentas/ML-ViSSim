@@ -1,0 +1,73 @@
+# How exact it is
+
+[Back to the start](../README.md)
+
+- Every step also returns `gradient_norm`, `excess_cost` (height above the lowest possible cost) and
+  `converged`. A walk has arrived when going on could lower the cost by no more than a millionth of
+  a millionth of its typical size. Watching the cost is not enough: with a learning rate of 0.001 it
+  changes by less than 0.0001 per step long before the lowest point, at 1.5 times the lowest cost.
+- The small network has 19 numbers with its usual settings, and its surface is a cut through the results of three real
+  trainings. Its slope comes from backpropagation. A walk stays in the cut, which the page says.
+- The settings of a model change its real cost, slope and lowest point, not only the picture. An L1
+  penalty folds the surface along both axes, and its lowest point is searched on every side of the folds,
+  so a number that becomes zero is exactly zero. While the surface moves into a new shape, balls and
+  paths move with it; the numbers next to it are always those of the backend.
+- The slope of a typed-in function is exact as well: it follows the rules of calculus through the
+  formula instead of comparing two costs. Typed in, the built-in models give the same path.
+- A run says where it ended: `minimum`, `local_minimum`, `saddle`, `diverged`, `step_limit`,
+  `finished` (a search has tried everything) or `outside` (a valley beyond the range of an own function).
+- Every step returns a `state` text to send back with the next one. It holds the exact position and
+  what the algorithm remembers, so a client that rounds to single precision still
+  gets exactly the path of an unbroken run.
+- Every step of a walk was measured a second time with 60 digits, for all models that learn from data.
+  The cost agrees to 14 digits, the slope to 13. The height above the lowest cost agrees to 4 digits
+  even where it is only 10⁻²⁰ of a typical cost. Subtracting two costs would give nothing but rounding
+  errors there (`tests/test_exact.py`).
+- Every algorithm is written twice: in `algorithms/` for the app and in `recipes/` as a short function that needs nothing
+  of it. Both walk the same path to seven digits, on several surfaces (`tests/test_recipes.py`). Eleven of them are also compared
+  with recorded paths of PyTorch, to nine digits (`tests/test_more_algorithms.py`).
+- An epoch is one round through the data. Stochastic gradient descent shuffles the rows for every
+  epoch and reads each of them once; all other algorithms read all rows in every step. The cost shown
+  is always that of all rows, never of the few that were just read.
+- `GET /analyze` returns the lowest point, the curvature, the largest learning rate that still
+  works, one that suits the data, and how well the slope formula agrees with the cost itself.
+- `GET /analyze` also says how well the data fixes the lowest point: standard errors, the region that
+  holds the true one 95 times in 100, and the cost below which a walk only fits noise. This was
+  checked by collecting data 600 times with even noise, uneven noise and outliers.
+- Algorithms are compared from many starts, by the steps to a cost close to the lowest one and by
+  how often they read all the data. A step of Newton's method reads it twice, a step of stochastic
+  gradient descent only in part.
+- Tables of up to 100,000 rows give the same surface as the direct sum over all rows, to twelve
+  digits, and to six for logistic regression. Only the comparisons over many starts or settings use
+  a random part of a large table, and they say so.
+- Settings of models without a surface are judged by rows the model has not seen (five parts, each
+  predicted from the others). Every error has a standard error, and settings that the data cannot
+  tell apart are not ranked: the simplest of them is proposed.
+- Inertia never rises and the likelihood of a mixture never falls, to the last digits a computer
+  keeps. A group may not become narrower than a set width: it is raised to it along its own axes, which
+  is the most likely group allowed, instead of adding something to every spread. The ends of k-means,
+  EM and DBSCAN agree with those of scikit-learn from the same start (`tests/test_clusters.py`).
+- The classifiers are compared with scikit-learn (`tests/test_borders.py`): the same trees, the same chances for
+  naive Bayes, LDA, QDA and neighbours, the same errors for AdaBoost and the same loss for gradient boosting. The
+  support vectors agree with libsvm to the accuracy at which the search stops. The test points are never learned from.
+- The labs are checked in another way wherever there is one: against scikit-learn, SciPy and libsvm for curves, groups
+  and densities, against one large Gaussian for the Kalman filter, against the eigenvector for PageRank, against
+  thousands of walks for the worth of an agent's way. The slopes of every network agree with measured ones
+  (`tests/test_lab_methods.py`, `tests/test_lab_models.py`).
+- UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
+  therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
+- The diffusion model is measured against the best possible answer, which is known as a formula for a
+  given set of points: the page shows the lowest loss that can be reached at all. The distance to real
+  points is a sliced Wasserstein distance to 20 fresh clouds, and the same distance between real
+  clouds stands next to it. The network calculates with 4-byte numbers.
+- The two rivals are judged by the same distance, and by how many parts of the shape get at least a quarter of
+  their even share of points. The slope of the WGAN penalty is exact and agrees with measured slopes for every
+  single number. The game itself is chaotic: the last digits of another processor lead to another game after a
+  few hundred steps, on the same computer it is always the same.
+- The transformer is tested on up to 400 sequences that its training never draws, or on the last fifth
+  of a text. An answer counts only if every symbol of it is right. Its slopes agree with measured
+  ones for every single number, and a second, slow version written from the formula gives the same
+  attention. It learns with 4-byte numbers; the weights shown are calculated with 8 bytes.
+- `GET /get_cost_surface?resolution=20&bound=10` also returns `accuracy`: how far the flat triangles
+  lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
+  of the default data; with 100 points it is 0.01.
