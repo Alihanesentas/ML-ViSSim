@@ -308,7 +308,8 @@ main * { scroll-margin-top: 8px; }
   #view .toggle { background: color-mix(in srgb, var(--panel) 82%, transparent); border-radius: 10px; padding: 0 10px; min-height: 0; }
   #scale { margin: 0 4px; }
   #depth-scale, #places [data-place=w0], #places [data-place=w1] { display: none; }
-  #places { bottom: 116px; left: 8px; }
+  #places { bottom: 116px; left: 8px; right: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #places button { flex: none; }
   #crowd { top: 58px; left: 8px; padding: 6px 10px; }
   /* The picture is small, so only the numbers stand in front of it, all in one line. */
   #crowd:not([hidden]) { display: flex; flex-wrap: wrap; gap: 2px 12px; }
