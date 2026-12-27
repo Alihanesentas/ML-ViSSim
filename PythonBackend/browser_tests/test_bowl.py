@@ -2,6 +2,7 @@
 
 import pytest
 from playwright.sync_api import expect
+from test_flow import comes_to_rest
 from test_page import address, browser, page, ready, shows  # noqa: F401
 
 
@@ -36,7 +37,7 @@ def test_the_bowl_comes_and_goes(page):  # noqa: F811
     ready(page)
     expect(button).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#now")).to_have_text("0 of 40")
-    page.wait_for_timeout(1500)
+    comes_to_rest(canvas)
     shown = canvas.screenshot()
     button.click()
     page.wait_for_timeout(300)
