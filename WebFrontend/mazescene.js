@@ -132,7 +132,7 @@ export class MazeScene {
     };
     if (!this.flow || this.flow.maze !== this.maze) {
       this.flow?.group.removeFromParent();
-      this.flow = Object.assign(new Flow(starts.length, this.size * 0.085), { maze: this.maze });
+      this.flow = Object.assign(new Flow(starts.length, this.size * 0.1), { maze: this.maze });
       this.world.add(this.flow.group);
       this.tints = Object.fromEntries(Object.entries(FATES).map(([end, name]) => [end, this.#color(name)]));
     }
