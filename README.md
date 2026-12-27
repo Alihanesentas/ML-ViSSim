@@ -129,6 +129,7 @@ a real training, with slopes from backpropagation; nothing is a prepared animati
   more than three neurons is seen from the three directions that hold most of it, and the page says how much.
 - Watch **signals** run through it: the way of one point, with the real answer of every neuron and the
   share of every connection. Click a point to send that one.
+- Choose the **features** the network is given of a point: x₁, x₂, their squares and product, or waves.
 - Choose the layers, activation, first weights, algorithm, learning rate, batch, penalty and data.
 - Compare the loss on the network's own points with that on 1,000 new ones: where they part, it
   begins to learn by heart.

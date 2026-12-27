@@ -8,6 +8,8 @@ import numpy as np
 from errors import InvalidInput
 from models.activations import ACTIVATIONS, Activation, sigmoid
 from services import folding
+from services.features import PLANE
+from services.features import seen as features_of
 from services.plane_data import Points
 
 REACH = 1.8  # the pictures show both features from -REACH to REACH
@@ -39,13 +41,18 @@ class Plan:
     penalty: float = 0.0
     epochs: int = 200
     seed: int = 0
+    features: tuple[str, ...] = PLANE
 
 
 class Net:
-    """All weights and shifts lie in one long list: a training is a path through one space."""
+    """All weights and shifts lie in one long list: a training is a path through one space.
 
-    def __init__(self, layers: tuple[int, ...], activation: Activation):
-        self.sizes = (2, *layers, 1)
+    Points are always given as places on the plane. The first layer sees the features of them.
+    """
+
+    def __init__(self, layers: tuple[int, ...], activation: Activation, features=PLANE):
+        self.features = tuple(features)
+        self.sizes = (len(self.features), *layers, 1)
         self.activation = activation
         self._cuts, at = [], 0
         for into, out in zip(self.sizes, self.sizes[1:], strict=False):
@@ -71,7 +78,7 @@ class Net:
 
     def outputs(self, numbers: np.ndarray, x: np.ndarray) -> list[np.ndarray]:
         """What every layer gives. The last one is the logit: above 0 means class 1."""
-        given, out = x, []
+        given, out = features_of(x, self.features), []
         layers = self.parts(numbers)
         for k, (weights, shifts) in enumerate(layers):
             z = given @ weights + shifts[..., None, :]
@@ -90,7 +97,7 @@ class Net:
         With many networks, `numbers` has the shape (..., count), and each one has points of
         its own: x (..., rows, 2) and y (..., rows).
         """
-        layers, given = self.parts(numbers), [x]
+        layers, given = self.parts(numbers), [features_of(x, self.features)]
         inputs = []
         for k, (weights, shifts) in enumerate(layers):
             inputs.append(given[-1] @ weights + shifts[..., None, :])
@@ -118,7 +125,7 @@ class Net:
 
 class TrainingService:
     def train(self, plan: Plan, seen: Points, unseen: Points, resolution: int = 41) -> dict:
-        net = Net(plan.layers, ACTIVATIONS[plan.activation])
+        net = Net(plan.layers, ACTIVATIONS[plan.activation], plan.features)
         if net.count * seen.y.size * plan.epochs > MOST_WORK:
             raise InvalidInput("This training is too long: use fewer epochs, points or neurons")
         path, stopped = walk(net, plan, seen)

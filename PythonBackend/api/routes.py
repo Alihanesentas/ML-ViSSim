@@ -15,6 +15,7 @@ from services.analysis_service import analyze
 from services.batch_service import batch_grounds
 from services.catalog import catalog, describe_dataset, describe_model
 from services.cost_surface_service import CostSurfaceService
+from services.features import FEATURES, PLANE
 from services.function_service import PREFIX, FunctionService, describe_function, made_up
 from services.many_networks import train_many
 from services.model_service import ModelService
@@ -270,6 +271,7 @@ def create_api() -> Blueprint:
         # The labels of the new points are right unless asked otherwise: so learning mistakes shows.
         unseen = make_points(kind, new, noise, wrong if new_wrong else 0, seed + 1)
         plan = Plan(
+            features=read.some_of(body, "features", PLANE, FEATURES),
             layers=read.sizes(body, "layers", (8, 8), 8, 32),
             activation=read.one_of(body, "activation", "tanh", ACTIVATIONS),
             beginning=read.one_of(body, "beginning", "xavier", BEGINNINGS),

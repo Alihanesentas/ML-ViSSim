@@ -252,6 +252,11 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 #fold-note strong { color: var(--ink); }
 #net[hidden], #folds[hidden], #wall[hidden], #parts[hidden] { display: none; }
 #space { position: absolute; inset: 0; }
+#features { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+#features button { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 7px; color: var(--soft); white-space: nowrap; }
+#features canvas { width: 20px; height: 20px; border-radius: 4px; opacity: .45; }
+#features [aria-pressed=true] { color: var(--ink); border-color: var(--run-1); }
+#features [aria-pressed=true] canvas { opacity: 1; }
 .layer { display: grid; grid-template-columns: 1fr 56px 32px; gap: 2px 8px; align-items: center; margin-top: 8px; }
 .layer input[type=range] { grid-column: 1 / -1; }
 .layer button { padding: 0; }

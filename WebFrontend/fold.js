@@ -3,6 +3,7 @@
 // the layer, seen from the three directions that the backend chose.
 import * as THREE from "three";
 import { calm } from "./camera.js";
+import { PLANE, featuresOf } from "./features.js";
 import { TONES } from "./neurons.js";
 import { rendererOf, soft } from "./scene.js";
 import { BEND } from "./signals.js";
@@ -15,9 +16,9 @@ const MOST = 12; // times that a thin sheet is made wider, so that one still see
 const ONWARD = 1500, REST = 350; // milliseconds from one layer to the next, and on every layer
 const FROM = [2.1, 1.75, 3.3];
 
-/** What every layer answers to many points at once: one list per layer, neuron after neuron. */
-export function answersTo(points, { weights, shifts }, activation) {
-  const count = points.length, layers = [new Float64Array(points.flat())];
+/** The features of many points and what every layer answers to them: one list per layer, neuron after neuron. */
+export function answersTo(points, { weights, shifts }, activation, features = PLANE) {
+  const count = points.length, layers = [new Float64Array(points.flatMap((point) => featuresOf(point, features)))];
   weights.forEach((layer, l) => {
     const into = layer.length, out = shifts[l].length, given = layers[l], answers = new Float64Array(count * out), bend = BEND[l === weights.length - 1 ? "sigmoid" : activation];
     for (let p = 0; p < count; p++) {
@@ -39,10 +40,11 @@ export function answersTo(points, { weights, shifts }, activation) {
  * hardly more than a line upwards.
  */
 export function stagesOf(points, sheet, frame, run) {
-  const answers = answersTo(points, frame, run.activation), last = run.folds.length, asks = frame.weights[last].map(([weight]) => weight), length = Math.hypot(...asks) || 1;
+  const answers = answersTo(points, frame, run.activation, run.features), last = run.folds.length, asks = frame.weights[last].map(([weight]) => weight), length = Math.hypot(...asks) || 1;
   let cut = 0, wider = 1;
-  const stages = answers.slice(0, -1).map((given, l) => {
-    const size = run.sizes[l];
+  // The picture begins with the plane itself, whatever the network is given of it.
+  const stages = [new Float64Array(points.flat()), ...answers.slice(1, -1)].map((given, l) => {
+    const size = l ? run.sizes[l] : 2;
     let view = l ? run.folds[l - 1].directions : [[1, 0], [0, 0], [0, 1]];
     if (l === last) {
       // Up is where the answer grows, also while the network still learns.
