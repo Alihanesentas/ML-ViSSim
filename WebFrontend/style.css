@@ -276,6 +276,7 @@ main * { scroll-margin-top: 8px; }
   input[type=number], input[type=text], select, button { height: 44px; }
   input[type=range] { height: 40px; }
   .switch span { padding: 11px 10px; }
+  .pages a { flex: 1 0 auto; }
   .pages span { padding: 11px 4px; }
   .remove { width: 44px; }
   .layer { grid-template-columns: 1fr 64px 44px; }

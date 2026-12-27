@@ -110,6 +110,17 @@ a real training, with slopes from backpropagation; nothing is a prepared animati
 - See the loss surface in the plane of the two main directions of the training. The page says how
   much of the way lies in this plane. The ball stands at its real loss, on or off the surface.
 
+### A learning agent
+
+The third page lets agents learn to cross a maze by trying. Every place stands as high as the value
+the agent has for it, and every move changes exactly the number it really changed.
+
+- Compare Q-learning, SARSA and expected SARSA in rooms, narrow mazes, a stony field or along a cliff,
+  with pits, a price for every move and a slippery floor.
+- Click a place to put or remove a wall, and the agents learn the new maze.
+- See the learned values, the true ones from value iteration, and the error between them.
+- See what the learned way really brings on average, calculated and not estimated from walks.
+
 Keys: space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up,
 F follows the ball, 0 shows the whole surface.
 
@@ -195,6 +206,8 @@ server has its own tests in `browser_tests/test_site.py`.
 | `GET /made_up_function` | a random landscape; the same `seed` gives the same one |
 | `GET /network_choices` | data shapes, activations, first weights and algorithms for `/train_network` |
 | `POST /train_network` | a whole training: losses, slopes, pictures of the neurons and the loss surface |
+| `GET /maze_choices` | kinds of mazes and learning rules for `/train_agent` |
+| `POST /train_agent` | agents in a maze: every episode, exact walks and tables of up to 80 of them, and the true values |
 | `POST /read_rule` | the parameters of a typed-in algorithm. It runs as `OwnRule`, with `rule` and the parameters as `hyperparameters` |
 | `POST /generate_data` | a new dataset; `pattern` (`own` with a `formula` of x), `samples`, `noise`, `outliers`, `seed` |
 | `POST /import_data` | a dataset from CSV text; `content`, `x_column`, `y_column`, `standardize` |
@@ -229,6 +242,7 @@ server has its own tests in `browser_tests/test_site.py`.
 - `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
 - `own.js`: the form for a function of your own. `tour.js`: the cards of the tour.
 - `network.js`: the page of the whole network. `neurons.js` draws the network and its answers.
+- `maze.js`: the page of the learning agent. `mazescene.js` draws the maze, `mazeexamples.js` holds its examples.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
 - `examples.js`: the examples. A new one is one more entry.
 
