@@ -282,6 +282,8 @@ main * { scroll-margin-top: 8px; }
   .parameter { grid-template-columns: minmax(20px, auto) 1fr 88px; }
   .toggle { min-height: 44px; }
   summary { padding: 10px 0; margin-top: 0; }
+  /* Beside the tabs there is no room for it. */
+  #cost-by { align-self: flex-start; margin: 0 0 8px; }
   .two { grid-template: 220px 220px / 1fr; }
   #panel-others:not([hidden]) { overflow: auto; }
   #panel-others .two { flex: none; }
