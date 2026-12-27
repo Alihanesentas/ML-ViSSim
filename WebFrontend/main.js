@@ -324,16 +324,15 @@ function saveFilm() {
   if (!state.runs.length) return;
   play(false);
   setTime(0);
-  play(true);
-  // With a pause, the film is over as well.
-  const words = () => state.playing ? state.runs.map((run) => {
+  const words = () => state.runs.map((run) => {
     const step = Math.min(Math.floor(state.time), run.cost.length - 1);
     return { color: run.walker.color, text: `${nameOf(run.walker)}, step ${step}: cost ${short(run.cost[step], 4)}` };
-  }) : null;
+  });
   const button = $("film");
   button.textContent = "Stop and save";
   button.setAttribute("aria-pressed", "true");
-  endFilm = film(scene, words, (name) => {
+  // With a pause, the film is over as well.
+  endFilm = film({ scene, words, play: () => play(true), over: () => !state.playing }, (name) => {
     endFilm = null;
     button.textContent = "Save video";
     button.removeAttribute("aria-pressed");
