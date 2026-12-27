@@ -53,7 +53,7 @@ def best_cut(x, target, weight, least=1, axes=(0, 1)) -> tuple[tuple | None, flo
         allowed[: least - 1] = False
         allowed[len(x) - least :] = False
         gains = np.where(allowed, gains, -np.inf)
-        # Of cuts that are equally good the first is taken, whatever the last digits of a processor say.
+        # Of equally good cuts the first is taken, whatever the last digits of a processor say.
         k = int(np.argmax(gains >= gains.max() - SAME))
         if gains[k] > gain + SAME:
             best, gain = (axis, (places[k] + places[k + 1]) / 2), float(gains[k])
