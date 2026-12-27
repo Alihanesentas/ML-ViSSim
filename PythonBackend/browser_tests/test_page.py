@@ -477,6 +477,11 @@ def box_of(page, text):
     return page.locator("#labels span", has_text=text).first.bounding_box()
 
 
+def stop(page):
+    """End the playback if it still runs. It could end by itself between a look and a click."""
+    page.evaluate("document.querySelector('#play[aria-label=Pause]')?.click()")
+
+
 def apart(page, *pictures):
     """The largest difference between two screenshots: 0 for the same, 255 for black and white."""
     return page.evaluate(

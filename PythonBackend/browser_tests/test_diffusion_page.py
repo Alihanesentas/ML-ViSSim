@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from playwright.sync_api import expect
 from test_film import saved
-from test_page import address, browser  # noqa: F401
+from test_page import address, browser, stop  # noqa: F401
 
 QUICK = {"steps": 400, "neurons": 32, "noise_steps": 40, "walk_steps": 40, "points": 300}
 
@@ -24,8 +24,7 @@ def shown(page):
         " && !document.querySelector('#strip').hasAttribute('aria-busy')",
         timeout=90_000,
     )
-    if page.get_by_role("button", name="Pause").count():
-        page.get_by_role("button", name="Pause").click()
+    stop(page)
 
 
 def go_to(page, step):
