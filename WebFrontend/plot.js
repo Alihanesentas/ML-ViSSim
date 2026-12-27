@@ -7,9 +7,9 @@ const EDGE = { top: 26, right: 14, bottom: 34, left: 58 };
  * spec: {
  *   x, y: { title, log, range? },
  *   lines: [{ name, color, points: [[x, y], ...], faded: true or how much is left of the colour }],
- *   dots: [{ points: [[x, y, note?, hollow?], ...], color, radius, onpick? }],
+ *   dots: [{ points: [[x, y, note?, hollow?], ...], color, radius, above?, onpick? }],
  *   bars: [[x, low, high], ...],
- *   references: [{ axis: "x" | "y", at, name }],
+ *   references: [{ axis: "x" | "y", at, name, top? }],
  *   cursor, tooltip: whether hovering reads the lines out
  * }
  */
@@ -46,12 +46,12 @@ export function plot(svg, spec) {
   })));
   const inside = drawing("g", { "clip-path": `url(#${id})` });
   svg.append(inside);
-  for (const { axis, at, name } of references) {
+  for (const { axis, at, name, top } of references) {
     const place = axis === "x" ? { x1: x(at), x2: x(at), y1: EDGE.top, y2: height - EDGE.bottom } : { x1: EDGE.left, x2: width - EDGE.right, y1: y(at), y2: y(at) };
     inside.append(drawing("line", { class: "reference", ...place }));
     const left = axis === "x" && x(at) > width * 0.6;
     svg.append(drawing("text", axis === "x"
-      ? { x: x(at) + (left ? -6 : 6), y: height - EDGE.bottom - 8, "text-anchor": left ? "end" : "start" }
+      ? { x: x(at) + (left ? -6 : 6), y: top ? EDGE.top + 8 : height - EDGE.bottom - 8, "text-anchor": left ? "end" : "start" }
       : { x: width - EDGE.right, y: y(at) - 6, "text-anchor": "end" }, `${name} ${short(at, 3)}`));
   }
   const dotGroups = dots.map(({ points, color, radius = 2, opacity = 1, onpick }) => drawing("g", { opacity }, ...points.map(([px, py, note, hollow]) => {
@@ -63,12 +63,13 @@ export function plot(svg, spec) {
     return drawing("g", {}, dot, hit);
   })));
   inside.append(...bars.map(([at, low, high]) => drawing("line", { class: "bar", x1: x(at), x2: x(at), y1: y(low), y2: y(high) })));
-  if (!dots.some((group) => group.onpick)) inside.append(...dotGroups);
+  const above = dots.some((group) => group.onpick || group.above);
+  if (!above) inside.append(...dotGroups);
   for (const { points, color, faded } of lines) {
     inside.append(drawing("path", { d: path(points, x, y), style: `stroke:${color}`, opacity: faded === true ? 0.3 : faded }));
   }
   // Points to click lie on top of the lines, a cloud of data below them.
-  if (dots.some((group) => group.onpick)) inside.append(...dotGroups);
+  if (above) inside.append(...dotGroups);
   if (spec.cursor !== undefined) {
     inside.append(drawing("line", { class: "cursor", x1: x(spec.cursor), x2: x(spec.cursor), y1: EDGE.top, y2: height - EDGE.bottom }));
   }

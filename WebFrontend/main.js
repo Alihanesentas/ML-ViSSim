@@ -14,6 +14,7 @@ import { Scene } from "./scene.js";
 import { configured, keptSettings, kind, readSettings, showSettings } from "./settings.js";
 import { fill } from "./slider.js";
 import { $, COLORS, algorithm, chosen, hasRate, lastStep, nameOf, state } from "./state.js";
+import { showSlices } from "./slices.js";
 import { offerTour } from "./tour.js";
 
 let nextId = 1;
@@ -297,6 +298,7 @@ function setTime(time) {
   if (step !== state.shown?.step || state.runs !== state.shown.runs) {
     state.shown = { step, runs: state.runs };
     showStep(step);
+    drawSlices();
     showCrowd(step);
   }
 }
@@ -641,6 +643,10 @@ function connect() {
   for (const id of ["record", "fit"]) watcher.observe($(id));
 }
 
+function drawSlices() {
+  if (!$("panel-slices").hidden) showSlices(state.shown.step, drawSlices, (error) => say(error.message, true));
+}
+
 function followBall(on) {
   $("follow").setAttribute("aria-pressed", on);
   scene.follow(on);
@@ -649,6 +655,7 @@ function followBall(on) {
 function redraw() {
   if (!state.runs.length) return;
   showStep(state.shown.step);
+  drawSlices();
   if (!$("panel-rates").hidden) showRates(rateChanged);
   if (!$("panel-starts").hidden) showMaps(startAt);
   if (!$("panel-others").hidden) showSearch();

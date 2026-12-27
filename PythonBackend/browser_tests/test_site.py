@@ -127,6 +127,7 @@ WALK = {
         ("run_simulation", WALK),
         ("try_starts", WALK),
         ("search_learning_rate", WALK),
+        ("slices", WALK | {"model": "neuron", "places": [[4.0, -6.0], [0.5, 1.0]]}),
         ("read_rule", {"rule": "w - a g"}),
         ("train_network", {"epochs": 20}),
         ("train_splits", {"epochs": 20, "layers": [6]}),

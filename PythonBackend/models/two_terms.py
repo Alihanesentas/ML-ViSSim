@@ -5,7 +5,7 @@ from functools import lru_cache
 import numpy as np
 
 from hyperparameters import Choice, Hyperparameter
-from models.base_model import BaseModel, View, bowl, newton_step, wide_enough
+from models.base_model import ERROR, BaseModel, View, bowl, newton_step, wide_enough
 from services.dataset import Dataset
 
 SETTINGS = (
@@ -71,6 +71,15 @@ class TwoTerms(BaseModel):
 
     def _loss_bend(self, error: np.ndarray) -> np.ndarray:
         return (1 + (error / self.settings["delta"]) ** 2) ** -1.5
+
+    loss_axis = ERROR
+
+    def row_losses(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        errors = _terms(self, data) @ w - data.y
+        return np.stack([errors, self._loss(errors)])
+
+    def loss_curves(self, values: np.ndarray) -> list[np.ndarray]:
+        return [self._loss(values)]
 
     # ---- The cost and its slopes
 
