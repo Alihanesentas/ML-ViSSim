@@ -1,19 +1,45 @@
 // The way to the backend when there is no server: Python runs in a worker of this page.
 export const SILENT = "Python could not be loaded. Check the internet connection and reload the page.";
 
-const worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
+// A download can get stuck without an error. After so many milliseconds without news, Python is
+// loaded from the beginning. Each further try gets twice the time, for the slowest of phones.
+const PATIENCE = 40_000;
+
 const waiting = new Map();
-let latest = 0, broken = false;
+let worker, latest = 0, broken = false, tries = 0, silence;
 
 export function send(path, { method = "GET", body } = {}) {
   if (broken) return Promise.reject(new Error(SILENT));
   return new Promise((done, failed) => {
-    waiting.set(++latest, { done, failed });
-    worker.postMessage({ id: latest, path, method, body });
+    const request = { id: ++latest, path, method, body };
+    waiting.set(latest, { done, failed, request });
+    worker.postMessage(request);
   });
 }
 
-worker.onmessage = ({ data }) => {
+/** Starts Python, and hands it everything that has no answer yet. */
+function launch() {
+  worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
+  worker.onmessage = receive;
+  worker.onerror = giveUp;
+  for (const { request } of waiting.values()) worker.postMessage(request);
+  watch();
+}
+
+function watch() {
+  clearTimeout(silence);
+  silence = setTimeout(() => {
+    worker.terminate();
+    tries++;
+    show("That took too long. Loading Python once more");
+    launch();
+  }, PATIENCE * 2 ** tries);
+}
+
+function receive({ currentTarget, data }) {
+  if (currentTarget !== worker) return; // a last word of one that was stopped
+  // Once it runs, it is never started again: it holds the data and the trainings of the visitor.
+  if (!begun) watch();
   if ("doing" in data) return show(data.doing);
   if ("arrived" in data) {
     const bar = note.querySelector("progress");
@@ -26,15 +52,15 @@ worker.onmessage = ({ data }) => {
     show(null);
     failed(new Error(SILENT));
   } else done(new Response(data.content, { status: data.status }));
-};
+}
 
 // The worker itself could not run, as in a browser that is too old.
-worker.onerror = () => {
+function giveUp() {
   broken = true;
   show(null);
   for (const { failed } of waiting.values()) failed(new Error(SILENT));
   waiting.clear();
-};
+}
 
 // ---- What the visitor sees while Python is on its way
 
@@ -52,6 +78,7 @@ let begun = false;
 function show(doing) {
   if (doing === null) {
     begun = true;
+    clearTimeout(silence);
     note.remove();
     return;
   }
@@ -63,3 +90,4 @@ function show(doing) {
   document.body.append(note);
 }
 show("Loading Python");
+launch();
