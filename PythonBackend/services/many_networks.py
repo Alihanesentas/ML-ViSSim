@@ -51,19 +51,26 @@ def train_many(plan: Plan, seen: Points, unseen: Points) -> dict:
     }
 
 
-def walk_many(net: Net, plans: list[Plan], seen: Points):
+def walk_many(net: Net, plans: list[Plan], seen: Points, own: np.ndarray | None = None):
     """After every epoch: its number, all numbers of all networks, and which of them still learn.
 
-    A network whose numbers become too large stays as it was one epoch before.
+    `own` holds the rows that each network learns from, shape (networks, rows). Without it all of
+    them learn from all rows. A network whose numbers become too large stays as it was one epoch
+    before.
     """
-    plan, rows = plans[0], seen.y.size
+    if own is None:
+        own = np.tile(np.arange(seen.y.size), (len(plans), 1))
+    plan, rows = plans[0], own.shape[1]
     rngs = [np.random.default_rng(p.seed) for p in plans]
     w = np.stack([net.begin(plan.beginning, rng) for rng in rngs])
     alive = np.ones(len(plans), bool)
     decay, batch, move = plan.penalty * net.is_weight, min(plan.batch, rows), Steps(plan)
     yield 0, w, alive
     for epoch in range(1, plan.epochs + 1):
-        before, order = w, np.stack([rng.permutation(rows) for rng in rngs])
+        before, order = (
+            w,
+            np.stack([mine[rng.permutation(rows)] for mine, rng in zip(own, rngs, strict=True)]),
+        )
         with np.errstate(all="ignore"):
             for i in range(0, rows, batch):
                 part = order[:, i : i + batch]
