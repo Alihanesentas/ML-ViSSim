@@ -1,19 +1,19 @@
 /* The page of the learning agent */
 :root {
-  --goal: light-dark(#e3b04b, #e6bd68);
-  --pit: light-dark(#eba9ae, #8a4a57);
-  --stone: light-dark(#bdb5d0, #57506f);
-  --floor: light-dark(#f8f6fc, #1d1a28);
+  --goal: #e6bd68;
+  --pit: #8a4a57;
+  --stone: #57506f;
+  --floor: #1d1a28;
   /* A value of zero is pale. Above it the lavender grows stronger, below it turns to mauve. */
-  --value-0: light-dark(#ece6f7, #342f49);
-  --value-1: light-dark(#d5c8ef, #4d4378);
-  --value-2: light-dark(#b8a2e3, #6d5ba6);
-  --value-3: light-dark(#977bd3, #927dcf);
-  --value-4: light-dark(#7857bd, #bda8ee);
-  --below-1: light-dark(#dcb9d3, #61405e);
-  --below-2: light-dark(#bd84ad, #9a6690);
-  --arrow: light-dark(#2f2450, #1b1530);
-  --on-arrow: light-dark(#ffffff, #f3eefc);
+  --value-0: #342f49;
+  --value-1: #4d4378;
+  --value-2: #6d5ba6;
+  --value-3: #927dcf;
+  --value-4: #bda8ee;
+  --below-1: #61405e;
+  --below-2: #9a6690;
+  --arrow: #1b1530;
+  --on-arrow: #f3eefc;
 }
 .agent { display: flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
 .agent input { width: 16px; height: 16px; margin: 0; accent-color: var(--run); }

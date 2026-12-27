@@ -44,7 +44,6 @@ export class MazeScene {
     canvas.addEventListener("pointermove", (event) => { if (!event.buttons && event.pointerType === "mouse") this.point(this.#hit(event)?.instanceId ?? null); });
     canvas.addEventListener("pointerleave", () => this.point(null));
     new ResizeObserver(() => this.#resize()).observe(canvas);
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => this.#build());
     this.#resize();
   }
 
@@ -301,7 +300,7 @@ export class MazeScene {
   }
 
   #color(name) {
-    // The browser resolves light-dark() only for a real property, so ask an element.
+    // The browser resolves a variable only for a real property, so ask an element.
     const probe = element("i", { style: `color:var(${name})` });
     this.labels.append(probe);
     const color = new THREE.Color(getComputedStyle(probe).color);
