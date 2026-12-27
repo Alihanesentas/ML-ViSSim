@@ -1,8 +1,21 @@
 """A small network that is shown noisy points and says which noise is in them."""
 
+import sys
+
 import numpy as np
 
+# Inside a browser numpy has no fast matrix product of its own. This way takes half the time there.
+IN_BROWSER = sys.platform == "emscripten"
 TIMES = np.pi / 2 * 2.0 ** np.arange(6)  # how fast the waves of the time are
+
+
+def times(a: np.ndarray, b: np.ndarray, turned: bool = False) -> np.ndarray:
+    """The matrix product a @ b, or a.T @ b with `turned`."""
+    if not IN_BROWSER:
+        return a.T @ b if turned else a @ b
+    if turned:
+        return np.einsum("ij,kj->ik", np.ascontiguousarray(a.T), np.ascontiguousarray(b.T))
+    return np.einsum("ij,jk->ik", a, b)
 
 
 class Denoiser:
@@ -53,7 +66,7 @@ class Denoiser:
         """What every layer gives, and how fast that changes with its input."""
         layers, out = self.parts(numbers), [(given, given)]
         for k, (weights, shifts) in enumerate(layers):
-            z = out[-1][0] @ weights + shifts
+            z = times(out[-1][0], weights) + shifts
             if k == len(layers) - 1:
                 out.append((z, z))
                 break
@@ -73,10 +86,10 @@ class Denoiser:
         back = wrong * (2 / wrong.size)
         for k in reversed(range(len(layers))):
             into_weights, into_shifts = self._cuts[k]
-            slope[into_weights] = (out[k][0].T @ back).ravel()
+            slope[into_weights] = times(out[k][0], back, turned=True).ravel()
             slope[into_shifts] = back.sum(axis=0)
             if k:
-                back = (back @ layers[k][0].T) * out[k][1]
+                back = times(back, layers[k][0].T) * out[k][1]
         return float((wrong * wrong).mean()), slope
 
 

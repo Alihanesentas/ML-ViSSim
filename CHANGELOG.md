@@ -1,5 +1,10 @@
 # Changes
 
+## 0.2.0 (not released)
+
+- **Diffusion:** a small diffusion model learns a shape, a word or your own drawing and makes it out of noise,
+  point by point and step by step.
+
 ## 0.1.0
 
 The first release.

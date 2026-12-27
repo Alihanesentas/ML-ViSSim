@@ -7,11 +7,11 @@
 import * as THREE from "three";
 import { calm } from "./camera.js";
 import { element } from "./format.js";
+import { rendererOf } from "./scene.js";
 import { OrbitControls } from "./vendor/OrbitControls.js";
 
 const LONG = 9, EDGE = 2.3;
 const TALL = 2.25; // half the height of the flat picture. A few points of the noise lie further out.
-const DARK = matchMedia("(prefers-color-scheme: dark)");
 const FLIGHT = 900; // milliseconds
 const VIEW = new THREE.Vector3(9.4, 2.9, 9.4).normalize();
 const MIDDLE = 1; // the camera looks at this place of the axis, because the near end looks larger
@@ -52,26 +52,13 @@ void main() {
 
 /** A colour of the page as red, green and blue from 0 to 1. */
 function colour(name) {
-  // light-dark() only becomes a colour when an element uses it.
-  const probe = element("i", { style: `color:var(${name})` }), pen = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
-  document.body.append(probe);
-  pen.fillStyle = getComputedStyle(probe).color;
-  probe.remove();
-  pen.fillRect(0, 0, 1, 1);
-  return [...pen.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((c) => c / 255);
-}
-
-let stops, theme;
-/** The three colours of the scale, which light and dark have of their own. */
-function scale() {
-  if (theme !== DARK.matches) stops = ["--from", "--middle", "--to"].map(colour);
-  theme = DARK.matches;
-  return stops;
+  const [, digits] = getComputedStyle(document.documentElement).getPropertyValue(name).match(/#(\w{6})/);
+  return [0, 2, 4].map((k) => parseInt(digits.slice(k, k + 2), 16) / 255);
 }
 
 /** The colours of all points by their order from left to right, as red, green and blue from 0 to 1. */
 export function colours(places, count) {
-  const stops = scale();
+  const stops = ["--run-1", "--run-4", "--run-2"].map(colour);
   const order = Array.from({ length: count }, (_, i) => i).sort((i, j) => places[2 * i] - places[2 * j]);
   const list = new Float32Array(3 * count);
   order.forEach((point, rank) => {
@@ -82,11 +69,10 @@ export function colours(places, count) {
 }
 
 export class Cloud {
-  constructor(canvas, labels, { ondrawn = () => {} } = {}) {
-    Object.assign(this, { canvas, ondrawn, frame: 0, fold: 0, goal: 0, walk: null, field: null });
+  constructor(canvas, labels) {
+    Object.assign(this, { canvas, labels, frame: 0, fold: 0, goal: 0, walk: null, field: null });
     this.shown = { paths: true, arrows: false, real: false };
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer = rendererOf(canvas);
     this.scene = new THREE.Scene();
     this.world = new THREE.Group();
     this.scene.add(this.world);
@@ -96,25 +82,23 @@ export class Cloud {
     this.controls.addEventListener("change", () => this.draw());
     this.home = VIEW.clone();
 
+    const paint = (name) => new THREE.Color().setRGB(...colour(name), THREE.SRGBColorSpace);
     const uniforms = (more) => Object.fromEntries(Object.entries(more).map(([name, value]) => [name, { value }]));
     const material = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: uniforms(more), transparent: true, depthTest: false, depthWrite: false });
     const add = (thing) => { thing.frustumCulled = false; this.world.add(thing); return thing; };
     this.real = add(new THREE.Points(new THREE.BufferGeometry(), material(POINT_VERTEX, POINT_FRAGMENT, { size: 0.05, room: 1, strength: 0.55, glow: 0, ring: 0 })));
     this.lines = add(new THREE.LineSegments(new THREE.BufferGeometry(), material(PATH_VERTEX, PATH_FRAGMENT, { now: 0, fresh: 0.5, old: 0, tail: 4, whole: 1 })));
-    this.arrows = add(new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ transparent: true, depthTest: false })));
-    this.points = add(new THREE.Points(new THREE.BufferGeometry(), material(POINT_VERTEX, POINT_FRAGMENT, { size: 0.1, room: 1, strength: 1, glow: 0.2, ring: 0.9 })));
+    this.arrows = add(new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: paint("--ink"), transparent: true, opacity: 0.6, depthTest: false })));
+    this.points = add(new THREE.Points(new THREE.BufferGeometry(), material(POINT_VERTEX, POINT_FRAGMENT, { size: 0.1, room: 1, strength: 1, glow: 0.3, ring: 0.8 })));
     const square = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([0, -EDGE, -EDGE, 0, EDGE, -EDGE, 0, EDGE, EDGE, 0, -EDGE, EDGE], 3));
     this.frames = [-LONG / 2, LONG / 2, 0].map((x) => {
-      const frame = add(new THREE.LineLoop(square, new THREE.LineBasicMaterial({ transparent: true, depthTest: false })));
+      const frame = add(new THREE.LineLoop(square, new THREE.LineBasicMaterial({ color: paint("--net"), transparent: true, depthTest: false })));
       frame.position.x = x;
       return frame;
     });
     this.names = ["noise", "shape"].map((name) => element("span", { class: "axis" }, name));
-    labels.append(...this.names);
 
     new ResizeObserver(() => this.#resize()).observe(canvas);
-    DARK.addEventListener("change", () => this.#repaint());
-    this.#repaint();
     this.#resize();
   }
 
@@ -155,7 +139,8 @@ export class Cloud {
     for (let i = 0; i < count; i++) position.set([LONG / 2, places[2 * i + 1], -places[2 * i]], 3 * i);
     this.real.geometry.dispose();
     this.real.geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(position, 3));
-    this.#paintReal();
+    const net = colour("--net");
+    this.real.geometry.setAttribute("color", new THREE.BufferAttribute(Float32Array.from(position, (_, i) => net[i % 3]), 3));
   }
 
   /** field: { grid: [columns, rows], reach: [x, y], noise: two numbers per place, step after step } */
@@ -221,25 +206,6 @@ export class Cloud {
     this.lines.geometry.setAttribute("color", new THREE.BufferAttribute(all, 3));
   }
 
-  #repaint() {
-    const dark = DARK.matches, [net, ink] = ["--net", "--ink"].map(colour).map((c) => new THREE.Color().setRGB(...c, THREE.SRGBColorSpace));
-    this.points.material.uniforms.glow.value = dark ? 0.3 : 0.2;
-    this.points.material.uniforms.ring.value = dark ? 0.8 : 1;
-    this.arrows.material.color.set(ink);
-    this.arrows.material.opacity = dark ? 0.6 : 0.75;
-    for (const frame of this.frames) frame.material.color.set(net);
-    this.#paintReal();
-    if (this.walk) this.#colour();
-    this.draw();
-  }
-
-  #paintReal() {
-    const { geometry } = this.real, count = geometry.attributes.position?.count;
-    if (!count) return;
-    const net = colour("--net");
-    geometry.setAttribute("color", new THREE.BufferAttribute(Float32Array.from({ length: 3 * count }, (_, i) => net[i % 3]), 3));
-  }
-
   // ---- Camera
 
   /** Unfold the axis of the noise steps, or fold it up again. */
@@ -259,7 +225,7 @@ export class Cloud {
     if (!width || !height) return;
     this.renderer.setSize(width, height, false);
     // The controls above and below cover a part of the picture. The points stand between them.
-    const small = width < 560, above = small ? 140 : 56, below = small ? 150 : 104, free = Math.max(height - above - below, 120);
+    const small = width < 560, above = 56, below = small ? 170 : 104, free = Math.max(height - above - below, 120);
     this.camera.aspect = width / height;
     this.camera.setViewOffset(width, height, 0, (below - above) / 2, width, height);
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), high = free / height;
@@ -316,10 +282,10 @@ export class Cloud {
     if (this.controls.enabled) this.controls.update();
     // Folded up completely, a matrix could not be turned round any more.
     this.world.scale.x = Math.max(this.fold, 1e-6);
-    const many = Math.sqrt(1000 / (this.walk?.count ?? 1000)), dark = DARK.matches;
+    const many = Math.sqrt(1000 / (this.walk?.count ?? 1000));
     const { fresh, old, tail } = this.lines.material.uniforms, mix = (a, b) => a + (b - a) * this.fold;
     fresh.value = mix(0.55, 0.3 * (this.light ?? 1)) * Math.min(many, 1.6);
-    old.value = mix(0, dark ? 0.2 : 0.16) * Math.min(many, 2) * (this.light ?? 1);
+    old.value = mix(0, 0.2) * Math.min(many, 2) * (this.light ?? 1);
     tail.value = 5;
     this.lines.material.uniforms.whole.value = this.frame;
     this.points.material.uniforms.size.value = 0.15 * Math.min(Math.max(many, 0.75), 1.5);
@@ -329,14 +295,13 @@ export class Cloud {
     }
     this.renderer.render(this.scene, this.camera);
     this.#label();
-    this.ondrawn();
+    this.ondrawn?.();
   }
 
   #label() {
     const { clientWidth: width, clientHeight: height } = this.canvas;
+    if (this.names[0].isConnected !== (this.fold === 1)) this.labels.replaceChildren(...(this.fold === 1 ? this.names : []));
     this.names.forEach((name, i) => {
-      name.hidden = this.fold < 1;
-      if (name.hidden) return;
       const at = new THREE.Vector3((i - 0.5) * LONG, -EDGE - 0.12, 0).project(this.camera);
       name.style.transform = `translate(${((at.x + 1) / 2) * width}px, ${((1 - at.y) / 2) * height}px) translate(-50%, 0)`;
     });

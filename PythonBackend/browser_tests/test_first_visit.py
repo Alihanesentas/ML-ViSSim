@@ -24,7 +24,9 @@ def finished(page):
     )
 
 
-@pytest.mark.parametrize(("path", "steps"), [("", 6), ("network.html", 5), ("maze.html", 5)])
+@pytest.mark.parametrize(
+    ("path", "steps"), [("", 6), ("network.html", 5), ("maze.html", 5), ("diffusion.html", 5)]
+)
 def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps):  # noqa: F811
     page = visitor.new_page()
     page.goto(f"{address}{path}")

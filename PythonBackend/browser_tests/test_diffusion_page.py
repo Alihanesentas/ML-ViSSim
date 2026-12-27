@@ -1,16 +1,14 @@
 """The page on which a diffusion model turns noise into a shape."""
 
 import json
-import time
 from base64 import b64decode
 from urllib.parse import quote, unquote
 
 import numpy as np
 import pytest
 from playwright.sync_api import expect
+from test_film import saved
 from test_page import address, browser  # noqa: F401
-
-from services import diffusion_jobs
 
 QUICK = {"steps": 400, "neurons": 32, "noise_steps": 40, "walk_steps": 40, "points": 300}
 
@@ -60,7 +58,7 @@ def page(browser, address):  # noqa: F811
 
 def test_the_page_shows_the_numbers_of_the_walk(page, address):  # noqa: F811
     plan = plan_of(page)
-    job = page.request.post(f"{address}train_diffusion", data=plan).json()
+    job = page.request.post(f"{address}begin_diffusion", data=plan).json()
     assert job["state"] == "done" and len(job["moments"]) == page.locator("#strip button").count()
     walk = page.request.post(
         f"{address}walk_diffusion", data=plan | {"id": job["id"], "moment": 7}
@@ -84,7 +82,7 @@ def test_the_page_shows_the_numbers_of_the_walk(page, address):  # noqa: F811
 
 def test_points_only_ever_stand_at_calculated_places(page, address):  # noqa: F811
     plan = plan_of(page)
-    job = page.request.post(f"{address}train_diffusion", data=plan).json()
+    job = page.request.post(f"{address}begin_diffusion", data=plan).json()
     asked = plan | {"id": job["id"], "moment": 7}
     walk = page.request.post(f"{address}walk_diffusion", data=asked).json()
     path = np.frombuffer(b64decode(walk["path"]), "<f4").reshape(41, 300, 2)
@@ -152,21 +150,33 @@ def test_a_word_and_a_walk_without_new_training(page):
     page.wait_for_function("location.hash.includes('ddpm')")
     shown(page)
     assert "walk_diffusion" in asked and "train_diffusion" not in asked
+    # The way back needs none either: the page finds the network it has trained.
+    page.reload()
+    shown(page)
+    assert "train_diffusion" not in asked
 
 
-def test_a_long_training_can_be_stopped(browser, address, monkeypatch):  # noqa: F811
-    def slow(plan, onstep, onmoment):
-        # Takes minutes on any computer.
-        return train(plan, lambda *step: time.sleep(0.05) or onstep(*step), onmoment)
-
-    train = diffusion_jobs.train
-    monkeypatch.setattr(diffusion_jobs, "train", slow)
+def test_a_training_can_be_stopped(browser, address):  # noqa: F811
     page = browser.new_page()
-    page.goto(place(address, steps=10_000))
-    page.get_by_role("button", name="Stop").click(timeout=30_000)
+    # The page waits for every part, so the training stands still while this one is held back.
+    held = []
+    page.route("**/train_diffusion", lambda route: held.append(route))
+    page.goto(place(address, steps=10_000, neurons=100))
+    page.get_by_role("button", name="Stop").click()
+    page.wait_for_function("document.querySelector('#scores strong')")
+    for route in held:
+        route.continue_()
+    page.unroute("**/train_diffusion")
     shown(page)
     expect(page.locator("#learning")).to_be_hidden()
-    assert 1 <= page.locator("#strip button").count() < 8
+    assert page.locator("#strip button").count() < 8
+    # Another walk needs no training, so it does not go on with it.
+    asked = []
+    page.on("request", lambda request: asked.append(request.url.split("/")[-1]))
+    page.get_by_label("Method").select_option("ddpm")
+    page.wait_for_function("location.hash.includes('ddpm')")
+    shown(page)
+    assert "walk_diffusion" in asked and "train_diffusion" not in asked
     page.close()
 
 
@@ -199,14 +209,17 @@ def test_keys_step_through_the_walk(page):
     expect(page.locator("#now")).to_contain_text("t = 40 ")
 
 
-def test_picture_and_video_can_be_saved(page):
-    with page.expect_download() as picture:
-        page.get_by_role("button", name="Picture").click()
-    assert picture.value.suggested_filename == "diffusion.png"
-    with page.expect_download(timeout=60_000) as video:
-        page.get_by_role("button", name="Save as video").click()
-    assert video.value.path().stat().st_size > 10_000
-    expect(page.get_by_role("button", name="Save as video")).to_be_enabled()
+def test_the_walk_can_be_saved_as_a_video(page):
+    button = page.locator("#film")
+    name, video = saved(page, button.click)
+    assert name.startswith("ml-vissim.")
+    stage = page.locator("#surface").bounding_box()
+    assert video["size"] == pytest.approx([stage["width"], stage["height"]], abs=2)
+    first, last = video["pictures"]
+    assert first["colors"] > 200 and last["colors"] > 200
+    changed = first["image"] != last["image"]
+    assert changed
+    expect(button).to_have_text("Save video")
 
 
 def test_small_screens_do_not_scroll_sideways(browser, address):  # noqa: F811
@@ -214,4 +227,6 @@ def test_small_screens_do_not_scroll_sideways(browser, address):  # noqa: F811
     page.goto(place(address))
     shown(page)
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    film, player = (page.locator(part).bounding_box() for part in ("#film", "#player"))
+    assert film["y"] + film["height"] <= player["y"]
     page.close()

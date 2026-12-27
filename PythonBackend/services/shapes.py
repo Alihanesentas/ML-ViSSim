@@ -10,7 +10,7 @@ from services.letters import write
 SIZE = 1.7  # shapes reach from -SIZE to SIZE along their longer side
 WIDE = 2.4  # a line of text may be wider
 DOT = 0.05  # a dot counts as a stroke of this length
-ANGLE = np.linspace(0, 2 * np.pi, 721)
+ANGLE = np.linspace(0, 2 * np.pi, 361)
 
 
 def _polar(radius, angle=ANGLE):
@@ -18,7 +18,7 @@ def _polar(radius, angle=ANGLE):
 
 
 def _spiral():
-    turn = np.linspace(0.04, 1, 900)
+    turn = np.linspace(0.04, 1, 500)
     return [_polar(turn, 4.4 * np.pi * turn)]
 
 
@@ -29,7 +29,7 @@ def _heart():
 
 
 def _butterfly():
-    angle = np.linspace(0, 12 * np.pi, 6000)
+    angle = np.linspace(0, 12 * np.pi, 2000)
     radius = np.exp(np.sin(angle)) - 2 * np.cos(4 * angle) + np.sin((2 * angle - np.pi) / 24) ** 5
     return [_polar(radius, angle) @ np.array([[0.0, 1.0], [1.0, 0.0]])]
 
@@ -46,12 +46,12 @@ def _smile():
 
 
 def _moons():
-    half = np.linspace(0, np.pi, 300)
+    half = np.linspace(0, np.pi, 180)
     return [_polar(1, half) + (-0.5, -0.25), _polar(1, half + np.pi) + (0.5, 0.25)]
 
 
 def _flower():
-    angle = np.linspace(0, 4 * np.pi, 3000)
+    angle = np.linspace(0, 4 * np.pi, 1200)
     return [_polar(np.cos(2.5 * angle), angle)]
 
 
@@ -108,6 +108,16 @@ class Shape:
         piece = np.minimum(piece, share.size - 1)
         places = begin[piece] + rng.random((count, 1)) * step[piece]
         return places + self.noise * rng.normal(size=(count, 2))
+
+    def away(self, points: np.ndarray) -> np.ndarray:
+        """How far every point is from the nearest stroke."""
+        begin, step, _share = self._pieces
+        square, nearest = np.maximum((step**2).sum(axis=1), 1e-300), []
+        for i in range(0, len(points), 200):
+            off = points[i : i + 200, None] - begin
+            along = np.clip((off * step).sum(axis=2) / square, 0, 1)
+            nearest.append(((off - along[..., None] * step) ** 2).sum(axis=2).min(axis=1))
+        return np.sqrt(np.concatenate(nearest))
 
 
 def _cut(strokes: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

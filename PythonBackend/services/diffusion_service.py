@@ -4,7 +4,7 @@ Adding noise:   x[t] = sqrt(a[t]) x[0] + sqrt(1 - a[t]) noise, where a falls fro
 Taking it away: DDPM (Ho et al. 2020) and DDIM (Song et al. 2021)
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 import numpy as np
@@ -31,11 +31,11 @@ class Plan:
     schedule: str = "linear"
     noise_steps: int = 100
     layers: int = 3
-    neurons: int = 128
+    neurons: int = 64
     waves: int = 3
     steps: int = 3000
     batch: int = 256
-    rate: float = 0.004
+    rate: float = 0.01
     seed: int = 0
 
     @property
@@ -71,11 +71,11 @@ def kept(schedule: str, steps: int) -> np.ndarray:
     return np.concatenate([[1.0], np.cumprod(1 - np.minimum(lost, 0.999))])
 
 
-def train(plan: Plan, onstep: Callable[[int, float], bool], onmoment: Callable) -> bool:
-    """Trains the network. `onstep` gets every loss and says whether to go on.
+def train(plan: Plan) -> Iterator[tuple[int, float | None, np.ndarray | None]]:
+    """Trains the network, step by step: yields the step, its loss and sometimes the network.
 
-    `onmoment(step, numbers)` gets a copy of the averaged network at some steps on the way.
-    Returns whether all numbers stayed usable.
+    The network is a copy of the averaged one. It is given before the first step and after some of
+    the others. A training whose numbers become too large ends before its last step.
     """
     net, data = plan.net(), plan.points().astype(np.float32)
     rng = np.random.default_rng([plan.seed, 1])
@@ -83,7 +83,7 @@ def train(plan: Plan, onstep: Callable[[int, float], bool], onmoment: Callable) 
     clean, noisy = (np.sqrt(part).astype(np.float32)[:, None] for part in (left, 1 - left))
     adam = Adam(net.begin(rng))
     wanted = moments(plan.steps)
-    onmoment(0, adam.mean.copy())
+    yield 0, None, adam.mean.copy()
     for step in range(1, plan.steps + 1):
         x = data[rng.integers(0, len(data), plan.batch)]
         t = rng.integers(1, plan.noise_steps + 1, plan.batch)
@@ -93,14 +93,10 @@ def train(plan: Plan, onstep: Callable[[int, float], bool], onmoment: Callable) 
                 adam.numbers, clean[t] * x + noisy[t] * noise, t / plan.noise_steps, noise
             )
             if not np.isfinite(loss) or loss > 1e6:
-                return False
+                return
             # The steps become shorter evenly, down to a twentieth at the end.
             adam.step(slope, plan.rate * (1 - 0.95 * (step - 1) / plan.steps))
-        if step in wanted:
-            onmoment(step, adam.mean.copy())
-        if not onstep(step, loss):
-            return True
-    return True
+        yield step, loss, adam.mean.copy() if step in wanted else None
 
 
 def moments(steps: int) -> list[int]:

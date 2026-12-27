@@ -1,14 +1,15 @@
 """The diffusion model: right slopes, the known formulas, and samples as good as real points."""
 
-import time
+import subprocess
+import sys
 from base64 import b64decode
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from models import denoiser
 from models.denoiser import Adam, Denoiser
-from services import diffusion_jobs
 from services.diffusion_service import (
     SCHEDULES,
     Exam,
@@ -25,6 +26,7 @@ from services.diffusion_service import (
     take_noise_away,
     train,
 )
+from services.diffusion_trainings import Training
 from services.distance_service import SIDES, Judge
 from services.letters import LETTERS
 from services.shapes import SHAPES, SIZE, WIDE, Shape
@@ -33,15 +35,16 @@ QUICK = {"neurons": 64, "steps": 1500, "noise_steps": 50}
 
 
 def trained(plan):
-    networks, losses = [], []
-    assert train(
-        plan, lambda _s, loss: losses.append(loss) is None, lambda s, w: networks.append((s, w))
-    )
-    return networks, losses
+    """The networks kept on the way, each with its step, and the loss of every step."""
+    steps = list(train(plan))
+    networks = [(step, network) for step, _loss, network in steps if network is not None]
+    return networks, [loss for _step, loss, _network in steps[1:]]
 
 
+@pytest.mark.parametrize("in_browser", [False, True])
 @pytest.mark.parametrize("waves", [0, 2])
-def test_backpropagation_agrees_with_the_loss(waves):
+def test_backpropagation_agrees_with_the_loss(waves, in_browser, monkeypatch):
+    monkeypatch.setattr(denoiser, "IN_BROWSER", in_browser)
     net, rng = Denoiser((5, 4), waves), np.random.default_rng(3)
     x, noise, time = rng.normal(size=(30, 2)), rng.normal(size=(30, 2)), rng.random(30)
     w = net.begin(rng, float) + 0.3 * rng.normal(size=net.count)
@@ -176,7 +179,7 @@ def test_samples_of_a_trained_network_are_as_good_as_real_points(kind):
         return np.mean([judge.distance(path[-1]) for path in paths]), judge.off(paths[0][-1])
 
     distance, off = ends(seen_by(plan, last))
-    assert distance < judge.floor.max() and off < 0.05, judge.floor
+    assert distance < judge.floor.max() and off < 3 * judge.floor_off, judge.floor
     # The formula that no network can beat leads to the same distance.
     data = plan.points()
     best, _ = ends(lambda x, t: best_noise(x, np.full(len(x), left[t]), data))
@@ -213,7 +216,7 @@ def test_the_arrows_are_the_answers_of_the_network():
 def test_the_distance_of_a_moved_point():
     dot = Shape("drawing", drawing=(((0.5, 0.5),),), noise=0)
     judge = Judge(dot, 100, 0)
-    assert judge.floor.max() == 0 and judge.floor_off.max() == 0
+    assert judge.floor.max() == 0 and judge.floor_off == 0
     moved = np.full((100, 2), 0.5) + (0.3, 0)
     seen = np.mean([abs(np.cos(np.pi * k / SIDES)) for k in range(SIDES)])
     assert judge.distance(moved) == pytest.approx(0.3 * seen, rel=1e-6)
@@ -236,6 +239,17 @@ def test_points_are_spread_evenly_over_the_strokes():
     assert x[y == 0].mean() == pytest.approx(1.5, abs=0.02)
 
 
+def test_the_distance_to_the_strokes():
+    drawing = (((0.0, 0.0), (2.0, 0.0)), ((1.0, 1.0),))
+    shape = Shape("drawing", drawing=drawing)
+    points = np.array([[1, 0.2], [3, 0], [-3, 4], [1, 0.9], [0.5, 0]])
+    assert shape.away(points) == pytest.approx([0.2, 1, 5, 0.1, 0])
+    # The thickness is a normal distribution to both sides of a line: its mean size is known.
+    line = Shape("rings", noise=0.02)
+    away = line.away(line.points(20_000, np.random.default_rng(0))).mean()
+    assert away == pytest.approx(0.02 * np.sqrt(2 / np.pi), rel=0.03)
+
+
 def test_every_letter_can_be_written():
     for letter in LETTERS:
         if letter != " ":
@@ -243,13 +257,15 @@ def test_every_letter_can_be_written():
 
 
 def finished(client, body):
-    answer = client.post("/train_diffusion", json=body).get_json()
-    for _ in range(3000):
-        if answer["state"] != "running":
-            return answer
-        time.sleep(0.05)
-        answer = client.get(f"/diffusion_training?id={answer['id']}").get_json()
-    raise AssertionError("the training takes too long")
+    """Asks for one part after the other, as the page does."""
+    answer, losses = client.post("/begin_diffusion", json=body).get_json(), []
+    while True:
+        losses += answer["loss"]
+        if answer["state"] != "learning":
+            return answer | {"loss": losses}
+        asked = {"id": answer["id"], "since": len(losses)}
+        answer = client.post("/train_diffusion", json=asked).get_json()
+        assert answer["since"] == len(losses)
 
 
 def test_over_http(client, post):
@@ -257,7 +273,7 @@ def test_over_http(client, post):
     result = finished(client, body)
     assert result["state"] == "done" and len(result["loss"]) == 60
     assert [m["step"] for m in result["moments"]] == moments(60)
-    again = post("/train_diffusion", **body | {"text": "HI ", "drawing": "not used"})
+    again = post("/begin_diffusion", **body | {"text": "HI ", "drawing": "not used"})
     assert again["id"] == result["id"] and again["state"] == "done"
     walk = post("/walk_diffusion", id=result["id"], moment=3, points=50, walk_steps=100)
     path = np.frombuffer(b64decode(walk["path"]), "<f4").reshape(21, 50, 2)
@@ -276,66 +292,68 @@ def test_over_http(client, post):
     assert len(b64decode(field["noise"])) == 10 * 33 * 21 * 2 * 4
 
 
-def slow(plan, onstep, onmoment):
-    """A training that goes on for minutes on any computer, unless it is stopped."""
-
-    def step(number, loss):
-        time.sleep(0.02)
-        return onstep(number, loss)
-
-    return train(plan, step, onmoment)
-
-
-def test_a_training_can_be_watched_and_cancelled(client, post, monkeypatch):
-    monkeypatch.setattr(diffusion_jobs, "train", slow)
-    body = {"steps": 20_000, "neurons": 64, "seed": 5}
-    job = post("/train_diffusion", **body)
-    assert job["state"] == "running" and job["steps"] == 20_000
-    for _ in range(3000):
-        seen = client.get(f"/diffusion_training?id={job['id']}&since=2").get_json()
-        if seen["step"] > 5:
-            break
-        time.sleep(0.05)
-    assert seen["state"] == "running" and seen["since"] == 2 and len(seen["loss"]) >= 3
-    post("/walk_diffusion", id=job["id"], moment=0, points=20, walk_steps=3)
-    other = post("/train_diffusion", **body | {"seed": 6})
-    assert client.post("/train_diffusion", json=body | {"seed": 7}).status_code == 429
-    assert post("/cancel_diffusion", id=job["id"])["state"] == "cancelled"
-    assert post("/cancel_diffusion", id=other["id"])["state"] == "cancelled"
-    steps = [-1]
-    while len(steps) < 1000 and len(set(steps[-5:])) > 1 or len(steps) < 5:
-        time.sleep(0.05)
-        steps.append(client.get(f"/diffusion_training?id={job['id']}").get_json()["step"])
-    assert steps[-1] < 20_000 and len(steps) < 1000
+def test_the_parts_of_a_training_do_not_change_it():
+    plan = Plan(steps=60, neurons=12)
+    whole, parted = Training(plan), Training(plan)
+    whole.go_on(seconds=1000)
+    parts = 0
+    while parted.state == "learning":
+        parted.go_on(seconds=0)
+        parts += 1
+    assert parts == 60 and whole.state == parted.state == "done"
+    assert whole.describe() == parted.describe()
+    assert whole.losses == trained(plan)[1]
 
 
-def test_without_threads_the_request_does_the_training(client, post, monkeypatch):
-    def refuse(_thread):
-        raise RuntimeError("can't start new thread")
+def test_a_training_goes_on_where_it_stopped(client, post, monkeypatch):
+    # Every request then learns one step.
+    monkeypatch.setattr(Training.go_on, "__defaults__", (0,))
+    body = {"steps": 20_000, "neurons": 8, "seed": 5}
+    training = post("/begin_diffusion", **body)
+    assert training["state"] == "learning" and training["step"] == 0
+    for step in (1, 2, 3):
+        part = post("/train_diffusion", id=training["id"], since=step - 1)
+        assert part["step"] == step and len(part["loss"]) == 1
+    # Nothing goes on by itself, and what is there already can be used.
+    again = post("/begin_diffusion", **body)
+    assert again["step"] == 3 and len(again["loss"]) == 3
+    post("/walk_diffusion", id=training["id"], moment=0, points=20, walk_steps=3)
 
-    body = {"steps": 50, "neurons": 12}
-    with monkeypatch.context() as patch:
-        patch.setattr("threading.Thread.start", refuse)
-        job = post("/train_diffusion", **body, seed=8)
-    assert job["state"] == "done" and job["step"] == 50 and len(job["moments"]) == len(moments(50))
-    assert job["loss"] == trained(Plan(**body, seed=8))[1]
-    assert post("/walk_diffusion", id=job["id"], moment=7, points=20)["step"] == 50
 
-
-def test_large_libraries_are_only_loaded_when_needed():
-    services = Path(diffusion_jobs.__file__).parent
-    for name in ("diffusion_jobs", "diffusion_service", "distance_service", "shapes", "letters"):
-        top = [
-            line for line in (services / f"{name}.py").read_text().splitlines() if line[:1] > " "
-        ]
-        assert not [line for line in top if "scipy" in line or "sklearn" in line], name
+def test_it_needs_no_threads_and_no_large_packages():
+    """The version without a server cannot start threads, and has to load SciPy first."""
+    code = """
+import sys, threading
+sys.modules["scipy"] = sys.modules["sklearn"] = None
+def refuse(_thread): raise RuntimeError("can't start new thread")
+threading.Thread.start = refuse
+from app import create_app
+client = create_app().test_client()
+job = client.post("/begin_diffusion", json={"steps": 20, "neurons": 8}).get_json()
+while job["state"] == "learning":
+    job = client.post("/train_diffusion", json={"id": job["id"]}).get_json()
+walk = client.post("/walk_diffusion", json={"id": job["id"], "moment": 3, "points": 20})
+print(job["state"], walk.status_code)
+"""
+    folder = Path(__file__).resolve().parent.parent
+    done = subprocess.run([sys.executable, "-c", code], cwd=folder, capture_output=True, text=True)
+    assert done.stdout.split() == ["done", "200"], done.stderr
 
 
 def test_a_huge_rate_says_so(client):
-    result = finished(client, {"rate": 1, "steps": 400, "neurons": 32, "layers": 6})
+    body = {"rate": 1, "steps": 400, "neurons": 32, "layers": 6}
+    result = finished(client, body)
     assert result["state"] in ("done", "diverged")
     walk = client.post("/walk_diffusion", json={"id": result["id"], "moment": 0})
     assert walk.status_code == 200
+
+
+def test_numbers_that_become_too_large_end_the_training(monkeypatch):
+    steps = iter([(0, None, Plan(neurons=2).net().begin(np.random.default_rng(0))), (1, 2.0, None)])
+    monkeypatch.setattr("services.diffusion_trainings.train", lambda _plan: steps)
+    training = Training(Plan(neurons=2))
+    training.go_on(1000)
+    assert training.state == "diverged" and training.describe()["step"] == 1
 
 
 @pytest.mark.parametrize(
@@ -360,12 +378,12 @@ def test_a_huge_rate_says_so(client):
     ],
 )
 def test_wrong_input_is_explained(client, wrong):
-    answer = client.post("/train_diffusion", json=wrong)
+    answer = client.post("/begin_diffusion", json=wrong)
     assert answer.status_code == 400 and answer.get_json()["error"]
 
 
 def test_unknown_trainings_and_moments(client):
-    assert client.get("/diffusion_training?id=none").status_code == 404
+    assert client.post("/train_diffusion", json={"id": "none"}).status_code == 404
     job = finished(client, {"steps": 10, "neurons": 8})
     for wrong in ({"moment": 99}, {"kind": "ode"}, {"walk_steps": 0}, {"points": 5000}):
         answer = client.post("/walk_diffusion", json={"id": job["id"]} | wrong)

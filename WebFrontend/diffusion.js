@@ -2,12 +2,14 @@
 import { ApiError, get, post } from "./api.js";
 import { calm } from "./camera.js";
 import { Cloud, colours } from "./cloud.js";
+import { EXAMPLES, USUAL } from "./diffusionexamples.js";
+import { filmButton } from "./film.js";
 import { element, short } from "./format.js";
 import { plot } from "./plot.js";
 import { showPages } from "./pages.js";
 import { Sketch, drawPoints, strokesFromText, strokesToText } from "./sketch.js";
 import { fill, slider } from "./slider.js";
-import { record } from "./video.js";
+import { offerTour } from "./tour.js";
 
 const $ = (id) => document.getElementById(id);
 const pick = (name, label) => ({ name, label, pick: true });
@@ -29,19 +31,6 @@ const CONTROLS = {
   ],
 };
 const WALK = CONTROLS["walk-controls"].map((control) => control.name);
-const USUAL = {
-  shape: "spiral", text: "HELLO", thickness: 0.02, rows: 4000, data_seed: 0, kind: "ddim", walk_steps: 100, points: 1000, walk_seed: 1,
-  schedule: "linear", noise_steps: 100, layers: 3, neurons: 128, waves: 3, steps: 3000, batch: 256, rate: 0.004, seed: 0,
-};
-const EXAMPLES = [
-  ["Out of noise, a heart", "A cloud without any order finds its way into a heart. Nobody tells a point where to go: in every step the network only says which noise it sees.", { shape: "heart" }],
-  ["Paths through time", "The same walk with the noise step as the third axis. DDIM adds no new noise, so every path is smooth, and its start alone decides where it ends.", { shape: "butterfly", points: 1500 }, "time"],
-  ["Fresh noise in every step", "DDPM, the original method, shakes every point again in each step. The paths are wild, and yet they end on the same shape.", { shape: "butterfly", points: 1500, kind: "ddpm" }, "time"],
-  ["Write a word", "The word is a shape like any other. Type your own under “Text”.", { shape: "text", text: "HELLO", steps: 5000, batch: 512, waves: 4 }],
-  ["Learned by heart", "Only twenty points to learn from. The loss on its own points is low, on new ones high: instead of the heart, it makes the same twenty points again.", { shape: "heart", rows: 20, neurons: 128, steps: 5000 }],
-  ["Too small a network", "Two layers of eight neurons without waves of the position. It finds the rough place of the rings, not the rings.", { shape: "rings", layers: 2, neurons: 8, waves: 0 }],
-  ["Ten steps instead of a hundred", "The same network, asked only ten times. It is ten times as fast, and the points do not quite reach the lines.", { shape: "flower", walk_steps: 10 }],
-];
 
 const state = { plan: structuredClone(USUAL), drawing: [], choices: null, job: null, loss: [], moment: 0, walk: null, noise: null, playing: false, way: "back" };
 const walks = new Map();
@@ -53,37 +42,24 @@ const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 // ---- Training. Every change begins a new turn; what an older turn still gets is thrown away.
 
 let turn = 0;
+/** Ends the training: nothing goes on that the page does not ask for. */
 function drop() {
-  const { job } = state;
   $("learning").hidden = true;
-  if (job?.state === "running") {
-    job.state = "cancelled";
-    post("cancel_diffusion", { id: job.id }).catch(() => {});
-  }
   return ++turn;
 }
 
-/** `same` keeps the network and only lets it lead other walks. */
+/** `same` keeps the network as it is, also a stopped one, and only lets it lead other walks. */
 async function learn({ wait = 0, then, same = false } = {}) {
-  const known = same && state.job && state.job.state !== "running" ? state.job.id : null, mine = drop();
+  const mine = drop();
   if (then) learn.then = then;
   document.body.setAttribute("aria-busy", "true");
   if (wait) await pause(wait);
   if (mine !== turn) return;
   try {
-    const { plan, drawing } = state;
-    const kept = known && await get("diffusion_training", { id: known }).catch(() => null);
-    if (!kept) {
-      // Without a server the answer only comes when the training is over.
-      $("learning-text").textContent = "Training";
-      $("learned").removeAttribute("value");
-      $("cancel").hidden = true;
-      $("learning").hidden = false;
-    }
-    const job = kept || await post("train_diffusion", { ...plan, drawing });
-    if (mine !== turn) return void post("cancel_diffusion", { id: job.id }).catch(() => {});
+    const { plan, drawing } = state, job = await post("begin_diffusion", { ...plan, drawing });
+    if (mine !== turn) return;
     walks.clear();
-    Object.assign(state, { job, loss: job.loss, moment: -1, shown: null, stopped: !!kept });
+    Object.assign(state, { job, loss: job.loss, moment: -1, shown: null, stopped: same && state.stopped && job.id === state.job?.id });
     remember();
     say("");
     const noise = await post("noise_diffusion", { id: job.id, points: plan.points });
@@ -93,8 +69,7 @@ async function learn({ wait = 0, then, same = false } = {}) {
     sketch.setPlaces(real);
     cloud.setReal(real);
     for (const id of ["stage", "facts", "record"]) $(id).inert = false;
-    if (await watch(mine)) await finish(mine);
-    else if (mine === turn) document.body.removeAttribute("aria-busy");
+    if (await goOn(mine)) await finish(mine);
   } catch (error) {
     if (mine !== turn) return;
     $("learning").hidden = true;
@@ -104,30 +79,25 @@ async function learn({ wait = 0, then, same = false } = {}) {
   }
 }
 
-/** Follows a running training and shows what the network can do so far. */
-async function watch(mine) {
-  // Even a training that was stopped at once still gives the network it began with.
-  const going = ({ state: now, moments }) => now === "running" || (now === "cancelled" && !moments.length);
-  while (going(state.job)) {
+/** Trains one part after the other and shows what the network can do so far. */
+async function goOn(mine) {
+  let seen = -1;
+  while (state.job.state === "learning" && !state.stopped) {
     const { job } = state, newest = job.moments.length - 1;
-    $("learning").hidden = $("cancel").hidden = false;
+    $("learning").hidden = false;
     $("learned").value = job.step / job.steps;
     $("learning-text").textContent = `Step ${job.step.toLocaleString("en")} of ${job.steps.toLocaleString("en")}`;
-    if (newest > state.moment) await showMoment(newest, mine, !state.playing);
-    else await pause(120);
+    if (newest > seen) await showMoment(seen = newest, mine, !state.playing);
     if (mine !== turn) return false;
-    const next = await get("diffusion_training", { id: job.id, since: state.loss.length });
+    const next = await post("train_diffusion", { id: job.id, since: state.loss.length });
     if (mine !== turn) return false;
     state.loss = state.loss.concat(next.loss);
     state.job = next;
     if (!$("panel-loss").hidden) drawCharts();
   }
   $("learning").hidden = true;
-  // Another page, or this one before it was loaded again, has stopped it.
-  if (state.job.state === "cancelled" && !state.stopped) return learn().then(() => false);
-  if (state.job.state === "failed") say("The training failed. The backend prints why.");
   if (state.job.state === "diverged") say("The numbers became too large. Try a smaller learning rate.");
-  return state.job.moments.length > 0;
+  return true;
 }
 
 async function finish(mine) {
@@ -329,9 +299,12 @@ function goTo(frame) {
 
 // ---- Settings
 
-function say(text) {
+let quiet;
+function say(text, bad = !!text) {
   $("message").textContent = text;
-  $("message").classList.toggle("bad", !!text);
+  $("message").classList.toggle("bad", bad);
+  clearTimeout(quiet);
+  if (text && !bad) quiet = setTimeout(() => say(""), 4000);
 }
 
 function changed({ wait = 250, name } = {}) {
@@ -436,7 +409,7 @@ function connect() {
     learn({ then: () => setLook(look) });
   });
   $("clear").addEventListener("click", emptyPad);
-  $("cancel").addEventListener("click", () => { state.stopped = true; post("cancel_diffusion", { id: state.job.id }).catch((error) => say(error.message)); });
+  $("cancel").addEventListener("click", () => { state.stopped = true; $("learning").hidden = true; });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => goTo(0));
   $("time").addEventListener("input", (event) => goTo(event.target.valueAsNumber));
@@ -445,9 +418,7 @@ function connect() {
   for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => setLook(radio.value));
   for (const name of ["paths", "real"]) $(name).addEventListener("change", () => cloud.show({ [name]: $(name).checked }));
   $("arrows").addEventListener("change", loadArrows);
-  $("save-picture").addEventListener("click", () => record.picture(cloud, caption));
-  $("save-video").addEventListener("click", saveVideo);
-  if (!record.possible) $("save-video").hidden = true;
+  filmButton($("film"), walkFilm, say);
   const tabs = [...document.querySelectorAll("[role=tab]")];
   tabs.forEach((tab, i) => {
     const open = () => {
@@ -476,33 +447,38 @@ function connect() {
     event.preventDefault();
     action();
   });
-  addEventListener("pagehide", () => { if (state.job?.state === "running") drop(); });
   const watcher = new ResizeObserver(redraw);
   for (const id of ["record", "mix"]) watcher.observe($(id));
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-    for (const walk of walks.values()) walk.colour = colours(walk.path, walk.count);
-    sketch.draw();
-    redraw();
-  });
 }
 
-const caption = () => `ML-ViSSim · diffusion · t = ${played().levels[state.frame]} of ${played().most}`;
-
-function saveVideo() {
-  $("save-video").disabled = true;
-  $("save-video").textContent = "Recording";
-  const stop = record.video(cloud, caption, () => {
-    $("save-video").disabled = false;
-    $("save-video").textContent = "Save as video";
-  });
+/** The walk from its beginning, as it is looked at. */
+function walkFilm() {
+  if (!played()) return null;
+  play(false);
   setFrame(0);
-  play(true, () => setTimeout(stop, 900));
+  const from = played(), noisy = () => Math.round(100 * (1 - from.kept[state.frame]));
+  const words = () => [
+    { color: "--run-1", text: `Step ${state.frame} of ${from.levels.length - 1}: ${noisy()} % noise` },
+    ...(state.way === "back" ? [{ color: "--run-2", text: `${from.distance[state.frame].toFixed(3)} from real points, trained for ${from.step.toLocaleString("en")} steps` }] : []),
+  ];
+  return { scene: cloud, words, play: () => play(true), over: () => !state.playing || played() !== from };
 }
+
+const TOUR = [
+  ["#stage", "Out of noise, a shape", "A small network is trained right here. Then a thousand points begin as pure noise, and in every step it tells what of them is noise. That is taken away bit by bit, until a shape is left."],
+  ["#player", "Watch the walk", "The upper slider goes from noise to shape. The lower one goes back in the training, to a network that had learned less.", () => { if (state.walk) play(true); }],
+  ["#pad-frame", "Draw a shape of your own", "Draw here with the mouse or a finger, and the network learns your drawing from the start. Or choose a shape, or type a word."],
+  ["#view", "See the whole way", "“Through time” makes the noise step the third axis: every thread is the way of one point. “Shape → noise” shows how a shape is lost.", () => setLook("time")],
+  ["#scores", "Is it any good?", "How far the new points are from real ones, next to how far real points are from each other. If both are alike, the shape is learned."],
+];
 
 showPages();
 state.choices = await get("diffusion_choices").catch((error) => { say(error.message); throw error; });
-if (location.hash.length > 1) recall();
+// A link to certain settings is there to show them, not the tour.
+const shared = location.hash.length > 1;
+if (shared) recall();
 sketch.strokes = state.drawing;
 showControls();
 connect();
 learn();
+offerTour("diffusion", TOUR, !shared);
