@@ -26,6 +26,11 @@ class RMSProp(BaseAlgorithm):
         memory["squares"] = squares
         return current_w - self.settings["learning_rate"] * slope / (np.sqrt(squares) + TINY)
 
+    def bowl(self, model, data, w, slope, after):
+        # As wide in every direction as the usual slopes there allow.
+        step = after - w
+        return np.diag(-slope / step) if step.all() and slope.all() else None
+
 
 class Adam(BaseAlgorithm):
     name = "Adam"

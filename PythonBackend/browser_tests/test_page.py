@@ -248,6 +248,7 @@ def test_a_look_at_the_import_keeps_the_start(page):
             "A long, narrow valley",
             ["Still moving", "Arrived", "Arrived at the lowest point, step 1"],
         ),
+        ("What a step believes", ["Still moving", "Arrived at the lowest point, step 1"]),
         ("Stuck in the wrong valley", ["Stuck", "Arrived", "Stuck"]),
         ("Leaving a saddle", ["Still moving", "Arrived"]),
         ("Learning from a few rows", ["Still moving", "Still moving", "Arrived"]),

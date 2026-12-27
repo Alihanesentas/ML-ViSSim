@@ -22,6 +22,11 @@ class GradientDescent(BaseAlgorithm):
         slope = model.calculate_gradient_at_point(data, current_w)
         return current_w - self.settings["learning_rate"] * slope
 
+    def bowl(self, model, data, w, slope, after):
+        # Equally steep in all directions. A small rate believes in a narrow one.
+        rate = self.settings["learning_rate"]
+        return np.eye(2) / rate if rate else None
+
 
 class StochasticGradientDescent(BaseAlgorithm):
     name = "StochasticGradientDescent"

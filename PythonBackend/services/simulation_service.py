@@ -85,6 +85,7 @@ class SimulationService:
             "slope0": finite([slope[0] for slope in slopes]),
             "slope1": finite([slope[1] for slope in slopes]),
             "turn": _turns(path, slopes),
+            "bowl": _bowls(model, algorithm, data, path, slopes),
             "stopped": stopped,
             "steps": len(path) - 1,
             # Only a search without slopes can end higher than it once was.
@@ -190,6 +191,20 @@ def _turns(path: list[np.ndarray], slopes: list[np.ndarray]) -> list[float | Non
         across, along = step[0] * down[1] - step[1] * down[0], step @ down
         turns.append(float(np.degrees(np.arctan2(abs(across), along))))
     return [*turns, None]
+
+
+def _bowls(model, algorithm, data, path, slopes) -> list[list[float] | None]:
+    """For every step the bowl it goes to the bottom of: how it bends along w0, across and along w1.
+
+    None where there is no next step, and for algorithms that do not think in bowls.
+    """
+    bowls = []
+    for here, there, slope in zip(path, path[1:], slopes, strict=False):
+        with np.errstate(all="ignore"):
+            bend = algorithm.bowl(model, data, here, slope, there)
+        good = bend is not None and np.isfinite(bend).all()
+        bowls.append([float(bend[0, 0]), float(bend[0, 1]), float(bend[1, 1])] if good else None)
+    return [*bowls, None]
 
 
 def finite(values: list[float]) -> list[float | None]:

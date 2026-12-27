@@ -4,6 +4,8 @@
 
 - **A learning agent:** Q-learning, SARSA and expected SARSA cross a maze by trying, next to the true
   values. Click a place to build your own maze. The page works without a server and on a phone as well.
+- **Bowl:** what a step of gradient descent, RMSProp or Newton's method takes the ground for, and why it
+  lands where it does.
 - **Signals:** lights show the way of one point through the network, with its real numbers.
 - **Swarm:** 256 balls roll down the surface at once, each in the colour of the valley that catches it.
   Many walks now take their steps together, which makes this and the maps of the starts many times faster.

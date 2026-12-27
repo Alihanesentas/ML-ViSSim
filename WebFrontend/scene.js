@@ -1,6 +1,7 @@
 // Draws the cost surface and the paths over it. World units: w0 runs from -1 to 1 along x,
 // w1 from 1 to -1 along z, and the height from 0 to TALL.
 import * as THREE from "three";
+import { Bowl, bowlOf } from "./bowl.js";
 import { Cameras, calm, left } from "./camera.js";
 import { element, short } from "./format.js";
 import { Swarm } from "./swarm.js";
@@ -124,7 +125,13 @@ export class Scene {
     this.rebuild(true);
   }
 
-  /** runs: [{ color, w0, w1, cost, slope0, slope1 }] with one value per step */
+  /** Whether the bowl is drawn whose bottom the next step goes to. */
+  setBowls(on) {
+    this.bowls = on;
+    this.setTime(this.time);
+  }
+
+  /** runs: [{ color, w0, w1, cost, slope0, slope1, bowl }] with one value per step. Not every run has bowls. */
   setRuns(runs) {
     this.runs = runs;
     this.#buildRuns();
@@ -156,6 +163,12 @@ export class Scene {
     const range = this.top - this.floor || 1;
     const part = Math.max(cost - this.floor, 0) / range;
     return TALL * (this.log ? Math.log1p(part * 999) / Math.log(1000) : part);
+  }
+
+  /** The height of any cost. Below the lowest place of the surface it goes on as steeply as it is there. */
+  #further(cost) {
+    const part = (cost - this.floor) / (this.top - this.floor || 1);
+    return part < 0 ? TALL * part * (this.log ? 999 / Math.log(1000) : 1) : this.height(cost);
   }
 
   /** What the shown height means: the cost at a part of the full height. */
@@ -495,8 +508,9 @@ export class Scene {
       });
       // Painted from the back to the front, over the surface: it would dull what lies on it.
       [pin, edge, ...shine, line, dots, arrow.children[0], arrow.children[1], glow, ring, core].forEach((part, k) => { part.renderOrder = k + 1; });
-      this.paths.add(line, edge, ...shine, dots, ball, pin, arrow);
-      return { arrow, ways, places, costs: run.cost, until, age, lines: [line, edge, ...shine], dots, ball, pin, steps: places.length - 1 };
+      const bowl = new Bowl(color, 12 + 2 * order);
+      this.paths.add(line, edge, ...shine, dots, ball, pin, arrow, bowl.group);
+      return { run, bowl, arrow, ways, places, costs: run.cost, until, age, lines: [line, edge, ...shine], dots, ball, pin, steps: places.length - 1 };
     });
   }
 
@@ -517,6 +531,8 @@ export class Scene {
         walker.pin.position.set(u, (height + BASE) / 2, -v);
         walker.pin.scale.y = height - BASE;
       }
+      const { run, bowl } = walker, bend = this.bowls && !this.morphing && !this.swarm && run.bowl?.[step];
+      bowl.lay(bend ? bowlOf([run.w0[step], run.w1[step]], [run.slope0[step], run.slope1[step]], bend) : null, run.cost[step], (w0, w1) => this.#onMap(w0, w1), (cost) => this.#further(cost), BASE);
       this.#aim(walker, step === walker.steps ? null : walker.ways[step], u, v);
     }
     this.draw();

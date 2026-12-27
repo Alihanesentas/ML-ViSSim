@@ -140,6 +140,7 @@ async function runAll(current) {
   const last = Math.max(...runs.map((run) => run.steps));
   $("time").max = last;
   scene.setRuns(runs.map((run) => ({ ...run, color: run.walker.color })));
+  showBowlButton();
   $("rates-for").replaceChildren(...state.walkers.filter(hasRate).map((w) => element("option", { value: w.id }, algorithm(w).label)));
   $("try").disabled = !$("rates-for").options.length;
   setTime(last);
@@ -333,6 +334,7 @@ async function startSwarm(current, which = 0) {
   const colors = result.valley.map((valley) => (valley === null ? "--soft" : VALLEYS[valley % VALLEYS.length]));
   scene.setSwarm({ places: new Float32Array(unpack(result.paths).buffer), steps: result.steps }, colors);
   $("swarm").setAttribute("aria-pressed", "true");
+  showBowlButton();
   $("swarm-for").hidden = state.walkers.length < 2;
   $("swarm-for").replaceChildren(...state.walkers.map((walker, k) => element("label", {},
     element("input", { type: "radio", name: "swarm-for", checked: k === which, onchange: () => refresh((now) => startSwarm(now, k)) }), element("span", {}, nameOf(walker, state.walkers)))));
@@ -342,11 +344,25 @@ async function startSwarm(current, which = 0) {
   play(true);
 }
 
+/** The bowl whose bottom the next step goes to. At the end of a walk there is none, so it begins again. */
+function setBowls(on) {
+  scene.setBowls(on);
+  $("bowl").setAttribute("aria-pressed", on);
+  if (on && state.time >= lastStep()) setTime(0);
+}
+
+const BOWL = $("bowl").title;
+function showBowlButton() {
+  const some = !state.swarm && state.runs.some(({ bowl }) => bowl.some(Boolean));
+  Object.assign($("bowl"), { disabled: !some, title: some ? BOWL : state.swarm ? "A swarm has too many bowls to show." : "These algorithms do not step to the bottom of a bowl. Gradient descent, RMSProp and Newton's method do." });
+}
+
 function leaveSwarm() {
   if (!state.swarm) return;
   state.swarm = state.shown = null;
   scene.setSwarm(null);
   $("swarm").setAttribute("aria-pressed", "false");
+  showBowlButton();
   $("crowd").hidden = $("swarm-for").hidden = true;
 }
 
@@ -466,7 +482,10 @@ async function openExample(current) {
   if (!current()) return;
   state.example = settingsKey();
   showExample(example);
+  setBowls(!!example.bowl);
   if (example.swarm) await startSwarm(current);
+  // A bowl belongs to one step, so it is for the reader to go on.
+  else if (example.bowl) setTime(0);
   else play(true);
 }
 
@@ -555,6 +574,7 @@ function connect() {
   for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => { followBall(false); scene.cameras.visit(button.dataset.place); });
   $("follow").addEventListener("click", () => followBall($("follow").getAttribute("aria-pressed") !== "true"));
   $("film").addEventListener("click", saveFilm);
+  $("bowl").addEventListener("click", () => { play(false); setBowls($("bowl").getAttribute("aria-pressed") !== "true"); });
   $("swarm").addEventListener("click", () => {
     if (!state.runs.length) return;
     if (!state.swarm) return refresh((current) => startSwarm(current));

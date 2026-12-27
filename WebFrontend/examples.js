@@ -25,6 +25,16 @@ export const EXAMPLES = [
     [["GradientDescent", { learning_rate: 0.04 }], ["Momentum", { learning_rate: 0.04, momentum: 0.9 }], ["Newton"]],
     { pattern: "curve" },
   ),
+  {
+    ...make(
+      "What a step believes",
+      "Every step takes the ground for a bowl that touches it under the ball, and goes to its bottom. Newton's method measures how the ground bends: here its bowl is the valley itself. Gradient descent only knows the slope. Its bowl is as wide as its rate, a little too wide, so it lands on the other wall. Press → for the next step.",
+      "curve_regression", [-1.5, -0.6],
+      [["GradientDescent", { learning_rate: 0.08 }], ["Newton"]],
+      { pattern: "curve", "max-steps": "40" },
+    ),
+    bowl: true,
+  },
   make(
     "Stuck in the wrong valley",
     "The slope only knows the way down from here. Gradient descent and Newton's method stop in the first valley they meet. Momentum rolls through it into the lowest one, but only because of this start: open Starts to see how often.",
