@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { Cameras } from "./camera.js";
 import { element } from "./format.js";
-import { fading, soft, veil } from "./scene.js";
+import { fading, rendererOf, soft, veil } from "./scene.js";
 
 const REACH = 1.1;
 const TALL = 0.62;
@@ -23,8 +23,7 @@ const NOWHERE = new THREE.Matrix4().makeScale(0, 0, 0);
 export class MazeScene {
   constructor(canvas, labels, { onpick = () => {}, onhover = () => {} } = {}) {
     Object.assign(this, { canvas, labels, onhover, view: "3d", arrows: true, routes: true, pointed: null, leader: 0, spent: [] });
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer = rendererOf(canvas);
     this.scene = new THREE.Scene();
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xcfc8e0, 2.3));
     const sun = new THREE.DirectionalLight(0xffffff, 1.5);
