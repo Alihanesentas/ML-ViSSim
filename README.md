@@ -92,6 +92,8 @@ files can serve it.
   Each one says what to look for.
 - Press **Bowl** to see what a step takes the ground for: a bowl with the same slope, whose bottom it goes
   to. A learning rate is the width of that bowl; Newton's method measures it.
+- Open **Loss curves** for the plain picture: the cost when only w0 or only w1 changes, the slope at every
+  ball, and what every row of the data adds to the cost.
 - With stochastic gradient descent, press **Batch** to see the ground as the few rows of the next step show
   it: a net that swings over the surface with every step. Those rows are marked in the data.
 - See the steepest way down as an arrow on every ball, and by how many degrees the next step turns

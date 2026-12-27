@@ -165,6 +165,7 @@
   <section id="record" inert aria-label="Record">
     <div role="tablist" class="tabs">
       <button type="button" role="tab" id="tab-cost" aria-controls="panel-cost" aria-selected="true">Cost per step</button>
+      <button type="button" role="tab" id="tab-slices" aria-controls="panel-slices" aria-selected="false">Loss curves</button>
       <button type="button" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false">Log</button>
       <button type="button" role="tab" id="tab-rates" aria-controls="panel-rates" aria-selected="false">Learning rates</button>
       <button type="button" role="tab" id="tab-starts" aria-controls="panel-starts" aria-selected="false">Starts</button>
@@ -176,6 +177,13 @@
         <label><input type="radio" name="cost-by" value="epoch"><span>Per epoch</span></label>
       </div>
       <svg id="cost" role="img" aria-label="Height above the lowest cost for every step"></svg>
+    </div>
+    <div id="panel-slices" role="tabpanel" aria-labelledby="tab-slices" hidden>
+      <div class="three" id="slices">
+        <svg id="cut0" role="img" aria-label="The cost when only w0 changes, with the slope at every ball"></svg>
+        <svg id="cut1" role="img" aria-label="The cost when only w1 changes, with the slope at every ball"></svg>
+        <svg id="row-loss" role="img" aria-label="The loss of single rows at the place of every ball"></svg>
+      </div>
     </div>
     <div id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
       <div class="scroll"><table id="log"></table></div>
