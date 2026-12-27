@@ -1,7 +1,7 @@
 // Draws the network with what every neuron answers, and the answer of the whole network.
 
 /** Class 0, no opinion, class 1. The colours are those of --run-1, the panel and --run-2. */
-const TONES = [[51, 140, 237], [25, 29, 31], [231, 102, 36]];
+export const TONES = [[51, 140, 237], [25, 29, 31], [231, 102, 36]];
 
 export const unpack = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 

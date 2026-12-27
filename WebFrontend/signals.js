@@ -1,7 +1,7 @@
 // One point of the data on its way through the network. Every light is a real number of this very
 // point: what a neuron answers, times the weight of the connection it runs along.
 
-const BEND = {
+export const BEND = {
   tanh: Math.tanh, sigmoid: (z) => 1 / (1 + Math.exp(-z)), relu: (z) => Math.max(z, 0),
   softplus: (z) => Math.max(z, 0) + Math.log1p(Math.exp(-Math.abs(z))), sine: Math.sin,
 };
