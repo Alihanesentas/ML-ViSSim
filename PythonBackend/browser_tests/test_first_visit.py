@@ -24,7 +24,8 @@ def finished(page):
     )
 
 
-PAGES = ["race", "network", "maze", "compare-surfaces", "clusters", "diffusion", "gan", "attention"]
+PAGES = ["race", "network", "maze", "compare-surfaces", "borders", "clusters", "diffusion", "gan"]
+PAGES += ["attention"]
 
 
 @pytest.mark.parametrize(("path", "steps"), [("", 6), *((f"{page}.html", 5) for page in PAGES)])

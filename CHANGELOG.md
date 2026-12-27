@@ -20,6 +20,9 @@
 - **Features:** the network can be given x₁², x₂², x₁x₂ and two waves besides x₁ and x₂. One neuron is enough
   for a ring when it sees the squares.
 - **Side by side:** up to four surfaces with other settings or algorithms, one camera and one playback for all.
+- **Drawing borders:** ten classifiers learn to tell two classes apart, step by step: perceptron, support vectors,
+  naive Bayes, LDA, QDA, nearest neighbours, decision tree, random forest, AdaBoost and gradient boosting. Compare
+  all of them on the same points, or one setting over all its values.
 - **Finding groups:** k-means, a mixture of Gaussians (EM) and DBSCAN, step by step, with points you can
   add, centres you can move, and the density as a surface.
 - **Diffusion:** a small diffusion model learns a shape, a word or your own drawing and makes it out of noise,

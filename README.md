@@ -183,6 +183,18 @@ another algorithm on the same surface. All are real surfaces and walks from the 
 - Below, one chart holds the cost of all walks, and a table where each of them ended and how far that is
   from the lowest point.
 
+### Drawing borders
+
+The page *Drawing borders* teaches ten classifiers to tell two classes of points apart: the perceptron, support
+vectors, naive Bayes, LDA, QDA, nearest neighbours, a decision tree, a random forest, AdaBoost and gradient boosting.
+
+- Watch every step: a line that turns, the points that hold the street, the cuts of a tree, the points that grow
+  heavy. The colour of a place is the answer there, and the stronger it is, the surer.
+- Some points are kept for the test, so you see when a method only learns by heart.
+- Click in points of your own, or give some of them the wrong label.
+- Open **All ten** for the border of every method on the same points, and **One setting** to see how the test
+  changes with it.
+
 ### Finding groups
 
 The page *Finding groups* looks for groups in points without labels, with k-means, a mixture of Gaussians (EM) or
@@ -307,6 +319,9 @@ server has its own tests in `browser_tests/test_site.py`.
   keeps. A group may not become narrower than a set width: it is raised to it along its own axes, which
   is the most likely group allowed, instead of adding something to every spread. The ends of k-means,
   EM and DBSCAN agree with those of scikit-learn from the same start (`tests/test_clusters.py`).
+- The classifiers are compared with scikit-learn (`tests/test_borders.py`): the same trees, the same chances for
+  naive Bayes, LDA, QDA and neighbours, the same errors for AdaBoost and the same loss for gradient boosting. The
+  support vectors agree with libsvm to the accuracy at which the search stops. The test points are never learned from.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a
   given set of points: the page shows the lowest loss that can be reached at all. The distance to real
   points is a sliced Wasserstein distance to 20 fresh clouds, and the same distance between real
@@ -351,6 +366,9 @@ server has its own tests in `browser_tests/test_site.py`.
 | `POST /train_network` | a whole training: losses, slopes, pictures of the neurons and the loss surface |
 | `GET /maze_choices` | kinds of mazes and learning rules for `/train_agent` |
 | `POST /train_agent` | agents in a maze: every episode, exact walks and tables of up to 80 of them, and the true values |
+| `GET /border_choices` | kinds of points, methods and kernels for `/learn_border` |
+| `POST /learn_border` | one classifier on two classes: up to 100 of its steps, each with a picture of its answers |
+| `POST /judge_border` | only how it ends: a small picture and the share of right answers |
 | `GET /group_choices` | kinds of points, methods, starts and group shapes for `/find_groups` |
 | `POST /find_groups` | one search for groups with all its steps; `surface` adds pictures of the whole plane |
 | `POST /try_group_starts` | the same search from many starts: scores, how many got stuck, the different results |
@@ -416,6 +434,8 @@ server has its own tests in `browser_tests/test_site.py`.
   lights on all ways, `mazeexamples.js` holds its examples.
 - `compare-surfaces.js`: the page with several surfaces. `compare-examples.js` holds its examples,
   `sheet.js` makes one picture of all of them for the video.
+- `borders.js`: the page that draws borders. `borderplane.js` draws the points and the border, `bordertrials.js`
+  the comparisons, `borderexamples.js` holds the examples. `paper.js`: the plane it shares with the next page.
 - `clusters.js`: the page that finds groups. `clusterplane.js` draws the plane, `clusterspace.js` the
   surface over it, `clustertries.js` the many starts and scores, `clusterexamples.js` holds the examples.
 - `diffusion.js`: the page of the diffusion model. `cloud.js` draws its points and paths, `sketch.js`

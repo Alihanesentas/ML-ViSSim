@@ -20,7 +20,7 @@ from app import create_app
 # Somebody who has been here before. The tour of a first visit has its own tests.
 SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent",
     "side-by-side", "finding-groups", "diffusion", "two-rivals", "attention",
-    "all-algorithms"])
+    "all-algorithms", "drawing-borders"])
     localStorage.setItem(`tour-${page}`, "seen");"""
 
 
@@ -641,7 +641,10 @@ def test_a_browser_without_3d_pictures_says_so(browser, address, path):
 def test_a_plan_for_the_learning_rate_and_its_steps(page):
     walker = page.locator(".walker").first
     expect(walker.get_by_label("Steps of this plan")).to_have_count(0)
-    with page.expect_response("**/run_simulation") as answer:
+    # An answer to the settings before this one may still be on its way.
+    with page.expect_response(
+        lambda answer: "cosine" in (answer.request.post_data or "")
+    ) as answer:
         walker.get_by_label("Rate over time").select_option("cosine")
     ready(page)
     run = answer.value.json()
