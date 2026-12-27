@@ -270,7 +270,7 @@ main * { scroll-margin-top: 8px; }
   #example-text { padding: 0 4px; }
   #stage { order: 1; flex: none; height: clamp(320px, 66vh, 520px); }
   /* The buttons and the player cover the lower end, so the picture moves up. */
-  #surface:has(~ #places) { --raised: 44; }
+  #stage { --raised: 44; }
   #record { order: 2; flex: none; height: 340px; }
   #facts { order: 3; }
   fieldset { order: 4; background: var(--panel); border: 0; border-radius: 14px; box-shadow: var(--lift); padding: 14px 16px 16px; }
