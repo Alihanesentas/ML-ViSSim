@@ -1,7 +1,5 @@
 """Makes, reads and keeps the datasets of the session. Everything stays in memory."""
 
-import csv
-import io
 import uuid
 
 import numpy as np
@@ -9,10 +7,9 @@ import numpy as np
 from core.errors import InvalidInput, NotFound
 from core.expressions import Expression
 from services.data.dataset import Dataset, Scale
+from services.data.table import LARGEST, Table
 
-MAX_ROWS = 100_000
 MAX_DATASETS = 50
-LARGEST = 1e30
 
 PATTERNS = {
     "line": ("Straight line", lambda x: 0.8 * x),
@@ -147,33 +144,9 @@ class DataService:
 
 
 def _read_csv(content: str, x_column: str, y_column: str) -> tuple[np.ndarray, np.ndarray]:
-    content = content.removeprefix("\ufeff")
-    first_line = content.lstrip().split("\n", 1)[0]
-    # Tables from countries that write 1,5 use a semicolon between the columns.
-    separator = max(";\t,", key=first_line.count)
-    comma_decimals = separator == ";"
-    try:
-        rows = [row for row in csv.reader(io.StringIO(content), delimiter=separator) if any(row)]
-    except csv.Error as error:
-        raise InvalidInput(f"This is no CSV table: {error}") from None
-    if not rows:
-        raise InvalidInput("The file is empty")
-
-    def number(cell: str) -> float | None:
-        cell = cell.strip()
-        if comma_decimals:
-            cell = cell.replace(",", ".")
-        try:
-            value = float(cell)
-        except ValueError:
-            return None
-        return value if abs(value) < LARGEST else None
-
-    header = [cell.strip() for cell in rows[0]]
-    has_header = any(cell and number(cell) is None for cell in header)
-    if has_header:
-        rows = rows[1:]
-    elif x_column or y_column:
+    table = Table(content)
+    header, rows, number = table.header, table.rows, table.number
+    if not table.named and (x_column or y_column):
         raise InvalidInput("The table has no column names in its first line")
 
     def position(column: str, otherwise: int) -> int:
@@ -184,8 +157,6 @@ def _read_csv(content: str, x_column: str, y_column: str) -> tuple[np.ndarray, n
         return header.index(column)
 
     first, second = position(x_column, 0), position(y_column, 1)
-    if len(rows) > MAX_ROWS:
-        raise InvalidInput(f"The table has more than {MAX_ROWS} rows")
     pairs = []
     for row in rows:
         if max(first, second) >= len(row):

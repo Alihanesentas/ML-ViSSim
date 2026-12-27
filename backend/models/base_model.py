@@ -72,6 +72,10 @@ class BaseModel(ABC):
     def cost_grid(self, data: Dataset, w0: np.ndarray, w1: np.ndarray) -> np.ndarray:
         """The cost for every pair in two arrays of the same shape. Returns that shape."""
 
+    def costs_at(self, data: Dataset, places: np.ndarray) -> np.ndarray:
+        """The costs of several places, shape (places, 2)."""
+        return self.cost_grid(data, places[:, 0], places[:, 1])
+
     def cost_map(self, data: Dataset, w0: np.ndarray, w1: np.ndarray) -> np.ndarray:
         """The same as `cost_grid`, for thousands of pairs at once.
 
@@ -251,12 +255,12 @@ def newton_step(gradient: np.ndarray, hessian: np.ndarray) -> tuple[np.ndarray, 
     A direction without curvature is left alone.
     """
     if not (np.isfinite(hessian).all() and np.isfinite(gradient).all()):
-        return np.zeros(2), 0.0
+        return np.zeros_like(gradient), 0.0
     curvature, directions = np.linalg.eigh(hessian)
     size = np.abs(curvature)
     usable = size > size.max() * 1e-14
     along = directions.T @ gradient
-    along = np.divide(along, size, out=np.zeros(2), where=usable)
+    along = np.divide(along, size, out=np.zeros_like(along), where=usable)
     return -(directions @ along), float(curvature[0])
 
 

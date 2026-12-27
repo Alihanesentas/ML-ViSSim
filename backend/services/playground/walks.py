@@ -1,0 +1,113 @@
+"""Lets algorithms look for the weights of a typed-in model, and cuts a surface through them."""
+
+import numpy as np
+
+from algorithms import ALGORITHMS, BaseAlgorithm
+from core.errors import InvalidInput
+from core.packing import packed
+from services.playground.own_data import NOTHING, Rows
+from services.playground.own_model import OwnModel
+
+SIDE = 45
+MOST_WORK = 6e8
+FAR = 1e12
+LARGEST = 1e30
+# The slope at which the last digits of the cost no longer change.
+FLAT = 1e-12
+
+
+def usable(algorithm: type[BaseAlgorithm], model: OwnModel) -> bool:
+    return algorithm.any_count and algorithm.works_with(model)
+
+
+def walk(model: OwnModel, seen: Rows, new: Rows, algorithm, start: np.ndarray, steps: int) -> dict:
+    """All weights after every step, and what they cost on the rows and on new ones."""
+    w, memory = start, {}
+    path, costs, fresh, slopes = [], [], [], []
+    stopped = "steps"
+    for step in range(steps + 1):
+        cost = model.calculate_cost(seen, w)
+        slope = float(np.linalg.norm(model.calculate_gradient_at_point(seen, w)))
+        good = abs(cost) < LARGEST and slope < LARGEST and np.abs(w).max() < FAR
+        if not good:
+            if not path:
+                raise InvalidInput(
+                    "The cost or its slope is no number at the start. Change the first weights."
+                )
+            stopped = "diverged"
+            break
+        path.append(w)
+        costs.append(cost)
+        fresh.append(model.calculate_cost(new, w) if model.task else None)
+        slopes.append(slope)
+        if slope <= FLAT * max(1.0, abs(cost)):
+            stopped = "flat"
+            break
+        if step < steps:
+            with np.errstate(all="ignore"):
+                w = np.asarray(algorithm.step(model, seen, w, step, memory), dtype=float)
+    return {"path": np.array(path), "cost": costs, "new": fresh, "slope": slopes, "stop": stopped}
+
+
+def run(model: OwnModel, seen: Rows, new: Rows, walkers: list, start: np.ndarray, steps: int):
+    work = steps * len(walkers) * seen.size * len(model.formulas.formula.text)
+    if work > MOST_WORK:
+        raise InvalidInput("This is too much work: use fewer steps, rows or algorithms")
+    walks = []
+    for name, settings in walkers:
+        kind = ALGORITHMS.get(name)
+        if not usable(kind, model):
+            raise InvalidInput(f"{kind.label} does not work with this model")
+        walks.append(walk(model, seen, new, kind(settings), start, steps))
+    return walks
+
+
+def cut(model: OwnModel, data: Rows, through: np.ndarray, axes: tuple[int, int], paths) -> dict:
+    """The cost over two of the weights. All others stay as they are in `through`."""
+    ranges = [_range([path[:, axis] for path in paths], through[axis]) for axis in axes]
+    lines = [np.linspace(*span, SIDE) for span in ranges]
+    first, second = np.meshgrid(*lines)
+    places = np.tile(through, (SIDE**2, 1))
+    places[:, axes[0]], places[:, axes[1]] = first.ravel(), second.ravel()
+    cost = model.costs_at(data, places)
+    good = np.isfinite(cost)
+    if not good.any():
+        raise InvalidInput("The cost is no number anywhere around here")
+    return {
+        "w0": lines[0].tolist(),
+        "w1": lines[1].tolist(),
+        "cost": np.where(good, cost, cost[good].max()).reshape(SIDE, SIDE).tolist(),
+        "without_value": int((~good).sum()),
+    }
+
+
+def _range(paths: list[np.ndarray], middle: float) -> tuple[float, float]:
+    """Wide enough for the walks, but not for one that has run away."""
+    start, near = paths[0][0], [middle]
+    calm = min(np.abs(path - start).max() for path in paths)
+    room = 4 * max(calm, abs(middle - start), 0.5)
+    for path in paths:
+        near += path[np.abs(path - start) <= room].tolist()
+    low, high = min(near), max(near)
+    more = max(0.3 * (high - low), 0.25 * abs(middle), 0.5)
+    return low - more, high + more
+
+
+def told(walks: list[dict]) -> list[dict]:
+    return [one | {"path": packed(one["path"])} for one in walks]
+
+
+def goodness(model: OwnModel, data: Rows, w: np.ndarray) -> dict | None:
+    """How good the predictions are: right answers for classes, and else the part explained."""
+    if not model.task or data is NOTHING:
+        return None
+    p, y = model.predict(data, w), data.y
+    if not np.isfinite(p).all():
+        return None
+    if np.isin(y, (0, 1)).all() and np.ptp(y) > 0:
+        middle = 0.5 if p.min() >= 0 and p.max() <= 1 else 0.0
+        return {"kind": "right", "value": float(((p > middle) == (y == 1)).mean())}
+    spread = float(((y - y.mean()) ** 2).sum())
+    if spread == 0:
+        return None
+    return {"kind": "explained", "value": 1 - float(((y - p) ** 2).sum()) / spread}

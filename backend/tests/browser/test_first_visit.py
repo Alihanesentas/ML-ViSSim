@@ -25,7 +25,7 @@ def finished(page):
 
 
 PAGES = ["race", "network", "maze", "compare-surfaces", "borders", "clusters", "diffusion", "gan"]
-PAGES += ["attention"]
+PAGES += ["attention", "playground"]
 LABS = ["lab.html?page=curves", "lab.html?page=world"]
 
 

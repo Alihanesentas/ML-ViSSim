@@ -14,6 +14,9 @@
   paths move with it; the numbers next to it are always those of the backend.
 - The slope of a typed-in function is exact as well: it follows the rules of calculus through the
   formula instead of comparing two costs. Typed in, the built-in models give the same path.
+- The page *Playground* has exact slopes and an exact curvature for up to 30 weights. They are compared with measured
+  slopes and with a second way of calculating them, the lowest points with least squares of NumPy and the logistic
+  regression of scikit-learn (`tests/unit/test_playground.py`).
 - A run says where it ended: `minimum`, `local_minimum`, `saddle`, `diverged`, `step_limit`,
   `finished` (a search has tried everything) or `outside` (a valley beyond the range of an own function).
 - Every step returns a `state` text to send back with the next one. It holds the exact position and

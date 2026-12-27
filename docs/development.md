@@ -40,6 +40,9 @@ files can serve it.
 | `POST /train_many` | the same training from sixteen beginnings: what every network answers and how much of it is right |
 | `POST /read_feature` | a typed-in `formula` of x1 and x2 as it was understood. `/train_network` takes it as one of its `features` |
 | `POST /train_network` | a whole training: losses, slopes, pictures of the neurons and the loss surface |
+| `POST /read_model` | a model as it was understood: `formula`, `loss` and the names of the `columns` give its weights |
+| `POST /read_table` | the columns with numbers in the `content` of a CSV |
+| `POST /run_playground` | up to four `walkers` learn the weights of a typed-in model, with a surface over two `axes` |
 | `GET /maze_choices` | kinds of mazes and learning rules for `/train_agent` |
 | `POST /train_agent` | agents in a maze: every episode, exact walks and tables of up to 80 of them, and the true values |
 | `GET /border_choices` | kinds of points, methods and kernels for `/learn_border` |
@@ -93,6 +96,7 @@ backend/              Python and NumPy, behind a small HTTP interface
   models/             the models and their slopes
   services/           the calculations of the pages, one folder for each kind
     data/ surfaces/ networks/ agents/ attention/ borders/ clusters/ diffusion/ gan/
+    playground/
   labs/               pages that are described in one file each
   recipes/            every algorithm once more, for the formulas and the notebook
   tests/unit/         the calculations and the interface

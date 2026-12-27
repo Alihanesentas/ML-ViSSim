@@ -2,6 +2,9 @@
 
 ## 0.2.0 (not released)
 
+- **Playground:** a new page for models of your own. Type in any formula with up to 30 weights and its cost, make data
+  from a rule or open a table with up to 40 columns, and let up to four of 34 algorithms learn it. The surface shows
+  the cost over any two of the weights. Slopes and curvature are exact.
 - **All simulations in pictures:** a new page to begin with. It opens at once, before anything is loaded.
 - The folders are now `backend/`, `frontend/`, `standalone/` and `docs/`. Inside, everything has its
   place: `js/`, `css/` and `assets/`, one folder for each page, and `core/` for what they share. The first client, made in Unity, is gone; it is

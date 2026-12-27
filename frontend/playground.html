@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playground – ML-ViSSim</title>
+<meta name="description" content="Type in a model of your own, with as many weights as you like, and watch 34 algorithms learn it from your data.">
+<meta name="theme-color" content="#101415">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Playground – ML-ViSSim">
+<meta property="og:description" content="Type in a model of your own, with as many weights as you like, and watch 34 algorithms learn it from your data.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/playground.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
+<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/playground.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
+<script type="module" src="js/playground/main.js"></script>
+</head>
+<body>
+<main>
+  <form id="setup" aria-label="Settings" autocomplete="off">
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
+    <nav class="pages" aria-label="Pages"></nav>
+    <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
+    <p class="hint" id="example-text" role="status"></p>
+    <fieldset id="model-part">
+      <legend>Your model</legend>
+      <label class="wide">Prediction p, or a cost of the weights alone <textarea id="formula" rows="3" maxlength="1000" required spellcheck="false" autocapitalize="off"></textarea></label>
+      <p class="hint">Every name you make up is a weight that is learned. <span id="columns"></span></p>
+      <label class="wide" id="loss-part">Cost of one row: p against y
+        <select id="losses"><option value="" disabled>Own cost</option></select>
+        <input id="loss" type="text" aria-label="Formula of the cost" maxlength="1000" spellcheck="false" autocapitalize="off">
+      </label>
+      <p class="problem" id="problem" role="alert"></p>
+      <div class="read" id="read" role="status"></div>
+      <details class="words"><summary>Words to use</summary><div id="words"></div></details>
+    </fieldset>
+    <fieldset>
+      <legend>Weights at the start</legend>
+      <div id="weights"></div>
+      <button type="button" id="shuffle">Another start</button>
+    </fieldset>
+    <fieldset id="data-part">
+      <legend>Data</legend>
+      <div class="switch">
+        <label><input type="radio" name="source" value="made" checked><span>From a rule</span></label>
+        <label><input type="radio" name="source" value="table"><span>Own table</span></label>
+      </div>
+      <div id="made">
+        <label class="wide">The true y, without noise <input id="rule" type="text" maxlength="400" required spellcheck="false" autocapitalize="off"></label>
+        <div id="data-controls"></div>
+      </div>
+      <div id="table" hidden>
+        <label class="file">Choose a table<input id="file" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
+        <p class="hint" id="file-note">A CSV with any number of columns. It is never sent to another computer.</p>
+        <div id="table-more" hidden>
+          <label class="row">Target y <select id="target"></select></label>
+          <label class="check"><input id="scaled" type="checkbox" checked> Scale the other columns to the same size</label>
+          <div id="table-controls"></div>
+        </div>
+      </div>
+    </fieldset>
+    <fieldset><legend>Algorithms</legend><div id="walkers"></div><button type="button" id="add">Add an algorithm</button><div id="steps-control"></div></fieldset>
+  </form>
+
+  <section id="stage" inert aria-label="Picture">
+    <div id="space">
+      <canvas id="surface" aria-label="The cost over two of the weights. Every ball is one algorithm."></canvas>
+      <div id="labels" aria-hidden="true"></div>
+    </div>
+    <div id="guess" hidden><svg id="guess-plot" role="img" aria-label="What the models predict, against the data"></svg></div>
+    <div id="view">
+      <div class="switch" id="shows">
+        <label><input type="radio" name="show" value="space" checked><span>Surface</span></label>
+        <label><input type="radio" name="show" value="fit"><span>Predictions</span></label>
+      </div>
+      <div id="axes" class="in-space" role="group" aria-label="The two weights that are shown"><select id="axis0" aria-label="Weight to the right"></select><select id="axis1" aria-label="Weight to the back"></select></div>
+      <button type="button" id="cut" class="in-space" title="All other weights stay where the first algorithm has them at the step shown">Cut here</button>
+      <button type="button" id="film" class="in-space" title="Plays what is shown here once and saves it as a video.">Save video</button>
+    </div>
+    <p id="about-cut" class="in-space"></p>
+    <div id="player" role="group" aria-label="Playback">
+      <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+      <button type="button" id="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
+      <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Step">
+      <output id="now"></output>
+    </div>
+  </section>
+
+  <aside id="facts" inert aria-label="Result">
+    <div id="numbers"></div>
+    <h2>The model with its numbers</h2>
+    <p id="written"></p>
+  </aside>
+
+  <section id="record" inert aria-label="Record">
+    <div role="tablist" class="tabs">
+      <button type="button" role="tab" id="tab-cost" aria-controls="panel-cost" aria-selected="true">Cost</button>
+      <button type="button" role="tab" id="tab-paths" aria-controls="panel-paths" aria-selected="false" tabindex="-1">Weights by step</button>
+      <button type="button" role="tab" id="tab-slope" aria-controls="panel-slope" aria-selected="false" tabindex="-1">Slope</button>
+      <button type="button" role="tab" id="tab-values" aria-controls="panel-values" aria-selected="false" tabindex="-1">Every weight</button>
+    </div>
+    <div id="panel-cost" role="tabpanel" aria-labelledby="tab-cost"><div class="keys" id="cost-keys"></div><svg id="cost" role="img" aria-label="Cost after every step"></svg></div>
+    <div id="panel-paths" role="tabpanel" aria-labelledby="tab-paths" hidden><div class="keys" id="path-keys"></div><svg id="paths" role="img" aria-label="The weights of the first algorithm after every step"></svg></div>
+    <div id="panel-slope" role="tabpanel" aria-labelledby="tab-slope" hidden><div class="keys" data-keys></div><svg id="slope" role="img" aria-label="Length of the slope after every step"></svg></div>
+    <div id="panel-values" role="tabpanel" aria-labelledby="tab-values" hidden><div class="scroll" tabindex="0" aria-label="Every weight at this step"><table id="values"></table></div><button type="button" id="save">Save all steps as CSV</button></div>
+  </section>
+</main>
+<p id="message" role="status"></p>
+</body>
+</html>

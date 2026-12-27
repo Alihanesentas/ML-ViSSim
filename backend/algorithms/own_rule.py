@@ -49,7 +49,7 @@ EXAMPLES = (
 
 
 class Rule:
-    """Lines like `v = 0.9 v - rate g`, done from top to bottom for w0 and w1 alike.
+    """Lines like `v = 0.9 v - rate g`, done from top to bottom for every weight alike.
 
     `w` is the position, `g` the slope there and `t` the number of the step. A name with a line of
     its own is remembered until the next step and starts at 0. Every other name is a parameter.
@@ -84,12 +84,13 @@ class Rule:
         """The next position. What the rule remembers is changed in `memory`."""
         values = {
             **settings,
-            **{name: memory.get(name, np.zeros(2)) for name in self.memory},
+            **{name: memory.get(name, np.zeros(np.shape(w))) for name in self.memory},
             **{"w": w, "g": g, "t": float(t)},
         }
         with np.errstate(all="ignore"):
             for name, formula in self.lines:
-                values[name] = np.broadcast_to(np.asarray(formula(values), dtype=float), 2).copy()
+                new = np.asarray(formula(values), dtype=float)
+                values[name] = np.broadcast_to(new, np.shape(w)).copy()
         memory.update({name: values[name] for name in self.memory})
         return values["w"]
 

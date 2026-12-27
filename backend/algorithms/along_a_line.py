@@ -84,11 +84,11 @@ class CoordinateDescent(LineSearch):
 
     def step(self, model, data, current_w, iteration, memory):
         slope = model.calculate_gradient_at_point(data, current_w)
-        way = np.zeros(2)
-        way[iteration % 2] = -slope[iteration % 2]
-        kept = {"fall": memory[f"fall{iteration % 2}"]} if f"fall{iteration % 2}" in memory else {}
+        way, one = np.zeros(slope.size), iteration % slope.size
+        way[one] = -slope[one]
+        kept = {"fall": memory[f"fall{one}"]} if f"fall{one}" in memory else {}
         w = self.go(model, data, current_w, slope, way, kept)
-        memory[f"fall{iteration % 2}"] = kept["fall"]
+        memory[f"fall{one}"] = kept["fall"]
         return w
 
 
@@ -126,6 +126,10 @@ class ConjugateGradient(LineSearch):
         return self.go(model, data, current_w, slope, way, memory)
 
 
+def _table(memory, name: str, rows: int) -> np.ndarray:
+    return np.array([memory[f"{name}{k}"] for k in range(rows)])
+
+
 class BFGS(LineSearch):
     name = "BFGS"
     label = "BFGS"
@@ -151,20 +155,20 @@ class BFGS(LineSearch):
     def way(self, slope, memory):
         if "h0" not in memory:
             return -slope, False
-        return -np.array([memory["h0"], memory["h1"]]) @ slope, True
+        return -_table(memory, "h", slope.size) @ slope, True
 
     def learn(self, moved, change, memory):
         along = float(moved @ change)
         if not along > 1e-300 or not np.isfinite(along):
             return
         if "h0" in memory:
-            inverse = np.array([memory["h0"], memory["h1"]])
+            inverse = _table(memory, "h", moved.size)
         else:
-            inverse = np.eye(2) * along / float(change @ change)
-        turn = np.eye(2) - np.outer(moved, change) / along
+            inverse = np.eye(moved.size) * along / float(change @ change)
+        turn = np.eye(moved.size) - np.outer(moved, change) / along
         inverse = turn @ inverse @ turn.T + np.outer(moved, moved) / along
         if np.isfinite(inverse).all():
-            memory.update(h0=inverse[0], h1=inverse[1])
+            memory.update({f"h{k}": row for k, row in enumerate(inverse)})
 
 
 class LBFGS(BFGS):

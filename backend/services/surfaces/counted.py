@@ -32,6 +32,10 @@ class Counted:
         self.looks += np.size(w0) * data.size / self._rows
         return self._model.cost_grid(data, w0, w1)
 
+    def costs_at(self, data, places):
+        self.looks += len(places) * data.size / self._rows
+        return self._model.costs_at(data, places)
+
     def calculate_hessian(self, data, w):
         return self._look(self._model.calculate_hessian, data, w)
 

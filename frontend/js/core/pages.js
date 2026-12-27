@@ -7,6 +7,9 @@ export const PAGES = {
     ["race.html", "All algorithms", "race", "All of them on the same surface at once, with a ranking by steps or by work."],
     ["compare-surfaces.html", "Side by side", "side", "Up to four surfaces with other settings, turned and played together."],
   ],
+  "Your own ideas": [
+    ["playground.html", "Playground", "playground", "Type in any model with up to 30 weights, bring your own table, and see it learn."],
+  ],
   "Learning from examples": [
     ["borders.html", "Drawing borders", "borders", "Ten classifiers part two classes, from the perceptron to gradient boosting."],
     ["lab.html?page=curves", "Curves and doubt", "curves", "Gaussian processes, ridge, lasso and more, with a band for what they do not know."],
