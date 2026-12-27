@@ -289,6 +289,7 @@ function verdict(exam) {
 
 function showKeys() {
   const { heads, layers } = state.run;
+  $("heads-hint").textContent = "Turn a head off, and everything is calculated again without it.";
   $("head-keys").replaceChildren(...Array.from({ length: heads }, (_, h) => element("span", { style: `--run:${color(h)}` }, element("i"), `head ${h + 1}`)));
   $("heads").replaceChildren(...Array.from({ length: layers * heads }, (_, n) => {
     const layer = Math.floor(n / heads), head = n % heads;
@@ -422,7 +423,10 @@ const film = { canvas: $("lines"), labels: $("names"), draw() { this.ondrawn?.()
 /** For a video: first the training, then the answer symbol by symbol. */
 function filmOf() {
   const { job, reading } = state;
-  if (!reading) return null;
+  if (!reading || document.body.hasAttribute("aria-busy")) {
+    say("A video can be saved when the training is over.", false);
+    return null;
+  }
   play(null);
   setPlace(begin(), true);
   setFrame(0);
