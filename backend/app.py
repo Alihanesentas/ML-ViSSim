@@ -15,7 +15,7 @@ from api.labs_routes import create_labs_api
 from api.maze_routes import create_maze_api
 from api.network_routes import create_network_api
 from api.surface_routes import create_surface_api
-from errors import SimulationError
+from core.errors import SimulationError
 
 WEB_CLIENT = Path(__file__).resolve().parent.parent / "frontend"
 

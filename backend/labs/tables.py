@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from errors import InvalidInput
+from core.errors import InvalidInput
 from labs.lab import Dial, Example, Frame, Lab, Method, cells, number, shown, words
 
 ROWS, COLUMNS = 18, 24

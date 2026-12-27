@@ -6,24 +6,24 @@ from flask import Blueprint, jsonify, request
 from algorithms import ALGORITHMS, BaseAlgorithm
 from algorithms.own_rule import read_rule
 from api import requests as read
-from errors import InvalidInput
+from core.errors import InvalidInput
 from models import BaseModel
 from models.own_function import Window
 from recipes.notebook import Walker, notebook
 from recipes.worked import can_show, worked_steps
 from services import DataService, Dataset
-from services.analysis_service import analyze
-from services.batch_service import batch_grounds
-from services.catalog import catalog, describe_dataset, describe_model
-from services.cost_surface_service import CostSurfaceService
-from services.function_service import PREFIX, FunctionService, describe_function, made_up
-from services.model_service import ModelService
-from services.reading_service import explain_function
-from services.search_service import search_learning_rate
-from services.settings_service import search_settings
-from services.simulation_service import SimulationService, finite
-from services.slice_service import slices
-from services.starts_service import try_starts
+from services.surfaces.analysis_service import analyze
+from services.surfaces.batch_service import batch_grounds
+from services.surfaces.catalog import catalog, describe_dataset, describe_model
+from services.surfaces.cost_surface_service import CostSurfaceService
+from services.surfaces.function_service import PREFIX, FunctionService, describe_function, made_up
+from services.surfaces.model_service import ModelService
+from services.surfaces.reading_service import explain_function
+from services.surfaces.search_service import search_learning_rate
+from services.surfaces.settings_service import search_settings
+from services.surfaces.simulation_service import SimulationService, finite
+from services.surfaces.slice_service import slices
+from services.surfaces.starts_service import try_starts
 
 MAX_STEPS = 5000
 SHOWN_POINTS = 1000

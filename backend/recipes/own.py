@@ -3,7 +3,7 @@
 import keyword
 
 from algorithms.own_rule import Rule
-from expressions import CONSTANTS, FUNCTIONS, PAIRS
+from core.expressions import CONSTANTS, FUNCTIONS, PAIRS
 
 # How the functions of a formula are called in Python.
 CALLS = {

@@ -18,7 +18,7 @@ from models import BaseModel
 from recipes import RECIPES
 from recipes.own import rule_recipe, safe
 from recipes.source import with_helpers
-from services.dataset import Dataset
+from services.data.dataset import Dataset
 
 # These work with many places at once, and their numbers would fill pages.
 TOO_MANY = {

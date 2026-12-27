@@ -2,9 +2,9 @@
 
 import numpy as np
 
-from hyperparameters import Hyperparameter
+from core.hyperparameters import Hyperparameter
 from models.base_model import BaseModel, make_view, one_digit, valleys
-from services.dataset import Dataset
+from services.data.dataset import Dataset
 
 
 class Landscape(BaseModel):

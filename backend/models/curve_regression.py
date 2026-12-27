@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from hyperparameters import Hyperparameter
+from core.hyperparameters import Hyperparameter
 from models.two_terms import SETTINGS, TwoTerms
 
 

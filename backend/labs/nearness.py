@@ -3,7 +3,7 @@
 import numpy as np
 
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, number, shown
-from services.cluster_data import KINDS, Recipe, make_cloud
+from services.data.cluster_data import KINDS, Recipe, make_cloud
 
 
 def _cloud(s) -> tuple[np.ndarray, tuple]:

@@ -8,8 +8,8 @@ from functools import lru_cache
 
 import numpy as np
 
-from hyperparameters import Choice, Hyperparameter
-from services.dataset import REGRESSION, Dataset
+from core.hyperparameters import Choice, Hyperparameter
+from services.data.dataset import REGRESSION, Dataset
 
 
 @dataclass(frozen=True)

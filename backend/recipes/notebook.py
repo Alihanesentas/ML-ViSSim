@@ -21,8 +21,8 @@ from recipes import RECIPES
 from recipes.own import safe
 from recipes.surfaces import data_text, surface_text
 from recipes.worked import recipe_text
-from services.dataset import Dataset
-from services.simulation_service import walk
+from services.data.dataset import Dataset
+from services.surfaces.simulation_service import walk
 
 HOME = "https://github.com/Alihanesentas/ML-ViSSim"
 # The same algorithm in PyTorch, with the names of its settings there.

@@ -5,10 +5,10 @@ from functools import lru_cache
 
 import numpy as np
 
-from errors import InvalidInput
-from expressions import Expression, Jet, variable
+from core.errors import InvalidInput
+from core.expressions import Expression, Jet, variable
 from models.base_model import ERROR, BaseModel, View, bottom, make_view, one_digit
-from services.dataset import Dataset
+from services.data.dataset import Dataset
 
 VARIABLES = ("w0", "w1")
 MOST_PARAMETERS = 8

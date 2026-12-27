@@ -2,10 +2,10 @@
 
 import numpy as np
 
-from hyperparameters import Hyperparameter
+from core.hyperparameters import Hyperparameter
 from models.activations import ACTIVATION, ACTIVATIONS
 from models.base_model import ERROR, BaseModel, View, make_view, valleys
-from services.dataset import Dataset
+from services.data.dataset import Dataset
 
 SCAN_ROWS = 2000
 PENALTY = Hyperparameter("penalty", "Penalty λ (L2)", 1e-3, 1e-5, 1, fine=True)

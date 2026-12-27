@@ -43,7 +43,7 @@ from algorithms.populations import (
     SimulatedAnnealing,
 )
 from algorithms.search import BruteForce, RandomSearch
-from registry import Registry
+from core.registry import Registry
 
 ALGORITHMS: Registry[type[BaseAlgorithm]] = Registry("algorithm")
 for algorithm in (

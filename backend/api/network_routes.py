@@ -5,12 +5,12 @@ from flask import Blueprint, jsonify
 from algorithms.schedules import CONSTANT, PLANS
 from api import requests as read
 from models.activations import ACTIVATIONS
-from services.features import FEATURES, PLANE
-from services.many_networks import train_algorithms, train_many
-from services.optimizers import OPTIMIZERS
-from services.plane_data import SHAPES, make_points
-from services.split_service import VARY, train_splits
-from services.training_service import BEGINNINGS, Plan, TrainingService
+from services.data.plane_data import SHAPES, make_points
+from services.networks.features import FEATURES, PLANE
+from services.networks.many_networks import train_algorithms, train_many
+from services.networks.optimizers import OPTIMIZERS
+from services.networks.split_service import VARY, train_splits
+from services.networks.training_service import BEGINNINGS, Plan, TrainingService
 
 
 def create_network_api() -> Blueprint:

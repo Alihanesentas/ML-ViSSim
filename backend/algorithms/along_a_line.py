@@ -3,7 +3,7 @@
 import numpy as np
 
 from algorithms.base_algorithm import CURVED, BaseAlgorithm, Hyperparameter
-from hyperparameters import Choice
+from core.hyperparameters import Choice
 
 NOTHING = 0.0
 MOST_LOOKS = 60

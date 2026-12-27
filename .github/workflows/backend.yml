@@ -50,7 +50,7 @@ jobs:
           cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-browser.txt
       - run: playwright install --with-deps chromium --only-shell
-      - run: pytest -q browser_tests --ignore browser_tests/test_site.py
+      - run: pytest -q tests/browser --ignore tests/browser/test_site.py
         env:
           PART: ${{ matrix.part }}/4
 
@@ -76,7 +76,7 @@ jobs:
             standalone/requirements.txt
       - run: pip install -r requirements-browser.txt
       - run: playwright install --with-deps ${{ matrix.engine }}
-      - run: pytest -q browser_tests/test_site.py
+      - run: pytest -q tests/browser/test_site.py
         env:
           SITE_BROWSER: ${{ matrix.engine }}
 
