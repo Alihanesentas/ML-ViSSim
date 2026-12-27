@@ -7,6 +7,7 @@
 - **Bowl:** what a step of gradient descent, RMSProp or Newton's method takes the ground for, and why it
   lands where it does.
 - **All ways:** a light from every place of the maze shows where the learned moves lead from there.
+- **16 starts:** the same training from sixteen beginnings, next to each other, shows what was luck.
 - **Folding:** the network folds the plane of the data in space, layer by layer, until a flat cut parts it.
 - **Signals:** lights show the way of one point through the network, with its real numbers.
 - **Swarm:** 256 balls roll down the surface at once, each in the colour of the valley that catches it.

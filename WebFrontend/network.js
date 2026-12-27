@@ -11,6 +11,7 @@ import { Scene } from "./scene.js";
 import { Signals } from "./signals.js";
 import { fill, slider } from "./slider.js";
 import { offerTour } from "./tour.js";
+import { drawWall, frameAt, seedAt } from "./wall.js";
 
 const $ = (id) => document.getElementById(id);
 const pick = (name, label) => ({ name, label, pick: true });
@@ -37,6 +38,7 @@ const EXAMPLES = [
   ["Learning by heart", "Fifty points, some with the wrong label, and far too many neurons. The loss on its own points goes on falling while the loss on new points climbs: the network learns the mistakes.", { rows: 50, noise: 0.2, wrong: 0.15, layers: [32, 32], rate: 0.02, epochs: 600 }],
   ["Slope that vanishes", "Six layers with sigmoid. Open “Slope of every layer”: the first layer gets a slope thousands of times smaller than the last one, so it hardly learns. Try ReLU with He weights.", { activation: "sigmoid", layers: [8, 8, 8, 8, 8, 8], optimizer: "sgd", rate: 0.5, epochs: 200 }],
   ["One neuron is too few", "Four corners need two lines, and one neuron can only draw one. Add neurons to the layer and watch the corners come apart.", { shape: "squares", noise: 0.05, layers: [1], rate: 0.05, epochs: 200 }],
+  ["A matter of luck", "Four corners and only three neurons. The same training begins 16 times with other numbers, and only a few of the networks find the rule. The others are stuck. Often two of their neurons look at the same corner, or one is 0 for every point and can learn no more. Choose a network to look into it.", { shape: "squares", noise: 0.05, layers: [3], activation: "relu", rate: 0.05, epochs: 200 }, "many"],
   ["Steps that are too long", "Plain gradient descent with a large rate. The ball jumps from wall to wall instead of walking down.", { optimizer: "sgd", rate: 8, batch: 200, layers: [6, 6], epochs: 150 }],
 ];
 
@@ -75,14 +77,28 @@ async function train(then) {
   again = true;
   if (then) train.then = then;
   if (working) return;
-  working = true;
-  document.body.setAttribute("aria-busy", "true");
-  try {
+  await busy(async () => {
     while (again) {
       again = false;
       const run = await post("train_network", state.plan);
-      if (!again) show(run);
+      if (again) continue;
+      show(run);
+      if (state.view === "many") await loadMany();
     }
+  });
+  if (again) return train();
+  const { then: next } = train;
+  train.then = null;
+  if (state.run) next?.();
+}
+
+let quiet;
+/** Only one calculation runs at a time. */
+async function busy(work) {
+  working = true;
+  document.body.setAttribute("aria-busy", "true");
+  try {
+    await work();
     say("");
     for (const id of ["stage", "facts", "record"]) $(id).inert = false;
   } catch (error) {
@@ -92,13 +108,18 @@ async function train(then) {
     working = false;
     document.body.removeAttribute("aria-busy");
   }
-  if (again) return train();
-  const { then: next } = train;
-  train.then = null;
-  if (state.run) next?.();
 }
 
-let quiet;
+/** The same training from sixteen beginnings. It is asked for once, however many of them are looked at. */
+async function loadMany() {
+  const { seed, ...plan } = state.plan, key = JSON.stringify([plan, Math.floor(seed / 16)]);
+  if (state.many?.key === key) return;
+  state.many = null;
+  const many = await post("train_many", state.plan);
+  state.many = { ...many, key, pictures: many.pictures.map(unpack) };
+  redraw();
+}
+
 function say(text, bad = !!text) {
   $("message").textContent = text;
   $("message").classList.toggle("bad", bad);
@@ -140,6 +161,7 @@ function setFrame(frame) {
   state.shown = { run, k };
   drawAnswer($("answer"), run.frames[k].output, run.points, run.reach);
   if (state.view === "net") drawNet($("net"), run, k);
+  else if (state.view === "many") state.many && drawWall($("wall"), state.many, frameAt(state.many, epoch), state.plan.seed);
   else if (state.view === "fold") fold.set(run, run.frames[k]);
   else scene.setTime(k);
   const percent = (value) => `${(100 * value).toFixed(1)} %`;
@@ -197,7 +219,8 @@ function play(on) {
   moving = requestAnimationFrame(tick);
 }
 
-// The neurons and the lights lie on two canvases, which draw themselves.
+// The neurons and the lights lie on two canvases, and the wall on one. They draw themselves.
+const wall = { canvas: $("wall"), labels: bare, draw() { this.ondrawn?.(); } };
 const plain = { canvas: $("net"), layers: [$("net"), $("signals")], labels: bare, draw() { this.ondrawn?.(); } };
 
 /** For a video: the sheet is folded once, and the other views show the training. */
@@ -218,7 +241,7 @@ function filmOf() {
     const { epoch } = run.frames[Math.floor(state.frame)], share = (list) => `${(100 * list[epoch]).toFixed(0)} % right`;
     return [{ color: "--run-1", text: `Epoch ${epoch}, own points: ${share(run.history.right_seen)}` }, { color: "--run-2", text: `New points: ${share(run.history.right_unseen)}` }];
   };
-  return { scene: view === "net" ? plain : scene, words };
+  return { scene: { net: plain, many: wall, space: scene }[view], words };
 }
 
 // ---- Settings
@@ -273,8 +296,9 @@ function connect() {
   $("setup").addEventListener("submit", (event) => event.preventDefault());
   $("example").append(...EXAMPLES.map(([label], i) => element("option", { value: i }, label)));
   $("example").addEventListener("change", (event) => {
-    const [, text, plan] = EXAMPLES[event.target.value];
+    const [, text, plan, view = state.view === "many" ? "net" : state.view] = EXAMPLES[event.target.value];
     state.plan = structuredClone({ ...USUAL, ...plan });
+    document.querySelector(`[name=show][value=${view}]`).click();
     showControls();
     $("example-text").textContent = text;
     play(false);
@@ -288,18 +312,29 @@ function connect() {
   for (const radio of document.getElementsByName("show")) {
     radio.addEventListener("change", () => {
       const view = (state.view = radio.value);
-      for (const [name, id] of [["net", "net"], ["fold", "folds"], ["space", "space"]]) {
+      for (const [name, id] of [["net", "net"], ["fold", "folds"], ["space", "space"], ["many", "wall"]]) {
         for (const part of [$(id), ...document.querySelectorAll(`.in-${name}`)]) part.hidden = name !== view;
       }
       fold.show(view === "fold");
       $("scale").textContent = view === "space" ? "Compressed heights. The ball stands at its real loss, which can lie off this cut." : "";
       redraw();
+      // While a training runs, it brings the other fifteen along.
+      if (view === "many" && !working && state.run) busy(loadMany).then(() => { if (again) train(); });
     });
   }
   $("lights").addEventListener("change", () => signals.set($("lights").checked));
   // Whoever wants less movement on the screen can still switch it on.
   $("lights").checked = !calm();
   signals.set($("lights").checked);
+  $("wall").addEventListener("click", (event) => {
+    if (!state.many) return;
+    const box = $("wall").getBoundingClientRect(), seed = seedAt($("wall"), state.many, event.clientX - box.left, event.clientY - box.top);
+    if (seed === undefined || seed === state.plan.seed) return;
+    state.plan.seed = seed;
+    showControls();
+    play(false);
+    train();
+  });
   $("answer").addEventListener("click", (event) => {
     if (!state.run) return;
     const { points, reach } = state.run, box = $("answer").getBoundingClientRect();

@@ -15,6 +15,7 @@ from services.analysis_service import analyze
 from services.catalog import catalog, describe_dataset, describe_model
 from services.cost_surface_service import CostSurfaceService
 from services.function_service import PREFIX, FunctionService, describe_function, made_up
+from services.many_networks import train_many
 from services.model_service import ModelService
 from services.plane_data import SHAPES, make_points
 from services.search_service import search_learning_rate
@@ -232,9 +233,8 @@ def create_api() -> Blueprint:
             }
         )
 
-    @api.post("/train_network")
-    def train_network():
-        """A whole training with all numbers of the network, and pictures of what it learned."""
+    def training():
+        """The plan of a training, the points it learns from, and new ones of the same kind."""
         body = json_body()
         rows = read.whole_number(body, "rows", 200, 10, 2000)
         seed = read.whole_number(body, "data_seed", 0, 0, 2**31 - 2)
@@ -242,7 +242,7 @@ def create_api() -> Blueprint:
         noise = read.number(body, "noise", 0.15, 0, 1)
         wrong = read.number(body, "wrong", 0, 0, 0.5)
         seen = make_points(kind, rows, noise, wrong, seed)
-        # New points of the same kind. Their labels are right, so that learning mistakes shows.
+        # The labels of the new points are right, so that learning mistakes shows.
         unseen = make_points(kind, 1000, noise, 0, seed + 1)
         plan = Plan(
             layers=read.sizes(body, "layers", (8, 8), 8, 32),
@@ -255,9 +255,20 @@ def create_api() -> Blueprint:
             epochs=read.whole_number(body, "epochs", 200, 2, 2000),
             seed=read.whole_number(body, "seed", 0, 0, 2**31 - 1),
         )
+        return plan, seen, unseen
+
+    @api.post("/train_network")
+    def train_network():
+        """A whole training with all numbers of the network, and pictures of what it learned."""
+        plan, seen, unseen = training()
         result = training_service.train(plan, seen, unseen)
         points = {"x": seen.x.tolist(), "y": seen.y.tolist()}
         return jsonify(result | {"points": points})
+
+    @api.post("/train_many")
+    def many():
+        """The same training from sixteen beginnings, with what every network answers."""
+        return jsonify(train_many(*training()))
 
     @api.post("/search_hyperparameter")
     def settings():

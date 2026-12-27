@@ -115,6 +115,8 @@ The second page trains a network with up to 8 layers of 32 neurons. Everything o
 a real training, with slopes from backpropagation; nothing is a prepared animation.
 
 - See what every neuron answers for every place of the data, and how strong each connection is, epoch by epoch.
+- Choose **16 starts** and the same training begins 16 times with other numbers. The networks learn next to
+  each other, and one sees how much of a success was luck. Click one to look into it.
 - Open **Folding** to see how it does that. The network lays the plane of the data over a sheet and folds it
   layer by layer, until one flat cut parts the two colours. The sheet follows every epoch. A layer with
   more than three neurons is seen from the three directions that hold most of it, and the page says how much.
@@ -224,6 +226,7 @@ server has its own tests in `browser_tests/test_site.py`.
 | `POST /configure_model` | a built-in `model` with other `settings`. Its `name` is then a model |
 | `GET /made_up_function` | a random landscape; the same `seed` gives the same one |
 | `GET /network_choices` | data shapes, activations, first weights and algorithms for `/train_network` |
+| `POST /train_many` | the same training from sixteen beginnings: what every network answers and how much of it is right |
 | `POST /train_network` | a whole training: losses, slopes, pictures of the neurons and the loss surface |
 | `GET /maze_choices` | kinds of mazes and learning rules for `/train_agent` |
 | `POST /train_agent` | agents in a maze: every episode, exact walks and tables of up to 80 of them, and the true values |
@@ -261,7 +264,8 @@ server has its own tests in `browser_tests/test_site.py`.
 - `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
 - `own.js`: the form for a function of your own. `tour.js`: the cards of the tour. `film.js`: the video.
 - `network.js`: the page of the whole network. `neurons.js` draws the network and its answers,
-  `signals.js` the way of a point through it, `fold.js` the sheet that is folded.
+  `signals.js` the way of a point through it, `fold.js` the sheet that is folded,
+  `wall.js` the sixteen networks.
 - `swarm.js`: hundreds of balls at once. `bowl.js`: the bowl whose bottom a step goes to.
 - `maze.js`: the page of the learning agent. `mazescene.js` draws the maze, `flow.js` the
   lights on all ways, `mazeexamples.js` holds its examples.
