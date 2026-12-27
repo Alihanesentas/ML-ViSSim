@@ -1,6 +1,6 @@
 name: Release
 
-# A tag such as v1.0.0 makes the package and a draft of the release. Publishing it stays by hand.
+# A tag such as v0.1.0 makes the package and a draft of the release. Publishing it stays by hand.
 # A pull request that changes the package only makes it and tries it out.
 on:
   push:

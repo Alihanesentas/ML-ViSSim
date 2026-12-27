@@ -1,6 +1,6 @@
 """Uses the package of a release the way a person does: unpack it somewhere, start it, ask it.
 
-python .github/try_package.py ml-vissim-1.0.0.zip
+python .github/try_package.py ml-vissim-0.1.0.zip
 """
 
 import json
