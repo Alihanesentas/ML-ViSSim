@@ -27,6 +27,7 @@ and run `python3 start.py` (Python 3.12 or newer).
 - **For the first visit and for phones:** a tour of 30 seconds, a loading screen that says what is going
   on, and a layout that puts the picture first. One finger turns the surface, two zoom, two taps start
   the walk elsewhere.
+- **Always dark,** so that the paths shine. A shared link shows a picture and a description.
 - **A version without a server:** the Python backend runs inside the browser.
 
 Known limits:

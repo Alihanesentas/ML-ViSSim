@@ -1,36 +1,36 @@
 :root {
-  color-scheme: light dark;
-  --page: light-dark(#e9ecec, #101415);
-  --panel: light-dark(#ffffff, #191d1f);
-  --ink: light-dark(#191919, #efefef);
-  --soft: light-dark(#5c6264, #a0a7a9);
-  --line: light-dark(#d9dede, #30373a);
-  --grid: light-dark(#e7e7e7, #2b3133);
-  --press: light-dark(#23303a, #e4eaeb);
-  --on-press: light-dark(#ffffff, #14191b);
-  --run-1: light-dark(#257de0, #338ced);
-  --run-2: light-dark(#f47230, #e76624);
-  --run-3: light-dark(#00b894, #00a888);
+  color-scheme: dark;
+  --page: #101415;
+  --panel: #191d1f;
+  --ink: #efefef;
+  --soft: #a0a7a9;
+  --line: #30373a;
+  --grid: #2b3133;
+  --press: #e4eaeb;
+  --on-press: #14191b;
+  --run-1: #338ced;
+  --run-2: #e76624;
+  --run-3: #00a888;
   /* A valley of the swarm, after the three colours above */
-  --run-4: light-dark(#d9469a, #e86bb4);
-  --run-5: light-dark(#c79a1e, #e3bb4a);
-  --run-6: light-dark(#2aa5bd, #4cc3d9);
-  --low: light-dark(#6d7f86, #37444a);
-  --high: light-dark(#f7f8f6, #aab7b9);
-  --wall: light-dark(#b7afcb, #2d2840);
-  --net: light-dark(#4a3f78, #cfc6ee);
+  --run-4: #e86bb4;
+  --run-5: #e3bb4a;
+  --run-6: #4cc3d9;
+  --low: #37444a;
+  --high: #aab7b9;
+  --wall: #2d2840;
+  --net: #cfc6ee;
   /* The pale edge of a path on the surface */
-  --edge: light-dark(#ffffff, #14101c);
-  --contour: light-dark(#4b5b62, #0f1517);
+  --edge: #14101c;
+  --contour: #0f1517;
   /* Deep places are dark. One hue, which none of the paths has. */
-  --depth-0: light-dark(#3a1266, #4a1c86);
-  --depth-1: light-dark(#6f3aa0, #7440ad);
-  --depth-2: light-dark(#a878c8, #a070c6);
-  --depth-3: light-dark(#d6bce6, #b795dc);
-  --depth-4: light-dark(#f6eefa, #d8c6f2);
-  --lift: 0 1px 2px rgb(0 0 0 / .06), 0 6px 20px rgb(0 0 0 / .07);
+  --depth-0: #4a1c86;
+  --depth-1: #7440ad;
+  --depth-2: #a070c6;
+  --depth-3: #a683d0;
+  --depth-4: #c4b0e6;
+  --lift: 0 0 0 1px rgb(255 255 255 / .04), 0 6px 20px rgb(0 0 0 / .25);
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --bad: light-dark(#dc3c3d, #f0716f);
+  --bad: #f0716f;
   font: 14px/1.45 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
 }
 * { box-sizing: border-box; min-width: 0; }
@@ -303,6 +303,7 @@ main * { scroll-margin-top: 8px; }
   #scale { margin: 0 4px; }
   #depth-scale, #places [data-place=w0], #places [data-place=w1] { display: none; }
   #places { bottom: 116px; left: 8px; }
+  #crowd { top: 60px; bottom: auto; right: 8px; padding: 6px 10px; }
   #places button { height: 40px; border-radius: 20px; }
   #player { left: 8px; right: 8px; bottom: 8px; flex-wrap: wrap; justify-content: space-between; padding: 4px 8px 8px; }
   #player button { width: 44px; }
