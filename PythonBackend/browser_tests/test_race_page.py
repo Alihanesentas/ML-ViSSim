@@ -7,7 +7,7 @@ from urllib.parse import quote, unquote
 import pytest
 from playwright.sync_api import expect
 from test_film import saved
-from test_page import SEEN, address, browser, ready  # noqa: F401
+from test_page import SEEN, address, browser, ready, stop  # noqa: F401
 
 
 @pytest.fixture
@@ -30,8 +30,7 @@ def settled(page):
 
 
 def at_the_end(page):
-    if page.get_by_role("button", name="Pause").count():
-        page.get_by_role("button", name="Pause").click()
+    stop(page)
     page.evaluate(
         """() => {
             const time = document.getElementById("time");
