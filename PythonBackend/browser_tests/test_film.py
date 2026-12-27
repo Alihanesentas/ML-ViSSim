@@ -68,6 +68,8 @@ def test_a_film_can_be_ended_early(page):  # noqa: F811
     page.select_option("#speed", "2")
     button = page.locator("#film")
     button.click()
+    # The walk begins when the camera runs.
+    expect(page.locator("#play")).to_have_attribute("aria-label", "Pause", timeout=15000)
     page.wait_for_timeout(800)
     _, video = saved(page, button.click)
     assert 0.3 < video["seconds"] < 20
