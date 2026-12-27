@@ -34,6 +34,7 @@
   <section id="stage" inert aria-label="Training">
     <canvas id="net" role="img" aria-label="The network. Every neuron shows what it answers for every place of the data."></canvas>
     <canvas id="signals" aria-hidden="true"></canvas>
+    <canvas id="folds" aria-label="The plane of the data as every layer sees it. Its colours show the answer of the network." hidden></canvas>
     <div id="space" hidden>
       <canvas id="surface" aria-label="The loss around the way of the training"></canvas>
       <div id="labels" aria-hidden="true"></div>
@@ -41,6 +42,7 @@
     <div id="view">
       <div class="switch">
         <label><input type="radio" name="show" value="net" checked><span>Neurons</span></label>
+        <label><input type="radio" name="show" value="fold"><span>Folding</span></label>
         <label><input type="radio" name="show" value="space"><span>Loss surface</span></label>
       </div>
       <label class="toggle in-net" title="Sends one point after the other through the network. Click a point in the answer to send that one."><input id="lights" type="checkbox"><i></i> Signals</label>
@@ -51,6 +53,8 @@
       <label class="toggle in-space" hidden><input id="depth" type="checkbox" checked><i></i> Depth colours</label>
       <p id="scale"></p>
     </div>
+    <p id="fold-note" class="in-fold" role="status" hidden></p>
+    <div id="stages" class="in-fold" role="group" aria-label="Layer" hidden></div>
     <div id="places" class="in-space" role="group" aria-label="Camera" hidden>
       <button type="button" data-place="whole">Whole</button>
       <button type="button" id="follow" aria-pressed="false">Follow ball</button>

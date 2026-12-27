@@ -1,6 +1,7 @@
 // The page on which a whole network is trained, with all its numbers.
 import { ApiError, get, post } from "./api.js";
 import { calm } from "./camera.js";
+import { Fold } from "./fold.js";
 import { element, short } from "./format.js";
 import { drawAnswer, drawNet, layoutOf, unpack } from "./neurons.js";
 import { plot } from "./plot.js";
@@ -38,13 +39,31 @@ const EXAMPLES = [
   ["Steps that are too long", "Plain gradient descent with a large rate. The ball jumps from wall to wall instead of walking down.", { optimizer: "sgd", rate: 8, batch: 200, layers: [6, 6], epochs: 150 }],
 ];
 
-const state = { plan: structuredClone(USUAL), choices: null, run: null, frame: 0, playing: false };
+const state = { plan: structuredClone(USUAL), view: "net", choices: null, run: null, frame: 0, playing: false };
 const scene = new Scene($("surface"), $("labels"), { names: ["main direction", "second direction", "loss"] });
 const signals = new Signals($("signals"), () => {
   const { run, frame } = state;
-  if (!run || !$("space").hidden || $("net").clientWidth < 200 || $("net").clientHeight < 220) return null;
+  if (!run || state.view !== "net" || $("net").clientWidth < 200 || $("net").clientHeight < 220) return null;
   return { run, frame: run.frames[Math.floor(frame)], layout: layoutOf($("net"), run.sizes) };
 });
+
+const fold = new Fold($("folds"), showStage);
+
+/** The buttons of the layers, and what the sheet shows at one of them. */
+function showStage(stage, wider) {
+  const { sizes, folds } = state.run, last = folds.length;
+  const button = (text, more) => element("button", { type: "button", ...more }, text);
+  $("stages").replaceChildren(
+    button("Fold", { title: "From the data through all layers", onclick: () => fold.replay() }),
+    ...sizes.slice(0, -1).map((_, l) => button(l ? (last > 3 ? `${l}` : `Layer ${l}`) : "Data", { "aria-pressed": String(l === stage), "aria-label": l ? `Layer ${l}` : "Data", onclick: () => fold.to(l) })),
+  );
+  const { shown } = folds[stage - 1] ?? {}, count = sizes[stage];
+  const seen = count > 3 ? `${count} neurons are ${count} directions. The three shown hold ${(100 * shown).toFixed(0)} %.` : `${count === 1 ? "Its one neuron is" : `Its ${count} neurons are`} all there is to see.`;
+  $("fold-note").replaceChildren(
+    element("strong", {}, stage ? `The data as layer ${stage} sees it` : "The plane of the data"),
+    stage ? seen + (stage === last ? ` One flat cut is left: orange above, blue below.${wider ? " Drawn wider than it is." : ""}` : "") : "Every layer bends and stretches it, until one flat cut parts the two colours.",
+  );
+}
 
 // ---- Training
 
@@ -114,7 +133,8 @@ function setFrame(frame) {
   if (state.shown?.run === run && state.shown.k === k) return;
   state.shown = { run, k };
   drawAnswer($("answer"), run.frames[k].output, run.points, run.reach);
-  if ($("space").hidden) drawNet($("net"), run, k);
+  if (state.view === "net") drawNet($("net"), run, k);
+  else if (state.view === "fold") fold.set(run, run.frames[k]);
   else scene.setTime(k);
   const percent = (value) => `${(100 * value).toFixed(1)} %`;
   $("scores").replaceChildren(...[["seen", "its own points"], ["unseen", "new points"]].map(([name, text]) => element("div", {}, element("strong", {}, percent(past[`right_${name}`][epoch])), element("span", {}, `right on ${text}`))));
@@ -237,11 +257,12 @@ function connect() {
   $("time").addEventListener("input", (event) => { const frame = Math.round(event.target.valueAsNumber); play(false); setFrame(frame); });
   for (const radio of document.getElementsByName("show")) {
     radio.addEventListener("change", () => {
-      const space = radio.value === "space";
-      $("net").hidden = space;
-      for (const part of [$("space"), ...document.querySelectorAll(".in-space")]) part.hidden = !space;
-      for (const part of document.querySelectorAll(".in-net")) part.hidden = space;
-      $("scale").textContent = space ? "Compressed heights. The ball stands at its real loss, which can lie off this cut." : "";
+      const view = (state.view = radio.value);
+      for (const [name, id] of [["net", "net"], ["fold", "folds"], ["space", "space"]]) {
+        for (const part of [$(id), ...document.querySelectorAll(`.in-${name}`)]) part.hidden = name !== view;
+      }
+      fold.show(view === "fold");
+      $("scale").textContent = view === "space" ? "Compressed heights. The ball stands at its real loss, which can lie off this cut." : "";
       redraw();
     });
   }
@@ -283,7 +304,7 @@ function connect() {
   });
   document.addEventListener("keydown", (event) => {
     if (event.target.closest("input, select, button") || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (!$("space").hidden && scene.cameras.press(event.key.toLowerCase(), true)) return;
+    if (state.view === "space" && scene.cameras.press(event.key.toLowerCase(), true)) return;
     const action = { " ": () => play(!state.playing), ArrowRight: () => { play(false); setFrame(state.frame + 1); }, ArrowLeft: () => { play(false); setFrame(state.frame - 1); }, r: () => { play(false); setFrame(0); } }[event.key];
     if (!action || !state.run) return;
     event.preventDefault();
@@ -297,6 +318,7 @@ function connect() {
 const TOUR = [
   ["#stage", "Every small picture is a neuron", "Its colours show what it answers for every place of the data: blue for one class, orange for the other. A thick line is a strong connection. The lights show one point after the other on its way to the answer."],
   ["#player", "Watch it learn", "At first the network guesses. With every epoch, one round through the data, its neurons bend into a better answer.", () => { play(false); setFrame(0); play(true); }],
+  ["#view .switch", "See it fold", "Choose Folding. Every layer bends the plane of the data a little further, until one flat cut parts the two colours."],
   ["#answer-figure", "What it has learned", "The dots are the data. The colours behind them are the answer of the whole network."],
   ["#example", "Begin with an example", "Two spirals are the hard one. Another example shows a network that learns its own mistakes by heart."],
 ];
