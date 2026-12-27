@@ -33,6 +33,17 @@ WATCH = """async ([content, format]) => {
 }"""
 
 
+# Keeps the lines about steps that are written into a film.
+LISTEN = """() => {
+    window.written = [];
+    const write = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...place) {
+        if (/^(Step|.*, step) \\d/.test(text)) window.written.push(text);
+        return write.call(this, text, ...place);
+    };
+}"""
+
+
 def saved(page, act):  # noqa: F811
     with page.expect_download(timeout=60_000) as download:
         act()
@@ -47,6 +58,7 @@ def saved(page, act):  # noqa: F811
 def test_the_walk_is_saved_as_a_video(page):  # noqa: F811
     page.select_option("#speed", "120")
     button = page.locator("#film")
+    page.evaluate(LISTEN)
 
     def film():
         button.click()
@@ -55,8 +67,10 @@ def test_the_walk_is_saved_as_a_video(page):  # noqa: F811
     _, video = saved(page, film)
     stage = page.locator("#surface").bounding_box()
     assert video["size"] == pytest.approx([stage["width"], stage["height"]], abs=2)
-    # 300 steps at 120 a second, and the last picture stays for a moment.
-    assert video["seconds"] > 2.5
+    # 300 steps at 120 a second, and the last picture stays for a moment. A slow browser loses some.
+    assert video["seconds"] > 1.5
+    # One algorithm needs all steps, the other one arrives earlier.
+    assert any(", step 300: " in line for line in page.evaluate("written.slice(-2)"))
     first, last = video["pictures"]
     assert first["colors"] > 500 and last["colors"] > 500
     assert first["image"] != last["image"]

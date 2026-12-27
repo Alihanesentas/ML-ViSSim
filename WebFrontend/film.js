@@ -15,10 +15,11 @@ export const canFilm = () => "captureStream" in HTMLCanvasElement.prototype && !
  * words: returns the lines at the upper left, each { color, text }
  * play: starts what is to be seen. It is called when the camera runs, so a slow browser misses nothing.
  * over: tells whether that has ended
+ * gone: tells whether something else is shown by now, which ends the film as well. The words stay as they were.
  * done: gets the name of the file, or null when it failed
  * Returns a function that ends the film before its time.
  */
-export function film({ scene, words, play, over }, done) {
+export function film({ scene, words, play, over, gone = () => false }, done) {
   const { canvas: from, labels, layers = [from] } = scene, share = Math.min(1, LONGEST / Math.max(from.width, from.height));
   // Video formats want an even number of pixels.
   const even = (size) => 2 * Math.round((size * share) / 2);
@@ -84,8 +85,10 @@ export function film({ scene, words, play, over }, done) {
   });
   const stop = () => { if (recorder.state === "recording") recorder.stop(); };
   scene.ondrawn = () => {
-    if (rolling && over()) ended ||= performance.now();
-    else shown = words();
+    const other = gone();
+    if (rolling && (other || over())) ended ||= performance.now();
+    // Also at the end, or a slow browser would leave the number of an earlier step below the last picture.
+    if (!other) shown = words();
     picture(shown);
     if (!begun) recorder.start();
     begun = true;

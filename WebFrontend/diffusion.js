@@ -427,7 +427,7 @@ function walkFilm() {
     { color: "--run-1", text: `Step ${state.frame} of ${from.levels.length - 1}: ${noisy()} % noise` },
     ...(state.way === "back" ? [{ color: "--run-2", text: `${from.distance[state.frame].toFixed(3)} from real points, trained for ${from.step.toLocaleString("en")} steps` }] : []),
   ];
-  return { scene: cloud, words, play: () => play(true), over: () => !state.playing || played() !== from };
+  return { scene: cloud, words, play: () => play(true), over: () => !state.playing, gone: () => played() !== from };
 }
 
 const TOUR = [
