@@ -68,14 +68,15 @@ def test_another_algorithm_can_lead_the_swarm(page):  # noqa: F811
     ready(page)
     page.locator("#swarm").click()
     swarmed(page)
-    to_the_end(page)
-    lowest = next(number for number, words in counts(page) if words.endswith("lowest"))
+    expect(page.locator("#crowd strong")).to_have_text("256 × Gradient descent")
+    steps = page.locator("#time").get_attribute("max")
     page.locator("#swarm-for label", has_text="Momentum").click()
     expect(page.locator("#crowd strong")).to_have_text("256 × Momentum")
     swarmed(page)
+    # Momentum rolls up and down for a long time before it comes to rest.
+    assert int(page.locator("#time").get_attribute("max")) > 3 * int(steps)
     to_the_end(page)
-    # Momentum rolls through some of the higher valleys.
-    assert next(n for n, words in counts(page) if words.endswith("lowest")) > lowest
+    assert sum(number for number, _ in counts(page)) == 256
 
 
 @pytest.mark.parametrize("view", ["2D map", "Solid", "True height", "Compressed"])

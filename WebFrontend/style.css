@@ -156,7 +156,7 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: ro
 #depth-scale span { grid-column: 1; align-self: center; }
 #places { position: absolute; left: 12px; bottom: 68px; display: flex; flex-wrap: wrap; gap: 6px; }
 #places button { height: 30px; border-radius: 15px; padding: 0 12px; border-color: transparent; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); }
-#crowd { position: absolute; right: 12px; bottom: 68px; margin: 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
+#crowd { position: absolute; left: 12px; top: 92px; margin: 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
 #crowd strong { display: block; font-weight: 600; }
 #crowd span { display: flex; align-items: center; gap: 7px; color: var(--soft); }
 #crowd .dot { width: 9px; height: 9px; }
@@ -303,7 +303,8 @@ main * { scroll-margin-top: 8px; }
   #scale { margin: 0 4px; }
   #depth-scale, #places [data-place=w0], #places [data-place=w1] { display: none; }
   #places { bottom: 116px; left: 8px; }
-  #crowd { top: 60px; bottom: auto; right: 8px; padding: 6px 10px; }
+  #crowd { top: 58px; left: 8px; padding: 6px 10px; }
+  #places button { padding: 0 11px; font-size: 14px; }
   #places button { height: 40px; border-radius: 20px; }
   #player { left: 8px; right: 8px; bottom: 8px; flex-wrap: wrap; justify-content: space-between; padding: 4px 8px 8px; }
   #player button { width: 44px; }

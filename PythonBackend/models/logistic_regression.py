@@ -99,6 +99,10 @@ class LogisticRegression(BaseModel):
         errors = (self.predict(data.x, w) - data.y) * self._weights(data)
         return np.array([errors.sum(), data.x @ errors]) / data.size + self.penalty * w
 
+    def slopes(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        errors = (sigmoid(w[0][:, None] + np.outer(w[1], data.x)) - data.y) * self._weights(data)
+        return np.stack([errors.sum(axis=1), errors @ data.x]) / data.size + self.penalty * w
+
     def row_slopes(self, data: Dataset, w: np.ndarray) -> np.ndarray:
         errors = (self.predict(data.x, w) - data.y) * self._weights(data)
         return np.stack([errors, errors * data.x], axis=1)
