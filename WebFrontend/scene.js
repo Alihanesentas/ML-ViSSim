@@ -45,9 +45,25 @@ export class Scene {
     this.spent = [];
     this.time = 0;
 
-    canvas.addEventListener("dblclick", (event) => {
+    const pick = (event) => {
       const at = this.#pointAt(event);
       if (at) onpick(at);
+    };
+    // Not every phone turns two taps into a double-click, so they are counted here.
+    let finger = false;
+    canvas.addEventListener("dblclick", (event) => { if (!finger) pick(event); });
+    const near = (a, b, far, long) => a && b && Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) < far && b.timeStamp - a.timeStamp < long;
+    let down = null, tap = null;
+    canvas.addEventListener("pointerdown", (event) => {
+      finger = event.pointerType === "touch";
+      down = event.isPrimary ? event : null;
+    });
+    canvas.addEventListener("pointerup", (event) => {
+      if (!finger || !near(down, event, 10, 300)) return void (tap = null);
+      if (near(tap, event, 30, 400)) {
+        pick(event);
+        tap = null;
+      } else tap = event;
     });
     new ResizeObserver(() => this.#resize()).observe(canvas);
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => this.rebuild());

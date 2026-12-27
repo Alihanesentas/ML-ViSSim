@@ -45,7 +45,8 @@ main {
 #setup, #facts, .scroll { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 #setup, #facts { padding: 16px; }
 
-h1 { font-size: 20px; line-height: 1.1; margin: 0 0 16px; letter-spacing: -.01em; }
+header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 14px; }
+h1 { font-size: 20px; line-height: 1.1; margin: 0; letter-spacing: -.01em; }
 h2, legend, figcaption { font-size: 14px; font-weight: 600; margin: 0 0 8px; padding: 0; }
 fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 14px 0 16px; }
 legend { float: left; width: 100%; }
@@ -249,18 +250,55 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
   main { grid-template: "stage stage" min(62vh, 560px) "setup facts" auto "record record" 300px / minmax(0, 1fr) minmax(0, 1fr); }
   #setup, #facts { overflow: visible; }
 }
-@media (max-width: 640px) {
-  main { grid-template: "stage" min(66vh, 520px) "setup" auto "facts" auto "record" 320px / minmax(0, 1fr); }
-  input[type=number], select, button { height: 44px; font-size: 16px; }
+/* The tour: a ring around the part it speaks of, and a card with the words */
+#ring { position: fixed; z-index: 7; border-radius: 14px; pointer-events: none; box-shadow: 0 0 0 3px var(--run-1), 0 0 0 100vmax rgb(0 0 0 / .34); transition: all .3s var(--ease); }
+#card { position: fixed; z-index: 8; width: min(330px, calc(100vw - 20px)); padding: 16px 18px; border-radius: 14px; background: var(--panel); box-shadow: 0 8px 40px rgb(0 0 0 / .3); }
+#card h2 { font-size: 16px; margin: 0 0 6px; }
+#card p { margin: 0 0 14px; }
+#card div { display: flex; align-items: center; gap: 8px; }
+#card span { color: var(--soft); margin-right: auto; font-variant-numeric: tabular-nums; }
+#card .next { background: var(--press); color: var(--on-press); border-color: transparent; padding: 0 14px; }
+
+/* A phone: what it is comes first, then the picture, then what it says, and the settings last. */
+@media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
+  main { display: flex; flex-direction: column; }
+  #setup { display: contents; }
+  header, .pages, .pages a, #example-text { margin: 0; }
+  header { padding: 2px 4px 0; }
+  #example-text:empty { display: none; }
+  #example-text { padding: 0 4px; }
+  #stage { order: 1; flex: none; height: clamp(320px, 66vh, 520px); }
+  #record { order: 2; flex: none; height: 340px; }
+  #facts { order: 3; }
+  fieldset { order: 4; background: var(--panel); border: 0; border-radius: 14px; box-shadow: var(--lift); padding: 14px 16px 16px; }
+  input[type=number], input[type=text], textarea, select, button { font-size: 16px; }
+  input[type=number], input[type=text], select, button { height: 44px; }
+  input[type=range] { height: 40px; }
   .switch span { padding: 11px 10px; }
-  main { grid-template-rows: min(66vh, 520px) auto auto auto; }
-  #record { min-height: 320px; }
+  .remove { width: 44px; }
+  .layer { grid-template-columns: 1fr 64px 44px; }
+  .parameter { grid-template-columns: minmax(20px, auto) 1fr 88px; }
+  .toggle { min-height: 44px; }
+  summary { padding: 10px 0; margin-top: 0; }
   .two { grid-template: 220px 220px / 1fr; }
+  #panel-others:not([hidden]) { overflow: auto; }
+  #panel-others .two { flex: none; }
+  /* One line of switches that can be pushed sideways, so that the picture stays free */
+  #view { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; left: 0; right: 0; top: 0; padding: 8px; pointer-events: auto; }
+  #view > * { flex: none; }
+  #view .switch { box-shadow: 0 0 0 1px var(--line); }
+  #view .switch span { padding: 8px 12px; }
+  #view .toggle { background: color-mix(in srgb, var(--panel) 82%, transparent); border-radius: 10px; padding: 0 10px; min-height: 0; }
+  #scale { margin: 0 4px; }
+  #depth-scale, #places [data-place=w0], #places [data-place=w1] { display: none; }
+  #places { bottom: 116px; left: 8px; }
+  #places button { height: 40px; border-radius: 20px; }
+  #player { left: 8px; right: 8px; bottom: 8px; flex-wrap: wrap; justify-content: space-between; padding: 4px 8px 8px; }
+  #player button { width: 44px; }
+  #time { order: -2; flex: 1 0 calc(100% - 158px); }
+  #speed, #best { order: -1; }
+  #speed { width: 126px; padding: 0 8px; }
   #now { min-width: 0; }
-  #play { width: 44px !important; }
-  #places, #depth-scale { display: none; }
-  #player { flex-wrap: wrap; justify-content: space-between; padding: 8px; }
-  #time { order: -1; flex: 0 0 calc(100% - 16px); }
-  #view .switch span { padding: 8px; }
+  #card { left: 10px !important; right: 10px; top: auto !important; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

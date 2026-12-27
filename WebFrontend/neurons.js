@@ -50,7 +50,7 @@ export function drawNet(canvas, run, k) {
   const { pen, width, height } = prepare(canvas);
   if (width < 200 || height < 220) return;
   const { sizes } = run, { neurons, weights, output } = run.frames[k];
-  const most = Math.max(...sizes), top = 74, bottom = 84, room = height - top - bottom;
+  const most = Math.max(...sizes), top = 74, bottom = document.getElementById("player").offsetHeight + 36, room = height - top - bottom;
   const side = Math.min(46, (room / most) * 0.84, (width / sizes.length) * 0.5);
   const last = Math.min(room * 0.6, width / sizes.length, 132);
   const style = getComputedStyle(canvas), ink = style.color, [low, , high] = tones();

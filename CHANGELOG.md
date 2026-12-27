@@ -1,6 +1,6 @@
 # Changes
 
-## 1.0.0
+## 0.1.0
 
 The first release.
 
@@ -18,6 +18,9 @@ and run `python3 start.py` (Python 3.12 or newer).
 - **A whole network** of up to 8 layers, with what every neuron answers, the slope of every layer and
   the loss surface around the training.
 - **Your own data** from a formula or a CSV table. It stays on your computer.
+- **For the first visit and for phones:** a tour of 30 seconds, a loading screen that says what is going
+  on, and a layout that puts the picture first. One finger turns the surface, two zoom, two taps start
+  the walk elsewhere.
 - **A version without a server:** the Python backend runs inside the browser.
 
 Known limits:

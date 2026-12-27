@@ -1,0 +1,117 @@
+"""What somebody meets who opens the page for the first time, often on a phone."""
+
+import time
+
+import pytest
+from playwright.sync_api import expect
+from test_page import address, browser, ready  # noqa: F401
+
+PHONE = {"viewport": {"width": 390, "height": 760}, "has_touch": True, "is_mobile": True}
+DESK = {"viewport": {"width": 1440, "height": 900}}
+
+
+@pytest.fixture(params=[PHONE, DESK], ids=["phone", "desk"])
+def visitor(browser, request):  # noqa: F811
+    context = browser.new_context(**request.param)
+    yield context
+    context.close()
+
+
+def finished(page):
+    page.wait_for_function(
+        "!document.body.hasAttribute('aria-busy')"
+        " && document.querySelector('#numbers .run, #scores strong')"
+    )
+
+
+@pytest.mark.parametrize(("path", "steps"), [("", 5), ("network.html", 4)])
+def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps):  # noqa: F811
+    page = visitor.new_page()
+    page.goto(f"{address}{path}")
+    card = page.get_by_role("dialog")
+    for step in range(1, steps + 1):
+        expect(card).to_contain_text(f"{step} of {steps}")
+        page.wait_for_timeout(400)
+        room = page.viewport_size
+        box, ring = card.bounding_box(), page.locator("#ring").bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= room["width"]
+        assert box["y"] >= 0 and box["y"] + box["height"] <= room["height"]
+        # The upper end of the part is in sight and not under the card.
+        assert -1 <= ring["y"] < room["height"] - 40
+        assert ring["y"] + 40 <= box["y"] or ring["y"] >= box["y"] - 1 or room["width"] > 640
+        card.get_by_role("button", name="Done" if step == steps else "Next").click()
+    expect(card).to_have_count(0)
+
+
+def test_the_tour_comes_once_and_can_be_asked_for(visitor, address):  # noqa: F811
+    page = visitor.new_page()
+    page.goto(address)
+    page.get_by_role("button", name="Skip").click()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    page.goto("about:blank")
+    page.goto(address)
+    finished(page)
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    page.get_by_role("button", name="Tour").click()
+    expect(page.get_by_role("dialog")).to_contain_text("1 of 5")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+
+def test_a_link_to_settings_shows_them_without_a_tour(visitor, address):  # noqa: F811
+    page = visitor.new_page()
+    page.goto(address)
+    page.get_by_role("button", name="Skip").click()
+    link = page.url
+    assert "#" in link
+    page.evaluate("localStorage.clear()")
+    page.goto("about:blank")
+    page.goto(link)
+    finished(page)
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+
+@pytest.fixture
+def phone(browser, address):  # noqa: F811
+    context = browser.new_context(**PHONE)
+    page = context.new_page()
+    page.goto(address)
+    page.get_by_role("button", name="Skip").tap()
+    yield page
+    context.close()
+
+
+def test_a_phone_shows_first_what_this_is(phone):
+    places = [
+        phone.locator(part).first.bounding_box()["y"]
+        for part in ("h1", ".pages", "#example", "#stage", "#record", "#facts", "fieldset")
+    ]
+    assert places == sorted(places)
+    assert phone.evaluate("document.documentElement.scrollWidth") <= 390
+
+
+def test_a_finger_finds_every_button(phone):
+    for button in phone.locator("button:visible").all():
+        box = button.bounding_box()
+        assert box["height"] >= 40 and box["width"] >= 40, button.inner_text()
+
+
+def test_nothing_covers_the_ways_to_look(phone):
+    places, player = (phone.locator(part).bounding_box() for part in ("#places", "#player"))
+    assert places["y"] + places["height"] <= player["y"]
+
+
+def test_two_taps_put_the_start_there(phone):
+    before = phone.input_value("#start0")
+    box = phone.locator("#surface").bounding_box()
+    at = [{"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] * 0.45}]
+    finger, now = phone.context.new_cdp_session(phone), time.time()
+    # The times are given, because a slow test machine would tap too slowly.
+    for kind, points in [("Start", at), ("End", [])] * 2:
+        now += 0.1
+        finger.send(
+            "Input.dispatchTouchEvent",
+            {"type": f"touch{kind}", "touchPoints": points, "timestamp": now},
+        )
+    phone.wait_for_function("old => document.getElementById('start0').value !== old", arg=before)
+    ready(phone)

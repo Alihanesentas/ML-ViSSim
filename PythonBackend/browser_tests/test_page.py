@@ -15,6 +15,10 @@ from werkzeug.serving import make_server
 
 from app import create_app
 
+# Somebody who has been here before. The tour of a first visit has its own tests.
+SEEN = """for (const page of ["two-numbers", "whole-network"])
+    localStorage.setItem(`tour-${page}`, "seen");"""
+
 
 @pytest.fixture(scope="module")
 def address():
@@ -40,6 +44,7 @@ def browser():
 @contextmanager
 def opened(browser, address, **settings):
     page = browser.new_page(**{"viewport": {"width": 1440, "height": 900}} | settings)
+    page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.goto(address)

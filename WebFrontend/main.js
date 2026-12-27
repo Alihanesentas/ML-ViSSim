@@ -11,6 +11,7 @@ import { Scene } from "./scene.js";
 import { configured, keptSettings, kind, readSettings, showSettings } from "./settings.js";
 import { fill } from "./slider.js";
 import { $, COLORS, algorithm, chosen, hasRate, lastStep, state } from "./state.js";
+import { offerTour } from "./tour.js";
 
 let nextId = 1;
 
@@ -554,5 +555,15 @@ async function begin(current) {
   await makeData(current);
 }
 
+const TOUR = [
+  ["#stage", "This is a cost surface", "Every place on it is one choice of two numbers, w0 and w1. The lower the place, the better the model fits the data. Turn it with the mouse or a finger."],
+  ["#player", "The balls are learning", "Each ball is one algorithm on its way down. It does not know the whole surface, only the ground it stands on, and takes one step after the other.", () => { play(false); setTime(0); play(true); }],
+  ["#numbers .run", "How good is it now?", "The large number is the cost at this step: how wrong the model still is. Every number here is calculated exactly."],
+  ["#example", "Begin with an example", "Each one shows one thing and says what to look for, such as steps that are too long or a walk that ends in the wrong valley."],
+  [".pages", "Two numbers, or a whole network", "The second page trains a network and shows what every neuron in it has learned."],
+];
+
 showPages();
-refresh(begin);
+// Who follows a link to certain settings wants to see those, and not a tour.
+const shared = location.hash.length > 1;
+refresh(begin).then(() => { if (state.runs.length) offerTour("two-numbers", TOUR, !shared); });
