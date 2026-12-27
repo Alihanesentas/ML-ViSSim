@@ -141,10 +141,17 @@ def test_a_phone_shows_the_names_of_all_axes(browser, address, size, path):  # n
     buttons, switches = (page.locator(part).bounding_box() for part in ("#places", "#view"))
     names = page.locator("#labels .axis")
     expect(names).to_have_count(3)
-    for name in names.all():
-        box = name.bounding_box()
-        assert box["y"] + box["height"] <= buttons["y"], name.inner_text()
-        assert box["y"] >= switches["y"] + switches["height"], name.inner_text()
+    # Every new picture brings new labels, so all of them are measured at once.
+    boxes = names.evaluate_all(
+        """(all) => all.map((name) => {
+            const { top, bottom } = name.getBoundingClientRect();
+            return [name.textContent, top, bottom];
+        })"""
+    )
+    assert len(boxes) == 3
+    for name, top, bottom in boxes:
+        assert bottom <= buttons["y"], name
+        assert top >= switches["y"] + switches["height"], name
     context.close()
 
 
