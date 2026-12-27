@@ -14,6 +14,8 @@
   add, centres you can move, and the density as a surface.
 - **Diffusion:** a small diffusion model learns a shape, a word or your own drawing and makes it out of noise,
   point by point and step by step.
+- **Attention:** a small transformer learns to reverse, sort, count or go on with a pattern. See which symbols each
+  of its heads looks at, watch an induction head form, and turn single heads off.
 
 ## 0.1.0
 

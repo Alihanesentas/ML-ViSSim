@@ -8,6 +8,7 @@ const PAGES = [
   ["compare-surfaces.html", "Side by side"],
   ["clusters.html", "Finding groups"],
   ["diffusion.html", "Diffusion"],
+  ["attention.html", "Attention"],
 ];
 
 /** Fills the navigation of the page, with the open page marked. */

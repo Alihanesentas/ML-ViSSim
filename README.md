@@ -158,7 +158,7 @@ the agent has for it, and every move changes exactly the number it really change
 
 ### Side by side
 
-The fourth page shows two to four surfaces next to each other: the same model with other settings, or
+The page *Side by side* shows two to four surfaces next to each other: the same model with other settings, or
 another algorithm on the same surface. All are real surfaces and walks from the same start.
 
 - They turn, zoom and play together, so each one is seen from the same side at the same step.
@@ -166,9 +166,10 @@ another algorithm on the same surface. All are real surfaces and walks from the 
   fills its box. The page always says which one is shown and what it covers.
 - Below, one chart holds the cost of all walks, and a table where each of them ended and how far that is
   from the lowest point.
+
 ### Finding groups
 
-The fourth page looks for groups in points without labels, with k-means, a mixture of Gaussians (EM) or
+The page *Finding groups* looks for groups in points without labels, with k-means, a mixture of Gaussians (EM) or
 DBSCAN, and shows every single step of the real calculation.
 
 - Watch centres move and leave a trail, ellipses turn into the shape of their points, or DBSCAN walk
@@ -179,6 +180,7 @@ DBSCAN, and shows every single step of the real calculation.
   centre, or the number of neighbours.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
+
 ### Diffusion: from noise to a shape
 
 The page *Diffusion* trains a small diffusion model and lets it turn noise into a shape: a heart, a
@@ -193,8 +195,28 @@ written in NumPy.
   and the loss next to the lowest one there is.
 - Learn from twenty points, and it learns them by heart.
 
-Keys: space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up,
-F follows the ball, 0 shows the whole surface.
+### Attention
+
+The page *Attention* trains a small transformer in a few seconds and shows what it looks at. It has up to 4 layers
+with 4 heads each, written in numpy together with its slopes.
+
+- Let it learn to reverse, copy or sort, to go on with a pattern, to count brackets, or to guess the
+  characters of a text of your own.
+- See which symbols each head looks at, as curved lines or heat maps, with the exact weights in a table.
+  Play the training and watch the pattern form.
+- Step through the answer symbol by symbol, with the chance of every symbol that could come next.
+- Turn a head off. Everything is calculated again without it, so you see what it was good for.
+- Watch an induction head form with two layers, and see what one layer makes of the same task.
+
+Here space plays the training, W writes the answer, left and right move through the answer, up and down
+through the training.
+
+![Two layers of a transformer that goes on with a pattern](images/attention.png)
+
+### Keys
+
+On the pages with a surface, space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up, F follows
+the ball, 0 shows the whole surface.
 
 ## Tests
 
@@ -258,6 +280,10 @@ server has its own tests in `browser_tests/test_site.py`.
   given set of points: the page shows the lowest loss that can be reached at all. The distance to real
   points is a sliced Wasserstein distance to 20 fresh clouds, and the same distance between real
   clouds stands next to it. The network calculates with 4-byte numbers.
+- The transformer is tested on up to 400 sequences that its training never draws, or on the last fifth
+  of a text. An answer counts only if every symbol of it is right. Its slopes agree with measured
+  ones for every single number, and a second, slow version written from the formula gives the same
+  attention. It learns with 4-byte numbers; the weights shown are calculated with 8 bytes.
 - `GET /get_cost_surface?resolution=20&bound=10` also returns `accuracy`: how far the flat triangles
   lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
   of the default data; with 100 points it is 0.01.
@@ -299,6 +325,12 @@ server has its own tests in `browser_tests/test_site.py`.
 | `POST /walk_diffusion` | all points in every step from noise to shape, at one `moment` of the training, and their distance to real points |
 | `POST /noise_diffusion` | real points in every step into the noise |
 | `POST /arrows_diffusion` | the noise the network sees at every place of a grid, in every step |
+| `GET /attention_choices` | the tasks for the transformer |
+| `POST /train_attention` | prepares a training, or finds the one with the same settings. Its `id` is used below |
+| `POST /continue_attention` | trains for a moment and tells how far it is: losses, and scores on sequences it has never seen |
+| `POST /read_attention` | what it writes behind a `sequence` at every moment, all attention weights and chances; `off` lists heads to leave out |
+| `POST /heads_attention` | where every head looks at one `moment`, and the scores without it |
+| `POST /symbols_attention` | symbols and places as points on their two main directions |
 | `POST /read_rule` | the parameters of a typed-in algorithm. It runs as `OwnRule`, with `rule` and the parameters as `hyperparameters` |
 | `POST /generate_data` | a new dataset; `pattern` (`own` with a `formula` of x), `samples`, `noise`, `outliers`, `seed` |
 | `POST /import_data` | a dataset from CSV text; `content`, `x_column`, `y_column`, `standardize` |
@@ -345,6 +377,8 @@ server has its own tests in `browser_tests/test_site.py`.
   surface over it, `clustertries.js` the many starts and scores, `clusterexamples.js` holds the examples.
 - `diffusion.js`: the page of the diffusion model. `cloud.js` draws its points and paths, `sketch.js`
   takes a drawing, `diffusionexamples.js` holds its examples.
+- `attention.js`: the page of the transformer. `arcs.js` draws its lines and heat maps,
+  `attentionexamples.js` holds its examples.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
 - `examples.js`: the examples. A new one is one more entry.
 
