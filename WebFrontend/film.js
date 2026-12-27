@@ -11,11 +11,13 @@ export const canFilm = () => "captureStream" in HTMLCanvasElement.prototype && !
 
 /**
  * scene: has a canvas, its labels, draw() and calls ondrawn() after every picture
- * words: returns the lines at the upper left, each { color, text }, or null when the film is over
+ * words: returns the lines at the upper left, each { color, text }
+ * play: starts what is to be seen. It is called when the camera runs, so a slow browser misses nothing.
+ * over: tells whether that has ended
  * done: gets the name of the file, or null when it failed
  * Returns a function that ends the film before its time.
  */
-export function film(scene, words, done) {
+export function film({ scene, words, play, over }, done) {
   const { canvas: from, labels } = scene, share = Math.min(1, LONGEST / Math.max(from.width, from.height));
   // Video formats want an even number of pixels.
   const even = (size) => 2 * Math.round((size * share) / 2);
@@ -59,7 +61,7 @@ export function film(scene, words, done) {
     write("ML-ViSSim", from.clientWidth - 14, from.clientHeight - 16, soft, { right: true });
   };
 
-  let shown = words(), over = 0, begun = false, frame;
+  let shown = words(), begun = false, rolling = false, ended = 0, frame;
   const parts = [], type = kind(), recorder = new MediaRecorder(canvas.captureStream(60), { mimeType: type, videoBitsPerSecond: 10e6 });
   const finish = (name) => {
     cancelAnimationFrame(frame);
@@ -67,6 +69,7 @@ export function film(scene, words, done) {
     recorder.stream.getTracks().forEach((track) => track.stop());
     done(name);
   };
+  recorder.addEventListener("start", () => { rolling = true; play(); });
   recorder.addEventListener("dataavailable", ({ data }) => { if (data.size) parts.push(data); });
   recorder.addEventListener("error", () => finish(null));
   recorder.addEventListener("stop", () => {
@@ -79,13 +82,12 @@ export function film(scene, words, done) {
   });
   const stop = () => { if (recorder.state === "recording") recorder.stop(); };
   scene.ondrawn = () => {
-    const now = words();
-    if (now) shown = now;
-    else over ||= performance.now();
+    if (rolling && over()) ended ||= performance.now();
+    else shown = words();
     picture(shown);
     if (!begun) recorder.start();
     begun = true;
-    if (over && performance.now() - over > REST) stop();
+    if (ended && performance.now() - ended > REST) stop();
   };
   // A picture in every frame, also while nothing moves.
   const go = () => { scene.draw(); frame = requestAnimationFrame(go); };
