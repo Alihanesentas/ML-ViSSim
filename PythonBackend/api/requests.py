@@ -83,6 +83,15 @@ def one_of(body: dict, key: str, default: str, known) -> str:
     return value
 
 
+def some_of(body: dict, key: str, default: tuple, known) -> tuple[str, ...]:
+    """At least one of the known names, each at most once, in the order of the known ones."""
+    value = body.get(key, list(default))
+    good = isinstance(value, list) and all(isinstance(name, str) for name in value)
+    if not good or not value or len(set(value)) < len(value) or not set(value) <= set(known):
+        raise InvalidInput(f"{key} must hold some of {', '.join(known)}")
+    return tuple(name for name in known if name in value)
+
+
 def sizes(body: dict, key: str, default: tuple, most: int, largest: int) -> tuple[int, ...]:
     """The number of neurons of every hidden layer."""
     value = body.get(key, list(default))

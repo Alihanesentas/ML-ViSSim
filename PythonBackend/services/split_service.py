@@ -38,7 +38,7 @@ def train_splits(
     vary: str = "split",
 ) -> dict:
     """`world` holds many more points of the same kind: the score on them is the one to guess."""
-    net = Net(plan.layers, ACTIVATIONS[plan.activation])
+    net = Net(plan.layers, ACTIVATIONS[plan.activation], plan.features)
     rows = points.y.size
     if net.count * rows * plan.epochs * MANY > MOST_WORK:
         raise InvalidInput("Sixteen such trainings take too long: use fewer epochs or neurons")
