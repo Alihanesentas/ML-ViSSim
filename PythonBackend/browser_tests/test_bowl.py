@@ -2,7 +2,7 @@
 
 import pytest
 from playwright.sync_api import expect
-from test_page import address, browser, page, ready  # noqa: F401
+from test_page import address, browser, page, ready, shows  # noqa: F401
 
 
 def test_the_bowl_is_the_one_of_the_formula(page):  # noqa: F811
@@ -44,7 +44,7 @@ def test_the_bowl_comes_and_goes(page):  # noqa: F811
     assert hidden != shown
     button.click()
     page.wait_for_timeout(300)
-    assert canvas.screenshot() == shown
+    shows(canvas, shown)
     # At the end of a walk there is no next step, so the button goes back to the first one.
     button.click()
     page.keyboard.press("r")
