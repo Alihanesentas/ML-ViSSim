@@ -26,5 +26,7 @@ def test_nothing_else_is_served(client, path):
 
 def test_the_page_loads_nothing_from_the_internet():
     for file in [*WEB_CLIENT.glob("*.html"), *WEB_CLIENT.glob("*.js"), *WEB_CLIENT.glob("*.css")]:
-        found = re.findall(r"https?://[^\s\"')]+", file.read_text())
+        # These lines only tell other sites where to find the page and its picture.
+        text = re.sub(r'<meta property="og:(url|image)" content="[^"]+">', "", file.read_text())
+        found = re.findall(r"https?://[^\s\"')]+", text)
         assert set(found) <= {"http://www.w3.org/2000/svg"}, file.name
