@@ -156,11 +156,11 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: ro
 #depth-scale span { grid-column: 1; align-self: center; }
 #places, #stages { position: absolute; left: 12px; bottom: 68px; display: flex; flex-wrap: wrap; gap: 6px; }
 #places button, #stages button { height: 30px; border-radius: 15px; padding: 0 12px; border-color: transparent; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); }
-#crowd, #fold-note { position: absolute; left: 12px; top: 92px; margin: 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
+#crowd, #fates, #fold-note { position: absolute; left: 12px; top: 92px; margin: 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
 #swarm-for:not([hidden]) ~ #scale { display: none; }
-#crowd strong, #fold-note strong { display: block; font-weight: 600; }
-#crowd span { display: flex; align-items: center; gap: 7px; color: var(--soft); }
-#crowd .dot { width: 9px; height: 9px; }
+#crowd strong, #fates strong, #fold-note strong { display: block; font-weight: 600; }
+#crowd span, #fates span { display: flex; align-items: center; gap: 7px; color: var(--soft); }
+#crowd .dot, #fates .dot { width: 9px; height: 9px; }
 #crowd b, #crowd em { font: inherit; }
 #places [aria-pressed=true], #stages [aria-pressed=true] { background: var(--press); color: var(--on-press); }
 #scale { margin: 0 2px 0 auto; color: var(--soft); font-size: 13px; align-self: center; }
@@ -313,7 +313,7 @@ main * { scroll-margin-top: 8px; }
   #depth-scale, #places [data-place=w0], #places [data-place=w1] { display: none; }
   #places, #stages { bottom: 116px; left: 8px; right: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   :is(#places, #stages) button { flex: none; }
-  #crowd, #fold-note { top: 58px; left: 8px; padding: 6px 10px; }
+  #crowd, #fates, #fold-note { top: 58px; left: 8px; padding: 6px 10px; }
   /* The picture is small, so only the numbers stand in front of it, all in one line. */
   #crowd:not([hidden]) { display: flex; flex-wrap: wrap; gap: 2px 12px; }
   #crowd strong { flex: 1 0 100%; }

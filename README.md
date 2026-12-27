@@ -128,6 +128,8 @@ the agent has for it, and every move changes exactly the number it really change
 
 - Compare Q-learning, SARSA and expected SARSA in rooms, narrow mazes, a stony field or along a cliff,
   with pits, a price for every move and a slippery floor.
+- Switch on **All ways**: a light from every place follows the best moves the agent knows. Its colour tells
+  whether they lead to the goal, into a pit or in circles, and a list counts them.
 - Click a place to put or remove a wall, and the agents learn the new maze.
 - See the learned values, the true ones from value iteration, and the error between them.
 - See what the learned way really brings on average, calculated and not estimated from walks.
@@ -255,7 +257,8 @@ server has its own tests in `browser_tests/test_site.py`.
 - `network.js`: the page of the whole network. `neurons.js` draws the network and its answers,
   `signals.js` the way of a point through it, `fold.js` the sheet that is folded.
 - `swarm.js`: hundreds of balls at once.
-- `maze.js`: the page of the learning agent. `mazescene.js` draws the maze, `mazeexamples.js` holds its examples.
+- `maze.js`: the page of the learning agent. `mazescene.js` draws the maze, `flow.js` the
+  lights on all ways, `mazeexamples.js` holds its examples.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
 - `examples.js`: the examples. A new one is one more entry.
 

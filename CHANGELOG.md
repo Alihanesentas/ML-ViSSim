@@ -4,6 +4,7 @@
 
 - **A learning agent:** Q-learning, SARSA and expected SARSA cross a maze by trying, next to the true
   values. Click a place to build your own maze. The page works without a server and on a phone as well.
+- **All ways:** a light from every place of the maze shows where the learned moves lead from there.
 - **Folding:** the network folds the plane of the data in space, layer by layer, until a flat cut parts it.
 - **Signals:** lights show the way of one point through the network, with its real numbers.
 - **Swarm:** 256 balls roll down the surface at once, each in the colour of the valley that catches it.
