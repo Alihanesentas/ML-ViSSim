@@ -388,12 +388,11 @@ function walkFilm() {
   if (!state.runs.length) return null;
   play(false);
   setTime(0);
-  play(true);
-  const words = () => !state.playing ? null : state.swarm ? [{ color: "--ink", text: `${state.swarm.steps.length} × ${state.swarm.name}, step ${Math.floor(state.time)}` }, ...crowdAt(Math.floor(state.time))] : state.runs.map((run) => {
+  const words = () => state.swarm ? [{ color: "--ink", text: `${state.swarm.steps.length} × ${state.swarm.name}, step ${Math.floor(state.time)}` }, ...crowdAt(Math.floor(state.time))] : state.runs.map((run) => {
     const step = Math.min(Math.floor(state.time), run.cost.length - 1);
     return { color: run.walker.color, text: `${nameOf(run.walker)}, step ${step}: cost ${short(run.cost[step], 4)}` };
   });
-  return { scene, words };
+  return { scene, words, play: () => play(true), over: () => !state.playing };
 }
 
 // ---- What a click in the comparisons does

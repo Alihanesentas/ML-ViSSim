@@ -205,20 +205,19 @@ function filmOf() {
   const { run, view } = state;
   if (!run) return null;
   play(false);
+  const changed = () => state.view !== view || state.run !== run;
   if (view === "fold") {
-    const { epoch } = run.frames[Math.floor(state.frame)], last = run.folds.length;
-    fold.replay();
-    const words = () => fold.at >= last || state.view !== view || state.run !== run ? null : [{ color: "--run-2", text: `Epoch ${epoch}, ${fold.at < 0.5 ? "the data" : `layer ${Math.round(fold.at)}`}` }];
-    return { scene: fold, words };
+    const { epoch } = run.frames[Math.floor(state.frame)];
+    fold.rewind();
+    const words = () => [{ color: "--run-2", text: `Epoch ${epoch}, ${fold.at < 0.5 ? "the data" : `layer ${Math.round(fold.at)}`}` }];
+    return { scene: fold, words, play: () => fold.replay(), over: () => fold.at >= run.folds.length || changed() };
   }
   setFrame(0);
-  play(true);
   const words = () => {
-    if (!state.playing || state.view !== view || state.run !== run) return null;
     const { epoch } = run.frames[Math.floor(state.frame)], share = (list) => `${(100 * list[epoch]).toFixed(0)} % right`;
     return [{ color: "--run-1", text: `Epoch ${epoch}, own points: ${share(run.history.right_seen)}` }, { color: "--run-2", text: `New points: ${share(run.history.right_unseen)}` }];
   };
-  return { scene: view === "net" ? plain : scene, words };
+  return { scene: view === "net" ? plain : scene, words, play: () => play(true), over: () => !state.playing || changed() };
 }
 
 // ---- Settings

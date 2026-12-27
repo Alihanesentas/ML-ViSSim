@@ -177,6 +177,12 @@ export class Fold {
     this.draw();
   }
 
+  /** Back to the data at once. */
+  rewind() {
+    this.at = this.goal = 0;
+    this.draw();
+  }
+
   /** From the data through all layers. */
   replay() {
     if (!calm()) this.at = 0;
