@@ -138,7 +138,7 @@ def test_a_phone_shows_the_names_of_all_axes(browser, address, size, path):  # n
     if path:
         page.locator("#view label", has_text="Loss surface").tap()
     rest(page)
-    # Every new picture brings new labels, and the page may still scroll. So all is measured at once.
+    # Every new picture brings new labels, and the page may still scroll. All is measured at once.
     places = page.evaluate(
         """() => ["#places", "#view", "#labels .axis"].map((parts) => {
             return [...document.querySelectorAll(parts)].map((part) => {
