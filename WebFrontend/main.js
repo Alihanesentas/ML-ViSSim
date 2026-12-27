@@ -13,7 +13,7 @@ import { showPages } from "./pages.js";
 import { showFacts, showStep } from "./readings.js";
 import { ruleOf } from "./rule.js";
 import { Scene } from "./scene.js";
-import { configured, keptSettings, kind, readSettings, showSettings } from "./settings.js";
+import { choice, configured, fits as fitting, keptSettings, kind, menuOf, readSettings, showSettings, wanted } from "./settings.js";
 import { fill } from "./slider.js";
 import { $, COLORS, algorithm, chosen, hasRate, lastStep, nameOf, state } from "./state.js";
 import { showSlices } from "./slices.js";
@@ -198,13 +198,17 @@ function addWalker(name) {
 function showWalkers() {
   $("walkers").replaceChildren(...state.walkers.map((walker) => {
     const kind = algorithm(walker), names = state.model.algorithms;
-    const choice = element("select", {
+    const menu = element("select", {
       "aria-label": "Algorithm",
       onchange: (event) => { setAlgorithm(walker, event.target.value); showWalkers(); refresh(runAll); },
-    }, ...names.map((name) => element("option", { value: name, selected: name === walker.algorithm }, state.catalog.algorithms.find((a) => a.name === name).label)));
+    }, ...menuOf(state.catalog.algorithms.filter((a) => names.includes(a.name)), walker.algorithm));
     const own = kind.name === "OwnRule";
-    const wanted = own ? Object.keys(walker.settings).filter((name) => name !== "rule").map((name) => ({ name, label: name, low: -1e6, high: 1e6 })) : kind.hyperparameters;
-    const settings = wanted.map((h) => element("label", { class: "row" }, h.label, element("input", {
+    const list = own ? Object.keys(walker.settings).filter((name) => name !== "rule").map((name) => ({ name, label: name, low: -1e6, high: 1e6 })) : wanted(kind.hyperparameters, (name) => walker.settings[name]);
+    const settings = list.map((h) => (h.options ? choice(h, walker.settings[h.name], (value) => {
+      Object.assign(walker, { touched: true, settings: { ...walker.settings, [h.name]: value } });
+      showWalkers();
+      refresh(runAll);
+    }) : element("label", { class: "row" }, h.label, element("input", {
       type: "number", min: h.low, max: h.high, step: h.whole ? 1 : "any", value: walker.settings[h.name], required: true,
       onchange: (event) => {
         if (!event.target.reportValidity()) return;
@@ -212,13 +216,13 @@ function showWalkers() {
         walker.touched = true;
         refresh(runAll);
       },
-    })));
+    }))));
     const remove = element("button", {
       type: "button", class: "remove", "aria-label": `Remove ${kind.label}`, title: "Remove",
       onclick: () => { state.walkers = state.walkers.filter((w) => w !== walker); showWalkers(); refresh(runAll); },
     }, drawing("svg", { viewBox: "0 0 24 24" }, drawing("path", { d: "M5 5l14 14M19 5 5 19" })));
     return element("div", { class: "walker", style: `--run:var(${walker.color})` },
-      element("div", { class: "top" }, element("i", { class: "dot" }), choice, ...(state.walkers.length > 1 ? [remove] : [])),
+      element("div", { class: "top" }, element("i", { class: "dot" }), menu, ...(state.walkers.length > 1 ? [remove] : [])),
       element("p", { class: "hint" }, kind.description), own ? ruleOf(walker, changeRule) : element("p", { class: "hint formula" }, kind.formula), ...settings);
   }));
   $("add").hidden = state.walkers.length >= COLORS.length;
@@ -455,7 +459,7 @@ function apply(kept) {
   state.walkers = kept.walkers.slice(0, 3).filter((w) => known(state.catalog.algorithms, w.algorithm) && COLORS.includes(w.color)).map((w) => {
     const walker = { id: nextId++, color: w.color };
     setAlgorithm(walker, w.algorithm);
-    for (const key of Object.keys(walker.settings)) if (Number.isFinite(w.settings?.[key])) walker.settings[key] = w.settings[key];
+    if (w.algorithm !== "OwnRule") for (const h of algorithm(walker).hyperparameters) if (fitting(h, w.settings?.[h.name])) walker.settings[h.name] = w.settings[h.name];
     if (w.algorithm === "OwnRule" && typeof w.settings?.rule === "string") {
       walker.settings = { rule: w.settings.rule, ...Object.fromEntries(Object.entries(w.settings).filter(([, value]) => Number.isFinite(value))) };
     }

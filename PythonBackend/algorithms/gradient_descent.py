@@ -4,7 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from algorithms.base_algorithm import SEED, BaseAlgorithm, Hyperparameter, learning_rate
+from algorithms.base_algorithm import SEED, BaseAlgorithm, Hyperparameter, rated
 
 NOTHING = 0.0
 
@@ -16,15 +16,15 @@ class GradientDescent(BaseAlgorithm):
     description = "Walks against the slope. The steeper the ground, the longer the step."
     follows_slope = True
     side_by_side = True
-    hyperparameters = (learning_rate(0.1),)
+    hyperparameters = rated(0.1)
 
     def step(self, model, data, current_w, iteration, memory):
         slope = model.calculate_gradient_at_point(data, current_w)
-        return current_w - self.settings["learning_rate"] * slope
+        return current_w - self.rate(iteration) * slope
 
-    def bowl(self, model, data, w, slope, after):
+    def bowl(self, model, data, w, slope, after, iteration):
         # Equally steep in all directions. A small rate believes in a narrow one.
-        rate = self.settings["learning_rate"]
+        rate = self.rate(iteration)
         return np.eye(2) / rate if rate else None
 
 
@@ -37,8 +37,8 @@ class StochasticGradientDescent(BaseAlgorithm):
         "Cheap, but the path trembles."
     )
     follows_slope = True
-    hyperparameters = (
-        learning_rate(0.05),
+    hyperparameters = rated(
+        0.05,
         Hyperparameter("batch_size", "Rows per step", 16, 1, 100_000, whole=True),
         SEED,
     )
@@ -46,7 +46,7 @@ class StochasticGradientDescent(BaseAlgorithm):
 
     def step(self, model, data, current_w, iteration, memory):
         slope = model.calculate_gradient_at_point(data.take(self.rows(data, iteration)), current_w)
-        return current_w - self.settings["learning_rate"] * slope
+        return current_w - self.rate(iteration) * slope
 
     def rows(self, data, iteration):
         epoch, part = divmod(iteration, self._steps_per_epoch(data))
@@ -77,15 +77,15 @@ class Momentum(BaseAlgorithm):
     description = "Rolls like a ball: earlier steps carry on. Fast in long valleys, may overshoot."
     follows_slope = True
     side_by_side = True
-    hyperparameters = (
-        learning_rate(0.05),
+    hyperparameters = rated(
+        0.05,
         Hyperparameter("momentum", "Momentum", 0.9, 0, 0.999),
     )
 
     def step(self, model, data, current_w, iteration, memory):
         slope = model.calculate_gradient_at_point(data, current_w)
         kept = self.settings["momentum"] * memory.get("velocity", NOTHING)
-        memory["velocity"] = kept - self.settings["learning_rate"] * slope
+        memory["velocity"] = kept - self.rate(iteration) * slope
         return current_w + memory["velocity"]
 
 
@@ -101,5 +101,54 @@ class Nesterov(BaseAlgorithm):
     def step(self, model, data, current_w, iteration, memory):
         kept = self.settings["momentum"] * memory.get("velocity", NOTHING)
         slope = model.calculate_gradient_at_point(data, current_w + kept)
-        memory["velocity"] = kept - self.settings["learning_rate"] * slope
+        memory["velocity"] = kept - self.rate(iteration) * slope
         return current_w + memory["velocity"]
+
+
+class AveragedSGD(StochasticGradientDescent):
+    name = "AveragedSGD"
+    label = "SGD with an average"
+    formula = "v ← v − rate · slope of a few rows at v\nw ← mean of all v"
+    description = (
+        "The small ball trembles as stochastic gradient descent does. The large one stands at the "
+        "mean of all its places, where the trembling cancels out."
+    )
+    hyperparameters = (
+        *StochasticGradientDescent.hyperparameters[:2],
+        Hyperparameter("begin", "Steps before the mean", 20, 0, 100_000, whole=True),
+        *StochasticGradientDescent.hyperparameters[2:],
+    )
+    company_shape = "points"
+
+    def step(self, model, data, current_w, iteration, memory):
+        walker = super().step(model, data, memory.get("walker", current_w), iteration, memory)
+        taken = memory.get("taken", np.zeros(1)) + 1
+        memory.update(walker=walker, taken=taken)
+        inside = taken[0] - self.settings["begin"]
+        return walker if inside <= 1 else current_w + (walker - current_w) / inside
+
+    def company(self, memory):
+        return memory["walker"][None] if "walker" in memory else None
+
+
+class SharpnessAware(BaseAlgorithm):
+    name = "SharpnessAware"
+    label = "Sharpness-aware (SAM)"
+    formula = "u = w + reach · slope / |slope|\nw ← w − rate · slope at u"
+    description = (
+        "First looks a little uphill, at the small ball, and uses the slope from there. Narrow "
+        "valleys push it out, wide ones keep it."
+    )
+    follows_slope = True
+    hyperparameters = rated(0.05, Hyperparameter("reach", "Reach uphill", 0.1, 0, 100))
+    company_shape = "points"
+
+    def step(self, model, data, current_w, iteration, memory):
+        slope = model.calculate_gradient_at_point(data, current_w)
+        length = np.linalg.norm(slope, axis=0)
+        up = current_w + self.settings["reach"] * slope / np.where(length > 0, length, 1.0)
+        memory["up"] = up
+        return current_w - self.rate(iteration) * model.calculate_gradient_at_point(data, up)
+
+    def company(self, memory):
+        return memory["up"][None] if "up" in memory else None

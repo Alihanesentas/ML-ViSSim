@@ -13,7 +13,7 @@ import { Signals } from "./signals.js";
 import { fill, slider } from "./slider.js";
 import { offerTour } from "./tour.js";
 import { PARTS, Split, meaning, open, percent } from "./split.js";
-import { drawWall, frameAt, seedAt } from "./wall.js";
+import { drawWall, frameAt, networkAt } from "./wall.js";
 
 const pick = (name, label) => ({ name, label, pick: true });
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
@@ -29,13 +29,13 @@ const CONTROLS = {
     pick("activation", "Activation"), pick("beginning", "First weights"), amount("seed", "Seed of the training", 0, 99, { whole: true }),
   ],
   "training-controls": [
-    pick("optimizer", "Algorithm"), amount("rate", "Learning rate", 0.0001, 10, { fine: true }), amount("batch", "Points per step", 1, 1000, { whole: true }),
+    pick("optimizer", "Algorithm"), pick("schedule", "Plan of the rate"), amount("rate", "Learning rate", 0.0001, 10, { fine: true }), amount("batch", "Points per step", 1, 1000, { whole: true }),
     amount("penalty", "Penalty λ (L2)", 0, 0.1, { fine: true }), amount("epochs", "Epochs", 2, 1000, { whole: true }),
   ],
 };
 const USUAL = {
   shape: "moons", rows: 200, noise: 0.15, wrong: 0, data_seed: 0, features: PLANE, layers: [6, 6], activation: "tanh", beginning: "xavier", seed: 0,
-  optimizer: "adam", rate: 0.01, batch: 32, penalty: 0, epochs: 200,
+  optimizer: "adam", schedule: "constant", rate: 0.01, batch: 32, penalty: 0, epochs: 200,
   validation: 20, test: 20, split_seed: 0,
 };
 const EXAMPLES = [
@@ -47,10 +47,11 @@ const EXAMPLES = [
   ["A matter of luck", "Four corners and only three neurons. The same training begins 16 times with other numbers, and only a few of the networks find the rule. The others are stuck. Often two of their neurons look at the same corner, or one is 0 for every point and can learn no more. Choose a network to look into it.", { shape: "squares", noise: 0.05, layers: [3], activation: "relu", rate: 0.05, epochs: 200 }, "many"],
   ["What a score is worth", "Sixty points, and twelve of them are the test. All sixteen networks are about equally good: 82 to 89 % on new points. But their tests say anything from 58 to 100 %. Take 1,000 points, and the scores move together.", { rows: 60, noise: 0.3, rate: 0.02 }, "split"],
   ["Chosen by its score", "Sixteen networks learn, and validation chooses the best. That is a good choice, but its 95 % are too good to be true, since they were the reason to choose it. Only the test, which chose nothing, comes close to what new points say.", { shape: "spirals", noise: 0.1, layers: [12, 12], rate: 0.02, seed: 14, validation: 10, split_seed: 1 }, "split", "start"],
+  ["Which one learns fastest?", "Two moons and every algorithm there is here, each at the learning rate that suits it. All begin with the same numbers and read the points in the same order. Press play and see who finds the bend first. Choose a picture to look into that network.", { epochs: 60 }, "algorithms"],
   ["Steps that are too long", "Plain gradient descent with a large rate. The ball jumps from wall to wall instead of walking down.", { optimizer: "sgd", rate: 8, batch: 200, layers: [6, 6], epochs: 150 }],
 ];
 
-const state = { plan: structuredClone(USUAL), view: "net", vary: "split", many: undefined, split: undefined, choices: null, run: null, frame: 0, playing: false };
+const state = { plan: structuredClone(USUAL), view: "net", vary: "split", many: undefined, algorithms: undefined, split: undefined, choices: null, run: null, frame: 0, playing: false };
 const scene = new Scene($("surface"), $("labels"), { names: ["main direction", "second direction", "loss"] });
 const signals = new Signals($("signals"), () => {
   const { run, frame } = state;
@@ -122,22 +123,30 @@ async function busy(work) {
   }
 }
 
-/** The views that show sixteen trainings. They are asked for once, however many of them are looked at. */
+/** The views that show many trainings. They are asked for once, however many of them are looked at. */
 const SIXTEEN = {
   many: {
     path: "train_many",
     ask: ({ validation, test, split_seed, ...plan }) => [plan, "seed"],
     open: (many) => ({ ...many, pictures: many.pictures.map(unpack) }),
   },
+  algorithms: {
+    path: "train_algorithms",
+    // Every algorithm takes the rate that suits it, so the one of the page does not matter.
+    ask: ({ validation, test, split_seed, optimizer, rate, ...plan }) => [plan],
+    open: (many) => ({ ...many, pictures: many.pictures.map(unpack), labels: many.algorithms.map((name) => optimizerOf(name).label) }),
+  },
   split: { path: "train_splits", ask: (plan) => [{ ...plan, vary: state.vary }, SEED[state.vary]], open },
 };
+const optimizerOf = (name) => state.choices.optimizer.find((o) => o.name === name);
+
 /** Which seed tells the sixteen apart. */
 const SEED = { split: "split_seed", start: "seed" };
 
 async function loadSixteen() {
   const { view } = state, kind = SIXTEEN[view];
   if (!kind) return;
-  const [plan, seed] = kind.ask(state.plan), key = JSON.stringify({ ...plan, [seed]: Math.floor(plan[seed] / 16) });
+  const [plan, seed] = kind.ask(state.plan), key = JSON.stringify(seed ? { ...plan, [seed]: Math.floor(plan[seed] / 16) } : plan);
   if (state[view]?.key === key) return redraw();
   state[view] = null;
   redraw();
@@ -199,7 +208,8 @@ function setFrame(frame) {
   if (state.view === "split") return showSplit(epoch);
   drawAnswer($("answer"), run.frames[k].output, run.points, run.reach);
   if (state.view === "net") drawNet($("net"), run, k);
-  else if (state.view === "many") drawWall($("wall"), state.many, state.many && frameAt(state.many, epoch), state.plan.seed);
+  else if (state.view === "many") drawWall($("wall"), state.many, state.many && frameAt(state.many, epoch), state.plan.seed % 16);
+  else if (state.view === "algorithms") drawWall($("wall"), state.algorithms, state.algorithms && frameAt(state.algorithms, epoch), state.algorithms?.algorithms.indexOf(state.plan.optimizer), "Every algorithm trains the same network …");
   else if (state.view === "fold") fold.set(run, run.frames[k]);
   else scene.setTime(k);
   showShares([["seen", "its own points"], ["unseen", "new points"]].map(([name, text]) => [past[`right_${name}`][epoch], `right on ${text}`]));
@@ -311,7 +321,7 @@ function filmOf() {
     const { epoch } = run.frames[Math.floor(state.frame)], share = (list) => `${(100 * list[epoch]).toFixed(0)} % right`;
     return [{ color: "--run-1", text: `Epoch ${epoch}, own points: ${share(run.history.right_seen)}` }, { color: "--run-2", text: `New points: ${share(run.history.right_unseen)}` }];
   };
-  return { scene: { net: plain, many: wall, split: parts, space: scene }[view], words, play: () => play(true), over: () => !state.playing, gone: changed };
+  return { scene: { net: plain, many: wall, algorithms: wall, split: parts, space: scene }[view], words, play: () => play(true), over: () => !state.playing, gone: changed };
 }
 
 // ---- Settings
@@ -326,8 +336,10 @@ function changed() {
 function showControls() {
   const { plan, choices } = state;
   for (const [id, controls] of Object.entries(CONTROLS)) {
-    $(id).replaceChildren(...controls.map((control) => {
-      const { name, label } = control, set = (value) => { plan[name] = value; changed(); };
+    // An algorithm that needs all points at every step leaves nothing to choose there.
+    const used = controls.filter(({ name }) => name !== "batch" || !optimizerOf(plan.optimizer).whole);
+    $(id).replaceChildren(...used.map((control) => {
+      const { name, label } = control, set = (value) => { if (name === "optimizer") return setOptimizer(value); plan[name] = value; changed(); };
       if (!control.pick) return slider(control, plan[name], set);
       return element("label", { class: "row" }, label, element("select", { "aria-label": label, onchange: (event) => set(event.target.value) },
         ...choices[name].map((c) => element("option", { value: c.name, selected: c.name === plan[name] }, c.label))));
@@ -335,6 +347,13 @@ function showControls() {
   }
   showFeatures();
   showLayers();
+}
+
+/** Every algorithm begins with the learning rate that suits it: 0.3 is usual for one and far too much for another. */
+function setOptimizer(name) {
+  Object.assign(state.plan, { optimizer: name, rate: optimizerOf(name).rate });
+  showControls();
+  changed();
 }
 
 /** Each one is a button with its picture, as in the network. One of them always stays. */
@@ -415,6 +434,7 @@ function connect() {
       for (const [name, id] of [["net", "net"], ["fold", "folds"], ["space", "space"], ["many", "wall"], ["split", "parts"]]) {
         for (const part of [$(id), ...document.querySelectorAll(`.in-${name}`)]) part.hidden = name !== view;
       }
+      $("wall").hidden = view !== "many" && view !== "algorithms";
       fold.show(view === "fold");
       $("scale").textContent = view === "space" ? "Compressed heights. The ball stands at its real loss, which can lie off this cut." : "";
       redraw();
@@ -439,10 +459,13 @@ function connect() {
   $("lights").checked = !calm();
   signals.set($("lights").checked);
   $("wall").addEventListener("click", (event) => {
-    if (!state.many) return;
-    const box = $("wall").getBoundingClientRect(), seed = seedAt($("wall"), state.many, event.clientX - box.left, event.clientY - box.top);
-    if (seed === undefined || seed === state.plan.seed) return;
-    state.plan.seed = seed;
+    const many = state[state.view];
+    if (!many) return;
+    const box = $("wall").getBoundingClientRect(), at = networkAt($("wall"), many, event.clientX - box.left, event.clientY - box.top);
+    if (at < 0) return;
+    if (many.algorithms) return many.algorithms[at] === state.plan.optimizer ? undefined : setOptimizer(many.algorithms[at]);
+    if (many.seeds[at] === state.plan.seed) return;
+    state.plan.seed = many.seeds[at];
     showControls();
     play(false);
     train();

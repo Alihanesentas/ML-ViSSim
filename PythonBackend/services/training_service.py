@@ -1,25 +1,23 @@
 """Trains a whole neural network, with every weight, and keeps what it was after every epoch."""
 
 from dataclasses import dataclass
+from functools import partial
 
 import numpy as np
 
+from algorithms.schedules import CONSTANT
 from errors import InvalidInput
 from models.activations import ACTIVATIONS, Activation, sigmoid
 from packing import packed_bytes
 from services import folding
 from services.features import PLANE
 from services.features import seen as features_of
+from services.optimizers import Steps, points_per_step
 from services.plane_data import Points
 
 REACH = 1.8  # the pictures show both features from -REACH to REACH
 MOST_FRAMES = 100
 MOST_WORK = 4e9
-OPTIMIZERS = {
-    "adam": "Adam",
-    "momentum": "Momentum",
-    "sgd": "Gradient descent",
-}
 BEGINNINGS = {
     "xavier": ("Xavier", lambda into, out: np.sqrt(2 / (into + out))),
     "he": ("He", lambda into, out: np.sqrt(2 / into)),
@@ -42,6 +40,7 @@ class Plan:
     epochs: int = 200
     seed: int = 0
     features: tuple[str, ...] = PLANE
+    schedule: str = CONSTANT
 
 
 class Net:
@@ -143,40 +142,19 @@ class TrainingService:
         }
 
 
-class Steps:
-    """The steps of one training, or of many that go side by side."""
-
-    def __init__(self, plan: Plan):
-        self.plan, self.taken, self.speed, self.size = plan, 0, 0.0, 0.0
-
-    def __call__(self, w: np.ndarray, slope: np.ndarray) -> np.ndarray:
-        rate = self.plan.rate
-        self.taken += 1
-        if self.plan.optimizer == "sgd":
-            return w - rate * slope
-        if self.plan.optimizer == "momentum":
-            self.speed = 0.9 * self.speed + slope
-            return w - rate * self.speed
-        self.speed = 0.9 * self.speed + 0.1 * slope
-        self.size = 0.999 * self.size + 0.001 * slope**2
-        even = np.sqrt(self.size / (1 - 0.999**self.taken)) + 1e-8
-        return w - rate * self.speed / (1 - 0.9**self.taken) / even
-
-
 def walk(net: Net, plan: Plan, seen: Points) -> tuple[np.ndarray, str]:
     """All numbers of the network after every epoch, the beginning first."""
     rng = np.random.default_rng(plan.seed)
     w = net.begin(plan.beginning, rng)
-    decay = plan.penalty * net.is_weight
-    move, path = Steps(plan), [w.copy()]
     rows = seen.y.size
-    batch = min(plan.batch, rows)
+    batch, path = points_per_step(plan, rows), [w.copy()]
+    move = Steps(plan, net, plan.epochs * -(-rows // batch))
     with np.errstate(over="ignore", invalid="ignore"):
         for _ in range(plan.epochs):
             order = rng.permutation(rows)
             for i in range(0, rows, batch):
                 part = order[i : i + batch]
-                w = move(w, net.slope(w, seen.x[part], seen.y[part]) + decay * w)
+                w = move(w, partial(net.slope, x=seen.x[part], y=seen.y[part]))
             if not np.isfinite(w).all() or np.abs(w).max() > 1e8:
                 return np.array(path), "diverged"
             path.append(w.copy())

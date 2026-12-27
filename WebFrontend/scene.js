@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { Bowl, bowlOf } from "./bowl.js";
 import { Cameras, left } from "./camera.js";
+import { Company } from "./company.js";
 import { element, short } from "./format.js";
 import { Ground } from "./ground.js";
 import { Swarm } from "./swarm.js";
@@ -553,7 +554,9 @@ export class Scene {
       const ground = run.ground && new Ground(color, 40 + 2 * order);
       if (ground) this.paths.add(ground.group);
       this.paths.add(line, edge, ...shine, dots, ball, pin, arrow, bowl.group);
-      return { run, bowl, ground, arrow, ways, places, costs: run.cost, until, age, lines: [line, edge, ...shine], dots, ball, pin, steps: places.length - 1 };
+      const company = run.company && new Company(run, color, 60 + 2 * order);
+      if (company) this.paths.add(company.group);
+      return { run, bowl, ground, company, arrow, ways, places, costs: run.cost, until, age, lines: [line, edge, ...shine], dots, ball, pin, steps: places.length - 1 };
     });
   }
 
@@ -576,6 +579,10 @@ export class Scene {
       }
       const { run, bowl } = walker, bend = this.bowls && !this.morphing && !this.swarm && run.bowl?.[step];
       bowl.lay(bend ? bowlOf([run.w0[step], run.w1[step]], [run.slope0[step], run.slope1[step]], bend) : null, run.cost[step], (w0, w1) => this.#onMap(w0, w1), (cost) => this.#further(cost), BASE);
+      if (walker.company) {
+        if (this.morphing) walker.company.group.visible = false;
+        else walker.company.lay(step, (w0, w1) => this.#onMap(w0, w1), (a, b) => this.#ground(a, b), this.#under());
+      }
       if (walker.ground) {
         const seen = this.grounds && this.view === "3d" && !this.morphing && !this.swarm ? run.ground(step) : null;
         if (seen !== undefined) walker.ground.go(seen && Array.from(seen, (cost) => this.#further(cost)), TALL, BASE);

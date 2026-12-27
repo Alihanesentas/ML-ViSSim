@@ -18,22 +18,29 @@ export async function configured() {
 /** What an address keeps of the settings, and how they come back from there. */
 export const keptSettings = () => changedOnes(kind());
 export function readSettings(model, kept) {
-  const fits = (h) => {
-    const value = kept?.[h.name];
-    return h.options ? h.options.some((o) => o.name === value) : Number.isFinite(value) && value >= h.low && value <= h.high && (!h.whole || Number.isInteger(value));
-  };
-  return Object.fromEntries(model.hyperparameters.filter(fits).map((h) => [h.name, kept[h.name]]));
+  return Object.fromEntries(model.hyperparameters.filter((h) => fits(h, kept?.[h.name])).map((h) => [h.name, kept[h.name]]));
+}
+
+/** Some settings mean something only together with another one. */
+export const wanted = (settings, now) => settings.filter(({ only, unless }) => (!only || now(only[0]) === only[1]) && (!unless || now(unless[0]) !== unless[1]));
+
+/** Whether a value from elsewhere, such as an address, can be the value of a setting. */
+export const fits = (h, value) => (h.options ? h.options.some((o) => o.name === value) : Number.isFinite(value) && value >= h.low && value <= h.high && (!h.whole || Number.isInteger(value)));
+
+export const choice = (h, value, onset) => element("label", { class: "row" }, h.label, element("select", { "aria-label": h.label, onchange: (event) => onset(event.target.value) },
+  ...h.options.map((o) => element("option", { value: o.name, selected: o.name === value }, o.label))));
+
+/** The options of a menu with algorithms, parted by their families. */
+export function menuOf(algorithms, chosen) {
+  const families = [...new Set(algorithms.map((a) => a.family))];
+  return families.map((label) => element("optgroup", { label }, ...algorithms.filter((a) => a.family === label).map((a) => element("option", { value: a.name, selected: a.name === chosen }, a.label))));
 }
 
 /** The controls of a model: `now(name)` is a value, `set(name, value, live, choice)` takes a new one. */
 export function controlsOf(model, now, set) {
-  // Some settings mean something only together with another one.
-  return model.hyperparameters.filter((h) => !h.only || now(h.only[0]) === h.only[1]).map((h) => {
-    if (!h.options) return slider(h, now(h.name), (value, live) => set(h.name, value, live, false));
-    return element("label", { class: "row" }, h.label, element("select", {
-      "aria-label": h.label, onchange: (event) => set(h.name, event.target.value, false, true),
-    }, ...h.options.map((o) => element("option", { value: o.name, selected: o.name === now(h.name) }, o.label))));
-  });
+  return wanted(model.hyperparameters, now).map((h) => (h.options
+    ? choice(h, now(h.name), (value) => set(h.name, value, false, true))
+    : slider(h, now(h.name), (value, live) => set(h.name, value, live, false))));
 }
 
 /** Show the controls of the chosen model. `onchange` gets whether a handle is being dragged. */

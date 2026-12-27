@@ -28,11 +28,11 @@ def test_sixteen_networks_are_shown_and_one_can_be_chosen(page, address):  # noq
     assert plan(page)["seed"] == 0
     place = page.evaluate(
         """async () => {
-            const { seedAt } = await import(new URL("wall.js", location.href).href);
+            const { networkAt } = await import(new URL("wall.js", location.href).href);
             const canvas = document.getElementById("wall"), many = { seeds: [...Array(16).keys()] };
             for (let y = canvas.clientHeight; y > 0; y -= 5)
                 for (let x = canvas.clientWidth; x > 0; x -= 5)
-                    if (seedAt(canvas, many, x, y) === 15) return { x, y };
+                    if (networkAt(canvas, many, x, y) === 15) return { x, y };
         }"""
     )
     page.locator("#wall").click(position=place)

@@ -7,7 +7,7 @@ import { say, connectKeys, clock } from "./page.js";
 import { showPages } from "./pages.js";
 import { plot } from "./plot.js";
 import { Scene } from "./scene.js";
-import { controlsOf, readSettings } from "./settings.js";
+import { choice, controlsOf, fits as fitting, menuOf, readSettings, wanted as shownOnes } from "./settings.js";
 import { Sheet } from "./sheet.js";
 import { fill, slider } from "./slider.js";
 import { $, ENDINGS } from "./state.js";
@@ -67,9 +67,9 @@ async function load(plan) {
   // Rates nobody has chosen: the most careful one, for all, so that only the surfaces differ.
   const rate = Math.min(...surfaces.map(({ facts }) => facts.learning_rate.suggested));
   wanted.forEach((pane) => {
-    if (pane.walk) return;
-    pane.walk = Object.fromEntries(algorithmOf(pane).hyperparameters.map((h) => [h.name, h.default]));
-    if (algorithmOf(pane).follows_slope) pane.walk.learning_rate = rate;
+    const usual = Object.fromEntries(algorithmOf(pane).hyperparameters.map((h) => [h.name, h.default]));
+    if (algorithmOf(pane).follows_slope) usual.learning_rate = rate;
+    pane.walk = { ...usual, ...pane.walk };
   });
   const names = namesOf(plan);
   const shown = await Promise.all(surfaces.map(async (surface, i) => {
@@ -123,7 +123,7 @@ function namesOf(plan) {
   const model = modelOf(plan), rows = plan.panes.map((pane) => {
     const now = (name) => pane.settings[name] ?? model.settings[name], found = new Map([["algorithm", algorithmOf(pane).label]]);
     for (const h of model.hyperparameters) if (!h.only || now(h.only[0]) === h.only[1]) found.set(h.label, h.options ? h.options.find((o) => o.name === now(h.name)).label : `${h.label} ${short(now(h.name))}`);
-    for (const h of algorithmOf(pane).hyperparameters) found.set(`${pane.algorithm === "RandomSearch" ? "search " : ""}${h.label}`, `${h.label.toLowerCase()} ${short(pane.walk[h.name])}`);
+    for (const h of shownOnes(algorithmOf(pane).hyperparameters, (name) => pane.walk[name])) found.set(`${pane.algorithm === "RandomSearch" ? "search " : ""}${h.label}`, h.options ? h.options.find((o) => o.name === pane.walk[h.name]).label.toLowerCase() : `${h.label.toLowerCase()} ${short(pane.walk[h.name])}`);
     return found;
   });
   return rows.map((row) => {
@@ -344,7 +344,7 @@ function showPaneSettings() {
     ...controlsOf(model, now, set),
     element("label", { class: "row" }, "Algorithm", element("select", {
       onchange: (event) => { Object.assign(pane, { algorithm: event.target.value, walk: null }); changed(); },
-    }, ...algorithms.map(({ name, label }) => element("option", { value: name, selected: name === pane.algorithm }, label)))),
+    }, ...menuOf(algorithms, pane.algorithm))),
     element("div", { id: "walk-settings" }),
   );
   showWalk();
@@ -358,7 +358,8 @@ function showWalk() {
   $("max-steps").value = state.plan.steps;
   if (!box || !pane.walk || box.contains(document.activeElement) || box.dataset.key === key) return;
   box.dataset.key = key;
-  box.replaceChildren(...numbersOf(pane).map((h) => slider(h, pane.walk[h.name], (value) => { state.plan.panes[state.chosen].walk[h.name] = value; changed(); })));
+  const set = (name, value) => { state.plan.panes[state.chosen].walk[name] = value; changed(); };
+  box.replaceChildren(...shownOnes(numbersOf(pane), (name) => pane.walk[name]).map((h) => (h.options ? choice(h, pane.walk[h.name], (value) => set(h.name, value)) : slider(h, pane.walk[h.name], (value) => set(h.name, value)))));
 }
 
 function showSettings() {
@@ -413,8 +414,8 @@ function recall() {
   const good = (Array.isArray(kept.panes) ? kept.panes : []).filter((p) => model.algorithms.includes(p?.algorithm) && p.algorithm !== "OwnRule").slice(0, LETTERS.length);
   if (good.length < 2) return;
   plan.panes = good.map(({ algorithm, settings, walk }) => {
-    const numbers = numbersOf({ algorithm }), known = numbers.every((h) => Number.isFinite(walk?.[h.name]) && walk[h.name] >= h.low && walk[h.name] <= h.high && (!h.whole || Number.isInteger(walk[h.name])));
-    return { algorithm, settings: readSettings(model, settings), walk: known ? Object.fromEntries(numbers.map((h) => [h.name, walk[h.name]])) : null };
+    const numbers = numbersOf({ algorithm }), known = walk && numbers.every((h) => walk[h.name] === undefined || fitting(h, walk[h.name]));
+    return { algorithm, settings: readSettings(model, settings), walk: known ? Object.fromEntries(numbers.filter((h) => walk[h.name] !== undefined).map((h) => [h.name, walk[h.name]])) : null };
   });
 }
 

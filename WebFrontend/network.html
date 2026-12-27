@@ -36,7 +36,7 @@
   <section id="stage" inert aria-label="Training">
     <canvas id="net" role="img" aria-label="The network. Every neuron shows what it answers for every place of the data."></canvas>
     <canvas id="signals" aria-hidden="true"></canvas>
-    <canvas id="wall" role="img" aria-label="Sixteen networks that began with other numbers, and what each one answers" hidden></canvas>
+    <canvas id="wall" role="img" aria-label="Many networks that differ in one thing, and what each one answers" hidden></canvas>
     <canvas id="parts" role="img" aria-label="The points in three parts, train, validation and test, and the scores of sixteen networks on them" hidden></canvas>
     <canvas id="folds" aria-label="The plane of the data as every layer sees it. Its colours show the answer of the network." hidden></canvas>
     <div id="space" hidden>
@@ -49,6 +49,7 @@
         <label><input type="radio" name="show" value="fold"><span>Folding</span></label>
         <label><input type="radio" name="show" value="space"><span>Loss surface</span></label>
         <label title="The same training from 16 beginnings"><input type="radio" name="show" value="many"><span>16 starts</span></label>
+        <label title="The same training with every algorithm, each at the learning rate that suits it"><input type="radio" name="show" value="algorithms"><span>Algorithms</span></label>
         <label title="Train, validation and test, and what their scores are worth"><input type="radio" name="show" value="split"><span>Split</span></label>
       </div>
       <label class="toggle in-net" title="Sends one point after the other through the network. Click a point in the answer to send that one."><input id="lights" type="checkbox"><i></i> Signals</label>

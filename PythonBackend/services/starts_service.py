@@ -6,6 +6,7 @@ from algorithms import BaseAlgorithm
 from errors import InvalidInput
 from models import BaseModel
 from packing import packed
+from services.counted import Counted
 from services.crowd import can_walk_together, walk_together
 from services.dataset import Dataset
 from services.simulation_service import LOCAL_MINIMUM, MINIMUM, walk
@@ -18,35 +19,6 @@ CLOSE_ENOUGH = 1e-3
 MOST_ROWS = 3000
 # Two walks that end closer together than this part of the visible range stand in the same valley.
 SAME_VALLEY = 0.02
-
-
-class Counted:
-    """A model that counts how often it is asked, measured in looks at the whole dataset.
-
-    A step is not a fair unit: one of Newton's needs the curvature too, and one of stochastic
-    gradient descent reads only a few rows.
-    """
-
-    def __init__(self, model: BaseModel, rows: int):
-        self._model = model
-        self._rows = rows
-        self.looks = 0.0
-
-    def _look(self, question, data: Dataset, w: np.ndarray):
-        self.looks += data.size / self._rows
-        return question(data, w)
-
-    def calculate_cost(self, data, w):
-        return self._look(self._model.calculate_cost, data, w)
-
-    def calculate_gradient_at_point(self, data, w):
-        return self._look(self._model.calculate_gradient_at_point, data, w)
-
-    def calculate_hessian(self, data, w):
-        return self._look(self._model.calculate_hessian, data, w)
-
-    def __getattr__(self, name):
-        return getattr(self._model, name)
 
 
 def try_starts(
