@@ -519,13 +519,12 @@ def test_moving_through_the_space(page):
     rest(page)
     home = box_of(page, "lowest")
     page.locator("#surface").focus()
-    page.keyboard.down("d")
+    # Short presses. On a busy computer a held key moves the label out of the picture.
     for _ in range(100):
-        page.wait_for_timeout(100)
+        page.keyboard.press("d", delay=100)
+        rest(page)
         if box_of(page, "lowest")["x"] < home["x"] - 5:
             break
-    page.keyboard.up("d")
-    rest(page)
     assert box_of(page, "lowest")["x"] < home["x"] - 5
     page.click("[data-place=whole]")
     rest(page)
