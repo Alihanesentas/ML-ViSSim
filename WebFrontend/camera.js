@@ -76,9 +76,9 @@ export class Cameras {
     this.#fly(this.back ?? PLACES.whole);
   }
 
-  /** Fly to a place by name: "whole", "w0", "w1" or "above". */
-  visit(name) {
-    if (!this.flat) return this.#fly(PLACES[name]);
+  /** Fly to a place: "whole", "w0", "w1", "above" or { from, to }. */
+  visit(place) {
+    if (!this.flat) return this.#fly(PLACES[place] ?? place);
     this.zoom = 0;
     this.map.position.set(0, 5, 0);
     this.sliding.target.set(0, 0, 0);
