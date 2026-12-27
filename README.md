@@ -92,6 +92,7 @@ files can serve it.
   valley.
 - Press **Swarm** and 256 balls start all over the surface at once. The colour of a ball is that of the
   valley it will come to rest in, so the first step already shows which valley catches which part.
+  A dot stays where each one has set out.
 - Try every setting of models that have no surface (nearest neighbours, decision tree, random
   forest), and see where they begin to learn the noise by heart.
 - Try 25 learning rates at once, and save all steps as CSV.
