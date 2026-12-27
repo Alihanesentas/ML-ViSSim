@@ -103,8 +103,7 @@ def test_on_a_phone_the_numbers_leave_the_picture_free(browser, address):  # noq
     crowd, places = (page.locator(part).bounding_box() for part in ("#crowd", "#places"))
     assert crowd["height"] < 70 and crowd["y"] + crowd["height"] < places["y"]
     # The numbers are written anew at every step, so they are read all at once.
-    lines = page.evaluate(
-        "[...document.querySelectorAll('#crowd span')].map((line) => line.innerText)"
-    )
+    lines = page.evaluate("""() =>
+        [...document.querySelectorAll("#crowd span")].map((line) => line.innerText)""")
     assert len(lines) == 5 and all(line.strip().isdigit() for line in lines)
     context.close()
