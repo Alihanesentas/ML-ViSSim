@@ -168,6 +168,7 @@ WALK = {
         ("score_groups", {"groups": 3}),
         ("diffusion_choices", None),
         ("begin_diffusion", {"shape": "text", "text": "HI"}),
+        ("gan_choices", None),
         ("attention_choices", None),
         ("read_rule", {"rule": "theta -= lr * grad", "settings": {"lr": 0.2}}),
         (
@@ -320,6 +321,38 @@ def test_the_page_of_the_diffusion_model(page, site):
     expect(distances.first).to_contain_text("distance")
     first, last = (float(d.inner_text().split()[1]) for d in (distances.first, distances.last))
     assert last < first / 2
+    assert not any("scipy" in url or "scikit" in url for url in loaded)
+
+
+def test_the_page_of_the_two_rivals(page, site):
+    loaded = []
+    page.on("request", lambda request: loaded.append(request.url))
+    plan = {"shape": "ring", "loss": "wgan", "steps": 40, "batch": 32, "seed": 4}
+    page.goto(f"{site}gan.html#{quote(json.dumps(plan))}")
+    page.wait_for_function(
+        "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
+    )
+    expect(page.locator("#message")).to_be_empty()
+    expect(page.locator("#scores strong").nth(2)).to_contain_text("of 8")
+    # The same game as with a server, cut into other pieces.
+    client, ends = create_app().test_client(), []
+    for send in (
+        lambda path, body: ask(page, path, body)[1],
+        lambda path, body: client.post(path, json=body).get_json(),
+    ):
+        job = send("begin_gan", plan)
+        losses, frames = job["losses"], job["frames"]
+        while job["state"] == "learning" or job["more"]:
+            asked = {"id": job["id"], "since": len(losses), "frames": len(frames)}
+            job = send("train_gan", asked)
+            losses, frames = losses + job["losses"], frames + job["frames"]
+        ends.append((losses, [frame["distance"] for frame in frames]))
+    (losses, distances), right = ends
+    # It learns with 4-byte numbers, so the last digits depend on the processor.
+    assert len(losses) == 40
+    for pair, wanted in zip(losses, right[0], strict=True):
+        assert pair == pytest.approx(wanted, abs=1e-2)
+    assert distances == pytest.approx(right[1], rel=1e-2)
     assert not any("scipy" in url or "scikit" in url for url in loaded)
 
 

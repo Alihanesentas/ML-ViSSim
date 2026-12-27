@@ -14,6 +14,8 @@
   add, centres you can move, and the density as a surface.
 - **Diffusion:** a small diffusion model learns a shape, a word or your own drawing and makes it out of noise,
   point by point and step by step.
+- **Two rivals:** a GAN, two networks that play against each other on points in the plane, with three losses.
+  See the discriminator's answer as ground under the points, where it pushes them, and mode collapse, counted.
 - **Attention:** a small transformer learns to reverse, sort, count or go on with a pattern. See which symbols each
   of its heads looks at, watch an induction head form, and turn single heads off.
 - **Fixed:** without a server, a download that is stuck begins again by itself.

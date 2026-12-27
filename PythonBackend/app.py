@@ -9,6 +9,7 @@ from flask import Flask, jsonify
 from api.attention_routes import create_attention_api
 from api.clusters_routes import create_clusters_api
 from api.diffusion_routes import create_diffusion_api
+from api.gan_routes import create_gan_api
 from api.maze_routes import create_maze_api
 from api.routes import create_api
 from errors import SimulationError
@@ -23,6 +24,7 @@ def create_app() -> Flask:
     app.register_blueprint(create_maze_api())
     app.register_blueprint(create_clusters_api())
     app.register_blueprint(create_diffusion_api())
+    app.register_blueprint(create_gan_api())
     app.register_blueprint(create_attention_api())
 
     @app.get("/")

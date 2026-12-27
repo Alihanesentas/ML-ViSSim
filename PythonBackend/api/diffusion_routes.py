@@ -70,7 +70,7 @@ def create_diffusion_api() -> Blueprint:
                 "levels": list(range(plan.noise_steps + 1)),
                 "kept": kept(plan.schedule, plan.noise_steps).tolist(),
                 "points": path.shape[1],
-                "path": _packed(path),
+                "path": packed(path),
             }
         )
 
@@ -87,7 +87,7 @@ def create_diffusion_api() -> Blueprint:
         )
         result = trainings.walk(training, moment, walk)
         lists = {key: result[key].tolist() for key in ("levels", "kept")}
-        return jsonify(result | lists | {"points": walk.points, "path": _packed(result["path"])})
+        return jsonify(result | lists | {"points": walk.points, "path": packed(result["path"])})
 
     @api.post("/arrows_diffusion")
     def arrows_diffusion():
@@ -95,7 +95,7 @@ def create_diffusion_api() -> Blueprint:
         body = json_body()
         training, moment = named(body), read.whole_number(body, "moment", 0, 0, 100)
         noise = trainings.arrows(training, moment, _walk_steps(body))
-        return jsonify({"grid": GRID, "reach": REACH, "noise": _packed(noise)})
+        return jsonify({"grid": GRID, "reach": REACH, "noise": packed(noise)})
 
     return api
 
@@ -106,15 +106,8 @@ def _walk_steps(body: dict) -> int:
 
 
 def _plan(body: dict) -> Plan:
-    name = read.one_of(body, "shape", "spiral", SHAPES)
     return Plan(
-        # Text and drawing only count where they are used, so that they do not start a training.
-        shape=Shape(
-            name=name,
-            text=read.optional_text(body, "text").strip().upper() if name == "text" else "",
-            drawing=_drawing(body) if name == "drawing" else (),
-            noise=read.number(body, "thickness", 0.02, 0, 0.5),
-        ),
+        shape=shape_of(body, "spiral", 0.02),
         rows=read.whole_number(body, "rows", 4000, 5, 10_000),
         data_seed=read.whole_number(body, "data_seed", 0, 0, 2**31 - 1),
         schedule=read.one_of(body, "schedule", "linear", SCHEDULES),
@@ -126,6 +119,18 @@ def _plan(body: dict) -> Plan:
         batch=read.whole_number(body, "batch", 256, 8, 1024),
         rate=read.number(body, "rate", 0.01, 1e-6, 1),
         seed=read.whole_number(body, "seed", 0, 0, 2**31 - 1),
+    )
+
+
+def shape_of(body: dict, usual: str, thickness: float) -> Shape:
+    """The shape that was asked for."""
+    name = read.one_of(body, "shape", usual, SHAPES)
+    # Text and drawing only count where they are used, so that they do not start a training.
+    return Shape(
+        name=name,
+        text=read.optional_text(body, "text").strip().upper() if name == "text" else "",
+        drawing=_drawing(body) if name == "drawing" else (),
+        noise=read.number(body, "thickness", thickness, 0, 0.5),
     )
 
 
@@ -143,6 +148,6 @@ def _drawing(body: dict) -> tuple:
     return tuple(tuple(map(tuple, np.array(stroke).tolist())) for stroke in points)
 
 
-def _packed(numbers: np.ndarray) -> str:
+def packed(numbers: np.ndarray) -> str:
     """Many numbers as text: base64 of their 4-byte form, lowest byte first."""
     return b64encode(numbers.astype("<f4").tobytes()).decode()
