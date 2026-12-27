@@ -10,7 +10,7 @@
 
 <p align="center"><a href="https://alihanesentas.github.io/ML-ViSSim/"><b>▶ Open it in your browser</b></a>, there is nothing to install</p>
 
-![Gradient descent, momentum and Newton's method walk through a long, narrow valley](docx/images/walk.gif)
+![Three algorithms walk down the same surface. Two stop in the first valley, one rolls on into the lowest](docx/images/walk.gif)
 
 An interactive 3D simulation for everyone who wants to understand what gradient descent, momentum,
 Adam and others really do. Choose data, a model and up to three algorithms, and watch them step by step
@@ -18,8 +18,8 @@ with the exact cost, slope and distance to the lowest point.
 
 | | |
 |---|---|
-| ![144 walks from everywhere on the surface](docx/images/starts.png) | ![A network that has learned two spirals](docx/images/network.png) |
-| **Which valley does it find?** 144 walks at once show from where an algorithm arrives, and how fast. | **A whole network, neuron by neuron.** See what each one answers, epoch by epoch, while it learns. |
+| ![A network that has learned two spirals](docx/images/network.png) | ![The way of the training down the loss surface](docx/images/loss.png) |
+| **A whole network, neuron by neuron.** See what each one answers, epoch by epoch, while it learns. | **The loss surface around a real training.** The page says how much of the way lies in this picture. |
 
 **Three things to try first**, from the list *Open an example*:
 
@@ -52,7 +52,7 @@ your computer.
 
 - The first visit loads about 11 MB. SciPy and scikit-learn follow only when a calculation needs them.
 - The numbers are those of the server: the tests compare both, in the engines of Chrome and Safari.
-- Long calculations take several times as long as on your own computer with `start.py`.
+- Long calculations take longer than on your own computer with `start.py`.
 
 `python BrowserBackend/build.py site` makes this version in the folder `site`. Any host for plain
 files can serve it.
