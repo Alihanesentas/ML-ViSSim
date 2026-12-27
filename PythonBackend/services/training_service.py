@@ -7,6 +7,7 @@ import numpy as np
 
 from errors import InvalidInput
 from models.activations import ACTIVATIONS, Activation, sigmoid
+from services import folding
 from services.plane_data import Points
 
 REACH = 1.8  # the pictures show both features from -REACH to REACH
@@ -123,6 +124,7 @@ class TrainingService:
             "history": history,
             "frames": [_picture(net, path, epoch) for epoch in frames],
             "reach": REACH,
+            "folds": _folds(net, path[-1]),
             "surface": _surface(net, path, frames, seen, resolution),
         }
 
@@ -220,6 +222,11 @@ def _picture(net: Net, path: np.ndarray, epoch: int) -> dict:
 
 def _bytes(parts: np.ndarray) -> str:
     return b64encode(np.round(parts * 255).astype(np.uint8).tobytes()).decode()
+
+
+def _folds(net: Net, last: np.ndarray) -> list[dict]:
+    places = _grid(folding.SIDE)
+    return folding.views(net.outputs(last, places)[:-1], net.parts(last)[-1][0][:, 0], places)
 
 
 def _surface(net: Net, path: np.ndarray, frames: list[int], seen: Points, side: int) -> dict:
