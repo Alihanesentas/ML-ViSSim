@@ -138,20 +138,17 @@ def test_a_phone_shows_the_names_of_all_axes(browser, address, size, path):  # n
     if path:
         page.locator("#view label", has_text="Loss surface").tap()
     rest(page)
-    buttons, switches = (page.locator(part).bounding_box() for part in ("#places", "#view"))
-    names = page.locator("#labels .axis")
-    expect(names).to_have_count(3)
-    # Every new picture brings new labels, so all of them are measured at once.
-    boxes = names.evaluate_all(
-        """(all) => all.map((name) => {
-            const { top, bottom } = name.getBoundingClientRect();
-            return [name.textContent, top, bottom];
-        })"""
+    # Every new picture brings new labels, and the page may still scroll: all of them are measured at once.
+    places = page.evaluate(
+        """() => ["#places", "#view", "#labels .axis"].map((parts) => [...document.querySelectorAll(parts)].map((part) => {
+            const { top, bottom } = part.getBoundingClientRect();
+            return [part.textContent, top, bottom];
+        }))"""
     )
-    assert len(boxes) == 3
-    for name, top, bottom in boxes:
-        assert bottom <= buttons["y"], name
-        assert top >= switches["y"] + switches["height"], name
+    [[_, end, _]], [[_, _, begin]], names = places
+    assert len(names) == 3
+    for name, top, bottom in names:
+        assert begin <= top and bottom <= end, name
     context.close()
 
 
