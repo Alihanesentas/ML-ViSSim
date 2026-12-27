@@ -273,7 +273,6 @@ function connect() {
   document.addEventListener("keyup", (event) => scene.cameras.press(event.key.toLowerCase(), false));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "answer-figure"]) watcher.observe($(id));
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
 }
 
 const TOUR = [
