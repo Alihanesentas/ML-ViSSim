@@ -10,8 +10,8 @@ cd backend
 .venv/bin/ruff check . && .venv/bin/pytest -q
 ```
 
-The web client is tested in a real browser; see `browser_tests/test_page.py`. The version without a
-server has its own tests in `browser_tests/test_site.py`.
+The web client is tested in a real browser; see `tests/browser/test_page.py`. The version without a
+server has its own tests in `tests/browser/test_site.py`.
 
 ## Without a server
 
@@ -81,52 +81,45 @@ files can serve it.
 | `POST /try_starts` | one algorithm from `side` x `side` starts: which arrive, steps, looks at the data |
 | `POST /search_hyperparameter` | the error of `knn`, `decision_tree` or `random_forest` for every setting |
 
-## How the backend is built
+## The folders
 
-- `expressions.py`: reads typed-in formulas and calculates their exact slopes and curvatures.
-- `models/`: cost functions. A new one implements `BaseModel` and is registered in
-  `models/__init__.py`.
-- `algorithms/`: ways to walk over the surface. A new one implements `BaseAlgorithm` and is
-  registered in `algorithms/__init__.py`.
-- `labs/`: the methods of the labs. Each is a generator that yields a `Frame` for every step, made of dots, lines, bands
-  and tables. A new method needs no new page. `slopes.py` finds the slopes of any calculation, for all networks here.
-- `recipes/`: every algorithm once more as a short function. `worked.py` runs it line by line and writes down the numbers,
-  `surfaces.py` and `notebook.py` make the notebook.
-- `services/`: datasets, surfaces, runs, analysis and the catalog.
-- `api/`: reads requests and turns errors into JSON answers with a message. One file for every page,
-  listed in `app.py`.
-- `packing.py`: turns many numbers into short text for the client.
+```
+backend/              Python and NumPy, behind a small HTTP interface
+  app.py              starts it
+  api/                one file of addresses for every page
+  core/               what everything builds on: errors, settings, typed-in formulas, packed numbers
+  algorithms/         the ways down a surface
+  models/             the models and their slopes
+  services/           the calculations of the pages, one folder for each kind
+    data/ surfaces/ networks/ agents/ attention/ borders/ clusters/ diffusion/ gan/
+  labs/               pages that are described in one file each
+  recipes/            every algorithm once more, for the formulas and the notebook
+  tests/unit/         the calculations and the interface
+  tests/browser/      the pages, in a real browser
 
-## How the web client is built
+frontend/             plain HTML, CSS and JavaScript, no build step
+  *.html              one file for each page
+  css/                style.css for all pages, and one file for a page that needs more
+  js/core/            what the pages share: requests, playback, sliders, charts, camera, tour, video
+  js/surface/         the first page: the surface, the balls, own functions and rules
+  js/network/ ...     one folder for every other page. main.js connects its settings and its pictures
+  assets/             icon and pictures
+  vendor/             three.js
 
-- `main.js`: connects the settings, the backend and the pictures. `state.js` holds what the page
-  knows, `api.js` sends the requests through `transport.js`.
-- `page.js`: what every page needs: messages, tabs, keys, the clock of the playback, and the numbers
-  beside the picture.
-- `scene.js`: the surface, the paths and the balls. `plot.js`: the small line and scatter charts.
-- `readings.js`: the numbers of one step. `worked.js`: its formula with these numbers, and the notebook. `compare.js`: the tabs that try many things at once.
-- `own.js`: the form for a function of your own. `tour.js`: the cards of the tour. `film.js`: the video.
-- `network.js`: the page of the whole network. `neurons.js` draws the network and its answers,
-  `signals.js` the way of a point through it, `fold.js` the sheet that is folded,
-  `wall.js` many networks next to each other.
-- `swarm.js`: hundreds of balls at once. `bowl.js`: the bowl whose bottom a step goes to.
-  `batch.js`, `ground.js`: the ground that the rows of one step show.
-- `maze.js`: the page of the learning agent. `mazescene.js` draws the maze, `flow.js` the
-  lights on all ways, `mazeexamples.js` holds its examples.
-- `compare-surfaces.js`: the page with several surfaces. `compare-examples.js` holds its examples,
-  `sheet.js` makes one picture of all of them for the video.
-- `borders.js`: the page that draws borders. `borderplane.js` draws the points and the border, `bordertrials.js`
-  the comparisons, `borderexamples.js` holds the examples. `paper.js`: the plane it shares with the next page.
-- `lab.js`: the page of all labs. `labplane.js` draws the layers of a step and knows no method.
-  `pages.js`: the list of all pages.
-- `clusters.js`: the page that finds groups. `clusterplane.js` draws the plane, `clusterspace.js` the
-  surface over it, `clustertries.js` the many starts and scores, `clusterexamples.js` holds the examples.
-- `diffusion.js`: the page of the diffusion model. `cloud.js` draws its points and paths, `sketch.js`
-  takes a drawing, `diffusionexamples.js` holds its examples.
-- `race.js`: the page with all algorithms. `racemaps.js` draws its small maps.
-- `gan.js`: the page of the two rivals. `rivalscene.js` draws their game, `ganexamples.js` holds its
-  examples. `planform.js`: the settings of this page and the diffusion page, and how the address keeps them.
-- `attention.js`: the page of the transformer. `arcs.js` draws its lines and heat maps,
-  `attentionexamples.js` holds its examples.
-- `pages.js`: the list of pages in the navigation. A new page is one more line.
-- `examples.js`: the examples. A new one is one more entry.
+standalone/           what it takes to run both without a server
+  build.py            makes the site
+  python/             hands the requests of the page to the backend
+  web/                files that take the place of those with the same name in frontend/
+```
+
+## Adding something
+
+- **An algorithm:** one class in `backend/algorithms/`, registered in its `__init__.py`, and the same as a short
+  function in `backend/recipes/`. The page finds it by itself.
+- **A model:** one class in `backend/models/`, registered in its `__init__.py`.
+- **A lab:** one file in `backend/labs/`, one line in its `__init__.py` and one in `frontend/js/core/pages.js`. It
+  returns its settings, layers, curves and tables; `js/lab/` draws them and knows no method.
+- **An example:** one entry in the `examples.js` of its page.
+
+Slopes are never estimated. `backend/labs/slopes.py` finds them for any calculation, and `backend/core/expressions.py` for
+typed-in formulas.

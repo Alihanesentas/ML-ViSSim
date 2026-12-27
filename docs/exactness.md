@@ -22,10 +22,10 @@
 - Every step of a walk was measured a second time with 60 digits, for all models that learn from data.
   The cost agrees to 14 digits, the slope to 13. The height above the lowest cost agrees to 4 digits
   even where it is only 10⁻²⁰ of a typical cost. Subtracting two costs would give nothing but rounding
-  errors there (`tests/test_exact.py`).
+  errors there (`tests/unit/test_exact.py`).
 - Every algorithm is written twice: in `algorithms/` for the app and in `recipes/` as a short function that needs nothing
-  of it. Both walk the same path to seven digits, on several surfaces (`tests/test_recipes.py`). Eleven of them are also compared
-  with recorded paths of PyTorch, to nine digits (`tests/test_more_algorithms.py`).
+  of it. Both walk the same path to seven digits, on several surfaces (`tests/unit/test_recipes.py`). Eleven of them are also compared
+  with recorded paths of PyTorch, to nine digits (`tests/unit/test_more_algorithms.py`).
 - An epoch is one round through the data. Stochastic gradient descent shuffles the rows for every
   epoch and reads each of them once; all other algorithms read all rows in every step. The cost shown
   is always that of all rows, never of the few that were just read.
@@ -46,14 +46,14 @@
 - Inertia never rises and the likelihood of a mixture never falls, to the last digits a computer
   keeps. A group may not become narrower than a set width: it is raised to it along its own axes, which
   is the most likely group allowed, instead of adding something to every spread. The ends of k-means,
-  EM and DBSCAN agree with those of scikit-learn from the same start (`tests/test_clusters.py`).
-- The classifiers are compared with scikit-learn (`tests/test_borders.py`): the same trees, the same chances for
+  EM and DBSCAN agree with those of scikit-learn from the same start (`tests/unit/test_clusters.py`).
+- The classifiers are compared with scikit-learn (`tests/unit/test_borders.py`): the same trees, the same chances for
   naive Bayes, LDA, QDA and neighbours, the same errors for AdaBoost and the same loss for gradient boosting. The
   support vectors agree with libsvm to the accuracy at which the search stops. The test points are never learned from.
 - The labs are checked in another way wherever there is one: against scikit-learn, SciPy and libsvm for curves, groups
   and densities, against one large Gaussian for the Kalman filter, against the eigenvector for PageRank, against
   thousands of walks for the worth of an agent's way. The slopes of every network agree with measured ones
-  (`tests/test_lab_methods.py`, `tests/test_lab_models.py`).
+  (`tests/unit/test_lab_methods.py`, `tests/unit/test_lab_models.py`).
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

@@ -5,9 +5,9 @@ from abc import ABC, abstractmethod
 import numpy as np
 
 from algorithms.schedules import CONSTANT, SCHEDULE, SPAN, share
-from hyperparameters import Choice, Hyperparameter
+from core.hyperparameters import Choice, Hyperparameter
 from models import BaseModel
-from services.dataset import Dataset
+from services.data.dataset import Dataset
 
 
 # 0 is allowed: a client can ask that way for the cost of a point without moving.

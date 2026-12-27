@@ -3,9 +3,9 @@
 from flask import Blueprint, jsonify
 
 from api import requests as read
-from errors import InvalidInput
-from services.border_service import KINDS, Classes, Mix, judge, learn, make_classes
-from services.border_steps import KERNELS, METHODS, Learner
+from core.errors import InvalidInput
+from services.borders.border_service import KINDS, Classes, Mix, judge, learn, make_classes
+from services.borders.border_steps import KERNELS, METHODS, Learner
 
 MOST_ADDED = 200
 FAR = 5.0  # added points lie between -FAR and FAR

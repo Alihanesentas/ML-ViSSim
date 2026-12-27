@@ -4,11 +4,11 @@ from functools import lru_cache
 
 import numpy as np
 
-from hyperparameters import Hyperparameter
+from core.hyperparameters import Hyperparameter
 from models.activations import ACTIVATION, ACTIVATIONS, Activation
 from models.base_model import BaseModel, View, bottom, make_view, wide_enough
 from models.neuron import PENALTY
-from services.dataset import Dataset
+from services.data.dataset import Dataset
 
 # Training looks at no more rows than this. The surface and the walks still use all of them.
 TRAINING_ROWS = 2000

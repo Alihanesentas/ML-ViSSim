@@ -2,9 +2,9 @@
 
 import numpy as np
 
-from errors import InvalidInput
+from core.errors import InvalidInput
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, band, curve, dots, number, shown
-from services.border_trees import answers, grow, last
+from services.borders.border_trees import answers, grow, last
 
 WIDE = 1.6
 LINE = np.linspace(-WIDE, WIDE, 161)

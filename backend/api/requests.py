@@ -5,7 +5,7 @@ import math
 import numpy as np
 from flask import request
 
-from errors import InvalidInput
+from core.errors import InvalidInput
 
 
 def json_body() -> dict:

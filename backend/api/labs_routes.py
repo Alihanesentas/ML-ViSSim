@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from flask import Blueprint, jsonify
 
 from api import requests as read
-from errors import InvalidInput
+from core.errors import InvalidInput
 from labs import LABS
 from labs.lab import Choice, Lab, pack
 

@@ -4,9 +4,9 @@ from functools import lru_cache
 
 import numpy as np
 
-from hyperparameters import Choice, Hyperparameter
+from core.hyperparameters import Choice, Hyperparameter
 from models.base_model import ERROR, BaseModel, View, bowl, newton_step, wide_enough
-from services.dataset import Dataset
+from services.data.dataset import Dataset
 
 SETTINGS = (
     Choice("loss", "Loss", "squared", (("squared", "Squared error"), ("robust", "Robust error"))),

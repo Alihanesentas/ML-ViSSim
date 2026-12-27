@@ -4,11 +4,11 @@ from functools import lru_cache
 
 import numpy as np
 
-from hyperparameters import Hyperparameter
+from core.hyperparameters import Hyperparameter
 from models.activations import sigmoid
 from models.base_model import CHANCE, BaseModel, View, make_view, one_digit
 from models.neuron import PENALTY
-from services.dataset import CLASSIFICATION, Dataset
+from services.data.dataset import CLASSIFICATION, Dataset
 
 
 @lru_cache(maxsize=8)

@@ -4,9 +4,11 @@ import numpy as np
 from flask import Blueprint, jsonify
 
 from api import requests as read
-from errors import InvalidInput
-from packing import packed
-from services.diffusion_service import (
+from core.errors import InvalidInput
+from core.packing import packed
+from services.data.letters import MOST_LETTERS
+from services.data.shapes import SHAPES, Shape
+from services.diffusion.diffusion_service import (
     GRID,
     REACH,
     SCHEDULES,
@@ -16,9 +18,7 @@ from services.diffusion_service import (
     add_noise,
     kept,
 )
-from services.diffusion_trainings import DiffusionTrainings, Training
-from services.letters import MOST_LETTERS
-from services.shapes import SHAPES, Shape
+from services.diffusion.diffusion_trainings import DiffusionTrainings, Training
 
 MOST_STROKES, MOST_CORNERS, EDGE = 200, 3000, 2.6
 MOST_NOISE_STEPS, MOST_POINTS = 200, 2000

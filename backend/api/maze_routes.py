@@ -3,9 +3,9 @@
 from flask import Blueprint, jsonify
 
 from api import requests as read
-from errors import InvalidInput
-from services.agent_service import RULES, AgentService, Habits, World
-from services.maze import KINDS, make_maze
+from core.errors import InvalidInput
+from services.agents.agent_service import RULES, AgentService, Habits, World
+from services.agents.maze import KINDS, make_maze
 
 
 def create_maze_api() -> Blueprint:

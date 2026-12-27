@@ -14,7 +14,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 HERE = Path(__file__).resolve().parent
 BACKEND = HERE.parent / "backend"
 WEB_CLIENT = HERE.parent / "frontend"
-NOT_NEEDED = {"tests", "browser_tests"}
+NOT_NEEDED = {"tests"}
 
 
 def backend_files():
@@ -23,7 +23,7 @@ def backend_files():
         place = file.relative_to(BACKEND)
         if place.parts[0] not in NOT_NEEDED and not place.parts[0].startswith("."):
             yield file, place
-    yield HERE / "bridge.py", Path("bridge.py")
+    yield HERE / "python" / "bridge.py", Path("bridge.py")
 
 
 def package_files(folder: str):
@@ -42,8 +42,8 @@ def build(site: Path) -> None:
     if site.exists():
         raise SystemExit(f"{site} exists already")
     shutil.copytree(WEB_CLIENT, site)
-    for name in ("transport.js", "worker.js", "loading.css"):
-        shutil.copy(HERE / name, site / name)
+    # These take the place of the files with the same names.
+    shutil.copytree(HERE / "web", site, dirs_exist_ok=True)
     with (
         tempfile.TemporaryDirectory() as folder,
         ZipFile(site / "backend.zip", "w", ZIP_DEFLATED) as archive,

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from hyperparameters import Choice, Hyperparameter
+from core.hyperparameters import Choice, Hyperparameter
 
 CONSTANT = "constant"
 LEAST = 0.01  # the part of the rate that is left at the end of most plans

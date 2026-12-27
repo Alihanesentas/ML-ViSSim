@@ -1,4 +1,4 @@
-"""All labs. A new one is one more line here and one in frontend/pages.js."""
+"""All labs. A new one is one more line here and one in frontend/js/core/pages.js."""
 
 from labs.bandits import BANDITS
 from labs.curves import CURVES

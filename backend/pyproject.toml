@@ -8,6 +8,6 @@ select = ["E", "F", "I", "B", "UP", "NPY"]
 per-file-ignores = { "labs/*.py" = ["E501"], "recipes/notebook.py" = ["E501"] }
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests/unit"]
 pythonpath = ["."]
 filterwarnings = ["error"]

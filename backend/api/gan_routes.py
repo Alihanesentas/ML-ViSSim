@@ -4,11 +4,11 @@ from flask import Blueprint, jsonify
 
 from api import requests as read
 from api.diffusion_routes import shape_of
-from packing import packed
-from services.gan_service import GROUND, LOSSES, REACH, SHEET, Plan, moments
-from services.gan_trainings import Game, Games
-from services.letters import MOST_LETTERS
-from services.shapes import SHAPES
+from core.packing import packed
+from services.data.letters import MOST_LETTERS
+from services.data.shapes import SHAPES
+from services.gan.gan_service import GROUND, LOSSES, REACH, SHEET, Plan, moments
+from services.gan.gan_trainings import Game, Games
 
 DRAWN = ("made", "made_opinion", "real_opinion", "push", "sheet", "sheet_opinion", "ground")
 MOST_FRAMES = 20  # in one answer, so that it stays small

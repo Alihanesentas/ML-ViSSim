@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from hyperparameters import Choice
+from core.hyperparameters import Choice
 
 
 @dataclass(frozen=True)

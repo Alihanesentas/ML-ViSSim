@@ -6,8 +6,8 @@ from functools import lru_cache
 import numpy as np
 
 from algorithms.base_algorithm import OWN, BaseAlgorithm
-from errors import InvalidInput
-from expressions import CONSTANTS, FUNCTIONS, PAIRS, Expression, doubt, near_miss
+from core.errors import InvalidInput
+from core.expressions import CONSTANTS, FUNCTIONS, PAIRS, Expression, doubt, near_miss
 
 GIVEN = {
     "w": "the position",

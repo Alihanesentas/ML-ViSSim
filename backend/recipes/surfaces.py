@@ -13,7 +13,7 @@ from models.neuron import Neuron
 from models.own_function import OwnFunction
 from models.two_terms import TwoTerms
 from recipes.own import helpers_in, python, safe
-from services.dataset import Dataset
+from services.data.dataset import Dataset
 
 MOST_WRITTEN = 500  # more rows than this are packed
 

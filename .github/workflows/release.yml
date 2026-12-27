@@ -22,7 +22,7 @@ jobs:
           case "$GITHUB_REF" in refs/tags/*) ;; *) version=trial ;; esac
           git archive --prefix="ml-vissim-$version/" -o "ml-vissim-$version.zip" HEAD \
             start.py README.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md docs \
-            frontend backend ':!backend/tests' ':!backend/browser_tests'
+            frontend backend ':!backend/tests'
       - uses: actions/upload-artifact@v4
         with:
           name: package

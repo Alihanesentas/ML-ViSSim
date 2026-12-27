@@ -4,11 +4,11 @@ import numpy as np
 from flask import Blueprint, jsonify
 
 from api import requests as read
-from errors import InvalidInput
-from packing import packed
-from services.attention_jobs import AttentionJobs, Job
-from services.attention_service import Plan
-from services.sequence_tasks import TASKS, Text
+from core.errors import InvalidInput
+from core.packing import packed
+from services.attention.attention_jobs import AttentionJobs, Job
+from services.attention.attention_service import Plan
+from services.data.sequence_tasks import TASKS, Text
 
 MOST_LAYERS, MOST_HEADS, MOST_WIDTH = 4, 4, 64
 

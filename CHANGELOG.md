@@ -3,7 +3,8 @@
 ## 0.2.0 (not released)
 
 - **All simulations in pictures:** a new page to begin with. It opens at once, before anything is loaded.
-- The folders are now `backend/`, `frontend/`, `standalone/` and `docs/`. The first client, made in Unity, is gone; it is
+- The folders are now `backend/`, `frontend/`, `standalone/` and `docs/`. Inside, everything has its
+  place: `js/`, `css/` and `assets/`, one folder for each page, and `core/` for what they share. The first client, made in Unity, is gone; it is
   still in the history up to version 0.1.0.
 - **36 algorithms** instead of nine: averaged SGD, SAM, Adadelta, Rprop, AdamW, Nadam, AMSGrad, Adamax, RAdam,
   AdaBelief, Lion, LAMB, FTRL, steepest and coordinate descent, conjugate gradient, BFGS, L-BFGS, a trust region,
