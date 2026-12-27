@@ -5,7 +5,6 @@ import io
 import uuid
 
 import numpy as np
-from sklearn.datasets import make_regression
 
 from errors import InvalidInput, NotFound
 from expressions import Expression
@@ -51,11 +50,24 @@ def standardized(values: np.ndarray) -> tuple[np.ndarray, Scale]:
     return (values - mean) / spread, Scale(mean, spread)
 
 
+def noisy_line() -> tuple[np.ndarray, np.ndarray]:
+    """What scikit-learn's make_regression(3000, 1, noise=40, bias=1, random_state=42) makes.
+
+    Written out, so that the page does not have to load scikit-learn before it can show anything.
+    """
+    rng = np.random.RandomState(42)
+    x = rng.standard_normal(3000)
+    y = 100 * rng.uniform() * x + 1
+    y += rng.normal(scale=40, size=3000)
+    order = np.arange(3000)
+    rng.shuffle(order)
+    return x[order], y[order]
+
+
 class DataService:
     def __init__(self):
         self._store: dict[str, Dataset] = {}
-        x, y = make_regression(n_samples=3000, n_features=1, noise=40, bias=1, random_state=42)
-        self._add("default_data", "Noisy straight line", x[:, 0], y, scale_y=True)
+        self._add("default_data", "Noisy straight line", *noisy_line(), scale_y=True)
 
     def __iter__(self):
         return iter(list(self._store.values()))
