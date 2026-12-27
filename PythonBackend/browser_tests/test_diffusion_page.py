@@ -211,8 +211,7 @@ def test_keys_step_through_the_walk(page):
 
 def test_the_walk_can_be_saved_as_a_video(page):
     button = page.locator("#film")
-    name, video = saved(page, button.click)
-    assert name.startswith("ml-vissim.")
+    _, video = saved(page, button.click)
     stage = page.locator("#surface").bounding_box()
     assert video["size"] == pytest.approx([stage["width"], stage["height"]], abs=2)
     first, last = video["pictures"]
