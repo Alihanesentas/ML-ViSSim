@@ -119,6 +119,9 @@ a real training, with slopes from backpropagation; nothing is a prepared animati
 - See what every neuron answers for every place of the data, and how strong each connection is, epoch by epoch.
 - Choose **16 starts** and the same training begins 16 times with other numbers. The networks learn next to
   each other, and one sees how much of a success was luck. Click one to look into it.
+- Open **Split** and the points part into train, validation and test, each with its live score. The same
+  training runs with 16 splits, so one sees how far a score can lie from the one on 2,000 new points.
+  **Best of 16** lets validation choose one of 16 networks, and shows why the test must not take part in that.
 - Open **Folding** to see how it does that. The network lays the plane of the data over a sheet and folds it
   layer by layer, until one flat cut parts the two colours. The sheet follows every epoch. A layer with
   more than three neurons is seen from the three directions that hold most of it, and the page says how much.
@@ -130,6 +133,8 @@ a real training, with slopes from backpropagation; nothing is a prepared animati
 - See the length of the slope in every layer, and how it vanishes in a deep sigmoid network.
 - See the loss surface in the plane of the two main directions of the training. The page says how
   much of the way lies in this plane. The ball stands at its real loss, on or off the surface.
+
+![Sixty points parted into train, validation and test, and the scores of sixteen such splits](images/split.png)
 
 ![The way of the training down the loss surface](images/loss.png)
 

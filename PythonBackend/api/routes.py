@@ -22,6 +22,7 @@ from services.plane_data import SHAPES, make_points
 from services.search_service import search_learning_rate
 from services.settings_service import search_settings
 from services.simulation_service import SimulationService, finite
+from services.split_service import VARY, train_splits
 from services.starts_service import try_starts
 from services.training_service import BEGINNINGS, OPTIMIZERS, Plan, TrainingService
 
@@ -249,7 +250,7 @@ def create_api() -> Blueprint:
             }
         )
 
-    def training():
+    def training(new: int = 1000, new_wrong: bool = False):
         """The plan of a training, the points it learns from, and new ones of the same kind."""
         body = json_body()
         rows = read.whole_number(body, "rows", 200, 10, 2000)
@@ -258,8 +259,8 @@ def create_api() -> Blueprint:
         noise = read.number(body, "noise", 0.15, 0, 1)
         wrong = read.number(body, "wrong", 0, 0, 0.5)
         seen = make_points(kind, rows, noise, wrong, seed)
-        # The labels of the new points are right, so that learning mistakes shows.
-        unseen = make_points(kind, 1000, noise, 0, seed + 1)
+        # The labels of the new points are right unless asked otherwise: so learning mistakes shows.
+        unseen = make_points(kind, new, noise, wrong if new_wrong else 0, seed + 1)
         plan = Plan(
             layers=read.sizes(body, "layers", (8, 8), 8, 32),
             activation=read.one_of(body, "activation", "tanh", ACTIVATIONS),
@@ -285,6 +286,23 @@ def create_api() -> Blueprint:
     def many():
         """The same training from sixteen beginnings, with what every network answers."""
         return jsonify(train_many(*training()))
+
+    @api.post("/train_splits")
+    def splits():
+        """Sixteen trainings with a train, a validation and a test part, and all their scores."""
+        body = json_body()
+        # A test meets wrong labels as well, so the points it stands for have as many of them.
+        plan, points, world = training(2000, new_wrong=True)
+        result = train_splits(
+            plan,
+            points,
+            world,
+            read.whole_number(body, "validation", 20, 5, 40) / 100,
+            read.whole_number(body, "test", 20, 5, 40) / 100,
+            read.whole_number(body, "split_seed", 0, 0, 2**31 - 17),
+            read.one_of(body, "vary", "split", VARY),
+        )
+        return jsonify(result)
 
     @api.post("/search_hyperparameter")
     def settings():

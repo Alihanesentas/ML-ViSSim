@@ -26,6 +26,7 @@
     <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
     <p class="hint" id="example-text" role="status"></p>
     <fieldset><legend>Data</legend><div id="data-controls"></div></fieldset>
+    <fieldset class="in-split" hidden><legend>Split</legend><div id="split-controls"></div></fieldset>
     <fieldset><legend>Hidden layers</legend><div id="layers"></div><button type="button" id="add">Add a layer</button></fieldset>
     <fieldset><legend>Network</legend><div id="network-controls"></div></fieldset>
     <fieldset><legend>Training</legend><div id="training-controls"></div></fieldset>
@@ -35,6 +36,7 @@
     <canvas id="net" role="img" aria-label="The network. Every neuron shows what it answers for every place of the data."></canvas>
     <canvas id="signals" aria-hidden="true"></canvas>
     <canvas id="wall" role="img" aria-label="Sixteen networks that began with other numbers, and what each one answers" hidden></canvas>
+    <canvas id="parts" role="img" aria-label="The points in three parts, train, validation and test, and the scores of sixteen networks on them" hidden></canvas>
     <canvas id="folds" aria-label="The plane of the data as every layer sees it. Its colours show the answer of the network." hidden></canvas>
     <div id="space" hidden>
       <canvas id="surface" aria-label="The loss around the way of the training"></canvas>
@@ -46,6 +48,7 @@
         <label><input type="radio" name="show" value="fold"><span>Folding</span></label>
         <label><input type="radio" name="show" value="space"><span>Loss surface</span></label>
         <label title="The same training from 16 beginnings"><input type="radio" name="show" value="many"><span>16 starts</span></label>
+        <label title="Train, validation and test, and what their scores are worth"><input type="radio" name="show" value="split"><span>Split</span></label>
       </div>
       <label class="toggle in-net" title="Sends one point after the other through the network. Click a point in the answer to send that one."><input id="lights" type="checkbox"><i></i> Signals</label>
       <div class="switch in-space" hidden>
@@ -53,6 +56,11 @@
         <label><input type="radio" name="look" value="solid"><span>Solid</span></label>
       </div>
       <label class="toggle in-space" hidden><input id="depth" type="checkbox" checked><i></i> Depth colours</label>
+      <button type="button" id="next" class="in-split" title="Another one of the sixteen. The points fly to their new part." hidden>Next split</button>
+      <div class="switch in-split" hidden>
+        <label title="The same points, parted in 16 ways"><input type="radio" name="vary" value="split" checked><span>16 splits</span></label>
+        <label title="One split, 16 networks that began with other numbers, and validation chooses one"><input type="radio" name="vary" value="start"><span>Best of 16</span></label>
+      </div>
       <button type="button" id="film" title="Plays what is shown here once and saves it as a video.">Save video</button>
       <p id="scale"></p>
     </div>
@@ -67,7 +75,7 @@
       <button type="button" id="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
       <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Epoch">
       <output id="now"></output>
-      <button type="button" id="best" title="The epoch with the lowest loss on new points" style="width:auto;padding:0 10px">Best epoch</button>
+      <button type="button" id="best" title="The epoch with the lowest loss on new points, or on validation in the view Split" style="width:auto;padding:0 10px">Best epoch</button>
     </div>
   </section>
 
@@ -84,8 +92,8 @@
       <button type="button" role="tab" id="tab-right" aria-controls="panel-right" aria-selected="false" tabindex="-1">Right answers</button>
       <button type="button" role="tab" id="tab-slopes" aria-controls="panel-slopes" aria-selected="false" tabindex="-1">Slope of every layer</button>
     </div>
-    <div id="panel-loss" role="tabpanel" aria-labelledby="tab-loss"><div class="keys"><span style="--run:var(--run-1)"><i></i>points it learns from</span><span style="--run:var(--run-2)"><i></i>1,000 new points</span></div><svg id="loss" role="img" aria-label="Loss after every epoch"></svg></div>
-    <div id="panel-right" role="tabpanel" aria-labelledby="tab-right" hidden><div class="keys"><span style="--run:var(--run-1)"><i></i>points it learns from</span><span style="--run:var(--run-2)"><i></i>1,000 new points</span></div><svg id="right" role="img" aria-label="Share of right answers after every epoch"></svg></div>
+    <div id="panel-loss" role="tabpanel" aria-labelledby="tab-loss"><div class="keys" data-of="scores"></div><svg id="loss" role="img" aria-label="Loss after every epoch"></svg></div>
+    <div id="panel-right" role="tabpanel" aria-labelledby="tab-right" hidden><div class="keys" data-of="scores"></div><svg id="right" role="img" aria-label="Share of right answers after every epoch"></svg></div>
     <div id="panel-slopes" role="tabpanel" aria-labelledby="tab-slopes" hidden><div class="keys" id="slope-keys"></div><svg id="slopes" role="img" aria-label="Length of the slope of every layer after every epoch"></svg></div>
   </section>
 </main>

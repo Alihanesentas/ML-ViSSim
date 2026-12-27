@@ -23,17 +23,18 @@ function places({ clientWidth: width, clientHeight: height }, count) {
   return { size, at: (i) => [left + (i % columns) * (size + GAP), top + Math.floor(i / columns) * down] };
 }
 
+export function waiting(canvas, pen) {
+  const { color, fontFamily } = getComputedStyle(canvas);
+  Object.assign(pen, { textAlign: "center", fillStyle: color, font: `14px ${fontFamily}`, globalAlpha: 0.7 });
+  pen.fillText("Sixteen networks are learning …", canvas.clientWidth / 2, canvas.clientHeight / 2);
+  pen.globalAlpha = 1;
+}
+
 /** many: the answer of the backend, null while the networks still learn, or undefined when there is none. */
 export function drawWall(canvas, many, k, seed) {
-  const { pen, width, height } = prepare(canvas);
+  const { pen, width } = prepare(canvas);
   if (many === undefined) return;
-  if (!many) {
-    const { color, fontFamily } = getComputedStyle(canvas);
-    Object.assign(pen, { textAlign: "center", fillStyle: color, font: `14px ${fontFamily}`, globalAlpha: 0.7 });
-    pen.fillText("Sixteen networks are learning …", width / 2, height / 2);
-    pen.globalAlpha = 1;
-    return;
-  }
+  if (!many) return waiting(canvas, pen);
   const { seeds, side } = many, { size, at } = places(canvas, seeds.length);
   if (size < 16) return;
   const style = getComputedStyle(canvas), cells = side * side, corner = Math.min(10, size / 7), right = many.right_unseen[k];
