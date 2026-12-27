@@ -4,7 +4,7 @@ import time
 
 import pytest
 from playwright.sync_api import expect
-from test_page import address, browser, ready  # noqa: F401
+from test_page import address, browser, ready, rest  # noqa: F401
 
 PHONE = {"viewport": {"width": 390, "height": 760}, "has_touch": True, "is_mobile": True}
 DESK = {"viewport": {"width": 1440, "height": 900}}
@@ -124,3 +124,31 @@ def test_the_choice_of_epochs_leaves_the_tabs_free(phone):
     for tab in phone.get_by_role("tab").all():
         box = tab.bounding_box()
         assert box["y"] + box["height"] <= choice["y"], tab.inner_text()
+
+
+@pytest.mark.parametrize("size", [(360, 640), (390, 760), (412, 839)])
+def test_a_phone_shows_the_names_of_both_axes(browser, address, size):  # noqa: F811
+    width, height = size
+    context = browser.new_context(**PHONE | {"viewport": {"width": width, "height": height}})
+    page = context.new_page()
+    page.goto(address)
+    page.get_by_role("button", name="Skip").tap()
+    finished(page)
+    rest(page)
+    buttons, switches = (page.locator(part).bounding_box() for part in ("#places", "#view"))
+    for name in ("w0", "w1", "cost"):
+        box = page.locator("#labels .axis", has_text=name).bounding_box()
+        assert box["y"] + box["height"] <= buttons["y"], name
+        assert box["y"] >= switches["y"] + switches["height"], name
+    context.close()
+
+
+def test_old_curves_say_that_they_are_old(phone):
+    problem = phone.locator("#fit-problem")
+    expect(problem).to_have_text("")
+    phone.route("**/predict", lambda route: route.fulfill(status=500, json={"error": "No."}))
+    phone.locator("#back").tap()
+    expect(problem).to_have_text("These curves are not up to date. No.")
+    phone.unroute("**/predict")
+    phone.locator("#back").tap()
+    expect(problem).to_have_text("")
