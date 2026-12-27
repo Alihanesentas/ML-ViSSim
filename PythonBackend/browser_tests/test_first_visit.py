@@ -24,7 +24,7 @@ def finished(page):
     )
 
 
-@pytest.mark.parametrize(("path", "steps"), [("", 5), ("network.html", 5), ("maze.html", 5)])
+@pytest.mark.parametrize(("path", "steps"), [("", 6), ("network.html", 5), ("maze.html", 5)])
 def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps):  # noqa: F811
     page = visitor.new_page()
     page.goto(f"{address}{path}")
@@ -53,7 +53,7 @@ def test_the_tour_comes_once_and_can_be_asked_for(visitor, address):  # noqa: F8
     finished(page)
     expect(page.get_by_role("dialog")).to_have_count(0)
     page.get_by_role("button", name="Tour").click()
-    expect(page.get_by_role("dialog")).to_contain_text("1 of 5")
+    expect(page.get_by_role("dialog")).to_contain_text("1 of 6")
     page.keyboard.press("Escape")
     expect(page.get_by_role("dialog")).to_have_count(0)
 

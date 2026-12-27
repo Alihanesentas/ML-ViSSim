@@ -655,8 +655,9 @@ const TOUR = [
   ["#stage", "This is a cost surface", "Every place on it is one choice of two numbers, w0 and w1. The lower the place, the better the model fits the data. Turn it with the mouse or a finger."],
   ["#player", "The balls are learning", "Each ball is one algorithm on its way down. It does not know the whole surface, only the ground it stands on, and takes one step after the other.", () => { play(false); setTime(0); play(true); }],
   ["#numbers .run", "How good is it now?", "The large number is the cost at this step: how wrong the model still is. Every number here is calculated exactly."],
+  ["#places", "Look deeper", "Bowl shows what the next step takes the ground for, and why it lands where it does. Swarm lets 256 balls start all over the surface at once."],
   ["#example", "Begin with an example", "Each one shows one thing and says what to look for, such as steps that are too long or a walk that ends in the wrong valley."],
-  [".pages", "Two numbers, or a whole network", "The second page trains a network and shows what every neuron in it has learned."],
+  [".pages", "Two numbers, a network, an agent", "The second page trains a whole network and shows how it folds its data. On the third, an agent learns to cross a maze."],
 ];
 
 showPages();

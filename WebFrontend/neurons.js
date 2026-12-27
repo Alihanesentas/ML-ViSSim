@@ -6,7 +6,7 @@ export const TONES = [[51, 140, 237], [25, 29, 31], [231, 102, 36]];
 export const unpack = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 /** Bytes from 0 to 255 as a small picture: 128 has no colour. */
-function picture(bytes, side, strength) {
+export function picture(bytes, side, strength) {
   const [low, none, high] = TONES, image = new ImageData(side, side);
   bytes.forEach((byte, k) => {
     const part = (byte / 255) * 2 - 1, end = part < 0 ? low : high, much = Math.abs(part) ** 0.8 * strength;
@@ -18,7 +18,7 @@ function picture(bytes, side, strength) {
   return canvas;
 }
 
-function prepare(canvas) {
+export function prepare(canvas) {
   const { clientWidth: width, clientHeight: height } = canvas, sharp = Math.min(devicePixelRatio, 2);
   if (canvas.width !== Math.round(width * sharp) || canvas.height !== Math.round(height * sharp)) Object.assign(canvas, { width: Math.round(width * sharp), height: Math.round(height * sharp) });
   const pen = canvas.getContext("2d");
