@@ -10,7 +10,7 @@
 
 <p align="center"><a href="https://alihanesentas.github.io/ML-ViSSim/"><b>▶ Open it in your browser</b></a>, there is nothing to install</p>
 
-![Three algorithms walk down the same surface. Two stop in the first valley, one rolls on into the lowest](docx/images/walk.gif)
+![Three algorithms walk down the same surface. Two stop in the first valley, one rolls on into the lowest](images/walk.gif)
 
 An interactive 3D simulation for everyone who wants to understand what gradient descent, momentum,
 Adam and others really do. Choose data, a model and up to three algorithms, and watch them step by step
@@ -18,7 +18,7 @@ with the exact cost, slope and distance to the lowest point.
 
 | | |
 |---|---|
-| ![A network that has learned two spirals](docx/images/network.png) | ![The way of the training down the loss surface](docx/images/loss.png) |
+| ![A network that has learned two spirals](images/network.png) | ![The way of the training down the loss surface](images/loss.png) |
 | **A whole network, neuron by neuron.** See what each one answers, epoch by epoch, while it learns. | **The loss surface around a real training.** The page says how much of the way lies in this picture. |
 
 **Three things to try first**, from the list *Open an example*:
@@ -65,7 +65,7 @@ files can serve it.
 | `WebFrontend/` | The client for the browser, served by the backend |
 | `BrowserBackend/` | What it takes to run both without a server |
 | `UnityFrontend/` | The client for the desktop (Unity 6000.0.60f1) |
-| `docx/` | Project proposal, requirements and design documents, and [what is done of them](docx/requirements-status.md) |
+| `design/` | The first sketch of the interface |
 
 ## What the web client does
 
