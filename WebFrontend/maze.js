@@ -438,7 +438,6 @@ function connect() {
   });
   document.addEventListener("keyup", (event) => scene.cameras.press(event.key.toLowerCase(), false));
   new ResizeObserver(redraw).observe($("record"));
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
 }
 
 const TOUR = [
