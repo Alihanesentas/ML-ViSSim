@@ -2,6 +2,7 @@
 
 import pytest
 from playwright.sync_api import expect
+from test_flow import comes_to_rest
 from test_page import address, browser, page, ready, shows  # noqa: F401
 
 MARKED = "#fit circle[r='4']"
@@ -21,7 +22,7 @@ def test_the_net_swings_with_every_step(opened):
     canvas, button = opened.locator("#surface"), opened.locator("#batch")
     expect(button).to_have_attribute("aria-pressed", "true")
     expect(opened.locator("#now")).to_have_text("0 of 60")
-    opened.wait_for_timeout(1500)
+    comes_to_rest(canvas)
     shown = canvas.screenshot()
     first = opened.locator(MARKED).first.get_attribute("cx")
     button.click()
