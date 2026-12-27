@@ -27,7 +27,9 @@
     <p class="hint" id="example-text" role="status"></p>
     <fieldset><legend>Data</legend><div id="data-controls"></div></fieldset>
     <fieldset class="in-split" hidden><legend>Split</legend><div id="split-controls"></div></fieldset>
-    <fieldset><legend>Features</legend><div id="features" role="group" aria-label="What the network is given of a point"></div></fieldset>
+    <fieldset><legend>Features</legend><div id="features" role="group" aria-label="What the network is given of a point"></div>
+      <div class="own-feature"><input id="own-feature" type="text" maxlength="400" placeholder="sin(x1) * x2" aria-label="A feature of your own, made of x1 and x2" aria-describedby="feature-problem" spellcheck="false" autocapitalize="off"><button type="button" id="add-feature">Add a feature</button></div>
+      <p class="problem" id="feature-problem" role="alert"></p></fieldset>
     <fieldset><legend>Hidden layers</legend><div id="layers"></div><button type="button" id="add">Add a layer</button></fieldset>
     <fieldset><legend>Network</legend><div id="network-controls"></div></fieldset>
     <fieldset><legend>Training</legend><div id="training-controls"></div></fieldset>

@@ -38,6 +38,7 @@ files can serve it.
 | `GET /network_choices` | data shapes, activations, first weights and algorithms for `/train_network` |
 | `POST /train_algorithms` | the same training once with every algorithm for networks |
 | `POST /train_many` | the same training from sixteen beginnings: what every network answers and how much of it is right |
+| `POST /read_feature` | a typed-in `formula` of x1 and x2 as it was understood. `/train_network` takes it as one of its `features` |
 | `POST /train_network` | a whole training: losses, slopes, pictures of the neurons and the loss surface |
 | `GET /maze_choices` | kinds of mazes and learning rules for `/train_agent` |
 | `POST /train_agent` | agents in a maze: every episode, exact walks and tables of up to 80 of them, and the true values |

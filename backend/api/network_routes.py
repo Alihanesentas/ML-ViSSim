@@ -4,13 +4,27 @@ from flask import Blueprint, jsonify
 
 from algorithms.schedules import CONSTANT, PLANS
 from api import requests as read
+from core.errors import InvalidInput
 from models.activations import ACTIVATIONS
 from services.data.plane_data import SHAPES, make_points
-from services.networks.features import FEATURES, PLANE
+from services.networks.features import FEATURES, MOST, PLANE, check_points, own_feature
 from services.networks.many_networks import train_algorithms, train_many
 from services.networks.optimizers import OPTIMIZERS
 from services.networks.split_service import VARY, train_splits
 from services.networks.training_service import BEGINNINGS, Plan, TrainingService
+
+
+def features_in(body: dict) -> tuple[str, ...]:
+    """Known features by name, in the order of the table, and typed-in ones behind them."""
+    names = body.get("features", list(PLANE))
+    if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+        raise InvalidInput("features must be a list of names and formulas")
+    if not 1 <= len(names) <= MOST or len(set(names)) < len(names):
+        raise InvalidInput(f"features needs 1 to {MOST} different ones")
+    own = [name for name in names if name not in FEATURES]
+    for name in own:
+        own_feature(name)
+    return (*(name for name in FEATURES if name in names), *own)
 
 
 def create_network_api() -> Blueprint:
@@ -47,7 +61,7 @@ def create_network_api() -> Blueprint:
         # The labels of the new points are right unless asked otherwise: so learning mistakes shows.
         unseen = make_points(kind, new, noise, wrong if new_wrong else 0, seed + 1)
         plan = Plan(
-            features=read.some_of(body, "features", PLANE, FEATURES),
+            features=features_in(body),
             layers=read.sizes(body, "layers", (8, 8), 8, 32),
             activation=read.one_of(body, "activation", "tanh", ACTIVATIONS),
             beginning=read.one_of(body, "beginning", "xavier", BEGINNINGS),
@@ -59,7 +73,15 @@ def create_network_api() -> Blueprint:
             seed=read.whole_number(body, "seed", 0, 0, 2**31 - 1),
             schedule=read.one_of(body, "schedule", CONSTANT, PLANS),
         )
+        check_points(seen.x, plan.features)
+        check_points(unseen.x, plan.features)
         return plan, seen, unseen
+
+    @api.post("/read_feature")
+    def read_feature():
+        """A typed-in feature as it was understood, taken apart so that the page can draw it."""
+        feature = own_feature(read.text(read.json_body(), "formula"))
+        return jsonify({"label": feature.written(), "tree": feature.tree})
 
     @api.post("/train_network")
     def train_network():

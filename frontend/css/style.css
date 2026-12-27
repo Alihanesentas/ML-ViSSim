@@ -287,6 +287,12 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 #features canvas { width: 20px; height: 20px; border-radius: 4px; opacity: .45; }
 #features [aria-pressed=true] { color: var(--ink); border-color: var(--run-1); }
 #features [aria-pressed=true] canvas { opacity: 1; }
+#features .own { grid-column: span 2; }
+#features .own span { overflow: hidden; text-overflow: ellipsis; }
+#features .own canvas { flex: none; }
+.own-feature { display: flex; gap: 6px; margin-top: 8px; }
+.own-feature input { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+.own-feature button { flex: none; }
 .layer { display: grid; grid-template-columns: 1fr 56px 32px; gap: 2px 8px; align-items: center; margin-top: 8px; }
 .layer input[type=range] { grid-column: 1 / -1; }
 .layer button { padding: 0; }

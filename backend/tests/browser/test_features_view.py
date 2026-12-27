@@ -3,9 +3,12 @@
 import json
 from urllib.parse import unquote
 
+import numpy as np
 import pytest
 from playwright.sync_api import expect
 from test_page import SEEN, address, browser  # noqa: F401
+
+from services.networks.features import seen
 
 
 @pytest.fixture
@@ -81,3 +84,42 @@ def test_the_pictures_calculate_what_the_backend_does(page):
     )
     # The weights come with four digits and the picture with 256 steps.
     assert off < 0.01
+
+
+def test_a_person_types_in_a_feature(page):
+    field = page.get_by_label("A feature of your own")
+    field.fill("a * x1")
+    field.press("Enter")
+    expect(page.locator("#feature-problem")).to_contain_text("only use x1 and x2, not a")
+    field.fill("sin(2 x1) * x2 - max(x1, x2)^2 / 3")
+    field.press("Enter")
+    own = page.locator("#features .own")
+    expect(own).to_have_attribute("aria-pressed", "true")
+    settled(page)
+    expect(page.locator("#feature-problem")).to_be_empty()
+    # It is in the address, and one that cannot be read is left out.
+    page.reload()
+    settled(page)
+    expect(own).to_have_count(1)
+    assert plan(page)["features"][-1] == "sin(2 x1) * x2 - max(x1, x2)^2 / 3"
+
+
+def test_the_page_calculates_typed_in_features_like_the_backend(page):
+    formulas = [
+        "sin(2 x1) * x2 - max(x1, x2)^2 / 3",
+        "sigmoid(x1) + softplus(-x2) - relu(x1 - x2)",
+        "abs(x1)^1.5 + ln(x2^2 + 1) + sign(x1) * atan(x2) + min(x1, pi)",
+        "sqrt(abs(x1 x2)) - cos(x1) / (2 + tanh(x2)) + tan(x1 / 2) + exp(-x1^2) + log(2 + sin(x2))",
+    ]
+    points = [[0.7, -1.2], [-1.1, 0.4], [1.6, 1.5]]
+    found = page.evaluate(
+        """async ([formulas, points]) => {
+            const at = (name) => import(new URL(`js/${name}`, location.href).href);
+            const { addFeature, featuresOf } = await at("network/features.js");
+            const { post } = await at("core/api.js");
+            for (const f of formulas) addFeature(f, await post("read_feature", { formula: f }));
+            return points.map((point) => featuresOf(point, formulas));
+        }""",
+        [formulas, points],
+    )
+    assert np.array(found) == pytest.approx(seen(np.array(points), tuple(formulas)))
