@@ -40,8 +40,7 @@ export class Signals {
   set(on) {
     this.on = on;
     cancelAnimationFrame(this.waiting);
-    this.trip = null;
-    this.#clear();
+    this.#empty();
     if (on) this.waiting = requestAnimationFrame((time) => this.#tick(time));
   }
 
@@ -67,9 +66,15 @@ export class Signals {
     if (!this.on) return;
     this.waiting = requestAnimationFrame((next) => this.#tick(next));
     const now = this.now();
-    if (!now) { this.trip = null; return this.#clear(); }
+    if (!now) return this.trip && this.#empty();
     if (!this.trip || this.trip.run !== now.run || time - this.trip.begun > now.run.sizes.length * ONWARD + REST) this.#begin(time, now);
     this.#draw(time - this.trip.begun, now);
+  }
+
+  /** Nothing is on the way. A canvas with a new size holds nothing. */
+  #empty() {
+    this.trip = null;
+    this.canvas.width = 1;
   }
 
   #clear() {

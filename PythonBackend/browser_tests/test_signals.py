@@ -39,6 +39,7 @@ def test_the_lights_can_be_switched_off(page):  # noqa: F811
     page.wait_for_timeout(900)
     assert colours(page, "signals") > 20
     page.locator("label:has(#lights)").click()
+    expect(page.locator("#lights")).not_to_be_checked()
     page.wait_for_timeout(100)
     assert colours(page, "signals") == 1
     page.locator("label", has_text="Loss surface").click()
