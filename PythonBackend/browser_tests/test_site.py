@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import pytest
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import TimeoutError, expect, sync_playwright
 from test_page import SEEN
 
 from app import create_app
@@ -67,9 +67,13 @@ def page(visitor):
 
 
 def ready(page):
-    page.wait_for_function(
-        "!document.body.hasAttribute('aria-busy') && document.querySelector('#numbers .run')"
-    )
+    try:
+        page.wait_for_function(
+            "!document.body.hasAttribute('aria-busy') && document.querySelector('#numbers .run')"
+        )
+    except TimeoutError as late:
+        shown = page.evaluate("document.querySelector('#loading')?.innerText ?? 'nothing'")
+        raise AssertionError(f"The page is not ready. It says: {shown}") from late
 
 
 def ask(page, path, body=None):
@@ -105,6 +109,32 @@ def test_the_first_page_works_without_a_server(page, site):
     expect(page.locator("#loading")).to_have_count(0)
     expect(page.locator("#now")).to_have_text("300 of 300")
     expect(page.locator("#message")).to_be_empty()
+
+
+def test_a_download_that_is_stuck_begins_again(page, site):
+    # The first worker never says a word, like one whose download has stopped.
+    page.add_init_script(
+        """const Real = Worker;
+        window.started = 0;
+        window.Worker = class extends Real {
+            constructor(address, options) {
+                super(started++ ? address : "data:text/javascript,", options);
+            }
+        };"""
+    )
+    page.clock.install()
+    page.goto(site)
+    expect(page.locator("#loading")).to_contain_text("Loading Python …")
+    # Time also goes by on its own, so there is some room below the limit of 40 seconds.
+    page.clock.fast_forward(20_000)
+    assert page.evaluate("started") == 1
+    page.clock.fast_forward(21_000)
+    assert page.evaluate("started") == 2
+    ready(page)
+    expect(page.locator("#message")).to_be_empty()
+    # It runs now, and a long silence is no reason to stop it.
+    page.clock.fast_forward(1_000_000)
+    assert page.evaluate("started") == 2
 
 
 WALK = {

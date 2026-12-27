@@ -16,6 +16,7 @@
   point by point and step by step.
 - **Attention:** a small transformer learns to reverse, sort, count or go on with a pattern. See which symbols each
   of its heads looks at, watch an induction head form, and turn single heads off.
+- **Fixed:** without a server, a download that is stuck begins again by itself.
 - **Fixed:** the last picture of a video carries the number of the last step.
 
 ## 0.1.0
