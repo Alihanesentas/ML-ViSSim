@@ -7,6 +7,7 @@ import numpy as np
 from algorithms import BaseAlgorithm
 from errors import InvalidInput
 from models import BaseModel
+from services.crowd import can_walk_together, walk_together
 from services.dataset import Dataset
 from services.simulation_service import LOCAL_MINIMUM, MINIMUM, walk
 
@@ -76,20 +77,29 @@ def try_starts(
     lowest = model.lowest_places(data)
     half = np.array(view.half)
     close_enough = CLOSE_ENOUGH * model.cost_scale(data)
-    stopped, steps, looks, places, paths = [], [], [], [], []
-    for b in w1:
-        for a in w0:
+    starts = np.array([[a, b] for b in w1 for a in w0])
+    if can_walk_together(model, algorithm, data):
+        walks = [
+            # Every step asked for one slope.
+            (path, end, len(path) - 1)
+            for path, end in walk_together(model, algorithm, data, starts, max_steps, close_enough)
+        ]
+    else:
+        walks = []
+        for start in starts:
             counted = Counted(model, data.size)
-            start = np.array([a, b])
             path, _costs, end = walk(
                 model, algorithm, data, start, max_steps, counted, close_enough
             )
-            stopped.append(end)
-            paths.append(path)
-            steps.append(len(path) - 1)
-            looks.append(round(counted.looks, 6))
-            far = [np.abs((path[-1] - w) / half).max() for w in lowest]
-            places.append(int(np.argmin(far)) if end == MINIMUM else None)
+            walks.append((path, end, round(counted.looks, 6)))
+    stopped, steps, looks, places, paths = [], [], [], [], []
+    for path, end, asked in walks:
+        stopped.append(end)
+        paths.append(path)
+        steps.append(len(path) - 1)
+        looks.append(asked)
+        far = [np.abs((path[-1] - w) / half).max() for w in lowest]
+        places.append(int(np.argmin(far)) if end == MINIMUM else None)
     arrived = [i for i, end in enumerate(stopped) if end == MINIMUM]
     answer = {
         "w0": w0.tolist(),

@@ -295,7 +295,7 @@ function connect() {
 }
 
 const TOUR = [
-  ["#stage", "Every small picture is a neuron", "Its colours show what it answers for every place of the data: blue for one class, orange for the other. A thick line is a strong connection."],
+  ["#stage", "Every small picture is a neuron", "Its colours show what it answers for every place of the data: blue for one class, orange for the other. A thick line is a strong connection. The lights show one point after the other on its way to the answer."],
   ["#player", "Watch it learn", "At first the network guesses. With every epoch, one round through the data, its neurons bend into a better answer.", () => { play(false); setFrame(0); play(true); }],
   ["#answer-figure", "What it has learned", "The dots are the data. The colours behind them are the answer of the whole network."],
   ["#example", "Begin with an example", "Two spirals are the hard one. Another example shows a network that learns its own mistakes by heart."],

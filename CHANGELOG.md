@@ -4,6 +4,7 @@
 
 - **A learning agent:** Q-learning, SARSA and expected SARSA cross a maze by trying, next to the true
   values. Click a place to build your own maze. The page works without a server and on a phone as well.
+- **Signals:** lights show the way of one point through the network, with its real numbers.
 - **Save video:** the walk down the surface as a file, with one button.
 
 ## 0.1.0

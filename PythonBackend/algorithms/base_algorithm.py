@@ -32,6 +32,9 @@ class BaseAlgorithm(ABC):
     needs_data = False
     # Whether the step grows with the slope, so that a steep surface needs a small learning rate.
     follows_slope = False
+    # Whether a step asks for one slope and then calculates number by number. Then many walks can
+    # take their steps together, with one column for each in `current_w` and in the memory.
+    side_by_side = False
 
     def __init__(self, given: dict):
         self.settings = {h.name: h.read(given) for h in self.hyperparameters}

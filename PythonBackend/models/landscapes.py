@@ -14,6 +14,10 @@ class Landscape(BaseModel):
     def cost_scale(self, data: Dataset) -> float:
         return 1.0
 
+    def slopes(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        # The formulas hold for whole lists of w0 and w1 as well.
+        return self.calculate_gradient_at_point(data, w)
+
 
 class Rosenbrock(Landscape):
     """A bent, narrow valley: easy to find, slow to follow."""
