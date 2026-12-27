@@ -20,6 +20,9 @@ export class Swarm {
 
     this.balls = new THREE.InstancedMesh(new THREE.SphereGeometry(BALL, 12, 8), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), this.count);
     colors.forEach((color, k) => this.balls.setColorAt(k, color.clone().lerp(new THREE.Color("white"), 0.35)));
+    // Where a ball has set out, a dot in its colour stays: a map of what every valley catches.
+    this.starts = new THREE.InstancedMesh(new THREE.SphereGeometry(BALL * 0.8, 10, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.6, depthWrite: false }), this.count);
+    colors.forEach((color, k) => this.starts.setColorAt(k, color));
     const spots = new THREE.BufferGeometry();
     spots.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * this.count), 3));
     spots.setAttribute("color", new THREE.Float32BufferAttribute(colors.flatMap((color) => color.toArray()), 3));
@@ -28,8 +31,8 @@ export class Swarm {
     const tails = new THREE.BufferGeometry();
     for (const name of ["position", "color"]) tails.setAttribute(name, new THREE.BufferAttribute(new Float32Array(6 * MOST * this.count), 3));
     this.tails = new THREE.LineSegments(tails, new THREE.LineBasicMaterial({ ...shining, opacity: 0.85 }));
-    [this.tails, this.glow, this.balls].forEach((part, k) => Object.assign(part, { frustumCulled: false, renderOrder: 20 + k }));
-    this.group.add(this.tails, this.glow, this.balls);
+    [this.starts, this.tails, this.glow, this.balls].forEach((part, k) => Object.assign(part, { frustumCulled: false, renderOrder: 20 + k }));
+    this.group.add(this.starts, this.tails, this.glow, this.balls);
   }
 
   /** Lay all paths on the ground. onMap(w0, w1) gives [u, v] from -1 to 1, ground(u, v) a height or null. */
@@ -57,6 +60,9 @@ export class Swarm {
       }
     }
     Object.assign(this, { pieces: new Float32Array(points), until });
+    const matrix = new THREE.Matrix4();
+    this.first.forEach((at, walk) => this.starts.setMatrixAt(walk, matrix.makeTranslation(...this.spots.subarray(3 * at, 3 * at + 3))));
+    this.starts.instanceMatrix.needsUpdate = true;
   }
 
   setStep(step) {
