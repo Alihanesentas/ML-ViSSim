@@ -45,11 +45,13 @@ class StochasticGradientDescent(BaseAlgorithm):
     needs_data = True
 
     def step(self, model, data, current_w, iteration, memory):
+        slope = model.calculate_gradient_at_point(data.take(self.rows(data, iteration)), current_w)
+        return current_w - self.settings["learning_rate"] * slope
+
+    def rows(self, data, iteration):
         epoch, part = divmod(iteration, self._steps_per_epoch(data))
         size = self.settings["batch_size"]
-        rows = _shuffled(self.settings["seed"], epoch, data.size)[part * size : (part + 1) * size]
-        slope = model.calculate_gradient_at_point(data.take(rows), current_w)
-        return current_w - self.settings["learning_rate"] * slope
+        return _shuffled(self.settings["seed"], epoch, data.size)[part * size : (part + 1) * size]
 
     def _steps_per_epoch(self, data):
         return -(-data.size // self.settings["batch_size"])

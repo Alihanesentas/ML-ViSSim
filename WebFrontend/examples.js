@@ -67,6 +67,16 @@ export const EXAMPLES = [
       ["GradientDescent", { learning_rate: 0.1 }],
     ],
   ),
+  {
+    ...make(
+      "What one row knows",
+      "One row fits a whole line of answers equally well, so the ground it shows is a trough and not a bowl. A step goes towards the floor of that trough, wherever the lowest point may be. Press → and other rows come: the trough turns. The ground of 32 rows already hangs close to the real one. The rows of the step are marked in the data.",
+      "linear_regression", [-4, -3],
+      [["StochasticGradientDescent", { learning_rate: 0.2, batch_size: 1, seed: 4 }], ["StochasticGradientDescent", { learning_rate: 0.2, batch_size: 32, seed: 4 }]],
+      { "max-steps": "60" },
+    ),
+    batch: true,
+  },
   make(
     "A bent valley",
     "Every step down the slope soon points at the wall of the bend. Gradient descent has not arrived after 1000 steps, momentum arrives after some hundred, Newton's method after a few.",

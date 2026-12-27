@@ -6,6 +6,7 @@
   values. Click a place to build your own maze. The page works without a server and on a phone as well.
 - **Bowl:** what a step of gradient descent, RMSProp or Newton's method takes the ground for, and why it
   lands where it does.
+- **Batch:** the ground as the few rows of one step show it, a net that swings over the surface.
 - **All ways:** a light from every place of the maze shows where the learned moves lead from there.
 - **16 starts:** the same training from sixteen beginnings, next to each other, shows what was luck.
 - **Folding:** the network folds the plane of the data in space, layer by layer, until a flat cut parts it.

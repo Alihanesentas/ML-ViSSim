@@ -12,6 +12,7 @@ from models.activations import ACTIVATIONS
 from models.own_function import Window
 from services import DataService, Dataset
 from services.analysis_service import analyze
+from services.batch_service import batch_grounds
 from services.catalog import catalog, describe_dataset, describe_model
 from services.cost_surface_service import CostSurfaceService
 from services.function_service import PREFIX, FunctionService, describe_function, made_up
@@ -187,6 +188,21 @@ def create_api() -> Blueprint:
             read.whole_number(body, "max_steps", 500, 1, MAX_STEPS),
         )
         return jsonify(run)
+
+    @api.post("/batch_grounds")
+    def grounds():
+        """For some steps of an algorithm that reads a few rows: the surface those rows make."""
+        body = json_body()
+        model, data = chosen(body)
+        algorithm = chosen_algorithm(body, model)
+        result = batch_grounds(
+            model,
+            algorithm(read.table(body, "hyperparameters")),
+            data,
+            read.whole_number(body, "first", 0, 0, MAX_STEPS),
+            read.whole_number(body, "count", 50, 1, 100),
+        )
+        return jsonify(result)
 
     @api.post("/search_learning_rate")
     def search():

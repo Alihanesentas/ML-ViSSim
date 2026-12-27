@@ -74,10 +74,12 @@ async function showFit(step) {
     }));
     if (runs === state.runs) {
       const points = data.x.map((x, i) => [x, data.y[i]]);
+      // The rows that the next step looks at.
+      const marked = state.batches && !state.swarm ? runs.flatMap((run) => { const seen = run.seen?.(step); return seen?.length ? [{ points: seen, color: `var(${run.walker.color})`, radius: 4 }] : []; }) : [];
       const ys = points.map((p) => p[1]), low = Math.min(...ys), high = Math.max(...ys), room = (high - low) * 0.06 || 1;
       plot($("fit"), {
         x: { title: "Feature x" }, y: { title: state.data.task === "classification" ? "Class, chance" : "Target y", range: [low - room, high + room] },
-        dots: [{ points, color: "var(--soft)", radius: 1.8, opacity: 0.55 }],
+        dots: [{ points, color: "var(--soft)", radius: 1.8, opacity: 0.55 }, ...marked],
         lines: lines.map((line, i) => ({ name: nameOf(runs[i].walker), color: `var(${runs[i].walker.color})`, points: line.x.map((x, k) => [x, line.y[k]]) })),
       });
     }
