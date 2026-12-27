@@ -596,22 +596,22 @@ export class Scene {
 const PAINT = { roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
 
 /** A plain colour that is painted over the surface, but still hidden by what is solid in front of it. */
-const veil = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false });
+export const veil = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false });
 
-/** A path of many pieces, faint where it is old. `age` holds how many pieces are shown. */
-function fading(color, age, opacity = 1) {
+/** A path of many pieces, faint where it is old. `age` holds how many pieces are shown, `oldest` how much of the first one is left. */
+export function fading(color, age, opacity = 1, oldest = OLDEST) {
   const material = veil(color, opacity);
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.pieces = age;
+    Object.assign(shader.uniforms, { pieces: age, oldest: { value: oldest } });
     shader.vertexShader = `uniform float pieces;\nvarying float young;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nyoung = float(gl_InstanceID + 1) / pieces;");
-    shader.fragmentShader = `varying float young;\n${shader.fragmentShader}`.replace("#include <color_fragment>", `#include <color_fragment>\ndiffuseColor.a *= mix(${OLDEST.toFixed(2)}, 1.0, young);`);
+    shader.fragmentShader = `uniform float oldest;\nvarying float young;\n${shader.fragmentShader}`.replace("#include <color_fragment>", `#include <color_fragment>\ndiffuseColor.a *= mix(oldest, 1.0, young);`);
   };
   return material;
 }
 
 let light;
 /** A round light that fades out to its edge. */
-function soft() {
+export function soft() {
   if (light) return light;
   const canvas = Object.assign(document.createElement("canvas"), { width: 128, height: 128 }), pen = canvas.getContext("2d");
   const fade = pen.createRadialGradient(64, 64, 8, 64, 64, 64);

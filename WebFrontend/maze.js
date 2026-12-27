@@ -144,6 +144,9 @@ function bestOf(row) {
   return ways.length === 4 ? [] : ways;
 }
 
+/** From 0 to 1: how many of the four moves have changed its mind, and only half of it for a tie. */
+const sureness = (row, guess) => ((0.15 + 0.85 * (row.filter((value) => value !== guess).length / 4)) * (bestOf(row).length > 1 ? 0.5 : 1));
+
 /** The way the best moves make from the start, until it ends, repeats itself or is not known. */
 function routeOf(table, { cells, columns, rows, start }) {
   const route = [start], met = new Set(route);
@@ -167,8 +170,10 @@ function update() {
   state.now = { table, ways };
   scene.leader = state.agent;
   const range = show === "error" ? ranges.error : ranges.values;
-  scene.show(values, range, (show === "true" ? truth : table).map(bestOf), agents.map((agent, k) => ({ places: agent.frames[frame].places.slice(0, step + 1), route: ways[k].route })));
+  const sure = table.map((row) => (show === "true" ? 1 : sureness(row, run.plan.guess)));
+  scene.show(values, range, (show === "true" ? truth : table).map(bestOf), sure, agents.map((agent, k) => ({ places: agent.frames[frame].places.slice(0, step + 1), route: ways[k].route })));
   [$("lowest").textContent, $("highest").textContent] = range.map((value) => short(value, 3));
+  document.querySelector("#depth-scale b").style.background = scene.gradient();
   $("scale-name").textContent = show === "error" ? "error" : "value";
   const { frames } = agents[0], { episode } = frames[frame], length = walkLength(frame);
   $("time").value = frame;
@@ -230,7 +235,7 @@ function drawCharts(episode) {
   const smooth = (name) => lines(name, 1).flatMap((line) => {
     let sum = 0;
     const mean = line.points.map(([k, value], i) => { sum += value - (i >= MEAN ? line.points[i - MEAN][1] : 0); return [k, sum / Math.min(i + 1, MEAN)]; });
-    return [...(agents.length === 1 ? [{ ...line, name: "this episode", faded: true }] : []), { ...line, name: agents.length === 1 ? `mean of ${MEAN}` : `${line.name}, mean of ${MEAN}`, points: mean }];
+    return [...(agents.length === 1 ? [{ ...line, name: "this episode", faded: 0.13 }] : []), { ...line, name: agents.length === 1 ? `mean of ${MEAN}` : `${line.name}, mean of ${MEAN}`, points: mean }];
   });
   const draw = (name, spec) => $(`panel-${name}`).hidden || plot($(name), { x, cursor: episode, tooltip: true, ...spec });
   draw("reward", { y: { title: `Reward, mean of ${MEAN} episodes` }, lines: smooth("reward") });
@@ -378,12 +383,12 @@ function connect() {
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setFrame(0, 0); });
   $("time").addEventListener("input", (event) => { const frame = event.target.valueAsNumber; play(false); setFrame(frame); });
-  for (const radio of document.getElementsByName("view")) radio.addEventListener("change", () => scene.setView(radio.value));
+  for (const radio of document.getElementsByName("view")) radio.addEventListener("change", () => { $("stage").classList.toggle("flat", radio.value === "2d"); scene.setView(radio.value); });
   for (const radio of document.getElementsByName("show")) radio.addEventListener("change", () => { state.show = radio.value; redraw(); });
   for (const what of ["arrows", "routes"]) $(what).addEventListener("change", () => scene.setShown(what, $(what).checked));
   const follow = (on) => { $("follow").setAttribute("aria-pressed", on); scene.follow(on); };
   $("follow").addEventListener("click", () => follow($("follow").getAttribute("aria-pressed") !== "true"));
-  document.querySelector("[data-place]").addEventListener("click", () => { follow(false); scene.cameras.visit("whole"); });
+  document.querySelector("[data-place]").addEventListener("click", () => { follow(false); scene.whole(); });
 
   const cellOf = (event) => { const cell = event.target.dataset?.cell; return cell === undefined ? null : Number(cell); };
   $("plan").addEventListener("click", (event) => { const cell = cellOf(event); if (cell !== null) { drawPlan.current = cell; change(cell); } });
@@ -432,6 +437,7 @@ function connect() {
   });
   document.addEventListener("keyup", (event) => scene.cameras.press(event.key.toLowerCase(), false));
   new ResizeObserver(redraw).observe($("record"));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
 }
 
 showPages();

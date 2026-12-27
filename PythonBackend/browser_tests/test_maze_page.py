@@ -116,17 +116,19 @@ def test_walls_can_be_put_and_removed(page):
 
 
 def test_a_click_in_the_picture_changes_a_place_and_a_drag_does_not(page):
+    # Without movement the map is there at once.
+    page.emulate_media(reduced_motion="reduce")
+    page.reload()
+    trained(page)
     page.locator("label", has_text="Map").click()
-    page.wait_for_timeout(1500)
     box = page.locator("#surface").bounding_box()
     x, y = box["x"] + box["width"] / 2 - 80, box["y"] + box["height"] / 2 + 60
-    before = page.url
     page.mouse.move(x, y)
     page.mouse.down()
     page.mouse.move(x + 60, y, steps=4)
     page.mouse.up()
-    page.wait_for_timeout(300)
-    assert page.url == before
+    expect(page.locator("#undo")).to_be_hidden()
+    assert plan(page)["changed"] == []
     after_change(page, lambda: page.mouse.click(x, y))
     assert len(plan(page)["changed"]) == 1
 

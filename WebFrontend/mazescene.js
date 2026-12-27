@@ -3,29 +3,35 @@
 import * as THREE from "three";
 import { Cameras } from "./camera.js";
 import { element } from "./format.js";
+import { fading, soft, veil } from "./scene.js";
 
-const REACH = 0.9;
-const TALL = 0.75;
-const LOW = 0.02; // a place with the lowest value is still a tile
+const REACH = 1.1;
+const TALL = 0.62;
+const LOW = 0.035; // a place with the lowest value is still a tile
 const TRAIL = 40; // so many of the last moves stay visible
-const BALL = 0.3; // of a cell
+const BALL = 0.15; // of a cell
+const CAP = 0.012; // the rounded top of a tile
+const BENDS = 6; // pieces of a line within one cell
+const FROM = new THREE.Vector3(0.38, 0.86, 0.95).normalize(); // where the viewer stands
+const ROOM = { top: 84, bottom: 66, side: 26 }; // what the controls cover of the stage, in pixels
 export const [FREE, WALL, GOAL, PIT, PRIZE] = [0, 1, 2, 3, 4];
 /** Up, right, down, left: how the row and the column change. */
 export const WAYS = [[-1, 0], [0, 1], [1, 0], [0, -1]];
-const PAINT = { roughness: 0.9 };
+const PAINT = { roughness: 1 };
 const NOWHERE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export class MazeScene {
   constructor(canvas, labels, { onpick = () => {}, onhover = () => {} } = {}) {
-    Object.assign(this, { canvas, labels, onhover, view: "3d", arrows: true, routes: true, pointed: null, leader: 0 });
+    Object.assign(this, { canvas, labels, onhover, view: "3d", arrows: true, routes: true, pointed: null, leader: 0, spent: [] });
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.scene = new THREE.Scene();
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9499, 1.9));
-    const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xcfc8e0, 2.3));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
     sun.position.set(-2, 3, 1.2);
     this.scene.add(sun);
     this.cameras = new Cameras(canvas, { ondraw: () => this.draw(), under: (event) => this.#hit(event)?.point ?? null });
+    this.home = null;
 
     // A click changes the maze, a drag turns it.
     let down = null;
@@ -48,6 +54,44 @@ export class MazeScene {
     this.size = (2 * REACH) / Math.max(maze.rows, maze.columns);
     this.open = new Set(maze.reachable);
     this.#build();
+    this.#stay(() => {});
+  }
+
+  /** Fly back to where the whole maze fills the picture. */
+  whole() {
+    this.home = this.#fit();
+    this.cameras.visit({ from: this.home.from.toArray(), to: this.home.to.toArray() });
+  }
+
+  /** After a change of the maze or the window, look at all of it again, unless the viewer has moved. */
+  #stay(change) {
+    const { space, turning } = this.cameras, still = !this.home || space.position.distanceTo(this.home.from) < 1e-3;
+    change();
+    if (!still || !this.maze || !this.canvas.clientWidth) return;
+    this.home = this.#fit();
+    space.position.copy(this.home.from);
+    turning.target.copy(this.home.to);
+    space.lookAt(turning.target);
+    this.draw();
+  }
+
+  /** The place from which the maze just fits between the controls. */
+  #fit() {
+    const { clientWidth: width, clientHeight: height } = this.canvas, { rows, columns } = this.maze, camera = this.cameras.space.clone();
+    const x = (columns * this.size) / 2 + 0.05, z = (rows * this.size) / 2 + 0.05, corners = [-x, x].flatMap((a) => [0, TALL].flatMap((b) => [-z, z].map((c) => new THREE.Vector3(a, b, c))));
+    const wide = 1 - (2 * ROOM.side) / width, high = 1 - (ROOM.top + ROOM.bottom) / height, middle = (ROOM.bottom - ROOM.top) / height;
+    const to = new THREE.Vector3(0, TALL / 3, 0);
+    let far = 4;
+    for (let turn = 0; turn < 25; turn++) {
+      camera.position.copy(to).addScaledVector(FROM, far);
+      camera.lookAt(to);
+      camera.updateMatrixWorld();
+      const seen = corners.map((corner) => corner.clone().project(camera)), box = new THREE.Box3().setFromPoints(seen);
+      const half = far * Math.tan((camera.fov * Math.PI) / 360), off = box.getCenter(new THREE.Vector3());
+      to.add(new THREE.Vector3(off.x * half * camera.aspect, (off.y - middle) * half, 0).applyQuaternion(camera.quaternion));
+      far *= 0.4 + 0.6 * Math.max((box.max.x - box.min.x) / 2 / wide, (box.max.y - box.min.y) / 2 / high);
+    }
+    return { from: to.clone().addScaledVector(FROM, far), to };
   }
 
   setView(view) {
@@ -71,10 +115,11 @@ export class MazeScene {
 
   /**
    * values: one number per cell, range: [lowest, highest] of the whole training,
-   * best: for every cell the moves to draw, walks: [{ places, route }] with one entry per agent
+   * best: for every cell the moves to draw, sure: for every cell from 0 to 1 how clearly to draw them,
+   * walks: [{ places, route }] with one entry per agent
    */
-  show(values, range, best, walks) {
-    Object.assign(this, { values, range, best, walks });
+  show(values, range, best, sure, walks) {
+    Object.assign(this, { values, range, best, sure, walks });
     this.#update();
   }
 
@@ -99,33 +144,60 @@ export class MazeScene {
 
   #build() {
     if (!this.maze) return;
-    this.world?.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); o.dispose?.(); });
+    if (this.world) this.spent.push(this.world);
     this.world?.removeFromParent();
     this.world = new THREE.Group();
     this.scene.add(this.world);
     const { rows, columns, cells } = this.maze, { size } = this;
-    this.shades = [0, 1, 2, 3, 4].map((k) => this.#color(`--depth-${k}`));
-    this.paint = Object.fromEntries(["stone", "goal", "pit", "line", "ink", "panel"].map((name) => [name, this.#color(`--${name}`)]));
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(columns * size + 0.06, 0.03, rows * size + 0.06), new THREE.MeshStandardMaterial({ ...PAINT, color: this.#color("--wall") }));
-    plate.position.y = -0.016;
-    this.blocks = this.#many(new THREE.BoxGeometry(size * 0.95, 1, size * 0.95).translate(0, 0.5, 0), new THREE.MeshStandardMaterial(PAINT), cells.length);
+    this.above = [0, 1, 2, 3, 4].map((k) => this.#color(`--value-${k}`));
+    this.below = [this.above[0], ...[1, 2].map((k) => this.#color(`--below-${k}`))];
+    this.paint = Object.fromEntries(["stone", "goal", "pit", "floor", "arrow", "on-arrow", "edge"].map((name) => [name, this.#color(`--${name}`)]));
+    const plate = new THREE.Mesh(tile(columns * size + 0.07, rows * size + 0.07, size * 0.22, 0.01), new THREE.MeshStandardMaterial({ ...PAINT, color: this.paint.floor }));
+    plate.scale.y = 0.03;
+    plate.position.y = -0.031;
+    this.world.add(plate);
+    // A tile is a column as high as its value, with a top whose edges are rounded.
+    this.blocks = this.#many(tile(size * 0.93, size * 0.93, size * 0.16), new THREE.MeshStandardMaterial(PAINT), cells.length);
+    this.caps = this.#many(tile(size * 0.93, size * 0.93, size * 0.16, CAP), new THREE.MeshStandardMaterial(PAINT), cells.length);
 
-    const tip = new THREE.Shape([[0, 0.34], [0.17, 0.12], [0.055, 0.12], [0.055, -0.1], [-0.055, -0.1], [-0.055, 0.12], [-0.17, 0.12]].map(([x, y]) => new THREE.Vector2(x * size, y * size)));
+    const tip = new THREE.Shape([[0, 0.27], [0.085, 0.13], [0.02, 0.15], [0.02, -0.25], [-0.02, -0.25], [-0.02, 0.15], [-0.085, 0.13]].map(([x, y]) => new THREE.Vector2(x * size, y * size)));
     this.tips = this.#many(new THREE.ShapeGeometry(tip).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), 4 * cells.length);
 
+    // The end of the way: a pin as high as the reward, with a small round marker on top.
+    this.ends = cells.flatMap((kind, cell) => (kind === GOAL || kind === PRIZE ? [{ cell, pin: new THREE.Mesh(new THREE.CylinderGeometry(size * 0.018, size * 0.018, 1, 8), veil(this.paint.goal, 0.8)), mark: this.#marker(this.paint.goal, size * (kind === GOAL ? 0.2 : 0.13), 1) }] : []));
+    for (const { pin, mark } of this.ends) this.world.add(pin, mark);
+
     this.balls = [];
-    this.lines = this.colors.map((name) => {
-      const color = this.#color(name), material = new THREE.MeshBasicMaterial({ color });
-      const ball = new THREE.Group(), rim = new THREE.MeshBasicMaterial({ color: this.paint.ink, side: THREE.BackSide });
-      ball.add(new THREE.Mesh(new THREE.SphereGeometry(size * BALL, 32, 20), new THREE.MeshStandardMaterial({ color, roughness: 0.45 })), new THREE.Mesh(new THREE.SphereGeometry(size * BALL * 1.12, 32, 20), rim));
+    this.lines = this.colors.map((name, order) => {
+      const color = this.#color(name), at = 20 + 10 * order;
+      const line = (thick, material, count, age, layer) => {
+        const mesh = this.#many(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), material, count);
+        mesh.renderOrder = at + layer;
+        return Object.assign(mesh, { age });
+      };
+      const ages = [{ value: 1 }, { value: 1 }], most = BENDS * cells.length;
+      const edge = line(size * 0.042, fading(this.paint.edge, ages[0], 0.6, 0.6), most, ages[0], 0);
+      const route = line(size * 0.022, fading(color, ages[0], 0.95, 0.45), most, ages[0], 1);
+      const trail = line(size * 0.016, fading(color, ages[1], 0.75, 0), BENDS * TRAIL, ages[1], 2);
+      edge.instanceMatrix = route.instanceMatrix;
+      const ball = this.#marker(color, size * BALL, at + 5);
       this.balls.push(ball);
       this.world.add(ball);
-      const box = new THREE.BoxGeometry(1, 1, 1);
-      return { trail: this.#many(box, material, 3 * TRAIL), route: this.#many(box.clone(), material.clone(), 3 * cells.length) };
+      return { edge, route, trail };
     });
-    this.frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(size, 0.001, size)), new THREE.LineBasicMaterial({ color: this.paint.ink }));
-    this.world.add(plate, this.frame);
+    this.frame = new THREE.LineSegments(new THREE.EdgesGeometry(tile(size * 0.95, size * 0.95, size * 0.16).scale(1, 0.001, 1), 60), veil(this.paint.arrow, 0.7));
+    this.frame.renderOrder = 90;
+    this.world.add(this.frame);
     this.#update();
+  }
+
+  /** A flat round marker with a white ring and a faint light around it. */
+  #marker(color, radius, order) {
+    const marker = new THREE.Group(), glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color, opacity: 0.45, depthWrite: false }));
+    glow.scale.setScalar(radius * 6);
+    marker.add(glow, new THREE.Mesh(new THREE.SphereGeometry(radius * 1.4, 32, 20), veil(new THREE.Color("white"), 1)), new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 20), veil(color, 1)));
+    marker.children.forEach((part, k) => { part.renderOrder = order + k; });
+    return marker;
   }
 
   #many(geometry, material, count) {
@@ -138,70 +210,93 @@ export class MazeScene {
   /** Give every place its present height and colour, and everything on top of it as well. */
   #update() {
     if (!this.values) return this.draw();
-    const { cells, rewards } = this.maze, { size, blocks, tips } = this, color = new THREE.Color();
+    const { cells, rewards } = this.maze, { size, blocks, caps, tips } = this, color = new THREE.Color(), ink = new THREE.Color();
+    // Where one stands. At the end of the way that is the reward, although its tile lies on the floor.
     this.tops = cells.map((kind, cell) => {
-      if (kind === WALL) return size * 0.55;
-      if (kind === GOAL || kind === PRIZE) return Math.max(this.height(rewards[cell]), 0.05);
-      if (kind === PIT) return 0.004;
+      if (kind === WALL) return size * 0.4;
+      if (kind === GOAL || kind === PRIZE) return Math.max(this.height(rewards[cell]), LOW);
+      if (kind === PIT) return CAP + 0.002;
       return this.open.has(cell) ? this.height(this.values[cell]) : LOW / 2;
     });
     const turned = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
     cells.forEach((kind, cell) => {
-      const top = this.#place(cell), free = kind === FREE && this.open.has(cell);
-      blocks.setMatrixAt(cell, new THREE.Matrix4().makeScale(1, top.y, 1).setPosition(top.x, 0, top.z));
-      if (free) this.#shade(color, (top.y - LOW) / (TALL - LOW));
-      else color.copy(this.paint[{ [WALL]: "stone", [GOAL]: "goal", [PRIZE]: "goal", [PIT]: "pit" }[kind] ?? "line"]);
+      const top = this.#place(cell), free = kind === FREE && this.open.has(cell), end = kind === GOAL || kind === PRIZE, high = end ? LOW : top.y;
+      blocks.setMatrixAt(cell, new THREE.Matrix4().makeScale(1, high - CAP, 1).setPosition(top.x, 0, top.z));
+      caps.setMatrixAt(cell, new THREE.Matrix4().makeTranslation(top.x, high - CAP, top.z));
+      if (free) this.#shade(color, this.values[cell]);
+      else if (end) color.copy(this.paint.goal).lerp(this.above[0], 0.6);
+      else color.copy(this.paint[{ [WALL]: "stone", [PIT]: "pit" }[kind] ?? "floor"]);
       blocks.setColorAt(cell, color);
-      const light = color.r * 0.3 + color.g * 0.6 + color.b * 0.1 > 0.22;
+      caps.setColorAt(cell, color);
+      const strong = this.paint[color.r * 0.3 + color.g * 0.6 + color.b * 0.1 > 0.25 ? "arrow" : "on-arrow"];
       for (let way = 0; way < 4; way++) {
-        const shown = free && this.arrows && this.best[cell].includes(way), tied = shown && this.best[cell].length > 1;
-        // Equally good moves share the place: smaller, each on its own side.
-        const out = tied ? size * 0.2 : 0, at = new THREE.Vector3(top.x + WAYS[way][1] * out, top.y + 0.014, top.z + WAYS[way][0] * out);
-        tips.setMatrixAt(4 * cell + way, shown ? new THREE.Matrix4().compose(at, turned.setFromAxisAngle(up, (-way * Math.PI) / 2), one.setScalar(tied ? 0.55 : 1)) : NOWHERE);
-        tips.setColorAt(4 * cell + way, color.setHex(light ? 0x2a1242 : 0xffffff));
-        if (free) this.#shade(color, (top.y - LOW) / (TALL - LOW));
+        const shown = free && this.arrows && this.best[cell].length < 3 && this.best[cell].includes(way), tied = shown && this.best[cell].length > 1;
+        // Two equally good moves share the place: smaller, each on its own side. With more there is no advice yet.
+        const out = tied ? size * 0.2 : 0, at = new THREE.Vector3(top.x + WAYS[way][1] * out, top.y + 0.004, top.z + WAYS[way][0] * out);
+        tips.setMatrixAt(4 * cell + way, shown ? new THREE.Matrix4().compose(at, turned.setFromAxisAngle(up, (-way * Math.PI) / 2), one.setScalar(tied ? 0.6 : 1)) : NOWHERE);
+        tips.setColorAt(4 * cell + way, ink.copy(color).lerp(strong, 0.75 * this.sure[cell]));
       }
     });
-    for (const mesh of [blocks, tips]) mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+    for (const mesh of [blocks, caps, tips]) mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
     // The raycaster remembers where the blocks were.
-    blocks.boundingSphere = blocks.boundingBox = null;
+    for (const mesh of [blocks, caps]) mesh.boundingSphere = mesh.boundingBox = null;
+    for (const { cell, pin, mark } of this.ends) {
+      const at = this.#place(cell);
+      mark.position.copy(at);
+      pin.position.set(at.x, (at.y + LOW) / 2, at.z);
+      pin.scale.y = Math.max(at.y - LOW, 0.001);
+    }
 
     this.walks.forEach(({ places, route }, order) => {
       // Two agents in one place stand next to each other.
-      const aside = (order - (this.walks.length - 1) / 2) * size * 0.26;
-      const { trail, route: line } = this.lines[order];
-      this.#lay(trail, places.slice(-TRAIL - 1), aside, size * 0.045);
-      this.#lay(line, this.routes ? route : [], aside, size * 0.1);
+      const aside = (order - (this.walks.length - 1) / 2) * size * 0.2, { trail, route: line, edge } = this.lines[order];
+      this.#lay(trail, places.slice(-TRAIL - 1), aside);
+      this.#lay(line, this.routes ? route : [], aside);
+      edge.count = line.count;
       const at = this.#place(places.at(-1));
-      this.balls[order].position.set(at.x + aside, at.y + size * BALL, at.z + aside);
+      this.balls[order].position.set(at.x + aside, at.y + size * BALL * 1.4, at.z + aside);
     });
     this.draw();
   }
 
-  #shade(color, part) {
-    const at = Math.min(Math.max(part, 0), 1) * 4, k = Math.min(Math.floor(at), 3);
-    return color.lerpColors(this.shades[k], this.shades[k + 1], at - k);
+  /** The colour of a value: pale at zero, stronger the further it is from there, in another hue below zero. */
+  #shade(color, value) {
+    const list = value < 0 ? this.below : this.above, most = Math.max(...this.range.map(Math.abs)) || 1;
+    const at = Math.min(Math.abs(value) / most, 1) * (list.length - 1), k = Math.min(Math.floor(at), list.length - 2);
+    return color.lerpColors(list[k], list[k + 1], at - k);
   }
 
-  /** A line from place to place: flat over the tops, straight up and down between them. */
-  #lay(mesh, places, aside, thick) {
+  /** The colours from the lowest to the highest value, for the scale next to the picture. */
+  gradient() {
+    const [low, high] = this.range, stops = Array.from({ length: 21 }, (_, k) => `#${this.#shade(new THREE.Color(), low + ((high - low) * k) / 20).getHexString()}`);
+    return `linear-gradient(to top, ${stops.join(", ")})`;
+  }
+
+  /**
+   * A line from place to place. It crosses every edge at the height of the higher side, so that no
+   * tile hides it, and turns within a place in a small bow.
+   */
+  #lay(mesh, all, aside) {
+    const places = all.filter((cell, k) => k === 0 || cell !== all[k - 1]), up = new THREE.Vector3(0, 1, 0), points = [];
+    const middles = places.map((cell) => this.#place(cell).add(new THREE.Vector3(aside, 0.007, aside)));
+    const edges = middles.slice(1).map((b, k) => { const a = middles[k]; return a.clone().lerp(b, 0.5).setY(Math.max(a.y, b.y)); });
+    middles.forEach((middle, k) => {
+      const into = edges[k - 1], out = edges[k];
+      if (!into || !out) return points.push(middle);
+      points.push(into);
+      if (places[k - 1] === places[k + 1]) points.push(middle);
+      else if (into.x === out.x || into.z === out.z) points.push(into.clone().setY(middle.y).lerp(middle, 0.4), out.clone().setY(middle.y).lerp(middle, 0.4));
+      else for (let bend = 1; bend < BENDS - 1; bend++) points.push(new THREE.QuadraticBezierCurve3(into, middle, out).getPoint(bend / (BENDS - 1)));
+      points.push(out);
+    });
     let count = 0;
-    const put = (a, b) => {
-      const long = (axis) => Math.abs(a[axis] - b[axis]) + thick;
-      mesh.setMatrixAt(count++, new THREE.Matrix4().makeScale(long("x"), Math.min(long("y"), Math.abs(a.y - b.y) + 0.006), long("z")).setPosition((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2));
-    };
-    const over = (cell) => this.#place(cell).add(new THREE.Vector3(aside, 0.006 + thick * 0.05, aside));
-    for (let k = 1; k < places.length; k++) {
-      if (places[k] === places[k - 1]) continue;
-      const a = over(places[k - 1]), b = over(places[k]), edge = a.clone().lerp(b, 0.5);
-      const low = new THREE.Vector3(edge.x, a.y, edge.z), high = new THREE.Vector3(edge.x, b.y, edge.z);
-      // The step stands on the side of the lower place, outside the higher block.
-      const out = a.y < b.y ? a : b, away = new THREE.Vector3(Math.sign(out.x - edge.x), 0, Math.sign(out.z - edge.z)).multiplyScalar(Math.abs(aside) + this.size * 0.03);
-      put(a, low);
-      put(low.add(away), high.add(away));
-      put(new THREE.Vector3(edge.x, b.y, edge.z), b);
+    for (let k = 1; k < points.length; k++) {
+      const along = points[k].clone().sub(points[k - 1]), long = along.length();
+      if (long < 1e-6 || count === mesh.instanceMatrix.count) continue;
+      mesh.setMatrixAt(count++, new THREE.Matrix4().compose(points[k].clone().add(points[k - 1]).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(up, along.divideScalar(long)), new THREE.Vector3(1, long * 1.03, 1)));
     }
     mesh.count = count;
+    mesh.age.value = Math.max(count, 1);
     mesh.instanceMatrix.needsUpdate = true;
   }
 
@@ -218,7 +313,7 @@ export class MazeScene {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     if (!width || !height) return;
     this.renderer.setSize(width, height, false);
-    this.cameras.resize(width, height);
+    this.#stay(() => this.cameras.resize(width, height));
     this.draw();
   }
 
@@ -226,7 +321,7 @@ export class MazeScene {
     if (!this.values) return null;
     const box = this.canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2), this.cameras.camera);
-    return ray.intersectObject(this.blocks)[0] ?? null;
+    return ray.intersectObjects([this.blocks, this.caps])[0] ?? null;
   }
 
   /** Ask for one new picture. Many calls before the next frame draw only once. */
@@ -239,6 +334,8 @@ export class MazeScene {
         if (this.frame.visible) this.frame.position.copy(this.#place(this.pointed)).add(new THREE.Vector3(0, 0.006, 0));
       }
       this.renderer.render(this.scene, this.cameras.camera);
+      // Their successors are drawn now and have taken over the shaders.
+      for (const old of this.spent.splice(0)) old.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); o.dispose?.(); });
       if (this.values) this.#drawLabels();
       this.last = moving ? now : 0;
       if (moving) this.draw();
@@ -260,4 +357,13 @@ export class MazeScene {
     if (this.pointed !== null) add(this.nameOf?.(this.pointed) ?? "", this.pointed);
     this.labels.replaceChildren(...texts);
   }
+}
+
+/** A rounded rectangle, one unit high, or with softly rounded upper edges `cap` high. */
+function tile(width, depth, corner, cap = 0) {
+  const x = width / 2 - cap, z = depth / 2 - cap, r = Math.max(corner - cap, 0.001), shape = new THREE.Shape();
+  shape.moveTo(-x + r, -z).lineTo(x - r, -z).quadraticCurveTo(x, -z, x, -z + r).lineTo(x, z - r).quadraticCurveTo(x, z, x - r, z);
+  shape.lineTo(-x + r, z).quadraticCurveTo(-x, z, -x, z - r).lineTo(-x, -z + r).quadraticCurveTo(-x, -z, -x + r, -z);
+  const solid = new THREE.ExtrudeGeometry(shape, { depth: cap ? 0.0001 : 1, curveSegments: 5, bevelEnabled: cap > 0, bevelSize: cap, bevelThickness: cap, bevelSegments: 3 });
+  return solid.rotateX(-Math.PI / 2);
 }
