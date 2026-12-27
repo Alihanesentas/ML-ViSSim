@@ -4,7 +4,7 @@ import numpy as np
 
 from algorithms.base_algorithm import BaseAlgorithm, Hyperparameter, learning_rate
 
-NOTHING = np.zeros(2)
+NOTHING = 0.0
 TINY = 1e-8
 
 
@@ -13,6 +13,7 @@ class RMSProp(BaseAlgorithm):
     label = "RMSProp"
     formula = "s ← decay · s + (1 − decay) · slope²\nw ← w − rate · slope / √s"
     description = "Divides each step by the usual slope, so steep and flat directions move alike."
+    side_by_side = True
     hyperparameters = (
         learning_rate(0.05),
         Hyperparameter("decay", "Decay", 0.9, 0, 0.9999),
@@ -25,12 +26,18 @@ class RMSProp(BaseAlgorithm):
         memory["squares"] = squares
         return current_w - self.settings["learning_rate"] * slope / (np.sqrt(squares) + TINY)
 
+    def bowl(self, model, data, w, slope, after):
+        # As wide in every direction as the usual slopes there allow.
+        step = after - w
+        return np.diag(-slope / step) if step.all() and slope.all() else None
+
 
 class Adam(BaseAlgorithm):
     name = "Adam"
     label = "Adam"
     formula = "m, s ← running means of slope and slope²\nw ← w − rate · m / √s"
     description = "Momentum and RMSProp together. The usual choice for neural networks."
+    side_by_side = True
     hyperparameters = (
         learning_rate(0.2),
         Hyperparameter("beta1", "Memory of the slope", 0.9, 0, 0.9999),

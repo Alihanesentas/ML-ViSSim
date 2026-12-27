@@ -1,20 +1,41 @@
-# ML-ViSSim
+<h1 align="center">ML-ViSSim</h1>
 
-An interactive 3D simulation that shows how a learning algorithm walks down a cost surface.
-Made for students who want to see what gradient descent does, one step at a time.
+<p align="center"><b>See how a machine learns: every step of the walk down the cost surface, calculated and never made up.</b></p>
 
-![The web client: three algorithms on the same cost surface](docx/web-client.png)
+<p align="center">
+  <a href="https://github.com/Alihanesentas/ML-ViSSim/actions/workflows/backend.yml"><img alt="Tests" src="https://github.com/Alihanesentas/ML-ViSSim/actions/workflows/backend.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <img alt="Python 3.12 or newer" src="https://img.shields.io/badge/python-3.12%2B-blue">
+</p>
 
-| Folder | Contents |
+<p align="center"><a href="https://alihanesentas.github.io/ML-ViSSim/"><b>▶ Open it in your browser</b></a>, there is nothing to install</p>
+
+![Three algorithms walk down the same surface. Two stop in the first valley, one rolls on into the lowest](images/walk.gif)
+
+An interactive 3D simulation for everyone who wants to understand what gradient descent, momentum,
+Adam and others really do. Choose data, a model and up to three algorithms, and watch them step by step
+with the exact cost, slope and distance to the lowest point.
+
+| | |
 |---|---|
-| `PythonBackend/` | All calculations, behind a small HTTP interface |
-| `WebFrontend/` | The client for the browser, served by the backend |
-| `UnityFrontend/` | The client for the desktop (Unity 6000.0.60f1) |
-| `docx/` | Project proposal, requirements and design documents, and [what is done of them](docx/requirements-status.md) |
+| ![A sheet with two spirals is folded until a flat cut parts them](images/folding.gif) | ![Balls roll into four valleys, each in the colour of its valley](images/swarm.png) |
+| **How a network thinks in space.** It folds the plane of its data, layer by layer, until one flat cut parts the colours. | **256 starts at once.** The colours show from the first step on which valley catches which part. |
+| ![A network that has learned two spirals](images/network.png) | ![Lights cross a maze, some to the goal and some in circles](images/maze.png) |
+| **A whole network, neuron by neuron.** See what each one answers, epoch by epoch, and send a point through it. | **An agent that learns by trying.** A light from every place shows where its best moves lead. |
+| ![A round and a long bowl under a ball on a surface](images/bowl.png) | ![Sixteen small pictures, four of them with the right answer](images/wall.png) |
+| **What a step believes.** Every step goes to the bottom of a bowl, and the learning rate is its width. | **A matter of luck.** The same training from sixteen beginnings: some find the rule, others stay stuck. |
 
-## Run it
+**Three things to try first**, from the list *Open an example*:
 
-Needs Python 3.12 or newer.
+1. *How long should a step be?* A learning rate of 1.8 jumps across the valley and arrives. 2.05 never does.
+2. *Stuck in the wrong valley.* Momentum rolls through the valley in which the others stop.
+3. *Learning by heart*, on the page *Whole network*. The loss on its own points falls while the loss on
+   new ones climbs.
+
+## Run it on your own computer
+
+Needs Python 3.12 or newer. Take the package of the
+[latest release](https://github.com/Alihanesentas/ML-ViSSim/releases/latest) or clone this repository, then:
 
 ```sh
 python3 start.py
@@ -27,6 +48,29 @@ After that nothing is loaded from the internet. The page opens in the browser by
 always looks at port 5000. On a Mac, AirPlay Receiver uses that port: switch it off in System
 Settings first. The browser does not mind, because `start.py` then takes another port.
 
+## Without a server
+
+The [page on the internet](https://alihanesentas.github.io/ML-ViSSim/) has no server. The same Python backend
+runs inside the visitor's browser, with [Pyodide](https://pyodide.org). A table you import never leaves
+your computer.
+
+- The first visit loads about 11 MB. SciPy and scikit-learn follow only when a calculation needs them.
+- The numbers are those of the server: the tests compare both, in the engines of Chrome and Safari.
+- Long calculations take longer than on your own computer with `start.py`.
+
+`python BrowserBackend/build.py site` makes this version in the folder `site`. Any host for plain
+files can serve it.
+
+## What is where
+
+| Folder | Contents |
+|---|---|
+| `PythonBackend/` | All calculations, behind a small HTTP interface |
+| `WebFrontend/` | The client for the browser, served by the backend |
+| `BrowserBackend/` | What it takes to run both without a server |
+| `UnityFrontend/` | The client for the desktop (Unity 6000.0.60f1) |
+| `design/` | The first sketch of the interface |
+
 ## What the web client does
 
 - Generate data from a pattern or a formula of your own, or import a CSV table, choose a model, and compare up to three algorithms.
@@ -34,17 +78,29 @@ Settings first. The browser does not mind, because `start.py` then takes another
   surface, its values and the walks change with it. Or let a random surface be made up.
 - Look through the surface into a coordinate box with a cost axis, or switch to a solid block or a map.
   A ball only ever stands at a calculated place, at its exact cost; nothing between two steps is made up.
-- Turn the surface. Double-click it to start somewhere else.
+- Turn the surface. Double-click it to start somewhere else, or tap it twice on a phone.
+- Take the tour: 30 seconds on what is to be seen. A first visit begins with it, and **Tour** in the
+  title opens it again.
 - Play, pause and step. The cost, the slope and the fitted curve follow every step.
+- **Save video**, on every page, plays what is shown once and hands it over as a file, with its most
+  important numbers in the picture. The view can be turned meanwhile. It is MP4 or WebM, whichever the
+  browser makes; one that makes neither says so.
 - See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
 - See how far noise in the data could move the lowest point.
 - Type in an algorithm of your own, line by line, and let it run against the known ones.
-- Open one of seven examples, from a learning rate that is too large to a walk that leaves a saddle.
+- Open one of ten examples, from a learning rate that is too large to a walk that leaves a saddle.
   Each one says what to look for.
+- Press **Bowl** to see what a step takes the ground for: a bowl with the same slope, whose bottom it goes
+  to. A learning rate is the width of that bowl; Newton's method measures it.
+- With stochastic gradient descent, press **Batch** to see the ground as the few rows of the next step show
+  it: a net that swings over the surface with every step. Those rows are marked in the data.
 - See the steepest way down as an arrow on every ball, and by how many degrees the next step turns
   off from it.
 - Walk from 144 starts at once, and see from where each algorithm arrives, how fast and in which
   valley.
+- Press **Swarm** and 256 balls start all over the surface at once. The colour of a ball is that of the
+  valley it will come to rest in, so the first step already shows which valley catches which part.
+  A dot stays where each one has set out.
 - Try every setting of models that have no surface (nearest neighbours, decision tree, random
   forest), and see where they begin to learn the noise by heart.
 - Try 25 learning rates at once, and save all steps as CSV.
@@ -61,12 +117,39 @@ The second page trains a network with up to 8 layers of 32 neurons. Everything o
 a real training, with slopes from backpropagation; nothing is a prepared animation.
 
 - See what every neuron answers for every place of the data, and how strong each connection is, epoch by epoch.
+- Choose **16 starts** and the same training begins 16 times with other numbers. The networks learn next to
+  each other, and one sees how much of a success was luck. Click one to look into it.
+- Open **Split** and the points part into train, validation and test, each with its live score. The same
+  training runs with 16 splits, so one sees how far a score can lie from the one on 2,000 new points.
+  **Best of 16** lets validation choose one of 16 networks, and shows why the test must not take part in that.
+- Open **Folding** to see how it does that. The network lays the plane of the data over a sheet and folds it
+  layer by layer, until one flat cut parts the two colours. The sheet follows every epoch. A layer with
+  more than three neurons is seen from the three directions that hold most of it, and the page says how much.
+- Watch **signals** run through it: the way of one point, with the real answer of every neuron and the
+  share of every connection. Click a point to send that one.
 - Choose the layers, activation, first weights, algorithm, learning rate, batch, penalty and data.
 - Compare the loss on the network's own points with that on 1,000 new ones: where they part, it
   begins to learn by heart.
 - See the length of the slope in every layer, and how it vanishes in a deep sigmoid network.
 - See the loss surface in the plane of the two main directions of the training. The page says how
   much of the way lies in this plane. The ball stands at its real loss, on or off the surface.
+
+![Sixty points parted into train, validation and test, and the scores of sixteen such splits](images/split.png)
+
+![The way of the training down the loss surface](images/loss.png)
+
+### A learning agent
+
+The third page lets agents learn to cross a maze by trying. Every place stands as high as the value
+the agent has for it, and every move changes exactly the number it really changed.
+
+- Compare Q-learning, SARSA and expected SARSA in rooms, narrow mazes, a stony field or along a cliff,
+  with pits, a price for every move and a slippery floor.
+- Switch on **All ways**: a light from every place follows the best moves the agent knows. Its colour tells
+  whether they lead to the goal, into a pit or in circles, and a list counts them.
+- Click a place to put or remove a wall, and the agents learn the new maze.
+- See the learned values, the true ones from value iteration, and the error between them.
+- See what the learned way really brings on average, calculated and not estimated from walks.
 
 Keys: space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up,
 F follows the ball, 0 shows the whole surface.
@@ -79,9 +162,13 @@ cd PythonBackend
 .venv/bin/ruff check . && .venv/bin/pytest -q
 ```
 
-The web client is tested in a real browser; see `browser_tests/test_page.py`.
+The web client is tested in a real browser; see `browser_tests/test_page.py`. The version without a
+server has its own tests in `browser_tests/test_site.py`.
 
 ## How exact it is
+
+<details>
+<summary>Open</summary>
 
 - Every step also returns `gradient_norm`, `excess_cost` (height above the lowest possible cost) and
   `converged`. A walk has arrived when going on could lower the cost by no more than a millionth of
@@ -125,6 +212,8 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
   lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
   of the default data; with 100 points it is 0.01.
 
+</details>
+
 ## What there is to choose from
 
 - **Models:** straight line, curve, logistic regression, one neuron, a small network, and three test surfaces that
@@ -135,6 +224,9 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 
 ## Interface
 
+<details>
+<summary>Open</summary>
+
 | Request | Answer |
 |---|---|
 | `GET /health` | whether the backend is ready |
@@ -143,7 +235,10 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 | `POST /configure_model` | a built-in `model` with other `settings`. Its `name` is then a model |
 | `GET /made_up_function` | a random landscape; the same `seed` gives the same one |
 | `GET /network_choices` | data shapes, activations, first weights and algorithms for `/train_network` |
+| `POST /train_many` | the same training from sixteen beginnings: what every network answers and how much of it is right |
 | `POST /train_network` | a whole training: losses, slopes, pictures of the neurons and the loss surface |
+| `GET /maze_choices` | kinds of mazes and learning rules for `/train_agent` |
+| `POST /train_agent` | agents in a maze: every episode, exact walks and tables of up to 80 of them, and the true values |
 | `POST /read_rule` | the parameters of a typed-in algorithm. It runs as `OwnRule`, with `rule` and the parameters as `hyperparameters` |
 | `POST /generate_data` | a new dataset; `pattern` (`own` with a `formula` of x), `samples`, `noise`, `outliers`, `seed` |
 | `POST /import_data` | a dataset from CSV text; `content`, `x_column`, `y_column`, `standardize` |
@@ -158,6 +253,8 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 | `POST /try_starts` | one algorithm from `side` x `side` starts: which arrive, steps, looks at the data |
 | `POST /search_hyperparameter` | the error of `knn`, `decision_tree` or `random_forest` for every setting |
 
+</details>
+
 ## How the backend is built
 
 - `expressions.py`: reads typed-in formulas and calculates their exact slopes and curvatures.
@@ -171,10 +268,21 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 ## How the web client is built
 
 - `main.js`: connects the settings, the backend and the pictures. `state.js` holds what the page
-  knows, `api.js` sends the requests.
+  knows, `api.js` sends the requests through `transport.js`.
 - `scene.js`: the surface, the paths and the balls. `plot.js`: the small line and scatter charts.
 - `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
-- `own.js`: the form for a function of your own.
-- `network.js`: the page of the whole network. `neurons.js` draws the network and its answers.
+- `own.js`: the form for a function of your own. `tour.js`: the cards of the tour. `film.js`: the video.
+- `network.js`: the page of the whole network. `neurons.js` draws the network and its answers,
+  `signals.js` the way of a point through it, `fold.js` the sheet that is folded,
+  `wall.js` the sixteen networks.
+- `swarm.js`: hundreds of balls at once. `bowl.js`: the bowl whose bottom a step goes to.
+  `batch.js`, `ground.js`: the ground that the rows of one step show.
+- `maze.js`: the page of the learning agent. `mazescene.js` draws the maze, `flow.js` the
+  lights on all ways, `mazeexamples.js` holds its examples.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
 - `examples.js`: the examples. A new one is one more entry.
+
+## License
+
+[MIT](LICENSE). Some files belong to others and keep their own terms: see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

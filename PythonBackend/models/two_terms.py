@@ -109,6 +109,11 @@ class TwoTerms(BaseModel):
     def calculate_gradient_at_point(self, data: Dataset, w: np.ndarray) -> np.ndarray:
         return self._smooth_slope(data, np.asarray(w)) + self.fold * np.sign(w)
 
+    def slopes(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        terms = _terms(self, data)
+        fit = terms.T @ self._loss_slope(terms @ w - data.y[:, None]) / data.size
+        return fit + self.penalty * w + self.fold * np.sign(w)
+
     def row_slopes(self, data: Dataset, w: np.ndarray) -> np.ndarray | None:
         # An L1 penalty can hold the lowest point on a fold, where slopes say nothing about it.
         if self.fold:

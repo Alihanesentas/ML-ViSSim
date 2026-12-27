@@ -6,7 +6,7 @@ const EDGE = { top: 26, right: 14, bottom: 34, left: 58 };
 /**
  * spec: {
  *   x, y: { title, log, range? },
- *   lines: [{ name, color, points: [[x, y], ...] }],
+ *   lines: [{ name, color, points: [[x, y], ...], faded: true or how much is left of the colour }],
  *   dots: [{ points: [[x, y, note?, hollow?], ...], color, radius, onpick? }],
  *   bars: [[x, low, high], ...],
  *   references: [{ axis: "x" | "y", at, name }],
@@ -65,7 +65,7 @@ export function plot(svg, spec) {
   inside.append(...bars.map(([at, low, high]) => drawing("line", { class: "bar", x1: x(at), x2: x(at), y1: y(low), y2: y(high) })));
   if (!dots.some((group) => group.onpick)) inside.append(...dotGroups);
   for (const { points, color, faded } of lines) {
-    inside.append(drawing("path", { d: path(points, x, y), style: `stroke:${color}`, opacity: faded ? 0.3 : null }));
+    inside.append(drawing("path", { d: path(points, x, y), style: `stroke:${color}`, opacity: faded === true ? 0.3 : faded }));
   }
   // Points to click lie on top of the lines, a cloud of data below them.
   if (dots.some((group) => group.onpick)) inside.append(...dotGroups);
@@ -148,7 +148,7 @@ function addTooltip(svg, spec, lines, x, y, width, height) {
     const at = Math.round(x.back(event.clientX - svg.getBoundingClientRect().left));
     const rows = lines.map(({ name, color, points }) => ({ name, color, point: points.find((p) => p[0] === at) })).filter((r) => r.point);
     if (!rows.length) return;
-    const texts = [`${spec.x.title} ${at}`, ...rows.map((r) => `${r.name}: ${r.point[1] > 0 ? short(r.point[1]) : "0"}`)];
+    const texts = [`${spec.x.title} ${at}`, ...rows.map((r) => `${r.name}: ${r.point[1] > 0 || !spec.y.log ? short(r.point[1]) : "0"}`)];
     const boxWidth = Math.max(...texts.map((t) => t.length)) * 6.6 + 34, boxHeight = texts.length * 18 + 10;
     const left = x(at) + boxWidth + 14 > width ? x(at) - boxWidth - 10 : x(at) + 10;
     layer.replaceChildren(

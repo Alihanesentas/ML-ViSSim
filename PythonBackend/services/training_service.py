@@ -7,6 +7,7 @@ import numpy as np
 
 from errors import InvalidInput
 from models.activations import ACTIVATIONS, Activation, sigmoid
+from services import folding
 from services.plane_data import Points
 
 REACH = 1.8  # the pictures show both features from -REACH to REACH
@@ -84,20 +85,27 @@ class Net:
         return np.logaddexp(0, np.where(points.y == 1, -z, z)).mean(axis=-1)
 
     def slope(self, numbers: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
-        """The slope of the loss in every direction, by backpropagation."""
+        """The slope of the loss in every direction, by backpropagation.
+
+        With many networks, `numbers` has the shape (..., count), and each one has points of
+        its own: x (..., rows, 2) and y (..., rows).
+        """
         layers, given = self.parts(numbers), [x]
         inputs = []
         for k, (weights, shifts) in enumerate(layers):
-            inputs.append(given[-1] @ weights + shifts)
+            inputs.append(given[-1] @ weights + shifts[..., None, :])
             given.append(inputs[-1] if k == len(layers) - 1 else self.activation.bend(inputs[-1]))
-        slope = np.empty(self.count)
-        back = (sigmoid(given[-1][:, 0]) - y)[:, None] / y.size
+        lead = numbers.shape[:-1]
+        slope = np.empty((*lead, self.count))
+        back = (sigmoid(given[-1][..., 0]) - y)[..., None] / y.shape[-1]
         for k in reversed(range(len(layers))):
             into_weights, into_shifts = self._cuts[k]
-            slope[into_weights] = (given[k].T @ back).ravel()
-            slope[into_shifts] = back.sum(axis=0)
+            slope[..., into_weights] = (given[k].swapaxes(-1, -2) @ back).reshape(*lead, -1)
+            slope[..., into_shifts] = back.sum(axis=-2)
             if k:
-                back = (back @ layers[k][0].T) * self.activation.slope(inputs[k - 1], given[k])
+                back = (back @ layers[k][0].swapaxes(-1, -2)) * self.activation.slope(
+                    inputs[k - 1], given[k]
+                )
         return slope
 
     @property
@@ -123,8 +131,29 @@ class TrainingService:
             "history": history,
             "frames": [_picture(net, path, epoch) for epoch in frames],
             "reach": REACH,
+            "folds": _folds(net, path[-1]),
             "surface": _surface(net, path, frames, seen, resolution),
         }
+
+
+class Steps:
+    """The steps of one training, or of many that go side by side."""
+
+    def __init__(self, plan: Plan):
+        self.plan, self.taken, self.speed, self.size = plan, 0, 0.0, 0.0
+
+    def __call__(self, w: np.ndarray, slope: np.ndarray) -> np.ndarray:
+        rate = self.plan.rate
+        self.taken += 1
+        if self.plan.optimizer == "sgd":
+            return w - rate * slope
+        if self.plan.optimizer == "momentum":
+            self.speed = 0.9 * self.speed + slope
+            return w - rate * self.speed
+        self.speed = 0.9 * self.speed + 0.1 * slope
+        self.size = 0.999 * self.size + 0.001 * slope**2
+        even = np.sqrt(self.size / (1 - 0.999**self.taken)) + 1e-8
+        return w - rate * self.speed / (1 - 0.9**self.taken) / even
 
 
 def walk(net: Net, plan: Plan, seen: Points) -> tuple[np.ndarray, str]:
@@ -132,8 +161,7 @@ def walk(net: Net, plan: Plan, seen: Points) -> tuple[np.ndarray, str]:
     rng = np.random.default_rng(plan.seed)
     w = net.begin(plan.beginning, rng)
     decay = plan.penalty * net.is_weight
-    speed, size = np.zeros(net.count), np.zeros(net.count)
-    path, step = [w.copy()], 0
+    move, path = Steps(plan), [w.copy()]
     rows = seen.y.size
     batch = min(plan.batch, rows)
     with np.errstate(over="ignore", invalid="ignore"):
@@ -141,18 +169,7 @@ def walk(net: Net, plan: Plan, seen: Points) -> tuple[np.ndarray, str]:
             order = rng.permutation(rows)
             for i in range(0, rows, batch):
                 part = order[i : i + batch]
-                slope = net.slope(w, seen.x[part], seen.y[part]) + decay * w
-                step += 1
-                if plan.optimizer == "sgd":
-                    w = w - plan.rate * slope
-                elif plan.optimizer == "momentum":
-                    speed = 0.9 * speed + slope
-                    w = w - plan.rate * speed
-                else:
-                    speed = 0.9 * speed + 0.1 * slope
-                    size = 0.999 * size + 0.001 * slope**2
-                    even = np.sqrt(size / (1 - 0.999**step)) + 1e-8
-                    w = w - plan.rate * speed / (1 - 0.9**step) / even
+                w = move(w, net.slope(w, seen.x[part], seen.y[part]) + decay * w)
             if not np.isfinite(w).all() or np.abs(w).max() > 1e8:
                 return np.array(path), "diverged"
             path.append(w.copy())
@@ -180,12 +197,12 @@ def _history(net: Net, plan: Plan, path: np.ndarray, seen: Points, unseen: Point
     }
 
 
-def _frames(count: int, best: int) -> list[int]:
+def _frames(count: int, best: int, most: int = MOST_FRAMES) -> list[int]:
     """The epochs to show. Most happens early, so the first ones are not left out."""
-    if count <= MOST_FRAMES:
+    if count <= most:
         return list(range(count))
-    early = np.geomspace(1, count, MOST_FRAMES // 2) - 1
-    even = np.linspace(0, count - 1, MOST_FRAMES // 2 - 1)
+    early = np.geomspace(1, count, most // 2) - 1
+    even = np.linspace(0, count - 1, most // 2 - 1)
     return sorted({best, *np.concatenate([early, even]).round().astype(int).tolist()})
 
 
@@ -214,11 +231,17 @@ def _picture(net: Net, path: np.ndarray, epoch: int) -> dict:
         "output": _bytes(chance),
         "neurons": _bytes(shown),
         "weights": [weights.round(4).tolist() for weights, _shifts in layers],
+        "shifts": [shifts.round(4).tolist() for _weights, shifts in layers],
     }
 
 
 def _bytes(parts: np.ndarray) -> str:
     return b64encode(np.round(parts * 255).astype(np.uint8).tobytes()).decode()
+
+
+def _folds(net: Net, last: np.ndarray) -> list[dict]:
+    places = _grid(folding.SIDE)
+    return folding.views(net.outputs(last, places)[:-1], net.parts(last)[-1][0][:, 0], places)
 
 
 def _surface(net: Net, path: np.ndarray, frames: list[int], seen: Points, side: int) -> dict:
