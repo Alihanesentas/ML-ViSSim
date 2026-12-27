@@ -166,7 +166,7 @@ function verdict(run, now, close) {
   if (now.pushed < 1e-3 && ratio > 3) return "The discriminator is sure of everything, so its answer is flat where the made points are. It pushes them nowhere, and the generator cannot learn.";
   if (now.covered <= parts / 2 && close > 0.6) return `Mode collapse: the points lie well, but they reach only ${now.covered} of ${parts} ${what}.`;
   if (now.covered < parts) return `${now.covered} of ${parts} ${what} get points, and ${percent(close)} of the points lie close to the shape.`;
-  if (now.distance <= worst) return `All ${parts} ${what} get points, and they are as close to the real ones as other real points are.`;
+  if (now.distance <= worst) return `All ${parts} ${what} get points, and they are no further from the real ones than some clouds of real points are from each other.`;
   return `All ${parts} ${what} get points. They are ${ratio.toFixed(1)} times as far from the real ones as other real points are.`;
 }
 

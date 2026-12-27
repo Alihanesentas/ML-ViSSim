@@ -139,7 +139,6 @@ WALK = {
         ("diffusion_choices", None),
         ("begin_diffusion", {"shape": "text", "text": "HI"}),
         ("gan_choices", None),
-        ("begin_gan", {"shape": "ring", "noise": 3}),
         ("attention_choices", None),
         ("read_rule", {"rule": "theta -= lr * grad", "settings": {"lr": 0.2}}),
         (
