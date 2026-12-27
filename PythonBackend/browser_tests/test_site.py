@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
+from test_page import SEEN
 
 from app import create_app
 
@@ -49,6 +50,7 @@ def visitor():
         # One visitor for all tests, so that the packages are loaded only once.
         visitor = browser.new_context(viewport={"width": 1440, "height": 900})
         visitor.set_default_timeout(PATIENCE)
+        visitor.add_init_script(SEEN)
         yield visitor
         browser.close()
 
@@ -96,7 +98,8 @@ def same(a, b, close=1e-6):
 
 def test_the_first_page_works_without_a_server(page, site):
     page.goto(site)
-    expect(page.locator("#loading")).to_be_visible()
+    expect(page.locator("#loading")).to_contain_text("There is no server")
+    page.wait_for_function("document.querySelector('#loading progress')?.value > 0.9", polling=20)
     ready(page)
     expect(page.locator("#loading")).to_have_count(0)
     expect(page.locator("#now")).to_have_text("300 of 300")

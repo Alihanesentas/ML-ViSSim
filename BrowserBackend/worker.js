@@ -4,11 +4,37 @@ const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 
 const say = (doing) => postMessage({ doing });
 
+// What the first visit loads through `fetch`, in bytes as they travel.
+const FIRST = 9.6e6;
+
+/** Tells the page how much has arrived. Every file is passed on unchanged. */
+function counted(plain) {
+  let arrived = 0;
+  return async (...request) => {
+    const response = await plain(...request);
+    if (!response.ok || !response.body) return response;
+    // The largest file travels compressed, but is counted after it is unpacked.
+    const share = response.url.endsWith(".wasm") ? 0.36 : 1;
+    const count = new TransformStream({
+      transform(part, onward) {
+        arrived += part.byteLength * share;
+        postMessage({ arrived: arrived / FIRST });
+        onward.enqueue(part);
+      },
+    });
+    const { status, statusText, headers } = response;
+    return new Response(response.body.pipeThrough(count), { status, statusText, headers });
+  };
+}
+
 async function start() {
   say("Loading Python");
+  const plain = self.fetch;
+  self.fetch = counted(plain);
   const [{ loadPyodide }, backend] = await Promise.all([import(`${PYODIDE}pyodide.mjs`), load("backend.zip")]);
   const python = await loadPyodide({ indexURL: PYODIDE, packages: ["numpy", "markupsafe"] });
-  say("Starting the backend");
+  self.fetch = plain;
+  say("Preparing the first surface");
   python.unpackArchive(backend, "zip");
   const { answer } = python.pyimport("bridge");
   say(null);
