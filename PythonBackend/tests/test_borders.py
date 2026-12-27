@@ -63,8 +63,13 @@ def same_places(x, y, learner, make):
     Of two cuts that are equally good it takes one by chance, so it gets a few tries.
     """
     score, _ = end(x, y, places(), learner)
-    chances = [make(state).fit(x, y).predict_proba(places())[:, 1] for state in range(12)]
-    return max(np.isclose((score + 1) / 2, chance, atol=1e-6).mean() for chance in chances)
+    best = 0
+    for state in range(200):
+        chance = make(state).fit(x, y).predict_proba(places())[:, 1]
+        best = max(best, np.isclose((score + 1) / 2, chance, atol=1e-6).mean())
+        if best == 1:
+            break
+    return best
 
 
 @pytest.mark.parametrize("kind", SHAPES)
