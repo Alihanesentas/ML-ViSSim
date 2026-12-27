@@ -4,6 +4,8 @@ import * as THREE from "three";
 import { left } from "./camera.js";
 
 const [HIGH, GONE] = [1, 1.3]; // in parts of the full height, where the net begins to fade and where it ends
+// No height above this one is told apart. It is far out of sight, or the net would swing with a flat edge.
+const MOST = 8;
 const EVERY = 2; // which rows of the net are drawn as lines
 const SWING = 90; // after this many milliseconds a third of the way is left
 
@@ -40,7 +42,7 @@ export class Ground {
 
   /** heights: where the net goes, row by row, or null for none. tall: the full height of the surface, base: the lowest. */
   go(heights, tall, base) {
-    this.goal = heights?.map((height) => (Number.isFinite(height) ? Math.min(Math.max(height, base), GONE * tall) : GONE * tall)) ?? null;
+    this.goal = heights?.map((height) => (Number.isFinite(height) ? Math.min(Math.max(height, base), MOST * tall) : MOST * tall)) ?? null;
     this.tall = tall;
     if (this.goal && !this.places) this.#build(Math.sqrt(heights.length));
     // The first one is there at once.
