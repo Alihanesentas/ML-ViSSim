@@ -1,0 +1,26 @@
+# Changes
+
+## 1.0.0
+
+The first release.
+
+**Try it:** [alihanesentas.github.io/ML-ViSSim](https://alihanesentas.github.io/ML-ViSSim/), or unpack the package below
+and run `python3 start.py` (Python 3.12 or newer).
+
+- **The cost surface in 3D or as a map**, with the exact cost, slope and distance to the lowest point at
+  every step.
+- **Eight models with a surface**, among them one neuron, a small network and three well-known test
+  surfaces, and any function you type in.
+- **Nine algorithms**, from gradient descent to Adam and Newton's method, up to three side by side, and
+  any rule you type in line by line.
+- **Comparisons:** 25 learning rates or 144 starts at once, and the best setting for nearest neighbours,
+  trees and forests.
+- **A whole network** of up to 8 layers, with what every neuron answers, the slope of every layer and
+  the loss surface around the training.
+- **Your own data** from a formula or a CSV table. It stays on your computer.
+- **A version without a server:** the Python backend runs inside the browser.
+
+Known limits:
+
+- The Unity client shows the straight line only. The web client can do much more.
+- The version without a server needs a current browser and loads about 11 MB on the first visit.
