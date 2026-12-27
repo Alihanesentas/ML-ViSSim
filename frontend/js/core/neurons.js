@@ -119,7 +119,8 @@ export function drawNet(canvas, run, k) {
     pen.fillStyle = ink;
     pen.font = `12px ${style.fontFamily}`;
     pen.textAlign = "right";
-    pen.fillText(FEATURES[name][0], x - side / 2 - 8, y + 4);
+    const label = FEATURES[name][0];
+    pen.fillText(label.length > 9 ? `${label.slice(0, 8)}…` : label, x - side / 2 - 8, y + 4);
   });
   const [x, y] = at(sizes.length - 1, 0);
   tile(picture(output, Math.sqrt(output.length), 0.8), x, y, last);

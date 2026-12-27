@@ -11,11 +11,10 @@ from core.packing import packed_bytes
 from models.activations import ACTIVATIONS, Activation, sigmoid
 from services.data.plane_data import Points
 from services.networks import folding
-from services.networks.features import PLANE
+from services.networks.features import PLANE, REACH
 from services.networks.features import seen as features_of
 from services.networks.optimizers import Steps, points_per_step
 
-REACH = 1.8  # the pictures show both features from -REACH to REACH
 MOST_FRAMES = 100
 MOST_WORK = 4e9
 BEGINNINGS = {

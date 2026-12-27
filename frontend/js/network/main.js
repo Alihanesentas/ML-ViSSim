@@ -1,7 +1,7 @@
 // The page on which a whole network is trained, with all its numbers.
 import { ApiError, get, post } from "../core/api.js";
 import { Fold } from "./fold.js";
-import { FEATURES, PLANE, bytesOf } from "./features.js";
+import { FEATURES, MOST, PLANE, addFeature, bytesOf } from "./features.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { drawAnswer, drawNet, layoutOf, picture, unpack } from "../core/neurons.js";
@@ -356,6 +356,8 @@ function setOptimizer(name) {
   changed();
 }
 
+const KNOWN = new Set(Object.keys(FEATURES));
+
 /** Each one is a button with its picture, as in the network. One of them always stays. */
 function showFeatures() {
   const { plan } = state;
@@ -363,17 +365,42 @@ function showFeatures() {
     const used = plan.features.includes(name), image = element("canvas", { width: 20, height: 20 });
     image.getContext("2d").drawImage(picture(bytesOf(name, 20, 1.8), 20, 0.95), 0, 0);
     return element("button", {
-      type: "button", "aria-pressed": String(used), "aria-disabled": String(used && plan.features.length === 1),
+      type: "button", class: KNOWN.has(name) ? "" : "own", title: label, "aria-pressed": String(used), "aria-disabled": String(used && plan.features.length === 1),
       onclick: () => {
         const names = Object.keys(FEATURES).filter((other) => (other === name ? !used : plan.features.includes(other)));
         if (!names.length) return say("The network needs at least one feature.");
+        if (names.length > MOST) return say(`A network can have ${MOST} features.`);
         plan.features = names;
         showFeatures();
         $("features").children[Object.keys(FEATURES).indexOf(name)].focus();
         changed();
       },
-    }, image, label);
+    }, image, element("span", {}, label));
   }));
+}
+
+/** Adds what somebody typed in. The backend says how it reads it, or why it cannot. */
+async function ownFeature() {
+  const field = $("own-feature"), formula = field.value.trim(), { plan } = state;
+  const wrong = (problem) => { $("feature-problem").textContent = problem; field.toggleAttribute("aria-invalid", Boolean(problem)); };
+  if (!formula) return field.focus();
+  if (plan.features.length >= MOST && !plan.features.includes(formula)) return wrong(`A network can have ${MOST} features.`);
+  try {
+    await learnFeature(formula);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return wrong(error.message);
+  }
+  wrong("");
+  field.value = "";
+  if (state.plan.features.includes(formula)) return;
+  state.plan.features = [...state.plan.features, formula];
+  showFeatures();
+  changed();
+}
+
+async function learnFeature(formula) {
+  if (!FEATURES[formula]) addFeature(formula, await post("read_feature", { formula }));
 }
 
 function showLayers() {
@@ -387,7 +414,7 @@ function showLayers() {
   $("add").hidden = layers.length >= 8;
 }
 
-function recall() {
+async function recall() {
   try {
     const kept = JSON.parse(decodeURIComponent(location.hash.slice(1)));
     for (const control of Object.values(CONTROLS).flat()) {
@@ -395,7 +422,10 @@ function recall() {
       const fits = control.pick ? state.choices[control.name].some((c) => c.name === value) : Number.isFinite(value) && value >= control.low && value <= control.high && (!control.whole || Number.isInteger(value));
       if (fits) state.plan[control.name] = value;
     }
-    const names = Object.keys(FEATURES).filter((name) => Array.isArray(kept.features) && kept.features.includes(name));
+    const wanted = Array.isArray(kept.features) ? kept.features.filter((name) => typeof name === "string").slice(0, MOST) : [];
+    // A formula that cannot be read is left out.
+    for (const name of wanted) await learnFeature(name).catch(() => {});
+    const names = Object.keys(FEATURES).filter((name) => wanted.includes(name));
     if (names.length) state.plan.features = names;
     const { layers } = kept;
     if (Array.isArray(layers) && layers.length && layers.length <= 8 && layers.every((n) => Number.isInteger(n) && n > 0 && n <= 32)) state.plan.layers = layers;
@@ -417,6 +447,8 @@ function connect() {
     play(false);
     train(() => play(true));
   });
+  $("add-feature").addEventListener("click", ownFeature);
+  $("own-feature").addEventListener("keydown", (event) => { if (event.key === "Enter") ownFeature(); });
   $("add").addEventListener("click", () => { state.plan.layers.push(state.plan.layers.at(-1)); showLayers(); changed(); });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setFrame(0); });
@@ -500,7 +532,7 @@ const TOUR = [
 showPages();
 const shared = location.hash.length > 1;
 state.choices = await get("network_choices").catch((error) => { say(error.message); throw error; });
-if (location.hash.length > 1) recall();
+if (location.hash.length > 1) await recall();
 showControls();
 connect();
 train(() => {
