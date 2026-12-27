@@ -9,9 +9,8 @@ import numpy as np
 
 STARTS = {"random": "Random points", "spread": "k-means++"}
 SHAPES = {"full": "Any ellipse", "diagonal": "Upright ellipse", "round": "Circle"}
-SETTLED = (
-    1e-7  # a mixture has settled when a step adds less than this to the log-likelihood per point
-)
+# A mixture has settled when a step adds less than this to the log-likelihood per point.
+SETTLED = 1e-7
 
 
 # ---- Starting centres
@@ -161,6 +160,11 @@ def mix(x: np.ndarray, centres: np.ndarray, shape: str, narrowest: float, most: 
 def free_numbers(groups: int, shape: str) -> int:
     """How many numbers a mixture on a plane can choose freely."""
     return groups * (2 + {"full": 3, "diagonal": 2, "round": 1}[shape]) + groups - 1
+
+
+def bic(points: int, groups: int, shape: str, score: float) -> float:
+    """The Bayesian information criterion for a log-likelihood per point. Low is good."""
+    return float(free_numbers(groups, shape) * np.log(points) - 2 * points * score)
 
 
 # ---- DBSCAN

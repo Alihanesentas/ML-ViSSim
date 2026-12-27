@@ -1,13 +1,15 @@
 // The page that finds groups in points without labels.
 import { ApiError, get, post } from "./api.js";
 import { showTries } from "./clustertries.js";
-import { EXAMPLES } from "./clusterexamples.js";
+import { EXAMPLES, FIRST, USUAL } from "./clusterexamples.js";
 import { Plane } from "./clusterplane.js";
 import { ClusterSpace } from "./clusterspace.js";
+import { filmButton } from "./film.js";
 import { element, short } from "./format.js";
 import { plot } from "./plot.js";
 import { showPages } from "./pages.js";
 import { fill, slider } from "./slider.js";
+import { offerTour } from "./tour.js";
 
 const $ = (id) => document.getElementById(id);
 const pick = (name, label, only) => ({ name, label, pick: true, only });
@@ -29,17 +31,13 @@ const CONTROLS = {
     amount("strays", "Stray points", 0, 0.5, made), amount("data_seed", "Seed of the points", 0, 99, { ...whole, ...made }),
   ],
 };
-const USUAL = {
-  kind: "blobs", rows: 300, noise: 0.08, blobs: 4, spread: 0.2, uneven: 0, unlike: 0, stretch: 1, strays: 0, data_seed: 0, added: [],
-  method: "means", groups: 4, start: "spread", seed: 0, centres: [], shape: "full", narrowest: 0.03, near: 0.2, enough: 5, most: 100,
-};
 const METHODS = {
   means: "Every point joins its nearest centre, every centre moves to the middle of its points, and so on until nothing changes.",
   mixture: "Every group is a Gaussian. A point can belong to several groups in part, and each group takes the shape of its points (EM).",
   density: "A point with enough neighbours pulls them into its group, and they pull theirs. What nobody reaches stays alone.",
 };
 
-const state = { plan: structuredClone(USUAL), choices: null, run: null, frame: 0, playing: false, only: undefined, cross: null };
+const state = { plan: structuredClone({ ...USUAL, ...FIRST }), choices: null, run: null, frame: 0, playing: false, only: undefined, cross: null };
 const plane = new Plane($("plane"));
 let space = null;
 
@@ -78,9 +76,12 @@ async function find(then = () => setFrame(state.run.count - 1)) {
 /** How many points a person still has to add before there is anything to calculate. */
 const missing = (plan) => (plan.kind === "own" ? Math.max((plan.method === "density" ? 1 : plan.groups) - plan.added.length, 0) : 0);
 
-function say(text) {
+let quiet;
+function say(text, bad = !!text) {
   $("message").textContent = text;
-  $("message").classList.toggle("bad", !!text);
+  $("message").classList.toggle("bad", bad);
+  clearTimeout(quiet);
+  if (text && !bad) quiet = setTimeout(() => say(""), 4000);
 }
 
 const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
@@ -133,6 +134,8 @@ function setFrame(frame) {
   if (state.shown?.run === run && state.shown.k === k) return;
   state.shown = { run, k };
   draw(k);
+  // What it says belongs to one step.
+  if (!$("tip").hidden) showTip(showTip.at);
   showFacts(run, k);
   drawCharts(k);
 }
@@ -147,13 +150,14 @@ function draw(k = Math.floor(state.frame)) {
   space.setFrame(k);
 }
 
+const groupsAt = (run, k) => new Set(run.labelsAt(k).filter((g) => g >= 0)).size;
 const percent = (part) => `${(100 * part).toFixed(1)} %`;
 const place = (at) => at.map((v) => short(Number(v.toFixed(3)))).join(", ");
 const box = (value, text) => element("div", {}, element("strong", {}, value), element("span", {}, text));
 
 function showFacts(run, k) {
   const frame = run.frames?.[k], { method } = run, agree = frame ? frame.agreement : run.agreements?.[k];
-  const main = { means: () => box(short(frame.score, 5), "inertia"), mixture: () => box(short(frame.score, 5), "log-likelihood per point"), density: () => box(String(new Set(run.labelsAt(k).filter((g) => g >= 0)).size), k === run.count - 1 ? "groups" : "groups so far"), none: () => box("–", "") }[method]();
+  const main = { means: () => box(short(frame.score, 5), "inertia"), mixture: () => box(short(frame.score, 5), "log-likelihood per point"), density: () => box(String(groupsAt(run, k)), k === run.count - 1 ? "groups" : "groups so far"), none: () => box("–", "") }[method]();
   $("scores").replaceChildren(main, box(agree === null || agree === undefined ? "–" : agree.toFixed(3), "agreement with the truth"));
   $("say").textContent = verdict(run, k);
   $("scale").textContent = { means: "Height: squared distance to the nearest centre", mixture: "Height: density of the mixture, as a square root", density: "Height: number of neighbours", none: "" }[inSpace() ? method : "none"];
@@ -284,6 +288,25 @@ function play(on) {
   moving = requestAnimationFrame(tick);
 }
 
+// ---- The video
+
+const flat = { canvas: $("plane"), labels: element("div", { hidden: true }), draw() { this.ondrawn?.(); } };
+$("stage").append(flat.labels);
+
+/** The steps once, from the first to the last, as a plane or as a surface. */
+function filmOf() {
+  const { run } = state, on = inSpace();
+  if (!run || run.method === "none" || (on && !space)) return null;
+  play(false);
+  setFrame(0);
+  const words = () => {
+    const k = Math.floor(state.frame), frame = run.frames?.[k], name = state.choices.method.find((m) => m.name === run.method).label;
+    const now = { means: () => `inertia ${short(frame.score)}`, mixture: () => `log-likelihood per point ${short(frame.score)}`, density: () => `${groupsAt(run, k)} groups` }[run.method]();
+    return [{ color: "--run-1", text: `${name}, step ${k}: ${now}` }];
+  };
+  return { scene: on ? space : flat, words, play: () => play(true), over: () => !state.playing || state.run !== run || inSpace() !== on };
+}
+
 // ---- Settings
 
 function changed(then) {
@@ -360,10 +383,11 @@ function nearestPoint([x, y], within) {
 
 const inside = (at) => at.every((v) => Math.abs(v) <= 5);
 
-/** Add a point, or take one of the added points away again. */
+/** Add a point, or take one of the added points away again. Any other point says what it is. */
 function click(x, y) {
   const { plan, run } = state, i = nearestPoint([x, y], 8), first = run.points.length - run.plan.added.length;
   if (i >= first) plan.added.splice(i - first, 1);
+  else if (i >= 0) return showTip([x, y]);
   else {
     const at = rounded(plane.place(x, y));
     if (!inside(at) || plan.added.length >= 200) return;
@@ -412,8 +436,13 @@ function connectPlane() {
     if (now.g >= 0 && (now.moved || clicking() === "move")) return find(() => play(true));
     if (Math.hypot(at[0] - now.from[0], at[1] - now.from[1]) < 6 && clicking() === "add") click(...at);
   });
-  canvas.addEventListener("pointercancel", () => { held = null; canvas.classList.remove("dragging"); });
-  canvas.addEventListener("pointerleave", () => { $("tip").hidden = true; });
+  canvas.addEventListener("pointercancel", () => {
+    if (held?.moved) find(() => play(true));
+    held = null;
+    canvas.classList.remove("dragging");
+  });
+  // A finger leaves as soon as it is lifted, and what it has asked for should stay.
+  canvas.addEventListener("pointerleave", ({ pointerType }) => { if (pointerType !== "touch") $("tip").hidden = true; });
   canvas.addEventListener("blur", () => { state.cross = null; draw(); });
   canvas.addEventListener("keydown", (event) => {
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
@@ -440,6 +469,7 @@ function connectPlane() {
 function showTip([x, y]) {
   const { run } = state, tip = $("tip"), i = nearestPoint([x, y], 9), k = Math.floor(state.frame);
   tip.hidden = i < 0;
+  showTip.at = [x, y];
   if (i < 0) return;
   const lines = [], name = (g) => [element("i", { style: `--of:var(--group-${(g % 8) + 1})` }), `Group ${g + 1}`];
   if (run.method === "mixture") {
@@ -521,6 +551,7 @@ function connect() {
     });
   }
   for (const radio of document.getElementsByName("click")) radio.addEventListener("change", () => $("plane").classList.toggle("move", radio.value === "move"));
+  filmButton($("film"), filmOf, say);
   for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => space?.cameras.visit(button.dataset.place));
   const tabs = [...document.querySelectorAll("[role=tab]")];
   const change = (tab) => { openTab(tab.id.slice(4)); redraw(); remember(); };
@@ -547,12 +578,24 @@ function connect() {
   connectPlane();
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record"]) watcher.observe($(id));
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (space) space.run = null; redraw(); });
 }
 
+const TOUR = [
+  ["#stage", "Points without labels", "Nobody has told the computer which points belong together. k-means puts a few centres among them. Every point joins the nearest one, and every centre moves to the middle of its points."],
+  ["#player", "Watch it search", "Every step is really calculated, and nothing in between is made up. The thin trail shows where a centre has come from.", () => { play(false); setFrame(0); play(true); }],
+  ["#methods", "Three ways to look", "A mixture lets a point belong to several groups and a group stretch. DBSCAN walks from neighbour to neighbour and needs no number of groups."],
+  ["#view", "Change it yourself", "Choose a place on the plane to add a point there, or pull a numbered centre away to start from there. “Surface” shows the plane in space."],
+  ["#example", "Begin with an example", "A bad start gets stuck and never finds out. Two moons fool one method, and another follows them easily."],
+];
+
 showPages();
+// A link to certain settings is there to show them, not the tour.
+const shared = location.hash.length > 1;
 state.choices = await get("group_choices").catch((error) => { say(error.message); throw error; });
 connect();
-if (location.hash.length > 1) recall();
+if (shared) recall();
 showControls();
-find(() => play(true));
+find(() => {
+  play(true);
+  offerTour("finding-groups", TOUR, !shared);
+});

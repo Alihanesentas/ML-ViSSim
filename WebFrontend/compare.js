@@ -44,7 +44,7 @@ export function showRates(onpick) {
 // ---- Many starts
 
 const MISSED = { local_minimum: "stuck too high", saddle: "stopped on a saddle", outside: "in a deeper valley outside", diverged: "diverged", step_limit: "ran out of steps", finished: "tried every point" };
-const walkFrom = (walker) => ({
+export const walkFrom = (walker) => ({
   ...chosen(), algorithm: walker.algorithm, hyperparameters: walker.settings, max_steps: Math.min($("max-steps").valueAsNumber, 1000),
 });
 

@@ -4,6 +4,7 @@ import { element } from "./format.js";
 const PAGES = [
   ["index.html", "Two numbers"],
   ["network.html", "Whole network"],
+  ["maze.html", "Learning agent"],
   ["clusters.html", "Finding groups"],
 ];
 

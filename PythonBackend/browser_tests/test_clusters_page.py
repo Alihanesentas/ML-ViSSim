@@ -5,12 +5,14 @@ from urllib.parse import unquote
 
 import pytest
 from playwright.sync_api import expect
-from test_page import address, browser  # noqa: F401
+from test_film import saved
+from test_page import SEEN, address, browser  # noqa: F401
 
 
 @pytest.fixture
 def page(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.goto(f"{address}clusters.html")
@@ -56,9 +58,10 @@ def fact(page, name):
 def on_screen(page, place, reach):
     """Where a place of the plane is on the screen. The drawing leaves the same edges free."""
     box = page.locator("#plane").bounding_box()
-    unit = min(box["width"] - 36, box["height"] - 134) / 2 / reach
+    below = page.locator("#player").bounding_box()["height"] + 30
+    unit = min(box["width"] - 36, box["height"] - 60 - below) / 2 / reach
     x = box["x"] + box["width"] / 2 + place[0] * unit
-    return x, box["y"] + 60 + (box["height"] - 134) / 2 - place[1] * unit
+    return x, box["y"] + 60 + (box["height"] - 60 - below) / 2 - place[1] * unit
 
 
 def example(page, name):
@@ -76,14 +79,16 @@ def test_every_step_shows_the_numbers_of_the_backend(page, address):  # noqa: F8
             f"'{'means' if method == 'k-means' else 'mixture'}')"
         )
         found(page)
-        frames = answer(page, address)["frames"]
+        result = answer(page, address)
+        frames = result["frames"]
         for k in (0, 1, len(frames) - 1):
             to_step(page, k)
             expect(page.locator("#now")).to_have_text(f"Step {k} of {len(frames) - 1}")
             assert score(page) == pytest.approx(frames[k]["score"], rel=1e-4)
             shares = [float(s.split()[0]) for s in page.locator("#groups .share").all_inner_texts()]
             assert shares == pytest.approx([100 * s for s in frames[k]["shares"]], abs=0.051)
-        expect(page.locator("#say")).to_contain_text("Settled")
+        ending = "Settled" if result["settled"] else "Stopped at the largest number of steps"
+        expect(page.locator("#say")).to_contain_text(ending)
 
 
 def test_dbscan_goes_from_point_to_point(page, address):  # noqa: F811
@@ -146,18 +151,17 @@ def test_a_centre_can_be_dragged_to_another_start(page, address):  # noqa: F811
 
 def test_only_own_points(page):
     page.get_by_label("Shape", exact=True).select_option("own")
-    expect(page.locator("#say")).to_contain_text("4 more points are needed")
-    for x, y in ((500, 200), (520, 220), (800, 400), (700, 200)):
+    expect(page.locator("#say")).to_contain_text("5 more points are needed")
+    for x, y in ((500, 200), (520, 220), (800, 400), (700, 200), (700, 450)):
         page.mouse.click(x, y)
-        page.wait_for_timeout(50)
     page.wait_for_function("document.querySelector('#say').textContent.includes('Settled')")
     found(page)
-    assert fact(page, "Points") == "4" and score(page) == 0
+    assert fact(page, "Points") == "5" and score(page) == 0
     # The same with the keys: the cross begins in the middle.
     page.locator("#plane").focus()
     page.keyboard.press("ArrowUp")
     page.keyboard.press("Enter")
-    page.wait_for_function("document.querySelector('#clear').textContent.includes('5')")
+    page.wait_for_function("document.querySelector('#clear').textContent.includes('6')")
     found(page)
     assert plan(page)["added"][-1] == [0, 0.05]
 
@@ -216,8 +220,44 @@ def test_the_examples_show_what_they_say(page, name, low, high):
     expect(page.locator("#space")).to_be_visible()
 
 
+@pytest.mark.parametrize("view", ["Plane", "Surface"])
+def test_every_view_can_be_filmed(page, view):
+    example(page, "Stretched groups, mixture")
+    page.locator("#view label", has_text=view).click()
+    found(page)
+    page.select_option("#speed", "3")
+    _, video = saved(page, page.locator("#film").click)
+    stage = page.locator("#stage").bounding_box()
+    assert video["size"] == pytest.approx([stage["width"], stage["height"]], abs=2)
+    first, last = video["pictures"]
+    assert first["colors"] > 200 and last["colors"] > 200
+    changed = first["image"] != last["image"]
+    assert changed
+
+
+def test_without_3d_pictures_the_plane_still_works(browser, address):  # noqa: F811
+    page = browser.new_page()
+    page.add_init_script(
+        SEEN
+        + """const real = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (kind, ...more) {
+            return kind.includes("webgl") ? null : real.call(this, kind, ...more);
+        };"""
+    )
+    page.goto(f"{address}clusters.html")
+    found(page)
+    expect(page.locator("#message")).to_be_empty()
+    page.locator("#view label", has_text="Surface").click()
+    expect(page.locator("#message")).to_contain_text("no 3D pictures")
+    page.locator("#view label", has_text="Plane").click()
+    found(page)
+    expect(page.locator("#message")).to_be_empty()
+    page.close()
+
+
 def test_small_screens_do_not_scroll_sideways(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 800})
+    page.add_init_script(SEEN)
     page.goto(f"{address}clusters.html")
     found(page)
     for tab in ("Many starts", "How many groups?"):

@@ -13,7 +13,7 @@ from sklearn.mixture import GaussianMixture
 
 from services import cluster_steps as steps
 from services.cluster_data import ADDED, KINDS, STRAY, Recipe, make_cloud
-from services.cluster_scores import rand_index, score_counts, silhouette, try_many_starts
+from services.cluster_scores import rand_index, score_count, silhouette, try_many_starts
 from services.cluster_service import AROUND, SIDE, ClusterService, Search
 
 SKLEARN_SHAPES = {"full": "full", "diagonal": "diag", "round": "spherical"}
@@ -313,7 +313,7 @@ def test_the_scores_agree_with_scikit_learn():
 @pytest.mark.parametrize("method", ["means", "mixture"])
 def test_every_one_of_many_starts_is_a_real_search(method):
     cloud = CLOUDS["blobs"]
-    result = try_many_starts(cloud.x, 5, method, "full", 0.03, 12, 0)
+    result = try_many_starts(cloud.x, 5, method, "full", 0.03, 12)
     for start, runs in result["starts"].items():
         for seed in (0, 7, 11):
             alone = find(cloud, method=method, groups=5, start=start, seed=seed, most=200)
@@ -329,16 +329,17 @@ def test_every_one_of_many_starts_is_a_real_search(method):
 
 def test_a_random_start_gets_stuck_more_often():
     cloud = make_cloud(Recipe(rows=300, groups=6, spread=0.12, seed=0))
-    starts = try_many_starts(cloud.x, 6, "means", "full", 0.03, 100, 0)["starts"]
+    starts = try_many_starts(cloud.x, 6, "means", "full", 0.03, 100)["starts"]
     assert starts["random"]["stuck"] > 0.4 > starts["spread"]["stuck"] + 0.1
 
 
 def test_the_scores_find_the_number_of_groups():
     cloud = make_cloud(Recipe(rows=300, groups=4, spread=0.15, seed=0))
-    scores = score_counts(cloud.x, "full", 0.03, 8, 6, 0)
-    assert scores["counts"][int(np.argmin(scores["bic"]))] == 4
-    assert scores["counts"][int(np.argmax(scores["silhouette"][1:])) + 1] == 4
-    assert np.all(np.diff(scores["inertia"]) < 0)
+    scores = [score_count(cloud.x, groups, "full", 0.03, 6) for groups in range(1, 9)]
+    assert min(scores, key=lambda s: s["bic"])["groups"] == 4
+    assert max(scores[1:], key=lambda s: s["silhouette"])["groups"] == 4
+    assert np.all(np.diff([s["inertia"] for s in scores]) < 0)
+    assert scores[0]["silhouette"] is None
 
 
 # ---- What each method can and cannot do
@@ -370,8 +371,9 @@ def test_over_http(client, post):
     assert post("/find_groups", **body, seed=1) != post("/find_groups", **body)
     assert post("/find_groups", kind="own", groups=1, added=[[0, 0]])["frames"]
     assert post("/find_groups", kind="own", method="density", added=[[0, 0]])["groups"] == 0
-    assert post("/try_group_starts", count=5)["count"] == 5
-    assert post("/score_groups", rows=30, tries=2)["counts"] == list(range(1, 9))
+    assert post("/try_group_starts")["count"] == 100
+    assert post("/try_group_starts", method="mixture", groups=8, rows=600)["count"] == 10
+    assert post("/score_groups", rows=30, groups=3)["groups"] == 3
     for path, wrong in (
         ("find_groups", {"kind": "cube"}),
         ("find_groups", {"kind": "own"}),
@@ -385,8 +387,8 @@ def test_over_http(client, post):
         ("find_groups", {"near": 0, "method": "density"}),
         ("find_groups", {"narrowest": 0}),
         ("try_group_starts", {"method": "density"}),
-        ("try_group_starts", {"count": 1000}),
-        ("score_groups", {"tries": 0}),
+        ("try_group_starts", {"kind": "own", "groups": 2, "added": [[0, 0]]}),
+        ("score_groups", {"kind": "own", "groups": 2, "added": [[0, 0]]}),
     ):
         answer = client.post(f"/{path}", json=wrong)
         assert answer.status_code == 400 and answer.get_json()["error"], wrong

@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # To put the site online again without a change.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -23,8 +25,9 @@ jobs:
           cache: pip
           cache-dependency-path: PythonBackend/requirements*.txt
       - run: pip install -r requirements-dev.txt
-      - run: ruff format --check .
+      - run: ruff format --check . ../BrowserBackend ../.github --config pyproject.toml
       - run: ruff check .
+      - run: ruff check ../BrowserBackend ../.github --config pyproject.toml
       - run: pytest -q
 
   browser:
@@ -42,4 +45,56 @@ jobs:
           cache-dependency-path: PythonBackend/requirements*.txt
       - run: pip install -r requirements-browser.txt
       - run: playwright install --with-deps chromium --only-shell
-      - run: pytest -q browser_tests
+      - run: pytest -q browser_tests --ignore browser_tests/test_site.py
+
+  # The version without a server, in the engines of Chrome and Safari.
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    defaults:
+      run:
+        working-directory: PythonBackend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            PythonBackend/requirements*.txt
+            BrowserBackend/requirements.txt
+      - run: pip install -r requirements-browser.txt
+      - run: playwright install --with-deps ${{ matrix.engine }}
+      - run: pytest -q browser_tests/test_site.py
+        env:
+          SITE_BROWSER: ${{ matrix.engine }}
+
+  # Only what has passed every test goes online.
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [test, browser, site]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency: pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python BrowserBackend/build.py site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

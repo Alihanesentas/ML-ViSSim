@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finding groups – ML-ViSSim</title>
+<meta name="description" content="Watch k-means, a mixture of Gaussians and DBSCAN find groups in points without labels, step by step, in your browser.">
+<meta name="theme-color" content="#101415">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Finding groups – ML-ViSSim">
+<meta property="og:description" content="Watch k-means, a mixture of Gaussians and DBSCAN find groups in points without labels, step by step, in your browser.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/clusters.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/preview.png">
+<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="clusters.css">
@@ -13,7 +22,7 @@
 <body>
 <main>
   <form id="setup" aria-label="Settings" autocomplete="off">
-    <h1>ML-ViSSim</h1>
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
     <nav class="switch pages" aria-label="Pages"></nav>
     <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
     <p class="hint" id="example-text" role="status"></p>
@@ -41,13 +50,14 @@
         <label><input type="radio" name="show" value="plane" checked><span>Plane</span></label>
         <label><input type="radio" name="show" value="space"><span>Surface</span></label>
       </div>
-      <div class="switch on-plane" id="clicks">
+      <div class="switch" id="clicks">
         <label><input type="radio" name="click" value="add" checked><span>Add points</span></label>
         <label><input type="radio" name="click" value="move"><span>Move centres</span></label>
       </div>
+      <button type="button" id="film" title="Plays what is shown here once and saves it as a video.">Save video</button>
       <p id="scale"></p>
     </div>
-    <div id="places" class="in-space" role="group" aria-label="Camera" hidden>
+    <div id="places" role="group" aria-label="Camera" hidden>
       <button type="button" data-place="whole">Whole</button>
       <button type="button" data-place="above">From above</button>
     </div>

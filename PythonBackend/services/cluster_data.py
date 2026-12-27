@@ -22,9 +22,7 @@ class Recipe:
     noise: float = 0.08  # how far the points of a shape are moved
     groups: int = 4  # the rest is for blobs only
     spread: float = 0.2
-    uneven: float = (
-        0.0  # 0: all blobs have as many points, 1: the last one has a tenth of the first
-    )
+    uneven: float = 0.0  # 0: all blobs are as large, 1: the last has a tenth of the first
     unlike: float = 0.0  # 0: all blobs are as wide, 1: the widest is six times as wide
     stretch: float = 1.0  # how many times longer than wide a blob is
     strays: float = 0.0  # share of the points that belong to no group

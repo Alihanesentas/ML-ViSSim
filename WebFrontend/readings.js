@@ -73,16 +73,21 @@ async function showFit(step) {
       return post("predict", { ...run.made, w: [run.w0[at], run.w1[at]] });
     }));
     if (runs === state.runs) {
+      $("fit-problem").textContent = "";
       const points = data.x.map((x, i) => [x, data.y[i]]);
+      // The rows that the next step looks at. A few of them lie on top of many.
+      const marked = state.batches && !state.swarm ? runs.flatMap((run) => { const seen = run.seen?.(step); return seen?.length ? [{ points: seen, color: `var(${run.walker.color})`, radius: 4 }] : []; }).sort((a, b) => b.points.length - a.points.length) : [];
       const ys = points.map((p) => p[1]), low = Math.min(...ys), high = Math.max(...ys), room = (high - low) * 0.06 || 1;
       plot($("fit"), {
         x: { title: "Feature x" }, y: { title: state.data.task === "classification" ? "Class, chance" : "Target y", range: [low - room, high + room] },
-        dots: [{ points, color: "var(--soft)", radius: 1.8, opacity: 0.55 }],
+        dots: [{ points, color: "var(--soft)", radius: 1.8, opacity: 0.55 }, ...marked],
         lines: lines.map((line, i) => ({ name: nameOf(runs[i].walker), color: `var(${runs[i].walker.color})`, points: line.x.map((x, k) => [x, line.y[k]]) })),
       });
     }
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
+    // The picture stays, but nobody should take it for the one of this step.
+    if (runs === state.runs) $("fit-problem").textContent = `These curves are not up to date. ${error.message}`;
   } finally {
     asking = false;
   }

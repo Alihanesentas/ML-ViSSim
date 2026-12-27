@@ -9,6 +9,7 @@ SAME = 0.95  # two results with at least this agreement count as the same groups
 WORSE_MEANS = 1.05  # a start is stuck when its inertia is more than 5 % above the best one
 WORSE_MIXTURE = 0.02  # or its log-likelihood per point this much below the best one
 MOST_RESULTS = 6
+MIXTURE_WORK = 48_000  # points times groups times starts
 TOGETHER = 10  # starts calculated at once: more no longer fit into the fast memory
 
 
@@ -68,9 +69,16 @@ def _ends(x, centres, method: str, shape: str, narrowest: float):
     return [np.concatenate(part) for part in zip(*ends, strict=True)]
 
 
-def try_many_starts(x, groups, method, shape, narrowest, count: int, seed: int) -> dict:
-    """The same search from `count` random and `count` spread out starts, from `seed` on."""
-    seeds = np.arange(seed, seed + count).tolist()
+def starts_for(points: int, groups: int, method: str) -> int:
+    """How many starts of each kind take a few seconds at most, also without a server."""
+    if method == "means":
+        return 100
+    return min(max(MIXTURE_WORK // (points * groups), 10), 40)
+
+
+def try_many_starts(x, groups, method, shape, narrowest, count: int) -> dict:
+    """The same search from `count` random starts and as many by k-means++, with seeds from 0."""
+    seeds = list(range(count))
     runs = [(start, s) for start in steps.STARTS for s in seeds]
     begin = np.array([steps.first_centres(x, groups, start, s) for start, s in runs])
     scores, labels, centres, taken = _ends(x, begin, method, shape, narrowest)
@@ -116,22 +124,15 @@ def try_many_starts(x, groups, method, shape, narrowest, count: int, seed: int) 
     }
 
 
-def score_counts(x, shape: str, narrowest: float, most: int, tries: int, seed: int) -> dict:
-    """Three scores for every number of groups, each from the best of some spread out starts."""
-    counts = list(range(1, min(most, len(x)) + 1))
-    inertia, silhouettes, bic = [], [], []
-    for groups in counts:
-        begin = np.array([steps.first_centres(x, groups, "spread", seed + i) for i in range(tries)])
-        scores, labels, *_ = _ends(x, begin, "means", shape, narrowest)
-        inertia.append(float(scores.min()))
-        silhouettes.append(silhouette(x, labels[scores.argmin()]))
-        scores, *_ = _ends(x, begin, "mixture", shape, narrowest)
-        free = steps.free_numbers(groups, shape)
-        bic.append(float(free * np.log(len(x)) - 2 * len(x) * scores.max()))
+def score_count(x, groups: int, shape: str, narrowest: float, tries: int) -> dict:
+    """Three scores for a number of groups, each from the best of some starts by k-means++."""
+    begin = np.array([steps.first_centres(x, groups, "spread", seed) for seed in range(tries)])
+    inertia, labels, *_ = _ends(x, begin, "means", shape, narrowest)
+    likelihood, *_ = _ends(x, begin, "mixture", shape, narrowest)
     return {
-        "counts": counts,
+        "groups": groups,
         "tries": tries,
-        "inertia": inertia,
-        "silhouette": silhouettes,
-        "bic": bic,
+        "inertia": float(inertia.min()),
+        "silhouette": silhouette(x, labels[inertia.argmin()]),
+        "bic": steps.bic(len(x), groups, shape, likelihood.max()),
     }

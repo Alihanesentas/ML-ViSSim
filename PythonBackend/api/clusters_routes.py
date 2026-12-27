@@ -6,11 +6,12 @@ from api import requests as read
 from api.routes import json_body
 from errors import InvalidInput
 from services.cluster_data import KINDS, Cloud, Recipe, make_cloud
-from services.cluster_scores import score_counts, try_many_starts
+from services.cluster_scores import score_count, starts_for, try_many_starts
 from services.cluster_service import METHODS, MOST_GROUPS, ClusterService, Search, enough_points
 from services.cluster_steps import SHAPES, STARTS
 
 MOST_ADDED = 200
+TRIES = 10  # starts for the scores of one number of groups
 FAR = 5.0  # added points and starting centres lie between -FAR and FAR
 
 
@@ -46,21 +47,20 @@ def create_clusters_api() -> Blueprint:
         if search.method == "density":
             raise InvalidInput("DBSCAN has no start: it always finds the same groups")
         enough_points(cloud.x, search.groups)
-        most = 100 if search.method == "means" else 40  # a mixture takes many more steps
-        count = read.whole_number(body, "count", most, 2, most)
+        count = starts_for(len(cloud.x), search.groups, search.method)
         return jsonify(
             try_many_starts(
-                cloud.x, search.groups, search.method, search.shape, search.narrowest, count, 0
+                cloud.x, search.groups, search.method, search.shape, search.narrowest, count
             )
         )
 
     @api.post("/score_groups")
     def score_groups():
-        """Inertia, silhouette and BIC for one to eight groups."""
+        """Inertia, silhouette and BIC for one number of groups. The page asks for one at a time."""
         body = json_body()
         cloud, search = _cloud(body), _search(body)
-        tries = read.whole_number(body, "tries", 10, 1, 20)
-        return jsonify(score_counts(cloud.x, search.shape, search.narrowest, MOST_GROUPS, tries, 0))
+        enough_points(cloud.x, search.groups)
+        return jsonify(score_count(cloud.x, search.groups, search.shape, search.narrowest, TRIES))
 
     return api
 

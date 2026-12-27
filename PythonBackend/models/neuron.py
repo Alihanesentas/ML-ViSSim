@@ -118,6 +118,13 @@ class Neuron(BaseModel):
         total = np.array([errors @ (w[1] * slope * data.x), errors @ bent])
         return total / data.size + self.penalty * np.asarray(w)
 
+    def slopes(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        z = np.outer(w[0], data.x) + self.shift
+        bent = self.activation.bend(z)
+        errors = w[1][:, None] * bent + self.offset - data.y
+        first = w[1] * ((errors * self.activation.slope(z, bent)) @ data.x)
+        return np.stack([first, (errors * bent).sum(axis=1)]) / data.size + self.penalty * w
+
 
 def _signed(value: float) -> str:
     return f"{'+' if value > 0 else '−'} {abs(value):g}"

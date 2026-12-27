@@ -1,0 +1,50 @@
+# Changes
+
+## 0.2.0 (not released)
+
+- **Finding groups:** k-means, a mixture of Gaussians (EM) and DBSCAN, step by step, with points you can
+  add, centres you can move, and the density as a surface.
+
+## 0.1.0
+
+The first release.
+
+**Try it:** [alihanesentas.github.io/ML-ViSSim](https://alihanesentas.github.io/ML-ViSSim/), or unpack the package below
+and run `python3 start.py` (Python 3.12 or newer).
+
+- **The cost surface in 3D or as a map**, with the exact cost, slope and distance to the lowest point at
+  every step.
+- **Eight models with a surface**, among them one neuron, a small network and three well-known test
+  surfaces, and any function you type in.
+- **Nine algorithms**, from gradient descent to Adam and Newton's method, up to three side by side, and
+  any rule you type in line by line.
+- **Comparisons:** 25 learning rates or 144 starts at once, and the best setting for nearest neighbours,
+  trees and forests.
+- **A whole network** of up to 8 layers, with what every neuron answers, the slope of every layer and
+  the loss surface around the training.
+- **Your own data** from a formula or a CSV table. It stays on your computer.
+- **A learning agent:** Q-learning, SARSA and expected SARSA cross a maze by trying, next to the true
+  values. Click a place to build your own maze. The page works without a server and on a phone as well.
+- **Bowl:** what a step of gradient descent, RMSProp or Newton's method takes the ground for, and why it
+  lands where it does.
+- **Batch:** the ground as the few rows of one step show it, a net that swings over the surface.
+- **All ways:** a light from every place of the maze shows where the learned moves lead from there.
+- **Split:** train, validation and test with their live scores, for 16 splits at once, next to the score on
+  2,000 new points. It shows what a score is worth and why one keeps a test aside.
+- **16 starts:** the same training from sixteen beginnings, next to each other, shows what was luck.
+- **Folding:** the network folds the plane of the data in space, layer by layer, until a flat cut parts it.
+- **Signals:** lights show the way of one point through the network, with its real numbers.
+- **Swarm:** 256 balls roll down the surface at once, each in the colour of the valley that catches it.
+  Many walks now take their steps together, which makes this and the maps of the starts many times faster.
+- **Save video:** the walk down the surface, the training of a network, its folding or the way of an agent
+  as a file, with one button.
+- **For the first visit and for phones:** a tour of 30 seconds, a loading screen that says what is going
+  on, and a layout that puts the picture first. One finger turns the surface, two zoom, two taps start
+  the walk elsewhere.
+- **Always dark,** so that the paths shine. A shared link shows a picture and a description.
+- **A version without a server:** the Python backend runs inside the browser.
+
+Known limits:
+
+- The Unity client shows the straight line only. The web client can do much more.
+- The version without a server needs a current browser and loads about 11 MB on the first visit.

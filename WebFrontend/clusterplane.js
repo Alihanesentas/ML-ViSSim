@@ -2,7 +2,7 @@
 import { element, short } from "./format.js";
 
 const COLOURS = 8;
-const EDGE = { top: 60, bottom: 74, side: 18 };
+const EDGE = { top: 60, side: 18 };
 
 /** The colours of the groups as [red, green, blue], and those of the page around them. */
 export function palette(host) {
@@ -15,7 +15,7 @@ export function palette(host) {
   };
   return {
     groups: Array.from({ length: COLOURS }, (_, k) => read(`--group-${k + 1}`)),
-    alone: read("--alone"), page: read("--page"), soft: read("--soft"), ink: read("--ink"), net: read("--net"),
+    soft: read("--soft"), ink: read("--ink"), net: read("--net"),
   };
 }
 
@@ -54,8 +54,9 @@ export class Plane {
     this.pen = canvas.getContext("2d");
     this.pen.setTransform(sharp, 0, 0, sharp, 0, 0);
     this.pen.clearRect(0, 0, width, height);
-    const room = Math.min(width - 2 * EDGE.side, height - EDGE.top - EDGE.bottom);
-    Object.assign(this, { width, height, sharp, unit: room / (2 * this.reach), middle: [width / 2, EDGE.top + (height - EDGE.top - EDGE.bottom) / 2] });
+    // On a phone the bar for playing is higher.
+    const bottom = document.getElementById("player").offsetHeight + 30, room = Math.min(width - 2 * EDGE.side, height - EDGE.top - bottom);
+    Object.assign(this, { width, height, sharp, bottom, unit: room / (2 * this.reach), middle: [width / 2, EDGE.top + (height - EDGE.top - bottom) / 2] });
     return room > 40;
   }
 
@@ -91,13 +92,13 @@ export class Plane {
     for (let v = Math.ceil(low); v <= high; v++) {
       const [x] = this.at([v, 0]);
       line(x, 0, x, height);
-      if (x > 16 && x < width - 16) pen.fillText(short(v), x, height - EDGE.bottom + 8);
+      if (x > 16 && x < width - 16) pen.fillText(short(v), x, height - this.bottom + 8);
     }
     pen.textAlign = "left";
     for (let v = Math.ceil(this.place(0, height)[1]); v <= this.place(0, 0)[1]; v++) {
       const y = this.at([0, v])[1];
       line(0, y, width, y);
-      if (y > EDGE.top && y < height - EDGE.bottom - 8) pen.fillText(short(v), 10, y - 4);
+      if (y > EDGE.top && y < height - this.bottom - 8) pen.fillText(short(v), 10, y - 4);
     }
   }
 
@@ -118,8 +119,8 @@ export class Plane {
       glow.addColorStop(1, rgba(color, 0.08 * strong));
       pen.fillStyle = glow;
       pen.fill();
-      pen.strokeStyle = rgba(colors.page, 1);
-      pen.lineWidth = 1.5;
+      pen.strokeStyle = "rgba(255, 255, 255, .1)";
+      pen.lineWidth = 1;
       pen.stroke();
     });
   }
@@ -202,7 +203,7 @@ export class Plane {
     for (const { at, tone, strong } of all) if (tone) circle(...at, radius * 2.3, rgba(tone, 0.13 * strong));
     pen.lineWidth = 0.9;
     for (const { at, tone, strong } of all) {
-      circle(...at, tone ? radius : radius * 0.8, rgba(tone ?? colors.alone, (tone ? 1 : 0.75) * strong));
+      circle(...at, tone ? radius : radius * 0.8, rgba(tone ?? colors.soft, (tone ? 1 : 0.65) * strong));
       pen.strokeStyle = `rgba(255, 255, 255, ${(tone ? 0.9 : 0.4) * strong})`;
       pen.stroke();
     }
@@ -232,7 +233,7 @@ export class Plane {
       way.slice(0, -1).forEach((at, i) => {
         pen.beginPath();
         pen.arc(...at, i ? 1.8 : 3, 0, 7);
-        pen.fillStyle = rgba(i ? color : colors.page, i ? fade(i) : 1);
+        pen.fillStyle = rgba(color, i ? fade(i) : 0.35 * strong);
         pen.fill();
         if (i) return;
         pen.strokeStyle = rgba(color, 0.7 * strong);

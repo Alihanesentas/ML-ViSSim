@@ -1,30 +1,36 @@
 :root {
-  color-scheme: light dark;
-  --page: light-dark(#e9ecec, #101415);
-  --panel: light-dark(#ffffff, #191d1f);
-  --ink: light-dark(#191919, #efefef);
-  --soft: light-dark(#5c6264, #a0a7a9);
-  --line: light-dark(#d9dede, #30373a);
-  --grid: light-dark(#e7e7e7, #2b3133);
-  --press: light-dark(#23303a, #e4eaeb);
-  --on-press: light-dark(#ffffff, #14191b);
-  --run-1: light-dark(#257de0, #338ced);
-  --run-2: light-dark(#f47230, #e76624);
-  --run-3: light-dark(#00b894, #00a888);
-  --low: light-dark(#6d7f86, #37444a);
-  --high: light-dark(#f7f8f6, #aab7b9);
-  --wall: light-dark(#8b9a9f, #2c373c);
-  --net: light-dark(#2e4a5a, #a9c0cc);
-  --contour: light-dark(#4b5b62, #0f1517);
+  color-scheme: dark;
+  --page: #101415;
+  --panel: #191d1f;
+  --ink: #efefef;
+  --soft: #a0a7a9;
+  --line: #30373a;
+  --grid: #2b3133;
+  --press: #e4eaeb;
+  --on-press: #14191b;
+  --run-1: #338ced;
+  --run-2: #e76624;
+  --run-3: #00a888;
+  /* A valley of the swarm, after the three colours above */
+  --run-4: #e86bb4;
+  --run-5: #e3bb4a;
+  --run-6: #4cc3d9;
+  --low: #37444a;
+  --high: #aab7b9;
+  --wall: #2d2840;
+  --net: #cfc6ee;
+  /* The pale edge of a path on the surface */
+  --edge: #14101c;
+  --contour: #0f1517;
   /* Deep places are dark. One hue, which none of the paths has. */
-  --depth-0: light-dark(#3a1266, #4a1c86);
-  --depth-1: light-dark(#6f3aa0, #7440ad);
-  --depth-2: light-dark(#a878c8, #a070c6);
-  --depth-3: light-dark(#d6bce6, #cbaadd);
-  --depth-4: light-dark(#f6eefa, #f1e6f7);
-  --lift: 0 1px 2px rgb(0 0 0 / .06), 0 6px 20px rgb(0 0 0 / .07);
+  --depth-0: #4a1c86;
+  --depth-1: #7440ad;
+  --depth-2: #a070c6;
+  --depth-3: #a683d0;
+  --depth-4: #c4b0e6;
+  --lift: 0 0 0 1px rgb(255 255 255 / .04), 0 6px 20px rgb(0 0 0 / .25);
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --bad: light-dark(#dc3c3d, #f0716f);
+  --bad: #f0716f;
   font: 14px/1.45 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
 }
 * { box-sizing: border-box; min-width: 0; }
@@ -43,7 +49,8 @@ main {
 #setup, #facts, .scroll { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 #setup, #facts { padding: 16px; }
 
-h1 { font-size: 20px; line-height: 1.1; margin: 0 0 16px; letter-spacing: -.01em; }
+header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 14px; }
+h1 { font-size: 20px; line-height: 1.1; margin: 0; letter-spacing: -.01em; }
 h2, legend, figcaption { font-size: 14px; font-weight: 600; margin: 0 0 8px; padding: 0; }
 fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 14px 0 16px; }
 legend { float: left; width: 100%; }
@@ -147,9 +154,15 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: ro
 #depth-scale { position: absolute; right: 14px; top: 92px; height: 150px; display: grid; grid-template-columns: auto 10px; grid-template-rows: auto 1fr auto; column-gap: 8px; justify-items: end; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; pointer-events: none; }
 #depth-scale b { grid-area: 1 / 2 / -1 / 3; width: 10px; border-radius: 5px; background: linear-gradient(to top, var(--depth-0), var(--depth-1), var(--depth-2), var(--depth-3), var(--depth-4)); }
 #depth-scale span { grid-column: 1; align-self: center; }
-#places { position: absolute; left: 12px; bottom: 68px; display: flex; flex-wrap: wrap; gap: 6px; }
-#places button { height: 30px; border-radius: 15px; padding: 0 12px; border-color: transparent; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); }
-#places [aria-pressed=true] { background: var(--press); color: var(--on-press); }
+#places, #stages { position: absolute; left: 12px; bottom: 68px; display: flex; flex-wrap: wrap; gap: 6px; }
+#places button, #stages button { height: 30px; border-radius: 15px; padding: 0 10px; border-color: transparent; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); }
+#crowd, #fates, #fold-note { position: absolute; left: 12px; top: 92px; margin: 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
+#swarm-for:not([hidden]) ~ #scale { display: none; }
+#crowd strong, #fates strong, #fold-note strong { display: block; font-weight: 600; }
+#crowd span, #fates span { display: flex; align-items: center; gap: 7px; color: var(--soft); }
+#crowd .dot, #fates .dot { width: 9px; height: 9px; }
+#crowd b, #crowd em { font: inherit; }
+#places [aria-pressed=true], #stages [aria-pressed=true] { background: var(--press); color: var(--on-press); }
 #scale { margin: 0 2px 0 auto; color: var(--soft); font-size: 13px; align-self: center; }
 #player {
   position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 4px;
@@ -207,7 +220,7 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 .plot text { fill: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
 .plot .title { fill: var(--ink); }
 .plot > text { paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
-.plot path { stroke-width: 2; }
+.plot path { stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
 .plot .rule { stroke: var(--grid); stroke-width: 1; }
 .plot .reference { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .plot .bar { stroke: var(--soft); stroke-width: 1.5; }
@@ -226,8 +239,14 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 .pages a { flex: 1 0 45%; }
 
 /* The page of the whole network */
-#net { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#net[hidden] { display: none; }
+#net, #signals, #folds, #wall, #parts { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#signals { pointer-events: none; }
+#answer { cursor: pointer; }
+#wall, #parts { cursor: pointer; }
+#folds { touch-action: none; }
+#fold-note { top: 56px; max-width: 300px; color: var(--soft); }
+#fold-note strong { color: var(--ink); }
+#net[hidden], #folds[hidden], #wall[hidden], #parts[hidden] { display: none; }
 #space { position: absolute; inset: 0; }
 .layer { display: grid; grid-template-columns: 1fr 56px 32px; gap: 2px 8px; align-items: center; margin-top: 8px; }
 .layer input[type=range] { grid-column: 1 / -1; }
@@ -247,18 +266,69 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
   main { grid-template: "stage stage" min(62vh, 560px) "setup facts" auto "record record" 300px / minmax(0, 1fr) minmax(0, 1fr); }
   #setup, #facts { overflow: visible; }
 }
-@media (max-width: 640px) {
-  main { grid-template: "stage" min(66vh, 520px) "setup" auto "facts" auto "record" 320px / minmax(0, 1fr); }
-  input[type=number], select, button { height: 44px; font-size: 16px; }
+/* The tour: a ring around the part it speaks of, and a card with the words */
+main * { scroll-margin-top: 8px; }
+#ring { position: fixed; z-index: 7; border-radius: 14px; pointer-events: none; box-shadow: 0 0 0 3px var(--run-1), 0 0 0 100vmax rgb(0 0 0 / .34); transition: all .3s var(--ease); }
+#card { position: fixed; z-index: 8; width: min(330px, calc(100vw - 20px)); padding: 16px 18px; border-radius: 14px; background: var(--panel); box-shadow: 0 8px 40px rgb(0 0 0 / .3); }
+#card h2 { font-size: 16px; margin: 0 0 6px; }
+#card p { margin: 0 0 14px; }
+#card div { display: flex; align-items: center; gap: 8px; }
+#card span { color: var(--soft); margin-right: auto; font-variant-numeric: tabular-nums; }
+#card .next { background: var(--press); color: var(--on-press); border-color: transparent; padding: 0 14px; }
+
+/* A phone: what it is comes first, then the picture, then what it says, and the settings last. */
+@media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
+  main { display: flex; flex-direction: column; }
+  #setup { display: contents; }
+  header, .pages, .pages a, #example-text { margin: 0; }
+  header { padding: 2px 4px 0; }
+  #example-text:empty { display: none; }
+  #example-text { padding: 0 4px; }
+  #stage { order: 1; flex: none; height: clamp(320px, 66vh, 520px); }
+  #record { order: 2; flex: none; height: 340px; }
+  #facts { order: 3; }
+  fieldset { order: 4; background: var(--panel); border: 0; border-radius: 14px; box-shadow: var(--lift); padding: 14px 16px 16px; }
+  input[type=number], input[type=text], textarea, select, button { font-size: 16px; }
+  input[type=number], input[type=text], select, button { height: 44px; }
+  input[type=range] { height: 40px; }
   .switch span { padding: 11px 10px; }
-  main { grid-template-rows: min(66vh, 520px) auto auto auto; }
-  #record { min-height: 320px; }
+  .pages a { flex: 1 0 auto; }
+  .pages span { padding: 11px 4px; }
+  .remove { width: 44px; }
+  .layer { grid-template-columns: 1fr 64px 44px; }
+  .parameter { grid-template-columns: minmax(20px, auto) 1fr 88px; }
+  .toggle { min-height: 44px; }
+  summary { padding: 10px 0; margin-top: 0; }
+  /* Beside the tabs there is no room for it. */
+  #cost-by { align-self: flex-start; margin: 0 0 8px; }
   .two { grid-template: 220px 220px / 1fr; }
+  #panel-others:not([hidden]) { overflow: auto; }
+  #panel-others .two { flex: none; }
+  /* One line of switches that can be pushed sideways, so that the picture stays free */
+  #view { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; left: 0; right: 0; top: 0; padding: 8px; pointer-events: auto; }
+  #view > * { flex: none; }
+  #view .switch { box-shadow: 0 0 0 1px var(--line); }
+  #view .switch span { padding: 8px 12px; }
+  #view .toggle { background: color-mix(in srgb, var(--panel) 82%, transparent); border-radius: 10px; padding: 0 10px; min-height: 0; }
+  #scale { margin: 0 4px; }
+  #depth-scale, #places [data-place=w0], #places [data-place=w1] { display: none; }
+  #places, #stages { bottom: 116px; left: 8px; right: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  :is(#places, #stages) button { flex: none; }
+  #crowd, #fates, #fold-note { top: 58px; left: 8px; padding: 6px 10px; }
+  /* The picture is small, so only the numbers stand in front of it, all in one line. */
+  #crowd:not([hidden]) { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+  #crowd strong { flex: 1 0 100%; }
+  #crowd em { display: none; }
+  #places button, #stages button { padding: 0 11px; font-size: 14px; }
+  #places button, #stages button { height: 40px; border-radius: 20px; }
+  #player { left: 8px; right: 8px; bottom: 8px; flex-wrap: wrap; justify-content: space-between; padding: 4px 8px 8px; }
+  #player button { width: 44px; }
+  #time { order: -2; flex: 1 0 calc(100% - 158px); }
+  #speed, #best { order: -1; }
+  #speed { width: 126px; padding: 0 8px; }
   #now { min-width: 0; }
-  #play { width: 44px !important; }
-  #places, #depth-scale { display: none; }
-  #player { flex-wrap: wrap; justify-content: space-between; padding: 8px; }
-  #time { order: -1; flex: 0 0 calc(100% - 16px); }
-  #view .switch span { padding: 8px; }
+  #card { left: 10px !important; right: 10px; top: auto !important; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; }
 }
+/* Upright, the buttons and the player cover more than the switches above, so the picture moves up. */
+@media (max-width: 640px) and (min-height: 481px) { #stage { --raised: 44; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { Cameras } from "./camera.js";
 import { mixed, palette, pointColors } from "./clusterplane.js";
 import { element, short } from "./format.js";
+import { rendererOf } from "./scene.js";
 
 const TALL = 0.85;
 const RULES = 4; // every fourth line of places is drawn
@@ -26,8 +27,7 @@ export class ClusterSpace {
   constructor(canvas, labels) {
     this.canvas = canvas;
     this.labels = labels;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer = rendererOf(canvas);
     this.scene = new THREE.Scene();
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xb4bcc4, 2.3));
     const sun = new THREE.DirectionalLight(0xffffff, 1.5);
@@ -132,7 +132,7 @@ export class ClusterSpace {
       } else if (method === "means") paint(color.array, at, of(run.owners[from + at]), 0.05 + 0.5 * (1 - part) ** 1.2);
       else {
         const owner = run.owners[at], known = owner !== 255 && reached.has(owner);
-        paint(color.array, at, known ? of(owner) : colors.alone, (known ? 0.2 : 0.1) + 0.55 * part);
+        paint(color.array, at, known ? of(owner) : colors.soft, (known ? 0.2 : 0.1) + 0.55 * part);
       }
     }
     position.needsUpdate = color.needsUpdate = true;
@@ -141,7 +141,7 @@ export class ClusterSpace {
     const dots = this.dots.geometry.attributes, tones = pointColors(run, k, colors), count = run.points.length;
     run.points.forEach((point, i) => {
       dots.position.array.set(this.#world(point, run.heights[(still ? 0 : k * count) + i]), 3 * i);
-      paint(dots.tone.array, i, tones[i] ?? colors.alone, tones[i] ? 1 : 0.7);
+      paint(dots.tone.array, i, tones[i] ?? colors.soft, tones[i] ? 1 : 0.7);
     });
     dots.position.needsUpdate = dots.tone.needsUpdate = true;
     if (frames) this.#setCentres(k, of, paint);
@@ -182,7 +182,7 @@ export class ClusterSpace {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     if (!width || !height) return;
     this.renderer.setSize(width, height, false);
-    this.cameras.resize(width, height);
+    this.cameras.resize(width, height, parseFloat(getComputedStyle(this.canvas).getPropertyValue("--raised")) || 0);
     this.#fit();
     this.draw();
   }
@@ -194,6 +194,7 @@ export class ClusterSpace {
       const moving = this.cameras.move(this.last ? Math.min(now - this.last, 60) : 16);
       this.renderer.render(this.scene, this.cameras.camera);
       this.#drawLabels();
+      this.ondrawn?.();
       this.last = moving ? now : 0;
       if (moving) this.draw();
     });
@@ -201,9 +202,9 @@ export class ClusterSpace {
 
   #drawLabels() {
     const { run } = this, { clientWidth: width, clientHeight: height } = this.canvas, { camera } = this.cameras, reach = run.field_reach, texts = [];
-    const add = (text, x, y, z, kind = "") => {
+    const add = (text, x, y, z, kind = "", above = 0) => {
       const at = this.world.localToWorld(new THREE.Vector3(x, y, z)).project(camera);
-      if (at.z < 1) texts.push(element("span", { class: kind, style: `transform:translate(${((at.x + 1) / 2) * width}px,${((1 - at.y) / 2) * height}px) translate(-50%,-50%)` }, text));
+      if (at.z < 1) texts.push(element("span", { class: kind, style: `transform:translate(${((at.x + 1) / 2) * width}px,${((1 - at.y) / 2) * height - above}px) translate(-50%,-50%)` }, text));
     };
     const front = camera.position.z >= 0 ? 1 : -1, right = camera.position.x >= 0 ? 1 : -1;
     for (let v = Math.ceil(-reach); v <= reach; v++) {
@@ -213,7 +214,7 @@ export class ClusterSpace {
     if (run.method === "density") add(`${run.enough} neighbours`, -right, this.#height(run.enough) + 0.03, front, "mark");
     run.frames?.[this.k].centres.forEach((centre, g) => {
       const [x, y, z] = this.#world(centre, run.frames[this.k].peaks?.[g] ?? 0);
-      add(String(g + 1), x, y + 0.07, z, "axis");
+      add(String(g + 1), x, y, z, "axis", 18);
     });
     this.labels.replaceChildren(...texts);
   }

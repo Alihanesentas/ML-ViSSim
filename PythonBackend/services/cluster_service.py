@@ -148,11 +148,10 @@ def _mixture(cloud: Cloud, search: Search, centres: np.ndarray, field: np.ndarra
         if step and frames[-1]["score"] - frames[-2]["score"] <= steps.SETTLED:
             settled = True
             break
-    free = steps.free_numbers(search.groups, search.shape)
     return {
         "frames": frames,
         "settled": settled,
-        "bic": free * np.log(len(x)) - 2 * len(x) * frames[-1]["score"],
+        "bic": steps.bic(len(x), search.groups, search.shape, frames[-1]["score"]),
         "parts": packed(memberships, np.float32),
         "heights": packed(heights, np.float32),
         "field": packed(grounds, np.float32),
