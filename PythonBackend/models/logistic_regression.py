@@ -6,7 +6,7 @@ import numpy as np
 
 from hyperparameters import Hyperparameter
 from models.activations import sigmoid
-from models.base_model import BaseModel, View, make_view, one_digit
+from models.base_model import CHANCE, BaseModel, View, make_view, one_digit
 from models.neuron import PENALTY
 from services.dataset import CLASSIFICATION, Dataset
 
@@ -71,6 +71,16 @@ class LogisticRegression(BaseModel):
 
     def predict(self, x: np.ndarray, w: np.ndarray) -> np.ndarray:
         return sigmoid(w[0] + w[1] * x)
+
+    loss_axis = CHANCE
+
+    def row_losses(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        z = (w[0] + w[1] * data.x) * np.where(data.y == 1, 1, -1)
+        return np.stack([sigmoid(z), np.logaddexp(0, -z) * self._weights(data)])
+
+    def loss_curves(self, values: np.ndarray) -> list[np.ndarray]:
+        plain = -np.log(values)
+        return [plain] if self.weight == 1 else [plain, self.weight * plain]
 
     def cost_grid(self, data: Dataset, w0: np.ndarray, w1: np.ndarray) -> np.ndarray:
         z = w0[..., None] + w1[..., None] * data.x

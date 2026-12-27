@@ -7,7 +7,7 @@ import numpy as np
 
 from errors import InvalidInput
 from expressions import Expression, Jet, variable
-from models.base_model import BaseModel, View, bottom, make_view, one_digit
+from models.base_model import ERROR, BaseModel, View, bottom, make_view, one_digit
 from services.dataset import Dataset
 
 VARIABLES = ("w0", "w1")
@@ -94,6 +94,14 @@ class OwnFunction(BaseModel):
                 rows = self._rows(data, flat0[i : i + size], flat1[i : i + size])
                 cost[i : i + size] = np.broadcast_to(rows, (*rows.shape[:-1], data.size)).mean(-1)
             return cost.reshape(w0.shape)
+
+    @property
+    def loss_axis(self) -> str | None:
+        return ERROR if self.task else None
+
+    def row_losses(self, data: Dataset, w: np.ndarray) -> np.ndarray:
+        losses = np.broadcast_to(self._rows(data, w[0], w[1]), data.size)
+        return np.stack([self.predict(data.x, w) - data.y, losses])
 
     def _jet(self, data: Dataset, w: np.ndarray) -> Jet:
         with np.errstate(all="ignore"):

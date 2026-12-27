@@ -22,6 +22,7 @@ from services.plane_data import SHAPES, make_points
 from services.search_service import search_learning_rate
 from services.settings_service import search_settings
 from services.simulation_service import SimulationService, finite
+from services.slice_service import slices
 from services.split_service import VARY, train_splits
 from services.starts_service import try_starts
 from services.training_service import BEGINNINGS, OPTIMIZERS, Plan, TrainingService
@@ -204,6 +205,13 @@ def create_api() -> Blueprint:
             read.whole_number(body, "count", 50, 1, 100),
         )
         return jsonify(result)
+
+    @api.post("/slices")
+    def cut():
+        """The cost along w0 and along w1 through some places, and what single rows cost there."""
+        body = json_body()
+        model, data = chosen(body)
+        return jsonify(slices(model, data, read.points(body, "places", 50)))
 
     @api.post("/search_learning_rate")
     def search():

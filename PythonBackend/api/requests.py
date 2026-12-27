@@ -28,6 +28,14 @@ def point(body: dict, key: str) -> np.ndarray:
     return np.array(value, dtype=np.float64)
 
 
+def points(body: dict, key: str, most: int) -> np.ndarray:
+    """A list of points, at least one: the shape is (points, 2)."""
+    value = body.get(key)
+    if not isinstance(value, list) or not 1 <= len(value) <= most:
+        raise InvalidInput(f"{key} must be a list of 1 to {most} points")
+    return np.array([point({key: one}, key) for one in value])
+
+
 def whole_number(body: dict, key: str, default: int, low: int, high: int) -> int:
     value = body.get(key, default)
     if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
