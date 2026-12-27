@@ -7,6 +7,7 @@ functions, and everything else is refused with a message that says where the pro
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from difflib import get_close_matches
 
 import numpy as np
 
@@ -14,8 +15,14 @@ from errors import InvalidInput
 
 LONGEST = 400
 CONSTANTS = {"pi": np.pi, "e": np.e}
-SIGNS = str.maketrans({"−": "-", "–": "-", "·": "*", "×": "*", "÷": "/", "²": "^2", "³": "^3"})
-TOKEN = re.compile(r"\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)|([A-Za-z_]\w*)|(\*\*|[-+*/^(),]))")
+SIGNS = str.maketrans(
+    {"−": "-", "–": "-", "·": "*", "⋅": "*", "×": "*", "÷": "/", "√": " sqrt", "π": " pi "}
+    | {sign: f"^{digit}" for digit, sign in enumerate("⁰¹²³⁴⁵⁶⁷⁸⁹")}
+    | {sign: str(digit) for digit, sign in enumerate("₀₁₂₃₄₅₆₇₈₉")}
+)
+# Formulas copied from a program say where their functions come from.
+MODULE = re.compile(r"\b(?:np|numpy|math|torch|jnp|tf)\.(?=[A-Za-z])")
+TOKEN = re.compile(r"\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)|([^\W\d]\w*)|(\*\*|[-+*/^(),]))")
 
 
 def _sigmoid(v):
@@ -42,6 +49,7 @@ FUNCTIONS: dict[str, tuple[Callable, Callable, Callable]] = {
     "log": (np.log, lambda v: 1 / v, lambda v: -1 / v**2),
     "sqrt": (np.sqrt, lambda v: 0.5 / np.sqrt(v), lambda v: -0.25 / (v * np.sqrt(v))),
     "abs": (np.abs, np.sign, np.zeros_like),
+    "sign": (np.sign, np.zeros_like, np.zeros_like),
     "sigmoid": (_sigmoid, _steepness, lambda v: _steepness(v) * (1 - 2 * _sigmoid(v))),
     "softplus": (lambda v: np.logaddexp(0, v), _sigmoid, _steepness),
     "relu": (
@@ -52,6 +60,35 @@ FUNCTIONS: dict[str, tuple[Callable, Callable, Callable]] = {
 }
 FUNCTIONS["ln"] = FUNCTIONS["log"]
 PAIRS = {"max": np.greater_equal, "min": np.less_equal}
+OTHER_NAMES = {
+    "arctan": "atan", "sgn": "sign", "logistic": "sigmoid", "maximum": "max", "minimum": "min",
+}  # fmt: skip
+# For the page: what they mean. All of them need brackets.
+MEANINGS = {
+    "sqrt": "the square root",
+    "abs": "without its sign",
+    "sign": "−1, 0 or 1",
+    "exp": "e to the power of it",
+    "log": "the natural logarithm",
+    "sin": "the sine",
+    "cos": "the cosine",
+    "tanh": "bends to a value between −1 and 1",
+    "sigmoid": "bends to a value between 0 and 1",
+    "softplus": "a soft bend at 0",
+    "relu": "0 below 0",
+    "max": "the larger of two, as in max(a, b)",
+    "min": "the smaller of two, as in min(a, b)",
+}
+
+
+def near_miss(name: str, more=()) -> str | None:
+    """A question if a parameter looks like a known word with a slip of the finger."""
+    near = get_close_matches(name, [*FUNCTIONS, *PAIRS, *more], 1, 0.75) if len(name) > 2 else []
+    return doubt(name, near[0]) if near else None
+
+
+def doubt(name: str, meant: str) -> str:
+    return f"{name} was read as a number you choose. Did you mean {meant}?"
 
 
 @dataclass(frozen=True)
@@ -154,25 +191,36 @@ OPERATIONS = {
 
 
 class Expression:
-    """A formula that has been read. `names` are its variables and parameters, in order."""
+    """A formula that has been read. `names` are its variables and parameters, in order.
 
-    def __init__(self, text: str, what: str = "formula"):
+    `same` tells which words are only other names, such as {"grad": "g"}. Those that were met are
+    kept in `translated`.
+    """
+
+    def __init__(self, text: str, what: str = "formula", same: dict[str, str] | None = None):
         self.text = text.strip()
-        self._what = what
+        self._what, self._same = what, OTHER_NAMES | (same or {})
+        self.translated: dict[str, str] = {}
         if not self.text:
             raise InvalidInput(f"The {what} is empty")
         if len(self.text) > LONGEST:
             raise InvalidInput(f"The {what} is longer than {LONGEST} characters")
-        self._tokens = self._split(self.text.translate(SIGNS))
+        self._read = MODULE.sub("", self.text.translate(SIGNS))
+        self._ends: list[int] = []
         self._at = 0
+        self._tokens = self._split(self._read)
         self._names: dict[str, None] = {}
         try:
             self._tree = self._sum()
         except RecursionError:
             self._refuse("it has too many brackets inside each other")
         if self._at < len(self._tokens):
-            self._refuse(f"{self._tokens[self._at][1]!r} is not expected")
+            self._refuse_rest()
         self.names = tuple(self._names)
+
+    def written(self) -> str:
+        """The formula as it was understood, with every sign that may be left out."""
+        return _write(self._tree)[0]
 
     def __call__(self, values: dict):
         """The result for these numbers, lists of numbers or jets."""
@@ -201,6 +249,7 @@ class Expression:
         while at < len(text):
             match = TOKEN.match(text, at)
             if not match:
+                self._at = len(tokens)
                 self._refuse(f"{text[at:].strip()[0]!r} is not allowed")
             number, name, sign = match.groups()
             if number:
@@ -210,10 +259,23 @@ class Expression:
             else:
                 tokens.append(("sign", "^" if sign == "**" else sign))
             at = match.end()
+            self._ends.append(at)
         return tokens
 
     def _refuse(self, why: str):
-        raise InvalidInput(f"The {self._what} cannot be read: {why}")
+        """The end of what was still clear tells where to look."""
+        clear = self._read[: self._ends[self._at - 1]] if self._at and self._ends else ""
+        clear = " ".join(clear.split())
+        where = f", after {'… ' * (len(clear) > 24)}{clear[-24:].strip()}" if clear else ""
+        raise InvalidInput(f"The {self._what} cannot be read: {why}{where}")
+
+    def _refuse_rest(self):
+        before, (_, word) = self._tokens[self._at - 1], self._tokens[self._at]
+        after = self._tokens[self._at + 1 : self._at + 2]
+        if word == "," and before[0] == "number" and after and after[0][0] == "number":
+            self._at = 0
+            self._refuse(f"write {before[1]}.{after[0][1]} with a point")
+        self._refuse(f"{word!r} is not expected")
 
     def _next_is(self, *signs: str) -> bool:
         return self._at < len(self._tokens) and self._tokens[self._at] in {
@@ -279,6 +341,8 @@ class Expression:
         if kind == "sign":
             self._refuse(f"{word!r} is not expected")
         self._at += 1
+        if word in self._same:
+            self.translated[word] = word = self._same[word]
         if word in FUNCTIONS or word in PAIRS:
             return self._function(word)
         if word in CONSTANTS:
@@ -299,3 +363,45 @@ class Expression:
         if len(arguments) != wanted:
             self._refuse(f"{name} takes {wanted} value{'s' * (wanted > 1)}, not {len(arguments)}")
         return ("call", name, *arguments)
+
+
+# ---- Writing. Sums are 1, products 2, powers 3, and what needs no brackets anywhere is 4.
+
+
+def _write(node) -> tuple[str, int]:
+    kind, *parts = node
+    if kind == "number":
+        return _digits(parts[0])
+    if kind == "name":
+        return parts[0], 4
+    if kind == "call":
+        return f"{parts[0]}({', '.join(_write(a)[0] for a in parts[1:])})", 4
+    left, right = parts
+    if kind == "^":
+        base, power = _least(left, 4), _write(right)
+        if power[1] == 4 and power[0] in "23456789":
+            return base + "⁰¹²³⁴⁵⁶⁷⁸⁹"[int(power[0])], 3
+        return f"{base}^{_least(right, 4)}", 3
+    if kind == "*":
+        if left == ("number", -1.0):
+            return f"−{_least(right, 3)}", 2
+        return f"{_least(left, 2)}·{_least(right, 3)}", 2
+    if kind == "/":
+        return f"{_least(left, 2)} / {_least(right, 3)}", 2
+    second = _least(right, 2 if kind == "-" else 1)
+    if second.startswith("−"):
+        second = f"({second})"
+    return f"{_least(left, 1)} {'−' if kind == '-' else '+'} {second}", 1
+
+
+def _least(node, wanted: int) -> str:
+    text, binds = _write(node)
+    return text if binds >= wanted else f"({text})"
+
+
+def _digits(value: float) -> tuple[str, int]:
+    for name, constant in CONSTANTS.items():
+        if value == constant:
+            return {"pi": "π"}.get(name, name), 4
+    text = re.sub(r"e([+-])0+", r"e\1", f"{value:.15g}").replace("e+", "e")
+    return (text, 4) if value >= 0 else (text.replace("-", "−", 1), 2)

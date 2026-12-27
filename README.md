@@ -87,7 +87,9 @@ files can serve it.
   browser makes; one that makes neither says so.
 - See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
 - See how far noise in the data could move the lowest point.
-- Type in an algorithm of your own, line by line, and let it run against the known ones.
+- Type in an algorithm of your own, line by line, and let it run against the known ones. While you type, the
+  page writes back how it reads the rule and what the rule does. It never guesses in silence. Functions of
+  your own are read the same way.
 - Open one of ten examples, from a learning rate that is too large to a walk that leaves a saddle.
   Each one says what to look for.
 - Press **Bowl** to see what a step takes the ground for: a bowl with the same slope, whose bottom it goes

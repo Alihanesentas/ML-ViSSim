@@ -71,12 +71,14 @@
             <input id="own-loss" type="text" aria-label="Formula of the loss" required maxlength="400" spellcheck="false" autocapitalize="off">
           </label>
         </div>
+        <div class="read" id="own-read" role="status"></div>
+        <details class="words"><summary>Words to use</summary>
+          <div id="own-words"></div>
+          <p class="hint">+ − * / ^ and brackets, and also tan, atan, pi and e. Any other name becomes a parameter with a slider. The loss uses p, the prediction, and y.</p>
+        </details>
         <div id="own-parameters"></div>
         <div class="range">w0 from <input id="own-w0-0" type="number" step="any" required aria-label="Lowest w0 shown"> to <input id="own-w0-1" type="number" step="any" required aria-label="Highest w0 shown"></div>
         <div class="range">w1 from <input id="own-w1-0" type="number" step="any" required aria-label="Lowest w1 shown"> to <input id="own-w1-1" type="number" step="any" required aria-label="Highest w1 shown"></div>
-        <details><summary>What can I write?</summary>
-          <p class="hint">+ − * / ^ and brackets. sin, cos, tan, tanh, exp, log, sqrt, abs, sigmoid, softplus, relu, atan, max(a, b), min(a, b), pi, e. Any other name becomes a parameter with a slider.</p>
-        </details>
       </div>
       <p class="hint formula" id="formula"></p>
     </fieldset>

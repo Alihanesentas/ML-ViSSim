@@ -4,6 +4,9 @@
 
 - **Loss curves:** the cost when only one of the two numbers changes, with the slope at every ball, and the
   loss of every single row.
+- **Rules and functions in your own words:** `theta -= lr * grad` and `w_{t+1} = w_t - η ∇L(w_t)` are understood
+  like `w = w - lr * g`. The page writes back how it has read them, what every name means and what
+  they do, and asks where something may have been meant differently.
 - **Features:** the network can be given x₁², x₂², x₁x₂ and two waves besides x₁ and x₂. One neuron is enough
   for a ring when it sees the squares.
 

@@ -105,6 +105,18 @@ input[type=text], textarea { height: 32px; border: 1px solid var(--line); border
 .problem { color: var(--bad); font-size: 13px; margin: 6px 0; }
 .problem:empty { display: none; }
 #own-parameters { margin-top: 10px; }
+.read { margin: 8px 0; padding: 9px 11px; border-radius: 9px; background: color-mix(in srgb, var(--soft) 10%, var(--panel)); font-size: 13px; }
+.read:empty { display: none; }
+.read strong { color: var(--soft); font-weight: 400; }
+.read code { display: block; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; padding-left: 1em; text-indent: -1em; }
+.read dl { grid-template-columns: auto 1fr; gap: 2px 10px; margin-top: 6px; }
+.read dt { color: var(--ink); font-family: ui-monospace, Menlo, Consolas, monospace; }
+.read dd { text-align: left; color: var(--soft); }
+.read p { margin: 6px 0 0; }
+.read .problem { margin: 0; }
+.read .does { color: var(--soft); }
+.words > div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.words button { height: 28px; padding: 0 8px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
 .parameter { display: grid; grid-template-columns: minmax(20px, auto) 1fr 76px; gap: 8px; align-items: center; margin-top: 6px; }
 .parameter span { font-family: ui-monospace, Menlo, Consolas, monospace; }
 .setting { display: grid; grid-template-columns: 1fr 88px; gap: 2px 8px; align-items: center; margin-top: 8px; }

@@ -129,6 +129,16 @@ WALK = {
         ("search_learning_rate", WALK),
         ("slices", WALK | {"model": "neuron", "places": [[4.0, -6.0], [0.5, 1.0]]}),
         ("read_rule", {"rule": "w - a g"}),
+        ("read_rule", {"rule": "theta -= lr * grad", "settings": {"lr": 0.2}}),
+        (
+            "read_function",
+            {
+                "formula": "log(w_0) + tahn x",
+                "loss": "(pred - y)^2",
+                "parameters": {"tahn": 2.5},
+                "window": {"w0": [-1, 1], "w1": [-1, 1]},
+            },
+        ),
         ("train_network", {"epochs": 20}),
         ("train_splits", {"epochs": 20, "layers": [6]}),
         ("maze_choices", None),

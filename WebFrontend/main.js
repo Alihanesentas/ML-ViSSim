@@ -7,9 +7,10 @@ import { readTable, saveSteps } from "./files.js";
 import { filmButton } from "./film.js";
 import { drawing, element, short } from "./format.js";
 import { unpack } from "./neurons.js";
-import { connectOwn, defineOwn, describeOwn, isOwn, readOwn, showOwn } from "./own.js";
+import { connectOwn, defineOwn, isOwn, readOwn, showOwn } from "./own.js";
 import { showPages } from "./pages.js";
 import { showFacts, showStep } from "./readings.js";
+import { ruleOf } from "./rule.js";
 import { Scene } from "./scene.js";
 import { configured, keptSettings, kind, readSettings, showSettings } from "./settings.js";
 import { fill } from "./slider.js";
@@ -104,7 +105,8 @@ async function loadSurface(current, steady = false) {
   if (!current()) return;
   Object.assign(state, { model, own, draft: null, grid, facts, points });
   showOwn();
-  $("formula").textContent = isOwn() ? describeOwn() : [model.formula, model.cost_formula].filter(Boolean).join("\n");
+  // An own function is explained in its form.
+  $("formula").textContent = isOwn() ? "" : [model.formula, model.cost_formula].filter(Boolean).join("\n");
   // In a deep landscape almost everything is low. Compressed heights keep its valleys visible.
   const costs = grid.cost.flat().sort((a, b) => a - b), middle = costs[costs.length >> 1];
   const log = state.heightChosen ?? (steady ? heightNow() : middle - costs[0] < 0.12 * (costs.at(-1) - costs[0]) ? "log" : "linear");
@@ -222,32 +224,21 @@ function showWalkers() {
     }, drawing("svg", { viewBox: "0 0 24 24" }, drawing("path", { d: "M5 5l14 14M19 5 5 19" })));
     return element("div", { class: "walker", style: `--run:var(${walker.color})` },
       element("div", { class: "top" }, element("i", { class: "dot" }), choice, ...(state.walkers.length > 1 ? [remove] : [])),
-      element("p", { class: "hint" }, kind.description), own ? ruleOf(walker) : element("p", { class: "hint formula" }, kind.formula), ...settings);
+      element("p", { class: "hint" }, kind.description), own ? ruleOf(walker, changeRule) : element("p", { class: "hint formula" }, kind.formula), ...settings);
   }));
   $("add").hidden = state.walkers.length >= COLORS.length;
 }
 
-/** The text of an own algorithm. Its parameters are whatever names stand in it. */
-function ruleOf(walker) {
-  const change = (rule, values) => refresh(async (current) => {
-    const { parameters } = await post("read_rule", { rule });
-    if (!current()) return;
-    const known = { ...walker.settings, ...values };
-    walker.settings = { rule, ...Object.fromEntries(parameters.map((name) => [name, known[name] ?? 0.1])) };
-    walker.touched = true;
-    showWalkers();
-    await runAll(current);
-  });
-  const { rules } = state.catalog;
-  return element("div", {},
-    element("select", { "aria-label": "Begin with a rule", onchange: (event) => { const { rule, parameters } = rules[event.target.value]; change(rule, parameters); } },
-      element("option", { value: "", disabled: true, selected: true }, "Begin with"), ...rules.map(({ label }, i) => element("option", { value: i }, label))),
-    element("label", { class: "wide" }, element("textarea", {
-      "aria-label": "Rule", rows: 1 + walker.settings.rule.split("\n").reduce((rows, line) => rows + Math.ceil(line.length / 25), 0), maxlength: 2000, spellcheck: "false", autocapitalize: "off",
-      onchange: (event) => change(event.target.value),
-    }, walker.settings.rule)),
-    element("p", { class: "hint" }, "A name with a line of its own is remembered for the next step."));
-}
+/** Use another rule for a walker. Its parameters are whatever names stand in it. */
+const changeRule = (walker, rule, values) => refresh(async (current) => {
+  const { parameters } = await post("read_rule", { rule });
+  if (!current()) return;
+  const known = { ...walker.settings, ...values };
+  walker.settings = { rule, ...Object.fromEntries(parameters.map((name) => [name, known[name] ?? 0.1])) };
+  walker.touched = true;
+  showWalkers();
+  await runAll(current);
+});
 
 // ---- Start
 

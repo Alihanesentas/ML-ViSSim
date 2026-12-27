@@ -28,6 +28,14 @@ class Window:
     high: tuple[float, float]
 
 
+# What else people write for the names a function and its loss can use.
+FORMULA_WORDS = {"w_0": "w0", "w_1": "w1"}
+LOSS_WORDS = {
+    **dict.fromkeys(("pred", "prediction", "y_hat", "y_pred", "ŷ"), "p"),
+    **dict.fromkeys(("target", "y_true"), "y"),
+}
+
+
 class OwnFunction(BaseModel):
     """`formula` with an x in it predicts y, and `loss` turns prediction p and y into a cost.
 
@@ -39,7 +47,7 @@ class OwnFunction(BaseModel):
     def __init__(self, name: str, formula: str, loss: str, parameters: dict, window: Window):
         self.name = name
         self.window = window
-        self._formula = Expression(formula, "function")
+        self._formula = Expression(formula, "function", FORMULA_WORDS)
         self.formula = self._formula.text
         names = set(self._formula.names)
         if "y" in names or "p" in names:
@@ -47,7 +55,7 @@ class OwnFunction(BaseModel):
         if not names & set(VARIABLES):
             raise InvalidInput("The function needs w0 or w1, the numbers that are learned")
         self.task = "any" if "x" in names else None
-        self._loss = Expression(loss, "loss") if self.task else None
+        self._loss = Expression(loss, "loss", LOSS_WORDS) if self.task else None
         self.loss = self._loss.text if self._loss else ""
         self.cost_formula = f"cost = mean of {self.loss}" if self._loss else ""
         if self._loss:
@@ -61,6 +69,11 @@ class OwnFunction(BaseModel):
             raise InvalidInput(f"More than {MOST_PARAMETERS} parameters: {', '.join(wanted)}")
         # A parameter that has just been typed has no value yet.
         self.parameters = {n: float(parameters.get(n, 1.0)) for n in wanted}
+
+    @property
+    def reading(self) -> tuple[Expression, Expression | None]:
+        """The function and its loss as they were understood."""
+        return self._formula, self._loss
 
     def fits(self, data: Dataset) -> bool:
         return True
