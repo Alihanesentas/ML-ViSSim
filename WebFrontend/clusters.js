@@ -191,7 +191,7 @@ function verdict(run, k) {
   }
   const empty = frames[k].shares.filter((share) => share < 1e-9).length;
   const note = empty ? ` ${empty} ${empty === 1 ? "centre has" : "centres have"} no points.` : "";
-  if (end && k) return (settled ? "Settled: another step would change nothing." : "Stopped at the largest number of steps, before it settled.") + note;
+  if (end && k) return (settled ? (method === "means" ? "Settled: another step would change nothing." : "Settled: the last step added less than a millionth.") : "Stopped at the largest number of steps, before it settled.") + note;
   return { start: "The first centres, and what belongs to them.", join: "Every point joins its nearest centre.", move: "Every centre moves to the middle of its points.", fit: "Every group takes the place and shape of its points, each counted as far as it belongs." }[frames[k].did] + note;
 }
 
