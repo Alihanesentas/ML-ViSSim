@@ -1,12 +1,15 @@
 """Lets one algorithm walk from many places, because a single start proves little."""
 
+from base64 import b64encode
+
 import numpy as np
 
 from algorithms import BaseAlgorithm
 from errors import InvalidInput
 from models import BaseModel
+from services.crowd import can_walk_together, walk_together
 from services.dataset import Dataset
-from services.simulation_service import MINIMUM, walk
+from services.simulation_service import LOCAL_MINIMUM, MINIMUM, walk
 
 # A walk is close enough when it is no higher above the lowest cost than this part of a typical
 # cost. To demand the last digit would be wrong here: random steps never get there.
@@ -14,6 +17,8 @@ CLOSE_ENOUGH = 1e-3
 # Hundreds of walks over more rows than this would take minutes. A random part of the data has
 # nearly the same surface.
 MOST_ROWS = 3000
+# Two walks that end closer together than this part of the visible range stand in the same valley.
+SAME_VALLEY = 0.02
 
 
 class Counted:
@@ -46,14 +51,20 @@ class Counted:
 
 
 def try_starts(
-    model: BaseModel, algorithm: BaseAlgorithm, data: Dataset, max_steps: int, side: int
+    model: BaseModel,
+    algorithm: BaseAlgorithm,
+    data: Dataset,
+    max_steps: int,
+    side: int,
+    with_paths: bool = False,
 ) -> dict:
     """Walk from `side` x `side` places spread evenly over the visible part of the surface.
 
     A walk ends when it is close enough to the lowest cost. With an odd `side` one start would lie
     exactly on the lowest point of most surfaces, so `side` must be even.
 
-    The lists hold one value per start: row by row, w0 changing first.
+    The lists hold one value per start: row by row, w0 changing first. With `with_paths` the answer
+    also holds every place of every walk, and the valleys in which the walks came to rest.
     """
     if side % 2:
         raise InvalidInput(f"side must be even, not {side}")
@@ -66,21 +77,31 @@ def try_starts(
     lowest = model.lowest_places(data)
     half = np.array(view.half)
     close_enough = CLOSE_ENOUGH * model.cost_scale(data)
-    stopped, steps, looks, places = [], [], [], []
-    for b in w1:
-        for a in w0:
+    starts = np.array([[a, b] for b in w1 for a in w0])
+    if can_walk_together(model, algorithm, data):
+        walks = [
+            # Every step asked for one slope.
+            (path, end, len(path) - 1)
+            for path, end in walk_together(model, algorithm, data, starts, max_steps, close_enough)
+        ]
+    else:
+        walks = []
+        for start in starts:
             counted = Counted(model, data.size)
-            start = np.array([a, b])
             path, _costs, end = walk(
                 model, algorithm, data, start, max_steps, counted, close_enough
             )
-            stopped.append(end)
-            steps.append(len(path) - 1)
-            looks.append(round(counted.looks, 6))
-            far = [np.abs((path[-1] - w) / half).max() for w in lowest]
-            places.append(int(np.argmin(far)) if end == MINIMUM else None)
+            walks.append((path, end, round(counted.looks, 6)))
+    stopped, steps, looks, places, paths = [], [], [], [], []
+    for path, end, asked in walks:
+        stopped.append(end)
+        paths.append(path)
+        steps.append(len(path) - 1)
+        looks.append(asked)
+        far = [np.abs((path[-1] - w) / half).max() for w in lowest]
+        places.append(int(np.argmin(far)) if end == MINIMUM else None)
     arrived = [i for i, end in enumerate(stopped) if end == MINIMUM]
-    return {
+    answer = {
         "w0": w0.tolist(),
         "w1": w1.tolist(),
         "stopped": stopped,
@@ -93,4 +114,28 @@ def try_starts(
         "rows": data.size,
         "close_enough": close_enough,
         "max_steps": max_steps,
+    }
+    if with_paths:
+        ends = [path[-1] for path in paths]
+        answer |= _valleys(ends, stopped, places, lowest, half * SAME_VALLEY)
+        # One walk after the other, w0 and w1 of every place, as 32-bit numbers.
+        answer["paths"] = b64encode(np.concatenate(paths).astype("<f4").tobytes()).decode()
+    return answer
+
+
+def _valleys(ends, stopped, places, lowest, near) -> dict:
+    """The valleys the walks found, the lowest ones first, and for every walk the one it is in."""
+    valleys = [np.asarray(place, dtype=float) for place in lowest]
+    inside = []
+    for place, end, stop in zip(places, ends, stopped, strict=True):
+        if stop == LOCAL_MINIMUM:
+            known = (k for k, w in enumerate(valleys) if (np.abs(end - w) <= near).all())
+            place = next(known, None)
+            if place is None:
+                place = len(valleys)
+                valleys.append(end)
+        inside.append(place)
+    return {
+        "valleys": [{"w": w.tolist(), "lowest": k < len(lowest)} for k, w in enumerate(valleys)],
+        "valley": inside,
     }

@@ -3,7 +3,6 @@
 from functools import lru_cache
 
 import numpy as np
-from scipy.optimize import minimize
 
 from hyperparameters import Hyperparameter
 from models.activations import ACTIVATION, ACTIVATIONS, Activation
@@ -52,6 +51,9 @@ def _slope(numbers, x, y, activation: Activation, penalty: float) -> np.ndarray:
 @lru_cache(maxsize=16)
 def _plane(model: "Network", data: Dataset) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Three trained networks: one of them, two directions of length 1, and where all three lie."""
+    # Not at the top of the file: a visitor's browser loads SciPy only when it is needed.
+    from scipy.optimize import minimize
+
     x, y = data.x, data.y
     if data.size > TRAINING_ROWS:
         rows = np.random.default_rng(0).permutation(data.size)[:TRAINING_ROWS]

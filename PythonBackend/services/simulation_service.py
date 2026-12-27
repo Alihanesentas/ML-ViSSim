@@ -41,7 +41,7 @@ class SimulationService:
         cost = _cost(model, data, w)
         if cost is None:
             raise InvalidInput("The simulation diverged: try a smaller learning rate")
-        place = _arrived(model, data, w)
+        place = arrived(model, data, w)
         with np.errstate(over="ignore", invalid="ignore"):
             excess = model.excess_cost(data, w)
             slope = np.linalg.norm(model.calculate_gradient_at_point(data, w))
@@ -85,6 +85,7 @@ class SimulationService:
             "slope0": finite([slope[0] for slope in slopes]),
             "slope1": finite([slope[1] for slope in slopes]),
             "turn": _turns(path, slopes),
+            "bowl": _bowls(model, algorithm, data, path, slopes),
             "stopped": stopped,
             "steps": len(path) - 1,
             # Only a search without slopes can end higher than it once was.
@@ -110,7 +111,7 @@ def walk(
     def ending(w: np.ndarray) -> str | None:
         if close_enough is not None and model.excess_cost(data, w) <= close_enough:
             return MINIMUM
-        return _arrived(model, data, w)
+        return arrived(model, data, w)
 
     w, memory = start, {}
     with np.errstate(over="ignore", invalid="ignore"):
@@ -145,16 +146,24 @@ def _cost(model: BaseModel, data: Dataset, w: np.ndarray) -> float | None:
     return cost if np.isfinite(cost) else None
 
 
-def _arrived(model: BaseModel, data: Dataset, w: np.ndarray) -> str | None:
+def arrived(model: BaseModel, data: Dataset, w: np.ndarray) -> str | None:
     """The kind of flat ground the walk stands on, or None if it slopes."""
     with np.errstate(over="ignore", invalid="ignore"):
         slope = model.calculate_gradient_at_point(data, w)
         hessian = model.calculate_hessian(data, w)
         if not np.isfinite(slope).all() or not np.isfinite(hessian).all():
             return None
+        scale = model.cost_scale(data)
+        # Most steps are far from any flat ground, and that is known without the exact curvatures:
+        # none is larger than `size`, and with this determinant none is left out as too small.
+        (aa, ab), (_, bb) = hessian
+        square = aa * aa + 2 * ab * ab + bb * bb
+        if abs(aa * bb - ab * ab) > 1e-12 * square:
+            size = np.sqrt(square)
+            if slope @ slope > 2.001 * TOLERANCE * scale * size:
+                return None
         step, curvature = newton_step(slope, hessian)
         gain = abs(slope @ step) / 2
-    scale = model.cost_scale(data)
     if not gain <= TOLERANCE * scale:
         return None
     if curvature < -1e-9 * np.abs(hessian).max():
@@ -182,6 +191,20 @@ def _turns(path: list[np.ndarray], slopes: list[np.ndarray]) -> list[float | Non
         across, along = step[0] * down[1] - step[1] * down[0], step @ down
         turns.append(float(np.degrees(np.arctan2(abs(across), along))))
     return [*turns, None]
+
+
+def _bowls(model, algorithm, data, path, slopes) -> list[list[float] | None]:
+    """For every step the bowl it goes to the bottom of: how it bends along w0, across and along w1.
+
+    None where there is no next step, and for algorithms that do not think in bowls.
+    """
+    bowls = []
+    for here, there, slope in zip(path, path[1:], slopes, strict=False):
+        with np.errstate(all="ignore"):
+            bend = algorithm.bowl(model, data, here, slope, there)
+        good = bend is not None and np.isfinite(bend).all()
+        bowls.append([float(bend[0, 0]), float(bend[0, 1]), float(bend[1, 1])] if good else None)
+    return [*bowls, None]
 
 
 def finite(values: list[float]) -> list[float | None]:

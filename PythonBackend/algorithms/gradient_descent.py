@@ -6,7 +6,7 @@ import numpy as np
 
 from algorithms.base_algorithm import SEED, BaseAlgorithm, Hyperparameter, learning_rate
 
-NOTHING = np.zeros(2)
+NOTHING = 0.0
 
 
 class GradientDescent(BaseAlgorithm):
@@ -15,11 +15,17 @@ class GradientDescent(BaseAlgorithm):
     formula = "w ← w − rate · slope"
     description = "Walks against the slope. The steeper the ground, the longer the step."
     follows_slope = True
+    side_by_side = True
     hyperparameters = (learning_rate(0.1),)
 
     def step(self, model, data, current_w, iteration, memory):
         slope = model.calculate_gradient_at_point(data, current_w)
         return current_w - self.settings["learning_rate"] * slope
+
+    def bowl(self, model, data, w, slope, after):
+        # Equally steep in all directions. A small rate believes in a narrow one.
+        rate = self.settings["learning_rate"]
+        return np.eye(2) / rate if rate else None
 
 
 class StochasticGradientDescent(BaseAlgorithm):
@@ -39,11 +45,13 @@ class StochasticGradientDescent(BaseAlgorithm):
     needs_data = True
 
     def step(self, model, data, current_w, iteration, memory):
+        slope = model.calculate_gradient_at_point(data.take(self.rows(data, iteration)), current_w)
+        return current_w - self.settings["learning_rate"] * slope
+
+    def rows(self, data, iteration):
         epoch, part = divmod(iteration, self._steps_per_epoch(data))
         size = self.settings["batch_size"]
-        rows = _shuffled(self.settings["seed"], epoch, data.size)[part * size : (part + 1) * size]
-        slope = model.calculate_gradient_at_point(data.take(rows), current_w)
-        return current_w - self.settings["learning_rate"] * slope
+        return _shuffled(self.settings["seed"], epoch, data.size)[part * size : (part + 1) * size]
 
     def _steps_per_epoch(self, data):
         return -(-data.size // self.settings["batch_size"])
@@ -68,6 +76,7 @@ class Momentum(BaseAlgorithm):
     formula = "v ← momentum · v − rate · slope\nw ← w + v"
     description = "Rolls like a ball: earlier steps carry on. Fast in long valleys, may overshoot."
     follows_slope = True
+    side_by_side = True
     hyperparameters = (
         learning_rate(0.05),
         Hyperparameter("momentum", "Momentum", 0.9, 0, 0.999),
@@ -86,6 +95,7 @@ class Nesterov(BaseAlgorithm):
     formula = "v ← momentum · v − rate · slope at (w + momentum · v)\nw ← w + v"
     description = "Momentum that measures the slope where it is about to be. Overshoots less."
     follows_slope = True
+    side_by_side = True
     hyperparameters = Momentum.hyperparameters
 
     def step(self, model, data, current_w, iteration, memory):

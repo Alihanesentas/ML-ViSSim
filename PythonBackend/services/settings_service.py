@@ -8,9 +8,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
-from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
-from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
-from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
 from errors import InvalidInput, NotFound
 from services.dataset import CLASSIFICATION, Dataset
@@ -31,8 +28,30 @@ class Tunable:
     values: tuple[int, ...]
     # Whether a larger value bends less to single points.
     larger_is_simpler: bool
-    regressor: Callable
-    classifier: Callable
+    # Makes the model from a value of the setting and whether there are classes to tell apart.
+    build: Callable[[int, bool], object]
+
+
+# scikit-learn is not imported at the top of the file: a visitor's browser loads it only when it
+# is needed.
+def _neighbours(k: int, classes: bool):
+    from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
+
+    return (KNeighborsClassifier if classes else KNeighborsRegressor)(k)
+
+
+def _tree(depth: int, classes: bool):
+    from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
+
+    kind = DecisionTreeClassifier if classes else DecisionTreeRegressor
+    return kind(max_depth=depth, random_state=0)
+
+
+def _forest(depth: int, classes: bool):
+    from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+
+    kind = RandomForestClassifier if classes else RandomForestRegressor
+    return kind(30, max_depth=depth, random_state=0)
 
 
 TUNABLES = {
@@ -45,8 +64,7 @@ TUNABLES = {
             "Answers with the average of the nearest points.",
             (1, 2, 3, 4, 5, 7, 9, 12, 15, 20, 25, 30, 40, 50, 70, 100, 150),
             True,
-            lambda k: KNeighborsRegressor(k),
-            lambda k: KNeighborsClassifier(k),
+            _neighbours,
         ),
         Tunable(
             "decision_tree",
@@ -55,8 +73,7 @@ TUNABLES = {
             "Cuts the feature into pieces and gives every piece one answer.",
             tuple(range(1, 13)),
             False,
-            lambda depth: DecisionTreeRegressor(max_depth=depth, random_state=0),
-            lambda depth: DecisionTreeClassifier(max_depth=depth, random_state=0),
+            _tree,
         ),
         Tunable(
             "random_forest",
@@ -65,8 +82,7 @@ TUNABLES = {
             "The average of 30 trees, each grown on a random part of the data.",
             tuple(range(1, 11)),
             False,
-            lambda depth: RandomForestRegressor(30, max_depth=depth, random_state=0),
-            lambda depth: RandomForestClassifier(30, max_depth=depth, random_state=0),
+            _forest,
         ),
     )
 }
@@ -89,7 +105,6 @@ def search_settings(name: str, data: Dataset) -> dict:
         raise InvalidInput(f"This search needs at least {FEWEST_ROWS} rows")
     tunable = TUNABLES[name]
     classes = data.task == CLASSIFICATION
-    build = tunable.classifier if classes else tunable.regressor
     order = np.random.default_rng(0).permutation(data.size)[:MOST_ROWS]
     x, y = data.x[order, None], data.y[order]
     parts = np.arange(y.size) % PARTS
@@ -103,13 +118,13 @@ def search_settings(name: str, data: Dataset) -> dict:
         learned = []
         for part in range(PARTS):
             out = parts == part
-            model = build(value).fit(x[~out], y[~out])
+            model = tunable.build(value, classes).fit(x[~out], y[~out])
             wrong[out] = _errors(model.predict(x[out]), y[out], classes)
             learned.append(_errors(model.predict(x[~out]), y[~out], classes).mean())
         seen.append(float(np.mean(learned)))
         unseen.append(float(wrong.mean()))
         spread.append(float(wrong.std(ddof=1) / np.sqrt(y.size)))
-        whole = build(value).fit(x, y)
+        whole = tunable.build(value, classes).fit(x, y)
         curves.append(_curve(whole, axis[:, None], classes).tolist())
 
     best = int(np.argmin(unseen))

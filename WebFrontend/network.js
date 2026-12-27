@@ -1,11 +1,18 @@
 // The page on which a whole network is trained, with all its numbers.
 import { ApiError, get, post } from "./api.js";
+import { calm } from "./camera.js";
+import { Fold } from "./fold.js";
+import { filmButton } from "./film.js";
 import { element, short } from "./format.js";
-import { drawAnswer, drawNet, unpack } from "./neurons.js";
+import { drawAnswer, drawNet, layoutOf, unpack } from "./neurons.js";
 import { plot } from "./plot.js";
 import { showPages } from "./pages.js";
 import { Scene } from "./scene.js";
+import { Signals } from "./signals.js";
 import { fill, slider } from "./slider.js";
+import { offerTour } from "./tour.js";
+import { PARTS, Split, meaning, open, percent } from "./split.js";
+import { drawWall, frameAt, seedAt } from "./wall.js";
 
 const $ = (id) => document.getElementById(id);
 const pick = (name, label) => ({ name, label, pick: true });
@@ -14,6 +21,9 @@ const CONTROLS = {
   "data-controls": [
     pick("shape", "Shape"), amount("rows", "Points", 10, 1000, { whole: true }), amount("noise", "Noise", 0, 1, { fine: true }),
     amount("wrong", "Wrong labels", 0, 0.5), amount("data_seed", "Seed of the data", 0, 99, { whole: true }),
+  ],
+  "split-controls": [
+    amount("validation", "Validation, in %", 5, 40, { whole: true }), amount("test", "Test, in %", 5, 40, { whole: true }), amount("split_seed", "Seed of the split", 0, 95, { whole: true }),
   ],
   "network-controls": [
     pick("activation", "Activation"), pick("beginning", "First weights"), amount("seed", "Seed of the training", 0, 99, { whole: true }),
@@ -26,17 +36,48 @@ const CONTROLS = {
 const USUAL = {
   shape: "moons", rows: 200, noise: 0.15, wrong: 0, data_seed: 0, layers: [6, 6], activation: "tanh", beginning: "xavier", seed: 0,
   optimizer: "adam", rate: 0.01, batch: 32, penalty: 0, epochs: 200,
+  validation: 20, test: 20, split_seed: 0,
 };
 const EXAMPLES = [
   ["Two spirals", "The hard one: a straight line is of no use here. The first layer finds edges, the next ones bend them into arms. With a rate of 0.01 this very start gets stuck at 63 %; another seed does not.", { shape: "spirals", rows: 400, noise: 0.03, layers: [16, 16, 16], rate: 0.005, epochs: 400 }],
   ["Learning by heart", "Fifty points, some with the wrong label, and far too many neurons. The loss on its own points goes on falling while the loss on new points climbs: the network learns the mistakes.", { rows: 50, noise: 0.2, wrong: 0.15, layers: [32, 32], rate: 0.02, epochs: 600 }],
   ["Slope that vanishes", "Six layers with sigmoid. Open “Slope of every layer”: the first layer gets a slope thousands of times smaller than the last one, so it hardly learns. Try ReLU with He weights.", { activation: "sigmoid", layers: [8, 8, 8, 8, 8, 8], optimizer: "sgd", rate: 0.5, epochs: 200 }],
   ["One neuron is too few", "Four corners need two lines, and one neuron can only draw one. Add neurons to the layer and watch the corners come apart.", { shape: "squares", noise: 0.05, layers: [1], rate: 0.05, epochs: 200 }],
+  ["A matter of luck", "Four corners and only three neurons. The same training begins 16 times with other numbers, and only a few of the networks find the rule. The others are stuck. Often two of their neurons look at the same corner, or one is 0 for every point and can learn no more. Choose a network to look into it.", { shape: "squares", noise: 0.05, layers: [3], activation: "relu", rate: 0.05, epochs: 200 }, "many"],
+  ["What a score is worth", "Sixty points, and twelve of them are the test. All sixteen networks are about equally good: 82 to 89 % on new points. But their tests say anything from 58 to 100 %. Take 1,000 points, and the scores move together.", { rows: 60, noise: 0.3, rate: 0.02 }, "split"],
+  ["Chosen by its score", "Sixteen networks learn, and validation chooses the best. That is a good choice, but its 95 % are too good to be true, since they were the reason to choose it. Only the test, which chose nothing, comes close to what new points say.", { shape: "spirals", noise: 0.1, layers: [12, 12], rate: 0.02, seed: 14, validation: 10, split_seed: 1 }, "split", "start"],
   ["Steps that are too long", "Plain gradient descent with a large rate. The ball jumps from wall to wall instead of walking down.", { optimizer: "sgd", rate: 8, batch: 200, layers: [6, 6], epochs: 150 }],
 ];
 
-const state = { plan: structuredClone(USUAL), choices: null, run: null, frame: 0, playing: false };
+const state = { plan: structuredClone(USUAL), view: "net", vary: "split", many: undefined, split: undefined, choices: null, run: null, frame: 0, playing: false };
 const scene = new Scene($("surface"), $("labels"), { names: ["main direction", "second direction", "loss"] });
+const signals = new Signals($("signals"), () => {
+  const { run, frame } = state;
+  if (!run || state.view !== "net" || $("net").clientWidth < 200 || $("net").clientHeight < 220) return null;
+  return { run, frame: run.frames[Math.floor(frame)], layout: layoutOf($("net"), run.sizes) };
+});
+
+/** The neurons and the sheet have no labels, but a video wants to know where they would be. */
+const bare = $("stage").appendChild(element("div"));
+const fold = new Fold($("folds"), showStage, bare);
+
+const parts = new Split($("parts"), choose);
+
+/** The buttons of the layers, and what the sheet shows at one of them. */
+function showStage(stage, wider) {
+  const { sizes, folds } = state.run, last = folds.length;
+  const button = (text, more) => element("button", { type: "button", ...more }, text);
+  $("stages").replaceChildren(
+    button("Fold", { title: "From the data through all layers", onclick: () => fold.replay() }),
+    ...sizes.slice(0, -1).map((_, l) => button(l ? (last > 3 ? `${l}` : `Layer ${l}`) : "Data", { "aria-pressed": String(l === stage), "aria-label": l ? `Layer ${l}` : "Data", onclick: () => fold.to(l) })),
+  );
+  const { shown } = folds[stage - 1] ?? {}, count = sizes[stage];
+  const seen = count > 3 ? `${count} neurons are ${count} directions. The three shown hold ${(100 * shown).toFixed(0)} %.` : `${count === 1 ? "Its one neuron is" : `Its ${count} neurons are`} all there is to see.`;
+  $("fold-note").replaceChildren(
+    element("strong", {}, stage ? `The data as layer ${stage} sees it` : "The plane of the data"),
+    stage ? seen + (stage === last ? ` One flat cut is left: orange above, blue below.${wider ? " Drawn wider than it is." : ""}` : "") : "Every layer bends and stretches it, until one flat cut parts the two colours.",
+  );
+}
 
 // ---- Training
 
@@ -45,14 +86,31 @@ async function train(then) {
   again = true;
   if (then) train.then = then;
   if (working) return;
+  await busy(async () => {
+    while (again) {
+      again = false;
+      // The split says nothing about the network of the other views.
+      const [plan] = SIXTEEN.many.ask(state.plan), key = JSON.stringify(plan);
+      const run = state.run?.key === key ? state.run : await post("train_network", plan);
+      if (again && JSON.stringify(SIXTEEN.many.ask(state.plan)[0]) !== key) continue;
+      if (run !== state.run) show(run, key);
+      remember();
+      await loadSixteen();
+    }
+  });
+  if (again) return train();
+  const { then: next } = train;
+  train.then = null;
+  if (state.run) next?.();
+}
+
+let quiet;
+/** Only one calculation runs at a time. */
+async function busy(work) {
   working = true;
   document.body.setAttribute("aria-busy", "true");
   try {
-    while (again) {
-      again = false;
-      const run = await post("train_network", state.plan);
-      if (!again) show(run);
-    }
+    await work();
     say("");
     for (const id of ["stage", "facts", "record"]) $(id).inert = false;
   } catch (error) {
@@ -62,20 +120,61 @@ async function train(then) {
     working = false;
     document.body.removeAttribute("aria-busy");
   }
-  if (again) return train();
-  const { then: next } = train;
-  train.then = null;
-  if (state.run) next?.();
 }
 
-function say(text) {
+/** The views that show sixteen trainings. They are asked for once, however many of them are looked at. */
+const SIXTEEN = {
+  many: {
+    path: "train_many",
+    ask: ({ validation, test, split_seed, ...plan }) => [plan, "seed"],
+    open: (many) => ({ ...many, pictures: many.pictures.map(unpack) }),
+  },
+  split: { path: "train_splits", ask: (plan) => [{ ...plan, vary: state.vary }, SEED[state.vary]], open },
+};
+/** Which seed tells the sixteen apart. */
+const SEED = { split: "split_seed", start: "seed" };
+
+async function loadSixteen() {
+  const { view } = state, kind = SIXTEEN[view];
+  if (!kind) return;
+  const [plan, seed] = kind.ask(state.plan), key = JSON.stringify({ ...plan, [seed]: Math.floor(plan[seed] / 16) });
+  if (state[view]?.key === key) return redraw();
+  state[view] = null;
+  redraw();
+  try {
+    state[view] = { ...kind.open(await post(kind.path, plan)), key };
+  } catch (error) {
+    state[view] = undefined;
+    throw error;
+  } finally {
+    redraw();
+  }
+}
+
+/** Another one of the sixteen networks of the split. */
+function choose(seed) {
+  if (working || !state.split || state.plan[SEED[state.vary]] === seed) return;
+  state.plan[SEED[state.vary]] = seed;
+  const { playing, frame } = state;
+  showControls();
+  play(false);
+  train(() => { setFrame(Math.min(frame, state.run.frames.length - 1)); if (playing) play(true); });
+}
+
+function say(text, bad = !!text) {
   $("message").textContent = text;
-  $("message").classList.toggle("bad", !!text);
+  $("message").classList.toggle("bad", bad);
+  clearTimeout(quiet);
+  if (text && !bad) quiet = setTimeout(() => say(""), 4000);
 }
 
-function show(run) {
+function remember() {
+  history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify(state.plan))}`);
+}
+
+function show(run, key) {
   for (const frame of run.frames) Object.assign(frame, { output: unpack(frame.output), neurons: unpack(frame.neurons) });
-  state.run = { ...run, sizes: [2, ...state.plan.layers, 1] };
+  state.run = Object.assign(run, { key, sizes: [2, ...state.plan.layers, 1], activation: state.plan.activation });
   const { surface, frames } = run;
   $("time").max = frames.length - 1;
   const lowest = Math.min(...[...surface.path_cost, ...surface.cost.flat()].filter((cost) => cost !== null));
@@ -83,7 +182,6 @@ function show(run) {
   const none = surface.path0.map(() => 0);
   scene.setRuns([{ color: "--run-1", w0: surface.path0, w1: surface.path1, cost: surface.path_cost, slope0: none, slope1: none }]);
   $("slope-keys").replaceChildren(...run.history.slopes.map((_, k) => element("span", { style: `--run:${layerColor(k)}` }, element("i"), layerName(k))));
-  history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify(state.plan))}`);
   setFrame(frames.length - 1);
 }
 
@@ -105,20 +203,52 @@ function setFrame(frame) {
   $("now").textContent = `Epoch ${epoch} of ${last}`;
   if (state.shown?.run === run && state.shown.k === k) return;
   state.shown = { run, k };
+  if (state.view === "split") return showSplit(epoch);
   drawAnswer($("answer"), run.frames[k].output, run.points, run.reach);
-  if ($("space").hidden) drawNet($("net"), run, k);
+  if (state.view === "net") drawNet($("net"), run, k);
+  else if (state.view === "many") drawWall($("wall"), state.many, state.many && frameAt(state.many, epoch), state.plan.seed);
+  else if (state.view === "fold") fold.set(run, run.frames[k]);
   else scene.setTime(k);
-  const percent = (value) => `${(100 * value).toFixed(1)} %`;
-  $("scores").replaceChildren(...[["seen", "its own points"], ["unseen", "new points"]].map(([name, text]) => element("div", {}, element("strong", {}, percent(past[`right_${name}`][epoch])), element("span", {}, `right on ${text}`))));
+  showScores([["seen", "its own points"], ["unseen", "new points"]].map(([name, text]) => [past[`right_${name}`][epoch], `right on ${text}`]));
   const slopes = past.slopes.map((list) => list[epoch]);
   const rows = [
     ["Loss, own points", short(past.loss_seen[epoch], 6)], ["Loss, new points", short(past.loss_unseen[epoch], 6)],
     ["Lowest on new points", `epoch ${past.best_epoch}`], ["Slope, first layer", short(slopes[0], 3)], ["Slope, output", short(slopes.at(-1), 3)],
     ["Numbers learned", String(run.numbers)], ["Way shown by the surface", percent(run.surface.explained)],
   ];
-  $("about").replaceChildren(...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
+  showAbout(rows);
   $("say").textContent = verdict(past, epoch, run.stopped === "diverged" && epoch === last);
   drawCharts(epoch);
+}
+
+const showScores = (scores) => $("scores").replaceChildren(...scores.map(([share, text]) => element("div", {}, element("strong", {}, percent(share)), element("span", {}, text))));
+const showAbout = (rows) => $("about").replaceChildren(...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
+
+/** The view of the three parts. All numbers next to it are those of the network it shows. */
+function showSplit(epoch) {
+  const { split } = state, seed = state.plan[SEED[state.vary]], k = split ? frameAt(split, epoch) : 0;
+  parts.set(split, seed, k);
+  if (!split) return;
+  const { i } = parts, { right, loss, sizes, best } = split, cells = split.side ** 2, at = best[i];
+  drawAnswer($("answer"), split.pictures[k].subarray(i * cells, (i + 1) * cells), split.points, state.run.reach);
+  showScores(PARTS.map(({ name, label }) => [right[name][k][i], name === "world" ? "right on 2,000 new points" : `${label}, ${sizes[name]} points`]));
+  showAbout([
+    ...PARTS.map(({ name, label }) => [`Loss, ${label.toLowerCase()}`, short(loss[name][k][i], 6)]),
+    ["Validation stops at", `epoch ${split.epochs[at]}`], ["Test score there", percent(right.test[at][i])], ["New points there", percent(right.world[at][i])],
+  ]);
+  $("say").textContent = split.ended[i] ? "The numbers became too large here. Try a smaller learning rate." : meaning(split, i, k);
+  const x = { title: "Epoch", range: [0, split.epochs.at(-1)] };
+  const lines = (of) => PARTS.map(({ name, label, color }) => ({ name: label.toLowerCase(), color: `var(${color})`, points: of[name].map((row, n) => [split.epochs[n], row[i]]), faded: name === "world" ? 0.45 : undefined }));
+  const more = { cursor: epoch, tooltip: true };
+  keys(PARTS.map(({ name, label, color }) => [color, name === "world" ? "2,000 new points" : label]));
+  if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: lines(loss), references: [{ axis: "x", at: split.epochs[at], name: "validation stops here: epoch" }], ...more });
+  if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Share of right answers" }, lines: lines(right), references: [{ axis: "x", at: split.epochs[at], name: "validation stops here: epoch" }], ...more });
+  drawSlopes(epoch);
+}
+
+/** The names of the lines in the charts of loss and right answers. */
+function keys(names) {
+  for (const list of document.querySelectorAll("[data-of=scores]")) list.replaceChildren(...names.map(([color, text]) => element("span", { style: `--run:var(${color})` }, element("i"), text)));
 }
 
 function verdict(past, epoch, diverged) {
@@ -130,13 +260,20 @@ function verdict(past, epoch, diverged) {
   return "";
 }
 
+const line = (name, color, list) => ({ name, color, points: list.map((value, k) => [k, value]) });
+
+function drawSlopes(epoch) {
+  const { history: past, frames } = state.run;
+  if (!$("panel-slopes").hidden) plot($("slopes"), { x: { title: "Epoch", range: [0, frames.at(-1).epoch] }, y: { title: "Length of the slope", log: true }, lines: past.slopes.map((list, k) => line(layerName(k), layerColor(k), list)), cursor: epoch, tooltip: true });
+}
+
 function drawCharts(epoch) {
   const { history: past, frames } = state.run, x = { title: "Epoch", range: [0, frames.at(-1).epoch] };
-  const line = (name, color, list) => ({ name, color, points: list.map((value, k) => [k, value]) });
   const pair = (name) => [line("own points", "var(--run-1)", past[`${name}_seen`]), line("new points", "var(--run-2)", past[`${name}_unseen`])];
+  keys([["--run-1", "points it learns from"], ["--run-2", "1,000 new points"]]);
   if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: pair("loss"), references: [{ axis: "x", at: past.best_epoch, name: "lowest on new points: epoch" }], cursor: epoch, tooltip: true });
   if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Share of right answers" }, lines: pair("right"), cursor: epoch, tooltip: true });
-  if (!$("panel-slopes").hidden) plot($("slopes"), { x, y: { title: "Length of the slope", log: true }, lines: past.slopes.map((list, k) => line(layerName(k), layerColor(k), list)), cursor: epoch, tooltip: true });
+  drawSlopes(epoch);
 }
 
 function redraw() {
@@ -161,6 +298,32 @@ function play(on) {
     else moving = requestAnimationFrame(tick);
   };
   moving = requestAnimationFrame(tick);
+}
+
+// The neurons and the lights lie on two canvases, and the wall on one. They draw themselves.
+const wall = { canvas: $("wall"), labels: bare, draw() { this.ondrawn?.(); } };
+parts.labels = bare;
+const plain = { canvas: $("net"), layers: [$("net"), $("signals")], labels: bare, draw() { this.ondrawn?.(); } };
+
+/** For a video: the sheet is folded once, and the other views show the training. */
+function filmOf() {
+  const { run, view } = state;
+  if (!run) return null;
+  play(false);
+  const changed = () => state.view !== view || state.run !== run;
+  if (view === "fold") {
+    const { epoch } = run.frames[Math.floor(state.frame)];
+    fold.rewind();
+    const words = () => [{ color: "--run-2", text: `Epoch ${epoch}, ${fold.at < 0.5 ? "the data" : `layer ${Math.round(fold.at)}`}` }];
+    return { scene: fold, words, play: () => fold.replay(), over: () => fold.at >= run.folds.length || changed() };
+  }
+  setFrame(0);
+  const words = () => {
+    if (view === "split" && state.split) return [{ color: "--ink", text: `Epoch ${state.split.epochs[parts.k]}` }];
+    const { epoch } = run.frames[Math.floor(state.frame)], share = (list) => `${(100 * list[epoch]).toFixed(0)} % right`;
+    return [{ color: "--run-1", text: `Epoch ${epoch}, own points: ${share(run.history.right_seen)}` }, { color: "--run-2", text: `New points: ${share(run.history.right_unseen)}` }];
+  };
+  return { scene: { net: plain, many: wall, split: parts, space: scene }[view], words, play: () => play(true), over: () => !state.playing || changed() };
 }
 
 // ---- Settings
@@ -215,8 +378,10 @@ function connect() {
   $("setup").addEventListener("submit", (event) => event.preventDefault());
   $("example").append(...EXAMPLES.map(([label], i) => element("option", { value: i }, label)));
   $("example").addEventListener("change", (event) => {
-    const [, text, plan] = EXAMPLES[event.target.value];
+    const [, text, plan, view = SIXTEEN[state.view] ? "net" : state.view, vary = "split"] = EXAMPLES[event.target.value];
     state.plan = structuredClone({ ...USUAL, ...plan });
+    document.querySelector(`[name=vary][value=${vary}]`).click();
+    document.querySelector(`[name=show][value=${view}]`).click();
     showControls();
     $("example-text").textContent = text;
     play(false);
@@ -225,19 +390,62 @@ function connect() {
   $("add").addEventListener("click", () => { state.plan.layers.push(state.plan.layers.at(-1)); showLayers(); changed(); });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setFrame(0); });
-  $("best").addEventListener("click", () => { play(false); setFrame(state.run.frames.findIndex((f) => f.epoch === state.run.history.best_epoch)); });
+  $("best").addEventListener("click", () => {
+    const { split, view, run } = state, best = view === "split" && split ? split.epochs[split.best[parts.i]] : run.history.best_epoch;
+    play(false);
+    setFrame(run.frames.findLastIndex((f) => f.epoch <= best));
+  });
   $("time").addEventListener("input", (event) => { const frame = Math.round(event.target.valueAsNumber); play(false); setFrame(frame); });
   for (const radio of document.getElementsByName("show")) {
     radio.addEventListener("change", () => {
-      const space = radio.value === "space";
-      $("net").hidden = space;
-      for (const part of [$("space"), ...document.querySelectorAll(".in-space")]) part.hidden = !space;
-      $("scale").textContent = space ? "Compressed heights. The ball stands at its real loss, which can lie off this cut." : "";
+      const view = (state.view = radio.value), bar = $("view");
+      // On a phone the switches are wider than the window, and what belongs to the view stands behind them.
+      bar.scrollLeft += radio.parentElement.getBoundingClientRect().left - bar.getBoundingClientRect().left - 90;
+      for (const [name, id] of [["net", "net"], ["fold", "folds"], ["space", "space"], ["many", "wall"], ["split", "parts"]]) {
+        for (const part of [$(id), ...document.querySelectorAll(`.in-${name}`)]) part.hidden = name !== view;
+      }
+      fold.show(view === "fold");
+      $("scale").textContent = view === "space" ? "Compressed heights. The ball stands at its real loss, which can lie off this cut." : "";
       redraw();
+      // While a training runs, it brings the other fifteen along.
+      if (SIXTEEN[view] && !working && state.run) train();
     });
   }
+  for (const radio of document.getElementsByName("vary")) {
+    radio.addEventListener("change", () => {
+      state.vary = radio.value;
+      $("next").textContent = state.vary === "split" ? "Next split" : "Next start";
+      if (state.view === "split") train();
+    });
+  }
+  $("next").addEventListener("click", () => {
+    const { split } = state, seed = state.plan[SEED[state.vary]];
+    // After the last one comes the first one again.
+    if (split) choose(split.seeds[(split.seeds.indexOf(seed) + 1) % split.seeds.length]);
+  });
+  $("lights").addEventListener("change", () => signals.set($("lights").checked));
+  // Whoever wants less movement on the screen can still switch it on.
+  $("lights").checked = !calm();
+  signals.set($("lights").checked);
+  $("wall").addEventListener("click", (event) => {
+    if (!state.many) return;
+    const box = $("wall").getBoundingClientRect(), seed = seedAt($("wall"), state.many, event.clientX - box.left, event.clientY - box.top);
+    if (seed === undefined || seed === state.plan.seed) return;
+    state.plan.seed = seed;
+    showControls();
+    play(false);
+    train();
+  });
+  $("answer").addEventListener("click", (event) => {
+    if (!state.run) return;
+    const { points, reach } = state.run, box = $("answer").getBoundingClientRect();
+    const a = ((event.clientX - box.left) / box.width) * 2 * reach - reach, b = reach - ((event.clientY - box.top) / box.height) * 2 * reach;
+    const far = points.x.map(([x, y]) => Math.hypot(x - a, y - b));
+    signals.send(far.indexOf(Math.min(...far)));
+  });
   for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => scene.setLook(radio.value));
   $("depth").addEventListener("change", () => scene.setDepth($("depth").checked));
+  filmButton($("film"), filmOf, say);
   const follow = (on) => { $("follow").setAttribute("aria-pressed", on); scene.follow(on); };
   $("follow").addEventListener("click", () => follow($("follow").getAttribute("aria-pressed") !== "true"));
   document.querySelector("[data-place]").addEventListener("click", () => { follow(false); scene.cameras.visit("whole"); });
@@ -263,7 +471,7 @@ function connect() {
   });
   document.addEventListener("keydown", (event) => {
     if (event.target.closest("input, select, button") || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (!$("space").hidden && scene.cameras.press(event.key.toLowerCase(), true)) return;
+    if (state.view === "space" && scene.cameras.press(event.key.toLowerCase(), true)) return;
     const action = { " ": () => play(!state.playing), ArrowRight: () => { play(false); setFrame(state.frame + 1); }, ArrowLeft: () => { play(false); setFrame(state.frame - 1); }, r: () => { play(false); setFrame(0); } }[event.key];
     if (!action || !state.run) return;
     event.preventDefault();
@@ -272,12 +480,23 @@ function connect() {
   document.addEventListener("keyup", (event) => scene.cameras.press(event.key.toLowerCase(), false));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "answer-figure"]) watcher.observe($(id));
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
 }
 
+const TOUR = [
+  ["#stage", "Every small picture is a neuron", "Its colours show what it answers for every place of the data: blue for one class, orange for the other. A thick line is a strong connection. The lights show one point after the other on its way to the answer."],
+  ["#player", "Watch it learn", "At first the network guesses. With every epoch, one round through the data, its neurons bend into a better answer.", () => { play(false); setFrame(0); play(true); }],
+  ["#view .switch", "See it fold", "Choose Folding. Every layer bends the plane of the data a little further, until one flat cut parts the two colours."],
+  ["#answer-figure", "What it has learned", "The dots are the data. The colours behind them are the answer of the whole network."],
+  ["#example", "Begin with an example", "Two spirals are the hard one. Another example shows a network that learns its own mistakes by heart."],
+];
+
 showPages();
+const shared = location.hash.length > 1;
 state.choices = await get("network_choices").catch((error) => { say(error.message); throw error; });
 if (location.hash.length > 1) recall();
 showControls();
 connect();
-train(() => play(true));
+train(() => {
+  play(true);
+  offerTour("whole-network", TOUR, !shared);
+});
