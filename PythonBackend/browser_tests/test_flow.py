@@ -2,6 +2,7 @@
 
 import re
 
+from playwright.sync_api import expect
 from test_maze_page import page  # noqa: F401
 from test_page import address, browser  # noqa: F401
 
