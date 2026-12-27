@@ -117,7 +117,9 @@ def test_a_download_that_is_stuck_begins_again(page, site):
         """const Real = Worker;
         window.started = 0;
         window.Worker = class extends Real {
-            constructor(address, options) { super(started++ ? address : "data:,", options); }
+            constructor(address, options) {
+                super(started++ ? address : "data:text/javascript,", options);
+            }
         };"""
     )
     page.clock.install()
