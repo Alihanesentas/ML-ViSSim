@@ -1,0 +1,197 @@
+"""The version without a server: the same backend, running in the visitor's own browser.
+
+It loads Python from the internet, so these tests need it too. SITE_BROWSER chooses the browser.
+"""
+
+import functools
+import json
+import math
+import os
+import subprocess
+import sys
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import expect, sync_playwright
+
+from app import create_app
+
+BUILD = Path(__file__).resolve().parents[2] / "BrowserBackend" / "build.py"
+# The first page has to load Python. A slow computer takes its time.
+PATIENCE = 120_000
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory):
+    """The site in a folder below the address, as on GitHub Pages."""
+    root = tmp_path_factory.mktemp("host")
+    subprocess.run([sys.executable, BUILD, root / "ml-vissim"], check=True)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=root))
+    threading.Thread(target=server.serve_forever).start()
+    yield f"http://127.0.0.1:{server.server_port}/ml-vissim/"
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.fixture(scope="module")
+def visitor():
+    name = os.environ.get("SITE_BROWSER", "chromium")
+    drawing = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+    with sync_playwright() as playwright:
+        browser = getattr(playwright, name).launch(args=drawing if name == "chromium" else [])
+        # One visitor for all tests, so that the packages are loaded only once.
+        visitor = browser.new_context(viewport={"width": 1440, "height": 900})
+        visitor.set_default_timeout(PATIENCE)
+        yield visitor
+        browser.close()
+
+
+@pytest.fixture
+def page(visitor):
+    page = visitor.new_page()
+    problems = []
+    page.on("pageerror", lambda error: problems.append(str(error)))
+    yield page
+    page.close()
+    assert not problems
+
+
+def ready(page):
+    page.wait_for_function(
+        "!document.body.hasAttribute('aria-busy') && document.querySelector('#numbers .run')"
+    )
+
+
+def ask(page, path, body=None):
+    """One request to the backend inside the page."""
+    options = {"method": "POST", "body": json.dumps(body)} if body is not None else {}
+    status, content = page.evaluate(
+        """async ([path, options]) => {
+            const { send } = await import(new URL("transport.js", location.href).href);
+            const answer = await send(path, options);
+            return [answer.status, await answer.json()];
+        }""",
+        [path, options],
+    )
+    return status, content
+
+
+def same(a, b, close=1e-6):
+    """Whether two answers agree. Other processors round differently in the last digits."""
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(same(a[key], b[key], close) for key in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(map(functools.partial(same, close=close), a, b))
+    if isinstance(a, float) or isinstance(b, float):
+        return math.isclose(a, b, rel_tol=close, abs_tol=1e-9)
+    return a == b
+
+
+def test_the_first_page_works_without_a_server(page, site):
+    page.goto(site)
+    expect(page.locator("#loading")).to_be_visible()
+    ready(page)
+    expect(page.locator("#loading")).to_have_count(0)
+    expect(page.locator("#now")).to_have_text("300 of 300")
+    expect(page.locator("#message")).to_be_empty()
+
+
+WALK = {
+    "model": "linear_regression",
+    "data_id": "default_data",
+    "algorithm": "Adam",
+    "start": [4.0, -6.0],
+    "hyperparameters": {},
+}
+
+
+@pytest.mark.parametrize(
+    ("path", "body"),
+    [
+        ("catalog", None),
+        ("network_choices", None),
+        ("made_up_function?seed=3", None),
+        ("data?data_id=default_data", None),
+        ("cost_grid?model=linear_regression&data_id=default_data&resolution=40", None),
+        ("analyze?model=curve_regression&data_id=default_data", None),
+        ("run_simulation", WALK),
+        ("try_starts", WALK),
+        ("search_learning_rate", WALK),
+        ("read_rule", {"rule": "w - a g"}),
+        ("train_network", {"epochs": 20}),
+        ("run_simulation", WALK | {"start": "here"}),
+        ("search_hyperparameter", {"model": "decision_tree", "data_id": "default_data"}),
+    ],
+)
+def test_the_answers_are_those_of_the_server(page, site, path, body):
+    page.goto(site)
+    ready(page)
+    client = create_app().test_client()
+    right = client.get(path) if body is None else client.post(path, json=body)
+    status, content = ask(page, path, body)
+    assert status == right.status_code
+    expected = right.get_json()
+    if path == "catalog":  # The page has made a dataset of its own by now.
+        content["datasets"] = content["datasets"][:1]
+    assert same(content, expected)
+
+
+def test_a_formula_that_is_too_deep_does_no_harm(page, site):
+    page.goto(site)
+    ready(page)
+    window = {"w0": [-1, 1], "w1": [-1, 1]}
+    for deep in ("(" * 190 + "w0" + ")" * 190, "-" * 380 + "w0", "sin(" * 78 + "w0" + ")" * 78):
+        status, _ = ask(page, "define_function", {"formula": deep, "window": window})
+        assert status in (200, 400)
+        status, content = ask(page, "health")
+        assert (status, content) == (200, {"status": "ready"})
+
+
+def test_large_packages_come_when_they_are_needed(page, site):
+    loaded = []
+    page.on("request", lambda request: loaded.append(request.url))
+    page.goto(site)
+    ready(page)
+    assert not any("scipy" in url or "scikit" in url for url in loaded)
+    page.select_option("#model", "network")
+    ready(page)
+    expect(page.locator("#formula")).to_contain_text("three trainings")
+    expect(page.locator("#loading")).to_have_count(0)
+
+
+def test_every_example_opens(page, site):
+    page.goto(site)
+    ready(page)
+    for option in page.locator("#example option:not([disabled])").all():
+        page.select_option("#example", option.get_attribute("value"))
+        ready(page)
+        expect(page.locator("#message.bad")).to_have_count(0)
+
+
+def test_the_page_of_the_whole_network(page, site):
+    page.goto(site)
+    page.get_by_role("link", name="Whole network").click()
+    page.wait_for_function(
+        "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
+    )
+    expect(page.locator("#message")).to_be_empty()
+    page.reload()
+    page.wait_for_function(
+        "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
+    )
+
+
+def test_a_visitor_without_the_internet_is_told(visitor, site):
+    page = visitor.new_page()
+    page.route("**/cdn.jsdelivr.net/**", lambda route: route.abort())
+    page.goto(site)
+    expect(page.locator("#message")).to_contain_text("Python could not be loaded")
+    expect(page.locator("#loading")).to_have_count(0)
+    page.close()
