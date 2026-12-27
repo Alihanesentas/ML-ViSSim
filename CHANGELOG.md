@@ -4,6 +4,7 @@
 
 - **Loss curves:** the cost when only one of the two numbers changes, with the slope at every ball, and the
   loss of every single row.
+- **Side by side:** up to four surfaces with other settings or algorithms, one camera and one playback for all.
 
 ## 0.1.0
 

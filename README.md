@@ -153,6 +153,17 @@ the agent has for it, and every move changes exactly the number it really change
 - See the learned values, the true ones from value iteration, and the error between them.
 - See what the learned way really brings on average, calculated and not estimated from walks.
 
+### Side by side
+
+The fourth page shows two to four surfaces next to each other: the same model with other settings, or
+another algorithm on the same surface. All are real surfaces and walks from the same start.
+
+- They turn, zoom and play together, so each one is seen from the same side at the same step.
+- With **One height scale** the same height is the same cost everywhere. With **Own scales** each surface
+  fills its box. The page always says which one is shown and what it covers.
+- Below, one chart holds the cost of all walks, and a table where each of them ended and how far that is
+  from the lowest point.
+
 Keys: space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up,
 F follows the ball, 0 shows the whole surface.
 
@@ -281,6 +292,8 @@ server has its own tests in `browser_tests/test_site.py`.
   `batch.js`, `ground.js`: the ground that the rows of one step show.
 - `maze.js`: the page of the learning agent. `mazescene.js` draws the maze, `flow.js` the
   lights on all ways, `mazeexamples.js` holds its examples.
+- `compare-surfaces.js`: the page with several surfaces. `compare-examples.js` holds its examples,
+  `sheet.js` makes one picture of all of them for the video.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
 - `examples.js`: the examples. A new one is one more entry.
 
