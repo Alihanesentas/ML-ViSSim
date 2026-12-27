@@ -453,6 +453,15 @@ def box_of(page, text):
     return page.locator("#labels span", has_text=text).first.bounding_box()
 
 
+def shows(canvas, picture):
+    """Wait until it is the one from before, digit by digit. A slow machine takes its time."""
+    for _ in range(50):
+        if canvas.screenshot() == picture:
+            return
+        canvas.page.wait_for_timeout(200)
+    raise AssertionError("The picture is another one")
+
+
 def rest(page):
     """Wait until the picture stands still."""
     page.evaluate(
@@ -560,8 +569,7 @@ def test_depth_colours_can_be_switched_off(page):
     rest(page)
     assert canvas.screenshot() != coloured
     page.locator("label:has(#depth)").click()
-    rest(page)
-    assert canvas.screenshot() == coloured
+    shows(canvas, coloured)
 
 
 @pytest.mark.parametrize("path", ["", "network.html", "maze.html"])

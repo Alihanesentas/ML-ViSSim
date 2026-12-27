@@ -566,6 +566,7 @@ export class Scene {
       this.renderer.render(this.scene, this.camera);
       this.#dispose();
       this.#drawLabels();
+      this.ondrawn?.();
       this.last = morphing || moving ? now : 0;
       if (this.last) this.draw();
     });

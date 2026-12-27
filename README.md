@@ -78,6 +78,9 @@ files can serve it.
 - Take the tour: 30 seconds on what is to be seen. A first visit begins with it, and **Tour** in the
   title opens it again.
 - Play, pause and step. The cost, the slope and the fitted curve follow every step.
+- **Save video** plays the walk once and hands it over as a file, with the names and costs of the
+  algorithms in the picture. The surface can be turned meanwhile. It is MP4 or WebM, whichever the
+  browser makes; one that makes neither says so.
 - See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
 - See how far noise in the data could move the lowest point.
 - Type in an algorithm of your own, line by line, and let it run against the known ones.
@@ -240,7 +243,7 @@ server has its own tests in `browser_tests/test_site.py`.
   knows, `api.js` sends the requests through `transport.js`.
 - `scene.js`: the surface, the paths and the balls. `plot.js`: the small line and scatter charts.
 - `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
-- `own.js`: the form for a function of your own. `tour.js`: the cards of the tour.
+- `own.js`: the form for a function of your own. `tour.js`: the cards of the tour. `film.js`: the video.
 - `network.js`: the page of the whole network. `neurons.js` draws the network and its answers.
 - `maze.js`: the page of the learning agent. `mazescene.js` draws the maze, `mazeexamples.js` holds its examples.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
