@@ -3,7 +3,7 @@ import { ApiError, get, post } from "./api.js";
 import { searchSettings, showMaps, showRates, showSearch, tryRates, walkAll, walkFrom } from "./compare.js";
 import { EXAMPLES } from "./examples.js";
 import { readTable, saveSteps } from "./files.js";
-import { canFilm, film } from "./film.js";
+import { filmButton } from "./film.js";
 import { drawing, element, short } from "./format.js";
 import { unpack } from "./neurons.js";
 import { connectOwn, defineOwn, describeOwn, isOwn, readOwn, showOwn } from "./own.js";
@@ -383,28 +383,17 @@ function showCrowd(step) {
     ...crowdAt(step).map(({ color, text }) => element("span", { style: `--run:var(${color})` }, element("i", { class: "dot" }), text)));
 }
 
-/** Play the walk once and save it as a video. A second click ends it early. */
-let endFilm = null;
-function saveFilm() {
-  if (endFilm) return endFilm();
-  if (!state.runs.length) return;
+/** Play the walk once for a video. With a pause, the film is over as well. */
+function walkFilm() {
+  if (!state.runs.length) return null;
   play(false);
   setTime(0);
   play(true);
-  // With a pause, the film is over as well.
   const words = () => !state.playing ? null : state.swarm ? [{ color: "--ink", text: `${state.swarm.steps.length} × ${state.swarm.name}, step ${Math.floor(state.time)}` }, ...crowdAt(Math.floor(state.time))] : state.runs.map((run) => {
     const step = Math.min(Math.floor(state.time), run.cost.length - 1);
     return { color: run.walker.color, text: `${nameOf(run.walker)}, step ${step}: cost ${short(run.cost[step], 4)}` };
   });
-  const button = $("film");
-  button.textContent = "Stop and save";
-  button.setAttribute("aria-pressed", "true");
-  endFilm = film(scene, words, (name) => {
-    endFilm = null;
-    button.textContent = "Save video";
-    button.removeAttribute("aria-pressed");
-    say(name ? `${name} is saved with your downloads.` : "This browser could not make the video.", !name);
-  });
+  return { scene, words };
 }
 
 // ---- What a click in the comparisons does
@@ -573,7 +562,7 @@ function connect() {
   $("depth").addEventListener("change", showDepth);
   for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => { followBall(false); scene.cameras.visit(button.dataset.place); });
   $("follow").addEventListener("click", () => followBall($("follow").getAttribute("aria-pressed") !== "true"));
-  $("film").addEventListener("click", saveFilm);
+  filmButton($("film"), walkFilm, say);
   $("bowl").addEventListener("click", () => { play(false); setBowls($("bowl").getAttribute("aria-pressed") !== "true"); });
   $("swarm").addEventListener("click", () => {
     if (!state.runs.length) return;
@@ -583,7 +572,6 @@ function connect() {
     $("time").max = Math.max(...state.runs.map((run) => run.steps));
     setTime(lastStep());
   });
-  if (!canFilm()) Object.assign($("film"), { disabled: true, textContent: "No video here", title: "This browser cannot record a video. The present Chrome, Edge, Firefox and Safari can." });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setTime(0); });
   $("back").addEventListener("click", () => jump(-1));

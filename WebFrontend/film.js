@@ -10,13 +10,14 @@ const kind = () => KINDS.find((name) => globalThis.MediaRecorder?.isTypeSupporte
 export const canFilm = () => "captureStream" in HTMLCanvasElement.prototype && !!kind();
 
 /**
- * scene: has a canvas, its labels, draw() and calls ondrawn() after every picture
+ * scene: has a canvas, or several `layers` of them on top of each other, its labels, draw() and calls
+ * ondrawn() after every picture
  * words: returns the lines at the upper left, each { color, text }, or null when the film is over
  * done: gets the name of the file, or null when it failed
  * Returns a function that ends the film before its time.
  */
 export function film(scene, words, done) {
-  const { canvas: from, labels } = scene, share = Math.min(1, LONGEST / Math.max(from.width, from.height));
+  const { canvas: from, labels, layers = [from] } = scene, share = Math.min(1, LONGEST / Math.max(from.width, from.height));
   // Video formats want an even number of pixels.
   const even = (size) => 2 * Math.round((size * share) / 2);
   const canvas = element("canvas", { width: even(from.width), height: even(from.height) }), pen = canvas.getContext("2d");
@@ -39,7 +40,8 @@ export function film(scene, words, done) {
     pen.textBaseline = "middle";
     pen.fillStyle = page;
     pen.fillRect(0, 0, canvas.width, canvas.height);
-    pen.drawImage(from, 0, 0, canvas.width, canvas.height);
+    // An empty layer has no size to speak of.
+    for (const layer of layers) if (layer.width > 1 && layer.height > 1) pen.drawImage(layer, 0, 0, canvas.width, canvas.height);
     for (const label of labels.children) {
       const at = label.getBoundingClientRect(), x = at.left - box.left, y = at.top - box.top, mark = label.className === "mark";
       if (mark) {
@@ -91,4 +93,27 @@ export function film(scene, words, done) {
   const go = () => { scene.draw(); frame = requestAnimationFrame(go); };
   go();
   return stop;
+}
+
+/**
+ * A button that films. A second click ends the film early.
+ * begin: starts the playback and returns { scene, words } for the film, or null when there is nothing to show
+ * tell: shows a message, tell(text, bad)
+ */
+export function filmButton(button, begin, tell) {
+  if (!canFilm()) return void Object.assign(button, { disabled: true, textContent: "No video here", title: "This browser cannot record a video. The present Chrome, Edge, Firefox and Safari can." });
+  let end = null;
+  button.addEventListener("click", () => {
+    if (end) return end();
+    const story = begin();
+    if (!story) return;
+    button.textContent = "Stop and save";
+    button.setAttribute("aria-pressed", "true");
+    end = film(story.scene, story.words, (name) => {
+      end = null;
+      button.textContent = "Save video";
+      button.removeAttribute("aria-pressed");
+      tell(name ? `${name} is saved with your downloads.` : "This browser could not make the video.", !name);
+    });
+  });
 }

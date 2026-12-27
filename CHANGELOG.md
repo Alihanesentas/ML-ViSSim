@@ -11,7 +11,8 @@
 - **Signals:** lights show the way of one point through the network, with its real numbers.
 - **Swarm:** 256 balls roll down the surface at once, each in the colour of the valley that catches it.
   Many walks now take their steps together, which makes this and the maps of the starts many times faster.
-- **Save video:** the walk down the surface as a file, with one button.
+- **Save video:** the walk down the surface, the training of a network, its folding or the way of an agent
+  as a file, with one button.
 
 ## 0.1.0
 
