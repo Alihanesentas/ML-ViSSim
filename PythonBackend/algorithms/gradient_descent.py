@@ -1,21 +1,95 @@
+"""Plain gradient descent and the versions that remember where they were going."""
+
+from functools import lru_cache
+
 import numpy as np
-from algorithms.base_algorithm import BaseAlgorithm
 
-# This is the "Traveler" class that knows *how* to walk.
+from algorithms.base_algorithm import SEED, BaseAlgorithm, Hyperparameter, learning_rate
+
+NOTHING = np.zeros(2)
+
+
 class GradientDescent(BaseAlgorithm):
-    
-    def __init__(self, hyperparameters):
-        super().__init__(hyperparameters)
-        self.learning_rate = self.hyperparameters.get("learning_rate", 0.01)
+    name = "GradientDescent"
+    label = "Gradient descent"
+    formula = "w ← w − rate · slope"
+    description = "Walks against the slope. The steeper the ground, the longer the step."
+    follows_slope = True
+    hyperparameters = (learning_rate(0.1),)
 
-    def step(self, model, data, current_w):
-        # 1. Ask the "Terrain Expert" (model) for the slope
-        gradient = model.calculate_gradient_at_point(data, current_w)
-        
-        # 2. Apply its own strategy (Gradient Descent step)
-        new_w = current_w - self.learning_rate * gradient
-        
-        # 3. Ask the model for the cost at the new location
-        new_cost = model.calculate_cost(data, new_w)
-        
-        return (new_w.tolist(), new_cost) # .tolist() makes it JSON-friendly
+    def step(self, model, data, current_w, iteration, memory):
+        slope = model.calculate_gradient_at_point(data, current_w)
+        return current_w - self.settings["learning_rate"] * slope
+
+
+class StochasticGradientDescent(BaseAlgorithm):
+    name = "StochasticGradientDescent"
+    label = "Stochastic gradient descent"
+    formula = "w ← w − rate · slope of a few rows"
+    description = (
+        "Looks at a few rows per step, and at every row once per epoch. "
+        "Cheap, but the path trembles."
+    )
+    follows_slope = True
+    hyperparameters = (
+        learning_rate(0.05),
+        Hyperparameter("batch_size", "Rows per step", 16, 1, 100_000, whole=True),
+        SEED,
+    )
+    needs_data = True
+
+    def step(self, model, data, current_w, iteration, memory):
+        epoch, part = divmod(iteration, self._steps_per_epoch(data))
+        size = self.settings["batch_size"]
+        rows = _shuffled(self.settings["seed"], epoch, data.size)[part * size : (part + 1) * size]
+        slope = model.calculate_gradient_at_point(data.take(rows), current_w)
+        return current_w - self.settings["learning_rate"] * slope
+
+    def _steps_per_epoch(self, data):
+        return -(-data.size // self.settings["batch_size"])
+
+    def epochs(self, iteration, data):
+        full, part = divmod(iteration, self._steps_per_epoch(data))
+        return full + part * self.settings["batch_size"] / data.size
+
+
+@lru_cache(maxsize=4)
+def _shuffled(seed: int, epoch: int, rows: int) -> np.ndarray:
+    """Every epoch reads each row once, in an order of its own.
+
+    The seed and the epoch decide the order, so a run can be repeated exactly.
+    """
+    return np.random.default_rng([seed, epoch]).permutation(rows)
+
+
+class Momentum(BaseAlgorithm):
+    name = "Momentum"
+    label = "Momentum"
+    formula = "v ← momentum · v − rate · slope\nw ← w + v"
+    description = "Rolls like a ball: earlier steps carry on. Fast in long valleys, may overshoot."
+    follows_slope = True
+    hyperparameters = (
+        learning_rate(0.05),
+        Hyperparameter("momentum", "Momentum", 0.9, 0, 0.999),
+    )
+
+    def step(self, model, data, current_w, iteration, memory):
+        slope = model.calculate_gradient_at_point(data, current_w)
+        kept = self.settings["momentum"] * memory.get("velocity", NOTHING)
+        memory["velocity"] = kept - self.settings["learning_rate"] * slope
+        return current_w + memory["velocity"]
+
+
+class Nesterov(BaseAlgorithm):
+    name = "Nesterov"
+    label = "Nesterov momentum"
+    formula = "v ← momentum · v − rate · slope at (w + momentum · v)\nw ← w + v"
+    description = "Momentum that measures the slope where it is about to be. Overshoots less."
+    follows_slope = True
+    hyperparameters = Momentum.hyperparameters
+
+    def step(self, model, data, current_w, iteration, memory):
+        kept = self.settings["momentum"] * memory.get("velocity", NOTHING)
+        slope = model.calculate_gradient_at_point(data, current_w + kept)
+        memory["velocity"] = kept - self.settings["learning_rate"] * slope
+        return current_w + memory["velocity"]

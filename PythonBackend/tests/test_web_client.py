@@ -1,0 +1,28 @@
+import re
+
+import pytest
+
+from app import WEB_CLIENT
+
+
+def test_the_page_and_all_its_files_are_served(client):
+    with client.get("/") as page:
+        assert page.status_code == 200
+        names = set(re.findall(r'(?:src|href)="([^"]+)"', page.text))
+    for script in WEB_CLIENT.glob("*.js"):
+        names |= set(re.findall(r'from "\./([^"]+)"', script.read_text()))
+    assert "main.js" in names and "vendor/OrbitControls.js" in names
+    for name in names | {"vendor/three.module.min.js", "vendor/three.core.min.js"}:
+        with client.get(f"/{name}") as answer:
+            assert answer.status_code == 200, name
+
+
+@pytest.mark.parametrize("path", ["/../PythonBackend/app.py", "/%2e%2e/PythonBackend/app.py"])
+def test_nothing_else_is_served(client, path):
+    assert client.get(path).status_code == 404
+
+
+def test_the_page_loads_nothing_from_the_internet():
+    for file in [*WEB_CLIENT.glob("*.html"), *WEB_CLIENT.glob("*.js"), *WEB_CLIENT.glob("*.css")]:
+        found = re.findall(r"https?://[^\s\"')]+", file.read_text())
+        assert set(found) <= {"http://www.w3.org/2000/svg"}, file.name

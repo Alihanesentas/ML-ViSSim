@@ -1,0 +1,556 @@
+// Connects the settings, the backend and the pictures.
+import { ApiError, get, post } from "./api.js";
+import { searchSettings, showMaps, showRates, showSearch, tryRates, walkAll } from "./compare.js";
+import { EXAMPLES } from "./examples.js";
+import { readTable, saveSteps } from "./files.js";
+import { drawing, element, short } from "./format.js";
+import { connectOwn, defineOwn, describeOwn, isOwn, readOwn, showOwn } from "./own.js";
+import { showFacts, showStep } from "./readings.js";
+import { Scene } from "./scene.js";
+import { configured, keptSettings, kind, readSettings, showSettings } from "./settings.js";
+import { fill } from "./slider.js";
+import { $, COLORS, algorithm, chosen, hasRate, lastStep, state } from "./state.js";
+
+let nextId = 1;
+
+const scene = new Scene($("surface"), $("labels"), { onpick: (w) => startAt(w) });
+
+// ---- Talking to the backend. A newer request makes an older one worthless.
+
+let latest = 0;
+async function refresh(work, again = true) {
+  const mine = ++latest;
+  const current = () => mine === latest;
+  document.body.setAttribute("aria-busy", "true");
+  try {
+    await work(current);
+    if (!current()) return;
+    if (state.runs.length) for (const id of ["stage", "facts", "record"]) $(id).inert = false;
+    if ($("message").classList.contains("bad")) say("");
+    remember();
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    // The backend keeps data only in memory. After a restart it has to get it again.
+    if (current() && error.status === 404 && again) return refresh(makeData, false);
+    if (current()) say(error.message, true);
+  } finally {
+    if (current()) document.body.removeAttribute("aria-busy");
+  }
+}
+
+let quiet;
+function say(text, bad = false) {
+  $("message").textContent = text;
+  $("message").classList.toggle("bad", bad);
+  clearTimeout(quiet);
+  quiet = setTimeout(() => { $("message").textContent = ""; }, bad ? 9000 : 4000);
+}
+
+// ---- Data
+
+async function makeData(current) {
+  let data;
+  if (source() === "generate") {
+    const fields = [...(ownData() ? ["data-formula"] : []), "samples", "noise", "outliers", "seed"].map($);
+    if (!fields.every((field) => field.reportValidity())) return;
+    const [samples, noise, outliers, seed] = fields.slice(-4).map((field) => field.valueAsNumber);
+    data = await post("generate_data", { pattern: $("pattern").value, formula: $("data-formula").value, samples, noise, outliers: outliers / 100, seed });
+  } else {
+    if (!state.table) return;
+    data = await post("import_data", {
+      content: state.table.content, name: state.table.name,
+      x_column: $("x-column").value, y_column: $("y-column").value, standardize: $("standardize").checked,
+    });
+  }
+  if (!current()) return;
+  state.data = data;
+  fitModel();
+  await loadSurface(current);
+}
+
+/** Keep the model if it can learn from the data, and otherwise take the first one that can. */
+function fitModel() {
+  const fits = (model) => model.task === null || model.task === state.data.task;
+  for (const option of $("model").options) {
+    if (option.value === "own") continue;
+    const model = state.catalog.models.find((m) => m.name === option.value);
+    option.disabled = !fits(model);
+    option.textContent = model.label + (fits(model) ? "" : model.task === "classification" ? " (needs two classes)" : " (needs numbers to predict)");
+  }
+  if (isOwn()) return;
+  if (!state.model || !fits(state.model)) {
+    const changed = state.model;
+    state.model = state.catalog.models.find(fits);
+    $("model").value = state.model.kind;
+    showSettings(settingChanged);
+    if (changed) say(`${changed.label} cannot learn from this data. Changed to ${state.model.label.toLowerCase()}.`);
+  }
+}
+
+/** `steady`: the surface is changing under a slider, so its kind of height stays as it is. */
+async function loadSurface(current, steady = false) {
+  const { model, own } = isOwn() ? await defineOwn() : { model: await configured(), own: state.own };
+  if (!current()) return;
+  const names = { model: model.name, data_id: state.data.id };
+  const [grid, facts, points] = await Promise.all([
+    get("cost_grid", { ...names, resolution: 110 }), get("analyze", names), get("data", { data_id: names.data_id }),
+  ]);
+  if (!current()) return;
+  Object.assign(state, { model, own, draft: null, grid, facts, points });
+  showOwn();
+  $("formula").textContent = isOwn() ? describeOwn() : [model.formula, model.cost_formula].filter(Boolean).join("\n");
+  // In a deep landscape almost everything is low. Compressed heights keep its valleys visible.
+  const costs = grid.cost.flat().sort((a, b) => a - b), middle = costs[costs.length >> 1];
+  const log = state.heightChosen ?? (steady ? heightNow() : middle - costs[0] < 0.12 * (costs.at(-1) - costs[0]) ? "log" : "linear");
+  document.querySelector(`[name=height][value=${log}]`).checked = true;
+  scene.setSurface(grid, facts.minimum, facts.uncertainty?.ring ?? null, log === "log");
+  showStart();
+  if (!state.start || state.moved) setStart(grid.start);
+  state.moved = false;
+  if (!state.walkers.length) addWalker("GradientDescent");
+  const usable = state.model.algorithms;
+  for (const walker of state.walkers) {
+    if (!usable.includes(walker.algorithm)) setAlgorithm(walker, "GradientDescent");
+    else if (!walker.touched) setAlgorithm(walker, walker.algorithm);
+  }
+  showWalkers();
+  showFacts();
+  showScale();
+  await runAll(current);
+}
+
+async function runAll(current) {
+  const steps = $("max-steps");
+  if (!steps.reportValidity() || !state.grid) return;
+  const made = chosen(), { model } = state;
+  const runs = await Promise.all(state.walkers.map(async (walker) => ({
+    walker: { ...walker, settings: { ...walker.settings } }, made, model,
+    ...await post("run_simulation", {
+      ...made, algorithm: walker.algorithm, hyperparameters: walker.settings, start: state.start, max_steps: steps.valueAsNumber,
+    }),
+  })));
+  if (!current()) return;
+  state.runs = runs;
+  state.predictions = new Map();
+  const last = Math.max(...runs.map((run) => run.steps));
+  $("time").max = last;
+  scene.setRuns(runs.map((run) => ({ ...run, color: run.walker.color })));
+  $("rates-for").replaceChildren(...state.walkers.filter(hasRate).map((w) => element("option", { value: w.id }, algorithm(w).label)));
+  $("try").disabled = !$("rates-for").options.length;
+  setTime(last);
+  if (!$("panel-starts").hidden) showMaps(startAt);
+  if (!$("panel-others").hidden) showSearch();
+}
+
+/** Redraw while a slider moves: always the newest value, but never two requests at a time. */
+const wholeSurface = (current) => loadSurface(current, true);
+let following = false, newer = null;
+async function follow(work = wholeSurface) {
+  // A new surface also brings new walks, but new walks bring no surface.
+  if (newer !== wholeSurface) newer = work === runAll ? runAll : wholeSurface;
+  if (following) return;
+  following = true;
+  try {
+    while (newer) {
+      const next = newer;
+      newer = null;
+      await refresh(next);
+    }
+  } finally {
+    following = false;
+  }
+}
+
+const settingChanged = (live) => (live ? follow() : refresh(wholeSurface));
+
+const heightNow = () => document.querySelector("[name=height]:checked").value;
+
+// ---- Algorithms
+
+function setAlgorithm(walker, name) {
+  walker.algorithm = name;
+  walker.touched = false;
+  if (name === "OwnRule") {
+    const [{ rule, parameters }] = state.catalog.rules;
+    walker.settings = { rule, ...parameters, ...(state.facts && { rate: state.facts.learning_rate.suggested }) };
+    return;
+  }
+  walker.settings = Object.fromEntries(algorithm(walker).hyperparameters.map((h) => [h.name, h.default]));
+  if (algorithm(walker).follows_slope && state.facts) walker.settings.learning_rate = state.facts.learning_rate.suggested;
+}
+
+function addWalker(name) {
+  const color = COLORS.find((c) => !state.walkers.some((w) => w.color === c));
+  if (!color) return;
+  const walker = { id: nextId++, color };
+  setAlgorithm(walker, name);
+  state.walkers.push(walker);
+  state.walkers.sort((a, b) => COLORS.indexOf(a.color) - COLORS.indexOf(b.color));
+}
+
+function showWalkers() {
+  $("walkers").replaceChildren(...state.walkers.map((walker) => {
+    const kind = algorithm(walker), names = state.model.algorithms;
+    const choice = element("select", {
+      "aria-label": "Algorithm",
+      onchange: (event) => { setAlgorithm(walker, event.target.value); showWalkers(); refresh(runAll); },
+    }, ...names.map((name) => element("option", { value: name, selected: name === walker.algorithm }, state.catalog.algorithms.find((a) => a.name === name).label)));
+    const own = kind.name === "OwnRule";
+    const wanted = own ? Object.keys(walker.settings).filter((name) => name !== "rule").map((name) => ({ name, label: name, low: -1e6, high: 1e6 })) : kind.hyperparameters;
+    const settings = wanted.map((h) => element("label", { class: "row" }, h.label, element("input", {
+      type: "number", min: h.low, max: h.high, step: h.whole ? 1 : "any", value: walker.settings[h.name], required: true,
+      onchange: (event) => {
+        if (!event.target.reportValidity()) return;
+        walker.settings[h.name] = event.target.valueAsNumber;
+        walker.touched = true;
+        refresh(runAll);
+      },
+    })));
+    const remove = element("button", {
+      type: "button", class: "remove", "aria-label": `Remove ${kind.label}`, title: "Remove",
+      onclick: () => { state.walkers = state.walkers.filter((w) => w !== walker); showWalkers(); refresh(runAll); },
+    }, drawing("svg", { viewBox: "0 0 24 24" }, drawing("path", { d: "M5 5l14 14M19 5 5 19" })));
+    return element("div", { class: "walker", style: `--run:var(${walker.color})` },
+      element("div", { class: "top" }, element("i", { class: "dot" }), choice, ...(state.walkers.length > 1 ? [remove] : [])),
+      element("p", { class: "hint" }, kind.description), own ? ruleOf(walker) : element("p", { class: "hint formula" }, kind.formula), ...settings);
+  }));
+  $("add").hidden = state.walkers.length >= COLORS.length;
+}
+
+/** The text of an own algorithm. Its parameters are whatever names stand in it. */
+function ruleOf(walker) {
+  const change = (rule, values) => refresh(async (current) => {
+    const { parameters } = await post("read_rule", { rule });
+    if (!current()) return;
+    const known = { ...walker.settings, ...values };
+    walker.settings = { rule, ...Object.fromEntries(parameters.map((name) => [name, known[name] ?? 0.1])) };
+    walker.touched = true;
+    showWalkers();
+    await runAll(current);
+  });
+  const { rules } = state.catalog;
+  return element("div", {},
+    element("select", { "aria-label": "Begin with a rule", onchange: (event) => { const { rule, parameters } = rules[event.target.value]; change(rule, parameters); } },
+      element("option", { value: "", disabled: true, selected: true }, "Begin with"), ...rules.map(({ label }, i) => element("option", { value: i }, label))),
+    element("label", { class: "wide" }, element("textarea", {
+      "aria-label": "Rule", rows: 1 + walker.settings.rule.split("\n").reduce((rows, line) => rows + Math.ceil(line.length / 25), 0), maxlength: 2000, spellcheck: "false", autocapitalize: "off",
+      onchange: (event) => change(event.target.value),
+    }, walker.settings.rule)),
+    element("p", { class: "hint" }, "A name with a line of its own is remembered for the next step."));
+}
+
+// ---- Start
+
+function setStart(w) {
+  // The digits shown are the digits used.
+  state.start = w.map((value) => Number(value.toPrecision(4)));
+  [$("start0").value, $("start1").value] = state.start;
+  showStart();
+}
+
+/** Put the two handles where the start is, on the range that is shown. */
+function showStart() {
+  if (!state.grid || !state.start) return;
+  [state.grid.w0, state.grid.w1].forEach((axis, i) => {
+    const handle = $(`slide${i}`);
+    if (handle !== document.activeElement || !following) handle.value = (state.start[i] - axis[0]) / (axis.at(-1) - axis[0]);
+    fill(handle);
+  });
+}
+
+function slideStart() {
+  const w = [state.grid.w0, state.grid.w1].map((axis, i) => axis[0] + $(`slide${i}`).valueAsNumber * (axis.at(-1) - axis[0]));
+  state.start = w.map((value) => Number(value.toPrecision(4)));
+  [$("start0").value, $("start1").value] = state.start;
+  for (const i of [0, 1]) fill($(`slide${i}`));
+  follow(runAll);
+}
+
+function randomStart() {
+  if (!state.grid) return;
+  const between = (axis) => axis[0] + (0.08 + 0.84 * Math.random()) * (axis.at(-1) - axis[0]);
+  setStart([between(state.grid.w0), between(state.grid.w1)]);
+  refresh(runAll);
+}
+
+// ---- Time
+
+function setTime(time) {
+  if (!state.runs.length) return;
+  state.time = Math.min(Math.max(time, 0), lastStep());
+  const step = Math.floor(state.time);
+  // While it plays, the handle glides. The balls and all numbers still go from step to step.
+  $("time").step = state.playing ? "any" : 1;
+  $("time").value = state.playing ? state.time : step;
+  fill($("time"));
+  $("now").textContent = `${step} of ${lastStep()}`;
+  scene.setTime(state.time);
+  if (step !== state.shown?.step || state.runs !== state.shown.runs) {
+    state.shown = { step, runs: state.runs };
+    showStep(step);
+  }
+}
+
+let frame;
+function play(on) {
+  state.playing = on;
+  cancelAnimationFrame(frame);
+  $("play").setAttribute("aria-label", on ? "Pause" : "Play");
+  $("play-icon").setAttribute("d", on ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M7 4v16l13-8z");
+  if (!on) return setTime(Math.floor(state.time));
+  if (state.time >= lastStep()) setTime(0);
+  let before = performance.now();
+  const tick = (now) => {
+    setTime(state.time + ((now - before) / 1000) * Number($("speed").value));
+    before = now;
+    if (state.time >= lastStep()) play(false);
+    else frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+}
+
+function jump(change) {
+  play(false);
+  setTime(Math.floor(state.time) + change);
+}
+
+// ---- What a click in the comparisons does
+
+const startAt = (w) => { setStart(w); refresh(runAll); };
+const rateChanged = () => { showWalkers(); refresh(runAll); };
+
+function showScale() {
+  [0, 0.5, 1].forEach((part, i) => { $("depth-scale").children[i + 1].textContent = short(scene.costAt(1 - part), 3); });
+  $("scale").textContent = `Height: cost ${short(scene.costAt(0), 3)} to ${short(scene.costAt(1), 3)}${scene.log ? `, half way up ${short(scene.costAt(0.5), 3)}` : ""}`;
+}
+
+// ---- The address holds the settings, so a reload or a shared link shows the same picture.
+
+const FIELDS = ["pattern", "data-formula", "samples", "noise", "outliers", "seed", "max-steps"];
+
+function remember() {
+  // Any change of the settings makes them something else than the example.
+  if (state.example && (source() !== "generate" || state.example !== settingsKey())) showExample(null);
+  if (source() !== "generate") return history.replaceState(null, "", location.pathname);
+  history.replaceState(null, "", `#${encodeURIComponent(settingsKey())}`);
+}
+
+function settingsKey() {
+  return JSON.stringify({
+    fields: Object.fromEntries(FIELDS.map((id) => [id, $(id).value])), model: isOwn() ? "own" : state.model.kind, own: isOwn() ? state.own : undefined, settings: isOwn() ? undefined : keptSettings(), start: state.start,
+    walkers: state.walkers.map(({ color, algorithm: name, settings, touched }) => ({ color, algorithm: name, settings, touched })),
+  });
+}
+
+function recall() {
+  try {
+    apply(JSON.parse(decodeURIComponent(location.hash.slice(1))));
+  } catch {
+    // An address from elsewhere, or none. The defaults are fine.
+  }
+}
+
+function apply(kept) {
+  const known = (list, name) => list.find((item) => item.name === name);
+  const own = kept.model === "own" ? readOwn(kept.own) : null;
+  if (own) Object.assign(state, { own, draft: null });
+  else state.model = known(state.catalog.models, kept.model) ?? null;
+  $("model").value = own ? "own" : state.model?.name;
+  state.settings = state.model && !own ? { [state.model.name]: readSettings(state.model, kept.settings) } : {};
+  showSettings(settingChanged);
+  for (const id of FIELDS) {
+    const before = $(id).value;
+    if (typeof kept.fields[id] === "string") $(id).value = kept.fields[id];
+    if (!$(id).checkValidity()) $(id).value = before;
+  }
+  showSource();
+  if (kept.start?.length === 2 && kept.start.every(Number.isFinite)) setStart(kept.start);
+  state.walkers = kept.walkers.slice(0, 3).filter((w) => known(state.catalog.algorithms, w.algorithm) && COLORS.includes(w.color)).map((w) => {
+    const walker = { id: nextId++, color: w.color };
+    setAlgorithm(walker, w.algorithm);
+    for (const key of Object.keys(walker.settings)) if (Number.isFinite(w.settings?.[key])) walker.settings[key] = w.settings[key];
+    if (w.algorithm === "OwnRule" && typeof w.settings?.rule === "string") {
+      walker.settings = { rule: w.settings.rule, ...Object.fromEntries(Object.entries(w.settings).filter(([, value]) => Number.isFinite(value))) };
+    }
+    return Object.assign(walker, { touched: w.touched === true });
+  });
+}
+
+// ---- Examples
+
+async function openExample(current) {
+  const example = EXAMPLES[$("example").value];
+  play(false);
+  document.querySelector("[name=source][value=generate]").checked = true;
+  showSource();
+  apply(example.kept);
+  state.moved = false;
+  await makeData(current);
+  if (!current()) return;
+  state.example = settingsKey();
+  showExample(example);
+  play(true);
+}
+
+function showExample(example) {
+  if (!example) {
+    state.example = null;
+    $("example").value = "";
+  }
+  $("example-text").textContent = example?.text ?? "";
+}
+
+// ---- Controls
+
+const source = () => document.querySelector("[name=source]:checked").value;
+
+const ownData = () => $("pattern").value === "own";
+
+function showSource() {
+  $("generate").hidden = source() !== "generate";
+  $("import").hidden = source() !== "import";
+  $("data-formula-part").hidden = !ownData();
+}
+
+function connect() {
+  $("example").append(...EXAMPLES.map(({ label }, i) => element("option", { value: i }, label)));
+  $("example").addEventListener("change", () => refresh(openExample));
+  $("setup").addEventListener("submit", (event) => event.preventDefault());
+  $("pattern").addEventListener("change", showSource);
+  for (const id of ["pattern", "data-formula", "samples", "noise", "outliers", "seed"]) $(id).addEventListener("change", () => refresh(makeData));
+  for (const id of ["x-column", "y-column", "standardize"]) $(id).addEventListener("change", () => { state.moved = true; refresh(makeData); });
+  for (const radio of document.getElementsByName("source")) {
+    radio.addEventListener("change", () => {
+      showSource();
+      state.moved = true;
+      refresh(makeData);
+    });
+  }
+  $("file").addEventListener("change", async (event) => {
+    const [file] = event.target.files;
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 9e6) return say("This file is larger than 9 MB.", true);
+    readTable(file.name, await file.text());
+    state.moved = true;
+    refresh(makeData);
+  });
+  $("model").addEventListener("change", () => {
+    if (!isOwn()) state.model = kind();
+    showSettings(settingChanged);
+    state.moved = true;
+    refresh(state.data ? loadSurface : makeData);
+  });
+  connectOwn(async ({ live = false, moved = false, first }) => {
+    state.moved ||= moved;
+    if (live) return follow();
+    await refresh(async (current) => {
+      await first?.();
+      if (current()) await loadSurface(current);
+    });
+  });
+  $("add").addEventListener("click", () => {
+    const unused = ["Momentum", "Adam", "Newton", "GradientDescent"].find((name) => !state.walkers.some((w) => w.algorithm === name));
+    addWalker(unused);
+    showWalkers();
+    refresh(runAll);
+  });
+  for (const id of ["start0", "start1"]) {
+    $(id).addEventListener("change", () => {
+      const w = [$("start0").valueAsNumber, $("start1").valueAsNumber];
+      if (!w.every(Number.isFinite)) return say("The start needs two numbers.", true);
+      state.start = w;
+      refresh(runAll);
+    });
+  }
+  for (const id of ["slide0", "slide1"]) $(id).addEventListener("input", slideStart);
+  $("random").addEventListener("click", randomStart);
+  $("max-steps").addEventListener("change", () => refresh(runAll));
+
+  for (const radio of document.getElementsByName("view")) radio.addEventListener("change", () => { scene.setView(radio.value); for (const part of [$("look"), $("follow"), ...document.querySelectorAll("[data-place=w0], [data-place=w1]")]) part.hidden = radio.value === "2d"; });
+  for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => scene.setLook(radio.value));
+  for (const radio of document.getElementsByName("height")) {
+    radio.addEventListener("change", () => { state.heightChosen = radio.value; scene.setHeight(radio.value === "log"); showScale(); });
+  }
+  const showDepth = () => { scene.setDepth($("depth").checked); $("depth-scale").hidden = !$("depth").checked; };
+  $("depth").addEventListener("change", showDepth);
+  for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => { followBall(false); scene.cameras.visit(button.dataset.place); });
+  $("follow").addEventListener("click", () => followBall($("follow").getAttribute("aria-pressed") !== "true"));
+  $("play").addEventListener("click", () => play(!state.playing));
+  $("reset").addEventListener("click", () => { play(false); setTime(0); });
+  $("back").addEventListener("click", () => jump(-1));
+  $("step").addEventListener("click", () => jump(1));
+  $("time").addEventListener("input", (event) => { const step = Math.round(event.target.valueAsNumber); play(false); setTime(step); });
+
+  const tabs = [...document.querySelectorAll("[role=tab]")];
+  const open = (tab) => {
+    for (const other of tabs) {
+      other.setAttribute("aria-selected", other === tab);
+      other.tabIndex = other === tab ? 0 : -1;
+      $(other.getAttribute("aria-controls")).hidden = other !== tab;
+    }
+    redraw();
+  };
+  tabs.forEach((tab, i) => {
+    tab.tabIndex = i ? -1 : 0;
+    tab.addEventListener("click", () => open(tab));
+    tab.addEventListener("keydown", (event) => {
+      const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (!move) return;
+      event.stopPropagation();
+      const next = tabs[(i + move + tabs.length) % tabs.length];
+      open(next);
+      next.focus();
+    });
+  });
+  $("try").addEventListener("click", () => refresh(async (current) => { await tryRates(current); if (current()) showRates(rateChanged); }));
+  $("search").addEventListener("click", () => refresh(searchSettings));
+  $("other").addEventListener("change", showSearch);
+  $("walk-all").addEventListener("click", () => refresh((current) => walkAll(current, () => showMaps(startAt))));
+  for (const radio of document.querySelectorAll("[name=log], [name=cost-by]")) radio.addEventListener("change", redraw);
+  $("save").addEventListener("click", saveSteps);
+
+  document.addEventListener("keydown", (event) => {
+    if (event.target.closest("input, textarea, select, button, summary") || event.metaKey || event.ctrlKey || event.altKey) return;
+    const action = { " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); }, 0: () => { followBall(false); scene.cameras.visit("whole"); }, f: () => $("follow").click() }[event.key];
+    if (scene.cameras.press(event.key.toLowerCase(), true)) return;
+    if (!action || !state.runs.length) return;
+    event.preventDefault();
+    action();
+  });
+  document.addEventListener("keyup", (event) => scene.cameras.press(event.key.toLowerCase(), false));
+  const watcher = new ResizeObserver(redraw);
+  for (const id of ["record", "fit"]) watcher.observe($(id));
+}
+
+function followBall(on) {
+  $("follow").setAttribute("aria-pressed", on);
+  scene.follow(on);
+}
+
+function redraw() {
+  if (!state.runs.length) return;
+  showStep(state.shown.step);
+  if (!$("panel-rates").hidden) showRates(rateChanged);
+  if (!$("panel-starts").hidden) showMaps(startAt);
+  if (!$("panel-others").hidden) showSearch();
+}
+
+async function begin(current) {
+  state.catalog = await get("catalog");
+  $("pattern").replaceChildren(...state.catalog.patterns.map((p) => element("option", { value: p.name }, p.label)));
+  $("model").replaceChildren(...state.catalog.models.map((m) => element("option", { value: m.name }, m.label)), element("option", { value: "own" }, "Own function"));
+  $("other").replaceChildren(...state.catalog.tunables.map((t) => element("option", { value: t.name }, t.label)));
+  $("pattern").value = "curve";
+  state.model = state.catalog.models.find((m) => m.name === "curve_regression");
+  addWalker("GradientDescent");
+  addWalker("Momentum");
+  state.own = state.catalog.functions.find((f) => f.label === "Bowl with waves");
+  $("model").value = state.model.name;
+  showSettings(settingChanged);
+  if (location.hash.length > 1) recall();
+  connect();
+  await makeData(current);
+}
+
+refresh(begin);

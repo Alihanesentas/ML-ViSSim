@@ -1,0 +1,163 @@
+# ML-ViSSim
+
+An interactive 3D simulation that shows how a learning algorithm walks down a cost surface.
+Made for students who want to see what gradient descent does, one step at a time.
+
+![The web client: three algorithms on the same cost surface](docx/web-client.png)
+
+| Folder | Contents |
+|---|---|
+| `PythonBackend/` | All calculations, behind a small HTTP interface |
+| `WebFrontend/` | The client for the browser, served by the backend |
+| `UnityFrontend/` | The client for the desktop (Unity 6000.0.60f1) |
+| `docx/` | Project proposal, requirements and design documents, and [what is done of them](docx/requirements-status.md) |
+
+## Run it
+
+Needs Python 3.12 or newer.
+
+```sh
+python3 start.py
+```
+
+The first start sets up `PythonBackend/.venv`, which takes a few minutes and needs the internet.
+After that nothing is loaded from the internet. The page opens in the browser by itself.
+
+**Unity client:** start the backend the same way, open `UnityFrontend/` in Unity and press Play. It
+always looks at port 5000. On a Mac, AirPlay Receiver uses that port: switch it off in System
+Settings first. The browser does not mind, because `start.py` then takes another port.
+
+## What the web client does
+
+- Generate data from a pattern or a formula of your own, or import a CSV table, choose a model, and compare up to three algorithms.
+- Type in a function of your own. Every other name in it becomes a parameter with a slider, and the
+  surface, its values and the walks change with it. Or let a random surface be made up.
+- Look through the surface into a coordinate box with a cost axis, or switch to a solid block or a map.
+  A ball only ever stands at a calculated place, at its exact cost; nothing between two steps is made up.
+- Turn the surface. Double-click it to start somewhere else.
+- Play, pause and step. The cost, the slope and the fitted curve follow every step.
+- See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
+- See how far noise in the data could move the lowest point.
+- Type in an algorithm of your own, line by line, and let it run against the known ones.
+- Open one of seven examples, from a learning rate that is too large to a walk that leaves a saddle.
+  Each one says what to look for.
+- See the steepest way down as an arrow on every ball, and by how many degrees the next step turns
+  off from it.
+- Walk from 144 starts at once, and see from where each algorithm arrives, how fast and in which
+  valley.
+- Try every setting of models that have no surface (nearest neighbours, decision tree, random
+  forest), and see where they begin to learn the noise by heart.
+- Try 25 learning rates at once, and save all steps as CSV.
+- The address holds the settings, so a reload or a copied link shows the same picture.
+
+- Every built-in model has settings: loss, L1 and L2 penalty, power, activation, number of neurons,
+  shape of the test surfaces and more. The surface moves into its new shape while a slider is dragged.
+- Move through the space with the mouse, the wheel (towards the pointer) or the keys, or let the camera
+  follow the ball. Depth colours can be switched off.
+
+Keys: space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up,
+F follows the ball, 0 shows the whole surface.
+
+## Tests
+
+```sh
+cd PythonBackend
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/ruff check . && .venv/bin/pytest -q
+```
+
+The web client is tested in a real browser; see `browser_tests/test_page.py`.
+
+## How exact it is
+
+- Every step also returns `gradient_norm`, `excess_cost` (height above the lowest possible cost) and
+  `converged`. A walk has arrived when going on could lower the cost by no more than a millionth of
+  a millionth of its typical size. Watching the cost is not enough: with a learning rate of 0.001 it
+  changes by less than 0.0001 per step long before the lowest point, at 1.5 times the lowest cost.
+- The small network has 19 numbers with its usual settings, and its surface is a cut through the results of three real
+  trainings. Its slope comes from backpropagation. A walk stays in the cut, which the page says.
+- The settings of a model change its real cost, slope and lowest point, not only the picture. An L1
+  penalty folds the surface along both axes, and its lowest point is searched on every side of the folds,
+  so a number that becomes zero is exactly zero. While the surface moves into a new shape, balls and
+  paths move with it; the numbers next to it are always those of the backend.
+- The slope of a typed-in function is exact as well: it follows the rules of calculus through the
+  formula instead of comparing two costs. Typed in, the built-in models give the same path.
+- A run says where it ended: `minimum`, `local_minimum`, `saddle`, `diverged`, `step_limit`,
+  `finished` (a search has tried everything) or `outside` (a valley beyond the range of an own function).
+- Every step returns a `state` text to send back with the next one. It holds the exact position and
+  what the algorithm remembers, so a client that rounds to single precision, as Unity does, still
+  gets exactly the path of an unbroken run.
+- Every step of a walk was measured a second time with 60 digits, for all models that learn from data.
+  The cost agrees to 14 digits, the slope to 13. The height above the lowest cost agrees to 4 digits
+  even where it is only 10⁻²⁰ of a typical cost. Subtracting two costs would give nothing but rounding
+  errors there (`tests/test_exact.py`).
+- An epoch is one round through the data. Stochastic gradient descent shuffles the rows for every
+  epoch and reads each of them once; all other algorithms read all rows in every step. The cost shown
+  is always that of all rows, never of the few that were just read.
+- `GET /analyze` returns the lowest point, the curvature, the largest learning rate that still
+  works, one that suits the data, and how well the slope formula agrees with the cost itself.
+- `GET /analyze` also says how well the data fixes the lowest point: standard errors, the region that
+  holds the true one 95 times in 100, and the cost below which a walk only fits noise. This was
+  checked by collecting data 600 times with even noise, uneven noise and outliers.
+- Algorithms are compared from many starts, by the steps to a cost close to the lowest one and by
+  how often they read all the data. A step of Newton's method reads it twice, a step of stochastic
+  gradient descent only in part.
+- Tables of up to 100,000 rows give the same surface as the direct sum over all rows, to twelve
+  digits, and to six for logistic regression. Only the comparisons over many starts or settings use
+  a random part of a large table, and they say so.
+- Settings of models without a surface are judged by rows the model has not seen (five parts, each
+  predicted from the others). Every error has a standard error, and settings that the data cannot
+  tell apart are not ranked: the simplest of them is proposed.
+- `GET /get_cost_surface?resolution=20&bound=10` also returns `accuracy`: how far the flat triangles
+  lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
+  of the default data; with 100 points it is 0.01.
+
+## What there is to choose from
+
+- **Models:** straight line, curve, logistic regression, one neuron, a small network, and three test surfaces that
+  need no data (Rosenbrock, Himmelblau, Styblinski–Tang).
+- **Algorithms:** gradient descent, stochastic gradient descent, momentum, Nesterov, RMSProp, Adam,
+  Newton, brute force, random search, and any rule you type in.
+- **Data:** generated from a pattern or a typed-in formula, or a CSV table of your own. It stays in memory.
+
+## Interface
+
+| Request | Answer |
+|---|---|
+| `GET /health` | whether the backend is ready |
+| `GET /catalog` | all models and algorithms with their settings, datasets and patterns |
+| `POST /define_function` | a function of your own; `formula`, `loss`, `parameters`, `window`. Its `name` is then a model |
+| `POST /configure_model` | a built-in `model` with other `settings`. Its `name` is then a model |
+| `GET /made_up_function` | a random landscape; the same `seed` gives the same one |
+| `POST /read_rule` | the parameters of a typed-in algorithm. It runs as `OwnRule`, with `rule` and the parameters as `hyperparameters` |
+| `POST /generate_data` | a new dataset; `pattern` (`own` with a `formula` of x), `samples`, `noise`, `outliers`, `seed` |
+| `POST /import_data` | a dataset from CSV text; `content`, `x_column`, `y_column`, `standardize` |
+| `GET /data` | the points of a dataset |
+| `POST /predict` | the line or curve of a model at one position |
+| `GET /cost_grid` | the surface as lists, over a range that suits the data |
+| `GET /get_cost_surface` | the surface as a mesh, for Unity |
+| `GET /analyze` | facts about the surface |
+| `POST /calculate_next_step` | one step |
+| `POST /run_simulation` | a whole run |
+| `POST /search_learning_rate` | the steps needed with many learning rates |
+| `POST /try_starts` | one algorithm from `side` x `side` starts: which arrive, steps, looks at the data |
+| `POST /search_hyperparameter` | the error of `knn`, `decision_tree` or `random_forest` for every setting |
+
+## How the backend is built
+
+- `expressions.py`: reads typed-in formulas and calculates their exact slopes and curvatures.
+- `models/`: cost functions. A new one implements `BaseModel` and is registered in
+  `models/__init__.py`.
+- `algorithms/`: ways to walk over the surface. A new one implements `BaseAlgorithm` and is
+  registered in `algorithms/__init__.py`.
+- `services/`: datasets, surfaces, runs, analysis and the catalog.
+- `api/`: reads requests and turns errors into JSON answers with a message.
+
+## How the web client is built
+
+- `main.js`: connects the settings, the backend and the pictures. `state.js` holds what the page
+  knows, `api.js` sends the requests.
+- `scene.js`: the surface, the paths and the balls. `plot.js`: the small line and scatter charts.
+- `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
+- `own.js`: the form for a function of your own.
+- `examples.js`: the examples. A new one is one more entry.

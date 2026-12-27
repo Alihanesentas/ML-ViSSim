@@ -1,10 +1,4 @@
-# Makes our services cleanly importable
-from .cost_surface_service import CostSurfaceService
-from .simulation_service import SimulationService
-from .data_service import DataService
+from services.data_service import DataService
+from services.dataset import Dataset
 
-__all__ = [
-    'CostSurfaceService',
-    'SimulationService',
-    'DataService'
-]
+__all__ = ["DataService", "Dataset"]
