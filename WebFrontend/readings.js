@@ -73,6 +73,7 @@ async function showFit(step) {
       return post("predict", { ...run.made, w: [run.w0[at], run.w1[at]] });
     }));
     if (runs === state.runs) {
+      $("fit-problem").textContent = "";
       const points = data.x.map((x, i) => [x, data.y[i]]);
       const ys = points.map((p) => p[1]), low = Math.min(...ys), high = Math.max(...ys), room = (high - low) * 0.06 || 1;
       plot($("fit"), {
@@ -83,6 +84,8 @@ async function showFit(step) {
     }
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
+    // The picture stays, but nobody should take it for the one of this step.
+    if (runs === state.runs) $("fit-problem").textContent = `These curves are not up to date. ${error.message}`;
   } finally {
     asking = false;
   }
