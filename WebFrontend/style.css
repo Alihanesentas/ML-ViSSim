@@ -11,6 +11,10 @@
   --run-1: light-dark(#257de0, #338ced);
   --run-2: light-dark(#f47230, #e76624);
   --run-3: light-dark(#00b894, #00a888);
+  /* A valley of the swarm, after the three colours above */
+  --run-4: light-dark(#d9469a, #e86bb4);
+  --run-5: light-dark(#c79a1e, #e3bb4a);
+  --run-6: light-dark(#2aa5bd, #4cc3d9);
   --low: light-dark(#6d7f86, #37444a);
   --high: light-dark(#f7f8f6, #aab7b9);
   --wall: light-dark(#b7afcb, #2d2840);
@@ -152,6 +156,10 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: ro
 #depth-scale span { grid-column: 1; align-self: center; }
 #places { position: absolute; left: 12px; bottom: 68px; display: flex; flex-wrap: wrap; gap: 6px; }
 #places button { height: 30px; border-radius: 15px; padding: 0 12px; border-color: transparent; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); }
+#crowd { position: absolute; right: 12px; bottom: 68px; margin: 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(10px); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
+#crowd strong { display: block; font-weight: 600; }
+#crowd span { display: flex; align-items: center; gap: 7px; color: var(--soft); }
+#crowd .dot { width: 9px; height: 9px; }
 #places [aria-pressed=true] { background: var(--press); color: var(--on-press); }
 #scale { margin: 0 2px 0 auto; color: var(--soft); font-size: 13px; align-self: center; }
 #player {

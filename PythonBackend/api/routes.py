@@ -214,6 +214,7 @@ def create_api() -> Blueprint:
             data,
             read.whole_number(body, "max_steps", 300, 1, 1000),
             read.whole_number(body, "side", 12, 2, 24),
+            body.get("paths") is True,
         )
         return jsonify(result)
 

@@ -31,6 +31,15 @@ export const EXAMPLES = [
     "styblinski_tang", [-2, 4.3],
     [["GradientDescent", { learning_rate: 0.02 }], ["Momentum", { learning_rate: 0.02, momentum: 0.9 }], ["Newton"]],
   ),
+  {
+    ...make(
+      "256 balls, four valleys",
+      "Balls start all over the surface and roll down together. All four valleys are equally deep. The colours at the start already show which valley catches which part: next to a border, a small step decides.",
+      "himmelblau", [0, 0],
+      [["GradientDescent", { learning_rate: 0.005 }]],
+    ),
+    swarm: true,
+  },
   make(
     "Leaving a saddle",
     "At w0 = w1 = 0 the ground is flat, but no valley. Next to it the slope is tiny, so gradient descent hardly gets lower for about 50 steps. RMSProp divides by the size of the slope and is on its way after 7.",
