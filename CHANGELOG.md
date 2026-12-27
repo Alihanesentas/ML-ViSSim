@@ -4,6 +4,8 @@
 
 - **Loss curves:** the cost when only one of the two numbers changes, with the slope at every ball, and the
   loss of every single row.
+- **Features:** the network can be given x₁², x₂², x₁x₂ and two waves besides x₁ and x₂. One neuron is enough
+  for a ring when it sees the squares.
 - **Diffusion:** a small diffusion model learns a shape, a word or your own drawing and makes it out of noise,
   point by point and step by step.
 

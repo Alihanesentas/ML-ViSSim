@@ -129,6 +129,7 @@ a real training, with slopes from backpropagation; nothing is a prepared animati
   more than three neurons is seen from the three directions that hold most of it, and the page says how much.
 - Watch **signals** run through it: the way of one point, with the real answer of every neuron and the
   share of every connection. Click a point to send that one.
+- Choose the **features** the network is given of a point: x₁, x₂, their squares and product, or waves.
 - Choose the layers, activation, first weights, algorithm, learning rate, batch, penalty and data.
 - Compare the loss on the network's own points with that on 1,000 new ones: where they part, it
   begins to learn by heart.
@@ -155,7 +156,7 @@ the agent has for it, and every move changes exactly the number it really change
 
 ### Diffusion: from noise to a shape
 
-The fourth page trains a small diffusion model and lets it turn noise into a shape: a heart, a
+The page *Diffusion* trains a small diffusion model and lets it turn noise into a shape: a heart, a
 butterfly, a word you type or something you draw. The network, its slopes, Adam, DDPM and DDIM are
 written in NumPy.
 

@@ -22,7 +22,7 @@ TOO_LARGE = 1e8
 
 def train_many(plan: Plan, seen: Points, unseen: Points) -> dict:
     """Sixteen networks. Their seeds are the block of sixteen that the seed of the plan lies in."""
-    net = Net(plan.layers, ACTIVATIONS[plan.activation])
+    net = Net(plan.layers, ACTIVATIONS[plan.activation], plan.features)
     if net.count * seen.y.size * plan.epochs * MANY > MOST_WORK:
         raise InvalidInput("Sixteen such trainings take too long: use fewer epochs or neurons")
     first = plan.seed // MANY * MANY
