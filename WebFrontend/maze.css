@@ -45,8 +45,8 @@
 #place th, #place td { padding: 2px 0; }
 #place :is(th, td):first-child { text-align: left; font-weight: 400; color: var(--soft); }
 #place .best { font-weight: 600; }
-@media (max-width: 640px) {
-  #plan { max-width: 320px; }
-  #player #speed { width: 92px; padding: 0; }
-  #now { margin: 0 auto; font-size: 13px; }
+@media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
+  .agent { min-height: 44px; }
+  .agent input { width: 22px; height: 22px; }
+  .flat #places { flex-direction: row; }
 }

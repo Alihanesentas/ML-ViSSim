@@ -1,5 +1,10 @@
 # Changes
 
+## 0.2.0
+
+- **A learning agent:** Q-learning, SARSA and expected SARSA cross a maze by trying, next to the true
+  values. Click a place to build your own maze. The page works without a server and on a phone as well.
+
 ## 0.1.0
 
 The first release.

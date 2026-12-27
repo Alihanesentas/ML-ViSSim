@@ -5,8 +5,6 @@ from math import inf
 from random import Random
 
 import numpy as np
-from scipy.sparse import csr_array, eye_array
-from scipy.sparse.linalg import spsolve
 
 from errors import InvalidInput
 from services.maze import FREE, GOAL, PIT, PRIZE, SMALL, Maze
@@ -222,13 +220,26 @@ def worth(world: World, table: np.ndarray, discount: float) -> float:
     chosen = best / best.sum(axis=1, keepdims=True)
     # Being pushed is the same to both sides, so ways and decisions can change places.
     ways = _pushed(chosen, world.slip)
-    count = len(targets)
-    onward = csr_array(
-        ((ways * going).ravel(), (np.repeat(np.arange(count), 4), targets.ravel())),
-        shape=(count, count),
-    )
-    system = eye_array(count, format="csr") - discount * onward
-    return float(spsolve(system.tocsc(), (ways * rewards).sum(axis=1))[world.maze.start])
+    onward = ways * going
+    # Only the places met on the way count. That is often a short list, so it is quickly solved.
+    met = _met(world.maze.start, targets, onward > 0)
+    place = np.zeros(len(targets), dtype=int)
+    place[met] = np.arange(len(met))
+    row, way = np.nonzero(onward[met])
+    system = np.eye(len(met))
+    np.subtract.at(system, (row, place[targets[met][row, way]]), discount * onward[met][row, way])
+    values = np.linalg.solve(system, (ways * rewards)[met].sum(axis=1))
+    return float(values[place[world.maze.start]])
+
+
+def _met(start: int, targets: np.ndarray, taken: np.ndarray) -> np.ndarray:
+    """Every cell that can be met from the start by the ways taken, in rising order."""
+    known, new = np.zeros(len(targets), dtype=bool), np.array([start])
+    while new.size:
+        known[new] = True
+        ahead = targets[new][taken[new]]
+        new = np.unique(ahead[~known[ahead]])
+    return np.flatnonzero(known)
 
 
 def _frames(count: int) -> list[int]:

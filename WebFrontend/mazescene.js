@@ -13,7 +13,7 @@ const BALL = 0.15; // of a cell
 const CAP = 0.012; // the rounded top of a tile
 const BENDS = 6; // pieces of a line within one cell
 const FROM = new THREE.Vector3(0.38, 0.86, 0.95).normalize(); // where the viewer stands
-const ROOM = { top: 84, bottom: 66, side: 26 }; // what the controls cover of the stage, in pixels
+const ROOM = { top: 84, side: 26 }; // what the controls cover of the stage, in pixels
 export const [FREE, WALL, GOAL, PIT, PRIZE] = [0, 1, 2, 3, 4];
 /** Up, right, down, left: how the row and the column change. */
 export const WAYS = [[-1, 0], [0, 1], [1, 0], [0, -1]];
@@ -78,8 +78,8 @@ export class MazeScene {
   /** The place from which the maze just fits between the controls. */
   #fit() {
     const { clientWidth: width, clientHeight: height } = this.canvas, { rows, columns } = this.maze, camera = this.cameras.space.clone();
-    const x = (columns * this.size) / 2 + 0.05, z = (rows * this.size) / 2 + 0.05, corners = [-x, x].flatMap((a) => [0, TALL].flatMap((b) => [-z, z].map((c) => new THREE.Vector3(a, b, c))));
-    const wide = 1 - (2 * ROOM.side) / width, high = 1 - (ROOM.top + ROOM.bottom) / height, middle = (ROOM.bottom - ROOM.top) / height;
+    const x = (columns * this.size) / 2 + 0.05, z = (rows * this.size) / 2 + 0.05, bottom = document.getElementById("player").offsetHeight + 22, corners = [-x, x].flatMap((a) => [0, TALL].flatMap((b) => [-z, z].map((c) => new THREE.Vector3(a, b, c))));
+    const wide = 1 - (2 * ROOM.side) / width, high = 1 - (ROOM.top + bottom) / height, middle = (bottom - ROOM.top) / height;
     const to = new THREE.Vector3(0, TALL / 3, 0);
     let far = 4;
     for (let turn = 0; turn < 25; turn++) {

@@ -129,6 +129,8 @@ WALK = {
         ("search_learning_rate", WALK),
         ("read_rule", {"rule": "w - a g"}),
         ("train_network", {"epochs": 20}),
+        ("maze_choices", None),
+        ("train_agent", {"rules": ["q", "sarsa", "expected"], "slip": 0.1, "episodes": 100}),
         ("run_simulation", WALK | {"start": "here"}),
         ("search_hyperparameter", {"model": "decision_tree", "data_id": "default_data"}),
     ],
@@ -189,6 +191,22 @@ def test_the_page_of_the_whole_network(page, site):
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
     )
+
+
+def test_the_page_of_the_learning_agent(page, site):
+    loaded = []
+    page.on("request", lambda request: loaded.append(request.url))
+    page.goto(f"{site}maze.html")
+    options = page.locator("#example option:not([disabled])")
+    for example in [None, *range(options.count())]:
+        if example is not None:
+            page.select_option("#example", str(example))
+        page.wait_for_function(
+            "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
+        )
+        expect(page.locator("#message")).to_be_empty()
+    # It needs no more than the first page.
+    assert not any("scipy" in url or "scikit" in url for url in loaded)
 
 
 def test_a_visitor_without_the_internet_is_told(visitor, site):

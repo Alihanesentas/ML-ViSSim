@@ -6,6 +6,7 @@ import { FREE, GOAL, MazeScene, PIT, PRIZE, WALL, WAYS } from "./mazescene.js";
 import { plot } from "./plot.js";
 import { showPages } from "./pages.js";
 import { fill, slider } from "./slider.js";
+import { offerTour } from "./tour.js";
 
 const $ = (id) => document.getElementById(id);
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
@@ -440,10 +441,23 @@ function connect() {
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
 }
 
+const TOUR = [
+  ["#stage", "An agent in a maze", "At first it knows nothing: not where the goal is, and not where the pits are. It tries a move, sees what that brings, and remembers it."],
+  ["#player", "Watch it learn", "Every place stands as high as the value the agent has for it. Once it has met the goal, the value comes back place by place, until it reaches the start.", () => { play(false); setFrame(0, 0); play(true); }],
+  ["#plan", "Build a maze", "Choose a place to put a wall there or take it away. The agent then learns the new maze from the start."],
+  ["#scores", "How good is its way?", "What the way it has learned is worth, next to the best way there is. Both are calculated exactly."],
+  ["#example", "Begin with an example", "An agent that never explores gets stuck. Another one learns to keep away from a cliff."],
+];
+
 showPages();
+// A link to certain settings is there to show them, not the tour.
+const shared = location.hash.length > 1;
 state.choices = await get("maze_choices").catch((error) => { say(error.message); throw error; });
 if (location.hash.length > 1) recall();
 showControls();
 showPlace(null);
 connect();
-train(() => play(true));
+train(() => {
+  play(true);
+  offerTour("learning-agent", TOUR, !shared);
+});
