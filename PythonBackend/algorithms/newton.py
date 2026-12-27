@@ -1,6 +1,6 @@
 import numpy as np
 
-from algorithms.base_algorithm import BaseAlgorithm, Hyperparameter
+from algorithms.base_algorithm import CURVED, BaseAlgorithm, Hyperparameter
 from models.base_model import newton_step
 
 
@@ -9,6 +9,7 @@ class Newton(BaseAlgorithm):
     label = "Newton's method"
     formula = "w ← w − step length · slope / curvature"
     description = "Uses the curvature as well. One step is enough for a perfect bowl."
+    family = CURVED
     hyperparameters = (Hyperparameter("damping", "Step length", 1.0, 0, 1),)
 
     def step(self, model, data, current_w, iteration, memory):
@@ -16,7 +17,7 @@ class Newton(BaseAlgorithm):
         step, _curvature = newton_step(slope, model.calculate_hessian(data, current_w))
         return current_w + self.settings["damping"] * step
 
-    def bowl(self, model, data, w, slope, after):
+    def bowl(self, model, data, w, slope, after, iteration):
         # The curvature of the ground itself. Where it bends down, the step takes it for a bowl
         # all the same, or it would walk uphill.
         hessian = model.calculate_hessian(data, w)

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from algorithms.base_algorithm import SEED, BaseAlgorithm, Hyperparameter
+from algorithms.base_algorithm import BLIND, SEED, BaseAlgorithm, Hyperparameter
 
 BOUND = Hyperparameter("bound", "Search from −b to b", 10, 0.001, 1000)
 
@@ -12,6 +12,7 @@ class BruteForce(BaseAlgorithm):
     label = "Brute force"
     formula = "w ← next point of the grid"
     description = "Tries the points of a grid one after another, wherever the walk stands."
+    family = BLIND
     hyperparameters = (
         Hyperparameter("resolution", "Points per side", 20, 2, 200, whole=True),
         BOUND,
@@ -38,6 +39,7 @@ class RandomSearch(BaseAlgorithm):
     label = "Random search"
     formula = "w ← w + a random step, if the cost is lower there"
     description = "Jumps to a random place near by and stays there only if it is lower."
+    family = BLIND
     hyperparameters = (Hyperparameter("reach", "Length of a jump", 1.0, 1e-6, 1000), SEED)
 
     def step(self, model, data, current_w, iteration, memory):

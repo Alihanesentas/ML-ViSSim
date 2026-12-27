@@ -5,13 +5,15 @@ in one calculation, so sixteen of them take only a few times as long as one.
 """
 
 from dataclasses import replace
+from functools import partial
 
 import numpy as np
 
 from errors import InvalidInput
 from models.activations import ACTIVATIONS, sigmoid
+from services.optimizers import OPTIMIZERS, Steps
 from services.plane_data import Points
-from services.training_service import Net, Plan, Steps, _bytes, _frames, _grid
+from services.training_service import Net, Plan, _bytes, _frames, _grid, walk
 
 MANY = 16
 SIDE = 28
@@ -51,6 +53,36 @@ def train_many(plan: Plan, seen: Points, unseen: Points) -> dict:
     }
 
 
+def train_algorithms(plan: Plan, seen: Points, unseen: Points) -> dict:
+    """The same network once with every algorithm, each at the learning rate that suits it.
+
+    All of them begin with the same numbers and read the points in the same order.
+    """
+    net = Net(plan.layers, ACTIVATIONS[plan.activation], plan.features)
+    if net.count * seen.y.size * plan.epochs * len(OPTIMIZERS) > MOST_WORK:
+        raise InvalidInput("So many trainings take too long: use fewer epochs or neurons")
+    frames = _frames(plan.epochs + 1, plan.epochs, MOST_FRAMES)
+    grid, pictures, right, ended = _grid(SIDE), [], {"right_seen": [], "right_unseen": []}, []
+    for name, optimizer in OPTIMIZERS.items():
+        batch = seen.y.size if optimizer.whole else plan.batch
+        path, _ = walk(net, replace(plan, optimizer=name, rate=optimizer.rate, batch=batch), seen)
+        ended.append(len(path) if len(path) <= plan.epochs else None)
+        # A training whose numbers became too large stays as it was one epoch before.
+        w = path[[min(epoch, len(path) - 1) for epoch in frames]]
+        pictures.append(sigmoid(net.outputs(w, grid)[-1][..., 0]))
+        for part, points in (("right_seen", seen), ("right_unseen", unseen)):
+            says = net.outputs(w, points.x)[-1][..., 0] > 0
+            right[part].append((says == (points.y == 1)).mean(axis=-1))
+    return {
+        "algorithms": list(OPTIMIZERS),
+        "epochs": frames,
+        "side": SIDE,
+        "pictures": [_bytes(picture) for picture in np.stack(pictures, axis=1)],
+        **{name: np.stack(shares, axis=1).tolist() for name, shares in right.items()},
+        "ended": ended,
+    }
+
+
 def walk_many(net: Net, plans: list[Plan], seen: Points, own: np.ndarray | None = None):
     """After every epoch: its number, all numbers of all networks, and which of them still learn.
 
@@ -64,7 +96,8 @@ def walk_many(net: Net, plans: list[Plan], seen: Points, own: np.ndarray | None 
     rngs = [np.random.default_rng(p.seed) for p in plans]
     w = np.stack([net.begin(plan.beginning, rng) for rng in rngs])
     alive = np.ones(len(plans), bool)
-    decay, batch, move = plan.penalty * net.is_weight, min(plan.batch, rows), Steps(plan)
+    batch = min(plan.batch, rows)
+    move = Steps(plan, net, plan.epochs * -(-rows // batch))
     yield 0, w, alive
     for epoch in range(1, plan.epochs + 1):
         before, order = (
@@ -74,7 +107,7 @@ def walk_many(net: Net, plans: list[Plan], seen: Points, own: np.ndarray | None 
         with np.errstate(all="ignore"):
             for i in range(0, rows, batch):
                 part = order[:, i : i + batch]
-                w = move(w, net.slope(w, seen.x[part], seen.y[part]) + decay * w)
+                w = move(w, partial(net.slope, x=seen.x[part], y=seen.y[part]))
         alive = alive & np.isfinite(w).all(axis=1) & (np.abs(w).max(axis=1) <= TOO_LARGE)
         w = np.where(alive[:, None], w, before)
         yield epoch, w, alive

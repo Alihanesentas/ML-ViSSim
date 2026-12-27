@@ -43,6 +43,10 @@ class Counted:
     def calculate_gradient_at_point(self, data, w):
         return self._look(self._model.calculate_gradient_at_point, data, w)
 
+    def cost_grid(self, data, w0, w1):
+        self.looks += np.size(w0) * data.size / self._rows
+        return self._model.cost_grid(data, w0, w1)
+
     def calculate_hessian(self, data, w):
         return self._look(self._model.calculate_hessian, data, w)
 

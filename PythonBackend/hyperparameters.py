@@ -19,6 +19,8 @@ class Hyperparameter:
     fine: bool = False
     # Another setting and the value it must have for this one to matter.
     only: tuple[str, str] | None = None
+    # Another setting and the value with which this one does not matter.
+    unless: tuple[str, str] | None = None
 
     def read(self, given: dict) -> float:
         value = given.get(self.name, self.default)

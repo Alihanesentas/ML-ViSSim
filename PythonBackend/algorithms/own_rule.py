@@ -5,7 +5,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from algorithms.base_algorithm import BaseAlgorithm
+from algorithms.base_algorithm import OWN, BaseAlgorithm
 from errors import InvalidInput
 from expressions import CONSTANTS, FUNCTIONS, PAIRS, Expression, doubt, near_miss
 
@@ -210,6 +210,7 @@ class OwnRule(BaseAlgorithm):
     label = "Own rule"
     formula = ""
     description = "Your own way down: w is the position, g the slope there, t the step number."
+    family = OWN
 
     def __init__(self, given: dict):
         text = given.get("rule", PLAIN)

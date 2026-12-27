@@ -5,6 +5,7 @@ from flask import Blueprint, jsonify, request
 
 from algorithms import ALGORITHMS, BaseAlgorithm
 from algorithms.own_rule import read_rule
+from algorithms.schedules import CONSTANT, PLANS
 from api import requests as read
 from errors import InvalidInput
 from models import BaseModel
@@ -17,8 +18,9 @@ from services.catalog import catalog, describe_dataset, describe_model
 from services.cost_surface_service import CostSurfaceService
 from services.features import FEATURES, PLANE
 from services.function_service import PREFIX, FunctionService, describe_function, made_up
-from services.many_networks import train_many
+from services.many_networks import train_algorithms, train_many
 from services.model_service import ModelService
+from services.optimizers import OPTIMIZERS
 from services.plane_data import SHAPES, make_points
 from services.reading_service import explain_function
 from services.search_service import search_learning_rate
@@ -27,7 +29,7 @@ from services.simulation_service import SimulationService, finite
 from services.slice_service import slices
 from services.split_service import VARY, train_splits
 from services.starts_service import try_starts
-from services.training_service import BEGINNINGS, OPTIMIZERS, Plan, TrainingService
+from services.training_service import BEGINNINGS, Plan, TrainingService
 
 MAX_STEPS = 5000
 SHOWN_POINTS = 1000
@@ -266,7 +268,11 @@ def create_api() -> Blueprint:
                 "shape": named({k: v[0] for k, v in SHAPES.items()}),
                 "activation": named({k: a.label for k, a in ACTIVATIONS.items()}),
                 "beginning": named({k: v[0] for k, v in BEGINNINGS.items()}),
-                "optimizer": named(OPTIMIZERS),
+                "optimizer": [
+                    {"name": name, "label": o.label, "rate": o.rate}
+                    for name, o in OPTIMIZERS.items()
+                ],
+                "schedule": named({name: label for name, (label, _plan) in PLANS.items()}),
             }
         )
 
@@ -292,6 +298,7 @@ def create_api() -> Blueprint:
             penalty=read.number(body, "penalty", 0, 0, 1),
             epochs=read.whole_number(body, "epochs", 200, 2, 2000),
             seed=read.whole_number(body, "seed", 0, 0, 2**31 - 1),
+            schedule=read.one_of(body, "schedule", CONSTANT, PLANS),
         )
         return plan, seen, unseen
 
@@ -307,6 +314,11 @@ def create_api() -> Blueprint:
     def many():
         """The same training from sixteen beginnings, with what every network answers."""
         return jsonify(train_many(*training()))
+
+    @api.post("/train_algorithms")
+    def every_algorithm():
+        """The same training once with every algorithm that there is for networks."""
+        return jsonify(train_algorithms(*training()))
 
     @api.post("/train_splits")
     def splits():
