@@ -42,7 +42,7 @@ const EXAMPLES = [
   ["Steps that are too long", "Plain gradient descent with a large rate. The ball jumps from wall to wall instead of walking down.", { optimizer: "sgd", rate: 8, batch: 200, layers: [6, 6], epochs: 150 }],
 ];
 
-const state = { plan: structuredClone(USUAL), view: "net", choices: null, run: null, frame: 0, playing: false };
+const state = { plan: structuredClone(USUAL), view: "net", many: null, choices: null, run: null, frame: 0, playing: false };
 const scene = new Scene($("surface"), $("labels"), { names: ["main direction", "second direction", "loss"] });
 const signals = new Signals($("signals"), () => {
   const { run, frame } = state;
@@ -115,6 +115,7 @@ async function loadMany() {
   const { seed, ...plan } = state.plan, key = JSON.stringify([plan, Math.floor(seed / 16)]);
   if (state.many?.key === key) return;
   state.many = null;
+  redraw();
   const many = await post("train_many", state.plan);
   state.many = { ...many, key, pictures: many.pictures.map(unpack) };
   redraw();
@@ -161,7 +162,7 @@ function setFrame(frame) {
   state.shown = { run, k };
   drawAnswer($("answer"), run.frames[k].output, run.points, run.reach);
   if (state.view === "net") drawNet($("net"), run, k);
-  else if (state.view === "many") state.many && drawWall($("wall"), state.many, frameAt(state.many, epoch), state.plan.seed);
+  else if (state.view === "many") drawWall($("wall"), state.many, state.many && frameAt(state.many, epoch), state.plan.seed);
   else if (state.view === "fold") fold.set(run, run.frames[k]);
   else scene.setTime(k);
   const percent = (value) => `${(100 * value).toFixed(1)} %`;

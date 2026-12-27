@@ -16,7 +16,7 @@ from services.training_service import Net, Plan, Steps, _bytes, _frames, _grid
 MANY = 16
 SIDE = 28
 MOST_FRAMES = 60
-MOST_WORK = 8e9
+MOST_WORK = 4e9
 TOO_LARGE = 1e8
 
 
