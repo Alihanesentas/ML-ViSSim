@@ -7,6 +7,7 @@ const PAGES = [
   ["maze.html", "Learning agent"],
   ["compare-surfaces.html", "Side by side"],
   ["clusters.html", "Finding groups"],
+  ["diffusion.html", "Diffusion"],
 ];
 
 /** Fills the navigation of the page, with the open page marked. */

@@ -12,6 +12,8 @@
 - **Side by side:** up to four surfaces with other settings or algorithms, one camera and one playback for all.
 - **Finding groups:** k-means, a mixture of Gaussians (EM) and DBSCAN, step by step, with points you can
   add, centres you can move, and the density as a surface.
+- **Diffusion:** a small diffusion model learns a shape, a word or your own drawing and makes it out of noise,
+  point by point and step by step.
 
 ## 0.1.0
 

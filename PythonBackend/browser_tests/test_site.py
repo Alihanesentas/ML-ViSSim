@@ -12,6 +12,7 @@ import sys
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
@@ -149,6 +150,8 @@ WALK = {
         ("find_groups", {"method": "density", "kind": "moons"}),
         ("try_group_starts", {"groups": 3}),
         ("score_groups", {"groups": 3}),
+        ("diffusion_choices", None),
+        ("begin_diffusion", {"shape": "text", "text": "HI"}),
         ("run_simulation", WALK | {"start": "here"}),
         ("search_hyperparameter", {"model": "decision_tree", "data_id": "default_data"}),
     ],
@@ -256,6 +259,24 @@ def test_the_page_that_finds_groups(page, site):
     page.get_by_role("tab", name="Many starts").click()
     expect(page.locator("#results button").first).to_contain_text("Best", timeout=PATIENCE)
     # It needs no more than the first page.
+def test_the_page_of_the_diffusion_model(page, site):
+    loaded = []
+    page.on("request", lambda request: loaded.append(request.url))
+    # A small training: here Python calculates several times slower than on a server.
+    plan = {"steps": 300, "neurons": 24, "noise_steps": 30, "walk_steps": 30, "points": 300}
+    page.goto(f"{site}diffusion.html#{quote(json.dumps(plan))}")
+    page.wait_for_function(
+        "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
+    )
+    expect(page.locator("#message")).to_be_empty()
+    expect(page.locator("#moment-text")).to_have_text("300 steps")
+    expect(page.locator("#strip button")).to_have_count(8)
+    # It has learned: the points are nearer to the real ones than those of the first network.
+    distances = page.locator("#strip small")
+    expect(distances.last).to_contain_text("distance")
+    expect(distances.first).to_contain_text("distance")
+    first, last = (float(d.inner_text().split()[1]) for d in (distances.first, distances.last))
+    assert last < first / 2
     assert not any("scipy" in url or "scikit" in url for url in loaded)
 
 

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diffusion – ML-ViSSim</title>
+<meta name="description" content="A small network learns to turn noise into a shape, a word or your own drawing. Train a diffusion model in your browser and see the way of every point.">
+<meta name="theme-color" content="#101415">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Diffusion – ML-ViSSim">
+<meta property="og:description" content="A small network learns to turn noise into a shape, a word or your own drawing. Train a diffusion model in your browser and see the way of every point.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/diffusion.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/preview.png">
+<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="diffusion.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
+<script type="module" src="diffusion.js"></script>
+</head>
+<body>
+<main>
+  <form id="setup" aria-label="Settings" autocomplete="off">
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
+    <nav class="switch pages" aria-label="Pages"></nav>
+    <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
+    <p class="hint" id="example-text" role="status"></p>
+    <fieldset><legend>What it learns</legend>
+      <div id="pad-frame">
+        <canvas id="pad" role="img" aria-label="The real points the network learns from. Draw here to use a shape of your own."></canvas>
+        <button type="button" id="clear" hidden>Clear</button>
+      </div>
+      <p class="hint" id="pad-hint">Draw here with the mouse or a finger.</p>
+      <div id="shape-controls"></div>
+    </fieldset>
+    <fieldset><legend>Walk back to the shape</legend><div id="walk-controls"></div><p class="hint">These need no new training.</p></fieldset>
+    <fieldset><legend>Noise</legend><div id="noise-controls"></div></fieldset>
+    <fieldset><legend>Network</legend><div id="network-controls"></div></fieldset>
+    <fieldset><legend>Training</legend><div id="training-controls"></div></fieldset>
+  </form>
+
+  <section id="stage" inert aria-label="Points">
+    <canvas id="surface" role="img" aria-label="Points on their way between noise and the shape"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="view">
+      <div class="switch">
+        <label><input type="radio" name="way" value="back" checked><span>Noise → shape</span></label>
+        <label><input type="radio" name="way" value="forth"><span>Shape → noise</span></label>
+      </div>
+      <div class="switch">
+        <label><input type="radio" name="look" value="flat" checked><span>Flat</span></label>
+        <label><input type="radio" name="look" value="time"><span>Through time</span></label>
+      </div>
+      <label class="toggle"><input id="paths" type="checkbox" checked><i></i> Paths</label>
+      <label class="toggle"><input id="arrows" type="checkbox"><i></i> Arrows</label>
+      <label class="toggle"><input id="real" type="checkbox"><i></i> Real points</label>
+    </div>
+    <div id="learning" role="status" hidden><span id="learning-text"></span><progress id="learned" max="1" value="0" aria-label="Training"></progress><button type="button" id="cancel">Stop</button></div>
+    <div id="places"><button type="button" id="film" title="Plays the walk once and saves it as a video.">Save video</button></div>
+    <div id="player" role="group" aria-label="Playback">
+      <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+      <button type="button" id="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
+      <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Step of the walk">
+      <output id="now"></output>
+      <label id="trained"><span>Trained for</span><input id="moment" type="range" min="0" max="1" value="1" step="1" aria-label="Moment of the training"><output id="moment-text"></output></label>
+    </div>
+  </section>
+
+  <aside id="facts" inert aria-label="Result">
+    <h2>Distance to real points</h2>
+    <div class="pairs" id="scores"></div>
+    <p id="say"></p>
+    <figure><figcaption>What is left of the shape</figcaption>
+      <div class="keys"><span style="--run:var(--run-1)"><i></i>shape</span><span style="--run:var(--run-2)"><i></i>noise</span></div>
+      <svg id="mix" role="img" aria-label="Share of shape and noise at every noise step"></svg></figure>
+    <dl id="about"></dl>
+    <p class="hint" id="colour"><i></i>Colour tells where a point started, from left to right.</p>
+    <p class="hint" id="arrow-hint" hidden>An arrow leads against the noise the network sees there. Long ones are drawn shorter than they are.</p>
+  </aside>
+
+  <section id="record" inert aria-label="Record">
+    <div role="tablist" class="tabs">
+      <button type="button" role="tab" id="tab-strip" aria-controls="panel-strip" aria-selected="true">While it learned</button>
+      <button type="button" role="tab" id="tab-loss" aria-controls="panel-loss" aria-selected="false" tabindex="-1">Loss</button>
+      <button type="button" role="tab" id="tab-distance" aria-controls="panel-distance" aria-selected="false" tabindex="-1">Distance on the way</button>
+    </div>
+    <div id="panel-strip" role="tabpanel" aria-labelledby="tab-strip"><div id="strip"></div></div>
+    <div id="panel-loss" role="tabpanel" aria-labelledby="tab-loss" hidden><div class="keys"><span style="--run:var(--soft)"><i></i>every step</span><span style="--run:var(--run-1)"><i></i>points it learns from</span><span style="--run:var(--run-2)"><i></i>new points</span></div><svg id="loss" role="img" aria-label="Loss after every training step"></svg></div>
+    <div id="panel-distance" role="tabpanel" aria-labelledby="tab-distance" hidden><svg id="distance" role="img" aria-label="Distance to real points after every step of the walk"></svg></div>
+  </section>
+</main>
+<p id="message" role="status"></p>
+</body>
+</html>

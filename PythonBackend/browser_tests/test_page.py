@@ -18,6 +18,7 @@ from app import create_app
 # Somebody who has been here before. The tour of a first visit has its own tests.
 SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent", "side-by-side"])
 SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent", "finding-groups"])
+SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent", "diffusion"])
     localStorage.setItem(`tour-${page}`, "seen");"""
 
 
@@ -593,7 +594,7 @@ def test_depth_colours_can_be_switched_off(page):
     shows(canvas, coloured)
 
 
-@pytest.mark.parametrize("path", ["", "network.html", "maze.html"])
+@pytest.mark.parametrize("path", ["", "network.html", "maze.html", "diffusion.html"])
 def test_a_browser_without_3d_pictures_says_so(browser, address, path):
     page = browser.new_page()
     page.add_init_script(

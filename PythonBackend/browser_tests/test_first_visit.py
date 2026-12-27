@@ -28,6 +28,7 @@ def finished(page):
     ("path", "steps"),
     [("", 6), ("network.html", 5), ("maze.html", 5), ("compare-surfaces.html", 5)],
     ("path", "steps"), [("", 6), ("network.html", 5), ("maze.html", 5), ("clusters.html", 5)]
+    ("path", "steps"), [("", 6), ("network.html", 5), ("maze.html", 5), ("diffusion.html", 5)]
 )
 def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps):  # noqa: F811
     page = visitor.new_page()

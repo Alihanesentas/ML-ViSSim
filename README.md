@@ -179,6 +179,19 @@ DBSCAN, and shows every single step of the real calculation.
   centre, or the number of neighbours.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
+### Diffusion: from noise to a shape
+
+The page *Diffusion* trains a small diffusion model and lets it turn noise into a shape: a heart, a
+butterfly, a word you type or something you draw. The network, its slopes, Adam, DDPM and DDIM are
+written in NumPy.
+
+- See every point walk from noise to the shape, flat or with the noise step as the third axis. A point
+  only ever stands at a place that was calculated; nothing is made up between two steps.
+- Go back in the training and see what the same noise became when the network had learned less.
+- Switch on **Arrows** to see at every place where the network leads a point.
+- Compare the new points with real ones. The distance stands next to the one between real points,
+  and the loss next to the lowest one there is.
+- Learn from twenty points, and it learns them by heart.
 
 Keys: space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up,
 F follows the ball, 0 shows the whole surface.
@@ -241,6 +254,10 @@ server has its own tests in `browser_tests/test_site.py`.
   keeps. A group may not become narrower than a set width: it is raised to it along its own axes, which
   is the most likely group allowed, instead of adding something to every spread. The ends of k-means,
   EM and DBSCAN agree with those of scikit-learn from the same start (`tests/test_clusters.py`).
+- The diffusion model is measured against the best possible answer, which is known as a formula for a
+  given set of points: the page shows the lowest loss that can be reached at all. The distance to real
+  points is a sliced Wasserstein distance to 20 fresh clouds, and the same distance between real
+  clouds stands next to it. The network calculates with 4-byte numbers.
 - `GET /get_cost_surface?resolution=20&bound=10` also returns `accuracy`: how far the flat triangles
   lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
   of the default data; with 100 points it is 0.01.
@@ -276,6 +293,12 @@ server has its own tests in `browser_tests/test_site.py`.
 | `POST /find_groups` | one search for groups with all its steps; `surface` adds pictures of the whole plane |
 | `POST /try_group_starts` | the same search from many starts: scores, how many got stuck, the different results |
 | `POST /score_groups` | inertia, silhouette and BIC for one number of `groups` |
+| `GET /diffusion_choices` | shapes, noise schedules and methods for the diffusion model |
+| `POST /begin_diffusion` | a training as far as it is; a new one has not learned yet. Its `id` is used below |
+| `POST /train_diffusion` | goes on with it for a quarter of a second. Ask again while its `state` is `learning` |
+| `POST /walk_diffusion` | all points in every step from noise to shape, at one `moment` of the training, and their distance to real points |
+| `POST /noise_diffusion` | real points in every step into the noise |
+| `POST /arrows_diffusion` | the noise the network sees at every place of a grid, in every step |
 | `POST /read_rule` | the parameters of a typed-in algorithm. It runs as `OwnRule`, with `rule` and the parameters as `hyperparameters` |
 | `POST /generate_data` | a new dataset; `pattern` (`own` with a `formula` of x), `samples`, `noise`, `outliers`, `seed` |
 | `POST /import_data` | a dataset from CSV text; `content`, `x_column`, `y_column`, `standardize` |
@@ -320,6 +343,8 @@ server has its own tests in `browser_tests/test_site.py`.
   `sheet.js` makes one picture of all of them for the video.
 - `clusters.js`: the page that finds groups. `clusterplane.js` draws the plane, `clusterspace.js` the
   surface over it, `clustertries.js` the many starts and scores, `clusterexamples.js` holds the examples.
+- `diffusion.js`: the page of the diffusion model. `cloud.js` draws its points and paths, `sketch.js`
+  takes a drawing, `diffusionexamples.js` holds its examples.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
 - `examples.js`: the examples. A new one is one more entry.
 
