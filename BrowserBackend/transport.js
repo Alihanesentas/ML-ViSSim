@@ -15,7 +15,11 @@ export function send(path, { method = "GET", body } = {}) {
 
 worker.onmessage = ({ data }) => {
   if ("doing" in data) return show(data.doing);
-  if ("arrived" in data) return void (note.querySelector("progress").value = data.arrived);
+  if ("arrived" in data) {
+    const bar = note.querySelector("progress");
+    bar.value = data.arrived;
+    return bar.style.setProperty("--arrived", bar.value);
+  }
   const { done, failed } = waiting.get(data.id);
   waiting.delete(data.id);
   if (data.failed) {
