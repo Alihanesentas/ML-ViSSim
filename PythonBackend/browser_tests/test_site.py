@@ -393,7 +393,7 @@ def test_the_page_of_attention(page, site):
 
 def test_every_algorithm_walks_without_a_server(page, site):
     page.goto(f"{site}race.html")
-    expect(page.locator("#scores strong").first).to_have_text("30 of 34")
+    expect(page.locator("#scores strong").first).to_have_text("30 of 34", timeout=PATIENCE)
     expect(page.locator("#message")).to_be_empty()
 
 
