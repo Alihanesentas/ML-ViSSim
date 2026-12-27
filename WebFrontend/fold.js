@@ -83,8 +83,8 @@ const mixed = (chance, much, into, at) => {
 export class Fold {
   /** onstage(at, wider) is called when the sheet goes to a layer, or when the last one is no longer drawn as wide as
    * it is. 0 is the data. */
-  constructor(canvas, onstage) {
-    Object.assign(this, { canvas, onstage, at: 0, goal: 0, shown: false });
+  constructor(canvas, onstage, labels) {
+    Object.assign(this, { canvas, labels, onstage, at: 0, goal: 0, shown: false });
   }
 
   #begin() {
@@ -177,6 +177,12 @@ export class Fold {
     this.draw();
   }
 
+  /** Back to the data at once. */
+  rewind() {
+    this.at = this.goal = 0;
+    this.draw();
+  }
+
   /** From the data through all layers. */
   replay() {
     if (!calm()) this.at = 0;
@@ -199,6 +205,7 @@ export class Fold {
       } else this.pace = null;
       const moved = this.controls.update();
       this.#render();
+      this.ondrawn?.();
       if (going || moved) this.draw();
       else this.before = null;
     });

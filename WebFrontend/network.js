@@ -2,6 +2,7 @@
 import { ApiError, get, post } from "./api.js";
 import { calm } from "./camera.js";
 import { Fold } from "./fold.js";
+import { filmButton } from "./film.js";
 import { element, short } from "./format.js";
 import { drawAnswer, drawNet, layoutOf, unpack } from "./neurons.js";
 import { plot } from "./plot.js";
@@ -47,7 +48,9 @@ const signals = new Signals($("signals"), () => {
   return { run, frame: run.frames[Math.floor(frame)], layout: layoutOf($("net"), run.sizes) };
 });
 
-const fold = new Fold($("folds"), showStage);
+/** The neurons and the sheet have no labels, but a video wants to know where they would be. */
+const bare = $("stage").appendChild(element("div"));
+const fold = new Fold($("folds"), showStage, bare);
 
 /** The buttons of the layers, and what the sheet shows at one of them. */
 function showStage(stage, wider) {
@@ -95,9 +98,12 @@ async function train(then) {
   if (state.run) next?.();
 }
 
-function say(text) {
+let quiet;
+function say(text, bad = !!text) {
   $("message").textContent = text;
-  $("message").classList.toggle("bad", !!text);
+  $("message").classList.toggle("bad", bad);
+  clearTimeout(quiet);
+  if (text && !bad) quiet = setTimeout(() => say(""), 4000);
 }
 
 function show(run) {
@@ -191,6 +197,29 @@ function play(on) {
   moving = requestAnimationFrame(tick);
 }
 
+// The neurons and the lights lie on two canvases, which draw themselves.
+const plain = { canvas: $("net"), layers: [$("net"), $("signals")], labels: bare, draw() { this.ondrawn?.(); } };
+
+/** For a video: the sheet is folded once, and the other views show the training. */
+function filmOf() {
+  const { run, view } = state;
+  if (!run) return null;
+  play(false);
+  const changed = () => state.view !== view || state.run !== run;
+  if (view === "fold") {
+    const { epoch } = run.frames[Math.floor(state.frame)];
+    fold.rewind();
+    const words = () => [{ color: "--run-2", text: `Epoch ${epoch}, ${fold.at < 0.5 ? "the data" : `layer ${Math.round(fold.at)}`}` }];
+    return { scene: fold, words, play: () => fold.replay(), over: () => fold.at >= run.folds.length || changed() };
+  }
+  setFrame(0);
+  const words = () => {
+    const { epoch } = run.frames[Math.floor(state.frame)], share = (list) => `${(100 * list[epoch]).toFixed(0)} % right`;
+    return [{ color: "--run-1", text: `Epoch ${epoch}, own points: ${share(run.history.right_seen)}` }, { color: "--run-2", text: `New points: ${share(run.history.right_unseen)}` }];
+  };
+  return { scene: view === "net" ? plain : scene, words, play: () => play(true), over: () => !state.playing || changed() };
+}
+
 // ---- Settings
 
 function changed() {
@@ -279,6 +308,7 @@ function connect() {
   });
   for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => scene.setLook(radio.value));
   $("depth").addEventListener("change", () => scene.setDepth($("depth").checked));
+  filmButton($("film"), filmOf, say);
   const follow = (on) => { $("follow").setAttribute("aria-pressed", on); scene.follow(on); };
   $("follow").addEventListener("click", () => follow($("follow").getAttribute("aria-pressed") !== "true"));
   document.querySelector("[data-place]").addEventListener("click", () => { follow(false); scene.cameras.visit("whole"); });

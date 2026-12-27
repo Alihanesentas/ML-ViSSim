@@ -1,5 +1,6 @@
 // The page on which agents learn to cross a maze. Every value and every move is one of the training.
 import { ApiError, get, post } from "./api.js";
+import { filmButton } from "./film.js";
 import { element, short } from "./format.js";
 import { EXAMPLES, USUAL } from "./mazeexamples.js";
 import { FREE, GOAL, MazeScene, PIT, PRIZE, WALL, WAYS } from "./mazescene.js";
@@ -66,9 +67,12 @@ async function train(then) {
   if (state.run) next?.();
 }
 
-function say(text) {
+let quiet;
+function say(text, bad = !!text) {
   $("message").textContent = text;
-  $("message").classList.toggle("bad", !!text);
+  $("message").classList.toggle("bad", bad);
+  clearTimeout(quiet);
+  if (text && !bad) quiet = setTimeout(() => say(""), 4000);
 }
 
 function show(run, plan) {
@@ -296,6 +300,16 @@ function paceOf(frame, length) {
   return Math.min(60, Math.max(1100 - 60 * frame, 260) / length);
 }
 
+/** The training for a video, at the chosen speed. */
+function trainingFilm() {
+  if (!state.run) return null;
+  play(false);
+  setFrame(0, 0);
+  const { run } = state;
+  const words = () => run.agents.map(({ name, color, frames }) => ({ color, text: `${name}, episode ${frames[state.frame].episode}: its way is worth ${short(frames[state.frame].worth)}` }));
+  return { scene, words, play: () => play(true), over: () => !state.playing || state.run !== run };
+}
+
 // ---- Settings
 
 function changed() {
@@ -404,6 +418,7 @@ function connect() {
     $("fates").hidden = !on;
     scene.setFlow(on, showFates);
   });
+  filmButton($("film"), trainingFilm, say);
   const follow = (on) => { $("follow").setAttribute("aria-pressed", on); scene.follow(on); };
   $("follow").addEventListener("click", () => follow($("follow").getAttribute("aria-pressed") !== "true"));
   document.querySelector("[data-place]").addEventListener("click", () => { follow(false); scene.whole(); });

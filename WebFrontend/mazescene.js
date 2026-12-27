@@ -383,6 +383,7 @@ export class MazeScene {
       // Their successors are drawn now and have taken over the shaders.
       for (const old of this.spent.splice(0)) old.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); o.dispose?.(); });
       if (this.values) this.#drawLabels();
+      this.ondrawn?.();
       this.last = moving ? now : 0;
       if (moving) this.draw();
     });
