@@ -495,7 +495,7 @@ function recall() {
     if (places(kept.added, 200)) plan.added = kept.added;
     if (places(kept.centres, 8)) plan.centres = kept.centres;
     if (plan.start === "own" && plan.centres.length !== plan.groups) plan.start = USUAL.start;
-    if (["starts", "near", "counts"].includes(kept.tab)) openTab(kept.tab);
+    if (["starts", "near", "counts"].includes(kept.tab)) openTab($(`tab-${kept.tab}`));
     openView(kept.show);
   } catch {
     // An address from elsewhere, or none.

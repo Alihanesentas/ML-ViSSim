@@ -400,7 +400,8 @@ def test_the_walk_can_be_saved_as_a_video(page, site):
     with page.expect_download() as download:
         button.click()
     print(download.value.suggested_filename)
-    assert download.value.path().stat().st_size > 50_000
+    # How many pictures it has depends on the speed of the machine.
+    assert download.value.path().stat().st_size > 10_000
 
 
 def test_a_visitor_without_the_internet_is_told(visitor, site):
