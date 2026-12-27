@@ -41,7 +41,7 @@ class SimulationService:
         cost = _cost(model, data, w)
         if cost is None:
             raise InvalidInput("The simulation diverged: try a smaller learning rate")
-        place = _arrived(model, data, w)
+        place = arrived(model, data, w)
         with np.errstate(over="ignore", invalid="ignore"):
             excess = model.excess_cost(data, w)
             slope = np.linalg.norm(model.calculate_gradient_at_point(data, w))
@@ -110,7 +110,7 @@ def walk(
     def ending(w: np.ndarray) -> str | None:
         if close_enough is not None and model.excess_cost(data, w) <= close_enough:
             return MINIMUM
-        return _arrived(model, data, w)
+        return arrived(model, data, w)
 
     w, memory = start, {}
     with np.errstate(over="ignore", invalid="ignore"):
@@ -145,16 +145,24 @@ def _cost(model: BaseModel, data: Dataset, w: np.ndarray) -> float | None:
     return cost if np.isfinite(cost) else None
 
 
-def _arrived(model: BaseModel, data: Dataset, w: np.ndarray) -> str | None:
+def arrived(model: BaseModel, data: Dataset, w: np.ndarray) -> str | None:
     """The kind of flat ground the walk stands on, or None if it slopes."""
     with np.errstate(over="ignore", invalid="ignore"):
         slope = model.calculate_gradient_at_point(data, w)
         hessian = model.calculate_hessian(data, w)
         if not np.isfinite(slope).all() or not np.isfinite(hessian).all():
             return None
+        scale = model.cost_scale(data)
+        # Most steps are far from any flat ground, and that is known without the exact curvatures:
+        # none is larger than `size`, and with this determinant none is left out as too small.
+        (aa, ab), (_, bb) = hessian
+        square = aa * aa + 2 * ab * ab + bb * bb
+        if abs(aa * bb - ab * ab) > 1e-12 * square:
+            size = np.sqrt(square)
+            if slope @ slope > 2.001 * TOLERANCE * scale * size:
+                return None
         step, curvature = newton_step(slope, hessian)
         gain = abs(slope @ step) / 2
-    scale = model.cost_scale(data)
     if not gain <= TOLERANCE * scale:
         return None
     if curvature < -1e-9 * np.abs(hessian).max():

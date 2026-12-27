@@ -1,10 +1,11 @@
 // Connects the settings, the backend and the pictures.
 import { ApiError, get, post } from "./api.js";
-import { searchSettings, showMaps, showRates, showSearch, tryRates, walkAll } from "./compare.js";
+import { searchSettings, showMaps, showRates, showSearch, tryRates, walkAll, walkFrom } from "./compare.js";
 import { EXAMPLES } from "./examples.js";
 import { readTable, saveSteps } from "./files.js";
 import { canFilm, film } from "./film.js";
 import { drawing, element, short } from "./format.js";
+import { unpack } from "./neurons.js";
 import { connectOwn, defineOwn, describeOwn, isOwn, readOwn, showOwn } from "./own.js";
 import { showPages } from "./pages.js";
 import { showFacts, showStep } from "./readings.js";
@@ -133,6 +134,7 @@ async function runAll(current) {
     }),
   })));
   if (!current()) return;
+  leaveSwarm();
   state.runs = runs;
   state.predictions = new Map();
   const last = Math.max(...runs.map((run) => run.steps));
@@ -291,6 +293,7 @@ function setTime(time) {
   if (step !== state.shown?.step || state.runs !== state.shown.runs) {
     state.shown = { step, runs: state.runs };
     showStep(step);
+    showCrowd(step);
   }
 }
 
@@ -317,6 +320,56 @@ function jump(change) {
   setTime(Math.floor(state.time) + change);
 }
 
+// ---- The swarm: one algorithm from many starts at once
+
+const SIDE = 16;
+const VALLEYS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6"];
+
+async function startSwarm(current, which = 0) {
+  play(false);
+  const result = await post("try_starts", { ...walkFrom(state.walkers[which]), side: SIDE, paths: true });
+  if (!current()) return;
+  state.swarm = { ...result, which, name: nameOf(state.walkers[which], state.walkers) };
+  const colors = result.valley.map((valley) => (valley === null ? "--soft" : VALLEYS[valley % VALLEYS.length]));
+  scene.setSwarm({ places: new Float32Array(unpack(result.paths).buffer), steps: result.steps }, colors);
+  $("swarm").setAttribute("aria-pressed", "true");
+  $("swarm-for").hidden = state.walkers.length < 2;
+  $("swarm-for").replaceChildren(...state.walkers.map((walker, k) => element("label", {},
+    element("input", { type: "radio", name: "swarm-for", checked: k === which, onchange: () => refresh((now) => startSwarm(now, k)) }), element("span", {}, nameOf(walker, state.walkers)))));
+  $("time").max = Math.max(...result.steps);
+  state.shown = null;
+  setTime(0);
+  play(true);
+}
+
+function leaveSwarm() {
+  if (!state.swarm) return;
+  state.swarm = state.shown = null;
+  scene.setSwarm(null);
+  $("swarm").setAttribute("aria-pressed", "false");
+  $("crowd").hidden = $("swarm-for").hidden = true;
+}
+
+/** How many have come to rest in every valley, and how many have not: [{ color, text }]. */
+function crowdAt(step) {
+  const { valley, valleys, steps } = state.swarm, resting = valley.map((k, i) => k !== null && steps[i] <= step);
+  const lines = valleys.map(({ w, lowest }, k) => ({
+    color: VALLEYS[k % VALLEYS.length], text: `${resting.filter((rests, i) => rests && valley[i] === k).length} at ${w.map((x) => short(x, 2)).join(", ")}${lowest ? ", lowest" : ""}`,
+  }));
+  const others = resting.filter((rests) => !rests).length;
+  return others ? [...lines, { color: "--soft", text: `${others} ${step < lastStep() ? "on their way" : "did not arrive"}` }] : lines;
+}
+
+function showCrowd(step) {
+  $("crowd").hidden = !state.swarm;
+  if (!state.swarm) return;
+  $("crowd").replaceChildren(element("strong", {}, `${state.swarm.steps.length} × ${state.swarm.name}`),
+    ...crowdAt(step).map(({ color, text }) => {
+      const [many, ...where] = text.split(" ");
+      return element("span", { style: `--run:var(${color})` }, element("i", { class: "dot" }), element("b", {}, many, element("em", {}, ` ${where.join(" ")}`)));
+    }));
+}
+
 /** Play the walk once and save it as a video. A second click ends it early. */
 let endFilm = null;
 function saveFilm() {
@@ -324,7 +377,7 @@ function saveFilm() {
   if (!state.runs.length) return;
   play(false);
   setTime(0);
-  const words = () => state.runs.map((run) => {
+  const words = () => state.swarm ? [{ color: "--ink", text: `${state.swarm.steps.length} × ${state.swarm.name}, step ${Math.floor(state.time)}` }, ...crowdAt(Math.floor(state.time))] : state.runs.map((run) => {
     const step = Math.min(Math.floor(state.time), run.cost.length - 1);
     return { color: run.walker.color, text: `${nameOf(run.walker)}, step ${step}: cost ${short(run.cost[step], 4)}` };
   });
@@ -415,7 +468,8 @@ async function openExample(current) {
   if (!current()) return;
   state.example = settingsKey();
   showExample(example);
-  play(true);
+  if (example.swarm) await startSwarm(current);
+  else play(true);
 }
 
 function showExample(example) {
@@ -503,6 +557,14 @@ function connect() {
   for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => { followBall(false); scene.cameras.visit(button.dataset.place); });
   $("follow").addEventListener("click", () => followBall($("follow").getAttribute("aria-pressed") !== "true"));
   $("film").addEventListener("click", saveFilm);
+  $("swarm").addEventListener("click", () => {
+    if (!state.runs.length) return;
+    if (!state.swarm) return refresh((current) => startSwarm(current));
+    play(false);
+    leaveSwarm();
+    $("time").max = Math.max(...state.runs.map((run) => run.steps));
+    setTime(lastStep());
+  });
   if (!canFilm()) Object.assign($("film"), { disabled: true, textContent: "No video here", title: "This browser cannot record a video. The present Chrome, Edge, Firefox and Safari can." });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setTime(0); });

@@ -118,14 +118,17 @@
         <label><input type="radio" name="height" value="log"><span>Compressed</span></label>
       </div>
       <label class="toggle"><input id="depth" type="checkbox" checked><i></i> Depth colours</label>
+      <div class="switch" id="swarm-for" role="group" aria-label="Algorithm of the swarm" hidden></div>
       <p id="scale"></p>
     </div>
     <div id="depth-scale" aria-hidden="true"><b></b><span></span><span></span><span></span></div>
+    <div id="crowd" hidden></div>
     <div id="places" role="group" aria-label="Camera">
       <button type="button" data-place="whole" title="The whole surface (0)">Whole</button>
       <button type="button" data-place="w0" title="Look along w1, with w0 from left to right">w0 side</button>
       <button type="button" data-place="w1" title="Look along w0, with w1 from left to right">w1 side</button>
       <button type="button" id="follow" aria-pressed="false" title="Keep the ball in the middle (F)">Follow ball</button>
+      <button type="button" id="swarm" aria-pressed="false" title="256 balls start all over the surface at once. Their colour shows the valley they will arrive in.">Swarm</button>
       <button type="button" id="film" title="Plays the walk once and saves it as a video. The surface can be turned meanwhile.">Save video</button>
     </div>
     <div id="player" role="group" aria-label="Playback">

@@ -80,6 +80,13 @@ class BaseModel(ABC):
     def calculate_gradient_at_point(self, data: Dataset, w: np.ndarray) -> np.ndarray:
         """The slope at `w`: the two partial derivatives, without any learning rate."""
 
+    def slopes(self, data: Dataset, w: np.ndarray) -> np.ndarray | None:
+        """The slopes at many places at once: `w` and the answer have the shape (2, places).
+
+        None if the model can only be asked for one place after the other.
+        """
+        return None
+
     def calculate_hessian(self, data: Dataset, w: np.ndarray) -> np.ndarray:
         """The curvature at `w`, a symmetric 2x2 matrix. Taken from the slope unless overridden."""
         columns = []

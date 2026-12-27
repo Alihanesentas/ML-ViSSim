@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { Cameras, calm, left } from "./camera.js";
 import { element, short } from "./format.js";
+import { Swarm } from "./swarm.js";
 
 const TALL = 0.95;
 const BASE = -0.06;
@@ -141,6 +142,27 @@ export class Scene {
     this.setTime(this.time);
   }
 
+  /**
+   * Hundreds of walks in place of the runs, or null to show the runs again.
+   * walks: see Swarm, colors: the CSS colour of every walk
+   */
+  setSwarm(walks, colors) {
+    this.#clear("crowd");
+    const known = new Map(), color = (name) => known.get(name) ?? known.set(name, this.#color(name)).get(name);
+    this.swarm = walks && new Swarm(walks, colors.map(color), soft());
+    this.crowd = this.swarm?.group;
+    if (this.swarm) this.world.add(this.crowd);
+    this.#laySwarm();
+    this.setTime(this.time);
+  }
+
+  #laySwarm() {
+    if (this.paths) this.paths.visible = !this.swarm;
+    // While the surface moves into another shape, the balls wait.
+    if (this.crowd) this.crowd.visible = !this.morphing;
+    if (this.swarm && !this.morphing) this.swarm.lay((w0, w1) => this.#onMap(w0, w1), (u, v) => this.#ground(u, v), this.clear ? 0 : 0.01);
+  }
+
   height(cost) {
     const range = this.top - this.floor || 1;
     const part = Math.max(cost - this.floor, 0) / range;
@@ -188,6 +210,7 @@ export class Scene {
     if (clear) this.#buildNet();
     this.#shape();
     this.#buildRuns();
+    this.#laySwarm();
     this.setTime(this.time);
   }
 
@@ -267,6 +290,7 @@ export class Scene {
     }
     this.#shape();
     this.#buildRuns();
+    if (!this.morphing) this.#laySwarm();
     this.setTime(this.time);
     return this.morphing;
   }
@@ -421,6 +445,7 @@ export class Scene {
     this.paths = new THREE.Group();
     this.world.add(this.paths);
     if (!this.grid) return;
+    this.paths.visible = !this.swarm;
     const up = new THREE.Vector3(0, 1, 0), nowhere = new THREE.Matrix4().makeScale(0, 0, 0);
     const ink = veil(this.#color("--ink"), 0.75);
     const spans = [this.grid.w0, this.grid.w1].map((axis) => axis.at(-1) - axis[0]);
@@ -489,6 +514,7 @@ export class Scene {
   /** Show every run up to this step. A ball only ever stands where the backend has calculated it. */
   setTime(time) {
     this.time = time;
+    this.swarm?.setStep(Math.floor(time));
     for (const walker of this.walkers ?? []) {
       const step = Math.min(Math.floor(time), walker.steps), [u, v] = walker.places[step];
       for (const line of walker.lines) line.count = walker.until[step];
@@ -587,6 +613,7 @@ export class Scene {
       this.#buildRuns();
       this.setTime(this.time);
     }
+    this.swarm?.setView(flat, 1);
     // Close up or far away, the ball is as large on the screen as before.
     for (const { ball } of this.walkers ?? []) ball.scale.setScalar(flat ? 1 / this.camera.zoom : Math.min(this.camera.position.distanceTo(ball.position) / FAR, 1.5));
   }

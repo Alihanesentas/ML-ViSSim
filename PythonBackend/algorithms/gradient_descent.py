@@ -6,7 +6,7 @@ import numpy as np
 
 from algorithms.base_algorithm import SEED, BaseAlgorithm, Hyperparameter, learning_rate
 
-NOTHING = np.zeros(2)
+NOTHING = 0.0
 
 
 class GradientDescent(BaseAlgorithm):
@@ -15,6 +15,7 @@ class GradientDescent(BaseAlgorithm):
     formula = "w ← w − rate · slope"
     description = "Walks against the slope. The steeper the ground, the longer the step."
     follows_slope = True
+    side_by_side = True
     hyperparameters = (learning_rate(0.1),)
 
     def step(self, model, data, current_w, iteration, memory):
@@ -68,6 +69,7 @@ class Momentum(BaseAlgorithm):
     formula = "v ← momentum · v − rate · slope\nw ← w + v"
     description = "Rolls like a ball: earlier steps carry on. Fast in long valleys, may overshoot."
     follows_slope = True
+    side_by_side = True
     hyperparameters = (
         learning_rate(0.05),
         Hyperparameter("momentum", "Momentum", 0.9, 0, 0.999),
@@ -86,6 +88,7 @@ class Nesterov(BaseAlgorithm):
     formula = "v ← momentum · v − rate · slope at (w + momentum · v)\nw ← w + v"
     description = "Momentum that measures the slope where it is about to be. Overshoots less."
     follows_slope = True
+    side_by_side = True
     hyperparameters = Momentum.hyperparameters
 
     def step(self, model, data, current_w, iteration, memory):

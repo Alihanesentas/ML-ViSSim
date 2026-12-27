@@ -22,6 +22,7 @@ export const state = {
   // The answers of the backend. Each keeps the walker, model and data it was made with, because the
   // settings may already be others while the next answer is on its way.
   runs: [],
+  swarm: null, // walks from many starts at once, in place of the runs
   maps: new Map(), // what came out of many starts, for every walker
   moved: false, // whether the next surface is another one, which needs a start of its own
   start: null, time: 0, playing: false, table: null,
