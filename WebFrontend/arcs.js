@@ -3,15 +3,8 @@ import { prepare } from "./neurons.js";
 
 const FAINTEST = 0.02; // a weight below 2 % gets no line
 
-/** A colour of the style sheet as the canvas can read it, for light or dark mode. */
-export function tone(canvas, name) {
-  const probe = document.createElement("i");
-  probe.style.color = `var(${name})`;
-  canvas.parentElement.append(probe);
-  const { color } = getComputedStyle(probe);
-  probe.remove();
-  return color;
-}
+/** A colour of the style sheet, as the canvas can read it. */
+export const tone = (canvas, name) => getComputedStyle(canvas).getPropertyValue(name).trim();
 
 /** Where everything stands. `top` and `low` are the space that the controls need. */
 export function layout(width, height, { layers, places }, top, low) {
@@ -28,7 +21,7 @@ export function layout(width, height, { layers, places }, top, low) {
  */
 export function drawLines(canvas, at, view) {
   const { pen } = prepare(canvas), { attention, layers, heads, places, on, place, all, idle, colours } = view;
-  const font = getComputedStyle(canvas).fontFamily, edge = tone(canvas, "--field"), soft = tone(canvas, "--soft");
+  const font = getComputedStyle(canvas).fontFamily, edge = tone(canvas, "--page"), soft = tone(canvas, "--soft");
   pen.lineCap = "round";
   const room = at.band - at.tile - 44, span = at.pitch * (places - 1);
   for (let layer = 0; layer < layers; layer++) {
@@ -80,6 +73,45 @@ function label(pen, font, text, x, y, colour) {
   pen.font = `13px ${font}`;
   pen.textAlign = "left";
   pen.fillText(text, x, y);
+}
+
+/**
+ * The sequence below the lines of every layer, and under the last one what would have been right.
+ * row: [{ text, told, wrong, later, reading, next, right }]
+ */
+export function drawTiles(canvas, at, row) {
+  const pen = canvas.getContext("2d"), side = at.tile, round = side * 0.28, mono = "ui-monospace, Menlo, Consolas, monospace";
+  const [given, told, wrong, ink, bad, net, fine] = ["--given", "--told", "--wrong", "--ink", "--bad", "--net", "--run-3"].map((name) => tone(canvas, name));
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  for (let layer = 0; layer < at.layers; layer++) {
+    row.forEach((tile, k) => {
+      const x = at.x(k), y = at.y(layer);
+      pen.globalAlpha = tile.later ? 0.32 : 1;
+      pen.fillStyle = tile.wrong ? wrong : tile.told ? told : given;
+      pen.beginPath();
+      pen.roundRect(x - side / 2, y - side / 2, side, side, round);
+      pen.fill();
+      pen.fillStyle = ink;
+      pen.font = `${Math.max(9, Math.min(side * 0.52, 19))}px ${mono}`;
+      pen.fillText(tile.text, x, y + 1);
+      if (tile.right && layer === at.layers - 1) {
+        pen.fillStyle = tile.wrong ? bad : fine;
+        pen.font = `600 ${side < 22 ? 11 : 13}px ${mono}`;
+        pen.fillText(tile.wrong ? tile.right : "✓", x, y + side / 2 + 13);
+      }
+      if (!tile.reading && !tile.next) return;
+      pen.strokeStyle = net;
+      pen.lineWidth = 2;
+      pen.setLineDash(tile.next ? [4, 3] : []);
+      pen.beginPath();
+      pen.roundRect(x - side / 2 - 2, y - side / 2 - 2, side + 4, side + 4, round + 2);
+      pen.stroke();
+      pen.setLineDash([]);
+    });
+  }
+  pen.globalAlpha = 1;
+  pen.textBaseline = "alphabetic";
 }
 
 /** One map per head: a row for every reading place, a column for every place it looks at. */

@@ -1,16 +1,20 @@
 // Connects the settings, the backend and the pictures.
 import { ApiError, get, post } from "./api.js";
-import { searchSettings, showMaps, showRates, showSearch, tryRates, walkAll } from "./compare.js";
+import { addGrounds, readsBatches } from "./batch.js";
+import { searchSettings, showMaps, showRates, showSearch, tryRates, walkAll, walkFrom } from "./compare.js";
 import { EXAMPLES } from "./examples.js";
 import { readTable, saveSteps } from "./files.js";
+import { filmButton } from "./film.js";
 import { drawing, element, short } from "./format.js";
+import { unpack } from "./neurons.js";
 import { connectOwn, defineOwn, describeOwn, isOwn, readOwn, showOwn } from "./own.js";
 import { showPages } from "./pages.js";
 import { showFacts, showStep } from "./readings.js";
 import { Scene } from "./scene.js";
 import { configured, keptSettings, kind, readSettings, showSettings } from "./settings.js";
 import { fill } from "./slider.js";
-import { $, COLORS, algorithm, chosen, hasRate, lastStep, state } from "./state.js";
+import { $, COLORS, algorithm, chosen, hasRate, lastStep, nameOf, state } from "./state.js";
+import { offerTour } from "./tour.js";
 
 let nextId = 1;
 
@@ -131,11 +135,15 @@ async function runAll(current) {
     }),
   })));
   if (!current()) return;
+  leaveSwarm();
   state.runs = runs;
+  for (const run of runs) if (readsBatches(run.walker)) addGrounds(run, () => { scene.setTime(state.time); redraw(); }, (error) => say(error.message, true));
   state.predictions = new Map();
   const last = Math.max(...runs.map((run) => run.steps));
   $("time").max = last;
   scene.setRuns(runs.map((run) => ({ ...run, color: run.walker.color })));
+  showBowlButton();
+  showBatchButton();
   $("rates-for").replaceChildren(...state.walkers.filter(hasRate).map((w) => element("option", { value: w.id }, algorithm(w).label)));
   $("try").disabled = !$("rates-for").options.length;
   setTime(last);
@@ -289,6 +297,7 @@ function setTime(time) {
   if (step !== state.shown?.step || state.runs !== state.shown.runs) {
     state.shown = { step, runs: state.runs };
     showStep(step);
+    showCrowd(step);
   }
 }
 
@@ -313,6 +322,98 @@ function play(on) {
 function jump(change) {
   play(false);
   setTime(Math.floor(state.time) + change);
+}
+
+// ---- The swarm: one algorithm from many starts at once
+
+const SIDE = 16;
+const VALLEYS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6"];
+
+async function startSwarm(current, which = 0) {
+  play(false);
+  const result = await post("try_starts", { ...walkFrom(state.walkers[which]), side: SIDE, paths: true });
+  if (!current()) return;
+  state.swarm = { ...result, which, name: nameOf(state.walkers[which], state.walkers) };
+  const colors = result.valley.map((valley) => (valley === null ? "--soft" : VALLEYS[valley % VALLEYS.length]));
+  scene.setSwarm({ places: new Float32Array(unpack(result.paths).buffer), steps: result.steps }, colors);
+  $("swarm").setAttribute("aria-pressed", "true");
+  showBowlButton();
+  showBatchButton();
+  $("swarm-for").hidden = state.walkers.length < 2;
+  $("swarm-for").replaceChildren(...state.walkers.map((walker, k) => element("label", {},
+    element("input", { type: "radio", name: "swarm-for", checked: k === which, onchange: () => refresh((now) => startSwarm(now, k)) }), element("span", {}, nameOf(walker, state.walkers)))));
+  $("time").max = Math.max(...result.steps);
+  state.shown = null;
+  setTime(0);
+  play(true);
+}
+
+/** The bowl whose bottom the next step goes to. At the end of a walk there is none, so it begins again. */
+function setBowls(on) {
+  scene.setBowls(on);
+  $("bowl").setAttribute("aria-pressed", on);
+  if (on && state.time >= lastStep()) setTime(0);
+}
+
+const BOWL = $("bowl").title;
+function showBowlButton() {
+  const some = !state.swarm && state.runs.some(({ bowl }) => bowl.some(Boolean));
+  Object.assign($("bowl"), { disabled: !some, title: some ? BOWL : state.swarm ? "A swarm has too many bowls to show." : "These algorithms do not step to the bottom of a bowl. Gradient descent, RMSProp and Newton's method do." });
+}
+
+/** The ground that the rows of the next step show. */
+function setBatches(on) {
+  state.batches = on;
+  $("batch").setAttribute("aria-pressed", on);
+  if (on && state.time >= lastStep()) setTime(0);
+  scene.setGrounds(on);
+  redraw();
+}
+
+function showBatchButton() {
+  $("batch").hidden = !!state.swarm || document.querySelector("[name=view]:checked").value === "2d" || !state.runs.some((run) => run.ground);
+}
+
+function leaveSwarm() {
+  if (!state.swarm) return;
+  state.swarm = state.shown = null;
+  scene.setSwarm(null);
+  $("swarm").setAttribute("aria-pressed", "false");
+  showBowlButton();
+  showBatchButton();
+  $("crowd").hidden = $("swarm-for").hidden = true;
+}
+
+/** How many have come to rest in every valley, and how many have not: [{ color, text }]. */
+function crowdAt(step) {
+  const { valley, valleys, steps } = state.swarm, resting = valley.map((k, i) => k !== null && steps[i] <= step);
+  const lines = valleys.map(({ w, lowest }, k) => ({
+    color: VALLEYS[k % VALLEYS.length], text: `${resting.filter((rests, i) => rests && valley[i] === k).length} at ${w.map((x) => short(x, 2)).join(", ")}${lowest ? ", lowest" : ""}`,
+  }));
+  const others = resting.filter((rests) => !rests).length;
+  return others ? [...lines, { color: "--soft", text: `${others} ${step < lastStep() ? "on their way" : "did not arrive"}` }] : lines;
+}
+
+function showCrowd(step) {
+  $("crowd").hidden = !state.swarm;
+  if (!state.swarm) return;
+  $("crowd").replaceChildren(element("strong", {}, `${state.swarm.steps.length} × ${state.swarm.name}`),
+    ...crowdAt(step).map(({ color, text }) => {
+      const [many, ...where] = text.split(" ");
+      return element("span", { style: `--run:var(${color})` }, element("i", { class: "dot" }), element("b", {}, many, element("em", {}, ` ${where.join(" ")}`)));
+    }));
+}
+
+/** Play the walk once for a video. With a pause, the film is over as well. */
+function walkFilm() {
+  if (!state.runs.length) return null;
+  play(false);
+  setTime(0);
+  const words = () => state.swarm ? [{ color: "--ink", text: `${state.swarm.steps.length} × ${state.swarm.name}, step ${Math.floor(state.time)}` }, ...crowdAt(Math.floor(state.time))] : state.runs.map((run) => {
+    const step = Math.min(Math.floor(state.time), run.cost.length - 1);
+    return { color: run.walker.color, text: `${nameOf(run.walker)}, step ${step}: cost ${short(run.cost[step], 4)}` };
+  });
+  return { scene, words, play: () => play(true), over: () => !state.playing };
 }
 
 // ---- What a click in the comparisons does
@@ -390,7 +491,12 @@ async function openExample(current) {
   if (!current()) return;
   state.example = settingsKey();
   showExample(example);
-  play(true);
+  setBowls(!!example.bowl);
+  setBatches(!!example.batch);
+  if (example.swarm) await startSwarm(current);
+  // A bowl or a batch belongs to one step, so it is for the reader to go on.
+  else if (example.bowl || example.batch) setTime(0);
+  else play(true);
 }
 
 function showExample(example) {
@@ -468,7 +574,7 @@ function connect() {
   $("random").addEventListener("click", randomStart);
   $("max-steps").addEventListener("change", () => refresh(runAll));
 
-  for (const radio of document.getElementsByName("view")) radio.addEventListener("change", () => { scene.setView(radio.value); for (const part of [$("look"), $("follow"), ...document.querySelectorAll("[data-place=w0], [data-place=w1]")]) part.hidden = radio.value === "2d"; });
+  for (const radio of document.getElementsByName("view")) radio.addEventListener("change", () => { scene.setView(radio.value); for (const part of [$("look"), $("follow"), ...document.querySelectorAll("[data-place=w0], [data-place=w1]")]) part.hidden = radio.value === "2d"; showBatchButton(); });
   for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => scene.setLook(radio.value));
   for (const radio of document.getElementsByName("height")) {
     radio.addEventListener("change", () => { state.heightChosen = radio.value; scene.setHeight(radio.value === "log"); showScale(); });
@@ -477,6 +583,17 @@ function connect() {
   $("depth").addEventListener("change", showDepth);
   for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => { followBall(false); scene.cameras.visit(button.dataset.place); });
   $("follow").addEventListener("click", () => followBall($("follow").getAttribute("aria-pressed") !== "true"));
+  filmButton($("film"), walkFilm, say);
+  $("bowl").addEventListener("click", () => { play(false); setBowls($("bowl").getAttribute("aria-pressed") !== "true"); });
+  $("batch").addEventListener("click", () => { play(false); setBatches(!state.batches); });
+  $("swarm").addEventListener("click", () => {
+    if (!state.runs.length) return;
+    if (!state.swarm) return refresh((current) => startSwarm(current));
+    play(false);
+    leaveSwarm();
+    $("time").max = Math.max(...state.runs.map((run) => run.steps));
+    setTime(lastStep());
+  });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setTime(0); });
   $("back").addEventListener("click", () => jump(-1));
@@ -554,5 +671,16 @@ async function begin(current) {
   await makeData(current);
 }
 
+const TOUR = [
+  ["#stage", "This is a cost surface", "Every place on it is one choice of two numbers, w0 and w1. The lower the place, the better the model fits the data. Turn it with the mouse or a finger."],
+  ["#player", "The balls are learning", "Each ball is one algorithm on its way down. It does not know the whole surface, only the ground it stands on, and takes one step after the other.", () => { play(false); setTime(0); play(true); }],
+  ["#numbers .run", "How good is it now?", "The large number is the cost at this step: how wrong the model still is. Every number here is calculated exactly."],
+  ["#places", "Look deeper", "Bowl shows what the next step takes the ground for, and why it lands where it does. Swarm lets 256 balls start all over the surface at once."],
+  ["#example", "Begin with an example", "Each one shows one thing and says what to look for, such as steps that are too long or a walk that ends in the wrong valley."],
+  [".pages", "Two numbers, a network, an agent", "The second page trains a whole network and shows how it folds its data. On the third, an agent learns to cross a maze."],
+];
+
 showPages();
-refresh(begin);
+// Who follows a link to certain settings wants to see those, and not a tour.
+const shared = location.hash.length > 1;
+refresh(begin).then(() => { if (state.runs.length) offerTour("two-numbers", TOUR, !shared); });

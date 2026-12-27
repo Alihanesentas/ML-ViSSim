@@ -1,15 +1,17 @@
 // The page on which a small transformer learns a task, with everything it looks at.
 import { ApiError, get, post } from "./api.js";
-import { drawLines, drawMaps, layout, tone } from "./arcs.js";
+import { drawLines, drawMaps, drawTiles, layout, tone } from "./arcs.js";
 import { EXAMPLES, FIRST, TASKS, USUAL } from "./attentionexamples.js";
+import { filmButton } from "./film.js";
 import { drawing, element, short } from "./format.js";
 import { showPages } from "./pages.js";
 import { plot } from "./plot.js";
 import { fill, slider } from "./slider.js";
+import { offerTour } from "./tour.js";
 
 const $ = (id) => document.getElementById(id);
-const pause = (time) => new Promise((done) => setTimeout(done, time));
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const pause = (time) => new Promise((done) => setTimeout(done, time));
 const percent = (part, digits = 1) => `${(100 * part).toFixed(digits)}\u00a0%`;
 const many = (count) => count.toLocaleString("en");
 const NAMES = { " ": "␣" };
@@ -44,28 +46,16 @@ const controls = () => {
 // ---- Training. Every new wish gets a turn; what an older one still brings is thrown away.
 
 let turn = 0;
-function drop() {
-  const { job } = state;
-  if (job?.state === "running") {
-    job.state = "cancelled";
-    post("cancel_attention", { id: job.id }).catch(() => {});
-  }
-  return ++turn;
-}
-
 async function learn({ wait = 0 } = {}) {
-  const mine = drop();
+  const mine = ++turn;
   play(null);
   document.body.setAttribute("aria-busy", "true");
   if (wait) await pause(wait);
   if (mine !== turn) return;
-  // Without threads in the backend the answer only comes when the training is over.
-  const late = setTimeout(() => { if (mine === turn) showProgress("Training …"); }, 300);
   try {
     const { text, ...rest } = state.plan;
     const job = await post("train_attention", rest.task === "text" ? { ...rest, text } : rest);
-    clearTimeout(late);
-    if (mine !== turn) return void post("cancel_attention", { id: job.id }).catch(() => {});
+    if (mine !== turn) return;
     Object.assign(state, { job, run: rest, loss: job.loss, reading: null, off: new Set(), heads: new Map(), space: null, all: true, stopped: false });
     say("");
     $("text-problem").textContent = "";
@@ -73,21 +63,13 @@ async function learn({ wait = 0 } = {}) {
     for (const id of ["stage", "facts", "record"]) $(id).inert = false;
     await watch(mine);
   } catch (error) {
-    clearTimeout(late);
     failed(error, mine);
   }
 }
 
-/** `part` is missing as long as nobody knows how far the training is. */
-function showProgress(text, part) {
-  $("learning").hidden = false;
-  $("learned").hidden = $("cancel").hidden = part === undefined;
-  $("learned").value = part ?? 0;
-  $("learning-text").textContent = text;
-}
-
 function failed(error, mine) {
   if (mine !== turn) return;
+  if (error.status === 404) return learn();
   $("learning").hidden = true;
   document.body.removeAttribute("aria-busy");
   if (!(error instanceof ApiError)) throw error;
@@ -96,28 +78,27 @@ function failed(error, mine) {
   say(text ? "" : error.message);
 }
 
-/** Follows a running training and shows what the network can do so far. */
+/** Every request carries the training on for a moment. Then the page shows what it can do so far. */
 async function watch(mine) {
   for (;;) {
-    const { job } = state, running = job.state === "running";
-    if (running) showProgress(`Step ${many(job.step)} of ${many(job.steps)}`, job.step / job.steps);
-    else $("learning").hidden = true;
+    const { job } = state;
     if (job.moments.length > (state.reading?.frames.length ?? 0)) await readOut(mine);
     if (mine !== turn) return;
-    if (!running && job.moments.length) break;
-    await pause(running ? 60 : 200);
-    const next = await get("attention_training", { id: job.id, since: state.loss.length });
+    if (state.reading) welcome();
+    if (job.state !== "running" || (state.stopped && state.reading)) break;
+    $("learning").hidden = false;
+    $("learned").value = job.step / job.steps;
+    $("learning-text").textContent = `Step ${many(job.step)} of ${many(job.steps)}`;
+    const next = await post("continue_attention", { id: job.id, since: state.loss.length });
     if (mine !== turn) return;
     state.loss = state.loss.concat(next.loss);
     state.job = next;
   }
-  // Another page, or this one before it was loaded again, has stopped it.
-  if (state.job.state === "cancelled" && !state.stopped) return learn();
-  if (state.job.state === "failed") say("The training failed. The backend prints why.");
+  $("learning").hidden = true;
   if (state.job.state === "diverged") say("The numbers became too large. Try a smaller learning rate.");
   document.body.removeAttribute("aria-busy");
-  if (calm()) setFrame(state.frame);
-  else play("time");
+  // The tour shows the training itself.
+  if (!calm() && !$("card")) play("time");
 }
 
 /** Lets every network that is new write behind the sequence. `anew` forgets what the old ones wrote. */
@@ -150,9 +131,12 @@ const color = (head) => `var(--head-${head + 1})`;
 /** The sequence at the moment shown: what was given, then what was written behind it. */
 const tokens = (frame = state.reading.frames[state.frame]) => [...state.reading.given, ...frame.written];
 
-function say(text) {
+let quiet;
+function say(text, bad = !!text) {
   $("message").textContent = text;
-  $("message").classList.toggle("bad", !!text);
+  $("message").classList.toggle("bad", bad);
+  clearTimeout(quiet);
+  if (text && !bad) quiet = setTimeout(() => say(""), 4000);
 }
 
 /** Reads the sequence again, for example with other heads. The training stays as it is. */
@@ -162,13 +146,12 @@ async function again() {
   try {
     await readOut(mine, true);
     if (mine === turn) $("sequence-problem").textContent = "";
-    if (mine === turn && state.job.state === "running") return watch(mine);
+    if (mine === turn && state.job.state === "running" && !state.stopped) return watch(mine);
   } catch (error) {
     if (mine !== turn) return;
-    if (error.status === 404) return learn();
     if (error.status !== 400) return failed(error, mine);
     $("sequence-problem").textContent = error.message;
-    if (state.job.state === "running") {
+    if (state.job.state === "running" && !state.stopped) {
       state.sequence = state.job.examples[0];
       return watch(mine);
     }
@@ -237,34 +220,34 @@ function drawStage() {
   }
   const at = layout(width, height, now, top, low);
   drawLines($("lines"), at, now);
-  placeTiles(at, now);
+  drawTiles($("lines"), at, tilesOf(now));
+  placeTiles(at);
 }
 
-/** One button for every symbol in every layer. The last symbol is only written, never read. */
-function placeTiles(at, { layers, place, all }) {
-  const { reading, run: plan } = state, row = tokens(), box = $("tiles"), from = begin();
-  const count = layers * row.length + (reading.right ? row.length - from - 1 : 0);
-  if (box.children.length !== count || box.dataset.row !== `${row.length}`) {
-    box.dataset.row = row.length;
-    box.replaceChildren(...Array.from({ length: count }, (_, n) => (n < layers * row.length ? element("button", { type: "button", tabindex: n === 0 ? 0 : -1, "data-k": n % row.length }) : element("span", { class: "right" }))));
-  }
-  const size = `${at.tile}px`, font = `${Math.max(9, Math.min(at.tile * 0.52, 19))}px`;
-  [...box.children].forEach((tile, n) => {
-    const answer = n >= layers * row.length, k = answer ? from + 1 + n - layers * row.length : n % row.length, layer = answer ? layers - 1 : Math.floor(n / row.length);
-    const right = reading.right?.[k - from - 1], wrong = k > from && right !== undefined && right !== row[k];
-    Object.assign(tile.style, { left: `${at.x(k) - at.tile / 2}px`, top: `${at.y(layer) + (answer ? at.tile / 2 + 3 : -at.tile / 2)}px`, width: size, height: answer ? "16px" : size, fontSize: answer ? "" : font });
-    if (answer) {
-      tile.textContent = wrong ? sign(right) : "✓";
-      tile.classList.toggle("bad", wrong);
-      tile.classList.toggle("later", !all && k > place + 1);
-      return;
-    }
-    tile.textContent = sign(row[k]);
-    tile.setAttribute("aria-label", `${sign(row[k])}, place ${k + 1}${wrong ? ", wrong" : ""}`);
-    for (const [name, is] of Object.entries({ told: k > from, wrong, later: !all && k > place + 1, reading: !all && k === place, next: !all && k === place + 1 })) tile.classList.toggle(name, is);
+/** How every symbol of the sequence stands at this moment. The last one is only written, never read. */
+function tilesOf({ place, all }) {
+  const { reading } = state, from = begin();
+  return tokens().map((token, k) => {
+    const right = reading.right?.[k - from - 1];
+    return { text: sign(token), told: k > from, wrong: right !== undefined && right !== token, right: right === undefined ? "" : sign(right), later: !all && k > place + 1, reading: !all && k === place, next: !all && k === place + 1 };
   });
-  box.classList.toggle("tight", at.tile < 22);
-  box.dataset.task = plan.task;
+}
+
+/** One button for every symbol in every layer, right on top of its picture. */
+function placeTiles(at) {
+  const { run } = state, now = tilesOf(view()), box = $("tiles"), count = at.layers * now.length;
+  if (box.children.length !== count || box.dataset.row !== `${now.length}`) {
+    box.dataset.row = now.length;
+    box.replaceChildren(...Array.from({ length: count }, (_, n) => element("button", { type: "button", tabindex: n === 0 ? 0 : -1, "data-k": n % now.length })));
+  }
+  [...box.children].forEach((button, n) => {
+    const k = n % now.length, tile = now[k], size = `${at.tile}px`;
+    Object.assign(button.style, { left: `${at.x(k) - at.tile / 2}px`, top: `${at.y(Math.floor(n / now.length)) - at.tile / 2}px`, width: size, height: size });
+    button.textContent = tile.text;
+    button.setAttribute("aria-label", `${tile.text}, place ${k + 1}${tile.wrong ? `, wrong, right is ${tile.right}` : ""}`);
+    for (const name of ["told", "wrong", "reading", "next"]) button.classList.toggle(name, tile[name]);
+  });
+  box.dataset.task = run.task;
 }
 
 function drawFacts() {
@@ -314,33 +297,31 @@ function showKeys() {
   }));
 }
 
-let asking = null;
-async function showHeads() {
-  const { frame, job, playing, run: plan } = state, known = state.heads.get(frame);
-  if (known) {
-    $("heads-title").textContent = "Heads: what is right without each one";
-    known.forEach((row, l) => row.forEach(({ answer, before, without }, h) => {
-      const [, strong, small] = $("heads").children[l * plan.heads + h].children;
-      strong.textContent = percent(without.answers ?? without.right);
-      const looks = plan.task === "brackets" ? "" : `${percent(answer, 0)} on the right symbol, `;
-      small.textContent = `Looks ${looks}${percent(before, 0)}\u00a0one\u00a0back`;
-    }));
-    $("heads").dataset.frame = frame;
-    return;
-  }
-  // While something moves, the numbers of the last stop stay; asking for each moment would take too long.
-  if (playing === "time" || asking || job.state === "running") return;
-  asking = frame;
-  try {
-    const { heads } = await post("heads_attention", { id: job.id, moment: frame });
-    if (job === state.job) state.heads.set(frame, heads);
-  } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-    return;
-  } finally {
-    asking = null;
-  }
-  showHeads();
+let asking;
+/** The numbers of the moment shown. Until they are there, those of the last stop stay, and say so. */
+function showHeads() {
+  const { frame, job, playing, heads } = state;
+  clearTimeout(asking);
+  if (heads.has(frame)) return writeHeads(frame);
+  if (playing === "time" || job.state === "running" && !state.stopped) return;
+  asking = setTimeout(async () => {
+    const found = await post("heads_attention", { id: job.id, moment: frame }).catch(() => null);
+    if (!found || job.id !== state.job.id) return;
+    heads.set(frame, found.heads);
+    if (state.frame === frame) writeHeads(frame);
+  }, 200);
+}
+
+function writeHeads(frame) {
+  const { run, heads, job } = state;
+  heads.get(frame).forEach((row, l) => row.forEach(({ answer, before, without }, h) => {
+    const [, strong, small] = $("heads").children[l * run.heads + h].children;
+    strong.textContent = percent(without.answers ?? without.right);
+    const looks = run.task === "brackets" ? "" : `${percent(answer, 0)} on the right symbol, `;
+    small.textContent = `Looks ${looks}${percent(before, 0)}\u00a0one\u00a0back`;
+  }));
+  $("heads").dataset.frame = frame;
+  $("heads-hint").textContent = `Measured after ${many(job.moments[frame].step)} steps. Turn a head off, and everything is calculated again without it.`;
 }
 
 // ---- The tabs below
@@ -410,7 +391,8 @@ function points(svg, all, frame, name, joined) {
 // ---- Playback: through the training, or through the answer
 
 let moving;
-function play(what) {
+/** what: "time" for the training, "write" for the answer, null to stop. `then` follows the end. */
+function play(what, then) {
   clearTimeout(moving);
   state.playing = what;
   $("play").setAttribute("aria-label", what === "time" ? "Pause" : "Play");
@@ -422,16 +404,35 @@ function play(what) {
   if (value() >= last() || (!time && (state.all || state.place < begin()))) set(time ? 0 : begin());
   const tick = () => {
     if (state.playing !== what || !state.reading) return;
-    if (value() >= last()) return stop();
-    set(value() + 1);
-    moving = setTimeout(tick, time ? 110 : places() > 24 ? 260 : 520);
+    if (value() < last()) {
+      set(value() + 1);
+      moving = setTimeout(tick, time ? 110 : places() > 24 ? 260 : 520);
+      return;
+    }
+    play(null);
+    redraw();
+    then?.();
   };
   moving = setTimeout(tick, time ? 260 : 700);
 }
 
-function stop() {
+// The canvas holds all there is to film. It is drawn when something changes.
+const film = { canvas: $("lines"), labels: $("names"), draw() { this.ondrawn?.(); } };
+
+/** For a video: first the training, then the answer symbol by symbol. */
+function filmOf() {
+  const { job, reading } = state;
+  if (!reading) return null;
   play(null);
-  redraw();
+  setPlace(begin(), true);
+  setFrame(0);
+  let over = false;
+  const words = () => {
+    const { step, exam } = state.reading.frames[state.frame], text = state.run.task === "text";
+    return [{ color: "--depth-2", text: `After ${many(step)} steps: ${percent(exam.answers ?? exam.right, 0)} of the ${text ? "characters guessed" : "answers"} right` }];
+  };
+  const start = () => play("time", () => play("write", () => { over = true; }));
+  return { scene: film, words, play: start, over: () => over || !state.playing || state.job.id !== job.id };
 }
 
 function goTo(set, value) {
@@ -550,7 +551,8 @@ function connect() {
     retype();
   });
   $("text").addEventListener("change", () => { state.plan.text = $("text").value; changed(); });
-  $("cancel").addEventListener("click", () => { state.stopped = true; post("cancel_attention", { id: state.job.id }).catch(() => {}); });
+  $("cancel").addEventListener("click", () => { state.stopped = true; });
+  filmButton($("film"), filmOf, say);
   $("play").addEventListener("click", () => play(state.playing === "time" ? null : "time"));
   $("write").addEventListener("click", () => play(state.playing === "write" ? null : "write"));
   $("reset").addEventListener("click", () => goTo(setFrame, 0));
@@ -610,12 +612,27 @@ function connect() {
   });
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record"]) watcher.observe($(id));
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
+}
+
+const TOUR = [
+  ["#stage", "Where a transformer looks", "It writes the violet symbols, one after the other. Every line leads from the place that reads to the one it looks at. A thick line is a strong look, and every colour is one head."],
+  ["#player", "Watch the pattern form", "At first it looks everywhere. After some dozen steps of training it has found the rule. “Write” goes through the answer symbol by symbol.", () => { if (state.job.state === "running") return; setPlace(begin(), true); setFrame(0); play("time"); }],
+  ["#next-figure", "What comes next?", "The chance it gives to every symbol. It writes the likeliest one. The tick marks the right one.", () => goTo(setFrame, Infinity)],
+  ["#heads-part", "What is each head good for?", "Turn one off. All is calculated again, and you see how many answers are still right without it.", () => goTo(setFrame, Infinity)],
+  ["#example", "Begin with an example", "Two layers build an induction head, which finds a pattern again. One layer does not manage that."],
+];
+let welcomed = false;
+function welcome() {
+  if (welcomed) return;
+  welcomed = true;
+  offerTour("attention", TOUR, !shared);
 }
 
 showPages();
+// A link to certain settings is there to show them, not the tour.
+const shared = location.hash.length > 1;
 state.choices = await get("attention_choices").catch((error) => { say(error.message); throw error; });
-if (location.hash.length > 1) recall();
+if (shared) recall();
 showControls();
 connect();
 learn();

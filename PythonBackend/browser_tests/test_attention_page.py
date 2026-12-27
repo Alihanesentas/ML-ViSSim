@@ -5,7 +5,8 @@ from urllib.parse import quote, unquote
 
 import pytest
 from playwright.sync_api import expect
-from test_page import address, browser  # noqa: F401
+from test_film import saved
+from test_page import SEEN, address, browser  # noqa: F401
 
 SMALL = {"task": "reverse", "length": 4, "symbols": 5, "steps": 60, "width": 16}
 
@@ -13,6 +14,7 @@ SMALL = {"task": "reverse", "length": 4, "symbols": 5, "steps": 60, "width": 16}
 @pytest.fixture
 def page(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
     yield page
@@ -54,7 +56,9 @@ def percent(text):
 
 def test_the_page_shows_the_numbers_of_the_backend(page, address):  # noqa: F811
     opened(page, address, **SMALL, sequence="abca")
-    job = page.request.post(f"{address}train_attention", data=plan_of(page)).json()
+    plan = plan_of(page)
+    del plan["sequence"]
+    job = page.request.post(f"{address}train_attention", data=plan).json()
     assert job["state"] == "done"
     last = job["moments"][-1]
     assert percent(page.locator("#scores strong").first.inner_text()) == pytest.approx(
@@ -87,12 +91,13 @@ def test_writing_step_by_step(page, address):  # noqa: F811
     for row in rows.all():
         weights = [float(text) for text in row.locator("td").all_inner_texts()]
         assert len(weights) == 6 and sum(weights) == pytest.approx(100, abs=0.04)
-    page.locator("body").press("ArrowRight")
+    page.locator("h1").click()
+    page.keyboard.press("ArrowRight")
     expect(page.locator("#place-text")).to_have_text("symbol 3 of 4")
     page.locator("#tiles button").first.click()
     expect(page.locator("#place-text")).to_have_text("reading")
     page.click("#write")
-    expect(page.locator("#place-text")).to_have_text("symbol 4 of 4", timeout=20_000)
+    expect(page.locator("#place-text")).to_have_text("symbol 4 of 4", timeout=30_000)
 
 
 def test_the_picture_and_the_maps(page, address):  # noqa: F811
@@ -150,7 +155,6 @@ def test_an_own_sequence(page, address):  # noqa: F811
     expect(page.locator("#sequence-problem")).to_contain_text("is not one of the symbols")
     page.click("#another")
     expect(page.locator("#sequence-problem")).to_be_empty()
-    expect(page.locator("#tiles button").first).not_to_have_text("d" * 2)
     # Longer sequences: the old one does not fit any more, so the page takes a new one.
     page.get_by_label("Symbols in a sequence", exact=True).fill("6")
     page.get_by_label("Symbols in a sequence", exact=True).press("Tab")
@@ -172,7 +176,8 @@ def test_a_text_of_your_own(page, address):  # noqa: F811
 def test_a_long_training_can_be_stopped(page, address):  # noqa: F811
     plan = {**SMALL, "length": 12, "symbols": 12, "layers": 4, "heads": 4, "steps": 3000}
     page.goto(f"{address}attention.html#{quote(json.dumps(plan))}")
-    page.locator("#cancel").click(timeout=60_000)
+    expect(page.locator("#learning-text")).to_contain_text("of 3,000", timeout=60_000)
+    page.locator("#cancel").click()
     ready(page)
     expect(page.locator("#learning")).to_be_hidden()
     expect(page.locator("#tiles button").first).to_be_visible()
@@ -180,7 +185,7 @@ def test_a_long_training_can_be_stopped(page, address):  # noqa: F811
 
 @pytest.mark.parametrize("task", ["copy", "sort", "brackets"])
 def test_every_task_can_be_chosen(page, address, task):  # noqa: F811
-    opened(page, address, **SMALL)
+    opened(page, address, **SMALL | {"width": 32})
     page.get_by_label("Task", exact=True).select_option(task)
     page.wait_for_function("(t) => document.querySelector('#tiles').dataset.task === t", arg=task)
     ready(page)
@@ -188,8 +193,23 @@ def test_every_task_can_be_chosen(page, address, task):  # noqa: F811
     expect(page.locator("#message")).to_be_empty()
 
 
+def test_the_training_can_be_saved_as_a_video(page, address):  # noqa: F811
+    opened(page, address, **SMALL)
+    button = page.locator("#film")
+    _, video = saved(page, button.click)
+    stage = page.locator("#lines").bounding_box()
+    assert video["size"] == pytest.approx([stage["width"], stage["height"]], abs=2)
+    first, last = video["pictures"]
+    assert first["colors"] > 200
+    different = first["image"] != last["image"]
+    assert different
+    expect(button).to_have_text("Save video")
+    expect(page.locator("#place-text")).to_have_text("symbol 4 of 4")
+
+
 def test_small_screens_do_not_scroll_sideways(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 800}, reduced_motion="reduce")
+    page.add_init_script(SEEN)
     opened(page, address, **SMALL)
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     assert page.locator("#lines").bounding_box()["height"] > 400

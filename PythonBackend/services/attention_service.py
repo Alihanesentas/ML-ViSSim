@@ -1,6 +1,6 @@
 """Trains a small transformer on a task and reads out what it looks at, symbol by symbol."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import cached_property
 
@@ -61,15 +61,16 @@ class Course:
         tables = self.net.count + plan.layers * plan.width * places
         return plan.steps * BATCH * places * tables
 
-    def train(
-        self, go_on: Callable[[float], bool], keep: Callable[[int, np.ndarray], None]
-    ) -> bool:
-        """Adam, with a rate that rises at first and fades out at the end. False if it diverged."""
+    def train(self) -> Iterator[tuple[float, np.ndarray]]:
+        """The loss of every step and all numbers after it. It ends early if they become too large.
+
+        First come the numbers it begins with. The steps are those of Adam, with a rate that rises
+        at first and fades out at the end.
+        """
         plan, net, rng = self.plan, self.net, np.random.default_rng(self.plan.seed)
         numbers = net.begin(rng).astype(np.float32)
         speed, size = np.zeros_like(numbers), np.zeros_like(numbers)
-        moments = set(moments_of(plan.steps))
-        keep(0, numbers.copy())
+        yield float("nan"), numbers
         for step in range(1, plan.steps + 1):
             drawn = self.lessons.draw(rng, BATCH)
             with np.errstate(over="ignore", invalid="ignore"):
@@ -79,12 +80,8 @@ class Course:
                 even = np.sqrt(size / (1 - 0.999**step)) + 1e-8
                 numbers = numbers - rate_at(plan, step) * speed / (1 - 0.9**step) / even
             if not np.isfinite(loss) or not np.isfinite(numbers).all():
-                return False
-            if step in moments:
-                keep(step, numbers.copy())
-            if not go_on(loss):
-                break
-        return True
+                return
+            yield loss, numbers
 
     def exam(self, numbers: np.ndarray, heads=None) -> dict:
         """How it does on the sequences it has never seen. `heads` weighs every head: 0 is off."""
@@ -166,10 +163,10 @@ def rate_at(plan: Plan, step: int) -> np.float32:
     return np.float32(plan.rate * rise * fade)
 
 
-def moments_of(steps: int) -> Iterator[int]:
+def moments_of(steps: int) -> list[int]:
     """When to keep the numbers. Most happens early, so the first steps are not left out."""
     if steps < MOST_MOMENTS:
-        return iter(range(steps + 1))
+        return list(range(steps + 1))
     early = np.geomspace(1, steps, MOST_MOMENTS // 2)
     even = np.linspace(0, steps, MOST_MOMENTS // 2)
-    return iter(sorted({*np.concatenate([early, even]).round().astype(int).tolist()}))
+    return sorted({*np.concatenate([early, even]).round().astype(int).tolist()})

@@ -1,9 +1,9 @@
-"""The HTTP interface of the transformer. A training runs in the background and is watched."""
+"""The HTTP interface of the transformer. Every request for more carries its training on."""
 
 from base64 import b64encode
 
 import numpy as np
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify
 
 from api import requests as read
 from api.routes import json_body
@@ -35,19 +35,16 @@ def create_attention_api() -> Blueprint:
 
     @api.post("/train_attention")
     def train_attention():
-        """Starts a training, or finds the one with the same settings."""
+        """Prepares a training, or finds the one with the same settings."""
         return jsonify(jobs.start(_plan(json_body())).describe())
 
-    @api.get("/attention_training")
-    def attention_training():
-        since = read.argument(request.args, "since", int, 0, 0, 10**6)
-        return jsonify(named(request.args).describe(since))
-
-    @api.post("/cancel_attention")
-    def cancel_attention():
-        job = named(json_body())
-        job.cancel()
-        return jsonify({"id": job.id, "state": job.state})
+    @api.post("/continue_attention")
+    def continue_attention():
+        """Trains for a moment, and tells how far it is."""
+        body = json_body()
+        job = named(body)
+        job.go_on()
+        return jsonify(job.describe(read.whole_number(body, "since", 0, 0, 10**6)))
 
     @api.post("/read_attention")
     def read_attention():

@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Attention – ML-ViSSim</title>
+<meta name="description" content="A small transformer learns to reverse, sort or go on with a pattern. See which symbols each of its heads looks at, in your browser.">
+<meta name="theme-color" content="#101415">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Attention – ML-ViSSim">
+<meta property="og:description" content="A small transformer learns to reverse, sort or go on with a pattern. See which symbols each of its heads looks at, in your browser.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/attention.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/preview.png">
+<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="attention.css">
@@ -12,7 +21,7 @@
 <body>
 <main>
   <form id="setup" aria-label="Settings" autocomplete="off">
-    <h1>ML-ViSSim</h1>
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
     <nav class="switch pages" aria-label="Pages"></nav>
     <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
     <p class="hint" id="example-text" role="status"></p>
@@ -33,6 +42,7 @@
 
   <section id="stage" inert aria-label="Attention">
     <canvas id="lines" role="img" aria-label="Which symbols every symbol looks at. The exact weights are in the table below."></canvas>
+    <div id="names"></div>
     <div id="tiles" role="group" aria-label="The sequence. Choose a symbol to see where it looks."></div>
     <div id="view">
       <div class="switch">
@@ -40,6 +50,7 @@
         <label><input type="radio" name="look" value="maps"><span>Heat maps</span></label>
       </div>
       <label class="toggle" id="all-toggle"><input id="all" type="checkbox" checked><i></i> All symbols at once</label>
+      <button type="button" id="film" title="Plays the training and then the answer, and saves both as a video.">Save video</button>
       <div class="keys" id="head-keys"></div>
     </div>
     <div id="learning" role="status" hidden><span id="learning-text"></span><progress id="learned" max="1" value="0" aria-label="Training"></progress><button type="button" id="cancel">Stop</button></div>
@@ -58,12 +69,14 @@
   </section>
 
   <aside id="facts" inert aria-label="Result">
-    <figure><figcaption id="next-title">Next symbol</figcaption><div id="next" role="list"></div></figure>
+    <figure id="next-figure"><figcaption id="next-title">Next symbol</figcaption><div id="next" role="list"></div></figure>
     <div class="pairs" id="scores"></div>
     <p id="say"></p>
-    <h2 id="heads-title">Heads</h2>
-    <div id="heads"></div>
-    <p class="hint" id="heads-hint">Turn a head off, and everything is calculated again without it.</p>
+    <section id="heads-part">
+      <h2>Heads: what is right without each one</h2>
+      <div id="heads"></div>
+      <p class="hint" id="heads-hint">Turn a head off, and everything is calculated again without it.</p>
+    </section>
     <dl id="about"></dl>
   </aside>
 

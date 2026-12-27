@@ -15,6 +15,10 @@ from werkzeug.serving import make_server
 
 from app import create_app
 
+# Somebody who has been here before. The tour of a first visit has its own tests.
+SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent", "attention"])
+    localStorage.setItem(`tour-${page}`, "seen");"""
+
 
 @pytest.fixture(scope="module")
 def address():
@@ -40,6 +44,7 @@ def browser():
 @contextmanager
 def opened(browser, address, **settings):
     page = browser.new_page(**{"viewport": {"width": 1440, "height": 900}} | settings)
+    page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.goto(address)
@@ -243,6 +248,7 @@ def test_a_look_at_the_import_keeps_the_start(page):
             "A long, narrow valley",
             ["Still moving", "Arrived", "Arrived at the lowest point, step 1"],
         ),
+        ("What a step believes", ["Still moving", "Arrived at the lowest point, step 6"]),
         ("Stuck in the wrong valley", ["Stuck", "Arrived", "Stuck"]),
         ("Leaving a saddle", ["Still moving", "Arrived"]),
         ("Learning from a few rows", ["Still moving", "Still moving", "Arrived"]),
@@ -448,6 +454,15 @@ def box_of(page, text):
     return page.locator("#labels span", has_text=text).first.bounding_box()
 
 
+def shows(canvas, picture):
+    """Wait until it is the one from before, digit by digit. A slow machine takes its time."""
+    for _ in range(50):
+        if canvas.screenshot() == picture:
+            return
+        canvas.page.wait_for_timeout(200)
+    raise AssertionError("The picture is another one")
+
+
 def rest(page):
     """Wait until the picture stands still."""
     page.evaluate(
@@ -519,13 +534,12 @@ def test_moving_through_the_space(page):
     rest(page)
     home = box_of(page, "lowest")
     page.locator("#surface").focus()
-    page.keyboard.down("d")
+    # Short presses. On a busy computer a held key moves the label out of the picture.
     for _ in range(100):
-        page.wait_for_timeout(100)
+        page.keyboard.press("d", delay=100)
+        rest(page)
         if box_of(page, "lowest")["x"] < home["x"] - 5:
             break
-    page.keyboard.up("d")
-    rest(page)
     assert box_of(page, "lowest")["x"] < home["x"] - 5
     page.click("[data-place=whole]")
     rest(page)
@@ -556,5 +570,19 @@ def test_depth_colours_can_be_switched_off(page):
     rest(page)
     assert canvas.screenshot() != coloured
     page.locator("label:has(#depth)").click()
-    rest(page)
-    assert canvas.screenshot() == coloured
+    shows(canvas, coloured)
+
+
+@pytest.mark.parametrize("path", ["", "network.html", "maze.html"])
+def test_a_browser_without_3d_pictures_says_so(browser, address, path):
+    page = browser.new_page()
+    page.add_init_script(
+        SEEN
+        + """const real = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (kind, ...more) {
+            return kind.includes("webgl") ? null : real.call(this, kind, ...more);
+        };"""
+    )
+    page.goto(f"{address}{path}")
+    expect(page.locator("#message")).to_contain_text("no 3D pictures")
+    page.close()

@@ -32,6 +32,9 @@ class BaseAlgorithm(ABC):
     needs_data = False
     # Whether the step grows with the slope, so that a steep surface needs a small learning rate.
     follows_slope = False
+    # Whether a step asks for one slope and then calculates number by number. Then many walks can
+    # take their steps together, with one column for each in `current_w` and in the memory.
+    side_by_side = False
 
     def __init__(self, given: dict):
         self.settings = {h.name: h.read(given) for h in self.hyperparameters}
@@ -46,6 +49,25 @@ class BaseAlgorithm(ABC):
         memory: dict[str, np.ndarray],
     ) -> np.ndarray:
         """The position after one step. `iteration` counts the steps taken before this one."""
+
+    def bowl(
+        self,
+        model: BaseModel,
+        data: Dataset,
+        w: np.ndarray,
+        slope: np.ndarray,
+        after: np.ndarray,
+    ) -> np.ndarray | None:
+        """What the step takes the ground for: a bowl that touches it at `w` with the same slope.
+
+        The answer is the curvature of that bowl, a symmetric 2x2 matrix, and the step leads to its
+        bottom. None for algorithms whose steps are not made of the ground at one place alone.
+        """
+        return None
+
+    def rows(self, data: Dataset, iteration: int) -> np.ndarray | None:
+        """The rows that the step after `iteration` others looks at, or None if it asks them all."""
+        return None
 
     def finished(self, iteration: int) -> bool:
         """Whether there is nothing left to try after this many steps."""

@@ -1,6 +1,5 @@
 """The small transformer: right slopes, honest tests, and heads that do what they are said to do."""
 
-import time
 from base64 import b64decode
 from itertools import product
 
@@ -9,6 +8,7 @@ import pytest
 
 from errors import InvalidInput
 from models.transformer import SMALLEST, Shape, Transformer
+from services.attention_jobs import Job
 from services.attention_service import Course, Plan, moments_of, rate_at
 from services.sequence_tasks import TASKS, Brackets, Lessons, Repeat, Reverse, Sort, Text
 
@@ -16,8 +16,9 @@ STORY = "The lamp turns and the light runs over the water, then the ship comes h
 
 
 def trained(**given):
-    course, kept = Course(Plan(**given)), []
-    course.train(lambda loss: True, lambda step, numbers: kept.append(numbers))
+    course = Course(Plan(**given))
+    wanted = moments_of(course.plan.steps)
+    kept = [numbers for step, (_loss, numbers) in enumerate(course.train()) if step in wanted]
     return course, kept
 
 
@@ -105,8 +106,7 @@ def test_a_head_that_is_off_says_nothing():
 
 def test_the_first_steps_of_adam_by_hand():
     course = Course(Plan(length=4, symbols=4, steps=40, width=8))
-    kept = {}
-    course.train(lambda loss: len(kept) < 3, lambda step, numbers: kept.setdefault(step, numbers))
+    kept = [numbers for _, (_loss, numbers) in zip(range(3), course.train(), strict=False)]
     rng = np.random.default_rng(0)
     w = course.net.begin(rng).astype(np.float32)
     assert (kept[0] == w).all()
@@ -236,23 +236,25 @@ def test_the_map_shows_real_distances():
 
 def test_the_moments_of_a_training():
     for steps in (10, 600, 5000):
-        moments = list(moments_of(steps))
+        moments = moments_of(steps)
         assert moments[0] == 0 and moments[-1] == steps and len(moments) <= 40
         assert moments == sorted(set(moments))
 
 
-def finished(client, start):
-    for _ in range(600):
-        job = client.get(f"/attention_training?id={start['id']}").get_json()
-        if job["state"] != "running":
-            return job
-        time.sleep(0.05)
-    raise AssertionError("still running")
+def finished(post, job):
+    """Asks for more until the training is over, as the page does."""
+    loss = []
+    while job["state"] == "running":
+        before = job["step"], len(job["moments"])
+        job = post("/continue_attention", id=job["id"], since=len(loss))
+        assert (job["step"], len(job["moments"])) != before
+        loss += job["loss"]
+    return job | {"loss": loss}
 
 
 def test_over_http(client, post):
     plan = {"length": 4, "symbols": 5, "steps": 60, "layers": 2, "width": 16}
-    job = finished(client, post("/train_attention", **plan))
+    job = finished(post, post("/train_attention", **plan))
     assert job["state"] == "done" and len(job["loss"]) == 60
     assert post("/train_attention", **plan)["state"] == "done"
     assert post("/train_attention", **plan, text="unused")["id"] == job["id"]
@@ -277,28 +279,45 @@ def test_the_same_plan_gives_the_same_numbers():
     assert (one == two).all()
 
 
-def test_a_training_can_be_stopped(client, post):
-    job = post("/train_attention", length=12, layers=3, steps=2000)
-    post("/cancel_attention", id=job["id"])
-    assert finished(client, job)["state"] == "cancelled"
-    # Asked for again, it starts from the beginning.
-    again = post("/train_attention", length=12, layers=3, steps=2000)
-    assert again["state"] == "running"
-    post("/cancel_attention", id=job["id"])
+def test_how_it_is_cut_changes_nothing():
+    plan = Plan(length=4, symbols=4, steps=30, seed=7)
+    whole, pieces = Job(Course(plan)), Job(Course(plan))
+    whole.go_on(1000)
+    assert whole.state == "done" and len(whole.losses) == 30
+    while pieces.state == "running":
+        before = len(pieces.losses)
+        pieces.go_on(-1)
+        assert len(pieces.losses) - before <= 1
+    assert pieces.describe() == whole.describe()
+    assert all((a == b).all() for a, b in zip(pieces.networks, whole.networks, strict=True))
 
 
-def test_without_threads_the_request_waits_for_the_training(client, post, monkeypatch):
+def test_it_needs_no_threads(post, monkeypatch):
     def refuse(_thread):
         raise RuntimeError("can't start new thread")
 
     monkeypatch.setattr("threading.Thread.start", refuse)
-    plan = {"length": 4, "symbols": 4, "steps": 25, "seed": 5}
-    job = post("/train_attention", **plan)
+    job = finished(post, post("/train_attention", length=4, symbols=4, steps=25, seed=5))
     assert job["state"] == "done" and len(job["loss"]) == 25
     assert job["moments"][-1]["step"] == 25
-    assert post("/train_attention", **plan) == job
-    frames = post("/read_attention", id=job["id"], sequence="abca")["frames"]
-    assert len(frames) == len(job["moments"])
+
+
+def test_a_stopped_training_can_be_used_and_goes_on_later(post):
+    plan = {"length": 12, "layers": 3, "steps": 2000}
+    job = post("/train_attention", **plan)
+    job = post("/continue_attention", id=job["id"])
+    assert job["state"] == "running" and job["moments"][0]["step"] == 0
+    assert post("/read_attention", id=job["id"], sequence="abcdefghabcd")["frames"]
+    assert post("/train_attention", **plan)["step"] == job["step"]
+
+
+def test_numbers_that_become_too_large_end_the_training():
+    course = Course(Plan(length=4, symbols=4, steps=20))
+    first = next(course.train())
+    course.train = lambda: iter([first])
+    job = Job(course)
+    job.go_on(1000)
+    assert job.state == "diverged" and len(job.moments) == 1
 
 
 @pytest.mark.parametrize(
@@ -323,7 +342,7 @@ def test_wrong_settings_are_refused(client, wrong):
 
 
 def test_wrong_questions_are_refused(client, post):
-    job = finished(client, post("/train_attention", length=4, symbols=4, steps=10))
+    job = finished(post, post("/train_attention", length=4, symbols=4, steps=10))
     for path, body in (
         ("read", {"sequence": "abc"}),
         ("read", {"sequence": "abcd", "off": [[3, 0]]}),
@@ -332,4 +351,4 @@ def test_wrong_questions_are_refused(client, post):
     ):
         answer = client.post(f"/{path}_attention", json={"id": job["id"], **body})
         assert answer.status_code == 400, body
-    assert client.get("/attention_training?id=nothing").status_code == 404
+    assert client.post("/continue_attention", json={"id": "nothing"}).status_code == 404
