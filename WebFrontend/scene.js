@@ -17,7 +17,8 @@ const FAR = 5.7;
 const MORPH = 75;
 
 export class Scene {
-  constructor(canvas, labels, { onpick }) {
+  constructor(canvas, labels, { onpick = () => {}, names = ["w0", "w1", "cost"] } = {}) {
+    this.names = names;
     this.canvas = canvas;
     this.labels = labels;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -549,11 +550,11 @@ export class Scene {
     const y = flat ? 0 : BASE;
     for (const { value, part } of ticks(this.grid.w0)) add(short(value), part, y, front * 1.08);
     for (const { value, part } of ticks(this.grid.w1)) add(short(value), side * (flat ? 1.09 : 1.1), y, -part);
-    add("w0", 0, y, front * (flat ? 1.17 : 1.24), "axis");
-    add("w1", side * (flat ? 1.2 : 1.28), y, 0, "axis");
+    add(this.names[0], 0, y, front * (flat ? 1.17 : 1.24), "axis");
+    add(this.names[1], side * (flat ? 1.2 : 1.28), y, 0, "axis");
     if (!flat) {
       for (const { value, height } of this.costTicks) add(short(value), -side * 1.1, height, front * 1.1);
-      add("cost", -side * 1.1, TALL + 0.12, front * 1.1, "axis");
+      add(this.names[2], -side * 1.1, TALL + 0.12, front * 1.1, "axis");
     }
     for (const w of this.minimum.places) {
       const [u, v] = this.#onMap(...w), ground = this.#ground(u, v);

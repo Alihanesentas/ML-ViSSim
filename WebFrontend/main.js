@@ -5,6 +5,7 @@ import { EXAMPLES } from "./examples.js";
 import { readTable, saveSteps } from "./files.js";
 import { drawing, element, short } from "./format.js";
 import { connectOwn, defineOwn, describeOwn, isOwn, readOwn, showOwn } from "./own.js";
+import { showPages } from "./pages.js";
 import { showFacts, showStep } from "./readings.js";
 import { Scene } from "./scene.js";
 import { configured, keptSettings, kind, readSettings, showSettings } from "./settings.js";
@@ -553,4 +554,5 @@ async function begin(current) {
   await makeData(current);
 }
 
+showPages();
 refresh(begin);

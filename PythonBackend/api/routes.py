@@ -8,6 +8,7 @@ from algorithms.own_rule import read_rule
 from api import requests as read
 from errors import InvalidInput
 from models import BaseModel
+from models.activations import ACTIVATIONS
 from models.own_function import Window
 from services import DataService, Dataset
 from services.analysis_service import analyze
@@ -15,10 +16,12 @@ from services.catalog import catalog, describe_dataset, describe_model
 from services.cost_surface_service import CostSurfaceService
 from services.function_service import PREFIX, FunctionService, describe_function, made_up
 from services.model_service import ModelService
+from services.plane_data import SHAPES, make_points
 from services.search_service import search_learning_rate
 from services.settings_service import search_settings
 from services.simulation_service import SimulationService, finite
 from services.starts_service import try_starts
+from services.training_service import BEGINNINGS, OPTIMIZERS, Plan, TrainingService
 
 MAX_STEPS = 5000
 SHOWN_POINTS = 1000
@@ -31,6 +34,7 @@ def create_api() -> Blueprint:
     simulation_service = SimulationService()
     function_service = FunctionService()
     model_service = ModelService()
+    training_service = TrainingService()
 
     def chosen(names) -> tuple[BaseModel, Dataset]:
         """The model and dataset a request names, if they belong together."""
@@ -212,6 +216,47 @@ def create_api() -> Blueprint:
             read.whole_number(body, "side", 12, 2, 24),
         )
         return jsonify(result)
+
+    @api.get("/network_choices")
+    def network_choices():
+        def named(table):
+            return [{"name": name, "label": label} for name, label in table.items()]
+
+        return jsonify(
+            {
+                "shape": named({k: v[0] for k, v in SHAPES.items()}),
+                "activation": named({k: a.label for k, a in ACTIVATIONS.items()}),
+                "beginning": named({k: v[0] for k, v in BEGINNINGS.items()}),
+                "optimizer": named(OPTIMIZERS),
+            }
+        )
+
+    @api.post("/train_network")
+    def train_network():
+        """A whole training with all numbers of the network, and pictures of what it learned."""
+        body = json_body()
+        rows = read.whole_number(body, "rows", 200, 10, 2000)
+        seed = read.whole_number(body, "data_seed", 0, 0, 2**31 - 2)
+        kind = read.optional_text(body, "shape") or "moons"
+        noise = read.number(body, "noise", 0.15, 0, 1)
+        wrong = read.number(body, "wrong", 0, 0, 0.5)
+        seen = make_points(kind, rows, noise, wrong, seed)
+        # New points of the same kind. Their labels are right, so that learning mistakes shows.
+        unseen = make_points(kind, 1000, noise, 0, seed + 1)
+        plan = Plan(
+            layers=read.sizes(body, "layers", (8, 8), 8, 32),
+            activation=read.one_of(body, "activation", "tanh", ACTIVATIONS),
+            beginning=read.one_of(body, "beginning", "xavier", BEGINNINGS),
+            optimizer=read.one_of(body, "optimizer", "adam", OPTIMIZERS),
+            rate=read.number(body, "rate", 0.01, 1e-6, 100),
+            batch=read.whole_number(body, "batch", 32, 1, 2000),
+            penalty=read.number(body, "penalty", 0, 0, 1),
+            epochs=read.whole_number(body, "epochs", 200, 2, 2000),
+            seed=read.whole_number(body, "seed", 0, 0, 2**31 - 1),
+        )
+        result = training_service.train(plan, seen, unseen)
+        points = {"x": seen.x.tolist(), "y": seen.y.tolist()}
+        return jsonify(result | {"points": points})
 
     @api.post("/search_hyperparameter")
     def settings():

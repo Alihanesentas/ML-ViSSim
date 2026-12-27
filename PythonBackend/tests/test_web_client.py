@@ -6,12 +6,14 @@ from app import WEB_CLIENT
 
 
 def test_the_page_and_all_its_files_are_served(client):
-    with client.get("/") as page:
-        assert page.status_code == 200
-        names = set(re.findall(r'(?:src|href)="([^"]+)"', page.text))
+    names = set()
+    for path in ("/", *(page.name for page in WEB_CLIENT.glob("*.html"))):
+        with client.get(path) as page:
+            assert page.status_code == 200
+            names |= set(re.findall(r'(?:src|href)="([^"]+)"', page.text))
     for script in WEB_CLIENT.glob("*.js"):
         names |= set(re.findall(r'from "\./([^"]+)"', script.read_text()))
-    assert "main.js" in names and "vendor/OrbitControls.js" in names
+    assert {"main.js", "network.js"} <= names and "vendor/OrbitControls.js" in names
     for name in names | {"vendor/three.module.min.js", "vendor/three.core.min.js"}:
         with client.get(f"/{name}") as answer:
             assert answer.status_code == 200, name

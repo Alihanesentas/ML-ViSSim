@@ -1,0 +1,283 @@
+// The page on which a whole network is trained, with all its numbers.
+import { ApiError, get, post } from "./api.js";
+import { element, short } from "./format.js";
+import { drawAnswer, drawNet, unpack } from "./neurons.js";
+import { plot } from "./plot.js";
+import { showPages } from "./pages.js";
+import { Scene } from "./scene.js";
+import { fill, slider } from "./slider.js";
+
+const $ = (id) => document.getElementById(id);
+const pick = (name, label) => ({ name, label, pick: true });
+const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
+const CONTROLS = {
+  "data-controls": [
+    pick("shape", "Shape"), amount("rows", "Points", 10, 1000, { whole: true }), amount("noise", "Noise", 0, 1, { fine: true }),
+    amount("wrong", "Wrong labels", 0, 0.5), amount("data_seed", "Seed of the data", 0, 99, { whole: true }),
+  ],
+  "network-controls": [
+    pick("activation", "Activation"), pick("beginning", "First weights"), amount("seed", "Seed of the training", 0, 99, { whole: true }),
+  ],
+  "training-controls": [
+    pick("optimizer", "Algorithm"), amount("rate", "Learning rate", 0.0001, 10, { fine: true }), amount("batch", "Points per step", 1, 1000, { whole: true }),
+    amount("penalty", "Penalty λ (L2)", 0, 0.1, { fine: true }), amount("epochs", "Epochs", 2, 1000, { whole: true }),
+  ],
+};
+const USUAL = {
+  shape: "moons", rows: 200, noise: 0.15, wrong: 0, data_seed: 0, layers: [6, 6], activation: "tanh", beginning: "xavier", seed: 0,
+  optimizer: "adam", rate: 0.01, batch: 32, penalty: 0, epochs: 200,
+};
+const EXAMPLES = [
+  ["Two spirals", "The hard one: a straight line is of no use here. The first layer finds edges, the next ones bend them into arms. With a rate of 0.01 this very start gets stuck at 63 %; another seed does not.", { shape: "spirals", rows: 400, noise: 0.03, layers: [16, 16, 16], rate: 0.005, epochs: 400 }],
+  ["Learning by heart", "Fifty points, some with the wrong label, and far too many neurons. The loss on its own points goes on falling while the loss on new points climbs: the network learns the mistakes.", { rows: 50, noise: 0.2, wrong: 0.15, layers: [32, 32], rate: 0.02, epochs: 600 }],
+  ["Slope that vanishes", "Six layers with sigmoid. Open “Slope of every layer”: the first layer gets a slope thousands of times smaller than the last one, so it hardly learns. Try ReLU with He weights.", { activation: "sigmoid", layers: [8, 8, 8, 8, 8, 8], optimizer: "sgd", rate: 0.5, epochs: 200 }],
+  ["One neuron is too few", "Four corners need two lines, and one neuron can only draw one. Add neurons to the layer and watch the corners come apart.", { shape: "squares", noise: 0.05, layers: [1], rate: 0.05, epochs: 200 }],
+  ["Steps that are too long", "Plain gradient descent with a large rate. The ball jumps from wall to wall instead of walking down.", { optimizer: "sgd", rate: 8, batch: 200, layers: [6, 6], epochs: 150 }],
+];
+
+const state = { plan: structuredClone(USUAL), choices: null, run: null, frame: 0, playing: false };
+const scene = new Scene($("surface"), $("labels"), { names: ["main direction", "second direction", "loss"] });
+
+// ---- Training
+
+let working = false, again = false;
+async function train(then) {
+  again = true;
+  if (then) train.then = then;
+  if (working) return;
+  working = true;
+  document.body.setAttribute("aria-busy", "true");
+  try {
+    while (again) {
+      again = false;
+      const run = await post("train_network", state.plan);
+      if (!again) show(run);
+    }
+    say("");
+    for (const id of ["stage", "facts", "record"]) $(id).inert = false;
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    say(error.message);
+  } finally {
+    working = false;
+    document.body.removeAttribute("aria-busy");
+  }
+  if (again) return train();
+  const { then: next } = train;
+  train.then = null;
+  if (state.run) next?.();
+}
+
+function say(text) {
+  $("message").textContent = text;
+  $("message").classList.toggle("bad", !!text);
+}
+
+function show(run) {
+  for (const frame of run.frames) Object.assign(frame, { output: unpack(frame.output), neurons: unpack(frame.neurons) });
+  state.run = { ...run, sizes: [2, ...state.plan.layers, 1] };
+  const { surface, frames } = run;
+  $("time").max = frames.length - 1;
+  const lowest = Math.min(...[...surface.path_cost, ...surface.cost.flat()].filter((cost) => cost !== null));
+  scene.setSurface(surface, { places: [], cost: lowest }, null, true);
+  const none = surface.path0.map(() => 0);
+  scene.setRuns([{ color: "--run-1", w0: surface.path0, w1: surface.path1, cost: surface.path_cost, slope0: none, slope1: none }]);
+  $("slope-keys").replaceChildren(...run.history.slopes.map((_, k) => element("span", { style: `--run:${layerColor(k)}` }, element("i"), layerName(k))));
+  history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify(state.plan))}`);
+  setFrame(frames.length - 1);
+}
+
+const layerName = (k) => (k === state.run.history.slopes.length - 1 ? "output" : `layer ${k + 1}`);
+/** The layers have an order, so their colours go in one line from blue to ink. */
+const layerColor = (k) => `color-mix(in oklab, var(--ink) ${(80 * k) / Math.max(state.run.history.slopes.length - 1, 1)}%, var(--run-1))`;
+
+// ---- One moment of the training
+
+function setFrame(frame) {
+  const { run } = state;
+  if (!run) return;
+  state.frame = Math.min(Math.max(frame, 0), run.frames.length - 1);
+  const k = Math.floor(state.frame), { epoch } = run.frames[k], last = run.frames.at(-1).epoch, { history: past } = run;
+  $("time").step = state.playing ? "any" : 1;
+  $("time").value = state.playing ? state.frame : k;
+  $("time").setAttribute("aria-valuetext", `Epoch ${epoch}`);
+  fill($("time"));
+  $("now").textContent = `Epoch ${epoch} of ${last}`;
+  if (state.shown?.run === run && state.shown.k === k) return;
+  state.shown = { run, k };
+  drawAnswer($("answer"), run.frames[k].output, run.points, run.reach);
+  if ($("space").hidden) drawNet($("net"), run, k);
+  else scene.setTime(k);
+  const percent = (value) => `${(100 * value).toFixed(1)} %`;
+  $("scores").replaceChildren(...[["seen", "its own points"], ["unseen", "new points"]].map(([name, text]) => element("div", {}, element("strong", {}, percent(past[`right_${name}`][epoch])), element("span", {}, `right on ${text}`))));
+  const slopes = past.slopes.map((list) => list[epoch]);
+  const rows = [
+    ["Loss, own points", short(past.loss_seen[epoch], 6)], ["Loss, new points", short(past.loss_unseen[epoch], 6)],
+    ["Lowest on new points", `epoch ${past.best_epoch}`], ["Slope, first layer", short(slopes[0], 3)], ["Slope, output", short(slopes.at(-1), 3)],
+    ["Numbers learned", String(run.numbers)], ["Way shown by the surface", percent(run.surface.explained)],
+  ];
+  $("about").replaceChildren(...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
+  $("say").textContent = verdict(past, epoch, run.stopped === "diverged" && epoch === last);
+  drawCharts(epoch);
+}
+
+function verdict(past, epoch, diverged) {
+  if (diverged) return "The numbers became too large here. Try a smaller learning rate.";
+  const { best_epoch: best, loss_unseen: fresh, loss_seen: own } = past;
+  if (past.right_unseen[epoch] > 0.95) return "It has found the rule behind the points.";
+  if (epoch > best && fresh[epoch] > 1.2 * fresh[best] && own[epoch] < own[best]) return `Learning by heart since epoch ${best}: its own points get better, new ones worse.`;
+  if (past.right_seen[epoch] < 0.6) return "Hardly better than guessing.";
+  return "";
+}
+
+function drawCharts(epoch) {
+  const { history: past, frames } = state.run, x = { title: "Epoch", range: [0, frames.at(-1).epoch] };
+  const line = (name, color, list) => ({ name, color, points: list.map((value, k) => [k, value]) });
+  const pair = (name) => [line("own points", "var(--run-1)", past[`${name}_seen`]), line("new points", "var(--run-2)", past[`${name}_unseen`])];
+  if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: pair("loss"), references: [{ axis: "x", at: past.best_epoch, name: "lowest on new points: epoch" }], cursor: epoch, tooltip: true });
+  if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Share of right answers" }, lines: pair("right"), cursor: epoch, tooltip: true });
+  if (!$("panel-slopes").hidden) plot($("slopes"), { x, y: { title: "Length of the slope", log: true }, lines: past.slopes.map((list, k) => line(layerName(k), layerColor(k), list)), cursor: epoch, tooltip: true });
+}
+
+function redraw() {
+  state.shown = null;
+  setFrame(state.frame);
+}
+
+let moving;
+function play(on) {
+  state.playing = on;
+  cancelAnimationFrame(moving);
+  $("play").setAttribute("aria-label", on ? "Pause" : "Play");
+  $("play-icon").setAttribute("d", on ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M7 4v16l13-8z");
+  if (!on || !state.run) return setFrame(Math.floor(state.frame));
+  const most = state.run.frames.length - 1;
+  if (state.frame >= most) setFrame(0);
+  let before = performance.now();
+  const tick = (now) => {
+    setFrame(state.frame + (now - before) / 80);
+    before = now;
+    if (state.frame >= state.run.frames.length - 1) play(false);
+    else moving = requestAnimationFrame(tick);
+  };
+  moving = requestAnimationFrame(tick);
+}
+
+// ---- Settings
+
+function changed() {
+  $("example").value = "";
+  $("example-text").textContent = "";
+  play(false);
+  train();
+}
+
+function showControls() {
+  const { plan, choices } = state;
+  for (const [id, controls] of Object.entries(CONTROLS)) {
+    $(id).replaceChildren(...controls.map((control) => {
+      const { name, label } = control, set = (value) => { plan[name] = value; changed(); };
+      if (!control.pick) return slider(control, plan[name], set);
+      return element("label", { class: "row" }, label, element("select", { "aria-label": label, onchange: (event) => set(event.target.value) },
+        ...choices[name].map((c) => element("option", { value: c.name, selected: c.name === plan[name] }, c.label))));
+    }));
+  }
+  showLayers();
+}
+
+function showLayers() {
+  const { layers } = state.plan;
+  $("layers").replaceChildren(...layers.map((count, k) => {
+    const row = slider({ name: `layer${k}`, label: `Neurons in layer ${k + 1}`, low: 1, high: 32, whole: true }, count, (value) => { layers[k] = value; changed(); });
+    row.className = "layer";
+    row.children[1].after(element("button", { type: "button", "aria-label": `Remove layer ${k + 1}`, disabled: layers.length === 1, onclick: () => { layers.splice(k, 1); showLayers(); changed(); } }, "×"));
+    return row;
+  }));
+  $("add").hidden = layers.length >= 8;
+}
+
+function recall() {
+  try {
+    const kept = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+    for (const control of Object.values(CONTROLS).flat()) {
+      const value = kept[control.name];
+      const fits = control.pick ? state.choices[control.name].some((c) => c.name === value) : Number.isFinite(value) && value >= control.low && value <= control.high && (!control.whole || Number.isInteger(value));
+      if (fits) state.plan[control.name] = value;
+    }
+    const { layers } = kept;
+    if (Array.isArray(layers) && layers.length && layers.length <= 8 && layers.every((n) => Number.isInteger(n) && n > 0 && n <= 32)) state.plan.layers = layers;
+  } catch {
+    // An address from elsewhere, or none.
+  }
+}
+
+function connect() {
+  $("setup").addEventListener("submit", (event) => event.preventDefault());
+  $("example").append(...EXAMPLES.map(([label], i) => element("option", { value: i }, label)));
+  $("example").addEventListener("change", (event) => {
+    const [, text, plan] = EXAMPLES[event.target.value];
+    state.plan = structuredClone({ ...USUAL, ...plan });
+    showControls();
+    $("example-text").textContent = text;
+    play(false);
+    train(() => play(true));
+  });
+  $("add").addEventListener("click", () => { state.plan.layers.push(state.plan.layers.at(-1)); showLayers(); changed(); });
+  $("play").addEventListener("click", () => play(!state.playing));
+  $("reset").addEventListener("click", () => { play(false); setFrame(0); });
+  $("best").addEventListener("click", () => { play(false); setFrame(state.run.frames.findIndex((f) => f.epoch === state.run.history.best_epoch)); });
+  $("time").addEventListener("input", (event) => { const frame = Math.round(event.target.valueAsNumber); play(false); setFrame(frame); });
+  for (const radio of document.getElementsByName("show")) {
+    radio.addEventListener("change", () => {
+      const space = radio.value === "space";
+      $("net").hidden = space;
+      for (const part of [$("space"), ...document.querySelectorAll(".in-space")]) part.hidden = !space;
+      $("scale").textContent = space ? "Compressed heights. The ball stands at its real loss, which can lie off this cut." : "";
+      redraw();
+    });
+  }
+  for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => scene.setLook(radio.value));
+  $("depth").addEventListener("change", () => scene.setDepth($("depth").checked));
+  const follow = (on) => { $("follow").setAttribute("aria-pressed", on); scene.follow(on); };
+  $("follow").addEventListener("click", () => follow($("follow").getAttribute("aria-pressed") !== "true"));
+  document.querySelector("[data-place]").addEventListener("click", () => { follow(false); scene.cameras.visit("whole"); });
+  const tabs = [...document.querySelectorAll("[role=tab]")];
+  tabs.forEach((tab, i) => {
+    const open = () => {
+      for (const other of tabs) {
+        other.setAttribute("aria-selected", other === tab);
+        other.tabIndex = other === tab ? 0 : -1;
+        $(other.getAttribute("aria-controls")).hidden = other !== tab;
+      }
+      redraw();
+    };
+    tab.addEventListener("click", open);
+    tab.addEventListener("keydown", (event) => {
+      const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (!move) return;
+      event.stopPropagation();
+      const next = tabs[(i + move + tabs.length) % tabs.length];
+      next.click();
+      next.focus();
+    });
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.target.closest("input, select, button") || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (!$("space").hidden && scene.cameras.press(event.key.toLowerCase(), true)) return;
+    const action = { " ": () => play(!state.playing), ArrowRight: () => { play(false); setFrame(state.frame + 1); }, ArrowLeft: () => { play(false); setFrame(state.frame - 1); }, r: () => { play(false); setFrame(0); } }[event.key];
+    if (!action || !state.run) return;
+    event.preventDefault();
+    action();
+  });
+  document.addEventListener("keyup", (event) => scene.cameras.press(event.key.toLowerCase(), false));
+  const watcher = new ResizeObserver(redraw);
+  for (const id of ["stage", "record", "answer-figure"]) watcher.observe($(id));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
+}
+
+showPages();
+state.choices = await get("network_choices").catch((error) => { say(error.message); throw error; });
+if (location.hash.length > 1) recall();
+showControls();
+connect();
+train(() => play(true));
