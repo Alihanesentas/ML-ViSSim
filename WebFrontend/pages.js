@@ -4,6 +4,7 @@ import { element } from "./format.js";
 const PAGES = [
   ["index.html", "Two numbers"],
   ["network.html", "Whole network"],
+  ["diffusion.html", "Diffusion"],
 ];
 
 /** Fills the navigation of the page, with the open page marked. */

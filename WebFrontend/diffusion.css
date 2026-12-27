@@ -1,0 +1,47 @@
+/* The page of the diffusion model */
+#stage { background: light-dark(#f5f7f8, #0b0e10); }
+#surface { touch-action: auto; }
+#surface.turning { touch-action: none; cursor: grab; }
+#pad-frame { position: relative; }
+#pad { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 10px; background: light-dark(#f5f7f8, #0b0e10); cursor: crosshair; touch-action: none; }
+#clear { position: absolute; right: 6px; top: 6px; height: 28px; font-size: 13px; }
+#shape-controls input[type=text] { width: 100%; text-transform: uppercase; }
+#walk-controls .row { grid-template-columns: 1fr 156px; }
+#learning {
+  position: absolute; left: 50%; top: 60px; translate: -50% 0; display: flex; align-items: center; gap: 12px; white-space: nowrap;
+  background: color-mix(in srgb, var(--panel) 86%, transparent); backdrop-filter: blur(14px); border-radius: 14px; box-shadow: var(--lift); padding: 6px 8px 6px 14px;
+  font-variant-numeric: tabular-nums;
+}
+#learned { appearance: none; width: 160px; height: 6px; border: 0; border-radius: 3px; background: var(--line); overflow: hidden; }
+#learned::-webkit-progress-bar { background: var(--line); }
+#learned::-webkit-progress-value { background: var(--run-1); }
+#learned::-moz-progress-bar { background: var(--run-1); }
+#cancel { height: 28px; font-size: 13px; }
+#player { flex-wrap: wrap; }
+#now { min-width: 148px; }
+#trained { flex: 0 0 100%; display: flex; align-items: center; gap: 12px; padding: 0 0 2px 10px; color: var(--soft); font-size: 13px; }
+#trained input { flex: 1; --accent: var(--depth-1); }
+#moment-text { min-width: 148px; margin-right: 8px; text-align: right; font-variant-numeric: tabular-nums; }
+#mix { width: 100%; height: 150px; display: block; }
+#facts .keys { padding: 0; }
+#colour i { display: block; height: 6px; border-radius: 3px; margin-bottom: 6px; background: linear-gradient(to right, var(--from), var(--middle), var(--to)); }
+:root { --from: light-dark(#1a6fdc, #2f9bff); --middle: light-dark(#8b3fd6, #b46bff); --to: light-dark(#ea5a14, #ff7b35); }
+#saving { margin-top: 12px; }
+#strip { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(86px, 1fr); gap: 8px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#strip button { height: auto; padding: 0 0 5px; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; text-align: center; font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+#strip button[aria-pressed=true] { border-color: var(--depth-2); box-shadow: 0 0 0 1px var(--depth-2); }
+#strip canvas { flex: 1; min-height: 0; width: 100%; background: light-dark(#f5f7f8, #0b0e10); margin-bottom: 4px; }
+#strip small { color: var(--soft); font-size: 12px; }
+
+@media (max-width: 640px) {
+  main { grid-template-rows: min(78vh, 640px) auto auto auto; }
+  #view { gap: 6px; }
+  #view .switch { flex: 1 1 100%; }
+  #view .toggle { font-size: 13px; }
+  #learning { top: 142px; gap: 8px; }
+  #learned { width: 90px; }
+  #trained { padding-left: 4px; }
+  #moment-text { min-width: 84px; }
+  #record { height: 300px; }
+  #clear, #cancel { height: 36px; }
+}

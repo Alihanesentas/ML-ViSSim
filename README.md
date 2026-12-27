@@ -68,6 +68,20 @@ a real training, with slopes from backpropagation; nothing is a prepared animati
 - See the loss surface in the plane of the two main directions of the training. The page says how
   much of the way lies in this plane. The ball stands at its real loss, on or off the surface.
 
+### Diffusion: from noise to a shape
+
+The third page trains a small diffusion model on points and lets it turn noise into a shape: a
+heart, a butterfly, a word you type or something you draw. The network, its slopes, Adam, DDPM and
+DDIM are written in numpy; the training runs in the background and can be stopped.
+
+- Watch every point walk from the noise to the shape, flat or with the noise step as the third axis.
+  A point only ever stands at a calculated place; nothing between two steps is made up.
+- See what the network could do after 0, 30 or 3,000 steps of its training.
+- Turn on the arrows to see which way the network would push a point from any place.
+- Read how far the points are from real ones, next to how far real points are from each other.
+- Choose the noise schedule, the number of steps, the network and the training.
+- Save a picture or a video.
+
 Keys: space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up,
 F follows the ball, 0 shows the whole surface.
 
@@ -121,6 +135,10 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 - Settings of models without a surface are judged by rows the model has not seen (five parts, each
   predicted from the others). Every error has a standard error, and settings that the data cannot
   tell apart are not ranked: the simplest of them is proposed.
+- The diffusion model is measured against the best possible answer, which is known as a formula for a
+  given set of points: the page shows the lowest loss that can be reached at all. The distance to real
+  points is a sliced Wasserstein distance to 20 fresh clouds, and the same distance between real
+  clouds is the floor. The network calculates with 4-byte numbers.
 - `GET /get_cost_surface?resolution=20&bound=10` also returns `accuracy`: how far the flat triangles
   lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
   of the default data; with 100 points it is 0.01.
@@ -144,6 +162,13 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 | `GET /made_up_function` | a random landscape; the same `seed` gives the same one |
 | `GET /network_choices` | data shapes, activations, first weights and algorithms for `/train_network` |
 | `POST /train_network` | a whole training: losses, slopes, pictures of the neurons and the loss surface |
+| `GET /diffusion_choices` | shapes, noise schedules and methods for the diffusion model |
+| `POST /train_diffusion` | starts a training in the background, or finds the one with the same settings. Its `id` is used below |
+| `GET /diffusion_training` | how far the training `id` is: losses, and the moments at which the network was kept |
+| `POST /cancel_diffusion` | stops it. What it learned so far can still be used |
+| `POST /walk_diffusion` | all points in every step from noise to shape, at one `moment` of the training, and their distance to real points |
+| `POST /noise_diffusion` | real points in every step into the noise |
+| `POST /arrows_diffusion` | the noise the network sees at every place of a grid, in every step |
 | `POST /read_rule` | the parameters of a typed-in algorithm. It runs as `OwnRule`, with `rule` and the parameters as `hyperparameters` |
 | `POST /generate_data` | a new dataset; `pattern` (`own` with a `formula` of x), `samples`, `noise`, `outliers`, `seed` |
 | `POST /import_data` | a dataset from CSV text; `content`, `x_column`, `y_column`, `standardize` |
@@ -176,5 +201,7 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 - `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
 - `own.js`: the form for a function of your own.
 - `network.js`: the page of the whole network. `neurons.js` draws the network and its answers.
+- `diffusion.js`: the page of the diffusion model. `cloud.js` draws its points and paths, `sketch.js`
+  takes a drawing, `video.js` saves what is shown.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
 - `examples.js`: the examples. A new one is one more entry.
