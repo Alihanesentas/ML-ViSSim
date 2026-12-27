@@ -217,7 +217,9 @@ export class Cameras {
     this.space.position.add(target.clone().sub(before));
   }
 
-  resize(width, height) {
+  /** raised: so many pixels the picture stands above the middle, where more is covered below than above. */
+  resize(width, height, raised = 0) {
+    for (const camera of [this.space, this.map]) camera.setViewOffset(width, height, 0, raised, width, height);
     this.space.aspect = width / height;
     // A narrow window sees less to the sides, so the camera opens up.
     this.space.fov = Math.min(32 * Math.max(1, 1.3 / this.space.aspect), 70);

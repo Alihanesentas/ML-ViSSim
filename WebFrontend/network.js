@@ -6,6 +6,7 @@ import { plot } from "./plot.js";
 import { showPages } from "./pages.js";
 import { Scene } from "./scene.js";
 import { fill, slider } from "./slider.js";
+import { offerTour } from "./tour.js";
 
 const $ = (id) => document.getElementById(id);
 const pick = (name, label) => ({ name, label, pick: true });
@@ -272,12 +273,22 @@ function connect() {
   document.addEventListener("keyup", (event) => scene.cameras.press(event.key.toLowerCase(), false));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "answer-figure"]) watcher.observe($(id));
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
 }
 
+const TOUR = [
+  ["#stage", "Every small picture is a neuron", "Its colours show what it answers for every place of the data: blue for one class, orange for the other. A thick line is a strong connection."],
+  ["#player", "Watch it learn", "At first the network guesses. With every epoch, one round through the data, its neurons bend into a better answer.", () => { play(false); setFrame(0); play(true); }],
+  ["#answer-figure", "What it has learned", "The dots are the data. The colours behind them are the answer of the whole network."],
+  ["#example", "Begin with an example", "Two spirals are the hard one. Another example shows a network that learns its own mistakes by heart."],
+];
+
 showPages();
+const shared = location.hash.length > 1;
 state.choices = await get("network_choices").catch((error) => { say(error.message); throw error; });
 if (location.hash.length > 1) recall();
 showControls();
 connect();
-train(() => play(true));
+train(() => {
+  play(true);
+  offerTour("whole-network", TOUR, !shared);
+});

@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whole network – ML-ViSSim</title>
+<meta name="description" content="Train a neural network in your browser and see what every neuron in it has learned, epoch by epoch.">
+<meta name="theme-color" content="#101415">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Whole network – ML-ViSSim">
+<meta property="og:description" content="Train a neural network in your browser and see what every neuron in it has learned, epoch by epoch.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/network.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/preview.png">
+<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
@@ -12,7 +21,7 @@
 <body>
 <main>
   <form id="setup" aria-label="Settings" autocomplete="off">
-    <h1>ML-ViSSim</h1>
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
     <nav class="switch pages" aria-label="Pages"></nav>
     <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
     <p class="hint" id="example-text" role="status"></p>

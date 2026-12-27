@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ML-ViSSim</title>
+<meta name="description" content="See how a machine learns: gradient descent, Adam and other algorithms walk down a cost surface in 3D, step by step, in your browser.">
+<meta name="theme-color" content="#101415">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ML-ViSSim">
+<meta property="og:description" content="See how a machine learns: gradient descent, Adam and other algorithms walk down a cost surface in 3D, step by step, in your browser.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/preview.png">
+<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
@@ -12,7 +21,7 @@
 <body>
 <main>
   <form id="setup" aria-label="Settings" autocomplete="off">
-    <h1>ML-ViSSim</h1>
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
     <nav class="switch pages" aria-label="Pages"></nav>
     <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
     <p class="hint" id="example-text" role="status"></p>
@@ -87,7 +96,7 @@
       </div>
       <input id="slide0" type="range" min="0" max="1" step="0.001" aria-label="Start, w0">
       <input id="slide1" type="range" min="0" max="1" step="0.001" aria-label="Start, w1">
-      <p class="hint">Drag, type, or double-click the surface. The arrow on a ball shows the steepest way down, and a step may turn off from it.</p>
+      <p class="hint">Drag, type, or double-click the surface (double-tap on a phone). The arrow on a ball shows the steepest way down, and a step may turn off from it.</p>
       <label class="row">Most steps <input id="max-steps" type="number" required min="1" max="5000" step="1" value="300"></label>
     </fieldset>
   </form>
@@ -136,6 +145,7 @@
     <div id="numbers"></div>
     <figure id="fit-figure">
       <figcaption>Data and what the models say</figcaption>
+      <p class="problem" id="fit-problem" role="status"></p>
       <svg id="fit" role="img" aria-label="Data points with the prediction of every algorithm"></svg>
     </figure>
     <section id="analysis">

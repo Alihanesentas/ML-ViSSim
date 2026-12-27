@@ -1,7 +1,11 @@
+import subprocess
+import sys
+
 import numpy as np
 import pytest
+from sklearn.datasets import make_regression
 
-from services.data_service import MAX_DATASETS, DataService
+from services.data_service import MAX_DATASETS, DataService, noisy_line
 
 CSV = "km,note,litres\n100,a,8\n200,b,13\n300,c,18.5\n"
 
@@ -100,3 +104,15 @@ def test_data_from_a_formula(post, client):
         answer = client.post("/generate_data", json=body | {"formula": formula})
         assert answer.status_code == 400
         assert message in answer.get_json()["error"]
+
+
+def test_the_default_data_is_that_of_scikit_learn():
+    x, y = make_regression(n_samples=3000, n_features=1, noise=40, bias=1, random_state=42)
+    assert np.array_equal(noisy_line(), (x[:, 0], y))
+
+
+def test_heavy_packages_are_loaded_only_when_they_are_needed():
+    # The browser version downloads every package that is imported.
+    code = "import sys, app; app.create_app(); print({'scipy', 'sklearn'} & set(sys.modules))"
+    found = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert found.stdout.strip() == "set()"

@@ -15,6 +15,10 @@ from werkzeug.serving import make_server
 
 from app import create_app
 
+# Somebody who has been here before. The tour of a first visit has its own tests.
+SEEN = """for (const page of ["two-numbers", "whole-network"])
+    localStorage.setItem(`tour-${page}`, "seen");"""
+
 
 @pytest.fixture(scope="module")
 def address():
@@ -40,6 +44,7 @@ def browser():
 @contextmanager
 def opened(browser, address, **settings):
     page = browser.new_page(**{"viewport": {"width": 1440, "height": 900}} | settings)
+    page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.goto(address)
@@ -519,13 +524,12 @@ def test_moving_through_the_space(page):
     rest(page)
     home = box_of(page, "lowest")
     page.locator("#surface").focus()
-    page.keyboard.down("d")
+    # Short presses. On a busy computer a held key moves the label out of the picture.
     for _ in range(100):
-        page.wait_for_timeout(100)
+        page.keyboard.press("d", delay=100)
+        rest(page)
         if box_of(page, "lowest")["x"] < home["x"] - 5:
             break
-    page.keyboard.up("d")
-    rest(page)
     assert box_of(page, "lowest")["x"] < home["x"] - 5
     page.click("[data-place=whole]")
     rest(page)
@@ -558,3 +562,18 @@ def test_depth_colours_can_be_switched_off(page):
     page.locator("label:has(#depth)").click()
     rest(page)
     assert canvas.screenshot() == coloured
+
+
+@pytest.mark.parametrize("path", ["", "network.html"])
+def test_a_browser_without_3d_pictures_says_so(browser, address, path):
+    page = browser.new_page()
+    page.add_init_script(
+        SEEN
+        + """const real = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (kind, ...more) {
+            return kind.includes("webgl") ? null : real.call(this, kind, ...more);
+        };"""
+    )
+    page.goto(f"{address}{path}")
+    expect(page.locator("#message")).to_contain_text("no 3D pictures")
+    page.close()

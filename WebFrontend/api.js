@@ -1,4 +1,5 @@
 // All calculations happen in Python. This file only sends requests.
+import { SILENT, send } from "./transport.js";
 
 export class ApiError extends Error {
   constructor(message, status) {
@@ -8,11 +9,11 @@ export class ApiError extends Error {
 }
 
 export async function get(path, query = {}) {
-  return answer(fetch(`${path}?${new URLSearchParams(query)}`));
+  return answer(send(`${path}?${new URLSearchParams(query)}`));
 }
 
 export async function post(path, body) {
-  return answer(fetch(path, {
+  return answer(send(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -24,7 +25,7 @@ async function answer(request) {
   try {
     response = await request;
   } catch {
-    throw new ApiError("The backend does not answer. Is app.py still running?");
+    throw new ApiError(SILENT);
   }
   const content = await response.json().catch(() => null);
   if (!response.ok || !content) {

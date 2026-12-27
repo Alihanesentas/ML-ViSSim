@@ -1,14 +1,13 @@
 // Draws the network with what every neuron answers, and the answer of the whole network.
 
-const DARK = matchMedia("(prefers-color-scheme: dark)");
 /** Class 0, no opinion, class 1. The colours are those of --run-1, the panel and --run-2. */
-const tones = () => (DARK.matches ? [[51, 140, 237], [25, 29, 31], [231, 102, 36]] : [[37, 125, 224], [255, 255, 255], [244, 114, 48]]);
+const TONES = [[51, 140, 237], [25, 29, 31], [231, 102, 36]];
 
 export const unpack = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 /** Bytes from 0 to 255 as a small picture: 128 has no colour. */
 function picture(bytes, side, strength) {
-  const [low, none, high] = tones(), image = new ImageData(side, side);
+  const [low, none, high] = TONES, image = new ImageData(side, side);
   bytes.forEach((byte, k) => {
     const part = (byte / 255) * 2 - 1, end = part < 0 ? low : high, much = Math.abs(part) ** 0.8 * strength;
     for (let c = 0; c < 3; c++) image.data[4 * k + c] = none[c] + (end[c] - none[c]) * much;
@@ -33,7 +32,7 @@ function prepare(canvas) {
 export function drawAnswer(canvas, output, points, reach) {
   const { pen, width, height } = prepare(canvas);
   if (!width) return;
-  const side = Math.sqrt(output.length), [low, none, high] = tones().map((c) => `rgb(${c})`);
+  const side = Math.sqrt(output.length), [low, none, high] = TONES.map((c) => `rgb(${c})`);
   pen.drawImage(picture(output, side, 0.55), 0, 0, width, height);
   pen.strokeStyle = none;
   pen.lineWidth = 1;
@@ -50,10 +49,10 @@ export function drawNet(canvas, run, k) {
   const { pen, width, height } = prepare(canvas);
   if (width < 200 || height < 220) return;
   const { sizes } = run, { neurons, weights, output } = run.frames[k];
-  const most = Math.max(...sizes), top = 74, bottom = 84, room = height - top - bottom;
+  const most = Math.max(...sizes), top = 74, bottom = document.getElementById("player").offsetHeight + 36, room = height - top - bottom;
   const side = Math.min(46, (room / most) * 0.84, (width / sizes.length) * 0.5);
   const last = Math.min(room * 0.6, width / sizes.length, 132);
-  const style = getComputedStyle(canvas), ink = style.color, [low, , high] = tones();
+  const style = getComputedStyle(canvas), ink = style.color, [low, , high] = TONES;
   const across = (layer) => 40 + ((width - 60 - last) * layer) / (sizes.length - 1);
   const at = (layer, i) => {
     const gap = Math.min(room / sizes[layer], side * 1.5);

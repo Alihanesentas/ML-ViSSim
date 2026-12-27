@@ -20,13 +20,24 @@ const FAR = 5.7;
 // A changed surface moves into its new shape. After this many milliseconds a third of the way is left.
 const MORPH = 75;
 
+/** Draws on a canvas. Without 3D pictures nothing works here, so the page says why it stays empty. */
+export function rendererOf(canvas) {
+  try {
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    return renderer;
+  } catch (error) {
+    Object.assign(document.getElementById("message"), { textContent: "This browser shows no 3D pictures: WebGL is missing or switched off. Try another browser, or switch on hardware acceleration in its settings.", className: "bad" });
+    throw error;
+  }
+}
+
 export class Scene {
   constructor(canvas, labels, { onpick = () => {}, names = ["w0", "w1", "cost"] } = {}) {
     this.names = names;
     this.canvas = canvas;
     this.labels = labels;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer = rendererOf(canvas);
     this.scene = new THREE.Scene();
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9499, 1.9));
     const sun = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -45,12 +56,27 @@ export class Scene {
     this.spent = [];
     this.time = 0;
 
-    canvas.addEventListener("dblclick", (event) => {
+    const pick = (event) => {
       const at = this.#pointAt(event);
       if (at) onpick(at);
+    };
+    // Not every phone turns two taps into a double-click, so they are counted here.
+    let finger = false;
+    canvas.addEventListener("dblclick", (event) => { if (!finger) pick(event); });
+    const near = (a, b, far, long) => a && b && Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) < far && b.timeStamp - a.timeStamp < long;
+    let down = null, tap = null;
+    canvas.addEventListener("pointerdown", (event) => {
+      finger = event.pointerType === "touch";
+      down = event.isPrimary ? event : null;
+    });
+    canvas.addEventListener("pointerup", (event) => {
+      if (!finger || !near(down, event, 10, 300)) return void (tap = null);
+      if (near(tap, event, 30, 400)) {
+        pick(event);
+        tap = null;
+      } else tap = event;
     });
     new ResizeObserver(() => this.#resize()).observe(canvas);
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => this.rebuild());
     this.#resize();
   }
 
@@ -427,8 +453,10 @@ export class Scene {
       // A pale edge keeps the line apart from the surface and from itself where it crosses.
       const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), fading(color, age), Math.max(matrices.length, 1));
       const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * 1.8, thick * 1.8, 1, 8, 1, true), fading(this.#color("--edge"), age, 0.55), line.instanceMatrix.count);
+      // Two faint, wider layers of the same colour let the line shine in the dark.
+      const shine = [3, 6].map((wide) => new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * wide, thick * wide, 1, 10, 1, true), Object.assign(fading(color, age, 0.1), { blending: THREE.AdditiveBlending }), line.instanceMatrix.count));
       matrices.forEach((m, k) => line.setMatrixAt(k, m));
-      edge.instanceMatrix = line.instanceMatrix;
+      for (const mesh of [edge, ...shine]) mesh.instanceMatrix = line.instanceMatrix;
       // Every calculated step has a dot, unless it would only thicken the line.
       const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(thick * 1.75, 14, 10), veil(color, 1), places.length);
       let shown = null;
@@ -443,7 +471,7 @@ export class Scene {
       const ring = new THREE.Mesh(new THREE.SphereGeometry(BALL * RING, 32, 20), veil(new THREE.Color("white"), 1)), core = new THREE.Mesh(new THREE.SphereGeometry(BALL, 32, 20), veil(color, 1));
       ball.add(glow, ring, core);
       const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 1, 6), veil(this.#color("--ink"), 0.35));
-      for (const mesh of [line, edge, dots]) mesh.frustumCulled = false;
+      for (const mesh of [line, edge, dots, ...shine]) mesh.frustumCulled = false;
       // Points down the steepest way. It is laid out along y and turned into place for every step.
       const arrow = new THREE.Group(), shaft = new THREE.CylinderGeometry(0.0022, 0.0022, 0.87, 8), tip = new THREE.ConeGeometry(0.0095, 0.13, 18);
       arrow.add(new THREE.Mesh(shaft.translate(0, 0.435, 0), ink), new THREE.Mesh(tip.translate(0, 0.935, 0), ink));
@@ -452,9 +480,9 @@ export class Scene {
         return size > 0 && Number.isFinite(size) ? [u / size, v / size] : null;
       });
       // Painted from the back to the front, over the surface: it would dull what lies on it.
-      [pin, edge, line, dots, arrow.children[0], arrow.children[1], glow, ring, core].forEach((part, k) => { part.renderOrder = k + 1; });
-      this.paths.add(line, edge, dots, ball, pin, arrow);
-      return { arrow, ways, places, costs: run.cost, until, age, line, edge, dots, ball, pin, steps: places.length - 1 };
+      [pin, edge, ...shine, line, dots, arrow.children[0], arrow.children[1], glow, ring, core].forEach((part, k) => { part.renderOrder = k + 1; });
+      this.paths.add(line, edge, ...shine, dots, ball, pin, arrow);
+      return { arrow, ways, places, costs: run.cost, until, age, lines: [line, edge, ...shine], dots, ball, pin, steps: places.length - 1 };
     });
   }
 
@@ -463,7 +491,7 @@ export class Scene {
     this.time = time;
     for (const walker of this.walkers ?? []) {
       const step = Math.min(Math.floor(time), walker.steps), [u, v] = walker.places[step];
-      walker.line.count = walker.edge.count = walker.until[step];
+      for (const line of walker.lines) line.count = walker.until[step];
       walker.age.value = Math.max(walker.until[step], 1);
       walker.dots.count = step + 1;
       walker.ball.visible = Math.abs(u) <= 1 && Math.abs(v) <= 1;
@@ -496,7 +524,7 @@ export class Scene {
   }
 
   #color(name) {
-    // The browser resolves light-dark() only for a real property, so ask an element.
+    // The browser resolves a variable only for a real property, so ask an element.
     const probe = element("i", { style: `color:var(${name})` });
     this.labels.append(probe);
     const color = new THREE.Color(getComputedStyle(probe).color);
@@ -508,7 +536,7 @@ export class Scene {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     if (!width || !height) return;
     this.renderer.setSize(width, height, false);
-    this.cameras.resize(width, height);
+    this.cameras.resize(width, height, parseFloat(getComputedStyle(this.canvas).getPropertyValue("--raised")) || 0);
     this.draw();
   }
 

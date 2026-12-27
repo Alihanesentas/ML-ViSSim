@@ -1,20 +1,37 @@
-# ML-ViSSim
+<h1 align="center">ML-ViSSim</h1>
 
-An interactive 3D simulation that shows how a learning algorithm walks down a cost surface.
-Made for students who want to see what gradient descent does, one step at a time.
+<p align="center"><b>See how a machine learns: every step of the walk down the cost surface, calculated and never made up.</b></p>
 
-![The web client: three algorithms on the same cost surface](docx/web-client.png)
+<p align="center">
+  <a href="https://github.com/Alihanesentas/ML-ViSSim/actions/workflows/backend.yml"><img alt="Tests" src="https://github.com/Alihanesentas/ML-ViSSim/actions/workflows/backend.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <img alt="Python 3.12 or newer" src="https://img.shields.io/badge/python-3.12%2B-blue">
+</p>
 
-| Folder | Contents |
+<p align="center"><a href="https://alihanesentas.github.io/ML-ViSSim/"><b>▶ Open it in your browser</b></a>, there is nothing to install</p>
+
+![Three algorithms walk down the same surface. Two stop in the first valley, one rolls on into the lowest](images/walk.gif)
+
+An interactive 3D simulation for everyone who wants to understand what gradient descent, momentum,
+Adam and others really do. Choose data, a model and up to three algorithms, and watch them step by step
+with the exact cost, slope and distance to the lowest point.
+
+| | |
 |---|---|
-| `PythonBackend/` | All calculations, behind a small HTTP interface |
-| `WebFrontend/` | The client for the browser, served by the backend |
-| `UnityFrontend/` | The client for the desktop (Unity 6000.0.60f1) |
-| `docx/` | Project proposal, requirements and design documents, and [what is done of them](docx/requirements-status.md) |
+| ![A network that has learned two spirals](images/network.png) | ![The way of the training down the loss surface](images/loss.png) |
+| **A whole network, neuron by neuron.** See what each one answers, epoch by epoch, while it learns. | **The loss surface around a real training.** The page says how much of the way lies in this picture. |
 
-## Run it
+**Three things to try first**, from the list *Open an example*:
 
-Needs Python 3.12 or newer.
+1. *How long should a step be?* A learning rate of 1.8 jumps across the valley and arrives. 2.05 never does.
+2. *Stuck in the wrong valley.* Momentum rolls through the valley in which the others stop.
+3. *Learning by heart*, on the page *Whole network*. The loss on its own points falls while the loss on
+   new ones climbs.
+
+## Run it on your own computer
+
+Needs Python 3.12 or newer. Take the package of the
+[latest release](https://github.com/Alihanesentas/ML-ViSSim/releases/latest) or clone this repository, then:
 
 ```sh
 python3 start.py
@@ -27,6 +44,29 @@ After that nothing is loaded from the internet. The page opens in the browser by
 always looks at port 5000. On a Mac, AirPlay Receiver uses that port: switch it off in System
 Settings first. The browser does not mind, because `start.py` then takes another port.
 
+## Without a server
+
+The [page on the internet](https://alihanesentas.github.io/ML-ViSSim/) has no server. The same Python backend
+runs inside the visitor's browser, with [Pyodide](https://pyodide.org). A table you import never leaves
+your computer.
+
+- The first visit loads about 11 MB. SciPy and scikit-learn follow only when a calculation needs them.
+- The numbers are those of the server: the tests compare both, in the engines of Chrome and Safari.
+- Long calculations take longer than on your own computer with `start.py`.
+
+`python BrowserBackend/build.py site` makes this version in the folder `site`. Any host for plain
+files can serve it.
+
+## What is where
+
+| Folder | Contents |
+|---|---|
+| `PythonBackend/` | All calculations, behind a small HTTP interface |
+| `WebFrontend/` | The client for the browser, served by the backend |
+| `BrowserBackend/` | What it takes to run both without a server |
+| `UnityFrontend/` | The client for the desktop (Unity 6000.0.60f1) |
+| `design/` | The first sketch of the interface |
+
 ## What the web client does
 
 - Generate data from a pattern or a formula of your own, or import a CSV table, choose a model, and compare up to three algorithms.
@@ -34,7 +74,9 @@ Settings first. The browser does not mind, because `start.py` then takes another
   surface, its values and the walks change with it. Or let a random surface be made up.
 - Look through the surface into a coordinate box with a cost axis, or switch to a solid block or a map.
   A ball only ever stands at a calculated place, at its exact cost; nothing between two steps is made up.
-- Turn the surface. Double-click it to start somewhere else.
+- Turn the surface. Double-click it to start somewhere else, or tap it twice on a phone.
+- Take the tour: 30 seconds on what is to be seen. A first visit begins with it, and **Tour** in the
+  title opens it again.
 - Play, pause and step. The cost, the slope and the fitted curve follow every step.
 - See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
 - See how far noise in the data could move the lowest point.
@@ -79,9 +121,13 @@ cd PythonBackend
 .venv/bin/ruff check . && .venv/bin/pytest -q
 ```
 
-The web client is tested in a real browser; see `browser_tests/test_page.py`.
+The web client is tested in a real browser; see `browser_tests/test_page.py`. The version without a
+server has its own tests in `browser_tests/test_site.py`.
 
 ## How exact it is
+
+<details>
+<summary>Open</summary>
 
 - Every step also returns `gradient_norm`, `excess_cost` (height above the lowest possible cost) and
   `converged`. A walk has arrived when going on could lower the cost by no more than a millionth of
@@ -125,6 +171,8 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
   lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
   of the default data; with 100 points it is 0.01.
 
+</details>
+
 ## What there is to choose from
 
 - **Models:** straight line, curve, logistic regression, one neuron, a small network, and three test surfaces that
@@ -134,6 +182,9 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 - **Data:** generated from a pattern or a typed-in formula, or a CSV table of your own. It stays in memory.
 
 ## Interface
+
+<details>
+<summary>Open</summary>
 
 | Request | Answer |
 |---|---|
@@ -158,6 +209,8 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 | `POST /try_starts` | one algorithm from `side` x `side` starts: which arrive, steps, looks at the data |
 | `POST /search_hyperparameter` | the error of `knn`, `decision_tree` or `random_forest` for every setting |
 
+</details>
+
 ## How the backend is built
 
 - `expressions.py`: reads typed-in formulas and calculates their exact slopes and curvatures.
@@ -171,10 +224,15 @@ The web client is tested in a real browser; see `browser_tests/test_page.py`.
 ## How the web client is built
 
 - `main.js`: connects the settings, the backend and the pictures. `state.js` holds what the page
-  knows, `api.js` sends the requests.
+  knows, `api.js` sends the requests through `transport.js`.
 - `scene.js`: the surface, the paths and the balls. `plot.js`: the small line and scatter charts.
 - `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
-- `own.js`: the form for a function of your own.
+- `own.js`: the form for a function of your own. `tour.js`: the cards of the tour.
 - `network.js`: the page of the whole network. `neurons.js` draws the network and its answers.
 - `pages.js`: the list of pages in the navigation. A new page is one more line.
 - `examples.js`: the examples. A new one is one more entry.
+
+## License
+
+[MIT](LICENSE). Some files belong to others and keep their own terms: see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
