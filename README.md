@@ -18,8 +18,12 @@ with the exact cost, slope and distance to the lowest point.
 
 | | |
 |---|---|
-| ![A network that has learned two spirals](images/network.png) | ![The way of the training down the loss surface](images/loss.png) |
-| **A whole network, neuron by neuron.** See what each one answers, epoch by epoch, while it learns. | **The loss surface around a real training.** The page says how much of the way lies in this picture. |
+| ![A sheet with two spirals is folded until a flat cut parts them](images/folding.gif) | ![Balls roll into four valleys, each in the colour of its valley](images/swarm.png) |
+| **How a network thinks in space.** It folds the plane of its data, layer by layer, until one flat cut parts the colours. | **256 starts at once.** The colours show from the first step on which valley catches which part. |
+| ![A network that has learned two spirals](images/network.png) | ![Lights cross a maze, some to the goal and some in circles](images/maze.png) |
+| **A whole network, neuron by neuron.** See what each one answers, epoch by epoch, and send a point through it. | **An agent that learns by trying.** A light from every place shows where its best moves lead. |
+| ![A round and a long bowl under a ball on a surface](images/bowl.png) | ![The way of the training down the loss surface](images/loss.png) |
+| **What a step believes.** Every step goes to the bottom of a bowl, and the learning rate is its width. | **The loss surface around a real training.** The page says how much of the way lies in this picture. |
 
 **Three things to try first**, from the list *Open an example*:
 
