@@ -5,7 +5,6 @@ import * as THREE from "three";
 const MOVE = 260, REST = 1100; // milliseconds for one move, and before all begin again
 const LONGEST = 1.6; // times the longest way, so that circles can be seen as circles
 const TAIL = 7, APART = 24; // lights behind each other, and the milliseconds between them
-const AWAY = 1e4; // where nobody sees it
 const WHITE = new THREE.Color("white");
 
 /**
