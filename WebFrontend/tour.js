@@ -38,6 +38,7 @@ function show(name, steps) {
     Object.assign(card.style, { left: `${left}px`, top: `${top}px` });
   };
   let later;
+  const watcher = new ResizeObserver(() => place());
   /** Bring the part into sight. On a phone the card covers the lower end of the window. */
   const look = () => {
     const target = document.querySelector(steps[at][0]), { top, bottom } = target.getBoundingClientRect(), covered = card.offsetWidth > innerWidth - 40 ? card.offsetHeight + 20 : 0;
@@ -53,9 +54,11 @@ function show(name, steps) {
     skip.hidden = at === steps.length - 1;
     next.textContent = at === steps.length - 1 ? "Done" : "Next";
     act?.();
+    // Its numbers go on changing, and so may its height.
+    watcher.disconnect();
+    watcher.observe(document.querySelector(steps[at][0]));
     look();
     place();
-    // What stands above the part may still change its height.
     clearTimeout(later);
     later = setTimeout(look, 250);
     next.focus({ preventScroll: true });
@@ -64,6 +67,7 @@ function show(name, steps) {
   close = () => {
     close = () => {};
     clearTimeout(later);
+    watcher.disconnect();
     ring.remove();
     card.remove();
     removeEventListener("scroll", place, true);
