@@ -304,7 +304,7 @@ function filmOf() {
     const now = { means: () => `inertia ${short(frame.score)}`, mixture: () => `log-likelihood per point ${short(frame.score)}`, density: () => `${groupsAt(run, k)} groups` }[run.method]();
     return [{ color: "--run-1", text: `${name}, step ${k}: ${now}` }];
   };
-  return { scene: on ? space : flat, words, play: () => play(true), over: () => !state.playing || state.run !== run || inSpace() !== on };
+  return { scene: on ? space : flat, words, play: () => play(true), over: () => !state.playing, gone: () => state.run !== run || inSpace() !== on };
 }
 
 // ---- Settings

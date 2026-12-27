@@ -307,7 +307,7 @@ function trainingFilm() {
   setFrame(0, 0);
   const { run } = state;
   const words = () => run.agents.map(({ name, color, frames }) => ({ color, text: `${name}, episode ${frames[state.frame].episode}: its way is worth ${short(frames[state.frame].worth)}` }));
-  return { scene, words, play: () => play(true), over: () => !state.playing || state.run !== run };
+  return { scene, words, play: () => play(true), over: () => !state.playing, gone: () => state.run !== run };
 }
 
 // ---- Settings

@@ -186,7 +186,7 @@ function walksFilm() {
     return `${range === "own" ? "Every surface has its own height scale" : `All heights: ${between(panes[0].scene)}`}${kind === "log" ? ", compressed" : ""}`;
   };
   const words = () => [{ color: "--ink", text: `Step ${state.moment} of ${last}` }, { color: "--depth-2", text: heights() }];
-  return { scene: sheet, words, play: () => play(true), over: () => !state.playing || state.shown.panes !== all };
+  return { scene: sheet, words, play: () => play(true), over: () => !state.playing, gone: () => state.shown.panes !== all };
 }
 
 function show(result) {

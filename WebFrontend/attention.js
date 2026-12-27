@@ -436,7 +436,7 @@ function filmOf() {
     return [{ color: "--depth-2", text: `After ${many(step)} steps: ${percent(exam.answers ?? exam.right, 0)} of the ${text ? "characters guessed" : "answers"} right` }];
   };
   const start = () => play("time", () => play("write", () => { over = true; }));
-  return { scene: film, words, play: start, over: () => over || !state.playing || state.job.id !== job.id };
+  return { scene: film, words, play: start, over: () => over || !state.playing, gone: () => state.job.id !== job.id };
 }
 
 function goTo(set, value) {
