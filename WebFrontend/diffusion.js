@@ -73,6 +73,13 @@ async function learn({ wait = 0, then, same = false } = {}) {
   try {
     const { plan, drawing } = state;
     const kept = known && await get("diffusion_training", { id: known }).catch(() => null);
+    if (!kept) {
+      // Without a server the answer only comes when the training is over.
+      $("learning-text").textContent = "Training";
+      $("learned").removeAttribute("value");
+      $("cancel").hidden = true;
+      $("learning").hidden = false;
+    }
     const job = kept || await post("train_diffusion", { ...plan, drawing });
     if (mine !== turn) return void post("cancel_diffusion", { id: job.id }).catch(() => {});
     walks.clear();
@@ -103,7 +110,7 @@ async function watch(mine) {
   const going = ({ state: now, moments }) => now === "running" || (now === "cancelled" && !moments.length);
   while (going(state.job)) {
     const { job } = state, newest = job.moments.length - 1;
-    $("learning").hidden = false;
+    $("learning").hidden = $("cancel").hidden = false;
     $("learned").value = job.step / job.steps;
     $("learning-text").textContent = `Step ${job.step.toLocaleString("en")} of ${job.steps.toLocaleString("en")}`;
     if (newest > state.moment) await showMoment(newest, mine, !state.playing);
@@ -469,7 +476,7 @@ function connect() {
     event.preventDefault();
     action();
   });
-  addEventListener("pagehide", () => { if (state.job?.state === "running") navigator.sendBeacon("cancel_diffusion", new Blob([JSON.stringify({ id: state.job.id })], { type: "application/json" })); });
+  addEventListener("pagehide", () => { if (state.job?.state === "running") drop(); });
   const watcher = new ResizeObserver(redraw);
   for (const id of ["record", "mix"]) watcher.observe($(id));
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {

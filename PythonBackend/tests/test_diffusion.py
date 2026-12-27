@@ -2,6 +2,7 @@
 
 import time
 from base64 import b64decode
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -306,6 +307,28 @@ def test_a_training_can_be_watched_and_cancelled(client, post, monkeypatch):
         time.sleep(0.05)
         steps.append(client.get(f"/diffusion_training?id={job['id']}").get_json()["step"])
     assert steps[-1] < 20_000 and len(steps) < 1000
+
+
+def test_without_threads_the_request_does_the_training(client, post, monkeypatch):
+    def refuse(_thread):
+        raise RuntimeError("can't start new thread")
+
+    body = {"steps": 50, "neurons": 12}
+    with monkeypatch.context() as patch:
+        patch.setattr("threading.Thread.start", refuse)
+        job = post("/train_diffusion", **body, seed=8)
+    assert job["state"] == "done" and job["step"] == 50 and len(job["moments"]) == len(moments(50))
+    assert job["loss"] == trained(Plan(**body, seed=8))[1]
+    assert post("/walk_diffusion", id=job["id"], moment=7, points=20)["step"] == 50
+
+
+def test_large_libraries_are_only_loaded_when_needed():
+    services = Path(diffusion_jobs.__file__).parent
+    for name in ("diffusion_jobs", "diffusion_service", "distance_service", "shapes", "letters"):
+        top = [
+            line for line in (services / f"{name}.py").read_text().splitlines() if line[:1] > " "
+        ]
+        assert not [line for line in top if "scipy" in line or "sklearn" in line], name
 
 
 def test_a_huge_rate_says_so(client):

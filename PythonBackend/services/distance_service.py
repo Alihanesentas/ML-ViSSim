@@ -1,7 +1,6 @@
 """How far a cloud of points is from a shape, and how far real points of the shape are from it."""
 
 import numpy as np
-from scipy.spatial import cKDTree
 
 from services.shapes import Shape
 
@@ -20,6 +19,8 @@ class Judge:
     """
 
     def __init__(self, shape: Shape, count: int, seed: int):
+        from scipy.spatial import cKDTree  # a large download when the page runs without a server
+
         rng = np.random.default_rng([seed, 5])
         angle = np.arange(SIDES) * np.pi / SIDES
         self._sides = np.stack([np.cos(angle), np.sin(angle)]).astype(np.float32)

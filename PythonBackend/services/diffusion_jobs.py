@@ -118,8 +118,12 @@ class DiffusionJobs:
             self._jobs.move_to_end(job.id)
             for old in [j for j in self._jobs.values() if j.state != "running"][: -KEPT_JOBS + 1]:
                 del self._jobs[old.id]
+        try:
             threading.Thread(target=job.run, daemon=True).start()
-            return job
+        except RuntimeError:
+            # Inside a browser there are no threads. The request then waits for the whole training.
+            job.run()
+        return job
 
     def get(self, name: str) -> Job:
         job = self._jobs.get(name)
