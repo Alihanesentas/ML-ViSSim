@@ -8,6 +8,7 @@ import { $, ENDINGS, algorithm, lastStep, nameOf, state } from "./state.js";
 export function showStep(step) {
   showNumbers(step);
   if (!$("panel-cost").hidden) showCost(step);
+  if (!$("panel-sizes").hidden) showSizes(step);
   if (!$("panel-log").hidden) showLog(step);
   showFit(step);
 }
@@ -45,6 +46,19 @@ function showCost(step) {
     references: state.facts.uncertainty ? [{ axis: "y", at: state.facts.uncertainty.cost, name: "below this it fits only noise:" }] : [],
     cursor: epochs ? undefined : step, tooltip: true,
   });
+}
+
+/** How far every step went, and the learning rate it was taken with. Not every algorithm has one. */
+function showSizes(step) {
+  const x = { title: "Step", range: [0, Math.max(lastStep(), 1)] }, more = { cursor: step, tooltip: true };
+  const line = (run, points) => ({ name: nameOf(run.walker), color: `var(${run.walker.color})`, points });
+  plot($("lengths"), {
+    x, y: { title: "Length of the step", log: true }, ...more,
+    lines: state.runs.map((run) => line(run, run.w0.slice(1).map((w0, k) => [k + 1, Math.hypot(w0 - run.w0[k], run.w1[k + 1] - run.w1[k])]))),
+  });
+  const rated = state.runs.filter(({ walker }) => walker.settings.learning_rate !== undefined && walker.algorithm !== "OwnRule");
+  $("rate-plan").style.display = rated.length ? "" : "none";
+  if (rated.length) plot($("rate-plan"), { x, y: { title: "Learning rate" }, ...more, lines: rated.map((run) => line(run, run.cost.slice(0, -1).map((_, k) => [k + 1, run.rate ? run.rate[k] : run.walker.settings.learning_rate]))) });
 }
 
 function showLog(step) {

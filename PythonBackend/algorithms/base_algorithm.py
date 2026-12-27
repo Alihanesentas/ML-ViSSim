@@ -4,7 +4,8 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 
-from hyperparameters import Hyperparameter
+from algorithms.schedules import CONSTANT, SCHEDULE, SPAN, share
+from hyperparameters import Choice, Hyperparameter
 from models import BaseModel
 from services.dataset import Dataset
 
@@ -14,7 +15,22 @@ def learning_rate(default: float) -> Hyperparameter:
     return Hyperparameter("learning_rate", "Learning rate", default, 0, 1e6)
 
 
+def rated(default: float, *more: Hyperparameter | Choice) -> tuple:
+    """The settings of an algorithm with a learning rate, which can change with the steps."""
+    return (learning_rate(default), *more, SCHEDULE, SPAN)
+
+
 SEED = Hyperparameter("seed", "Random seed", 0, 0, 2**31 - 1, whole=True)
+
+
+# How the list of algorithms is parted, in this order.
+ALONG, EACH, CURVED, BLIND, OWN = (
+    "Along the slope",
+    "A rate for every direction",
+    "With the curvature",
+    "Without the slope",
+    "Your own",
+)
 
 
 class BaseAlgorithm(ABC):
@@ -28,16 +44,28 @@ class BaseAlgorithm(ABC):
     label: str
     formula: str
     description: str
-    hyperparameters: tuple[Hyperparameter, ...] = ()
+    family: str = ALONG
+    hyperparameters: tuple[Hyperparameter | Choice, ...] = ()
     needs_data = False
     # Whether the step grows with the slope, so that a steep surface needs a small learning rate.
     follows_slope = False
     # Whether a step asks for one slope and then calculates number by number. Then many walks can
     # take their steps together, with one column for each in `current_w` and in the memory.
     side_by_side = False
+    # How the places in `company` belong together: "points", or the corners of a "ring".
+    company_shape: str | None = None
 
     def __init__(self, given: dict):
         self.settings = {h.name: h.read(given) for h in self.hyperparameters}
+
+    def rate(self, iteration: int) -> float:
+        """The learning rate of the step after `iteration` others."""
+        rate, plan = self.settings["learning_rate"], self.settings.get("schedule", CONSTANT)
+        return rate if plan == CONSTANT else rate * share(plan, iteration, self.settings["span"])
+
+    def company(self, memory: dict[str, np.ndarray]) -> np.ndarray | None:
+        """Other places the algorithm keeps in mind besides its position, shape (places, 2)."""
+        return None
 
     @abstractmethod
     def step(
@@ -57,6 +85,7 @@ class BaseAlgorithm(ABC):
         w: np.ndarray,
         slope: np.ndarray,
         after: np.ndarray,
+        iteration: int,
     ) -> np.ndarray | None:
         """What the step takes the ground for: a bowl that touches it at `w` with the same slope.
 

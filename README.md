@@ -115,6 +115,20 @@ files can serve it.
 - Move through the space with the mouse, the wheel (towards the pointer) or the keys, or let the camera
   follow the ball. Depth colours can be switched off.
 
+- Follow an algorithm that sends out many points, such as a particle swarm or CMA-ES. All its points stand on
+  the surface at every step.
+- Let the learning rate follow one of ten plans, and open **Steps** to see it next to the length of every step.
+
+### All algorithms
+
+Every algorithm walks down the same surface from the same start, each on a small map of its own.
+
+- Press any place on a map to begin there, choose another surface or type in one of your own.
+- Choose **Same work** for a fair race: one step of a swarm asks for dozens of costs, one step of gradient
+  descent for a single slope. The page counts how often each one looks at the surface.
+- Open **Ranking** to see who needs how many steps and how much work, and a link to watch any of them in 3D.
+- Make every learning rate ten times larger, or let all of them follow a plan.
+
 ### A whole network
 
 The second page trains a network with up to 8 layers of 32 neurons. Everything on it is calculated by
@@ -123,6 +137,8 @@ a real training, with slopes from backpropagation; nothing is a prepared animati
 - See what every neuron answers for every place of the data, and how strong each connection is, epoch by epoch.
 - Choose **16 starts** and the same training begins 16 times with other numbers. The networks learn next to
   each other, and one sees how much of a success was luck. Click one to look into it.
+- Choose **Algorithms** and the same training runs once with each of 20 algorithms, from gradient descent to
+  Lion, LAMB and Muon, each at a learning rate that suits it.
 - Open **Split** and the points part into train, validation and test, each with its live score. The same
   training runs with 16 splits, so one sees how far a score can lie from the one on 2,000 new points.
   **Best of 16** lets validation choose one of 16 networks, and shows why the test must not take part in that.
@@ -330,6 +346,7 @@ server has its own tests in `browser_tests/test_site.py`.
 | `POST /configure_model` | a built-in `model` with other `settings`. Its `name` is then a model |
 | `GET /made_up_function` | a random landscape; the same `seed` gives the same one |
 | `GET /network_choices` | data shapes, activations, first weights and algorithms for `/train_network` |
+| `POST /train_algorithms` | the same training once with every algorithm for networks |
 | `POST /train_many` | the same training from sixteen beginnings: what every network answers and how much of it is right |
 | `POST /train_network` | a whole training: losses, slopes, pictures of the neurons and the loss surface |
 | `GET /maze_choices` | kinds of mazes and learning rules for `/train_agent` |
@@ -392,7 +409,7 @@ server has its own tests in `browser_tests/test_site.py`.
 - `own.js`: the form for a function of your own. `tour.js`: the cards of the tour. `film.js`: the video.
 - `network.js`: the page of the whole network. `neurons.js` draws the network and its answers,
   `signals.js` the way of a point through it, `fold.js` the sheet that is folded,
-  `wall.js` the sixteen networks.
+  `wall.js` many networks next to each other.
 - `swarm.js`: hundreds of balls at once. `bowl.js`: the bowl whose bottom a step goes to.
   `batch.js`, `ground.js`: the ground that the rows of one step show.
 - `maze.js`: the page of the learning agent. `mazescene.js` draws the maze, `flow.js` the
@@ -403,6 +420,7 @@ server has its own tests in `browser_tests/test_site.py`.
   surface over it, `clustertries.js` the many starts and scores, `clusterexamples.js` holds the examples.
 - `diffusion.js`: the page of the diffusion model. `cloud.js` draws its points and paths, `sketch.js`
   takes a drawing, `diffusionexamples.js` holds its examples.
+- `race.js`: the page with all algorithms. `racemaps.js` draws its small maps.
 - `gan.js`: the page of the two rivals. `rivalscene.js` draws their game, `ganexamples.js` holds its
   examples. `planform.js`: the settings of this page and the diffusion page, and how the address keeps them.
 - `attention.js`: the page of the transformer. `arcs.js` draws its lines and heat maps,

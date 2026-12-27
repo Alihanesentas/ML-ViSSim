@@ -3,6 +3,7 @@ import { element } from "./format.js";
 
 const PAGES = [
   ["index.html", "Two numbers"],
+  ["race.html", "All algorithms"],
   ["network.html", "Whole network"],
   ["maze.html", "Learning agent"],
   ["compare-surfaces.html", "Side by side"],

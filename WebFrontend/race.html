@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All algorithms – ML-ViSSim</title>
+<meta name="description" content="Every optimizer walks down the same surface from the same start: gradient descent, Adam, BFGS, swarms, evolution and more. See who arrives, and what it costs.">
+<meta name="theme-color" content="#101415">
+<meta property="og:type" content="website">
+<meta property="og:title" content="All algorithms – ML-ViSSim">
+<meta property="og:description" content="Every optimizer walks down the same surface from the same start: gradient descent, Adam, BFGS, swarms, evolution and more. See who arrives, and what it costs.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/race.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/preview.png">
+<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="race.css">
+<script type="module" src="race.js"></script>
+</head>
+<body>
+<main>
+  <form id="setup" aria-label="Settings" autocomplete="off">
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
+    <nav class="switch pages" aria-label="Pages"></nav>
+    <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
+    <p class="hint" id="example-text" role="status"></p>
+    <fieldset><legend>Surface</legend>
+      <label class="row">Surface <select id="surface-of" aria-label="Surface"></select></label>
+      <div id="own" hidden>
+        <label>Height of every place <input id="formula" type="text" spellcheck="false" maxlength="400" aria-describedby="problem"></label>
+        <p class="problem" id="problem" role="status"></p>
+        <div id="own-controls"></div>
+      </div>
+    </fieldset>
+    <fieldset><legend>Start</legend>
+      <label class="row">w0 <input id="start0" type="number" step="any" required></label><label class="row">w1 <input id="start1" type="number" step="any" required></label>
+      <p class="hint">Or press any place on a map.</p>
+    </fieldset>
+    <fieldset><legend>All of them</legend><div id="race-controls"></div></fieldset>
+  </form>
+
+  <section id="stage" inert aria-label="The maps">
+    <div id="view">
+      <div class="switch" title="A step of one algorithm can cost as much as hundreds of another. Looks count how often the whole surface function is asked.">
+        <label><input type="radio" name="by" value="steps" checked><span>Same steps</span></label>
+        <label><input type="radio" name="by" value="looks"><span>Same work</span></label>
+      </div>
+      <button type="button" id="film" title="Plays the race once and saves it as a video.">Save video</button>
+      <p id="scale"></p>
+    </div>
+    <div id="field" class="scroll"><div id="sheet"><canvas id="race" role="img" aria-label="The same surface once for every algorithm, with its way down"></canvas><div id="names"></div><div id="film-labels" aria-hidden="true"></div></div></div>
+    <div id="player" role="group" aria-label="Playback">
+      <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+      <button type="button" id="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
+      <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Moment of the game">
+      <output id="now"></output>
+      <select id="speed" aria-label="Speed"><option value="24">Slow</option><option value="12" selected>Normal</option><option value="5">Fast</option></select>
+    </div>
+  </section>
+
+  <aside id="facts" inert aria-label="Result">
+    <div class="pairs" id="scores"></div>
+    <section id="chosen"><h2 id="chosen-name"></h2><p id="say"></p><dl id="about"></dl><a id="open3d" href="index.html">Watch it in 3D</a></section>
+  </aside>
+
+  <section id="record" inert aria-label="Record">
+    <div role="tablist" class="tabs">
+      <button type="button" role="tab" id="tab-cost" aria-controls="panel-cost" aria-selected="true">Way down</button>
+      <button type="button" role="tab" id="tab-ranking" aria-controls="panel-ranking" aria-selected="false" tabindex="-1">Ranking</button>
+    </div>
+    <div id="panel-cost" role="tabpanel" aria-labelledby="tab-cost"><div class="keys" id="keys"></div><svg id="cost" role="img" aria-label="Height above the lowest cost, for every algorithm"></svg></div>
+    <div id="panel-ranking" role="tabpanel" aria-labelledby="tab-ranking" class="scroll" hidden><table id="ranking"></table></div>
+  </section>
+</main>
+<p id="message" role="status"></p>
+</body>
+</html>

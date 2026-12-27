@@ -8,7 +8,6 @@ import pytest
 from models.activations import ACTIVATIONS, sigmoid
 from services.plane_data import SHAPES, make_points
 from services.training_service import (
-    OPTIMIZERS,
     OUTPUT_SIDE,
     Net,
     Plan,
@@ -37,7 +36,7 @@ def test_backpropagation_agrees_with_the_loss(name):
 
 def test_one_step_of_every_optimizer_by_hand():
     net = Net((3,), ACTIVATIONS["tanh"])
-    for name in OPTIMIZERS:
+    for name in ("sgd", "momentum", "adam"):
         plan = Plan((3,), optimizer=name, rate=0.1, batch=999, epochs=2)
         path, _ = walk(net, plan, SEEN)
         first, second = (net.slope(w, SEEN.x, SEEN.y) for w in path[:2])
@@ -110,7 +109,7 @@ def test_a_huge_rate_diverges_and_says_so(client):
 
 def test_over_http(client, post):
     choices = client.get("/network_choices").get_json()
-    assert {"shape", "activation", "beginning", "optimizer"} == set(choices)
+    assert {"shape", "activation", "beginning", "optimizer", "schedule"} == set(choices)
     result = post("/train_network", layers=[5], epochs=10, rows=40)
     assert len(result["points"]["x"]) == 40 and result["numbers"] == 21
     too_much = {"layers": [32] * 8, "rows": 2000, "epochs": 2000}

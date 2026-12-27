@@ -2,6 +2,16 @@
 
 ## 0.2.0 (not released)
 
+- **36 algorithms** instead of nine: averaged SGD, SAM, Adadelta, Rprop, AdamW, Nadam, AMSGrad, Adamax, RAdam,
+  AdaBelief, Lion, LAMB, FTRL, steepest and coordinate descent, conjugate gradient, BFGS, L-BFGS, a trust region,
+  simulated annealing, Nelder–Mead, particle swarm, differential evolution, a genetic algorithm, CMA-ES,
+  Bayesian optimisation and more. The points a swarm sends out are shown on the surface.
+- **Plans for the learning rate:** ten of them, such as cosine, warm-up and one cycle. The tab **Steps** shows the
+  rate and the length of every step.
+- **All algorithms:** a new page on which all of them walk down the same surface at once, with the same number of
+  steps or the same amount of work, and a ranking.
+- **Whole network:** 20 algorithms and the same ten plans. The view **Algorithms** trains the same network
+  with each of them, next to each other.
 - **Loss curves:** the cost when only one of the two numbers changes, with the slope at every ball, and the
   loss of every single row.
 - **Rules and functions in your own words:** `theta -= lr * grad` and `w_{t+1} = w_t - η ∇L(w_t)` are understood

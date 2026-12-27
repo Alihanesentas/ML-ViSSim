@@ -1,13 +1,17 @@
 """The "light load": one step of an algorithm, or a whole run of them."""
 
 import json
+from base64 import b64encode
+from collections.abc import Callable
 
 import numpy as np
 
 from algorithms import BaseAlgorithm
+from algorithms.schedules import CONSTANT
 from errors import InvalidInput
 from models import BaseModel
 from models.base_model import newton_step
+from services.counted import Counted
 from services.dataset import Dataset
 
 # A walk has arrived when going on could lower the cost by no more than this part of a typical
@@ -69,7 +73,21 @@ class SimulationService:
 
         The lists in the answer hold one value per step. The first one belongs to the start.
         """
-        path, costs, stopped = walk(model, algorithm, data, start, max_steps)
+        company, counted, looks = [algorithm.company({})], Counted(model, data.size), [0.0]
+
+        def watch(memory):
+            company.append(algorithm.company(memory))
+            looks.append(round(counted.looks, 6))
+
+        path, costs, stopped = walk(
+            model,
+            algorithm,
+            data,
+            start,
+            max_steps,
+            seen_by_algorithm=counted,
+            watch=watch,
+        )
         with np.errstate(over="ignore", invalid="ignore"):
             excess = [model.excess_cost(data, w) for w in path]
             slopes = [model.calculate_gradient_at_point(data, w) for w in path]
@@ -86,6 +104,10 @@ class SimulationService:
             "slope1": finite([slope[1] for slope in slopes]),
             "turn": _turns(path, slopes),
             "bowl": _bowls(model, algorithm, data, path, slopes),
+            "company": _company(company[: len(path)], algorithm.company_shape),
+            "rate": _rates(algorithm, len(path)),
+            # How often it has asked for a cost or a slope until then, in looks at all data.
+            "looks": looks[: len(path)],
             "stopped": stopped,
             "steps": len(path) - 1,
             # Only a search without slopes can end higher than it once was.
@@ -101,11 +123,13 @@ def walk(
     max_steps: int,
     seen_by_algorithm: BaseModel | None = None,
     close_enough: float | None = None,
+    watch: Callable[[dict], None] | None = None,
 ) -> tuple[list[np.ndarray], list[float], str]:
     """Every place, the cost there, and why the walk ended.
 
     `seen_by_algorithm` stands in for the model inside the steps, to watch what they ask.
     With `close_enough` the walk ends as soon as it is no higher than that above the lowest cost.
+    `watch` gets what the algorithm remembers after every step.
     """
 
     def ending(w: np.ndarray) -> str | None:
@@ -124,6 +148,8 @@ def walk(
             stopped = FINISHED
             break
         w = _move(seen_by_algorithm or model, algorithm, data, w, len(path) - 1, memory)
+        if watch:
+            watch(memory)
         cost = _cost(model, data, w)
         if cost is None:
             stopped = DIVERGED
@@ -199,12 +225,33 @@ def _bowls(model, algorithm, data, path, slopes) -> list[list[float] | None]:
     None where there is no next step, and for algorithms that do not think in bowls.
     """
     bowls = []
-    for here, there, slope in zip(path, path[1:], slopes, strict=False):
+    for k, (here, there, slope) in enumerate(zip(path, path[1:], slopes, strict=False)):
         with np.errstate(all="ignore"):
-            bend = algorithm.bowl(model, data, here, slope, there)
+            bend = algorithm.bowl(model, data, here, slope, there, k)
         good = bend is not None and np.isfinite(bend).all()
         bowls.append([float(bend[0, 0]), float(bend[0, 1]), float(bend[1, 1])] if good else None)
     return [*bowls, None]
+
+
+def _company(places: list[np.ndarray | None], shape: str | None) -> dict | None:
+    """The other places an algorithm had in mind after every step, as 32-bit numbers.
+
+    Before the first step it has none, and those are no numbers.
+    """
+    count = max((len(some) for some in places if some is not None), default=0)
+    if not shape or not count:
+        return None
+    none = np.full((count, 2), np.nan)
+    with np.errstate(over="ignore"):
+        content = np.array([none if some is None else some for some in places], "<f4")
+    return {"shape": shape, "count": count, "places": b64encode(content.tobytes()).decode()}
+
+
+def _rates(algorithm: BaseAlgorithm, count: int) -> list[float] | None:
+    """The learning rate of the next step after every step, if it changes."""
+    if algorithm.settings.get("schedule", CONSTANT) == CONSTANT:
+        return None
+    return [algorithm.rate(k) for k in range(count)]
 
 
 def finite(values: list[float]) -> list[float | None]:
