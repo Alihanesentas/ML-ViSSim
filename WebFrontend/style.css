@@ -161,6 +161,7 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: ro
 #crowd strong { display: block; font-weight: 600; }
 #crowd span { display: flex; align-items: center; gap: 7px; color: var(--soft); }
 #crowd .dot { width: 9px; height: 9px; }
+#crowd b, #crowd em { font: inherit; }
 #places [aria-pressed=true] { background: var(--press); color: var(--on-press); }
 #scale { margin: 0 2px 0 auto; color: var(--soft); font-size: 13px; align-self: center; }
 #player {
@@ -294,6 +295,8 @@ main * { scroll-margin-top: 8px; }
   .parameter { grid-template-columns: minmax(20px, auto) 1fr 88px; }
   .toggle { min-height: 44px; }
   summary { padding: 10px 0; margin-top: 0; }
+  /* Beside the tabs there is no room for it. */
+  #cost-by { align-self: flex-start; margin: 0 0 8px; }
   .two { grid-template: 220px 220px / 1fr; }
   #panel-others:not([hidden]) { overflow: auto; }
   #panel-others .two { flex: none; }
@@ -307,6 +310,10 @@ main * { scroll-margin-top: 8px; }
   #depth-scale, #places [data-place=w0], #places [data-place=w1] { display: none; }
   #places { bottom: 116px; left: 8px; }
   #crowd { top: 58px; left: 8px; padding: 6px 10px; }
+  /* The picture is small, so only the numbers stand in front of it, all in one line. */
+  #crowd:not([hidden]) { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+  #crowd strong { flex: 1 0 100%; }
+  #crowd em { display: none; }
   #places button { padding: 0 11px; font-size: 14px; }
   #places button { height: 40px; border-radius: 20px; }
   #player { left: 8px; right: 8px; bottom: 8px; flex-wrap: wrap; justify-content: space-between; padding: 4px 8px 8px; }
