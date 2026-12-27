@@ -12,8 +12,8 @@ def opened(page):  # noqa: F811
     page.select_option("#example", label="What one row knows")
     expect(page.locator("#example-text")).not_to_have_text("", timeout=30000)
     ready(page)
-    # One row of the first walker and 32 of the second.
-    expect(page.locator(MARKED)).to_have_count(33)
+    # One row of the first walker and 25 of the second.
+    expect(page.locator(MARKED)).to_have_count(26)
     return page
 
 
@@ -29,7 +29,7 @@ def test_the_net_swings_with_every_step(opened):
     opened.wait_for_timeout(300)
     assert canvas.screenshot() != shown
     button.click()
-    expect(opened.locator(MARKED)).to_have_count(33)
+    expect(opened.locator(MARKED)).to_have_count(26)
     opened.wait_for_timeout(300)
     assert canvas.screenshot() == shown
     opened.locator("#step").click()
@@ -45,7 +45,7 @@ def test_later_steps_are_asked_for_when_they_come(opened):
         "t.dispatchEvent(new Event('input'))"
     )
     expect(opened.locator("#now")).to_have_text("55 of 60")
-    expect(opened.locator(MARKED)).to_have_count(33)
+    expect(opened.locator(MARKED)).to_have_count(26)
     assert not asked
     # After the last step nobody looks at any rows.
     opened.evaluate(

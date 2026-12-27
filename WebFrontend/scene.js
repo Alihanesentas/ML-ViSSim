@@ -22,6 +22,8 @@ const OLDEST = 0.5;
 const FAR = 5.7;
 // A changed surface moves into its new shape. After this many milliseconds a third of the way is left.
 const MORPH = 75;
+// How much of the surface is left under the nets that some rows make.
+const UNDER = 0.4;
 
 /** Draws on a canvas. Without 3D pictures nothing works here, so the page says why it stays empty. */
 export function rendererOf(canvas) {
@@ -149,6 +151,13 @@ export class Scene {
     this.setTime(this.time);
   }
 
+  /** A clear surface steps back while nets hang over it. */
+  #veil() {
+    if (!this.ground || !this.clear) return;
+    const under = (this.walkers ?? []).some(({ ground }) => ground?.group.visible);
+    this.ground.material.opacity = (this.depth ? 0.62 : 0.3) * (under ? UNDER : 1);
+  }
+
   /**
    * runs: [{ color, w0, w1, cost, slope0, slope1, bowl, ground }] with one value per step. Not every run
    * has bowls. ground(step), where there is one, gives the costs that the next step sees, a net over the
@@ -227,7 +236,8 @@ export class Scene {
     top.setAttribute("color", new THREE.Float32BufferAttribute(color, 3));
     top.setIndex(index);
     const { clear } = this;
-    this.ground = new THREE.Mesh(top, new THREE.MeshStandardMaterial({ ...PAINT, vertexColors: true, ...(clear && { transparent: true, opacity: this.depth ? 0.62 : 0.3, depthWrite: false }) }));
+    this.ground = new THREE.Mesh(top, new THREE.MeshStandardMaterial({ ...PAINT, vertexColors: true, ...(clear && { transparent: true, depthWrite: false }) }));
+    this.#veil();
     this.ground.frustumCulled = false;
     this.surface.add(this.ground);
     this.#buildBox(clear);
@@ -563,6 +573,7 @@ export class Scene {
       }
       this.#aim(walker, step === walker.steps ? null : walker.ways[step], u, v);
     }
+    this.#veil();
     this.draw();
   }
 

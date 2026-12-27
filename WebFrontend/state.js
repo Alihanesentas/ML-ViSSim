@@ -35,10 +35,12 @@ export const lastStep = () => Number($("time").max);
 export const algorithm = (walker) => state.catalog.algorithms.find((a) => a.name === walker.algorithm);
 export const hasRate = (walker) => algorithm(walker).hyperparameters.some((h) => h.name === "learning_rate");
 
-/** Two walkers can use the same algorithm. Their learning rates tell them apart. */
+/** Two walkers can use the same algorithm. Their learning rates tell them apart, or the rows of a step. */
 export function nameOf(walker, among = state.runs.map((run) => run.walker)) {
   const { label } = algorithm(walker);
   const twins = among.filter((w) => w.algorithm === walker.algorithm);
   if (twins.length < 2) return label;
+  const rows = walker.settings.batch_size, same = (name) => new Set(twins.map((w) => w.settings[name])).size === 1;
+  if (rows && same("learning_rate") && !same("batch_size")) return `${label}, ${rows} ${rows === 1 ? "row" : "rows"}`;
   return walker.settings.learning_rate === undefined ? `${label} ${twins.indexOf(walker) + 1}` : `${label}, rate ${short(walker.settings.learning_rate)}`;
 }

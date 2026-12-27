@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { left } from "./camera.js";
 
 const [HIGH, GONE] = [1, 1.3]; // in parts of the full height, where the net begins to fade and where it ends
+const EVERY = 2; // which rows of the net are drawn as lines
 const SWING = 90; // after this many milliseconds a third of the way is left
 
 export class Ground {
@@ -23,8 +24,8 @@ export class Ground {
         const at = i * side + j;
         this.places.setXYZ(at, part(j), 0, -part(i));
         this.shades.setXYZW(at, color.r, color.g, color.b, 1);
-        if (i) lines.push(at - side, at);
-        if (j) lines.push(at - 1, at);
+        if (i && j % EVERY === 0) lines.push(at - side, at);
+        if (j && i % EVERY === 0) lines.push(at - 1, at);
         if (i && j) faces.push(at - side - 1, at - side, at - 1, at - side, at, at - 1);
       }
     }
@@ -32,7 +33,7 @@ export class Ground {
     const seen = { vertexColors: true, transparent: true, depthWrite: false };
     this.group.add(
       new THREE.Mesh(shape(faces), new THREE.MeshBasicMaterial({ ...seen, side: THREE.DoubleSide, opacity: 0.1 })),
-      new THREE.LineSegments(shape(lines), new THREE.LineBasicMaterial({ ...seen, opacity: 0.5, blending: THREE.AdditiveBlending })),
+      new THREE.LineSegments(shape(lines), new THREE.LineBasicMaterial({ ...seen, opacity: 0.75 })),
     );
     this.group.children.forEach((child, k) => Object.assign(child, { frustumCulled: false, renderOrder: order + k }));
   }

@@ -50,12 +50,12 @@ def test_a_step_goes_down_the_ground_it_sees():
 
 
 def test_all_batches_of_an_epoch_together_make_the_surface():
-    model, _, _, costs = made(count=20, batch_size=10)
+    model, _, _, costs = made(count=10, batch_size=300)
     view = model.view(DATA)
     w0, w1 = np.meshgrid(
         *(np.linspace(c - h, c + h, SIDE) for c, h in zip(view.center, view.half, strict=True))
     )
-    assert DATA.size == 200
+    assert DATA.size == 3000
     assert costs.mean(axis=0) == pytest.approx(model.cost_map(DATA, w0, w1), rel=1e-5)
 
 
