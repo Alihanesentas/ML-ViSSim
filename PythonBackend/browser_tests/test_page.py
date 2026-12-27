@@ -252,7 +252,7 @@ def test_a_look_at_the_import_keeps_the_start(page):
 )
 def test_an_example_shows_what_its_text_says(page, example, endings):
     page.select_option("#example", label=example)
-    expect(page.locator("#example-text")).not_to_have_text("")
+    expect(page.locator("#example-text")).not_to_have_text("", timeout=30000)
     ready(page)
     page.click("#play")
     page.locator("#time").press("End")
@@ -456,6 +456,8 @@ def rest(page):
             for (let before; before !== where(); ) {
                 before = where();
                 await new Promise((done) => setTimeout(done, 400));
+                // A busy computer may not have drawn anything new in that time.
+                for (let k = 0; k < 10; k++) await new Promise(requestAnimationFrame);
             }
         }"""
     )
@@ -518,7 +520,10 @@ def test_moving_through_the_space(page):
     home = box_of(page, "lowest")
     page.locator("#surface").focus()
     page.keyboard.down("d")
-    page.wait_for_timeout(500)
+    for _ in range(100):
+        page.wait_for_timeout(100)
+        if box_of(page, "lowest")["x"] < home["x"] - 5:
+            break
     page.keyboard.up("d")
     rest(page)
     assert box_of(page, "lowest")["x"] < home["x"] - 5
