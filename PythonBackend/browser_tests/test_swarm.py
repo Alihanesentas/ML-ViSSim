@@ -91,3 +91,16 @@ def test_the_swarm_is_drawn_in_every_view(page, view):  # noqa: F811
     to_the_end(page)
     page.wait_for_timeout(300)
     assert page.locator("#surface").screenshot() != first
+
+
+def test_on_a_phone_the_numbers_leave_the_picture_free(browser, address):  # noqa: F811
+    context = browser.new_context(viewport={"width": 360, "height": 640}, has_touch=True)
+    page = context.new_page()  # noqa: F811
+    page.add_init_script(SEEN)
+    page.goto(address)
+    page.select_option("#example", label="256 balls, four valleys")
+    expect(page.locator("#crowd span")).to_have_count(5, timeout=30000)
+    crowd, places = (page.locator(part).bounding_box() for part in ("#crowd", "#places"))
+    assert crowd["height"] < 70 and crowd["y"] + crowd["height"] < places["y"]
+    assert all(line.strip().isdigit() for line in page.locator("#crowd span").all_inner_texts())
+    context.close()

@@ -364,7 +364,10 @@ function showCrowd(step) {
   $("crowd").hidden = !state.swarm;
   if (!state.swarm) return;
   $("crowd").replaceChildren(element("strong", {}, `${state.swarm.steps.length} × ${state.swarm.name}`),
-    ...crowdAt(step).map(({ color, text }) => element("span", { style: `--run:var(${color})` }, element("i", { class: "dot" }), text)));
+    ...crowdAt(step).map(({ color, text }) => {
+      const [many, ...where] = text.split(" ");
+      return element("span", { style: `--run:var(${color})` }, element("i", { class: "dot" }), element("b", {}, many, element("em", {}, ` ${where.join(" ")}`)));
+    }));
 }
 
 /** Play the walk once and save it as a video. A second click ends it early. */
