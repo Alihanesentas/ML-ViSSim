@@ -7,10 +7,10 @@
 #loading h2 { font-size: 18px; margin: 0 0 4px; }
 #loading p { margin: 0 0 18px; }
 #loading strong { display: block; font-weight: 600; }
-#loading progress { appearance: none; display: block; width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hidden; margin: 8px 0 10px; background: var(--line); }
-#loading progress::-webkit-progress-bar { background: var(--line); }
-#loading progress::-webkit-progress-value { background: var(--run-1); border-radius: 3px; transition: width .4s; }
-#loading progress::-moz-progress-bar { background: var(--run-1); }
+#loading progress { appearance: none; display: block; width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hidden; margin: 8px 0 10px; background: linear-gradient(var(--run-1), var(--run-1)) no-repeat 0 / calc(100% * var(--arrived, 0)) 100% var(--line); }
+/* Safari does not draw the bar anew while it loads, so the background shows how far it is. */
+#loading progress::-webkit-progress-bar, #loading progress::-webkit-progress-value { background: transparent; }
+#loading progress::-moz-progress-bar { background: transparent; }
 #loading small { color: var(--soft); font-size: 13px; }
 /* A package that a later calculation needs: only a word at the edge */
 #loading.again { top: auto; bottom: 20px; translate: -50% 0; padding: 14px 18px; align-items: center; width: min(380px, calc(100vw - 32px)); }
