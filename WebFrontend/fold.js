@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { calm } from "./camera.js";
 import { TONES } from "./neurons.js";
-import { soft } from "./scene.js";
+import { rendererOf, soft } from "./scene.js";
 import { BEND } from "./signals.js";
 import { OrbitControls } from "./vendor/OrbitControls.js";
 
@@ -88,8 +88,7 @@ export class Fold {
   }
 
   #begin() {
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer = rendererOf(this.canvas);
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50);
     this.camera.position.set(...FROM);
     this.controls = Object.assign(new OrbitControls(this.camera, this.canvas), { enableDamping: !calm(), dampingFactor: 0.09, minDistance: 1.2, maxDistance: 9 });
