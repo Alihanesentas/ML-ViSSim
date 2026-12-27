@@ -1,5 +1,10 @@
 # Changes
 
+## 0.2.0 (not released)
+
+- **Loss curves:** the cost when only one of the two numbers changes, with the slope at every ball, and the
+  loss of every single row.
+
 ## 0.1.0
 
 The first release.
