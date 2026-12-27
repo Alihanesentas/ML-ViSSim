@@ -2,6 +2,7 @@
 
 import re
 
+from playwright.sync_api import expect
 from test_maze_page import page  # noqa: F401
 from test_page import address, browser  # noqa: F401
 
@@ -32,12 +33,20 @@ def test_the_true_moves_lead_everybody_to_the_goal(page):  # noqa: F811
     assert found.pop("reach the goal") == places and not any(found.values())
 
 
+def comes_to_rest(canvas):
+    """Wait until the same picture is seen three times in a row. A slow machine takes its time."""
+    seen = []
+    for _ in range(50):
+        seen.append(canvas.screenshot())
+        if len(seen) > 2 and seen[-1] == seen[-2] == seen[-3]:
+            return
+        canvas.page.wait_for_timeout(300)
+    raise AssertionError("Something still moves")
+
+
 def test_the_lights_move_and_go_again(page):  # noqa: F811
     canvas = page.locator("#surface")
-    page.wait_for_timeout(500)
-    still = canvas.screenshot()
-    page.wait_for_timeout(300)
-    assert canvas.screenshot() == still
+    comes_to_rest(canvas)
     page.locator("label:has(#flow)").click()
     page.wait_for_timeout(500)
     one = canvas.screenshot()
@@ -48,8 +57,5 @@ def test_the_lights_move_and_go_again(page):  # noqa: F811
     page.wait_for_timeout(300)
     assert counts(page)["reach the goal"] == 0
     page.locator("label:has(#flow)").click()
-    page.wait_for_timeout(500)
-    assert page.locator("#fates").is_hidden()
-    before = canvas.screenshot()
-    page.wait_for_timeout(300)
-    assert canvas.screenshot() == before
+    expect(page.locator("#fates")).to_be_hidden()
+    comes_to_rest(canvas)
