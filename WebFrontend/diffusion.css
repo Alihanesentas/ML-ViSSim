@@ -1,9 +1,9 @@
 /* The page of the diffusion model */
-#stage { background: light-dark(#f5f7f8, #0b0e10); }
+#stage { background: var(--field); }
 #surface { touch-action: auto; }
 #surface.turning { touch-action: none; cursor: grab; }
 #pad-frame { position: relative; }
-#pad { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 10px; background: light-dark(#f5f7f8, #0b0e10); cursor: crosshair; touch-action: none; }
+#pad { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 10px; background: var(--field); cursor: crosshair; touch-action: none; }
 #clear { position: absolute; right: 6px; top: 6px; height: 28px; font-size: 13px; }
 #shape-controls input[type=text] { width: 100%; text-transform: uppercase; }
 #walk-controls .row { grid-template-columns: 1fr 156px; }
@@ -25,12 +25,12 @@
 #mix { width: 100%; height: 150px; display: block; }
 #facts .keys { padding: 0; }
 #colour i { display: block; height: 6px; border-radius: 3px; margin-bottom: 6px; background: linear-gradient(to right, var(--from), var(--middle), var(--to)); }
-:root { --from: light-dark(#1a6fdc, #2f9bff); --middle: light-dark(#8b3fd6, #b46bff); --to: light-dark(#ea5a14, #ff7b35); }
+:root { --field: light-dark(#f8f6fc, #14111b); --from: light-dark(#1a6fdc, #2f9bff); --middle: light-dark(#8b3fd6, #b46bff); --to: light-dark(#ea5a14, #ff7b35); }
 #saving { margin-top: 12px; }
 #strip { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(86px, 1fr); gap: 8px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 #strip button { height: auto; padding: 0 0 5px; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; text-align: center; font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums; }
 #strip button[aria-pressed=true] { border-color: var(--depth-2); box-shadow: 0 0 0 1px var(--depth-2); }
-#strip canvas { flex: 1; min-height: 0; width: 100%; background: light-dark(#f5f7f8, #0b0e10); margin-bottom: 4px; }
+#strip canvas { flex: 1; min-height: 0; width: 100%; background: var(--field); margin-bottom: 4px; }
 #strip small { color: var(--soft); font-size: 12px; }
 
 @media (max-width: 640px) {

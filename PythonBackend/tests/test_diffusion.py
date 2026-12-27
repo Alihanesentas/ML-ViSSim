@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from models.denoiser import Adam, Denoiser
+from services import diffusion_jobs
 from services.diffusion_service import (
     SCHEDULES,
     Exam,
@@ -242,7 +243,7 @@ def test_every_letter_can_be_written():
 
 def finished(client, body):
     answer = client.post("/train_diffusion", json=body).get_json()
-    for _ in range(600):
+    for _ in range(3000):
         if answer["state"] != "running":
             return answer
         time.sleep(0.05)
@@ -274,11 +275,22 @@ def test_over_http(client, post):
     assert len(b64decode(field["noise"])) == 10 * 33 * 21 * 2 * 4
 
 
-def test_a_training_can_be_watched_and_cancelled(client, post):
+def slow(plan, onstep, onmoment):
+    """A training that goes on for minutes on any computer, unless it is stopped."""
+
+    def step(number, loss):
+        time.sleep(0.02)
+        return onstep(number, loss)
+
+    return train(plan, step, onmoment)
+
+
+def test_a_training_can_be_watched_and_cancelled(client, post, monkeypatch):
+    monkeypatch.setattr(diffusion_jobs, "train", slow)
     body = {"steps": 20_000, "neurons": 64, "seed": 5}
     job = post("/train_diffusion", **body)
     assert job["state"] == "running" and job["steps"] == 20_000
-    for _ in range(200):
+    for _ in range(3000):
         seen = client.get(f"/diffusion_training?id={job['id']}&since=2").get_json()
         if seen["step"] > 5:
             break
@@ -289,10 +301,11 @@ def test_a_training_can_be_watched_and_cancelled(client, post):
     assert client.post("/train_diffusion", json=body | {"seed": 7}).status_code == 429
     assert post("/cancel_diffusion", id=job["id"])["state"] == "cancelled"
     assert post("/cancel_diffusion", id=other["id"])["state"] == "cancelled"
-    time.sleep(0.3)
-    step = client.get(f"/diffusion_training?id={job['id']}").get_json()["step"]
-    time.sleep(0.2)
-    assert client.get(f"/diffusion_training?id={job['id']}").get_json()["step"] == step < 20_000
+    steps = [-1]
+    while len(steps) < 1000 and len(set(steps[-5:])) > 1 or len(steps) < 5:
+        time.sleep(0.05)
+        steps.append(client.get(f"/diffusion_training?id={job['id']}").get_json()["step"])
+    assert steps[-1] < 20_000 and len(steps) < 1000
 
 
 def test_a_huge_rate_says_so(client):

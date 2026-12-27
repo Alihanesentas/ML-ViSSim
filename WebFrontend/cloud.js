@@ -9,7 +9,7 @@ import { calm } from "./camera.js";
 import { element } from "./format.js";
 import { OrbitControls } from "./vendor/OrbitControls.js";
 
-const LONG = 9, EDGE = 2.6;
+const LONG = 9, EDGE = 2.3;
 const TALL = 2.25; // half the height of the flat picture. A few points of the noise lie further out.
 const DARK = matchMedia("(prefers-color-scheme: dark)");
 const FLIGHT = 900; // milliseconds
@@ -25,12 +25,15 @@ void main() {
   gl_PointSize = max(size * room / -at.z, 3.0);
 }`;
 const POINT_FRAGMENT = `
-uniform float strength; uniform float glow; varying vec3 vColor;
+uniform float strength; uniform float glow; uniform float ring; varying vec3 vColor;
 void main() {
+  // A flat disc, a thin white ring around it and a faint light around both.
   float r = length(gl_PointCoord - 0.5) * 2.0;
-  float body = 1.0 - smoothstep(0.26, 0.38, r);
-  float halo = glow * pow(max(1.0 - r, 0.0), 2.0);
-  gl_FragColor = vec4(vColor, strength * min(body + halo, 1.0));
+  float core = 1.0 - smoothstep(0.30, 0.38, r);
+  float body = 1.0 - smoothstep(0.42, 0.52, r);
+  float halo = glow * pow(max(1.0 - r, 0.0), 1.5);
+  vec3 paint = mix(mix(vColor, vec3(1.0), ring), vColor, core);
+  gl_FragColor = vec4(mix(vColor, paint, body), strength * max(body * max(core, ring), halo));
 }`;
 // "now" is a whole step: what lies after it is not drawn, what lies long before it fades.
 const PATH_VERTEX = `
@@ -41,28 +44,28 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 const PATH_FRAGMENT = `
-uniform float fresh; uniform float old; uniform float tail; varying vec3 vColor; varying float vAge;
+uniform float fresh; uniform float old; uniform float tail; uniform float whole; varying vec3 vColor; varying float vAge;
 void main() {
   if (vAge < 0.0) discard;
-  gl_FragColor = vec4(vColor, max(fresh * exp(-vAge / tail), old));
+  gl_FragColor = vec4(vColor, max(fresh * exp(-vAge / tail), old * mix(1.0, 0.5, vAge / max(whole, 1.0))));
 }`;
+
+/** A colour of the page as red, green and blue from 0 to 1. */
+function colour(name) {
+  // light-dark() only becomes a colour when an element uses it.
+  const probe = element("i", { style: `color:var(${name})` }), pen = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+  document.body.append(probe);
+  pen.fillStyle = getComputedStyle(probe).color;
+  probe.remove();
+  pen.fillRect(0, 0, 1, 1);
+  return [...pen.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((c) => c / 255);
+}
 
 let stops, theme;
 /** The three colours of the scale, which light and dark have of their own. */
 function scale() {
-  if (theme === DARK.matches) return stops;
+  if (theme !== DARK.matches) stops = ["--from", "--middle", "--to"].map(colour);
   theme = DARK.matches;
-  const pen = new OffscreenCanvas(3, 1).getContext("2d", { willReadFrequently: true });
-  ["--from", "--middle", "--to"].forEach((name, k) => {
-    // light-dark() only becomes a colour when an element uses it.
-    const probe = element("i", { style: `color:var(${name})` });
-    document.body.append(probe);
-    pen.fillStyle = getComputedStyle(probe).color;
-    probe.remove();
-    pen.fillRect(k, 0, 1, 1);
-  });
-  const bytes = pen.getImageData(0, 0, 3, 1).data;
-  stops = [0, 4, 8].map((k) => [...bytes.slice(k, k + 3)].map((c) => c / 255));
   return stops;
 }
 
@@ -96,10 +99,10 @@ export class Cloud {
     const uniforms = (more) => Object.fromEntries(Object.entries(more).map(([name, value]) => [name, { value }]));
     const material = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: uniforms(more), transparent: true, depthTest: false, depthWrite: false });
     const add = (thing) => { thing.frustumCulled = false; this.world.add(thing); return thing; };
-    this.real = add(new THREE.Points(new THREE.BufferGeometry(), material(POINT_VERTEX, POINT_FRAGMENT, { size: 0.05, room: 1, strength: 0.4, glow: 0 })));
-    this.lines = add(new THREE.LineSegments(new THREE.BufferGeometry(), material(PATH_VERTEX, PATH_FRAGMENT, { now: 0, fresh: 0.5, old: 0, tail: 4 })));
+    this.real = add(new THREE.Points(new THREE.BufferGeometry(), material(POINT_VERTEX, POINT_FRAGMENT, { size: 0.05, room: 1, strength: 0.55, glow: 0, ring: 0 })));
+    this.lines = add(new THREE.LineSegments(new THREE.BufferGeometry(), material(PATH_VERTEX, PATH_FRAGMENT, { now: 0, fresh: 0.5, old: 0, tail: 4, whole: 1 })));
     this.arrows = add(new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ transparent: true, depthTest: false })));
-    this.points = add(new THREE.Points(new THREE.BufferGeometry(), material(POINT_VERTEX, POINT_FRAGMENT, { size: 0.1, room: 1, strength: 0.9, glow: 0.4 })));
+    this.points = add(new THREE.Points(new THREE.BufferGeometry(), material(POINT_VERTEX, POINT_FRAGMENT, { size: 0.1, room: 1, strength: 1, glow: 0.2, ring: 0.9 })));
     const square = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([0, -EDGE, -EDGE, 0, EDGE, -EDGE, 0, EDGE, EDGE, 0, -EDGE, EDGE], 3));
     this.frames = [-LONG / 2, LONG / 2, 0].map((x) => {
       const frame = add(new THREE.LineLoop(square, new THREE.LineBasicMaterial({ transparent: true, depthTest: false })));
@@ -152,7 +155,7 @@ export class Cloud {
     for (let i = 0; i < count; i++) position.set([LONG / 2, places[2 * i + 1], -places[2 * i]], 3 * i);
     this.real.geometry.dispose();
     this.real.geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(position, 3));
-    this.real.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(3 * count).fill(DARK.matches ? 1 : 0.1), 3));
+    this.#paintReal();
   }
 
   /** field: { grid: [columns, rows], reach: [x, y], noise: two numbers per place, step after step } */
@@ -219,16 +222,22 @@ export class Cloud {
   }
 
   #repaint() {
-    const dark = DARK.matches, ink = dark ? 0xffffff : 0x20303a;
-    for (const thing of [this.points, this.lines]) thing.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
-    this.points.material.uniforms.glow.value = dark ? 0.45 : 0.25;
+    const dark = DARK.matches, [net, ink] = ["--net", "--ink"].map(colour).map((c) => new THREE.Color().setRGB(...c, THREE.SRGBColorSpace));
+    this.points.material.uniforms.glow.value = dark ? 0.3 : 0.2;
+    this.points.material.uniforms.ring.value = dark ? 0.8 : 1;
     this.arrows.material.color.set(ink);
-    this.arrows.material.opacity = dark ? 0.4 : 0.45;
-    for (const frame of this.frames) frame.material.color.set(ink);
-    this.real.geometry.attributes.color?.array.fill(dark ? 1 : 0.1);
-    if (this.real.geometry.attributes.color) this.real.geometry.attributes.color.needsUpdate = true;
+    this.arrows.material.opacity = dark ? 0.6 : 0.75;
+    for (const frame of this.frames) frame.material.color.set(net);
+    this.#paintReal();
     if (this.walk) this.#colour();
     this.draw();
+  }
+
+  #paintReal() {
+    const { geometry } = this.real, count = geometry.attributes.position?.count;
+    if (!count) return;
+    const net = colour("--net");
+    geometry.setAttribute("color", new THREE.BufferAttribute(Float32Array.from({ length: 3 * count }, (_, i) => net[i % 3]), 3));
   }
 
   // ---- Camera
@@ -254,7 +263,7 @@ export class Cloud {
     this.camera.aspect = width / height;
     this.camera.setViewOffset(width, height, 0, (below - above) / 2, width, height);
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), high = free / height;
-    this.near = Math.max(TALL / high, ((EDGE + 0.1) * height) / width) / half;
+    this.near = Math.max(TALL / high, (2.7 * height) / width) / half;
     const before = this.far;
     this.far = this.#fit(high);
     for (const cloud of [this.points, this.real]) cloud.material.uniforms.room.value = (height * this.renderer.getPixelRatio()) / 2 / half;
@@ -310,9 +319,10 @@ export class Cloud {
     const many = Math.sqrt(1000 / (this.walk?.count ?? 1000)), dark = DARK.matches;
     const { fresh, old, tail } = this.lines.material.uniforms, mix = (a, b) => a + (b - a) * this.fold;
     fresh.value = mix(0.55, 0.3 * (this.light ?? 1)) * Math.min(many, 1.6);
-    old.value = mix(0, dark ? 0.11 : 0.13) * Math.min(many, 2) * (this.light ?? 1);
+    old.value = mix(0, dark ? 0.2 : 0.16) * Math.min(many, 2) * (this.light ?? 1);
     tail.value = 5;
-    this.points.material.uniforms.size.value = mix(0.13, 0.13) * Math.min(Math.max(many, 0.75), 1.5);
+    this.lines.material.uniforms.whole.value = this.frame;
+    this.points.material.uniforms.size.value = 0.15 * Math.min(Math.max(many, 0.75), 1.5);
     for (const [k, frame] of this.frames.entries()) {
       frame.visible = this.fold > 0;
       frame.material.opacity = this.fold * (k === 2 ? 0.4 : 0.22);

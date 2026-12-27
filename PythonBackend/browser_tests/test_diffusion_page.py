@@ -1,6 +1,7 @@
 """The page on which a diffusion model turns noise into a shape."""
 
 import json
+import time
 from base64 import b64decode
 from urllib.parse import quote, unquote
 
@@ -8,6 +9,8 @@ import numpy as np
 import pytest
 from playwright.sync_api import expect
 from test_page import address, browser  # noqa: F401
+
+from services import diffusion_jobs
 
 QUICK = {"steps": 400, "neurons": 32, "noise_steps": 40, "walk_steps": 40, "points": 300}
 
@@ -95,8 +98,10 @@ def test_points_only_ever_stand_at_calculated_places(page, address):  # noqa: F8
     )
     page.get_by_role("button", name="Play").click()
     expect(page.get_by_role("button", name="Play")).to_be_visible(timeout=20_000)
+    for step in (0, 13, 39):
+        go_to(page, step)
     drawn = page.evaluate("drawn")
-    assert len(drawn) > 5 and drawn[-1][0] == 40
+    assert [k for k, *_ in drawn[-4:]] == [40, 0, 13, 39]
     for k, *places in drawn:
         first, last = path[k, 0], path[k, -1]
         assert places == [first[1], -first[0], last[1], -last[0]]
@@ -149,9 +154,15 @@ def test_a_word_and_a_walk_without_new_training(page):
     assert "walk_diffusion" in asked and "train_diffusion" not in asked
 
 
-def test_a_long_training_can_be_stopped(browser, address):  # noqa: F811
+def test_a_long_training_can_be_stopped(browser, address, monkeypatch):  # noqa: F811
+    def slow(plan, onstep, onmoment):
+        # Takes minutes on any computer.
+        return train(plan, lambda *step: time.sleep(0.05) or onstep(*step), onmoment)
+
+    train = diffusion_jobs.train
+    monkeypatch.setattr(diffusion_jobs, "train", slow)
     page = browser.new_page()
-    page.goto(place(address, steps=10_000, neurons=128, batch=512))
+    page.goto(place(address, steps=10_000))
     page.get_by_role("button", name="Stop").click(timeout=30_000)
     shown(page)
     expect(page.locator("#learning")).to_be_hidden()
