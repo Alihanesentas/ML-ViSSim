@@ -22,13 +22,24 @@ const FAR = 5.7;
 // A changed surface moves into its new shape. After this many milliseconds a third of the way is left.
 const MORPH = 75;
 
+/** Draws on a canvas. Without 3D pictures nothing works here, so the page says why it stays empty. */
+export function rendererOf(canvas) {
+  try {
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    return renderer;
+  } catch (error) {
+    Object.assign(document.getElementById("message"), { textContent: "This browser shows no 3D pictures: WebGL is missing or switched off. Try another browser, or switch on hardware acceleration in its settings.", className: "bad" });
+    throw error;
+  }
+}
+
 export class Scene {
   constructor(canvas, labels, { onpick = () => {}, names = ["w0", "w1", "cost"] } = {}) {
     this.names = names;
     this.canvas = canvas;
     this.labels = labels;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer = rendererOf(canvas);
     this.scene = new THREE.Scene();
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9499, 1.9));
     const sun = new THREE.DirectionalLight(0xffffff, 2.2);
