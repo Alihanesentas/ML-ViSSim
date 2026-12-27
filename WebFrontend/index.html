@@ -167,6 +167,7 @@
   <section id="record" inert aria-label="Record">
     <div role="tablist" class="tabs">
       <button type="button" role="tab" id="tab-cost" aria-controls="panel-cost" aria-selected="true">Cost per step</button>
+      <button type="button" role="tab" id="tab-worked" aria-controls="panel-worked" aria-selected="false">Formula</button>
       <button type="button" role="tab" id="tab-slices" aria-controls="panel-slices" aria-selected="false">Loss curves</button>
       <button type="button" role="tab" id="tab-sizes" aria-controls="panel-sizes" aria-selected="false">Steps</button>
       <button type="button" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false">Log</button>
@@ -180,6 +181,14 @@
         <label><input type="radio" name="cost-by" value="epoch"><span>Per epoch</span></label>
       </div>
       <svg id="cost" role="img" aria-label="Height above the lowest cost for every step"></svg>
+    </div>
+    <div id="panel-worked" role="tabpanel" aria-labelledby="tab-worked" hidden>
+      <div class="controls">
+        <div class="switch" id="worked-for" hidden></div>
+        <span class="hint" id="worked-note" role="status"></span>
+        <button type="button" id="notebook" title="Data, surface and algorithms as plain Python. Opens in Jupyter, and in Google Colab with File, Upload notebook.">Save as a notebook for Jupyter or Colab</button>
+      </div>
+      <ol id="worked" class="scroll" tabindex="0" aria-label="The step line by line"></ol>
     </div>
     <div id="panel-slices" role="tabpanel" aria-labelledby="tab-slices" hidden>
       <div class="three" id="slices">

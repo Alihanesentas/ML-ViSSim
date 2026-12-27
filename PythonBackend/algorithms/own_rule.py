@@ -219,6 +219,10 @@ class OwnRule(BaseAlgorithm):
         self._rule = read_rule(text)
         self.settings = {name: _number(given, name) for name in self._rule.parameters}
 
+    @property
+    def rule(self) -> Rule:
+        return self._rule
+
     def step(self, model, data, current_w, iteration, memory):
         slope = model.calculate_gradient_at_point(data, current_w)
         return self._rule.move(current_w, slope, iteration + 1, memory, self.settings)

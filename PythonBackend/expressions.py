@@ -218,6 +218,11 @@ class Expression:
             self._refuse_rest()
         self.names = tuple(self._names)
 
+    @property
+    def tree(self) -> tuple:
+        """The formula taken apart, such as ("+", ("name", "w0"), ("number", 2.0))."""
+        return self._tree
+
     def written(self) -> str:
         """The formula as it was understood, with every sign that may be left out."""
         return _write(self._tree)[0]

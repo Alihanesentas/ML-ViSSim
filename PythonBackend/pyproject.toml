@@ -5,7 +5,7 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "NPY"]
 # The labs hold the texts of their pages.
-per-file-ignores = { "labs/*.py" = ["E501"] }
+per-file-ignores = { "labs/*.py" = ["E501"], "recipes/notebook.py" = ["E501"] }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

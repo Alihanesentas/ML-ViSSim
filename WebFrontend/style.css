@@ -373,3 +373,13 @@ main * { scroll-margin-top: 8px; }
 /* Upright, the buttons and the player cover more than the switches above, so the picture moves up. */
 @media (max-width: 640px) and (min-height: 481px) { #stage { --raised: 44; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* The formula of a step with its numbers */
+#worked { margin: 0; padding: 4px 16px 14px; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-content: start; gap: 8px 24px; font-variant-numeric: tabular-nums; }
+#worked li { padding: 6px 0 6px 10px; border-left: 2px solid var(--line); min-width: 0; }
+#worked li:last-child { border-color: var(--run); }
+#worked .rule { color: var(--soft); }
+#worked .rule var { color: var(--run); font-style: normal; font-weight: 600; }
+#worked .rule small { display: block; }
+#worked .sum span { display: block; overflow-wrap: anywhere; }
+#worked .sum i { display: inline-block; width: 2.2em; color: var(--soft); font-style: normal; }

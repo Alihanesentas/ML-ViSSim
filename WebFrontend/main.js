@@ -18,6 +18,7 @@ import { fill } from "./slider.js";
 import { $, COLORS, algorithm, chosen, hasRate, lastStep, nameOf, state } from "./state.js";
 import { showSlices } from "./slices.js";
 import { offerTour } from "./tour.js";
+import { saveNotebook, showWorked } from "./worked.js";
 
 let nextId = 1;
 
@@ -289,6 +290,7 @@ function setTime(time) {
     state.shown = { step, runs: state.runs };
     showStep(step);
     drawSlices();
+    drawWorked();
     showCrowd(step);
   }
 }
@@ -596,6 +598,10 @@ function connect() {
   $("walk-all").addEventListener("click", () => refresh((current) => walkAll(current, () => showMaps(startAt))));
   for (const radio of document.querySelectorAll("[name=log], [name=cost-by]")) radio.addEventListener("change", redraw);
   $("save").addEventListener("click", saveSteps);
+  $("notebook").addEventListener("click", () => refresh(async (current) => {
+    await saveNotebook();
+    if (current()) say("Saved. Open it in Jupyter, or in Google Colab with File, Upload notebook.");
+  }));
 
   connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); }, 0: () => { followBall(false); scene.cameras.visit("whole"); }, f: () => $("follow").click() }, () => state.runs.length, (key, down) => scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
@@ -604,6 +610,10 @@ function connect() {
 
 function drawSlices() {
   if (!$("panel-slices").hidden) showSlices(state.shown.step, drawSlices, (error) => say(error.message, true));
+}
+
+function drawWorked() {
+  if (!$("panel-worked").hidden) showWorked(state.shown.step);
 }
 
 function followBall(on) {
@@ -615,6 +625,7 @@ function redraw() {
   if (!state.runs.length) return;
   showStep(state.shown.step);
   drawSlices();
+  drawWorked();
   if (!$("panel-rates").hidden) showRates(rateChanged);
   if (!$("panel-starts").hidden) showMaps(startAt);
   if (!$("panel-others").hidden) showSearch();

@@ -96,6 +96,10 @@ files can serve it.
   Each one says what to look for.
 - Press **Bowl** to see what a step takes the ground for: a bowl with the same slope, whose bottom it goes
   to. A learning rate is the width of that bowl; Newton's method measures it.
+- Open **Formula** to see the last step worked out line by line, with its real numbers. *0.9 · 4.8056 + (1 − 0.9) · 28.61*
+  can be typed into any calculator.
+- **Save as a notebook** takes data, surface and algorithms along as plain NumPy for Jupyter or Google Colab. At its end the
+  notebook compares itself with the page, and with PyTorch where it has the same algorithm.
 - Open **Loss curves** for the plain picture: the cost when only w0 or only w1 changes, the slope at every
   ball, and what every row of the data adds to the cost.
 - With stochastic gradient descent, press **Batch** to see the ground as the few rows of the next step show
@@ -322,6 +326,9 @@ server has its own tests in `browser_tests/test_site.py`.
   The cost agrees to 14 digits, the slope to 13. The height above the lowest cost agrees to 4 digits
   even where it is only 10⁻²⁰ of a typical cost. Subtracting two costs would give nothing but rounding
   errors there (`tests/test_exact.py`).
+- Every algorithm is written twice: in `algorithms/` for the app and in `recipes/` as a short function that needs nothing
+  of it. Both walk the same path to seven digits, on several surfaces (`tests/test_recipes.py`). Eleven of them are also compared
+  with recorded paths of PyTorch, to nine digits (`tests/test_more_algorithms.py`).
 - An epoch is one round through the data. Stochastic gradient descent shuffles the rows for every
   epoch and reads each of them once; all other algorithms read all rows in every step. The cost shown
   is always that of all rows, never of the few that were just read.
@@ -430,6 +437,8 @@ server has its own tests in `browser_tests/test_site.py`.
 | `GET /analyze` | facts about the surface |
 | `POST /calculate_next_step` | one step |
 | `POST /run_simulation` | a whole run |
+| `POST /worked_steps` | `count` steps after the `first` ones, line by line: `formula`, `numbers` and `value` |
+| `POST /notebook` | the walks of one to three `walkers` as a Jupyter notebook |
 | `POST /search_learning_rate` | the steps needed with many learning rates |
 | `POST /try_starts` | one algorithm from `side` x `side` starts: which arrive, steps, looks at the data |
 | `POST /search_hyperparameter` | the error of `knn`, `decision_tree` or `random_forest` for every setting |
@@ -445,6 +454,8 @@ server has its own tests in `browser_tests/test_site.py`.
   registered in `algorithms/__init__.py`.
 - `labs/`: the methods of the labs. Each is a generator that yields a `Frame` for every step, made of dots, lines, bands
   and tables. A new method needs no new page. `slopes.py` finds the slopes of any calculation, for all networks here.
+- `recipes/`: every algorithm once more as a short function. `worked.py` runs it line by line and writes down the numbers,
+  `surfaces.py` and `notebook.py` make the notebook.
 - `services/`: datasets, surfaces, runs, analysis and the catalog.
 - `api/`: reads requests and turns errors into JSON answers with a message. One file for every page,
   listed in `app.py`.
@@ -457,7 +468,7 @@ server has its own tests in `browser_tests/test_site.py`.
 - `page.js`: what every page needs: messages, tabs, keys, the clock of the playback, and the numbers
   beside the picture.
 - `scene.js`: the surface, the paths and the balls. `plot.js`: the small line and scatter charts.
-- `readings.js`: the numbers of one step. `compare.js`: the tabs that try many things at once.
+- `readings.js`: the numbers of one step. `worked.js`: its formula with these numbers, and the notebook. `compare.js`: the tabs that try many things at once.
 - `own.js`: the form for a function of your own. `tour.js`: the cards of the tour. `film.js`: the video.
 - `network.js`: the page of the whole network. `neurons.js` draws the network and its answers,
   `signals.js` the way of a point through it, `fold.js` the sheet that is folded,

@@ -9,6 +9,8 @@ from api import requests as read
 from errors import InvalidInput
 from models import BaseModel
 from models.own_function import Window
+from recipes.notebook import Walker, notebook
+from recipes.worked import can_show, worked_steps
 from services import DataService, Dataset
 from services.analysis_service import analyze
 from services.batch_service import batch_grounds
@@ -195,6 +197,41 @@ def create_surface_api() -> Blueprint:
             read.whole_number(body, "max_steps", 500, 1, MAX_STEPS),
         )
         return jsonify(run)
+
+    @api.post("/worked_steps")
+    def worked():
+        """Some steps of a walk line by line: every formula, and the numbers it was worked out with.
+
+        `can_show` is false for algorithms that work with many places at once.
+        """
+        body = read.json_body()
+        model, data = chosen(body)
+        algorithm = chosen_algorithm(body, model)(read.table(body, "hyperparameters"))
+        if not can_show(algorithm):
+            return jsonify({"can_show": False, "steps": []})
+        first = read.whole_number(body, "first", 0, 0, MAX_STEPS)
+        many = read.whole_number(body, "count", 20, 1, 100)
+        steps = worked_steps(model, algorithm, data, read.point(body, "start"), first, many)
+        return jsonify({"can_show": True, "steps": steps})
+
+    @api.post("/notebook")
+    def make_notebook():
+        """The walks on the page as a notebook that needs nothing of this app."""
+        body = read.json_body()
+        model, data = chosen(body)
+        given = body.get("walkers")
+        if not isinstance(given, list) or not 1 <= len(given) <= 3:
+            raise InvalidInput("walkers must be a list of one to three algorithms")
+        walkers = []
+        for k, one in enumerate(given, 1):
+            if not isinstance(one, dict):
+                raise InvalidInput("Every walker must be an object")
+            algorithm = chosen_algorithm(one, model)(read.table(one, "hyperparameters"))
+            name = read.optional_text(one, "name")[:80] or algorithm.label
+            taken = any(name == other.name for other in walkers)
+            walkers.append(Walker(f"{name} ({k})" if taken else name, algorithm))
+        steps = read.whole_number(body, "max_steps", 500, 1, MAX_STEPS)
+        return jsonify(notebook(model, data, read.point(body, "start"), steps, walkers))
 
     @api.post("/batch_grounds")
     def grounds():

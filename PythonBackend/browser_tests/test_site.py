@@ -323,6 +323,16 @@ def test_the_labs_run_without_a_server(page, site):
         expect(page.locator("#now")).to_have_text(f"Step {frame['step']} of {frame['step']}")
 
 
+def test_formulas_and_notebooks_without_a_server(page, site):
+    page.goto(site)
+    ready(page)
+    page.locator("#tab-worked").click()
+    expect(page.locator("#worked li").last).to_contain_text("w = w − rate · g")
+    with page.expect_download() as saved:
+        page.locator("#notebook").click()
+    assert len(json.loads(saved.value.path().read_text("utf-8"))["cells"]) > 10
+
+
 def test_the_page_that_finds_groups(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
