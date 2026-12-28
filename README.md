@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html"><b>▶ All 26 simulations</b></a>
+  <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html"><b>▶ All 27 simulations</b></a>
   &nbsp;·&nbsp;
   <a href="https://alihanesentas.github.io/ML-ViSSim/"><b>Start with two numbers</b></a>
   <br>They run in your browser. There is nothing to install.
@@ -50,7 +50,7 @@ It solves your own differential equations, too. Type `u'' + 0.6u' + 4u = 0`, `u_
 and the missing conditions, trains it without a single point of the solution (a physics-informed network, PINN), and compares it with a
 classical numerical method. Or give it noisy measurements, and it finds the friction.
 
-[![The heat in a rod: what the network found, the solution of a classical method, and the difference](docs/images/equations.webp)](https://alihanesentas.github.io/ML-ViSSim/playground.html)
+[![The heat in a rod: what the network found, the solution of a classical method, and the difference](frontend/assets/gallery/equations.webp)](https://alihanesentas.github.io/ML-ViSSim/playground.html?goal=solve)
 
 [![A network with two layers, built from symbols, and a map of what it predicts](frontend/assets/gallery/playground.webp)](https://alihanesentas.github.io/ML-ViSSim/playground.html)
 
