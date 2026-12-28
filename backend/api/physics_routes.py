@@ -96,7 +96,8 @@ class Asked:
             if odd := [one for one in self.roles.values() if one not in self.columns]:
                 raise InvalidInput(f"The table has no column {odd[0]!r} with numbers")
         # First without the table, to learn which name is what.
-        own = told(self.text, spans)
+        # Where something else says how it begins, no start is made up.
+        own = told(self.text, spans, None, bool(self.world.strip()))
         if self.table:
             spans = spans if len(spans) == len(own.law.variables) else self._ranges(own)
             own = told(self.text, spans, self._series(own), True)
@@ -315,6 +316,21 @@ def create_physics_api() -> Blueprint:
                     }
                     for name, values in columns
                 ]
+            }
+        )
+
+    @api.post("/read_equations")
+    def read_equations():
+        """The names in a typed-in text, before anything is known about data."""
+        body = read.json_body()
+        law = told(read.text(body, "text"), _spans(body)).law
+        return jsonify(
+            {
+                "unknowns": law.unknowns,
+                "variables": law.variables,
+                "numbers": law.numbers,
+                "open": law.open,
+                "notes": law.notes,
             }
         )
 

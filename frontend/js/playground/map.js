@@ -17,6 +17,7 @@ export function colorOf(part) {
  * rows: { columns, y }, names: the two columns that are shown, dots: whether the rows stand on it
  * still: where the columns that are not shown stay, if not in their middle, and mark: a place to be marked
  * ranges: the lowest and the highest value of a column, if it is not only the rows that say so
+ * borders: lines across the map, each { name, at }
  * predict: gives a list of predictions for the values of every column
  */
 export function drawMaps(canvas, { maps, ...all }) {
@@ -24,7 +25,7 @@ export function drawMaps(canvas, { maps, ...all }) {
   maps.forEach((map, k) => drawOne(pen, upright ? { across: 0, down: (k * height) / count, width, height: height / count } : { across: (k * width) / count, down: 0, width: width / count, height }, { ...all, ...map }));
 }
 
-function drawOne(pen, { across, down, width, height }, { rows, names, used, predict, title, ends, ranges, dots = true, still, mark }) {
+function drawOne(pen, { across, down, width, height }, { rows, names, used, predict, title, ends, ranges, dots = true, still, mark, borders = [] }) {
   const [a, b] = names, edge = { left: 46, right: 12, top: title ? 24 : 8, bottom: 34 };
   const spans = names.map((name) => { if (ranges?.[name]) return ranges[name]; const xs = rows.columns[name], low = Math.min(...xs), high = Math.max(...xs), room = 0.04 * (high - low || 1); return [low - room, high + room]; });
   const wide = width - edge.left - edge.right, tall = height - edge.top - edge.bottom;
@@ -42,6 +43,14 @@ function drawOne(pen, { across, down, width, height }, { rows, names, used, pred
   pen.imageSmoothingEnabled = false;
   pen.drawImage(sheet, edge.left, edge.top, wide, tall);
   const x = (v) => edge.left + (wide * (v - spans[0][0])) / (spans[0][1] - spans[0][0]), y = (v) => edge.top + tall * (1 - (v - spans[1][0]) / (spans[1][1] - spans[1][0]));
+  pen.strokeStyle = "#efefef";
+  pen.setLineDash([5, 4]);
+  for (const { name, at } of borders) {
+    pen.beginPath();
+    if (name === a) { pen.moveTo(x(at), edge.top); pen.lineTo(x(at), edge.top + tall); } else { pen.moveTo(edge.left, y(at)); pen.lineTo(edge.left + wide, y(at)); }
+    pen.stroke();
+  }
+  pen.setLineDash([]);
   if (dots) rows.y.forEach((v, i) => {
     pen.beginPath();
     pen.arc(x(rows.columns[a][i]), y(rows.columns[b][i]), 4, 0, 7);

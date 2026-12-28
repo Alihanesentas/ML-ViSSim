@@ -10,6 +10,7 @@ export const PAGES = {
   "Your own ideas": [
     ["playground.html", "Playground", "playground", "Build any model from symbols, move its weights by hand, bring your own table, and see it learn."],
     ["playground.html?goal=solve", "Solve an equation (PINN)", "equations", "Type any differential equation. A physics-informed network is made from it and solves it."],
+    ["physics.html", "What physics adds", "physics", "The same network with and without your own equations: every term of the loss, and how much they help or harm."],
   ],
   "Learning from examples": [
     ["borders.html", "Drawing borders", "borders", "Ten classifiers part two classes, from the perceptron to gradient boosting."],

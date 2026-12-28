@@ -46,6 +46,7 @@ files can serve it.
 | `POST /set_up_equation` | from the `text` of a differential equation: the model, its first weights, the equations and conditions, and the columns |
 | `POST /read_table` | the columns with numbers in the `content` of a CSV |
 | `POST /run_playground` | up to four `walkers` learn the weights of a model of one's own, with a surface over two `axes`. With `equations` (a `text` and a `weight` each) they solve these instead of learning from a `loss`. The answer then has the `parts` of the cost and the `pulls` of each equation, and `inside` the formulas of the neurons, the slopes and the equations |
+| `POST /read_equations` | the unknowns, variables and numbers in the `text` of equations with functions of one's own |
 | `POST /set_up_physics` | from the `text` of equations: the unknowns, the numbers, and a loss as a list of `terms` with suggested weights. `data` says where the measurements come from, `world` which equations really hold if it is not the same ones |
 | `POST /compare_physics` | the same network trained with and without the equations: predictions, every term, every pull and the errors in each region at up to 48 steps |
 | `POST /measure_physics` | the errors of all methods at one `value` of an `axis` (`count`, `noise`, `weight` or `number`), for `repeats` sets of measurements |
