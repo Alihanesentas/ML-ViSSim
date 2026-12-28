@@ -11,7 +11,7 @@ export const EXAMPLES = [
   ["A spring, seen for a short time", "Twelve measurements, none in the gap and none after 3.5. Between them every network does well. Where nothing was measured, only the one that knows the equation is right.", {
     text: "u'' + 0.6u' + 4u = 0\nu(0) = 1\nu'(0) = 0", columns: [range("t", 0, 6)], data: { until: 3.5, gap: [1.2, 2.2] },
   }],
-  ["The wrong equation", "A pendulum with friction swings. The networks are told of a spring without friction. A hundred measurements know better, so here the equation does harm. Make its weight smaller, and the harm goes.", {
+  ["The wrong equation", "A pendulum with friction swings. The networks are told of a spring without friction. A hundred measurements know better, so among them the equation does harm. After the last one even a wrong equation can be better than none.", {
     text: "u'' + 4u = 0\nu(0) = 2\nu'(0) = 0", world: "u'' + 0.4u' + 4 sin(u) = 0\nu(0) = 2\nu'(0) = 0", columns: [range("t", 0, 8)], data: { count: 100, until: 6 },
   }],
   ["A cup that cools, with an unknown rate", "The law of Newton: the hotter, the faster it cools. Nobody knows k or the temperature of the room. Both are learned with the curve, and the forecast is only as good as they are.", {

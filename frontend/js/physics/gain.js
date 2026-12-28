@@ -11,6 +11,7 @@ export const AXES = [
   { name: "weight", label: "Weight of the equations", title: "All weights but those of the measurements, times", values: [1e-6, 1e-4, 1e-2, 1, 100, 1e4], log: true },
   { name: "number", label: "A wrong number", title: "The number the network is told, in parts of the one on the page", values: [0.5, 0.7, 0.85, 1, 1.2, 1.5, 2] },
 ];
+const ENOUGH = 5;
 // Those that do without equations. They are what physics has to beat.
 const WITHOUT = ["plain", "regular", "simple"];
 
@@ -57,12 +58,12 @@ export function gainAt(level, region) {
   if (!physics.length || !others.length) return null;
   const [name, best] = others.reduce((a, b) => (middle(b[1]) < middle(a[1]) ? b : a));
   const wins = physics.filter((v, i) => v < best[i]).length, times = middle(best) / middle(physics);
-  // Only if nearly every pair says the same is it more than chance.
-  return { name, wins, of: physics.length, times, clear: wins === physics.length ? 1 : wins === 0 ? -1 : 0 };
+  // Five pairs that all say the same happen by chance once in 16 times, three once in 4.
+  return { name, wins, of: physics.length, times, clear: physics.length < ENOUGH ? 0 : wins === physics.length ? 1 : wins === 0 ? -1 : 0 };
 }
 
-export function drawGain(levels, { axis, region, colors, labels }) {
-  const { title, log } = AXES.find((one) => one.name === axis), names = [...new Set(levels.flatMap((level) => Object.keys(level.methods)))].filter((name) => colors[name]);
+export function drawGain(levels, { axis, region, colors, labels, wanted }) {
+  const { title, log } = AXES.find((one) => one.name === axis), names = [...new Set(levels.flatMap((level) => Object.keys(level.methods)))].filter((name) => colors[name] && wanted.has(name));
   const place = (value) => (log || axis === "count" ? Math.log10(value) : value), width = levels.length > 1 ? Math.min(...levels.slice(1).map((level, i) => place(level.value) - place(levels[i].value))) : 1;
   const lines = [];
   names.forEach((name, n) => {
@@ -85,7 +86,7 @@ function showTable(levels, { region, labels, names }) {
     const gain = gainAt(level, region);
     if (!gain) return element("td", {}, "–");
     const { wins, of, times, clear, name } = gain, much = times >= 1 ? `${short(times, 2)}× smaller` : `${short(1 / times, 2)}× larger`;
-    return element("td", { class: clear > 0 ? "good" : clear < 0 ? "bad" : "" }, clear ? much : `no clear difference (${much})`, " ", element("small", {}, `better in ${wins} of ${of}, against “${labels[name]}”`));
+    return element("td", { class: clear > 0 ? "good" : clear < 0 ? "bad" : "" }, clear ? much : `${of < ENOUGH ? "too few to be sure" : "no clear difference"} (${much})`, " ", element("small", {}, `better in ${wins} of ${of}, against “${labels[name]}”`));
   };
   $("gain-table").replaceChildren(element("table", {},
     element("thead", {}, element("tr", {}, element("th", {}, "Value"), element("th", {}, "Error with the equations"), ...names.map((name) => element("th", {}, labels[name])))),

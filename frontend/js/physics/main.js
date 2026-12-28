@@ -14,7 +14,8 @@ import { AXES, REGIONS, drawGain, measure, stop } from "./gain.js";
 import { SMALL, buildTerms, drawTerms, fillTerms } from "./loss.js";
 
 const COLORS = { plain: "var(--run-2)", regular: "var(--run-5)", conditions: "var(--run-4)", physics: "var(--run-1)", only: "var(--run-3)", simple: "var(--soft)", solver: "var(--high)" };
-const LABELS = { plain: "Measurements only", regular: "The same, kept smooth", conditions: "With start and edges", physics: "With the equations", only: "Equations alone", simple: "No network: lines between them", solver: "No network: equations solved" };
+const LABELS = { plain: "Measurements only", regular: "The same, trained carefully", conditions: "With start and edges", physics: "With the equations", only: "Equations alone", simple: "No network: lines between them", solver: "No network: equations solved" };
+const SHORT = { plain: "Measurements only", regular: "carefully", conditions: "+ start and edges", physics: "+ equations", only: "Equations alone" };
 const FIRST = ["plain", "physics"];
 const LASTS = 6000; // milliseconds for a whole training on the screen
 
@@ -136,7 +137,7 @@ function build() {
 
 function showChosen() {
   $("chosen").replaceChildren(...state.result.methods.map(({ name }) => element("label", { style: `--run:${COLORS[name]}` },
-    element("input", { type: "checkbox", checked: state.shown.has(name), value: name, onchange: ({ target }) => { if (target.checked) state.shown.add(name); else state.shown.delete(name); redraw(); } }), element("span", {}, element("i"), LABELS[name]))));
+    element("input", { type: "checkbox", checked: state.shown.has(name), value: name, "aria-label": LABELS[name], onchange: ({ target }) => { if (target.checked) state.shown.add(name); else state.shown.delete(name); redraw(); redrawGain(); } }), element("span", { title: LABELS[name] }, element("i"), SHORT[name]))));
 }
 
 function setFrame(frame) {
@@ -165,7 +166,7 @@ function drawPicture(at) {
   const known = [...(truth ?? []), ...(rows?.value ?? []), ...(held[shown]?.value ?? [])].filter((v) => v !== null), low = Math.min(...known), high = Math.max(...known), room = 0.35 * (high - low || 1);
   if (axes.length === 1) {
     const [{ name, values }] = axes, line = (list) => values.map((x, i) => [x, list[i]]).filter(([, v]) => v !== null);
-    const borders = [...(split.gap ?? []).map((x, i) => ({ axis: "x", at: x, name: i ? "gap to" : "gap from", top: true })), ...(split.until < values.at(-1) ? [{ axis: "x", at: split.until, name: `last measured ${name} =` }] : [])];
+    const borders = [...(split.gap ?? []).map((x, i) => ({ axis: "x", at: x, name: i ? "to" : "gap", top: true })), ...(split.until < values.at(-1) ? [{ axis: "x", at: split.until, name: `last measured ${name} =` }] : [])];
     plot($("lines"), {
       x: { title: name, range: [values[0], values.at(-1)] }, y: { title: shown, range: [low - room, high + room] }, references: borders,
       lines: [...(truth ? [{ name: "Truth", color: "var(--ink)", faded: 0.55, points: line(truth) }] : []), ...chosen().map((method) => ({ name: LABELS[method.name], color: COLORS[method.name], points: line(method.guesses[at]) }))],
@@ -198,8 +199,8 @@ function showErrors(at) {
   sayWhatItMeans(Object.fromEntries(rows), there);
   const { sought } = result, physics = methods.find(({ name }) => name === "physics");
   $("found").replaceChildren(...(Object.keys(sought).length && physics ? [element("h2", {}, "Numbers it has found"), element("dl", {}, ...Object.entries(sought).flatMap(([name, { true: real }], i) => [element("dt", {}, `${name}${real === null ? "" : ` (really ${short(real, 4)})`}`), element("dd", {}, short(physics.numbers[at][i], 4))]))] : []));
-  const small = methods.find(({ name }) => name === "regular")?.small;
-  $("fair").textContent = `${small === undefined ? "" : `“${LABELS.regular}” chose the punishment ${small ? short(small, 2) : "0"} for large weights by itself, by guessing left-out measurements. `}${why ? `The equations cannot be solved without a network: ${why}.` : plan.world || Object.keys(sought).length ? "" : "Whoever is certain of the equations needs no network: solved directly they are exact here, because the measurements were made with them."}`;
+  const { small, stop: last } = methods.find(({ name }) => name === "regular") ?? {};
+  $("fair").textContent = `${small === undefined ? "" : `“${LABELS.regular}” guesses measurements that it leaves out. So it chose by itself to stop at step ${grouped(last)}${small ? ` and to punish large weights with ${short(small, 2)}` : " and not to punish large weights"}. `}${why ? `The equations cannot be solved without a network: ${why}.` : plan.world || Object.keys(sought).length ? "" : "Whoever is certain of the equations needs no network: solved directly they are exact here, because the measurements were made with them."}`;
 }
 
 /** One sentence on who is right where, from the numbers in the table above it. */
@@ -208,10 +209,9 @@ function sayWhatItMeans(off, there) {
   if (physics && others.length) REGIONS.forEach((region, k) => {
     if (!there[k] || physics[k] === null) return;
     const best = Math.min(...others.map((name) => off[name][k] ?? Infinity)), times = best / physics[k];
-    if (Number.isFinite(times)) parts.push(`${region.toLowerCase()} ${times > 1.15 ? `${short(times, 2)}× smaller` : times < 0.87 ? `${short(1 / times, 2)}× larger` : "about the same"}`);
+    if (Number.isFinite(times)) parts.push(`${times > 1.15 ? `${short(times, 2)}× smaller` : times < 0.87 ? `${short(1 / times, 2)}× larger` : "about the same"} ${region.toLowerCase()}`);
   });
-  const text = parts.length ? `With the equations the error is ${parts.join(", ")} than the best without them. This is one try. “How much does it help?” repeats it.` : "";
-  $("say").textContent = text.replace("about the same than", "about the same as");
+  $("say").textContent = parts.length ? `Next to the best without equations, the error with them is ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]}. This is one try. “How much does it help?” repeats it.` : "";
 }
 
 function showTermNumbers(dragged) {
@@ -350,7 +350,7 @@ function showAsk() {
 }
 
 function redrawGain() {
-  if (state.levels.length && !$("panel-gain").hidden) drawGain(state.levels, { axis: state.asked.axis, region: Number($("region").value), colors: COLORS, labels: LABELS });
+  if (state.levels.length && !$("panel-gain").hidden) drawGain(state.levels, { axis: state.asked.axis, region: Number($("region").value), colors: COLORS, labels: LABELS, wanted: new Set(["plain", "regular", "physics", "simple", ...state.shown]) });
 }
 
 function askForGain() {
