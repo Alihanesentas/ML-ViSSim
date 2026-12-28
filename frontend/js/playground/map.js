@@ -12,27 +12,36 @@ function colorOf(part) {
 }
 
 /**
- * rows: { columns, y }, names: the two columns that are shown
+ * One or more maps beside each other, or below each other where it is narrow.
+ * maps: [{ title, predict, ends: gives the values of the two colours, or nothing for those of the data }]
+ * rows: { columns, y }, names: the two columns that are shown, dots: whether the rows stand on it
+ * ranges: the lowest and the highest value of a column, if it is not only the rows that say so
  * predict: gives a list of predictions for the values of every column
  */
-export function drawMap(canvas, { rows, names, used, predict }) {
-  const { pen, width, height } = prepare(canvas), [a, b] = names, edge = { left: 46, right: 12, top: 8, bottom: 34 };
-  const spans = names.map((name) => { const xs = rows.columns[name], low = Math.min(...xs), high = Math.max(...xs), room = 0.04 * (high - low || 1); return [low - room, high + room]; });
+export function drawMaps(canvas, { maps, ...all }) {
+  const { pen, width, height } = prepare(canvas), upright = width < 560, count = maps.length;
+  maps.forEach((map, k) => drawOne(pen, upright ? { across: 0, down: (k * height) / count, width, height: height / count } : { across: (k * width) / count, down: 0, width: width / count, height }, { ...all, ...map }));
+}
+
+function drawOne(pen, { across, down, width, height }, { rows, names, used, predict, title, ends, ranges, dots = true }) {
+  const [a, b] = names, edge = { left: 46, right: 12, top: title ? 24 : 8, bottom: 34 };
+  const spans = names.map((name) => { if (ranges?.[name]) return ranges[name]; const xs = rows.columns[name], low = Math.min(...xs), high = Math.max(...xs), room = 0.04 * (high - low || 1); return [low - room, high + room]; });
   const wide = width - edge.left - edge.right, tall = height - edge.top - edge.bottom;
   if (wide < 40 || tall < 40) return;
+  pen.save();
+  pen.translate(across, down);
   const place = (k, i) => spans[k][0] + ((spans[k][1] - spans[k][0]) * (i + 0.5)) / SIDE, count = SIDE * SIDE;
   const grid = Object.fromEntries(used.map((name) => { const xs = rows.columns[name]; return [name, xs.reduce((sum, x) => sum + x, 0) / xs.length]; }));
   grid[a] = Float64Array.from({ length: count }, (_, i) => place(0, i % SIDE));
   grid[b] = Float64Array.from({ length: count }, (_, i) => place(1, SIDE - 1 - Math.floor(i / SIDE)));
-  const found = predict(grid, count), low = Math.min(...rows.y), high = Math.max(...rows.y), part = (v) => (v - low) / (high - low || 1);
+  const found = predict(grid, count), [low, high] = ends?.(found) ?? [Math.min(...rows.y), Math.max(...rows.y)], part = (v) => (v - low) / (high - low || 1);
   const sheet = new OffscreenCanvas(SIDE, SIDE), ink = sheet.getContext("2d"), image = ink.createImageData(SIDE, SIDE);
   found.forEach((v, i) => { const color = Number.isFinite(v) ? colorOf(part(v)) : [16, 20, 21]; image.data.set([...color, 215], 4 * i); });
   ink.putImageData(image, 0, 0);
-  pen.clearRect(0, 0, width, height);
   pen.imageSmoothingEnabled = false;
   pen.drawImage(sheet, edge.left, edge.top, wide, tall);
   const x = (v) => edge.left + (wide * (v - spans[0][0])) / (spans[0][1] - spans[0][0]), y = (v) => edge.top + tall * (1 - (v - spans[1][0]) / (spans[1][1] - spans[1][0]));
-  rows.y.forEach((v, i) => {
+  if (dots) rows.y.forEach((v, i) => {
     pen.beginPath();
     pen.arc(x(rows.columns[a][i]), y(rows.columns[b][i]), 4, 0, 7);
     pen.fillStyle = `rgb(${colorOf(part(v))})`;
@@ -51,8 +60,13 @@ export function drawMap(canvas, { rows, names, used, predict }) {
       else pen.fillText(short(v, 2), x(v), height - 18);
     }
     pen.fillStyle = "#efefef";
-    if (k) { pen.save(); pen.translate(12, edge.top + tall / 2 - 26); pen.rotate(-Math.PI / 2); pen.fillText(name, 0, 0); pen.restore(); } else pen.fillText(name, edge.left + wide / 2, height - 3);
+    if (k && name.length > 2) { pen.save(); pen.translate(12, edge.top + tall / 2 - 26); pen.rotate(-Math.PI / 2); pen.fillText(name, 0, 0); pen.restore(); } else if (k) { pen.textAlign = "left"; pen.fillText(name, 4, edge.top + tall / 4 + 4); } else { pen.textAlign = "center"; pen.fillText(name, edge.left + wide / 2, height - 3); }
     pen.fillStyle = "#a0a7a9";
   }
-  return { low, high };
+  if (title) {
+    pen.fillStyle = "#efefef";
+    pen.textAlign = "left";
+    pen.fillText(typeof title === "function" ? title(found) : title, edge.left, 15);
+  }
+  pen.restore();
 }

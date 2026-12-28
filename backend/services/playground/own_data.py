@@ -24,6 +24,8 @@ class Rows:
 
     columns: dict[str, np.ndarray]
     y: np.ndarray
+    # The target without noise, if a rule made it.
+    clean: np.ndarray | None = None
 
     @property
     def size(self) -> int:
@@ -31,7 +33,10 @@ class Rows:
 
     def take(self, rows) -> "Rows":
         return replace(
-            self, columns={name: x[rows] for name, x in self.columns.items()}, y=self.y[rows]
+            self,
+            columns={name: x[rows] for name, x in self.columns.items()},
+            y=self.y[rows],
+            clean=None if self.clean is None else self.clean[rows],
         )
 
 
@@ -67,9 +72,23 @@ class Shape:
     spacing: str = "uniform"
     gap: float = 0
     related: float = 0
+    # The name of every column with its lowest and its highest value, instead of x1, x2, … and reach
+    columns: tuple[tuple[str, float, float], ...] = ()
 
 
 PLAIN = Shape()
+
+
+def checked_columns(given: list) -> tuple[tuple[str, float, float], ...]:
+    names = [name for name, _low, _high in given]
+    for name, low, high in given:
+        if not re.fullmatch(r"[^\W\d]\w*", name) or name in RESERVED:
+            raise InvalidInput(f"{name or 'Nothing'} cannot be the name of a column")
+        if low >= high:
+            raise InvalidInput(f"{name} has to begin below its end")
+    if len(set(names)) < len(names):
+        raise InvalidInput("Two columns have the same name")
+    return tuple(given)
 
 
 def _places(rng, features: int, count: int, more: Shape) -> np.ndarray:
@@ -86,6 +105,11 @@ def _places(rng, features: int, count: int, more: Shape) -> np.ndarray:
     return np.vectorize(erf)(bells / 2**0.5)
 
 
+def rule_of(formula: str, columns: tuple[str, ...]) -> Program:
+    script = Script(formula, columns, "rule of the data")
+    return Program(script.graph, script.end)
+
+
 def make(
     formula: str,
     features: int,
@@ -95,14 +119,16 @@ def make(
     reach: float,
     seed: int,
     more: Shape = PLAIN,
+    known=None,
 ) -> tuple[Rows, Rows]:
     """Rows around a rule somebody typed in, and new ones of the same kind without outliers.
 
+    `known` gives the values of the rule, if it is a solution that was calculated.
     New rows lie in the gap as well, so one sees what a model says where it has never been.
     """
-    names = names_of(features)
-    script = Script(formula, names, "rule of the data")
-    rule = Program(script.graph, script.end)
+    spans = more.columns or tuple((name, -reach, reach) for name in names_of(features))
+    names, features = tuple(name for name, _low, _high in spans), len(spans)
+    rule = rule_of(formula or "0", names)
     if unknown := [name for name in rule.names if name not in names]:
         raise InvalidInput(f"The rule can only use {', '.join(names)}, not {unknown[0]}")
 
@@ -110,16 +136,20 @@ def make(
         rng = np.random.default_rng(seed)
         places = _places(rng, features, count, more)
         places = np.sign(places) * (gap + np.abs(places) * (1 - gap)) if gap else places
-        columns = dict(zip(names, reach * places, strict=True))
+        columns = {
+            name: (low + high) / 2 + (high - low) / 2 * x
+            for (name, low, high), x in zip(spans, places, strict=True)
+        }
         with np.errstate(all="ignore"):
-            values = np.asarray(rule(columns), dtype=float)
+            values = np.asarray((known or rule)(columns), dtype=float)
         size = 1 - more.growth + 2 * more.growth * np.abs(places[0])
-        y = np.broadcast_to(values, count) + noise * size * NOISES[more.noise_kind](rng, count)
+        clean = np.broadcast_to(values, count)
+        y = clean + noise * size * NOISES[more.noise_kind](rng, count)
         if not (np.abs(y) <= LARGEST).all():
             raise InvalidInput("The rule of the data has no usable value at some places")
         wild = rng.permutation(count)[: round(far * count)]
         y[wild] += rng.choice([-1, 1], wild.size) * rng.uniform(4, 8, wild.size) * (y.std() or 1)
-        return Rows(columns, y)
+        return Rows(columns, y, clean if formula or known else None)
 
     return rows_of(rows, seed, outliers, more.gap), rows_of(NEW_ROWS, seed + 1, 0, 0)
 

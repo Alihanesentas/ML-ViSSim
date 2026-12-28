@@ -40,10 +40,12 @@
         <label><input type="radio" name="source" value="table"><span>Own table</span></label>
       </div>
       <div id="made">
-        <div class="wide">The true y, without noise
+        <div class="wide"><span id="rule-name"></span>
           <div id="rule-field" class="as-symbols" aria-label="The true y"></div>
           <input id="rule" class="as-text" type="text" aria-label="The true y as text" maxlength="400" spellcheck="false" autocapitalize="off">
         </div>
+        <div id="spans" role="group" aria-label="The columns with their ranges"></div>
+        <button type="button" id="name-columns">Name the columns and their ranges</button>
         <div id="data-controls"></div>
         <details><summary>More about the data</summary><div id="more-controls"></div></details>
       </div>
@@ -77,13 +79,31 @@
       <div class="goal">
         <div class="switch" id="goals">
           <label><input type="radio" name="goal" value="learn" checked><span>Learn from data</span></label>
-          <label><input type="radio" name="goal" value="lowest"><span>Only find its lowest point</span></label>
+          <label><input type="radio" name="goal" value="solve"><span>Solve an equation</span></label>
+          <label><input type="radio" name="goal" value="lowest"><span>Find its lowest point</span></label>
         </div>
         <select id="losses" aria-label="Cost of one row"><option value="" disabled>Own cost</option></select>
+      </div>
+      <div id="own-law" hidden>
+        <label class="law"><span>Your differential equation. Below it its conditions, if you know them</span>
+          <textarea id="law" rows="2" maxlength="2000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="u'' + 0.6u' + 4u = 0"></textarea></label>
+        <div class="law-more">
+          <label>Neurons <input id="neurons" type="number" min="1" max="40" value="8" required></label>
+          <label>Layers <select id="layers"><option value="1">1</option><option value="2">2</option></select></label>
+          <label id="shown-part" hidden>Shown <select id="shown"></select></label>
+        </div>
+        <p class="hint">Write u'', u_t, u_xx or du/dt. Several lines make a system. k = 2 sets a number, and u = y compares with measurements.</p>
+        <p class="hint" id="law-notes" role="status"></p>
+        <button type="button" id="made-of" aria-expanded="false" title="Show the network and the conditions, to change them"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span></span></button>
       </div>
       <div id="loss-part">
         <div id="loss-field" class="as-symbols" aria-label="The cost of one row"></div>
         <input id="loss" class="as-text" type="text" aria-label="The cost of one row as text" maxlength="1000" spellcheck="false" autocapitalize="off">
+      </div>
+      <div id="equations" hidden>
+        <h3>What the network has to fulfil</h3>
+        <div id="equation-list"></div>
+        <button type="button" id="add-equation">Add an equation or a condition</button>
       </div>
       <p class="problem" id="problem" role="alert"></p>
       <p class="hint" id="read" role="status"></p>
@@ -127,6 +147,7 @@
     <div id="numbers"></div>
     <h2>The model with its numbers</h2>
     <div id="written"></div>
+    <div id="each" hidden></div>
   </aside>
 
   <section id="record" inert aria-label="Record">

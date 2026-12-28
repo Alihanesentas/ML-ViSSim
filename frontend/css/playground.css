@@ -57,6 +57,7 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
 .below { padding-top: .08em; }
 .high { font-size: .7em; position: relative; top: -.62em; }
 .high.after-tall { top: -1.2em; }
+.over .high { top: 0; align-self: flex-start; line-height: 1; margin-left: .08em; }
 .under { border-top: 1.5px solid currentColor; padding: .06em .12em 0; }
 .hook { font-size: 1.15em; margin-right: -.08em; }
 .fence { font-weight: 300; align-self: stretch; display: flex; align-items: center; }
@@ -70,6 +71,40 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
 .cases { display: inline-grid; grid-template-columns: auto auto; gap: .15em .8em; align-items: center; justify-items: start; font-size: .86em; }
 .when { color: var(--soft); white-space: pre; display: inline-flex; align-items: center; }
 .when .strip { color: var(--ink); }
+
+/* A differential equation as one types it */
+.closed#bench { grid-template-columns: minmax(0, 1fr); }
+.closed .palette, .closed #formula-field, .closed #formula, .closed #equations, .closed #read, .closed :is(#writing, #undo, #redo) { display: none !important; }
+#own-law { margin: 10px 0; }
+#made-of { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 0 10px 0 6px; border-color: transparent; background: none; color: var(--soft); text-align: left; }
+#made-of svg { width: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; transform: rotate(-90deg); }
+#made-of[aria-expanded=true] svg { transform: none; }
+.law { display: block; color: var(--soft); font-size: 13px; }
+.law textarea { display: block; width: 100%; margin-top: 6px; padding: 9px 12px; resize: vertical; min-height: 62px; max-height: 200px; field-sizing: content; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 17px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+.law-more { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; }
+.law-more label { display: flex; align-items: center; gap: 7px; color: var(--soft); font-size: 13px; }
+.law-more input { width: 66px; }
+#equations h3 { margin: 12px 0 8px; font-size: 13px; }
+#own-law .hint { margin: 6px 0 0; }
+
+/* Equations, one below the other, with how much each counts */
+.equation { display: grid; grid-template-columns: minmax(0, 1fr) auto 32px; gap: 8px; align-items: center; margin-bottom: 6px; }
+.equation .editor { font-size: 18px; padding: 5px 12px; }
+.equation label { display: flex; align-items: center; gap: 5px; color: var(--soft); }
+.equation label input { width: 66px; }
+.equation .remove, .span .remove { width: 32px; padding: 0; }
+#equation-list { max-height: 232px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding: 1px; }
+.bar { align-self: stretch; border-left: 1.5px solid currentColor; margin-left: .15em; min-height: 1.6em; }
+.there { align-self: flex-end; margin-left: .15em; }
+.span { display: grid; grid-template-columns: 52px auto 1fr auto 1fr 32px; gap: 6px; align-items: center; margin-top: 8px; color: var(--soft); font-size: 13px; }
+.span input { width: 100%; padding: 0 6px; color: var(--ink); }
+#spans > button, #name-columns { width: 100%; margin-top: 8px; }
+#each h2 { margin-top: 14px; }
+.sought { margin: 0; font-size: 17px; font-variant-numeric: tabular-nums; }
+.equation-now { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-bottom: 8px; font-family: "STIX Two Text", Cambria, "Times New Roman", serif; font-size: 15px; }
+.equation-now .strip { overflow-x: auto; scrollbar-width: none; }
+.equation-now .strip .strip { overflow: visible; }
+.equation-now > span:last-child { font: 13px system-ui, sans-serif; color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .palette { padding: 12px 16px 10px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 #palette-tabs { display: flex; flex-wrap: wrap; gap: 2px; }
@@ -123,6 +158,10 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
   .goal .switch { align-items: center; }
   .goal .switch span { padding: 11px 4px; font-size: 13px; }
   .goal select { flex: 1 0 100%; }
+  .equation { grid-template-columns: minmax(0, 1fr) auto 44px; }
+  .equation label input { width: 70px; }
+  .span { grid-template-columns: 56px auto 1fr auto 1fr 44px; }
+  .equation .remove, .span .remove { width: 44px; }
   #formula-field { font-size: 21px; }
   #palette-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   #palette-tabs button { flex: none; height: 40px; font-size: 14px; padding: 0 10px; }
@@ -130,6 +169,7 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
   #palette button { min-height: 44px; }
   #palette:not(.keypad, .pieces) { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); }
   #guess { inset: 60px 6px 112px; }
+  #stage.three:has(#map:not([hidden])) { height: 760px; }
   #map { left: 6px; top: 60px; width: calc(100% - 12px); height: calc(100% - 174px); }
   #about-cut { bottom: 112px; font-size: 12px; }
   #weights .weight { grid-template-columns: minmax(0, 1fr) 108px auto; }

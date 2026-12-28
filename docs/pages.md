@@ -85,11 +85,27 @@ A place for models of your own.
   | `if(x > c, a, b)` | one thing or the other |
   | `diff(f(x), x)` | the exact slope |
   | `int(t, 0, x, exp(-t^2))` | an integral |
+  | `at(diff(p, t), t, 0)` | something at one place, here the slope at the beginning |
   | `x[j]`, `columns` | the column with this number, and how many there are |
 
 - Choose the cost of a row or build it as well, with `p` for the prediction and `y` for the truth. It may use the
-  weights: `+ 0.1 * w1^2` is a ridge penalty. It may use the slope of the prediction and its value at a place, too:
-  `(diff(p, x) + p)^2 + (p(0) - 1)^2` is a differential equation. **Only find its lowest point** needs no data.
+  weights: `+ 0.1 * w1^2` is a ridge penalty. **Find its lowest point** needs no data.
+- **Solve an equation** instead, with a physics-informed network (PINN). Type any differential equation, and the network,
+  its first weights and the conditions are made from it:
+
+  | Type | for |
+  |---|---|
+  | `u'' + 0.6u' + 4u = 0`, `d²u/dt² = -u` | an equation in one variable |
+  | `u_t = 0.2 u_xx`, `∂u/∂t = ∂²u/∂x²` | one in several, up to three |
+  | `x' = x - x y` and `y' = x y - y` below it | a system, with up to four unknown functions |
+  | `u(0) = 1`, `u'(0) = 0`, `u(x, 0) = sin(pi x)` | conditions. The time comes last. Those that are missing are added |
+  | `k = 0.6` | the value of a number in the equation. Without it, it is 1 |
+  | `u = y` | the solution has to meet the measurements. The numbers of the equation are then looked for |
+
+- **Made from it** shows the network and everything it has to fulfil, to change by hand. The number beside an equation
+  says how much it counts. The cost is the squared difference of its two sides.
+- The found solution is compared with a classical one: Runge–Kutta or collocation for one variable, differences for a time
+  and a place or for two places. If neither fits, the page says why. A solution you know can be typed in as well.
 - Drag a weight: the white curve follows at once, and its cost is shown. **Go on from here** begins the next walk
   where the first algorithm stands.
 - Make rows from a rule with up to 12 columns, noise and outliers, or open a CSV with up to 40 columns and 5,000 rows.

@@ -3,6 +3,12 @@ const SQUARED = "(p - y)^2 / 2";
 const adam = (rate) => ({ algorithm: "Adam", settings: { learning_rate: rate } });
 const plain = (algorithm, settings = {}) => ({ algorithm, settings });
 
+// Only the equation and its range: the page makes the network and the conditions.
+const solving = (text, ranges, steps, data = {}, neurons = 8) => ({
+  law: { text, neurons, layers: 1 }, formula: "0", loss: SQUARED, steps, walkers: [plain("LBFGS", { memory: 20 })],
+  data: { formula: "", columns: Object.entries(ranges).map(([name, [low, high]]) => ({ name, low, high })), rows: 150, noise: 0, ...data },
+});
+
 export const EXAMPLES = [
   ["Three columns at once", "A plane through three columns needs four weights. L-BFGS is there in a few steps, Adam takes its time. The rule that made the data was 1 + 2 x1 − 3 x2 + 0.5 x3: compare it with the numbers on the right.", {
     formula: "w0 + w1*x1 + w2*x2 + w3*x3", loss: SQUARED, weights: { w0: 0, w1: 0, w2: 0, w3: 0 },
@@ -47,4 +53,12 @@ export const EXAMPLES = [
     formula: "a * x^2 + b * x + c", loss: SQUARED, weights: { a: -0.5, b: -1, c: 2 }, data: { formula: "0.5 x^2 - x + 1", features: 1, noise: 0.5 },
     walkers: [plain("OwnRule", { rule: "v = m v + g\nw = w - rate * v / (1 + t / 100)", m: 0.8, rate: 0.01 }), adam(0.05)], steps: 300, show: "fit",
   }],
+  ["A spring that comes to rest", "Nobody gives the network the curve. It only knows the law of the spring, where it begins and that it stands still there. Everything below the first field was made from that one line: write another equation, and it is made again.", solving("u'' + 0.6u' + 4u = 0", { t: [0, 6] }, 800)],
+  ["Find the friction from measurements", "The other way round: u = y holds the solution to noisy measurements, and the numbers k and s of the law are looked for. The measurements were made with k = 0.6 and s = 4. What the network finds is on the right.", solving("u'' + k u' + s u = 0\nk = 0.6\ns = 4\nu = y", { t: [0, 6] }, 800, { noise: 0.05 })],
+  ["Hunters and their prey", "Two equations with two unknown functions. The prey u grows by itself and is eaten by v, which starves without it. Choose under the equations which of them is shown.", solving("u' = u - u v\nv' = u v - v\nu(0) = 1.5\nv(0) = 0.5", { t: [0, 6] }, 1200)],
+  ["Growth to a limit", "The more there are, the faster they grow, until there is no room. Let t end at 5: the network can get stuck at 0, which fulfils the law as well.", solving("u' = 2u(1 - u)\nu(0) = 0.1", { t: [0, 3] }, 500, {}, 6)],
+  ["Heat in a rod", "A rod is warm in the middle and cold at both ends, and the heat flows away. x is the place and t the time. The maps show what the network found, the solution of a classical method, and what lies between them.", solving("u_t = 0.2 u_xx", { x: [0, 1], t: [0, 1] }, 600)],
+  ["A string that swings", "The wave equation: a string is pulled up in the middle and let go. After the time 1 it hangs just as far below.", solving("u_tt = u_xx", { x: [0, 1], t: [0, 1] }, 700, {}, 10)],
+  ["A wave that becomes steep", "The equation of Burgers, a small model of a flow. High places move faster than low ones, and the friction keeps the front from breaking. Make the friction 0.1 smaller, and it gets harder.", solving("u_t + u u_x = 0.1 u_xx", { x: [0, 1], t: [0, 1] }, 600, {}, 10)],
+  ["A membrane under a load", "The equation of Poisson, without any time: a sheet is held at all four edges and pushed everywhere with the same force.", solving("u_xx + u_zz = -2", { x: [0, 1], z: [0, 1] }, 600, {}, 10)],
 ];

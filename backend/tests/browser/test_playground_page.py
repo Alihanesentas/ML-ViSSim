@@ -4,6 +4,7 @@ import re
 
 import pytest
 from playwright.sync_api import expect
+from test_compare_surfaces import number
 from test_page import address, browser, opened  # noqa: F401
 
 READY = "!document.body.hasAttribute('aria-busy') && document.querySelector('#numbers .run')"
@@ -22,6 +23,10 @@ def page(browser, address):  # noqa: F811
 def settle(page):
     page.wait_for_timeout(150)
     page.wait_for_function(READY)
+
+
+def to_the_end(page):
+    page.locator("#time").evaluate("t => { t.value = t.max; t.dispatchEvent(new Event('input')); }")
 
 
 def write(page, formula):
@@ -98,7 +103,7 @@ def test_the_curve_is_what_the_model_predicts(page):
     expect(page.locator("#guess-plot path").first).to_be_visible()
 
 
-@pytest.mark.parametrize("example", range(11))
+@pytest.mark.parametrize("example", range(19))
 def test_every_example_works(page, example):
     page.select_option("#example", str(example))
     settle(page)
@@ -262,7 +267,8 @@ def test_boxes_and_text_mean_the_same(page):
             const { running } = await import("./js/core/formula.js");
             const { post } = await import("./js/core/api.js");
             const again = (text) => text && read(text).map(write).join("\n"), wrong = [];
-            const plans = EXAMPLES.map(([, , plan]) => [plan.formula, plan.loss]);
+            const plans = EXAMPLES.map(([, , plan]) => plan).filter((plan) => !plan.law)
+                .map((plan) => [plan.formula, plan.loss]);
             for (const [formula, loss] of [...plans, ...more.map((text) => [text, "(p-y)^2"])]) {
                 const columns = /x1|x\[/.test(formula) ? ["x1", "x2", "x3"] : ["x"];
                 const [a, b] = await Promise.all([(text) => text, again].map(
@@ -362,4 +368,97 @@ def test_more_settings_change_the_data_and_the_cost_and_come_back_with_the_link(
     page.reload()
     settle(page)
     assert page.get_by_label("Where the x lie").input_value() == "even"
+    assert page.locator("#message").inner_text() == ""
+
+
+def choose_goal(page, goal):
+    page.locator(f"[name=goal][value={goal}]").evaluate("radio => radio.click()")
+    settle(page)
+
+
+def type_law(page, text):
+    page.locator("#law").fill(text)
+    page.locator("#law").blur()
+    settle(page)
+
+
+def off(page):
+    to_the_end(page)
+    return number(re.search(r"solution by up to (\S+)", page.locator("#numbers").inner_text())[1])
+
+
+def test_any_equation_makes_its_network_and_its_conditions(page):
+    choose_goal(page, "solve")
+    type_law(page, "dy/dx = -2 x y\ny(0) = 3")
+    assert page.locator("#problem").inner_text() == ""
+    # The name y is taken by the data, and the page says so.
+    assert "called u" in page.locator("#law-notes").inner_text()
+    assert off(page) < 0.1
+    page.click("#made-of")
+    assert page.locator(".equation input.as-text").evaluate_all("all => all.map(i => i.value)") == [
+        "diff(u, x) = -2 x u",
+        "at(u, x, 0) = 3",
+    ]
+    type_law(page, "u_t = 0.3 u_xx")
+    assert page.locator(".equation").count() == 4
+    assert page.locator("#map").is_visible()
+    # Another range moves the condition at its end.
+    page.get_by_label("End of x").fill("2")
+    page.get_by_label("End of x").blur()
+    settle(page)
+    assert "at(u, x, 2) = 0" in page.locator("#equation-list").evaluate(
+        "list => [...list.querySelectorAll('input.as-text')].map(i => i.value)"
+    )
+    type_law(page, "u'' + = 3")
+    assert "ends too early" in page.locator("#problem").inner_text()
+    type_law(page, "u' = -u")
+    assert page.locator("#problem").inner_text() == ""
+    page.reload()
+    settle(page)
+    assert page.locator("#law").input_value() == "u' = -u"
+    choose_goal(page, "learn")
+    assert page.locator("#own-law").is_hidden() and page.locator("#formula-field").is_visible()
+    assert page.locator("#message").inner_text() == ""
+    choose_goal(page, "solve")
+    assert page.locator("#law").input_value() == "u' = -u"
+
+
+def test_a_system_shows_each_of_its_functions(page):
+    page.select_option("#example", "13")
+    settle(page)
+    assert page.locator("#shown option").all_inner_texts() == ["u", "v"]
+    before = page.locator("#guess-plot").inner_html()
+    page.select_option("#shown", "v")
+    settle(page)
+    assert page.locator("#formula").input_value().endswith("\nv")
+    assert page.locator("#guess-plot").inner_html() != before
+    assert off(page) < 0.1
+
+
+def test_what_was_made_can_be_changed_by_hand(page):
+    page.select_option("#example", "12")
+    settle(page)
+    to_the_end(page)
+    k, s = re.findall(r"= ([\d.]+)", page.locator(".sought").inner_text())
+    assert float(k) == pytest.approx(0.6, abs=0.1) and float(s) == pytest.approx(4, abs=0.15)
+    page.click("#made-of")
+    line = page.locator(".equation .editor").nth(1)
+    expect(line).to_have_text(re.compile(r"u\s*=\s*y"))
+    line.click()
+    page.keyboard.press("End")
+    page.keyboard.type("+0")
+    page.wait_for_timeout(700)
+    settle(page)
+    assert page.locator("#eq1").input_value() == "u = y + 0"
+    page.reload()
+    settle(page)
+    assert page.locator("#eq1").input_value() == "u = y + 0"
+    count = page.locator(".equation").count()
+    page.click("#made-of")
+    page.click("#add-equation")
+    page.wait_for_timeout(700)
+    settle(page)
+    assert page.locator(".equation").count() == count + 1
+    page.get_by_label(f"Remove equation {count + 1}").click()
+    settle(page)
     assert page.locator("#message").inner_text() == ""

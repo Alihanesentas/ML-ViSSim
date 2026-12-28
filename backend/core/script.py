@@ -18,7 +18,7 @@ from core.graph import CALLS, COMPARE, Graph
 
 LONGEST = 4000
 MOST_TERMS = 200
-WORDS = {"sum", "prod", "int", "diff", "if"}
+WORDS = {"sum", "prod", "int", "diff", "if", "at"}
 RESERVED = {*CALLS, *PAIRS, *CONSTANTS, *OTHER_NAMES, *WORDS, "p", "y", "columns"}
 COMPARISONS = str.maketrans({"≤": "\x01", "≥": "\x02"})
 TOKEN = re.compile(
@@ -119,6 +119,18 @@ class Line(Expression):
         self._expect(")")
         return ("diff", body, by)
 
+    def _at_of(self):
+        self._expect("(")
+        body = self._sum()
+        self._expect(",")
+        if self._at >= len(self._tokens) or self._tokens[self._at][0] != "name":
+            self._refuse("at needs a name, as in at(diff(p, t), t, 0)")
+        by = self._single()
+        self._expect(",")
+        value = self._sum()
+        self._expect(")")
+        return ("at", body, by, value)
+
     def _if_of(self):
         self._expect("(")
         left = self._sum()
@@ -154,7 +166,11 @@ class Script:
         last, body = parts[-1], lines[-1]
         if last and (last["name"] != "p" or last["index"] is not None or last["given"] is not None):
             raise InvalidInput(f"The last line is the {what} itself, so it has to begin with p =")
-        self.end = self.write(self._read(last["rest"] if last else body, what), {})
+        tree = self._read(last["rest"] if last else body, what)
+        self.end = self.write(tree, {})
+        # Lines such as u = … that stand for one thing, and the one that is the result, if any.
+        self.plain = tuple(name for name, (kind, *_) in self._lines.items() if kind == "plain")
+        self.shown = tree[1] if tree[0] == "name" and tree[1] in self.plain else None
 
     def _define(self, match, line: str):
         if not match:
@@ -206,6 +222,8 @@ class Script:
             return self._integral(*parts, now)
         if kind == "diff":
             return self._slope(*parts, now)
+        if kind == "at":
+            return self._there(*parts, now)
         return g.operate(kind, *(self.write(one, now) for one in parts))
 
     def _name(self, name: str, now: dict[str, int]) -> int:
@@ -293,6 +311,13 @@ class Script:
             part = g.operate("*", g.number(weight), self.write(body, now | {name: place}))
             total = g.operate("+", total, part)
         return g.operate("*", half, total)
+
+    def _there(self, body, by, value, now) -> int:
+        """The body with another value for one name, such as a slope at the beginning."""
+        name = self.write(by, now)
+        if self.graph.steps[name][0] != "name":
+            raise InvalidInput("at needs a column or a weight, as in at(diff(p, t), t, 0)")
+        return self.graph.replaced(self.write(body, now), {name: self.write(value, now)})
 
     def _slope(self, body, by, now) -> int:
         g = self.graph
