@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html"><b>▶ All 22 simulations</b></a>
+  <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html"><b>▶ All 23 simulations</b></a>
   &nbsp;·&nbsp;
   <a href="https://alihanesentas.github.io/ML-ViSSim/"><b>Start with two numbers</b></a>
   <br>They run in your browser. There is nothing to install.
@@ -40,6 +40,11 @@ And ten more: [Side by side](https://alihanesentas.github.io/ML-ViSSim/compare-s
 | **How a network thinks in space.** It folds the plane of its data, layer by layer, until one flat cut parts the colours. | **256 starts at once.** The colours show from the first step on which valley catches which part. |
 
 What each page can do: [docs/pages.md](docs/pages.md)
+
+**A playground for your own ideas.** On the page [Playground](https://alihanesentas.github.io/ML-ViSSim/playground.html) you type in a model with
+up to 30 weights and its cost, bring a table of your own and choose who learns it, or type in that rule as well.
+
+[![A typed-in model with four weights, its surface and two algorithms](frontend/assets/gallery/playground.webp)](https://alihanesentas.github.io/ML-ViSSim/playground.html)
 
 **Three things to try first**, from the list *Open an example*:
 

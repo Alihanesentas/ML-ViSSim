@@ -1,0 +1,133 @@
+"""The data of the playground: any number of columns, made by a formula or read from a table."""
+
+import re
+from dataclasses import dataclass, replace
+from functools import lru_cache
+
+import numpy as np
+
+from core.errors import InvalidInput
+from core.expressions import CONSTANTS, FUNCTIONS, PAIRS, Expression
+from services.data.data_service import standardized
+from services.data.table import LARGEST, Table
+
+MOST_COLUMNS = 40
+MOST_ROWS = 5000
+NEW_ROWS = 500
+
+
+@dataclass(frozen=True, eq=False)
+class Rows:
+    """The columns by name, each of the shape (rows,), and the target."""
+
+    columns: dict[str, np.ndarray]
+    y: np.ndarray
+
+    @property
+    def size(self) -> int:
+        return self.y.size
+
+    def take(self, rows) -> "Rows":
+        return replace(
+            self, columns={name: x[rows] for name, x in self.columns.items()}, y=self.y[rows]
+        )
+
+
+# What a cost without data is calculated on.
+NOTHING = Rows({}, np.zeros(1))
+
+
+def names_of(count: int) -> tuple[str, ...]:
+    return ("x",) if count == 1 else tuple(f"x{k + 1}" for k in range(count))
+
+
+def make(
+    formula: str,
+    features: int,
+    rows: int,
+    noise: float,
+    outliers: float,
+    reach: float,
+    seed: int,
+) -> tuple[Rows, Rows]:
+    """Rows around a rule somebody typed in, and new ones of the same kind without outliers."""
+    names, rule = names_of(features), Expression(formula, "rule of the data")
+    if unknown := [name for name in rule.names if name not in names]:
+        raise InvalidInput(f"The rule can only use {', '.join(names)}, not {unknown[0]}")
+
+    def rows_of(count: int, seed: int, far: float) -> Rows:
+        rng = np.random.default_rng(seed)
+        columns = {name: rng.uniform(-reach, reach, count) for name in names}
+        with np.errstate(all="ignore"):
+            values = np.asarray(rule(columns), dtype=float)
+        y = np.broadcast_to(values, count) + noise * rng.normal(size=count)
+        if not (np.abs(y) <= LARGEST).all():
+            raise InvalidInput("The rule of the data has no usable value at some places")
+        wild = rng.permutation(count)[: round(far * count)]
+        y[wild] += rng.choice([-1, 1], wild.size) * rng.uniform(4, 8, wild.size) * (y.std() or 1)
+        return Rows(columns, y)
+
+    return rows_of(rows, seed, outliers), rows_of(NEW_ROWS, seed + 1, 0)
+
+
+@lru_cache(maxsize=4)
+def read_table(content: str) -> tuple[tuple[str, str, np.ndarray], ...]:
+    """The columns with numbers: the name in formulas, the name in the table, and the values.
+
+    A row with an empty cell in one of them is left out.
+    """
+    table = Table(content)
+    width = max(len(row) for row in table.rows) if table.rows else 0
+    cells = [[*row, *[""] * (width - len(row))] for row in table.rows]
+    numbers = [[table.number(cell) for cell in row] for row in cells]
+    good = [
+        k
+        for k in range(width)
+        if any(row[k] is not None for row in numbers)
+        # A word in a column makes it a column of words.
+        and not any(n[k] is None and c[k].strip() for n, c in zip(numbers, cells, strict=True))
+    ]
+    if len(good) < 2:
+        raise InvalidInput("The table needs at least two columns with numbers")
+    if len(good) > MOST_COLUMNS:
+        raise InvalidInput(f"The table has more than {MOST_COLUMNS} columns with numbers")
+    full = [[row[k] for k in good] for row in numbers if all(row[k] is not None for k in good)]
+    if not 5 <= len(full) <= MOST_ROWS:
+        raise InvalidInput(f"The table has {len(full)} complete rows. It needs 5 to {MOST_ROWS}.")
+    values, taken, found = np.array(full), set(), []
+    for column, k in enumerate(good):
+        label = table.header[k] if table.named and k < len(table.header) else f"Column {k + 1}"
+        found.append((_word(label, taken), label, values[:, column]))
+    return tuple(found)
+
+
+def _word(label: str, taken: set[str]) -> str:
+    """The name of a column as a formula can use it."""
+    word = re.sub(r"\W+", "_", label.strip()).strip("_").lower() or "column"
+    if not word[0].isalpha() or word in {"p", "y", *FUNCTIONS, *PAIRS, *CONSTANTS}:
+        word = f"c_{word}"
+    known, k = word, 2
+    while word in taken:
+        word, k = f"{known}_{k}", k + 1
+    taken.add(word)
+    return word
+
+
+def from_table(
+    content: str, target: str, scaled: bool, share: float, seed: int
+) -> tuple[Rows, Rows]:
+    """The rows to learn from and the ones held back, which are drawn by chance."""
+    columns = {name: values for name, _label, values in read_table(content)}
+    if target not in columns:
+        raise InvalidInput(f"There is no column {target!r}. There is: {', '.join(columns)}")
+    y = columns.pop(target)
+    order = np.random.default_rng(seed).permutation(y.size)
+    held = max(1, round(share * y.size))
+    new, seen = order[:held], order[held:]
+    if scaled:
+        # The scale comes from the rows to learn from alone, or the others would not be new.
+        for name, values in columns.items():
+            _, scale = standardized(values[seen])
+            columns[name] = (values - scale.shift) / scale.scale
+    rows = Rows(columns, y)
+    return rows.take(seen), rows.take(new)

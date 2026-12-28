@@ -47,6 +47,8 @@ class BaseAlgorithm(ABC):
     family: str = ALONG
     hyperparameters: tuple[Hyperparameter | Choice, ...] = ()
     needs_data = False
+    # Whether it can look for any number of weights, not only for two.
+    any_count = True
     # Whether the step grows with the slope, so that a steep surface needs a small learning rate.
     follows_slope = False
     # Whether a step asks for one slope and then calculates number by number. Then many walks can

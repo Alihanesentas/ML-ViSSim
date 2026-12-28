@@ -20,7 +20,7 @@ from app import create_app
 # Somebody who has been here before. The tour of a first visit has its own tests.
 SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent",
     "side-by-side", "finding-groups", "diffusion", "two-rivals", "attention",
-    "all-algorithms", "drawing-borders"])
+    "all-algorithms", "drawing-borders", "playground"])
     localStorage.setItem(`tour-${page}`, "seen");
 for (const lab of ["curves", "nearness", "dimensions", "memory", "making", "patterns", "tables",
     "tracking", "bandits", "world", "ties", "digits"])

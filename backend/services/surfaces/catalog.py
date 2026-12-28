@@ -73,6 +73,8 @@ def describe_algorithm(algorithm: type[BaseAlgorithm]) -> dict:
         "description": algorithm.description,
         "family": algorithm.family,
         "follows_slope": algorithm.follows_slope,
+        "any_count": algorithm.any_count,
+        "needs_data": algorithm.needs_data,
         "hyperparameters": [h.as_dict() for h in algorithm.hyperparameters],
     }
 

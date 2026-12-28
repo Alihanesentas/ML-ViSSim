@@ -66,6 +66,22 @@ Every algorithm walks down the same surface from the same start, each on a small
 - Open **Ranking** to see who needs how many steps and how much work, and a link to watch any of them in 3D.
 - Make every learning rate ten times larger, or let all of them follow a plan.
 
+## The playground
+
+A place for models of your own.
+
+- Type in any formula, such as `a * exp(-b * x) + c`. Every name that is no column of the data becomes a weight,
+  up to 30 of them. Without a column it is a cost of the weights alone.
+- Choose the cost of a row or type it in, with `p` for the prediction and `y` for the truth. It may also use the
+  weights: `+ 0.1 * w1^2` is a ridge penalty.
+- Make rows from a rule with up to 12 columns, noise and outliers, or open a CSV with up to 40 columns and 5,000 rows.
+  A part of the rows is held back, and the cost on it is shown beside the other.
+- Let up to four of 34 algorithms learn it, or a rule of your own. Keep a weight as it is by taking away its tick.
+- **Surface** shows the cost over any two of the weights. The others stay where the walk ended, or where it was at the
+  step you choose with **Cut here**. **Predictions** shows the model against the data.
+- **Every weight** lists all numbers, and saves every step as a CSV.
+- The link in the address bar brings all of it back, except a table: that never leaves your computer.
+
 ## A whole network
 
 The second page trains a network with up to 8 layers of 32 neurons. Everything on it is calculated by

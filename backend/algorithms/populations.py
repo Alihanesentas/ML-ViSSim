@@ -18,8 +18,8 @@ class Blind(BaseAlgorithm):
 
 
 def costs_at(model, data, places: np.ndarray) -> np.ndarray:
-    """The costs of several places, shape (places, 2). One that is no number is the worst."""
-    costs = np.asarray(model.cost_grid(data, places[:, 0], places[:, 1]), dtype=float)
+    """The costs of several places, shape (places, weights). One that is no number is the worst."""
+    costs = np.asarray(model.costs_at(data, places), dtype=float)
     return np.where(np.isfinite(costs), costs, np.inf)
 
 
@@ -45,28 +45,28 @@ class NelderMead(Blind):
     def step(self, model, data, current_w, iteration, memory):
         reach = self.settings["reach"]
         if "corner0" in memory:
-            corners = _group(memory, "corner", 3)
+            corners = _group(memory, "corner", current_w.size + 1)
         else:
-            corners = current_w + reach * np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
+            corners = current_w + reach * np.eye(current_w.size + 1, current_w.size, -1)
         costs = costs_at(model, data, corners)
         order = np.argsort(costs, kind="stable")
         corners, costs = corners[order], costs[order]
-        middle = corners[:2].mean(axis=0)
+        middle = corners[:-1].mean(axis=0)
 
         def at(far):
-            place = middle + far * (corners[2] - middle)
+            place = middle + far * (corners[-1] - middle)
             return place, costs_at(model, data, place[None])[0]
 
         mirrored, cost = at(-1.0)
         if cost < costs[0]:
             further, lower = at(-2.0)
-            corners[2], costs[2] = (further, lower) if lower < cost else (mirrored, cost)
-        elif cost < costs[1]:
-            corners[2], costs[2] = mirrored, cost
+            corners[-1], costs[-1] = (further, lower) if lower < cost else (mirrored, cost)
+        elif cost < costs[-2]:
+            corners[-1], costs[-1] = mirrored, cost
         else:
-            nearer, lower = at(-0.5 if cost < costs[2] else 0.5)
-            if lower < min(cost, costs[2]):
-                corners[2], costs[2] = nearer, lower
+            nearer, lower = at(-0.5 if cost < costs[-1] else 0.5)
+            if lower < min(cost, costs[-1]):
+                corners[-1], costs[-1] = nearer, lower
             else:
                 corners[1:] = (corners[1:] + corners[0]) / 2
                 costs[1:] = costs_at(model, data, corners[1:])
@@ -74,7 +74,9 @@ class NelderMead(Blind):
         return corners[int(np.argmin(costs))].copy()
 
     def company(self, memory):
-        return _group(memory, "corner", 3) if "corner0" in memory else None
+        if "corner0" not in memory:
+            return None
+        return _group(memory, "corner", memory["corner0"].size + 1)
 
 
 class SimulatedAnnealing(Blind):
@@ -97,13 +99,14 @@ class SimulatedAnnealing(Blind):
         cool = settings["cooling"] ** iteration
         if "usual" not in memory:
             # What a jump from the start usually changes, so that the same heat suits any surface.
-            tries = current_w + settings["reach"] * rng.normal(size=(TRIAL_JUMPS, 2))
+            tries = current_w + settings["reach"] * rng.normal(size=(TRIAL_JUMPS, current_w.size))
             changes = np.abs(costs_at(model, data, tries) - model.calculate_cost(data, current_w))
             changes = changes[np.isfinite(changes)]
             memory["usual"] = np.array([changes.mean() if changes.size else 0.0])
         # The jumps get shorter as well, but slower than the heat falls. If both went together, a
         # jump at the end would be as likely to climb as one at the start.
-        new_w = current_w + settings["reach"] * max(cool ** (1 / 3), 0.01) * rng.normal(size=2)
+        shorter = max(cool ** (1 / 3), 0.01)
+        new_w = current_w + settings["reach"] * shorter * rng.normal(size=current_w.size)
         rise = np.subtract(*costs_at(model, data, np.array([new_w, current_w])))
         heat = settings["heat"] * cool * memory["usual"][0]
         accepted = rise <= 0 or (heat > 0 and rng.random() < math.exp(-rise / heat))
@@ -133,12 +136,15 @@ class ParticleSwarm(Blind):
         if "bird0" in memory:
             birds, ways, best = (_group(memory, name, count) for name in ("bird", "way", "best"))
         else:
-            birds = current_w + settings["reach"] * rng.uniform(-1, 1, (count, 2))
+            birds = current_w + settings["reach"] * rng.uniform(-1, 1, (count, current_w.size))
             birds[0] = current_w
-            ways, best = 0.3 * settings["reach"] * rng.uniform(-1, 1, (count, 2)), birds
+            ways, best = (
+                0.3 * settings["reach"] * rng.uniform(-1, 1, (count, current_w.size)),
+                birds,
+            )
         lowest = costs_at(model, data, best)
         leader = best[int(np.argmin(lowest))]
-        own, everyone = rng.random((2, count, 2))
+        own, everyone = rng.random((2, count, current_w.size))
         ways = (
             settings["inertia"] * ways
             + settings["own"] * own * (best - birds)
@@ -179,7 +185,7 @@ class DifferentialEvolution(Blind):
         if "member0" in memory:
             group = _group(memory, "member", count)
         else:
-            group = current_w + settings["reach"] * rng.uniform(-1, 1, (count, 2))
+            group = current_w + settings["reach"] * rng.uniform(-1, 1, (count, current_w.size))
             group[0] = current_w
         costs = costs_at(model, data, group)
         # Three others for every point, none of them twice.
@@ -187,8 +193,8 @@ class DifferentialEvolution(Blind):
         np.fill_diagonal(order, 2.0)
         a, b, c = (group[k] for k in np.argsort(order, axis=1)[:, :3].T)
         tried = a + settings["force"] * (b - c)
-        taken = rng.random((count, 2)) < settings["mix"]
-        taken[np.arange(count), rng.integers(2, size=count)] = True
+        taken = rng.random((count, current_w.size)) < settings["mix"]
+        taken[np.arange(count), rng.integers(current_w.size, size=count)] = True
         tried = np.where(taken, tried, group)
         new = costs_at(model, data, tried)
         better = new <= costs
@@ -222,17 +228,17 @@ class GeneticAlgorithm(Blind):
         if "member0" in memory:
             group = _group(memory, "member", count)
         else:
-            group = current_w + settings["reach"] * rng.uniform(-1, 1, (count, 2))
+            group = current_w + settings["reach"] * rng.uniform(-1, 1, (count, current_w.size))
             group[0] = current_w
         costs = costs_at(model, data, group)
         best = group[int(np.argmin(costs))]
         rivals = rng.integers(count, size=(2, count, 2))
         one, other = rivals[..., 0], rivals[..., 1]
         winners = np.where(costs[one] <= costs[other], one, other)
-        share = rng.random((count, 2))
+        share = rng.random((count, current_w.size))
         group = share * group[winners[0]] + (1 - share) * group[winners[1]]
         size = settings["change"] * settings["calm"] ** iteration
-        group = group + size * rng.normal(size=(count, 2))
+        group = group + size * rng.normal(size=(count, current_w.size))
         group[0] = best
         costs = costs_at(model, data, group)
         _keep(memory, "member", group)
@@ -258,8 +264,8 @@ class CMAES(Blind):
     company_shape = "points"
 
     def step(self, model, data, current_w, iteration, memory):
-        # The usual constants of Hansen's tutorial, for two numbers.
-        n, count = 2, self.settings["throws"]
+        # The usual constants of Hansen's tutorial.
+        n, count = current_w.size, self.settings["throws"]
         weights = math.log((count + 1) / 2) - np.log(np.arange(1, count // 2 + 1))
         weights = weights / weights.sum()
         useful = 1 / (weights**2).sum()
@@ -272,13 +278,13 @@ class CMAES(Blind):
         usual = math.sqrt(n) * (1 - 1 / (4 * n) + 1 / (21 * n**2))
 
         width = float(memory.get("width", np.array([self.settings["reach"]]))[0])
-        shape = np.array([memory.get("shape0", np.eye(2)[0]), memory.get("shape1", np.eye(2)[1])])
-        path, trend = memory.get("path", np.zeros(2)), memory.get("trend", np.zeros(2))
+        shape = _group(memory, "shape", n) if "shape0" in memory else np.eye(n)
+        path, trend = memory.get("path", np.zeros(n)), memory.get("trend", np.zeros(n))
         taken = float(memory.get("taken", np.zeros(1))[0]) + 1
 
         spread, ways = np.linalg.eigh(shape)
         spread = np.sqrt(np.maximum(spread, 1e-20))
-        throws = (self.chance(iteration).normal(size=(count, 2)) * spread) @ ways.T
+        throws = (self.chance(iteration).normal(size=(count, current_w.size)) * spread) @ ways.T
         places = current_w + width * throws
         order = np.argsort(costs_at(model, data, places), kind="stable")[: count // 2]
         moved = weights @ throws[order]
@@ -301,9 +307,9 @@ class CMAES(Blind):
         width *= math.exp(min((size_share / damping) * (long / usual - 1), 1.0))
         shape = (shape + shape.T) / 2
         memory.update(
-            width=np.array([width]), shape0=shape[0], shape1=shape[1],
-            path=path, trend=trend, taken=np.array([taken]),
+            width=np.array([width]), path=path, trend=trend, taken=np.array([taken]),
         )  # fmt: skip
+        _keep(memory, "shape", shape)
         _keep(memory, "throw", places)
         return new_w
 
@@ -319,6 +325,7 @@ class BayesianSearch(Blind):
         "Draws a map of the surface from the few places it has tried, with how sure it is of every "
         "place. It then tries where the most is to be gained. Made for costs that take hours."
     )
+    any_count = False
     hyperparameters = (
         Hyperparameter("tries", "Places to try", 40, 5, 60, whole=True),
         Hyperparameter("curious", "Curiosity", 0.01, 0, 10),

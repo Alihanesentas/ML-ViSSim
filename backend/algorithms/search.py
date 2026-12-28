@@ -13,6 +13,7 @@ class BruteForce(BaseAlgorithm):
     formula = "w ← next point of the grid"
     description = "Tries the points of a grid one after another, wherever the walk stands."
     family = BLIND
+    any_count = False
     hyperparameters = (
         Hyperparameter("resolution", "Points per side", 20, 2, 200, whole=True),
         BOUND,
@@ -44,6 +45,6 @@ class RandomSearch(BaseAlgorithm):
 
     def step(self, model, data, current_w, iteration, memory):
         rng = np.random.default_rng([self.settings["seed"], iteration])
-        new_w = current_w + self.settings["reach"] * rng.normal(size=2)
+        new_w = current_w + self.settings["reach"] * rng.normal(size=current_w.size)
         lower = model.calculate_cost(data, new_w) < model.calculate_cost(data, current_w)
         return new_w if lower else current_w

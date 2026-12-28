@@ -1,0 +1,146 @@
+"""The HTTP interface of the playground: a typed-in model with any number of weights."""
+
+import numpy as np
+from flask import Blueprint, jsonify
+
+from api import requests as read
+from core.errors import InvalidInput
+from services.playground import own_data, walks
+from services.playground.own_model import Formulas, OwnModel
+
+MOST_WALKERS = 4
+MOST_STEPS = 2000
+SHOWN_ROWS = 600
+
+
+def _data(body: dict) -> tuple[own_data.Rows, own_data.Rows]:
+    """The rows to learn from, and new ones."""
+    given = read.table(body, "data")
+    seed = read.whole_number(given, "seed", 0, 0, 2**31 - 2)
+    if read.one_of(given, "kind", "made", ("made", "table")) == "table":
+        return own_data.from_table(
+            read.text(given, "content"),
+            read.text(given, "target"),
+            read.flag(given, "scaled", True),
+            read.number(given, "share", 0.2, 0.05, 0.5),
+            seed,
+        )
+    return own_data.make(
+        read.text(given, "formula"),
+        read.whole_number(given, "features", 1, 1, 12),
+        read.whole_number(given, "rows", 200, 10, own_data.MOST_ROWS),
+        read.number(given, "noise", 0.2, 0, 10),
+        read.number(given, "outliers", 0, 0, 0.5),
+        read.number(given, "reach", 3, 0.1, 100),
+        seed,
+    )
+
+
+def _model(body: dict, columns: tuple[str, ...]) -> tuple[OwnModel, np.ndarray]:
+    """The model, and where the learned weights begin."""
+    formulas = Formulas(read.text(body, "formula"), read.optional_text(body, "loss"), columns)
+    values = read.table(body, "weights")
+    first = {name: read.number(values, name, 1.0, -1e6, 1e6) for name in formulas.weights}
+    still = body.get("fixed") or []
+    if not isinstance(still, list):
+        raise InvalidInput("fixed must be a list of names")
+    learned = tuple(name for name in formulas.weights if name not in still)
+    if not learned:
+        raise InvalidInput("At least one weight has to be learned")
+    fixed = {name: value for name, value in first.items() if name not in learned}
+    return OwnModel(formulas, learned, fixed), np.array([first[name] for name in learned])
+
+
+def _axes(body: dict, learned: tuple[str, ...]) -> tuple[int, int] | None:
+    """The two weights that the surface shows. One weight alone has none."""
+    if len(learned) < 2:
+        return None
+    names = body.get("axes")
+    chosen = [n for n in names if n in learned] if isinstance(names, list) else []
+    chosen = list(dict.fromkeys([*chosen, *learned]))[:2]
+    return learned.index(chosen[0]), learned.index(chosen[1])
+
+
+def _shown(rows: own_data.Rows) -> dict:
+    some = rows.take(slice(0, SHOWN_ROWS))
+    return {"columns": {n: x.tolist() for n, x in some.columns.items()}, "y": some.y.tolist()}
+
+
+def create_playground_api() -> Blueprint:
+    api = Blueprint("playground", __name__)
+
+    @api.post("/read_table")
+    def read_table():
+        """The columns of a table that can be used, and what they are called in a formula."""
+        columns = own_data.read_table(read.text(read.json_body(), "content"))
+        return jsonify(
+            {
+                "columns": [{"name": name, "label": label} for name, label, _values in columns],
+                "rows": len(columns[0][2]),
+            }
+        )
+
+    @api.post("/read_model")
+    def read_model():
+        """How a typed-in model is understood: its weights, its columns, and what is odd."""
+        body = read.json_body()
+        columns = body.get("columns") or []
+        if not isinstance(columns, list) or not all(isinstance(n, str) for n in columns):
+            raise InvalidInput("columns must be a list of names")
+        formula, loss = read.text(body, "formula"), read.optional_text(body, "loss")
+        return jsonify(Formulas(formula, loss, tuple(columns)).explain())
+
+    @api.post("/run_playground")
+    def run_playground():
+        """Up to four algorithms on the same model: every weight after every step."""
+        body = read.json_body()
+        seen, new = _data(body)
+        model, start = _model(body, tuple(seen.columns))
+        if not model.task:
+            seen = new = own_data.NOTHING
+        walkers = body.get("walkers")
+        if not isinstance(walkers, list) or not 1 <= len(walkers) <= MOST_WALKERS:
+            raise InvalidInput(f"walkers must be a list of 1 to {MOST_WALKERS} algorithms")
+        if not all(isinstance(one, dict) for one in walkers):
+            raise InvalidInput("Every walker must be an object")
+        chosen = [(read.text(one, "algorithm"), read.table(one, "settings")) for one in walkers]
+        steps = read.whole_number(body, "steps", 300, 1, MOST_STEPS)
+        found = walks.run(model, seen, new, chosen, start, steps)
+        axes, paths = _axes(body, model.learned), [one["path"] for one in found]
+        # A walk that has run away ends far from everything worth a picture.
+        calm = next((k for k, one in enumerate(found) if one["stop"] != "diverged"), None)
+        middle = start if calm is None else paths[calm][-1]
+        through = _through(body, model.learned, middle)
+        # If all of them ran away, the first step alone says how wide the picture is.
+        near = [one["path"] for one in found if one["stop"] != "diverged"] or [paths[0][:2]]
+        surface = walks.cut(model, seen, through, axes, near) if axes else None
+        ends = [walks.goodness(model, new, path[-1]) for path in paths]
+        explained = model.formulas.explain()
+        return jsonify(
+            {
+                "learned": list(model.learned),
+                "fixed": model.fixed,
+                "reading": explained,
+                "runs": [one | {"good": g} for one, g in zip(walks.told(found), ends, strict=True)],
+                "rows": seen.size,
+                "seen": _shown(seen) if model.task else None,
+                "new": _shown(new) if model.task else None,
+                "surface": surface,
+                "axes": [model.learned[k] for k in axes] if axes else None,
+                "calm": calm,
+                "through": dict(zip(model.learned, through.tolist(), strict=True)),
+            }
+        )
+
+    return api
+
+
+def _through(body: dict, learned: tuple[str, ...], end: np.ndarray) -> np.ndarray:
+    """Where the surface is cut: at the end of a walk, or where the page says."""
+    given = read.table(body, "through")
+    return np.array(
+        [
+            read.number(given, name, float(value), -1e13, 1e13)
+            for name, value in zip(learned, end, strict=True)
+        ]
+    )

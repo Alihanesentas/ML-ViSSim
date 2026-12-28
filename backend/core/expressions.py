@@ -197,14 +197,20 @@ class Expression:
     kept in `translated`.
     """
 
-    def __init__(self, text: str, what: str = "formula", same: dict[str, str] | None = None):
+    def __init__(
+        self,
+        text: str,
+        what: str = "formula",
+        same: dict[str, str] | None = None,
+        longest: int = LONGEST,
+    ):
         self.text = text.strip()
         self._what, self._same = what, OTHER_NAMES | (same or {})
         self.translated: dict[str, str] = {}
         if not self.text:
             raise InvalidInput(f"The {what} is empty")
-        if len(self.text) > LONGEST:
-            raise InvalidInput(f"The {what} is longer than {LONGEST} characters")
+        if len(self.text) > longest:
+            raise InvalidInput(f"The {what} is longer than {longest} characters")
         self._read = MODULE.sub("", self.text.translate(SIGNS))
         self._ends: list[int] = []
         self._at = 0
