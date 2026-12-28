@@ -14,6 +14,7 @@ from api.gan_routes import create_gan_api
 from api.labs_routes import create_labs_api
 from api.maze_routes import create_maze_api
 from api.network_routes import create_network_api
+from api.physics_routes import create_physics_api
 from api.playground_routes import create_playground_api
 from api.surface_routes import create_surface_api
 from core.errors import SimulationError
@@ -25,6 +26,7 @@ PARTS = (
     create_surface_api,
     create_network_api,
     create_playground_api,
+    create_physics_api,
     create_maze_api,
     create_clusters_api,
     create_borders_api,

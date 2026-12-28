@@ -46,6 +46,10 @@ files can serve it.
 | `POST /set_up_equation` | from the `text` of a differential equation: the model, its first weights, the equations and conditions, and the columns |
 | `POST /read_table` | the columns with numbers in the `content` of a CSV |
 | `POST /run_playground` | up to four `walkers` learn the weights of a model of one's own, with a surface over two `axes`. With `equations` (a `text` and a `weight` each) they solve these instead of learning from a `loss`. The answer then has the `parts` of the cost and the `pulls` of each equation, and `inside` the formulas of the neurons, the slopes and the equations |
+| `POST /set_up_physics` | from the `text` of equations: the unknowns, the numbers, and a loss as a list of `terms` with suggested weights. `data` says where the measurements come from, `world` which equations really hold if it is not the same ones |
+| `POST /compare_physics` | the same network trained with and without the equations: predictions, every term, every pull and the errors in each region at up to 48 steps |
+| `POST /measure_physics` | the errors of all methods at one `value` of an `axis` (`count`, `noise`, `weight` or `number`), for `repeats` sets of measurements |
+| `POST /read_physics_table` | the columns with numbers in the `content` of a CSV and their ranges. Empty cells are allowed |
 | `GET /maze_choices` | kinds of mazes and learning rules for `/train_agent` |
 | `POST /train_agent` | agents in a maze: every episode, exact walks and tables of up to 80 of them, and the true values |
 | `GET /border_choices` | kinds of points, methods and kernels for `/learn_border` |
@@ -102,7 +106,9 @@ backend/              Python and NumPy, behind a small HTTP interface
     data/ surfaces/ networks/ agents/ attention/ borders/ clusters/ diffusion/ gan/
     playground/
     equations/        typed-in differential equations: `notation.py` reads them, `set_up.py` makes the network,
-                      `reference.py` solves them without one
+                      `flat.py` takes their slopes, `reference.py` solves them without one
+    physics/          networks with and without equations: `loss.py` holds the list of terms, `network.py` many small
+                      networks at once with all their slopes, `training.py` their steps, `comparing.py` who is right
   labs/               pages that are described in one file each
   recipes/            every algorithm once more, for the formulas and the notebook
   tests/unit/         the calculations and the interface
