@@ -1,5 +1,10 @@
 # Changes
 
+## Not released yet
+
+- **Lowest point:** with a table that is not standardized the search could miss it, for the neuron and for powers of x with
+  a robust error or an L1 penalty. In 400 neurons with random settings and data 8 were wrong, now none.
+
 ## 0.2.0
 
 - **Playground:** a new page for models of your own. Build a formula with up to 120 weights from symbols or type it, make
