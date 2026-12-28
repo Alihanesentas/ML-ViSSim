@@ -1,12 +1,18 @@
 // One point of the data on its way through the network. Every light is a real number of this very
 // point: what a neuron answers, times the weight of the connection it runs along.
 
+import { built } from "../core/formula.js";
 import { PLANE, featuresOf } from "./features.js";
 
 export const BEND = {
   tanh: Math.tanh, sigmoid: (z) => 1 / (1 + Math.exp(-z)), relu: (z) => Math.max(z, 0),
   softplus: (z) => Math.max(z, 0) + Math.log1p(Math.exp(-Math.abs(z))), sine: Math.sin,
 };
+/** Learns an activation somebody typed in. Its formula is its name. */
+export function addActivation(formula, { tree }) {
+  const value = built(tree);
+  BEND[formula] = (z) => value({ z });
+}
 const ONWARD = 520; // milliseconds from one layer to the next
 const REST = 900; // so long the answer can be read
 const MOST = 140; // lights between two layers

@@ -9,6 +9,7 @@
 - The folders are now `backend/`, `frontend/`, `standalone/` and `docs/`. Inside, everything has its
   place: `js/`, `css/` and `assets/`, one folder for each page, and `core/` for what they share. The first client, made in Unity, is gone; it is
   still in the history up to version 0.1.0.
+- **Whole network:** draw your own points or take them from a table, and type in an activation of your own.
 - **36 algorithms** instead of nine: averaged SGD, SAM, Adadelta, Rprop, AdamW, Nadam, AMSGrad, Adamax, RAdam,
   AdaBelief, Lion, LAMB, FTRL, steepest and coordinate descent, conjugate gradient, BFGS, L-BFGS, a trust region,
   simulated annealing, Nelder–Mead, particle swarm, differential evolution, a genetic algorithm, CMA-ES,

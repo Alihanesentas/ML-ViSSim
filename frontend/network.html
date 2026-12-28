@@ -25,13 +25,28 @@
     <nav class="pages" aria-label="Pages"></nav>
     <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
     <p class="hint" id="example-text" role="status"></p>
-    <fieldset><legend>Data</legend><div id="data-controls"></div></fieldset>
+    <fieldset><legend>Data</legend><div id="data-controls"></div>
+      <div id="own-points" hidden>
+        <div class="switch" role="group" aria-label="What the pointer does">
+          <label><input type="radio" name="brush" value="0" checked><span>Blue</span></label>
+          <label><input type="radio" name="brush" value="1"><span>Orange</span></label>
+          <label><input type="radio" name="brush" value="erase"><span>Erase</span></label>
+        </div>
+        <canvas id="board" aria-label="Your points. Click for one point, or draw for many. A table does the same without a pointer."></canvas>
+        <div class="board-line"><span id="board-count" class="hint" role="status"></span><button type="button" id="board-empty">Take all away</button></div>
+        <label class="file">Points from a table<input id="points-file" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
+        <p class="hint" id="points-note">A CSV with two columns of numbers and one with two classes. It never leaves your computer.</p>
+        <div id="points-columns" hidden></div>
+      </div>
+    </fieldset>
     <fieldset class="in-split" hidden><legend>Split</legend><div id="split-controls"></div></fieldset>
     <fieldset><legend>Features</legend><div id="features" role="group" aria-label="What the network is given of a point"></div>
       <div class="own-feature"><input id="own-feature" type="text" maxlength="400" placeholder="sin(x1) * x2" aria-label="A feature of your own, made of x1 and x2" aria-describedby="feature-problem" spellcheck="false" autocapitalize="off"><button type="button" id="add-feature">Add a feature</button></div>
       <p class="problem" id="feature-problem" role="alert"></p></fieldset>
     <fieldset><legend>Hidden layers</legend><div id="layers"></div><button type="button" id="add">Add a layer</button></fieldset>
-    <fieldset><legend>Network</legend><div id="network-controls"></div></fieldset>
+    <fieldset><legend>Network</legend><div id="network-controls"></div>
+      <div class="own-feature"><input id="own-activation" type="text" maxlength="400" placeholder="z * sigmoid(z)" aria-label="An activation of your own, made of z" aria-describedby="activation-problem" spellcheck="false" autocapitalize="off"><button type="button" id="add-activation">Use it</button></div>
+      <p class="problem" id="activation-problem" role="alert"></p></fieldset>
     <fieldset><legend>Training</legend><div id="training-controls"></div></fieldset>
   </form>
 

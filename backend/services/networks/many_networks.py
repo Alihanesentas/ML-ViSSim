@@ -10,7 +10,8 @@ from functools import partial
 import numpy as np
 
 from core.errors import InvalidInput
-from models.activations import ACTIVATIONS, sigmoid
+from models.activations import sigmoid
+from models.own_activation import activation_of
 from services.data.plane_data import Points
 from services.networks.optimizers import OPTIMIZERS, Steps, points_per_step
 from services.networks.training_service import Net, Plan, _bytes, _frames, _grid, walk
@@ -24,7 +25,7 @@ TOO_LARGE = 1e8
 
 def train_many(plan: Plan, seen: Points, unseen: Points) -> dict:
     """Sixteen networks. Their seeds are the block of sixteen that the seed of the plan lies in."""
-    net = Net(plan.layers, ACTIVATIONS[plan.activation], plan.features)
+    net = Net(plan.layers, activation_of(plan.activation), plan.features)
     if net.count * seen.y.size * plan.epochs * MANY > MOST_WORK:
         raise InvalidInput("Sixteen such trainings take too long: use fewer epochs or neurons")
     first = plan.seed // MANY * MANY
@@ -58,7 +59,7 @@ def train_algorithms(plan: Plan, seen: Points, unseen: Points) -> dict:
 
     All of them begin with the same numbers and read the points in the same order.
     """
-    net = Net(plan.layers, ACTIVATIONS[plan.activation], plan.features)
+    net = Net(plan.layers, activation_of(plan.activation), plan.features)
     if net.count * seen.y.size * plan.epochs * len(OPTIMIZERS) > MOST_WORK:
         raise InvalidInput("So many trainings take too long: use fewer epochs or neurons")
     frames = _frames(plan.epochs + 1, plan.epochs, MOST_FRAMES)
@@ -94,6 +95,7 @@ def walk_many(net: Net, plans: list[Plan], seen: Points, own: np.ndarray | None 
     plan, rows = plans[0], own.shape[1]
     rngs = [np.random.default_rng(p.seed) for p in plans]
     w = np.stack([net.begin(plan.beginning, rng) for rng in rngs])
+    net.check(w)
     alive = np.ones(len(plans), bool)
     batch = points_per_step(plan, rows)
     move = Steps(plan, net, plan.epochs * -(-rows // batch))
@@ -107,6 +109,7 @@ def walk_many(net: Net, plans: list[Plan], seen: Points, own: np.ndarray | None 
             for i in range(0, rows, batch):
                 part = order[:, i : i + batch]
                 w = move(w, partial(net.slope, x=seen.x[part], y=seen.y[part]))
-        alive = alive & np.isfinite(w).all(axis=1) & (np.abs(w).max(axis=1) <= TOO_LARGE)
+        small = np.isfinite(w).all(axis=1) & (np.abs(w).max(axis=1) <= TOO_LARGE)
+        alive = alive & small & net.sound(w)
         w = np.where(alive[:, None], w, before)
         yield epoch, w, alive
