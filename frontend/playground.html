@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Playground – ML-ViSSim</title>
-<meta name="description" content="Type in a model of your own, with as many weights as you like, and watch 34 algorithms learn it from your data.">
+<meta name="description" content="Build a model from symbols, with sums, layers, integrals and slopes, move its weights by hand, and watch 34 algorithms learn it from your data.">
 <meta name="theme-color" content="#101415">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Playground – ML-ViSSim">
-<meta property="og:description" content="Type in a model of your own, with as many weights as you like, and watch 34 algorithms learn it from your data.">
+<meta property="og:description" content="Build a model from symbols, with sums, layers, integrals and slopes, move its weights by hand, and watch 34 algorithms learn it from your data.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/playground.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
 <meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
@@ -26,22 +26,11 @@
     <nav class="pages" aria-label="Pages"></nav>
     <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
     <p class="hint" id="example-text" role="status"></p>
-    <fieldset id="model-part">
-      <legend>Your model</legend>
-      <label class="wide">Prediction p, or a cost of the weights alone <textarea id="formula" rows="3" maxlength="1000" required spellcheck="false" autocapitalize="off"></textarea></label>
-      <p class="hint">Every name you make up is a weight that is learned. <span id="columns"></span></p>
-      <label class="wide" id="loss-part">Cost of one row: p against y
-        <select id="losses"><option value="" disabled>Own cost</option></select>
-        <input id="loss" type="text" aria-label="Formula of the cost" maxlength="1000" spellcheck="false" autocapitalize="off">
-      </label>
-      <p class="problem" id="problem" role="alert"></p>
-      <div class="read" id="read" role="status"></div>
-      <details class="words"><summary>Words to use</summary><div id="words"></div></details>
-    </fieldset>
     <fieldset>
       <legend>Weights at the start</legend>
+      <p class="hint">Drag one, and the picture follows. <span id="by-hand" role="status"></span></p>
       <div id="weights"></div>
-      <button type="button" id="shuffle">Another start</button>
+      <div class="buttons"><button type="button" id="shuffle">Another start</button><button type="button" id="take" title="The first algorithm goes on from where it stands at the step shown">Go on from here</button></div>
     </fieldset>
     <fieldset id="data-part">
       <legend>Data</legend>
@@ -50,7 +39,10 @@
         <label><input type="radio" name="source" value="table"><span>Own table</span></label>
       </div>
       <div id="made">
-        <label class="wide">The true y, without noise <input id="rule" type="text" maxlength="400" required spellcheck="false" autocapitalize="off"></label>
+        <div class="wide">The true y, without noise
+          <div id="rule-field" class="as-symbols" aria-label="The true y"></div>
+          <input id="rule" class="as-text" type="text" aria-label="The true y as text" maxlength="400" spellcheck="false" autocapitalize="off">
+        </div>
         <div id="data-controls"></div>
       </div>
       <div id="table" hidden>
@@ -66,18 +58,56 @@
     <fieldset><legend>Algorithms</legend><div id="walkers"></div><button type="button" id="add">Add an algorithm</button><div id="steps-control"></div></fieldset>
   </form>
 
+  <section id="bench" aria-label="Your model">
+    <div class="sheet">
+      <div class="top">
+        <h2>Your model</h2>
+        <div class="switch" id="writing">
+          <label><input type="radio" name="writing" value="symbols" checked><span>Symbols</span></label>
+          <label><input type="radio" name="writing" value="text"><span>Text</span></label>
+        </div>
+        <button type="button" id="undo" title="Take back (Ctrl Z)" aria-label="Take back"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+        <button type="button" id="redo" title="Do again (Ctrl Shift Z)" aria-label="Do again"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+      </div>
+      <div id="formula-field" class="as-symbols" aria-label="The model"></div>
+      <textarea id="formula" class="as-text" rows="4" maxlength="4000" aria-label="The model as text" spellcheck="false" autocapitalize="off"></textarea>
+      <div class="goal">
+        <div class="switch" id="goals">
+          <label><input type="radio" name="goal" value="learn" checked><span>Learn from data</span></label>
+          <label><input type="radio" name="goal" value="lowest"><span>Only find its lowest point</span></label>
+        </div>
+        <select id="losses" aria-label="Cost of one row"><option value="" disabled>Own cost</option></select>
+      </div>
+      <div id="loss-part">
+        <div id="loss-field" class="as-symbols" aria-label="The cost of one row"></div>
+        <input id="loss" class="as-text" type="text" aria-label="The cost of one row as text" maxlength="1000" spellcheck="false" autocapitalize="off">
+      </div>
+      <p class="problem" id="problem" role="alert"></p>
+      <p class="hint" id="read" role="status"></p>
+    </div>
+    <div class="palette as-symbols" role="group" aria-label="Symbols">
+      <div id="palette-tabs"></div>
+      <div id="palette"></div>
+      <p class="hint">Choose a sign, or type: / makes a fraction, ^ a power, _ an index, sum( a sum. The arrow keys lead in and out of every box.</p>
+    </div>
+  </section>
+
   <section id="stage" inert aria-label="Picture">
     <div id="space">
       <canvas id="surface" aria-label="The cost over two of the weights. Every ball is one algorithm."></canvas>
       <div id="labels" aria-hidden="true"></div>
     </div>
     <div id="guess" hidden><svg id="guess-plot" role="img" aria-label="What the models predict, against the data"></svg></div>
+    <canvas id="map" hidden role="img" aria-label="What the first model predicts over two columns, with the data on it"></canvas>
     <div id="view">
       <div class="switch" id="shows">
         <label><input type="radio" name="show" value="space" checked><span>Surface</span></label>
         <label><input type="radio" name="show" value="fit"><span>Predictions</span></label>
+        <label id="map-part"><input type="radio" name="show" value="map"><span>Map</span></label>
       </div>
       <div id="axes" class="in-space" role="group" aria-label="The two weights that are shown"><select id="axis0" aria-label="Weight to the right"></select><select id="axis1" aria-label="Weight to the back"></select></div>
+      <div id="sides" class="in-map" role="group" aria-label="The two columns that are shown"><select id="side0" aria-label="Column to the right"></select><select id="side1" aria-label="Column upwards"></select></div>
+      <select id="whose" class="in-map" aria-label="Whose predictions"></select>
       <button type="button" id="cut" class="in-space" title="All other weights stay where the first algorithm has them at the step shown">Cut here</button>
       <button type="button" id="film" class="in-space" title="Plays what is shown here once and saves it as a video.">Save video</button>
     </div>
@@ -93,7 +123,7 @@
   <aside id="facts" inert aria-label="Result">
     <div id="numbers"></div>
     <h2>The model with its numbers</h2>
-    <p id="written"></p>
+    <div id="written"></div>
   </aside>
 
   <section id="record" inert aria-label="Record">

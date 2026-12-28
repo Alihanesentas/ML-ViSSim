@@ -7,7 +7,8 @@ from functools import lru_cache
 import numpy as np
 
 from core.errors import InvalidInput
-from core.expressions import CONSTANTS, FUNCTIONS, PAIRS, Expression
+from core.graph import Program
+from core.script import RESERVED, Script
 from services.data.data_service import standardized
 from services.data.table import LARGEST, Table
 
@@ -51,7 +52,9 @@ def make(
     seed: int,
 ) -> tuple[Rows, Rows]:
     """Rows around a rule somebody typed in, and new ones of the same kind without outliers."""
-    names, rule = names_of(features), Expression(formula, "rule of the data")
+    names = names_of(features)
+    script = Script(formula, names, "rule of the data")
+    rule = Program(script.graph, script.end)
     if unknown := [name for name in rule.names if name not in names]:
         raise InvalidInput(f"The rule can only use {', '.join(names)}, not {unknown[0]}")
 
@@ -104,7 +107,7 @@ def read_table(content: str) -> tuple[tuple[str, str, np.ndarray], ...]:
 def _word(label: str, taken: set[str]) -> str:
     """The name of a column as a formula can use it."""
     word = re.sub(r"\W+", "_", label.strip()).strip("_").lower() or "column"
-    if not word[0].isalpha() or word in {"p", "y", *FUNCTIONS, *PAIRS, *CONSTANTS}:
+    if not word[0].isalpha() or word in RESERVED:
         word = f"c_{word}"
     known, k = word, 2
     while word in taken:

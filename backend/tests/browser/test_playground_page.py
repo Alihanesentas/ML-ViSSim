@@ -25,13 +25,32 @@ def settle(page):
 
 
 def write(page, formula):
+    page.locator("[name=writing][value=text]").evaluate("radio => radio.click()")
     page.locator("#formula").fill(formula)
     page.locator("#formula").press("Enter")
     settle(page)
 
 
 def weights(page):
-    return page.locator("#weights .weight > span").all_inner_texts()
+    return [
+        name.replace("\n", "") for name in page.locator("#weights .weight > span").all_inner_texts()
+    ]
+
+
+def settled(page):
+    """After a change with the mouse or the keys the page waits a moment for more of them."""
+    page.wait_for_timeout(700)
+    page.wait_for_function(READY)
+
+
+def symbol(page, tab, name):
+    page.locator("#palette-tabs button", has_text=tab).click()
+    page.locator(f'#palette button[aria-label^="{name}"]').first.click()
+
+
+def text(page):
+    """The formula as the boxes say it."""
+    return page.locator("#formula").input_value()
 
 
 def test_a_formula_makes_its_own_weights(page):
@@ -46,6 +65,7 @@ def test_a_formula_makes_its_own_weights(page):
 
 
 def test_what_cannot_be_read_is_explained_and_the_page_goes_on(page):
+    write(page, "w0 + w1 * x1")
     page.locator("#formula").fill("w0 + w1 * x9")
     page.locator("#formula").press("Enter")
     expect(page.locator("#problem")).to_contain_text("no column x9")
@@ -63,13 +83,13 @@ def test_the_curve_is_what_the_model_predicts(page):
     assert len(seen["learned"]) == 10
     cost = page.evaluate(
         """async (answer) => {
-            const { built } = await import("./js/core/formula.js");
+            const { running } = await import("./js/core/formula.js");
             const { floats } = await import("./js/core/page.js");
             const run = answer.runs[0], path = floats(run.path), n = answer.learned.length;
             const last = path.slice(-n);
             const w = Object.fromEntries(answer.learned.map((name, i) => [name, last[i]]));
-            const predict = built(answer.reading.tree), { columns, y } = answer.seen;
-            const costs = y.map((y, i) => (predict({ ...w, x: columns.x[i] }) - y) ** 2 / 2);
+            const { columns, y } = answer.seen;
+            const costs = running(answer.reading.cost)({ ...w, ...columns, y }, y.length);
             return costs.reduce((sum, cost) => sum + cost, 0) / costs.length;
         }""",
         seen,
@@ -78,7 +98,7 @@ def test_the_curve_is_what_the_model_predicts(page):
     expect(page.locator("#guess-plot path").first).to_be_visible()
 
 
-@pytest.mark.parametrize("example", range(7))
+@pytest.mark.parametrize("example", range(11))
 def test_every_example_works(page, example):
     page.select_option("#example", str(example))
     settle(page)
@@ -93,11 +113,11 @@ def test_a_table_brings_its_columns(page):
     page.set_input_files("#file", file)
     expect(page.locator("#file-note")).to_contain_text("60 complete rows, 4 columns")
     settle(page)
-    assert page.locator("#columns button").all_inner_texts() == ["size", "rooms", "age"]
+    assert page.locator("#side0 option").all_inner_texts() == ["size", "rooms", "age"]
     assert weights(page) == ["w0", "w1", "w2", "w3"]
     page.select_option("#target", "size")
     settle(page)
-    assert page.locator("#columns button").all_inner_texts() == ["rooms", "age", "price"]
+    assert page.locator("#side0 option").all_inner_texts() == ["rooms", "age", "price"]
     # A table is private: it is not written into the address.
     assert "#" not in page.url
 
@@ -137,7 +157,7 @@ def test_algorithms_can_be_added_changed_and_removed(page):
     assert page.locator("#numbers .run").count() == 2
 
 
-@pytest.mark.parametrize("example", [0, 2])
+@pytest.mark.parametrize("example", [0, 8])
 def test_a_phone_shows_everything_without_sliding_sideways(browser, address, example):  # noqa: F811
     size = {"width": 390, "height": 844}
     with opened(browser, f"{address}playground.html", viewport=size) as page:
@@ -145,6 +165,162 @@ def test_a_phone_shows_everything_without_sliding_sideways(browser, address, exa
         settle(page)
         assert page.evaluate("document.documentElement.scrollWidth") == 390
         for box in page.locator("main button:visible, main input[type=number]:visible").all():
-            if box.evaluate("b => !b.closest('#view, .tabs, #columns')"):
+            if box.evaluate("b => !b.closest('#view, .tabs, #palette-tabs, .scroll')"):
                 place = box.bounding_box()
                 assert place["x"] >= 0 and place["x"] + place["width"] <= 390
+
+
+def test_a_model_is_built_from_symbols_alone(page):
+    page.select_option("#example", "1")
+    settle(page)
+    page.click("#formula-field")
+    page.keyboard.press("ControlOrMeta+a")
+    page.keyboard.press("Backspace")
+    symbol(page, "Names", "a")
+    symbol(page, "Basics", "·")
+    symbol(page, "Functions", "sin")
+    symbol(page, "Names", "b")
+    symbol(page, "Names", "x")
+    page.keyboard.press("ArrowRight")
+    symbol(page, "Basics", "+")
+    symbol(page, "Σ", "sum")
+    expect(page.locator("#read")).to_contain_text("Fill the empty boxes")
+    symbol(page, "Names", "c")
+    symbol(page, "Σ", "w[")
+    page.keyboard.type("i")
+    assert text(page) == "a * sin(b x) + sum(i, 1, 3, c[i])"
+    symbol(page, "Basics", "⌫")
+    assert text(page) == "a * sin(b x) + sum(i, 1, 3, c[])"
+    symbol(page, "Names", "α")
+    symbol(page, "Basics", "←")
+    symbol(page, "Basics", "→")
+    symbol(page, "Basics", "⌫")
+    page.keyboard.type("i")
+    settled(page)
+    assert weights(page) == ["a", "b", "c1", "c2", "c3"]
+    assert page.locator("#message").inner_text() == ""
+
+
+@pytest.mark.parametrize(
+    ("keys", "written"),
+    [
+        ("a*x^2 +b", "a * x^2 + b"),
+        ("1/2 x", "1/2*x"),
+        ("a/(b+x) -c", "a/(b + x) - c"),
+        ("sqrt(x)+w_1 ", "sqrt(x) + w[1]"),
+        ("sum(i,1,3,a_i x)+b", "sum(i, 1, 3, a[i]*x) + b"),
+        ("if(x<=0,a,b)", "if(x <= 0, a, b)"),
+        ("2a x/3", "2a x/3"),
+    ],
+)
+def test_typing_makes_the_same_boxes(page, keys, written):
+    page.click("#formula-field")
+    page.keyboard.press("ControlOrMeta+a")
+    page.keyboard.press("Backspace")
+    page.keyboard.type(keys)
+    assert text(page) == written
+
+
+def test_choosing_a_part_wraps_it_and_everything_can_be_taken_back(page):
+    page.click("#formula-field")
+    page.keyboard.press("ControlOrMeta+a")
+    before = "w0 + w1 * x1 + w2 * x2 + w3 * x3"
+    symbol(page, "Functions", "tanh")
+    assert text(page) == f"tanh({before})"
+    page.click("#undo")
+    assert text(page) == before
+    page.click("#redo")
+    assert text(page) == f"tanh({before})"
+    page.keyboard.press("ControlOrMeta+z")
+    assert text(page) == before
+
+
+def test_a_building_block_brings_its_own_weights(page):
+    page.click("#formula-field")
+    page.keyboard.press("End")
+    page.keyboard.type("+")
+    page.locator("#palette-tabs button", has_text="Building").click()
+    page.locator('#palette button[aria-label="Hidden layer"]').click()
+    settled(page)
+    assert len(weights(page)) == 4 + 4 * 3 + 4 + 4 + 1
+    assert page.locator("#formula-field .line").count() == 2
+    assert page.locator("#message").inner_text() == ""
+
+
+MORE = [
+    "a/b/c*x", "-x^2/2 a", "a^-x^2", "2^3^x a", "(a+b)(x-1)/x", "a/2x", "f(u)=u/2\nf(x)/a*f(2)",
+    "a x²+√x/3", "1e-3 a x", "a-(b-x)", "max(a, x)^2/x", "a·x−3", "(a/x)^2 x", "-(a+x)/-b",
+]  # fmt: skip
+
+
+def test_boxes_and_text_mean_the_same(page):
+    """Every example goes into boxes and comes back as the same calculation."""
+    different = page.evaluate(
+        r"""async (more) => {
+            const { read, write } = await import("./js/playground/boxes.js");
+            const { EXAMPLES } = await import("./js/playground/examples.js");
+            const { running } = await import("./js/core/formula.js");
+            const { post } = await import("./js/core/api.js");
+            const again = (text) => text && read(text).map(write).join("\n"), wrong = [];
+            const plans = EXAMPLES.map(([, , plan]) => [plan.formula, plan.loss]);
+            for (const [formula, loss] of [...plans, ...more.map((text) => [text, "(p-y)^2"])]) {
+                const columns = /x1|x\[/.test(formula) ? ["x1", "x2", "x3"] : ["x"];
+                const [a, b] = await Promise.all([(text) => text, again].map(
+                    async (way) => {
+                        const body = { formula: way(formula), loss: way(loss), columns };
+                        const read = await post("read_model", body);
+                        const names = [...read.weights, "y", ...columns];
+                        const values = names.map((name, k) => [name, 0.4 + 0.13 * k]);
+                        return running(read.cost)(Object.fromEntries(values), 1)[0];
+                    }));
+                if (!(Math.abs(a - b) <= 1e-9 * Math.abs(a))) wrong.push([formula, a, b]);
+            }
+            return wrong;
+        }""",
+        MORE,
+    )
+    assert different == []
+
+
+def test_a_dragged_weight_moves_the_curve_at_once(page):
+    page.select_option("#example", "9")
+    settle(page)
+    curve = page.locator("#guess-plot path").first
+    slider = page.get_by_label("a, slider", exact=True)
+    before = curve.get_attribute("d")
+    slider.evaluate("s => { s.value = 1.5; s.dispatchEvent(new Event('input')); }")
+    assert curve.get_attribute("d") != before
+    told = float(page.locator("#by-hand").inner_text().split("Cost here: ")[1])
+    with page.expect_response("**/run_playground") as answer:
+        slider.evaluate("s => s.dispatchEvent(new Event('change'))")
+    assert told == pytest.approx(answer.value.json()["runs"][0]["cost"][0], rel=1e-3)
+
+
+def test_the_algorithms_can_go_on_from_where_they_stand(page):
+    settle(page)
+    last = page.locator("#numbers .value").first.inner_text().split()[0]
+    page.click("#take")
+    settle(page)
+    page.click("#reset")
+    first = page.locator("#numbers .value").first.inner_text().split()[0]
+    assert float(first) == pytest.approx(float(last), rel=1e-3)
+
+
+def test_the_map_shows_two_columns(page):
+    page.select_option("#example", "8")
+    settle(page)
+    page.locator("[name=show][value=map]").evaluate("radio => radio.click()")
+    page.locator("#time").evaluate("t => { t.value = 9; t.dispatchEvent(new Event('input')); }")
+    drawn = "() => { const c = document.querySelector('#map'); return c.toDataURL().length; }"
+    size = page.evaluate(drawn)
+    page.select_option("#whose", "hand")
+    assert size > 5000 and page.evaluate(drawn) != size
+
+
+def test_a_cost_without_data_needs_no_rows(page):
+    write(page, "(a - 1)^2 + (b + 2)^2")
+    page.locator("[name=goal][value=lowest]").evaluate("radio => radio.click()")
+    settle(page)
+    assert page.locator("#data-part").is_hidden()
+    page.click("#tab-values")
+    expect(page.locator("#values tbody")).to_contain_text("a")

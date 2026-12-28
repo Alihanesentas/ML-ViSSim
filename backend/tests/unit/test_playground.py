@@ -130,8 +130,8 @@ def test_a_logistic_regression_is_the_one_of_scikit_learn():
         ("w * x + y", SQUARED, "cannot use y or p"),
         ("x + 1", SQUARED, "no weight"),
         ("w * x", "y^2", "needs p"),
-        ("w * x", "p - x", "not x"),
-        (" + ".join(f"a{k}" for k in range(31)), "", "More than 30"),
+        ("sum(k, 1, 121, a[k])", "", "More than 120"),
+        ("w * x", "", "without data there is none"),
         ("w * (x", SQUARED, "missing"),
         ("", SQUARED, "formula"),
     ],
@@ -165,8 +165,12 @@ def ask(**more):
         {"data": {"formula": "log(x)"}},
         {"data": {"formula": "z"}},
         {"data": {"kind": "table", "content": "a,b\n1,2\n", "target": "b"}},
-        {"formula": "a + b", "walkers": [{"algorithm": "StochasticGradientDescent"}]},
-        {"steps": 2000, "data": {"formula": "x", "rows": 5000}, "formula": "a + x" + " * 1" * 200},
+        {"loss": "", "formula": "a+b", "walkers": [{"algorithm": "StochasticGradientDescent"}]},
+        {
+            "steps": 2000,
+            "data": {"formula": "x", "rows": 5000},
+            "formula": "sum(k, 1, 40, a * sin(k * x))",
+        },
     ],
 )
 def test_wrong_requests_are_explained(wrong):

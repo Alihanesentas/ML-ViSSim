@@ -70,15 +70,34 @@ Every algorithm walks down the same surface from the same start, each on a small
 
 A place for models of your own.
 
-- Type in any formula, such as `a * exp(-b * x) + c`. Every name that is no column of the data becomes a weight,
-  up to 30 of them. Without a column it is a cost of the weights alone.
-- Choose the cost of a row or type it in, with `p` for the prediction and `y` for the truth. It may also use the
-  weights: `+ 0.1 * w1^2` is a ridge penalty.
+- Build a formula from symbols. Click into it and choose a sign: a fraction, a power, a root, a sum, or one of the
+  **Building blocks** such as a hidden layer or a Fourier series. What is chosen in the formula goes into the new box.
+- Or type: `/` makes a fraction, `^` a power, `_` an index and `sum(` a sum. The arrow keys lead in and out of every
+  box, and **Text** shows the same formula as one writes it in a program.
+- Every name that is no column of the data becomes a weight, up to 120 of them. `w[i]` in a sum over `i` is another
+  weight for every `i`.
+
+  | Write | for |
+  |---|---|
+  | `sum(k, 1, 5, a[k] * sin(k*x))`, `prod(…)` | a sum or a product, with a letter that counts |
+  | `h[i] = tanh(w[i]*x + b[i])` | a line of its own, to use as `h[i]` below. The last line is the model |
+  | `f(u) = u * exp(-u)` | a function of your own, to use as `f(2x)` |
+  | `if(x > c, a, b)` | one thing or the other |
+  | `diff(f(x), x)` | the exact slope |
+  | `int(t, 0, x, exp(-t^2))` | an integral |
+  | `x[j]`, `columns` | the column with this number, and how many there are |
+
+- Choose the cost of a row or build it as well, with `p` for the prediction and `y` for the truth. It may use the
+  weights: `+ 0.1 * w1^2` is a ridge penalty. It may use the slope of the prediction and its value at a place, too:
+  `(diff(p, x) + p)^2 + (p(0) - 1)^2` is a differential equation. **Only find its lowest point** needs no data.
+- Drag a weight: the white curve follows at once, and its cost is shown. **Go on from here** begins the next walk
+  where the first algorithm stands.
 - Make rows from a rule with up to 12 columns, noise and outliers, or open a CSV with up to 40 columns and 5,000 rows.
   A part of the rows is held back, and the cost on it is shown beside the other.
 - Let up to four of 34 algorithms learn it, or a rule of your own. Keep a weight as it is by taking away its tick.
 - **Surface** shows the cost over any two of the weights. The others stay where the walk ended, or where it was at the
-  step you choose with **Cut here**. **Predictions** shows the model against the data.
+  step you choose with **Cut here**. **Predictions** shows the model against the data, and
+  **Map** what it says everywhere over two of the columns.
 - **Every weight** lists all numbers, and saves every step as a CSV.
 - The link in the address bar brings all of it back, except a table: that never leaves your computer.
 

@@ -1,19 +1,23 @@
-// The playground: a model somebody types in, with any number of weights, learned by up to four algorithms.
+// The playground: a model somebody builds from symbols, with many weights, learned by up to four algorithms.
 import { ApiError, get, post } from "../core/api.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
-import { built } from "../core/formula.js";
+import { running } from "../core/formula.js";
 import { $, calm, clock, connectKeys, connectTabs, floats, say } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { plot } from "../core/plot.js";
 import { fill, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
-import { watchReading, wordButtons } from "../surface/reading.js";
 import { ruleOf } from "../surface/rule.js";
 import { Scene } from "../surface/scene.js";
 import { choice, menuOf, wanted } from "../surface/settings.js";
 import { state as shared } from "../surface/state.js";
+import { boxOf, isWord, own, read, signs } from "./boxes.js";
+import { draw } from "./draw.js";
+import { Editor } from "./editor.js";
 import { EXAMPLES } from "./examples.js";
+import { drawMap } from "./map.js";
+import { Palette } from "./palette.js";
 
 const COLORS = ["--run-1", "--run-2", "--run-3", "--run-4"];
 const MORE = [...COLORS, "--run-5", "--run-6"].map((name) => `var(${name})`);
@@ -27,9 +31,11 @@ const HELD = [amount("share", "Share held back as new rows", 0.05, 0.5), amount(
 const DATA = { kind: "made", formula: "sin(x)", features: 1, rows: 200, noise: 0.2, outliers: 0, reach: 3, seed: 0, target: "", scaled: true, share: 0.2 };
 // Weights nobody has chosen begin with different numbers, or equal neurons would stay equal for ever.
 const FIRST = [0.5, -0.3, 0.8, -0.6, 0.2, -0.9, 0.4];
+const firstOf = (k) => FIRST[k] ?? Number((((k * 0.618) % 1) * 2 - 1).toFixed(2));
+const WAIT = 600; // milliseconds after the last change of a formula
 
-const planOf = (plan) => structuredClone({ fixed: [], axes: null, steps: 300, show: "space", weights: {}, ...plan, data: { ...DATA, ...plan.data } });
-const state = { catalog: null, plan: planOf(EXAMPLES[0][2]), names: [], table: null, result: null, time: 0, playing: false, through: null, shuffled: 0 };
+const planOf = (plan) => structuredClone({ fixed: [], axes: null, steps: 300, show: "space", sides: null, weights: {}, ...plan, data: { ...DATA, ...plan.data } });
+const state = { catalog: null, plan: planOf(EXAMPLES[0][2]), names: [], table: null, result: null, time: 0, playing: false, through: null, reading: null, field: null };
 const scene = new Scene($("surface"), $("labels"), { names: ["", "", "cost"] });
 const algorithm = (walker) => state.catalog.algorithms.find((a) => a.name === walker.algorithm);
 const columns = () => (state.plan.data.kind === "table" ? (state.table?.columns ?? []).map(({ name }) => name).filter((name) => name !== state.plan.data.target)
@@ -47,7 +53,7 @@ async function update(then) {
   while (again) {
     again = false;
     try {
-      await understand();
+      if (!(await understand())) break;
       const { plan } = state, { kind, ...data } = plan.data, body = { ...plan, through: state.through, data: kind === "table" ? { kind, content: state.table?.content ?? "", target: data.target, scaled: data.scaled, share: data.share, seed: data.seed } : { kind, ...data } };
       const result = await post("run_playground", body);
       if (again) continue;
@@ -77,20 +83,24 @@ async function understand() {
   });
   $("problem").textContent = "";
   $("formula").removeAttribute("aria-invalid");
-  if (plan !== state.plan) return;
+  if (plan !== state.plan) return again;
+  state.reading = { ...answer, predict: running(answer.program), cost: running(answer.cost) };
+  $("read").textContent = [`${answer.weights.length === 1 ? "1 weight is" : `${answer.weights.length} weights are`} learned${answer.weights.length > 12 ? "" : `: ${answer.weights.join(", ")}`}.`, ...(answer.learns && !answer.uses_y ? ["The cost does not use y, so the data only says where to look."] : []), ...answer.doubts].join(" ");
   const known = plan.weights;
-  plan.weights = Object.fromEntries(answer.weights.map((name, k) => [name, known[name] ?? FIRST[k % FIRST.length]]));
+  plan.weights = Object.fromEntries(answer.weights.map((name, k) => [name, known[name] ?? firstOf(k)]));
   plan.fixed = plan.fixed.filter((name) => name in plan.weights);
   if (plan.fixed.length === answer.weights.length) plan.fixed = [];
-  plan.needsData = answer.needs_data;
-  if (!plan.needsData) plan.walkers = plan.walkers.filter((walker) => !algorithm(walker).needs_data);
+  plan.learns = answer.learns;
+  if (!plan.learns) plan.walkers = plan.walkers.filter((walker) => !algorithm(walker).needs_data);
   if (!plan.walkers.length) plan.walkers = [fresh("Adam")];
-  $("data-part").hidden = $("loss-part").hidden = !plan.needsData;
+  showGoal();
   if (state.names.join() !== answer.weights.join()) {
     state.names = answer.weights;
     showWeights();
     showWalkers();
+    palette.show();
   }
+  return true;
 }
 
 /** A change of the model or the data makes another surface, which is cut at its own end. */
@@ -100,7 +110,7 @@ function changed(then) {
 }
 
 function remember() {
-  const { needsData, ...plan } = state.plan;
+  const { learns, ...plan } = state.plan;
   // A table stays on this computer, so an address cannot bring it back.
   history.replaceState(null, "", plan.data.kind === "table" ? location.pathname : `#${encodeURIComponent(JSON.stringify(plan))}`);
 }
@@ -112,7 +122,8 @@ function show(result, plan) {
     return { ...run, color: COLORS[k], name: nameOf(plan.walkers[k], plan.walkers), path: Array.from({ length: steps }, (_, step) => flat.subarray(step * count, (step + 1) * count)) };
   });
   const before = state.result;
-  state.result = { ...result, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: built(reading.tree), used: reading.columns };
+  state.shownFormula = plan.formula;
+  state.result = { ...result, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), used: reading.columns };
   $("time").max = Math.max(state.result.last, 1);
   for (const id of ["stage", "facts", "record"]) $(id).inert = false;
   const { surface, axes } = result;
@@ -133,9 +144,21 @@ function show(result, plan) {
       surface.without_value ? `${surface.without_value} places have no value and are drawn at the top.` : "",
     ].join(" ").trim();
   }
-  $("shows").hidden = !surface || !result.seen;
-  showView(!surface ? "fit" : !result.seen ? "space" : state.plan.show);
+  const { used } = state.result, wide = used.length > 1;
+  $("shows").hidden = !result.seen;
+  $("map-part").hidden = !wide;
+  document.querySelector("[name=show][value=space]").parentElement.hidden = !surface;
+  if (wide) {
+    const sides = state.plan.sides?.every((name) => used.includes(name)) ? state.plan.sides : used.slice(0, 2);
+    for (const k of [0, 1]) $(`side${k}`).replaceChildren(...used.map((name) => element("option", { value: name, selected: name === sides[k], disabled: name === sides[1 - k] }, name)));
+    const whose = $("whose").value;
+    $("whose").replaceChildren(...ready.map((run, k) => element("option", { value: k }, run.name)), element("option", { value: "hand" }, "Weights at the start"));
+    $("whose").value = whose && whose in { ...ready, hand: 1 } ? whose : "0";
+  }
+  const { show: asked } = state.plan;
+  showView(!result.seen ? "space" : (asked === "map" && !wide) || (asked === "space" && !surface) ? "fit" : asked);
   setTime(state.playing ? state.time : state.result.last);
+  showHand();
 }
 
 /** Two walkers can use the same algorithm. Then their numbers tell them apart. */
@@ -164,6 +187,7 @@ function setTime(time) {
   if (state.shown?.result === result && state.shown.k === k) return;
   state.shown = { result, k };
   if (!$("space").hidden) scene.setTime(k);
+  else if (!$("map").hidden) showMap();
   else drawFit();
   showNumbers();
   drawCharts(k);
@@ -188,11 +212,29 @@ function showNumbers() {
       ...(end && run.good ? [element("p", { class: "status" }, GOOD[run.good.kind](run.good.value))] : []));
   }));
   const values = valuesOf(result.runs[0]);
-  $("written").textContent = result.reading.lines[0].replace(/[^\W\d]\w*/g, (word) => (word in values ? bracketed(short(values[word], 3)) : word));
+  $("written").replaceChildren(...read(state.shownFormula).map((line) => draw(numbered(line, values))));
   if (!$("panel-values").hidden) showValues();
 }
 
-const bracketed = (text) => (text.startsWith("−") || text.includes("×") ? `(${text})` : text);
+/** A line in which every weight without an index is its number. */
+function numbered(row, values) {
+  const items = [];
+  for (let i = 0; i < row.items.length;) {
+    const item = row.items[i];
+    if (!isWord(item)) { item.rows?.forEach((one) => numbered(one, values)); items.push(item); i++; continue; }
+    let to = i;
+    while (isWord(row.items[to])) to++;
+    const word = row.items.slice(i, to).map(({ sign }) => sign).join(""), number = word.match(/^[\d.]*/)[0], name = word.slice(number.length);
+    if (name in values && row.items[to]?.box !== "low") {
+      const text = short(values[name], 3), shown = signs(text);
+      if (number) items.push(...signs(`${number}·`));
+      items.push(...(/[−×⁻]/.test(text) ? [boxOf("brackets", shown)] : shown));
+    } else items.push(...row.items.slice(i, to));
+    i = to;
+  }
+  row.items = items;
+  return own(row);
+}
 
 function showValues() {
   const { runs, learned, fixed } = state.result, all = runs.map(valuesOf);
@@ -228,17 +270,38 @@ function drawCharts(k) {
   if (!$("panel-values").hidden) showValues();
 }
 
+/** The curve of the weights at the start, which somebody can move by hand. */
+const byHand = () => ({ name: "Start", color: "var(--ink)", values: state.plan.weights, faded: 0.55 });
+
+function showMap() {
+  const { seen, runs, used, predict } = state.result, whose = $("whose").value, values = whose === "hand" ? state.plan.weights : valuesOf(runs[whose] ?? runs[0]);
+  if (sameWeights()) drawMap($("map"), { rows: seen, names: [$("side0").value, $("side1").value], used, predict: (grid, count) => predict({ ...values, ...grid }, count) });
+}
+
+/** While a changed formula waits for its answer, its weights do not fit the picture. */
+const sameWeights = () => [...state.result.learned, ...Object.keys(state.result.fixed)].every((name) => name in state.plan.weights);
+
+/** What the weights at the start cost, while one drags them. */
+function showHand() {
+  const { result, reading, plan } = state;
+  if (!result || !reading || !reading.weights.every((name) => name in plan.weights)) return;
+  const { seen } = result, count = seen?.y.length ?? 1, costs = reading.cost({ ...plan.weights, ...seen?.columns, y: seen ? Float64Array.from(seen.y) : 0 }, count);
+  if (seen && !reading.columns.every((name) => name in seen.columns)) return;
+  $("by-hand").textContent = `Cost here: ${short(costs.reduce((sum, cost) => sum + cost, 0) / count, 5)}${seen && result.rows > count ? `, on the first ${count} rows` : ""}`;
+}
+
 /** With one column the curves of the models. With several, what they predict against what is true. */
 function drawFit() {
   const { seen, new: fresh, used, runs, predict } = state.result;
   if (!seen) return;
+  const hand = sameWeights() ? [byHand()] : [];
   if (used.length === 1) {
     const [name] = used, xs = seen.columns[name], low = Math.min(...xs), high = Math.max(...xs);
-    const line = Array.from({ length: 161 }, (_, i) => low + ((high - low) * i) / 160), ys = seen.y, room = 0.15 * (Math.max(...ys) - Math.min(...ys) || 1);
+    const line = Float64Array.from({ length: 241 }, (_, i) => low + ((high - low) * i) / 240), ys = seen.y, room = 0.15 * (Math.max(...ys) - Math.min(...ys) || 1);
     plot($("guess-plot"), {
       x: { title: name }, y: { title: "y, and what the models predict", range: [Math.min(...ys) - room, Math.max(...ys) + room] },
       dots: [{ points: xs.map((x, i) => [x, ys[i]]), color: "var(--soft)", radius: 2.5, opacity: 0.55 }],
-      lines: runs.map((run) => { const values = valuesOf(run); return { name: run.name, color: `var(${run.color})`, points: line.map((x) => [x, predict({ ...values, [name]: x })]) }; }), legend: true,
+      lines: [...hand, ...runs.map((run) => ({ name: run.name, color: `var(${run.color})`, values: valuesOf(run) }))].map(({ values, ...one }) => { const found = predict({ ...values, [name]: line }, line.length); return { ...one, points: Array.from(line, (x, i) => [x, found[i]]) }; }), legend: true,
     });
     return;
   }
@@ -246,14 +309,16 @@ function drawFit() {
   plot($("guess-plot"), {
     x: { title: "True y of a new row", range: [low - room, high + room] }, y: { title: "What the models predict. On the line it is right.", range: [low - 2 * room, high + 2 * room] },
     lines: [{ name: "right", color: "var(--soft)", points: [[low - room, low - room], [high + room, high + room]] }],
-    dots: runs.map((run) => { const values = valuesOf(run); return { above: true, color: `var(${run.color})`, radius: 3, opacity: 0.7, points: ys.map((y, i) => [y, predict({ ...values, ...Object.fromEntries(used.map((name) => [name, fresh.columns[name][i]])) })]) }; }),
+    dots: runs.map((run) => { const found = predict({ ...valuesOf(run), ...Object.fromEntries(used.map((name) => [name, Float64Array.from(fresh.columns[name].slice(0, most))])) }, ys.length); return { above: true, color: `var(${run.color})`, radius: 3, opacity: 0.7, points: ys.map((y, i) => [y, found[i]]) }; }),
   });
 }
 
 function showView(view) {
   $("space").hidden = view !== "space";
   $("guess").hidden = view !== "fit";
+  $("map").hidden = view !== "map";
   for (const part of document.querySelectorAll(".in-space")) part.hidden = view !== "space";
+  for (const part of document.querySelectorAll(".in-map")) part.hidden = view !== "map";
   for (const radio of document.getElementsByName("show")) radio.checked = radio.value === view;
   state.shown = null;
 }
@@ -285,17 +350,14 @@ function story() {
 
 function showAll() {
   const { plan } = state;
-  $("formula").value = plan.formula;
-  $("formula").rows = Math.min(8, 1 + Math.ceil(plan.formula.length / 30));
-  $("loss").value = plan.loss;
-  $("losses").value = state.catalog.losses.some((l) => l.formula === plan.loss) ? plan.loss : "";
+  for (const field of FIELDS) bring(field);
+  showGoal();
   for (const radio of document.getElementsByName("source")) radio.checked = radio.value === plan.data.kind;
   $("made").hidden = plan.data.kind !== "made";
   $("table").hidden = plan.data.kind !== "table";
-  $("rule").value = plan.data.formula;
   const controls = (list) => list.map((control) => slider(control, plan.data[control.name], (value) => {
     plan.data[control.name] = value;
-    if (control.name === "features") showColumns();
+    if (control.name === "features") palette.show();
     changed();
   }));
   $("data-controls").replaceChildren(...controls(MADE));
@@ -304,27 +366,127 @@ function showAll() {
   $("scaled").checked = plan.data.scaled;
   $("target").replaceChildren(...(state.table?.columns ?? []).map(({ name, label }) => element("option", { value: name, selected: name === plan.data.target }, label)));
   $("steps-control").replaceChildren(slider(amount("steps", "Steps", 10, 2000, { whole: true, fine: true }), plan.steps, (value) => { plan.steps = value; update(); }));
-  showColumns();
   showWeights();
   showWalkers();
-  explain();
+  palette.show();
 }
 
-function showColumns() {
-  const words = columns().map((name) => ({ word: name, means: state.plan.data.kind === "table" ? state.table.columns.find((c) => c.name === name).label : "a column of the data" }));
-  $("columns").replaceChildren("The data has ", ...wordButtons(words, $("formula")));
-}
-
+/** A slider and a number for every weight. The picture follows while one drags. */
 function showWeights() {
   const { plan } = state;
-  $("weights").replaceChildren(...Object.entries(plan.weights).map(([name, value]) => element("div", { class: "weight" }, element("span", { title: name }, name),
-    element("input", { type: "number", step: "any", required: true, value, "aria-label": `${name} at the start`, onchange: (event) => { if (event.target.reportValidity()) { plan.weights[name] = event.target.valueAsNumber; changed(); } } }),
-    element("label", { title: "Without the tick it keeps this value" }, element("input", { type: "checkbox", checked: !plan.fixed.includes(name), "aria-label": `Learn ${name}`, onchange: (event) => {
-      const fixed = event.target.checked ? plan.fixed.filter((other) => other !== name) : [...plan.fixed, name];
-      if (fixed.length === Object.keys(plan.weights).length) { event.target.checked = true; return say("At least one weight has to be learned."); }
-      plan.fixed = fixed;
+  $("weights").replaceChildren(...Object.entries(plan.weights).map(([name, value]) => {
+    const far = Math.max(3, 2 * Math.abs(value)), drag = element("input", { type: "range", min: -far, max: far, step: far / 300, value, "aria-label": `${name}, slider` });
+    const exact = element("input", { type: "number", step: "any", required: true, value, "aria-label": `${name} at the start` });
+    drag.addEventListener("input", () => {
+      fill(drag);
+      exact.value = plan.weights[name] = Number(drag.valueAsNumber.toFixed(3));
+      follow();
+    });
+    drag.addEventListener("change", () => changed());
+    exact.addEventListener("change", () => {
+      if (!exact.reportValidity()) return;
+      drag.value = plan.weights[name] = exact.valueAsNumber;
+      fill(drag);
       changed();
-    } }), "learn"))));
+    });
+    fill(drag);
+    return element("div", { class: "weight" }, element("span", { title: name }, draw(read(name)[0])), exact,
+      element("label", { title: "Without the tick it keeps this value" }, element("input", { type: "checkbox", checked: !plan.fixed.includes(name), "aria-label": `Learn ${name}`, onchange: (event) => {
+        const fixed = event.target.checked ? plan.fixed.filter((other) => other !== name) : [...plan.fixed, name];
+        if (fixed.length === Object.keys(plan.weights).length) { event.target.checked = true; return say("At least one weight has to be learned."); }
+        plan.fixed = fixed;
+        changed();
+      } }), "learn"), drag);
+  }));
+  showHand();
+}
+
+/** Somebody drags a weight: its curve or its map moves with it. */
+function follow() {
+  showHand();
+  if (!state.result?.seen) return;
+  if (state.playing) play(false);
+  if (!$("map").hidden) $("whose").value = "hand";
+  else if (!$("space").hidden && state.result.used.length === 1) showView("fit");
+  redraw();
+}
+
+// ---- The formulas, as symbols and as text
+
+const FIELDS = [
+  { name: "formula", get: () => state.plan.formula, set: (text) => { state.plan.formula = text; } },
+  { name: "loss", get: () => state.plan.loss, set: (text) => { state.plan.loss = text; } },
+  { name: "rule", get: () => state.plan.data.formula, set: (text) => { state.plan.data.formula = text; } },
+];
+
+/** Brings what the plan says into both ways of writing. Text whose brackets do not close stays text. */
+function bring({ name, get }) {
+  $(name).value = get();
+  try { editors[name].set(get()); } catch { writing("text"); }
+}
+
+function writing(how) {
+  document.body.dataset.writing = how;
+  for (const radio of document.getElementsByName("writing")) radio.checked = radio.value === how;
+}
+
+let waiting;
+/** A formula was changed by hand. As long as a box is empty nothing can be calculated. */
+function edited(field, text) {
+  clearTimeout(waiting);
+  field.set(text);
+  $(field.name).value = text;
+  if (field.name === "loss") showGoal();
+  const open = Object.values(editors).some((editor) => editor.open && editor.host.offsetParent);
+  $("problem").textContent = "";
+  if (open) { $("read").textContent = "Fill the empty boxes. Tab leads to the next one."; return; }
+  $("example").value = "";
+  $("example-text").textContent = "";
+  waiting = setTimeout(changed, WAIT);
+}
+
+function showGoal() {
+  const { plan } = state, learn = !!plan.loss;
+  for (const radio of document.getElementsByName("goal")) radio.checked = (radio.value === "learn") === learn;
+  $("data-part").hidden = $("loss-part").hidden = $("losses").hidden = !learn;
+  $("losses").value = state.catalog.losses.some((loss) => same(loss.formula, plan.loss)) ? state.catalog.losses.find((loss) => same(loss.formula, plan.loss)).formula : "";
+  $("formula-field").querySelector(".line:last-child .front")?.replaceChildren(learn ? "p =" : "cost =");
+}
+const same = (one, other) => one.replace(/\s/g, "") === other.replace(/\s/g, "");
+
+const editors = {}, palette = {};
+function connectFormulas() {
+  for (const field of FIELDS) {
+    const front = { formula: () => (state.plan.loss ? "p =" : "cost ="), loss: () => "cost =", rule: () => "y =" }[field.name];
+    editors[field.name] = new Editor($(`${field.name}-field`), { lines: field.name === "formula", front, onchange: () => edited(field, editors[field.name].text) });
+    $(`${field.name}-field`).addEventListener("focus", () => { if (state.field !== field.name) { state.field = field.name; made.show(); } });
+    $(field.name).addEventListener("change", (event) => {
+      field.set(event.target.value.trim());
+      try { editors[field.name].set(field.get()); } catch { /* The backend says what is wrong with it. */ }
+      if (field.name === "loss") showGoal();
+      $("example").value = "";
+      changed();
+    });
+  }
+  $("formula").addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.target.dispatchEvent(new Event("change")); } });
+  const made = new Palette($("palette-tabs"), $("palette"), () => ({ editor: editors[state.field ?? "formula"], columns: columns(), weights: state.field === "rule" ? [] : Object.keys(state.plan.weights), cost: state.field === "loss" }));
+  palette.show = () => made.show();
+  for (const way of ["undo", "redo"]) $(way).addEventListener("click", () => {
+    const editor = editors[state.field ?? "formula"];
+    editor[way]();
+    // One goes on writing where one was.
+    editor.host.focus();
+  });
+  for (const radio of document.getElementsByName("writing")) radio.addEventListener("change", () => {
+    writing(radio.value);
+    for (const field of FIELDS) bring(field);
+  });
+  const setLoss = (value) => { state.plan.loss = value; bring(FIELDS[1]); showGoal(); changed(); };
+  $("losses").addEventListener("change", (event) => setLoss(event.target.value));
+  let last = "";
+  for (const radio of document.getElementsByName("goal")) radio.addEventListener("change", () => {
+    if (radio.value === "lowest") { last = state.plan.loss; setLoss(""); } else setLoss(last || state.catalog.losses[0].formula);
+  });
 }
 
 function fresh(name) {
@@ -334,7 +496,7 @@ function fresh(name) {
 }
 
 function showWalkers() {
-  const { plan } = state, usable = state.catalog.algorithms.filter((a) => a.any_count && (plan.needsData !== false || !a.needs_data));
+  const { plan } = state, usable = state.catalog.algorithms.filter((a) => a.any_count && (plan.learns !== false || !a.needs_data));
   $("walkers").replaceChildren(...plan.walkers.map((walker, i) => {
     const kind = algorithm(walker), own = kind.family === "Your own", set = (name, value) => { walker.settings[name] = value; update(); };
     const list = own ? Object.keys(walker.settings).filter((name) => name !== "rule").map((name) => ({ name, label: name, low: -1e6, high: 1e6 })) : wanted(kind.hyperparameters, (name) => walker.settings[name] ?? kind.hyperparameters.find((h) => h.name === name).default);
@@ -363,7 +525,6 @@ async function changeRule(walker, rule, values) {
   }
 }
 
-let explain;
 function connect() {
   const { catalog } = state;
   $("setup").addEventListener("submit", (event) => event.preventDefault());
@@ -376,23 +537,21 @@ function connect() {
     changed(() => { setTime(0); play(!calm()); });
   });
   $("losses").append(...catalog.losses.map(({ label, formula }) => element("option", { value: formula }, label)));
-  $("words").append(...wordButtons(catalog.words.function.filter(({ word }) => !["w0", "w1", "x"].includes(word)), $("formula")));
-  explain = watchReading([$("formula"), $("loss")], $("read"), async () => {
-    const answer = await post("read_model", { formula: $("formula").value, loss: $("loss").value, columns: columns() });
-    return { ...answer, words: [{ word: answer.weights.length === 1 ? "1 weight" : `${answer.weights.length} weights`, means: answer.weights.join(", ") }], translated: [], does: [] };
-  }, $("problem"));
-  $("formula").addEventListener("change", (event) => { state.plan.formula = event.target.value; changed(); });
-  $("formula").addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.target.dispatchEvent(new Event("change")); } });
-  const setLoss = (value) => { state.plan.loss = $("loss").value = value; $("losses").value = catalog.losses.some((l) => l.formula === value) ? value : ""; explain(); changed(); };
-  $("loss").addEventListener("change", (event) => setLoss(event.target.value));
-  $("losses").addEventListener("change", (event) => setLoss(event.target.value));
-  $("rule").addEventListener("change", (event) => { state.plan.data.formula = event.target.value; changed(); });
+  connectFormulas();
   $("shuffle").addEventListener("click", () => {
     const { weights, fixed } = state.plan;
     for (const name of Object.keys(weights)) if (!fixed.includes(name)) weights[name] = Number((4 * Math.random() - 2).toFixed(2));
     showWeights();
     changed();
   });
+  $("take").addEventListener("click", () => {
+    if (!state.result || !sameWeights()) return;
+    for (const [name, value] of Object.entries(valuesOf(state.result.runs[0]))) state.plan.weights[name] = Number(value.toPrecision(6));
+    showWeights();
+    changed();
+  });
+  for (const k of [0, 1]) $(`side${k}`).addEventListener("change", () => { state.plan.sides = [$("side0").value, $("side1").value]; for (const j of [0, 1]) for (const option of $(`side${j}`).options) option.disabled = option.value === state.plan.sides[1 - j]; redraw(); remember(); });
+  $("whose").addEventListener("change", redraw);
   for (const radio of document.getElementsByName("source")) {
     radio.addEventListener("change", () => {
       state.plan.data.kind = radio.value;
@@ -425,7 +584,7 @@ function connect() {
   connectTabs(redraw);
   connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setTime(state.time + 1); }, ArrowLeft: () => { play(false); setTime(state.time - 1); }, r: () => { play(false); setTime(0); } }, () => state.result, (key, down) => (!down || !$("space").hidden) && scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
-  for (const id of ["stage", "record"]) watcher.observe($(id));
+  for (const id of ["stage", "record", "space"]) watcher.observe($(id));
 }
 
 function open(plan) {
@@ -440,7 +599,7 @@ function beginWith(names) {
   const { plan } = state, some = names.slice(0, 10);
   plan.formula = `w0 + ${some.map((name, k) => `w${k + 1}*${name}`).join(" + ")}`;
   Object.assign(plan, { weights: Object.fromEntries([["w0", 0], ...some.map((_, k) => [`w${k + 1}`, 0])]), fixed: [], axes: null });
-  if (state.table && plan.data.kind === "table" && !plan.loss) plan.loss = state.catalog.losses[0].formula;
+  if (!plan.loss) plan.loss = state.catalog.losses[0].formula;
   $("example-text").textContent = "";
   $("example").value = "";
   open(plan);
@@ -485,7 +644,7 @@ function recall() {
     return planOf({
       formula: kept.formula, loss: kept.loss, weights: numbers(kept.weights), walkers: walkers.length ? walkers : [fresh("Adam")], data,
       fixed: Array.isArray(kept.fixed) ? kept.fixed.filter((name) => typeof name === "string") : [], axes: Array.isArray(kept.axes) ? kept.axes : null,
-      steps: Number.isInteger(kept.steps) && kept.steps >= 10 && kept.steps <= 2000 ? kept.steps : 300, show: kept.show === "fit" ? "fit" : "space",
+      steps: Number.isInteger(kept.steps) && kept.steps >= 10 && kept.steps <= 2000 ? kept.steps : 300, show: ["fit", "map"].includes(kept.show) ? kept.show : "space", sides: Array.isArray(kept.sides) && kept.sides.length === 2 ? kept.sides : null,
     });
   } catch {
     // An address from elsewhere, or none.
@@ -493,11 +652,11 @@ function recall() {
 }
 
 const TOUR = [
-  ["#model-part", "Write your own model", "Use the columns of the data, and make up a name for every number that is to be learned. a * exp(-b * x) + c is a model with three weights. The page says how it has read it."],
+  ["#bench", "Build your model from symbols", "Click into the formula and choose a sign, or type. Every name you make up is a weight that is learned. Sums, layers, cases, slopes and integrals are all there, and the building blocks bring whole models."],
+  ["#weights", "Move the weights by hand", "The white curve is yours. Drag a slider and it follows at once, with its cost. Then let the algorithms go on from there."],
   ["#data-part", "On your own data", "Make rows from a rule, or open a table of your own with any number of columns. It stays on this computer."],
-  ["#stage", "See the ground they walk on", "A model can have thirty weights, and a picture has room for two. Choose which. The others stay where they are."],
-  ["#record", "Check every number", "The cost, the slope and every weight after every step, and all of it as a table to take away."],
-  ["#example", "Or begin with an example", "A neural network written out by hand, a wave that dies away, or your own algorithm on your own model."],
+  ["#stage", "See what comes of it", "The ground the algorithms walk on, the curve they find, and with two columns a map of all predictions."],
+  ["#example", "Or begin with an example", "A deep network, a Fourier series or a differential equation, each written out in the field on top."],
 ];
 
 showPages();
