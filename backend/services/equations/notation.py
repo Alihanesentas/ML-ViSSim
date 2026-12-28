@@ -23,6 +23,9 @@ BELOW = re.compile(rf"{FRONT}({NAME})_([{LETTERS}]+)(?!\w)")
 DEFINED = re.compile(
     rf"\s*(?P<name>{NAME})\s*(?:\((?P<given>[^()]*)\))?\s*=(?!=)\s*(?P<rest>.+)", re.DOTALL
 )
+WRAPPED = re.compile(rf"diff\(\s*{NAME}\(\s*({NAME})\s*\)\s*,\s*([{LETTERS}])\s*\)")
+# y, or yu for the unknown u if there are several.
+MEASURED = re.compile(r"(?<![^\W\d])y[^\W\d_]?(?!\w)")
 SLOPE = re.compile(rf"diff\(\s*({NAME})\s*,\s*({NAME})\s*\)")
 
 
@@ -53,6 +56,8 @@ def meet(text: str) -> tuple[list[str], list[str]]:
     found = [(m.start(), m[1], ()) for m in PRIMES.finditer(text)]
     found += [(m.start(), m[1], tuple(m[2])) for m in BELOW.finditer(text)]
     found += [(m.start(), m[1], (m[2],)) for m in SLOPE.finditer(text)]
+    # diff(W(u), t) is a slope of whatever u is.
+    found += [(m.start(), m[1], (m[2],)) for m in WRAPPED.finditer(text) if m[1] not in LETTERS]
     # diff(diff(u, x), t) depends on t as well.
     outer = re.findall(rf"\)\s*,\s*({NAME})\s*\)", text) if "diff(" in text else []
     unknowns = list(dict.fromkeys(name for _, name, _ in sorted(found)))
@@ -151,6 +156,8 @@ class Told:
 
     text: str
     tree: tuple
+    # How somebody wrote it.
+    wrote: str = ""
     slopes: set = field(default_factory=set)
     # Of a condition: every variable that has a fixed value, with the tree of the value.
     places: dict = field(default_factory=dict)
@@ -199,27 +206,29 @@ def understood(text: str, unknowns, what: str = "equation", known: dict | None =
 # ---- Functions and short names of somebody's own
 
 
-def defined(lines, unknowns, taken=()) -> tuple[dict, list[str]]:
+def defined(lines) -> tuple[dict, list[str]]:
     """Lines such as K(u) = k*exp(u) or q = -K(u) u_x, and the lines that are left.
 
-    A name with slopes is an unknown, so u(0) = 1 and u = y stay what they are. `taken` are names
-    with another meaning, such as the columns of a table.
+    What compares with measurements, as u = y does, is an equation. So is a value at one place, as
+    in u(0) = 1, and everything with a slope in front of the =.
     """
     known, rest = {}, []
     for line in lines:
         match = DEFINED.fullmatch(line)
-        if not match or match["name"] in {*unknowns, *taken, "y"}:
+        given = match["given"] if match else None
+        letters = tuple(one.strip() for one in given.split(",")) if given is not None else ()
+        if (
+            not match
+            or match["name"] == "y"
+            or MEASURED.search(match["rest"])
+            or not all(re.fullmatch(NAME, one) for one in letters)
+        ):
             rest.append(line)
             continue
-        name, given = match["name"], match["given"]
-        letters = tuple(one.strip() for one in given.split(",")) if given is not None else ()
-        if name in RESERVED:
-            raise InvalidInput(f"{name} already has a meaning. Give your function another name")
-        if any(not re.fullmatch(NAME, one) or one in RESERVED for one in letters):
-            raise InvalidInput(
-                f"In front of = write {name}(u), with letters inside. "
-                f"A value at one place needs a function with a slope in the equation"
-            )
+        name = match["name"]
+        if name in RESERVED or any(one in RESERVED for one in letters):
+            odd = name if name in RESERVED else next(one for one in letters if one in RESERVED)
+            raise InvalidInput(f"{odd} already has a meaning. Give your function another name")
         if name in known:
             raise InvalidInput(f"Two lines say what {name} is")
         known[name] = (letters, match["rest"])

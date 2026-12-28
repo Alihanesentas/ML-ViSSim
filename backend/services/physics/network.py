@@ -100,7 +100,7 @@ class Network:
 
         `x` has the shape (networks or 1, rows, variables). `orders` has for every slope how often
         it is taken in each variable. The way back turns slopes of a cost in these numbers into
-        its slopes in `theta`.
+        its slopes in `theta`, added up over the rows, or with `each` for every row alone.
         """
         lows, highs = scales.lows, scales.highs
         half, ways = (highs - lows) / 2, plan(orders)
@@ -125,32 +125,43 @@ class Network:
         if zero in found:
             found[zero] = found[zero] + scales.middles
 
-        def back(slopes: dict) -> np.ndarray:
-            total = np.zeros_like(theta)
+        def back(slopes: dict, each: bool = False) -> np.ndarray:
+            size = next(iter(slopes.values())).shape[1]
+            total = np.zeros((len(theta), size, self.count) if each else theta.shape)
+
+            def product(a, b):
+                """The slope in a matrix that has turned the rows of `a` into those of `b`."""
+                if each:
+                    both = a[..., None] * b[..., None, :]
+                    return np.broadcast_to(both, (len(theta), size, *both.shape[2:]))
+                return np.swapaxes(a, 1, 2) @ b
+
+            def added(b):
+                return b if each else b.sum(axis=1)
+
             pull = {one: slope * stretch[one] for one, slope in slopes.items()}
             for k in range(len(kept), 0, -1):
                 z, y, w = kept[k - 1]
                 weights, _shape, shifts = self.parts[k]
                 # A matrix product and its slope: the rows of all parts of the series add up.
-                total[:, weights] = sum(
-                    np.swapaxes(y[one], 1, 2) @ slope for one, slope in pull.items()
-                ).reshape(len(theta), -1)
+                found = sum(product(y[one], slope) for one, slope in pull.items())
+                total[..., weights] = found.reshape(*total.shape[:-1], -1)
                 if zero in pull:
-                    total[:, shifts] = pull[zero].sum(axis=1)
+                    total[..., shifts] = added(pull[zero])
                 turned = np.swapaxes(layers[k][0], 1, 2)
                 pull = _back_through({o: s @ turned for o, s in pull.items()}, z, y, w, ways)
             weights, (inputs, neurons), shifts = self.parts[0]
-            first = np.zeros((len(theta), inputs, neurons))
+            first = np.zeros((*total.shape[:-1], inputs, neurons))
             if zero in pull:
                 scaled = np.broadcast_to(
                     (x - (lows + highs) / 2) / half, (len(theta), *x.shape[1:])
                 )
-                first += np.swapaxes(scaled, 1, 2) @ pull[zero]
-                total[:, shifts] = pull[zero].sum(axis=1)
+                first += product(scaled, pull[zero])
+                total[..., shifts] = added(pull[zero])
             for one, slope in pull.items():
                 if sum(one) == 1:
-                    first[:, one.index(1)] += slope.sum(axis=1)
-            total[:, weights] = first.reshape(len(theta), -1)
+                    first[..., one.index(1), :] += added(slope)
+            total[..., weights] = first.reshape(*total.shape[:-1], -1)
             return total
 
         return found, back

@@ -1,6 +1,7 @@
 """From a typed-in differential equation to everything that is needed to solve it with a network."""
 
 import re
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -9,7 +10,9 @@ from core.script import LONGEST
 from services.equations.notation import (
     NAME,
     allowed,
+    defined,
     meet,
+    read_known,
     renamed,
     slope,
     spelled,
@@ -19,30 +22,52 @@ from services.equations.notation import (
 MOST_UNKNOWNS, MOST_VARIABLES, HIGHEST = 4, 3, 4
 CONDITION_WEIGHT = 10
 DATA_WEIGHT = 20
-NUMBER = re.compile(rf"({NAME})\s*=\s*([-−]?\d*\.?\d+)")
+NUMBER = re.compile(rf"({NAME})\s*=\s*([-−]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)")
 GOLDEN = 0.6180339887
 # How much the inside of a neuron changes over the whole range at first, for one variable and for
 # several. Tried from 1 to 12 on twelve equations: steeper ones wiggle where the solution is smooth.
 STEEP = 3, 1
 
 
-def set_up(text: str, spans=(), neurons: int = 8, layers: int = 1, table: bool = False) -> dict:
-    """The network, the equations with their weights, the columns, and what is still open.
+@dataclass
+class Law:
+    """What somebody typed in, understood: the equations, the conditions, and what is missing."""
 
-    `spans` are ranges somebody has chosen before. Conditions that are typed in are kept, and
-    those that are missing are added: at the beginning for a time, at the edges for a place.
-    Measurements from a `table` say themselves how it begins, so nothing is made up beside them.
-    """
+    lines: list[str]
+    unknowns: list[str]
+    variables: list[str]
+    columns: list[tuple[str, float, float]]
+    laws: list
+    given: list
+    missing: list[str]
+    # Functions and short names of one's own, as texts, and the numbers with their values.
+    known: dict
+    numbers: dict[str, float]
+    # Names without a value. Each is 1 at first.
+    open: list[str]
+    names: list[str]
+    notes: list[str]
+    # What compares with the measurements.
+    measured: bool
+
+
+def read_law(text: str, spans=(), table: bool = False, own: bool = False) -> Law:
+    """Takes a text apart. With `own` it may have functions such as K(u) = k*exp(u)."""
     if len(text) > LONGEST:
         raise InvalidInput(f"The equations are longer than {LONGEST} characters")
     lines = [line.strip() for line in re.split(r"[\n;]", text) if line.strip()]
     if not lines:
         raise InvalidInput("Write an equation, such as u'' + u = 0 or u_t = u_xx")
     # k = 0.6 says what a number is.
-    numbers = {m[1]: float(m[2]) for line in lines if (m := NUMBER.fullmatch(line))}
+    numbers = {
+        m[1]: float(m[2].replace("−", "-")) for line in lines if (m := NUMBER.fullmatch(line))
+    }
     every = lines
     lines = [line for line in lines if not NUMBER.fullmatch(line)]
+    # A short name for something with slopes, as in q = -k u_x, is no unknown function.
+    short = {*(defined(lines)[0] if own else ())}
     unknowns, variables = meet("\n".join(lines))
+    unknowns = [name for name in unknowns if name not in short]
     if not unknowns:
         raise InvalidInput("There is no slope in it. Write one as u', u_t, u_xx or du/dt")
     if len(unknowns) > MOST_UNKNOWNS or len(variables) > MOST_VARIABLES:
@@ -52,14 +77,18 @@ def set_up(text: str, spans=(), neurons: int = 8, layers: int = 1, table: bool =
     new, notes = _free_names("\n".join(lines), unknowns, variables)
     lines = [renamed(line, new) for line in lines]
     unknowns, variables = ([new.get(name, name) for name in some] for some in (unknowns, variables))
-    known = {name: (low, high) for name, low, high in spans}
-    if {*known} != {*variables}:
+    ranges = {name: (low, high) for name, low, high in spans}
+    if {*ranges} != {*variables}:
         # Those were the ranges of another equation.
-        known = {}
-    columns = [(name, *known.get(name, (0, _far(name, variables)))) for name in variables]
+        ranges = {}
+    columns = [(name, *ranges.get(name, (0, _far(name, variables)))) for name in variables]
 
+    known: dict = {}
+    if own:
+        known, lines = defined(lines)
+    trees = read_known(known, unknowns, variables)
     told = [
-        understood(spelled(line, unknowns, variables), unknowns, f"line {k + 1}")
+        understood(spelled(line, unknowns, variables), unknowns, f"line {k + 1}", trees)
         for k, line in enumerate(lines)
     ]
     laws, given = [one for one in told if one.free], [one for one in told if not one.free]
@@ -74,38 +103,66 @@ def set_up(text: str, spans=(), neurons: int = 8, layers: int = 1, table: bool =
                 orders[name][one] = max(orders[name][one], by.count(one))
     if max(max(some.values()) for some in orders.values()) > HIGHEST:
         raise InvalidInput(f"Slopes of slopes go up to the order {HIGHEST}")
-
-    texts = [(one.text, DATA_WEIGHT if "y" in one.names else 1) for one in laws] + [
-        (one.text, CONDITION_WEIGHT) for one in given
-    ]
-    measured = any("y" in one.names for one in told)
+    for one, line in zip(told, lines, strict=True):
+        one.wrote = line
+    marks = marks_of(unknowns) if own else ("y",)
+    measured = any(name in marks for one in told for name in one.names)
     missing = _missing(orders, columns, given, _has_source(laws, unknowns))
-    if table and measured:
-        missing = []
-    names = dict.fromkeys(name for one in told for name in one.names if name not in variables)
-    constants = [name for name in names if name != "y"]
+    names = [*dict.fromkeys(n for one in told for n in one.names if n not in variables)]
+    constants = [name for name in names if name not in marks]
     for name in constants:
         if len(name) > 1 and all(one in {*unknowns, *variables} for one in name):
             notes.append(f"{name} was read as one number. Write {'*'.join(name)} for a product.")
-    formula, weights = _network(unknowns, columns, {*names}, neurons, layers)
+    return Law(
+        every,
+        unknowns,
+        variables,
+        columns,
+        laws,
+        given,
+        [] if table and measured else missing,
+        known,
+        {name: numbers.get(name, 1.0) for name in constants},
+        [name for name in constants if name not in numbers],
+        names,
+        notes,
+        measured,
+    )
+
+
+def set_up(text: str, spans=(), neurons: int = 8, layers: int = 1, table: bool = False) -> dict:
+    """The network, the equations with their weights, the columns, and what is still open.
+
+    `spans` are ranges somebody has chosen before. Conditions that are typed in are kept, and
+    those that are missing are added: at the beginning for a time, at the edges for a place.
+    Measurements from a `table` say themselves how it begins, so nothing is made up beside them.
+    """
+    law = read_law(text, spans, table)
+    texts = [(one.text, DATA_WEIGHT if "y" in one.names else 1) for one in law.laws]
+    texts += [(one.text, CONDITION_WEIGHT) for one in law.given]
+    formula, weights = _network(law.unknowns, law.columns, {*law.names}, neurons, layers)
     # With measurements the numbers are looked for, and begin somewhere else.
-    constants = {name: numbers.get(name, 1.0) for name in constants}
-    start = {n: (0.5 if v == 1 else 1.0) if measured else v for n, v in constants.items()}
+    start = {n: (0.5 if v == 1 else 1.0) if law.measured else v for n, v in law.numbers.items()}
     return {
-        "law": "\n".join(every),
+        "law": "\n".join(law.lines),
         "formula": formula,
         "weights": weights | start,
         "equations": [
             {"text": text, "weight": weight}
-            for text, weight in [*texts, *((text, CONDITION_WEIGHT) for text in missing)]
+            for text, weight in [*texts, *((text, CONDITION_WEIGHT) for text in law.missing)]
         ],
-        "columns": [{"name": n, "low": low, "high": high} for n, low, high in columns],
-        "constants": constants,
-        "fixed": [] if measured else [*constants],
-        "unknowns": unknowns,
-        "added": len(missing),
-        "notes": notes,
+        "columns": [{"name": n, "low": low, "high": high} for n, low, high in law.columns],
+        "constants": law.numbers,
+        "fixed": [] if law.measured else [*law.numbers],
+        "unknowns": law.unknowns,
+        "added": len(law.missing),
+        "notes": law.notes,
     }
+
+
+def marks_of(unknowns) -> tuple[str, ...]:
+    """What the measurements of every unknown are called: y, or yu and yv if there are several."""
+    return ("y",) if len(unknowns) == 1 else tuple(f"y{name}" for name in unknowns)
 
 
 def _far(name: str, variables) -> float:

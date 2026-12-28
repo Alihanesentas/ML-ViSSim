@@ -140,6 +140,12 @@ class Equations:
             program = Flat((), self.variables).program(tree)
             if kind == "condition" and not {*program.names} - {*self.numbers}:
                 fixed[name] = float(program(self.numbers))
+                low, high = self.spans[name]
+                if not low - 1e-9 <= fixed[name] <= high + 1e-9:
+                    raise InvalidInput(
+                        f"“{told.text}” is about {name} = {fixed[name]:g}, "
+                        f"but {name} runs from {low:g} to {high:g}"
+                    )
         return fixed
 
     def points(self, one: Read, count: int, seed: int) -> dict[str, np.ndarray]:
@@ -258,9 +264,15 @@ class Loss:
         result, pulls = one.program.value_and_slopes(values, names)
         shape = (len(theta), size)
 
-        def way_back(slope):
-            """From slopes in the differences to those in the vector of every network."""
-            total = np.zeros_like(theta)
+        def way_back(slope, each=False):
+            """From slopes in the differences to those in the vector of every network.
+
+            With `each` the rows are not added up: how every difference moves with the vector.
+            """
+            inner, total = (
+                self.network.count,
+                np.zeros((*shape, self.count) if each else theta.shape),
+            )
             for wanted, slopes, way in ways:
                 gathered = {}
                 for name, unknown, orders in wanted:
@@ -268,11 +280,11 @@ class Loss:
                         to = gathered.setdefault(orders, np.zeros_like(slopes[orders]))
                         to[..., unknown] += slope * pulls[name]
                 if gathered:
-                    total[:, : self.network.count] += way(gathered)
+                    total[..., :inner] += way(gathered, each)
             for i, name in enumerate(equations.sought):
                 if name in pulls:
-                    moved = np.broadcast_to(slope * pulls[name], shape).sum(axis=1)
-                    total[:, self.network.count + i] = moved * self.units[i]
+                    moved = np.broadcast_to(slope * pulls[name], shape)
+                    total[..., inner + i] = (moved if each else moved.sum(axis=1)) * self.units[i]
             return total
 
         return np.broadcast_to(result, shape), way_back
@@ -308,6 +320,27 @@ class Loss:
                 slope += self.weights[:, k, None] * down
         more, down = self.of_penalty(theta)
         return value + self.small * more, slope + self.small[:, None] * down
+
+    def differences(self, theta) -> tuple[np.ndarray, np.ndarray]:
+        """All differences with their weights, so that the loss is the sum of their squares.
+
+        And how each of them moves with the vector: (networks, differences, vector).
+        """
+        offs, moves = [], []
+        for k in range(len(self.reads)):
+            if self.weights[:, k].any():
+                off, way_back = self.off(k, theta, back=True)
+                much = np.sqrt(self.weights[:, k, None] * self.rows[k].share)
+                offs.append(off * much)
+                moves.append(way_back(np.ones_like(off), each=True) * much[..., None])
+        inner = np.flatnonzero(self.network.multiplies)
+        much = np.sqrt(self.small / inner.size)
+        if much.any():
+            offs.append(theta[:, inner] * much[:, None])
+            more = np.zeros((len(theta), inner.size, self.count))
+            more[:, np.arange(inner.size), inner] = much[:, None]
+            moves.append(more)
+        return np.concatenate(offs, axis=1), np.concatenate(moves, axis=1)
 
     def of_term(self, k: int, theta) -> tuple[np.ndarray, np.ndarray]:
         """One term alone, without its weight, and its slope."""

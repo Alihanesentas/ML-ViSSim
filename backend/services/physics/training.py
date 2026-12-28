@@ -16,6 +16,7 @@ MEMORY = 20
 TRIES = 14
 ENOUGH = 1e-4
 LARGEST = 1e30
+FIRST_HOLD = 1e-2
 
 
 @dataclass
@@ -128,7 +129,60 @@ def _curved(slope, moves, turns, over) -> np.ndarray:
     return way
 
 
-ALGORITHMS = {"L-BFGS": lbfgs, "Adam": adam}
+def gauss_newton(loss: Loss, theta, steps: int, _rate: float, onstep: Callable) -> Trained:
+    """The step of Gauss and Newton, held back as much as needed (Levenberg and Marquardt).
+
+    The loss is a sum of squares. How every difference moves with the weights gives its curvature
+    nearly for free, and with it terms of very different sizes can be made small at once.
+    """
+    theta = theta.copy()
+    count, size = theta.shape
+    held = np.full(count, FIRST_HOLD)
+    off, moves = loss.differences(theta)
+    value = (off**2).sum(axis=1)
+    alive = np.isfinite(moves).all(axis=(1, 2)) & (value < LARGEST)
+    curved, slope = np.zeros((count, size, size)), np.zeros((count, size))
+
+    def bend(which, off, moves):
+        turned = np.swapaxes(moves, 1, 2)
+        curved[which], slope[which] = turned @ moves, (turned @ off[..., None])[..., 0]
+
+    bend(alive, off[alive], moves[alive])
+    line = np.arange(size)
+    for step in range(steps):
+        open_ = np.flatnonzero(alive)
+        for _ in range(TRIES):
+            if not open_.size:
+                break
+            matrix = curved[open_].copy()
+            along = matrix[:, line, line]
+            hold = along + 1e-6 * along.max(axis=1, keepdims=True) + 1e-300
+            matrix[:, line, line] += held[open_, None] * hold
+            tried = theta[open_] - np.linalg.solve(matrix, slope[open_][..., None])[..., 0]
+            some = loss if open_.size == count else loss.take(open_)
+            found = some.value(tried)
+            good = found < value[open_]
+            done, left = open_[good], open_[~good]
+            theta[done], value[done] = tried[good], found[good]
+            held[done] = np.maximum(held[done] / 5, 1e-12)
+            held[left] = np.minimum(held[left] * 4, 1e12)
+            if done.size:
+                off, moves = (loss if done.size == count else loss.take(done)).differences(
+                    theta[done]
+                )
+                bend(done, off, moves)
+            open_ = left
+        # Nothing better anywhere near: this network is at the ground of its valley.
+        alive[open_] = False
+        onstep(step + 1, theta)
+        if not alive.any():
+            for later in range(step + 2, steps + 1):
+                onstep(later, theta)
+            break
+    return Trained(theta, value, ~alive)
+
+
+ALGORITHMS = {"Gauss-Newton": gauss_newton, "L-BFGS": lbfgs, "Adam": adam}
 
 
 def train(loss: Loss, theta, steps: int, algorithm="L-BFGS", rate=0.01, onstep=None) -> Trained:
