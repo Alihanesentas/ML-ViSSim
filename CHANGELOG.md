@@ -1,6 +1,6 @@
 # Changes
 
-## 0.2.0 (not released)
+## 0.2.0
 
 - **Playground:** a new page for models of your own. Build a formula with up to 120 weights from symbols or type it, make
   data from a rule or open a table with up to 40 columns, and let up to four of 34 algorithms learn it. There are sums and
