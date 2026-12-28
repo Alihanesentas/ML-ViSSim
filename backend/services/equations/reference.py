@@ -11,11 +11,13 @@ from dataclasses import dataclass
 import numpy as np
 
 from core.graph import Program
-from core.script import Script
+from services.equations.flat import Flat, key
 from services.equations.notation import Told, spelled, understood
 
 PLACES, SHEET, TIMES = 161, 81, 101
 MOST_CALLS = 30_000
+# A push that lasts only for a moment must not fall between two steps.
+STRIDES = 100
 CLOSE = 1e-7
 LARGEST = 1e9
 
@@ -44,30 +46,18 @@ class Table:
         }
 
 
-def key(name: str, by) -> str:
-    return f"{name}·{''.join(sorted(by))}"
+def _program(tree: tuple, unknowns, variables, series=None) -> Program:
+    """The numbers of a tree in which every slope of an unknown is a name of its own.
+
+    Where a condition holds is not a part of it: whoever calculates it has to give those values.
+    """
+    return Flat(unknowns, variables, series).program(_without_place(tree))
 
 
-def _program(tree: tuple, unknowns, variables):
-    """The numbers of a tree in which every slope of an unknown is a name of its own."""
-
-    def flat(node, by=()):
-        kind, *parts = node
-        if kind == "name" and parts[0] in unknowns:
-            return ("name", key(parts[0], by))
-        if kind == "diff":
-            inner = parts[0]
-            if inner[0] in ("diff", "at") or (inner[0] == "name" and inner[1] in unknowns):
-                return flat(inner, (*by, parts[1][1]))
-            raise NoReference("a slope of more than the unknown itself")
-        if by:
-            raise NoReference("a slope of more than the unknown itself")
-        if kind == "at":
-            return flat(parts[0])
-        return (kind, *(flat(one) if isinstance(one, tuple) else one for one in parts))
-
-    script = Script("0", tuple(variables))
-    return Program(script.graph, script.write(flat(tree), {}))
+def _without_place(tree):
+    if not isinstance(tree, tuple):
+        return tree
+    return _without_place(tree[1]) if tree[0] == "at" else tuple(map(_without_place, tree))
 
 
 def _elsewhere(tree) -> bool:
@@ -76,7 +66,10 @@ def _elsewhere(tree) -> bool:
 
 
 class Problem:
-    def __init__(self, told: list[Told], unknowns, spans, constants: dict[str, float]):
+    """`series` are values from a table: for a name the variable, its places and the values."""
+
+    def __init__(self, told: list[Told], unknowns, spans, constants, series=None):
+        self.series = series or {}
         self.unknowns, self.spans = list(unknowns), {n: (low, high) for n, low, high in spans}
         self.variables, self.constants, self.calls = list(self.spans), constants, 0
         # What compares with measurements says nothing about the solution itself.
@@ -88,12 +81,24 @@ class Problem:
             raise NoReference("an equation that looks at another place or time")
         self.given = [one for one in told if not one.free]
         used = [*self.laws, *(one for one in told if not one.free)]
-        open_ = {n for one in used for n in one.names} - {*self.variables, *constants}
+        open_ = {n for one in used for n in one.names} - {*self.variables, *constants, *self.series}
         if open_:
             raise NoReference(f"{min(open_)} is not a fixed number")
         if len(self.laws) != len(self.unknowns):
             raise NoReference("the number of equations and unknown functions differs")
-        self.programs = [_program(one.tree, self.unknowns, self.variables) for one in self.laws]
+        self.programs = [self._program(one.tree) for one in self.laws]
+
+    def _program(self, tree) -> Program:
+        by = {name: variable for name, (variable, *_) in self.series.items()}
+        return _program(tree, self.unknowns, self.variables, by)
+
+    def _known(self, places: dict) -> dict:
+        """The numbers that are given, with what a table says at these places."""
+        found = self.constants | places
+        for name, (variable, at, values) in self.series.items():
+            if variable in places:
+                found[name] = np.interp(places[variable], at, values)
+        return found
 
     def order(self, name: str, by: str) -> int:
         return max(
@@ -115,9 +120,9 @@ class Problem:
         if len(one.slopes) != 1:
             raise NoReference("a condition with more than one slope")
         (name, by), *_ = one.slopes
-        run, own = _program(one.tree, self.unknowns, self.variables), key(name, by)
+        run, own = self._program(one.tree), key(name, by)
         there = {n: self._number(tree) for n, tree in one.places.items()}
-        values = self.constants | moving | there
+        values = self._known(moving | there)
         at = [np.asarray(run(values | {own: v}), dtype=float) for v in (0.0, 1.0, 2.0)]
         steep = at[1] - at[0]
         if np.any(np.abs(at[2] - 2 * at[1] + at[0]) > CLOSE) or np.any(np.abs(steep) < CLOSE):
@@ -175,7 +180,7 @@ class Problem:
         ends = {n: k for k, n in enumerate(wanted)}
 
         def move(x, y):
-            values = self.constants | {by: x} | dict(zip(state, y, strict=True))
+            values = self._known({by: x}) | dict(zip(state, y, strict=True))
             top = self.highest(values, wanted)
             nexts = []
             for name in state:
@@ -198,7 +203,14 @@ class Problem:
             for k, _place, value in given:
                 start[k] = value
             found = solve_ivp(
-                move, (low, high), start, method="LSODA", t_eval=grid, rtol=1e-8, atol=1e-10
+                move,
+                (low, high),
+                start,
+                method="LSODA",
+                t_eval=grid,
+                rtol=1e-8,
+                atol=1e-10,
+                max_step=(high - low) / STRIDES,
             )
             if not found.success or found.y.shape[1] < grid.size:
                 raise NoReference("the solution runs away in this range")
@@ -243,12 +255,19 @@ class Problem:
                     raise NoReference("a condition at another time than the beginning")
                 starts[name, len(letters)] = np.broadcast_to(value, x.shape).astype(float)
             elif [*one.places] == [by]:
-                name, letters, _ = self.value(one, {"t": begin})
                 place = self._number(one.places[by])
                 side = 0 if abs(place - low) < 1e-9 else -1 if abs(place - high) < 1e-9 else None
-                if side is None or letters not in ((), (by,)):
+                names = {name for name, _letters in one.slopes}
+                if side is None or any(some not in ((), (by,)) for _n, some in one.slopes):
                     raise NoReference("a condition that is not at an edge")
-                edges[name, side] = (len(letters), one)
+                if len(names) > 1:
+                    raise NoReference("an edge that ties two unknown functions together")
+                if len(one.slopes) > 1 or not self._straight(one, begin):
+                    # The flow through an edge, such as -K(u) u_x = q.
+                    edges[names.pop(), side] = (None, self._program(one.tree))
+                else:
+                    name, letters, _ = self.value(one, {"t": begin})
+                    edges[name, side] = (len(letters), one)
             else:
                 raise NoReference("a condition at a single point")
         layout = [(n, k) for n, o in zip(self.unknowns, orders, strict=True) for k in range(o)]
@@ -266,6 +285,8 @@ class Problem:
                 if (name, side) not in edges:
                     continue
                 slopes, one = edges[name, side]
+                if slopes is None:
+                    continue
                 value = float(self.value(one, {"t": t})[2])
                 if not slopes:
                     u[side] = value
@@ -277,13 +298,21 @@ class Problem:
 
         def move(t, flat):
             some = dict(zip(layout, flat.reshape(len(layout), PLACES), strict=True))
-            values = self.constants | {by: x, "t": t}
+            values = self._known({by: x, "t": t})
             for name in self.unknowns:
                 u = at_edges(t, name, some[name, 0])
                 bend = np.zeros_like(u)
                 bend[1:-1] = (u[2:] - 2 * u[1:-1] + u[:-2]) / h**2
                 bend[0], bend[-1] = 2 * bend[1] - bend[2], 2 * bend[-2] - bend[-3]
-                values |= {key(name, ""): u, key(name, by): np.gradient(u, h, edge_order=2)}
+                steep = np.gradient(u, h, edge_order=2)
+                for side in (0, -1):
+                    if edges.get((name, side), (0,))[0] is None:
+                        # One more place outside of the edge, which gives it the slope it needs.
+                        run = edges[name, side][1]
+                        steep[side] = s = self._slope_at(run, name, by, t, x[side], u[side])
+                        inner = (u[1] - u[0]) / h if side == 0 else (u[-1] - u[-2]) / h
+                        bend[side] = 2 * (inner - s) / h * (1 if side == 0 else -1)
+                values |= {key(name, ""): u, key(name, by): steep}
                 values[key(name, by * 2)] = bend
                 if (name, 1) in some:
                     values[key(name, "t")] = some[name, 1]
@@ -302,6 +331,7 @@ class Problem:
             t_eval=times,
             rtol=1e-6,
             atol=1e-8,
+            max_step=(end - begin) / STRIDES,
             **more,
         )
         if not found.success or not np.isfinite(found.y).all():
@@ -315,6 +345,24 @@ class Problem:
             grids = {by: x, "t": times}
             tables[name] = Table({n: grids[n] for n in self.variables}, values)
         return tables
+
+    def _straight(self, one: Told, begin: float) -> bool:
+        try:
+            self.value(one, {"t": begin})
+        except NoReference:
+            return False
+        return True
+
+    def _slope_at(self, run, name, by, t, place, value) -> float:
+        """The slope an edge has to have when the unknown has this value there."""
+        known = self._known({by: place, "t": t}) | {key(name, ""): value}
+        off = [float(run(known | {key(name, by): slope})) for slope in (0.0, 1.0, 2.0)]
+        steep = off[1] - off[0]
+        if not np.isfinite(off).all() or abs(steep) < 1e-300:
+            raise NoReference("an edge that says nothing about the slope there")
+        if abs(off[2] - 2 * off[1] + off[0]) > 1e-6 * (abs(off[0]) + abs(steep)):
+            raise NoReference("an edge that is not linear in the slope")
+        return -off[0] / steep
 
     # ---- Two places
 
@@ -346,7 +394,7 @@ class Problem:
         zeros = {key(name, one): 0.0 for one in used}
 
         def at(slopes):
-            values = self.constants | moving | zeros | slopes
+            values = self._known(moving) | zeros | slopes
             return np.broadcast_to(np.asarray(self.programs[0](values), float), grids[0].size)
 
         rest = at({})
@@ -388,12 +436,13 @@ def _bands(count: int):
     return kron(np.ones((count, count)), near)
 
 
-def solve(texts, unknowns, spans, constants: dict[str, float]) -> dict[str, Table]:
+def solve(texts, unknowns, spans, constants, known=None, series=None) -> dict[str, Table]:
+    """`known` are functions of somebody's own, and `series` values from a table."""
     names = [name for name, _low, _high in spans]
     try:
-        told = [understood(spelled(text, unknowns, names), unknowns) for text in texts]
+        told = [understood(spelled(text, unknowns, names), unknowns, known=known) for text in texts]
         with np.errstate(all="ignore"), warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            return Problem(told, unknowns, spans, constants).solve()
+            return Problem(told, unknowns, spans, constants, series).solve()
     except (np.linalg.LinAlgError, ValueError, ArithmeticError) as error:
         raise NoReference("the numerical methods have no answer") from error

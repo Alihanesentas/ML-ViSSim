@@ -20,6 +20,9 @@ SIGNS = str.maketrans({"²": "^2", "³": "^3", "⁴": "^4", "′": "'", "’": "
 FRACTION = re.compile(rf"{FRONT}[d∂]{HIGH}\s*({NAME})\s*/\s*[d∂]\s*({NAME}){HIGH}(?!\w)")
 PRIMES = re.compile(rf"{FRONT}({NAME})\s*('(?:\s*')*)")
 BELOW = re.compile(rf"{FRONT}({NAME})_([{LETTERS}]+)(?!\w)")
+DEFINED = re.compile(
+    rf"\s*(?P<name>{NAME})\s*(?:\((?P<given>[^()]*)\))?\s*=(?!=)\s*(?P<rest>.+)", re.DOTALL
+)
 SLOPE = re.compile(rf"diff\(\s*({NAME})\s*,\s*({NAME})\s*\)")
 
 
@@ -156,12 +159,17 @@ class Told:
     names: dict = field(default_factory=dict)
 
 
-def understood(text: str, unknowns, what: str = "equation") -> Told:
-    """An equation that is spelled out, taken apart. Its tree is the left side minus the right."""
+def understood(text: str, unknowns, what: str = "equation", known: dict | None = None) -> Told:
+    """An equation that is spelled out, taken apart. Its tree is the left side minus the right.
+
+    `known` are the functions and short names of somebody's own. They are written out.
+    """
     sides = sides_of(text)
     if len(sides) > 2:
         raise InvalidInput(f"The {what} has more than one =")
-    trees = [Line(side, what, frozenset({"p"})).tree for side in sides]
+    trees = [Line(side, what, frozenset({"p", *(known or ())})).tree for side in sides]
+    if known:
+        trees = [written_out(tree, known) for tree in trees]
     told = Told(text, ("-", *trees) if len(trees) > 1 else trees[0])
 
     def walk(node, by, places):
@@ -174,7 +182,8 @@ def understood(text: str, unknowns, what: str = "equation") -> Told:
             told.places |= places
             told.free |= not places
         elif kind == "diff":
-            walk(parts[0], (*by, parts[1][1]), places)
+            # A slope in the unknown itself, as in diff(K(u), u), is no slope of the unknown.
+            walk(parts[0], by if parts[1][1] in unknowns else (*by, parts[1][1]), places)
         elif kind == "at":
             walk(parts[0], by, {**places, parts[1][1]: parts[2]})
             walk(parts[2], (), {})
@@ -185,6 +194,84 @@ def understood(text: str, unknowns, what: str = "equation") -> Told:
 
     walk(told.tree, (), {})
     return told
+
+
+# ---- Functions and short names of somebody's own
+
+
+def defined(lines, unknowns, taken=()) -> tuple[dict, list[str]]:
+    """Lines such as K(u) = k*exp(u) or q = -K(u) u_x, and the lines that are left.
+
+    A name with slopes is an unknown, so u(0) = 1 and u = y stay what they are. `taken` are names
+    with another meaning, such as the columns of a table.
+    """
+    known, rest = {}, []
+    for line in lines:
+        match = DEFINED.fullmatch(line)
+        if not match or match["name"] in {*unknowns, *taken, "y"}:
+            rest.append(line)
+            continue
+        name, given = match["name"], match["given"]
+        letters = tuple(one.strip() for one in given.split(",")) if given is not None else ()
+        if name in RESERVED:
+            raise InvalidInput(f"{name} already has a meaning. Give your function another name")
+        if any(not re.fullmatch(NAME, one) or one in RESERVED for one in letters):
+            raise InvalidInput(
+                f"In front of = write {name}(u), with letters inside. "
+                f"A value at one place needs a function with a slope in the equation"
+            )
+        if name in known:
+            raise InvalidInput(f"Two lines say what {name} is")
+        known[name] = (letters, match["rest"])
+    return known, rest
+
+
+def read_known(known: dict, unknowns, variables) -> dict:
+    """The same with trees instead of texts."""
+    functions = frozenset(known)
+    return {
+        name: (
+            letters,
+            Line(spelled(text, unknowns, variables), f"line for {name}", functions).tree,
+        )
+        for name, (letters, text) in known.items()
+    }
+
+
+def written_out(node: tuple, known: dict, now: dict | None = None, inside: tuple = ()) -> tuple:
+    """The tree with everything of one's own replaced by what it stands for."""
+    now = now or {}
+
+    def again(one, more=None):
+        return written_out(one, known, {**now, **(more or {})}, inside)
+
+    def use(name, given):
+        letters, tree = known[name]
+        if len(given) != len(letters):
+            wanted = f"{len(letters)} value{'s' * (len(letters) != 1)}"
+            raise InvalidInput(f"{name} takes {wanted}, not {len(given)}")
+        if name in inside:
+            raise InvalidInput(f"The line for {name} uses itself")
+        return written_out(tree, known, dict(zip(letters, given, strict=True)), (*inside, name))
+
+    kind, *parts = node
+    if kind == "name":
+        if parts[0] in now:
+            return now[parts[0]]
+        return use(parts[0], ()) if parts[0] in known else node
+    if kind == "apply" and parts[0] in known:
+        return use(parts[0], [again(one) for one in parts[1:]])
+    if kind in ("sum", "prod", "int"):
+        # The letter that counts gets a name nobody else can have.
+        name, low, high, body = parts
+        own = f"{name}·{len(inside)}"
+        return (kind, own, again(low), again(high), again(body, {name: ("name", own)}))
+    if kind in ("diff", "at"):
+        body, by, *value = map(again, parts)
+        if by[0] != "name":
+            raise InvalidInput("A slope needs a name behind the comma, as in diff(K(u), u)")
+        return (kind, body, by, *value)
+    return (kind, *(again(one) if isinstance(one, tuple) else one for one in parts))
 
 
 def renamed(text: str, new: dict[str, str]) -> str:
