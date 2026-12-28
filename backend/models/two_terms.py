@@ -154,8 +154,10 @@ class TwoTerms(BaseModel):
         signs = [np.zeros(2)]
         if self.fold:
             signs = [np.array([a, b], dtype=float) for a in (-1, 0, 1) for b in (-1, 0, 1)]
-        found = [self._lowest_with(data, sign) for sign in signs]
-        return min(found, key=lambda w: self.calculate_cost(data, w))
+        found = [(sign, self._lowest_with(data, sign)) for sign in signs]
+        # One that ends on the wrong side of a fold was never on the surface.
+        right = [w for sign, w in found if (sign * w >= 0).all()]
+        return min(right, key=lambda w: self.calculate_cost(data, w))
 
     def _lowest_with(self, data: Dataset, sign: np.ndarray) -> np.ndarray:
         """The lowest point if |w| were sign * w. With an L1 penalty, a sign of 0 means w = 0."""
@@ -170,7 +172,11 @@ class TwoTerms(BaseModel):
         now = cost(w)
         for _ in range(100):
             slope = free @ (self._smooth_slope(data, w) + self.fold * sign)
-            step, _curvature = newton_step(slope, free @ self.calculate_hessian(data, w) @ free)
+            # In units in which both directions bend alike, or the flatter one would be lost in
+            # the rounding of the other: x and x⁶ of large values differ by many powers of ten.
+            hessian = free @ self.calculate_hessian(data, w) @ free
+            unit = 1 / np.sqrt(np.where(np.diag(hessian) > 0, np.diag(hessian), 1.0))
+            step = unit * newton_step(unit * slope, unit * hessian * unit[:, None])[0]
             for shorter in 0.5 ** np.arange(30):
                 lower = cost(w + shorter * step)
                 if lower < now:
