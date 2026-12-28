@@ -23,7 +23,9 @@ LINES = re.findall(
 
 def test_every_page_is_in_the_list_and_has_a_picture():
     pages = {page.name for page in WEB_CLIENT.glob("*.html")} - {"lab.html", "simulations.html"}
-    assert {href for href, _ in LINES} == pages | {f"lab.html?page={name}" for name in LABS}
+    assert {href for href, _ in LINES} == pages | {"playground.html?goal=solve"} | {
+        f"lab.html?page={name}" for name in LABS
+    }
     assert {f"{picture}.webp" for _, picture in LINES} == {
         file.name for file in (WEB_CLIENT / "assets" / "gallery").iterdir()
     }
@@ -32,7 +34,7 @@ def test_every_page_is_in_the_list_and_has_a_picture():
 
 
 def test_the_numbers_on_the_page_are_right():
-    assert len(LINES) == 26 and PAGE.count("26 ") >= 2
+    assert len(LINES) == 27 and PAGE.count("27 ") >= 2
     assert len(RECIPES) == len(list(ALGORITHMS)) - 1 == 36 and "Each of the 36 algorithms" in PAGE
     assert len(TORCH) == 12 and "twelve algorithms" in PAGE
 

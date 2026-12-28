@@ -90,7 +90,7 @@ A place for models of your own.
 
 - Choose the cost of a row or build it as well, with `p` for the prediction and `y` for the truth. It may use the
   weights: `+ 0.1 * w1^2` is a ridge penalty. **Find its lowest point** needs no data.
-- **Solve an equation** instead, with a physics-informed network (PINN). Type any differential equation, and the network,
+- **Solve an equation (PINN)** instead, also in the list of pages, with a physics-informed network (PINN). Type any differential equation, and the network,
   its first weights and the conditions are made from it:
 
   | Type | for |

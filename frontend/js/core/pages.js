@@ -9,6 +9,7 @@ export const PAGES = {
   ],
   "Your own ideas": [
     ["playground.html", "Playground", "playground", "Build any model from symbols, move its weights by hand, bring your own table, and see it learn."],
+    ["playground.html?goal=solve", "Solve an equation (PINN)", "equations", "Type any differential equation. A physics-informed network is made from it and solves it."],
   ],
   "Learning from examples": [
     ["borders.html", "Drawing borders", "borders", "Ten classifiers part two classes, from the perceptron to gradient boosting."],
@@ -48,8 +49,8 @@ export const PAGES = {
 
 /** Fills the navigation: the open page, and a list of all of them below it. */
 export function showPages() {
-  const here = location.pathname.split("/").at(-1) || "index.html", page = new URLSearchParams(location.search).get("page");
-  const open = here === "lab.html" ? `${here}?page=${page ?? "curves"}` : here;
+  const here = location.pathname.split("/").at(-1) || "index.html", page = new URLSearchParams(location.search).get("page"), goal = new URLSearchParams(location.search).get("goal");
+  const open = here === "lab.html" ? `${here}?page=${page ?? "curves"}` : here === "playground.html" && goal === "solve" ? `${here}?goal=solve` : here;
   const all = Object.values(PAGES).flat(), [, title] = all.find(([href]) => href === open) ?? [null, "Pages"];
   const menu = element("details", {},
     element("summary", {}, element("span", {}, title), element("small", {}, `all ${all.length}`)),

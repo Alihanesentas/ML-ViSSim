@@ -906,8 +906,10 @@ showPages();
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
 connect();
-open((linked && recall()) || state.plan);
-if (!linked) $("example-text").textContent = EXAMPLES[0][1];
+// The page list leads here twice: to the models, and to the equations.
+const first = new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;
+open((linked && recall()) || planOf(EXAMPLES[first][2]));
+if (!linked) { $("example").value = first; $("example-text").textContent = EXAMPLES[first][1]; }
 update(() => {
   if (!calm()) play(true);
   offerTour("playground", TOUR, !linked);
