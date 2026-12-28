@@ -320,7 +320,7 @@ export class Editor {
   }
   /** The row under a place on the screen, or the nearest line. */
   rowAt(x, y) {
-    const node = document.elementFromPoint(x, y)?.closest(".row");
+    const node = document.elementFromPoint(x, y)?.closest(".strip");
     if (node?.source && this.host.contains(node)) return node.source;
     const far = (row) => { const box = row.node.getBoundingClientRect(); return Math.max(box.top - y, y - box.bottom, 0); };
     return this.rows.reduce((best, row) => (far(row) < far(best) ? row : best));

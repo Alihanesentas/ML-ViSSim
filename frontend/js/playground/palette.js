@@ -82,7 +82,7 @@ export class Palette {
       else editor.insert(name ? piece(text, new Set([...used.matchAll(/[^\W\d]\w*/g)].flatMap(([word]) => [word, word.replace(/[\d_]+$/, "")]).concat(this.now().columns)), column) : text.replace(/\bx\b/g, column));
     };
     const plain = shown ? shown.replaceAll("□", "…") : sign;
-    return element("button", { type: "button", class: wide ? "two" : null, title: means ?? null, "aria-label": name ?? (means ? `${plain.replace("*", "·")}: ${means}` : plain), onpointerdown: (event) => event.preventDefault(), onclick: act },
+    return element("button", { type: "button", class: wide ? "double" : null, title: means ?? null, "aria-label": name ?? (means ? `${plain.replace("*", "·")}: ${means}` : plain), onpointerdown: (event) => event.preventDefault(), onclick: act },
       ...(name ? [element("strong", {}, name)] : []), look(sign ?? shown.replaceAll("X", column).replace(/[{}]/g, "")));
   }
 

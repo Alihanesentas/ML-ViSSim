@@ -9,7 +9,7 @@ const OPERATORS = "+−·*=<>≤≥";
 
 /** The node of a row. Rows and items keep their nodes, to be found again from a place on the screen. */
 export function draw(row) {
-  const node = element("span", { class: "row" }), { items } = row;
+  const node = element("span", { class: "strip" }), { items } = row;
   Object.assign(row, { node });
   node.source = row;
   if (!items.length) node.append(element("span", { class: "hole" }));
@@ -67,5 +67,5 @@ function boxed({ box, rows }) {
   if (box === "sum" || box === "prod") return shell(part("stack", part("small", c), part("big", box === "sum" ? "∑" : "∏"), part("small", a, part("operator", "="), b)), ...body(rows[3], d));
   if (box === "int") return shell(part("big", "∫"), part("stack side", part("small", c), part("small", b)), ...body(rows[3], d), part("name d", "d"), a);
   if (box === "diff") return shell(part("over", part("above", part("name", "d")), part("below", part("name", "d"), b)), ...body(rows[0], a));
-  return shell(part("fence wide", "{"), part("cases", b, part("when", "if ", a), c, part("when", "otherwise")));
+  return shell(part("fence tall", "{"), part("cases", b, part("when", "if ", a), c, part("when", "otherwise")));
 }
