@@ -1,7 +1,7 @@
 """The solution every network is compared with, against exact ones that share no code with it.
 
-A wrong reference would blame the network, so it has to keep its promise wherever it answers: at
-99 of 100 places it is off by less than a hundredth of the height of the solution. If not, it refuses.
+A wrong reference would blame the network, so it has to keep its promise wherever it answers:
+at 99 of 100 places it is off by less than a hundredth of the height of the solution.
 """
 
 import numpy as np
