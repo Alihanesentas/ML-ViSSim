@@ -33,7 +33,10 @@ def test_every_order_brings_a_condition():
     assert len(texts("u_tt = u_xx")) == 5
     assert len(texts("u_xx + u_zz = 1")) == 5
     assert len(texts("u'''' = 1")) == 5
-    assert texts("u_t = u_x")[1:] == ["at(u,x,0)=0", "at(u,t,0)=sin(pi*x)"]
+    # What a law carries along comes in at one edge alone, and there it has to be given.
+    assert texts("u_t = -u_x")[1:] == ["at(u,x,0)=0", "at(u,t,0)=sin(pi*x)"]
+    assert texts("u_t = u_x")[1:] == ["at(u,x,1)=0", "at(u,t,0)=sin(pi*x)"]
+    assert texts("u_t = c u_x; c = -2")[1] == "at(u,x,0)=0"
 
 
 def test_typed_in_conditions_are_kept_and_only_the_missing_ones_are_added():

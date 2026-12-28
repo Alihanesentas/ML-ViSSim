@@ -1,5 +1,12 @@
 # Changes
 
+## Not released yet
+
+- **Differential equations:** the solution a network is compared with is now calculated on several grids. If it still
+  changes from one to the next, the page says so instead of showing it. Before, a steep front (Burgers with a friction of
+  0.01) was off by up to 4.5 % where it is steepest, and a condition at the wrong edge gave a solution that does not exist. For laws such as
+  `u_t = u_x`, where everything moves to the left, the condition that is added now stands at the edge it comes in from.
+
 ## 0.2.0
 
 - **Playground:** a new page for models of your own. Build a formula with up to 120 weights from symbols or type it, make
