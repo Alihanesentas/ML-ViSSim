@@ -8,6 +8,7 @@ from models.base_model import ERROR, BaseModel, View, make_view, valleys
 from services.data.dataset import Dataset
 
 SCAN_ROWS = 2000
+MOST_TURNS, CHUNK = 6000, 400_000
 PENALTY = Hyperparameter("penalty", "Penalty λ (L2)", 1e-3, 1e-5, 1, fine=True)
 
 
@@ -71,22 +72,38 @@ class Neuron(BaseModel):
         few = data
         if data.size > SCAN_ROWS:
             few = data.take(np.random.default_rng(0).permutation(data.size)[:SCAN_ROWS])
-        near = np.geomspace(0.01, 30, 300) / spread
+        y = few.y - self.offset
+        # The penalty alone costs more than w0 = 0 beyond this, so the lowest point is not there.
+        end = max(float(np.sqrt((y @ y) / few.size / self.penalty)), 1 / spread)
+        if self.settings["activation"] == "sine":
+            # Its valleys are all equally wide, so the steps are too. Waves that turn thousands of
+            # times within the data are left out.
+            turn = 0.5 / float(np.abs(few.x).max())
+            near = turn * np.arange(1, min(int(end / turn) + 2, MOST_TURNS))
+        else:
+            begin = min(1e-3 / spread, end / 2)
+            near = np.geomspace(begin, end, int(np.log(end / begin) / np.log(1.01)) + 2)
         line = np.concatenate([-near[::-1], [0.0], near])
-        bent, y = self._bent(line[:, None], few.x), few.y - self.offset
-        products = bent @ y / few.size
-        squares = np.einsum("ij,ij->i", bent, bent) / few.size + self.penalty
+        products, squares = np.empty((2, line.size))
+        size = max(1, CHUNK // few.size)
+        for i in range(0, line.size, size):
+            bent = self._bent(line[i : i + size, None], few.x)
+            products[i : i + size] = bent @ y / few.size
+            squares[i : i + size] = np.einsum("ij,ij->i", bent, bent) / few.size + self.penalty
         cost = self.penalty / 2 * line**2 - products**2 / squares / 2
         around = np.pad(cost, 1, constant_values=np.inf)
         low = np.nonzero((cost <= around[:-2]) & (cost <= around[2:]))[0]
         best = low[np.argsort(cost[low], kind="stable")[:12]]
         starts = tuple((float(line[i]), float(products[i] / squares[i])) for i in best)
         far = 30 * max(1.0, float(np.abs(y).max()), max(abs(b) for _a, b in starts))
-        return valleys(self, data, starts, (40 / spread, far))
+        return valleys(self, data, starts, (1.4 * end, far))
 
     def find_minimum(self, data: Dataset) -> np.ndarray:
         if self._twins and self.settings["activation"] == "tanh":
-            return super().find_minimum(data)
+            # Nearly always one of the usual starts leads there, to the same digits as ever.
+            usual, other = super().find_minimum(data), self._places(data)[0]
+            gain = self.calculate_cost(data, usual) - self.calculate_cost(data, other)
+            return other.copy() if gain > 1e-9 * self.cost_scale(data) else usual
         return self._places(data)[0].copy()
 
     def lowest_places(self, data: Dataset) -> list[np.ndarray]:
