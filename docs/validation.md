@@ -1,0 +1,155 @@
+# What the numbers are checked against
+
+[Back to the start](../README.md) · [How exact it is](exactness.md)
+
+This page is written by `backend/tests/unit/validation_page.py`. Every value in the first table is measured
+again by `test_validation.py` in each run of the tests, which fail if an error is above its limit, or if this page
+shows another number than the measurement. The limits come from the reason next to them, not from the result.
+The references share no code with the app. They do share NumPy, and with it the basic operations.
+
+## Measured in every run
+
+Errors are parts of the largest right value. For methods with chance they are counted in standard errors.
+
+| Method | Reference | What is compared | Largest error | Limit | Why this limit | Kind |
+| --- | --- | --- | --- | --- | --- | --- |
+| Linear regression | NIST StRD, data set Norris: certified to 15 digits | lowest point, and the sum of squares there | 2.4e-13 | 1.0e-11 | error of least squares: ε (κ + κ² · residual / size) with κ ≈ 850, times 36 rows | last digits |
+| Logistic regression with a weight for class 1 | LogisticRegression of scikit-learn (newton-cholesky) | lowest point, 6 settings | 1.6e-14 | 1.0e-09 | scikit-learn stops at a slope of 1e-12, divided by the least curvature, 1e-3 | last digits |
+| Himmelblau, Styblinski–Tang, Rosenbrock | roots of the polynomials that belong to them, from NumPy; (1, 1) for Rosenbrock | every lowest place | 3.2e-15 | 1.0e-13 | roots of polynomials of degree 4 and 3, all of them single | last digits |
+| Slope and curvature of all functions and activations | Cauchy's integral over a circle in the complex plane, functions written in NumPy | first and second derivative at 41 places | 1.1e-14 | 1.0e-12 | ε · largest value on the circle / radius², with a radius of 0.25 | last digits |
+| Gradient descent, momentum, Nesterov | the published rules in exact fractions | 40 steps on a parabola | 1.1e-16 | 1.0e-13 | 40 steps of a few roundings each, and the bowl damps them | last digits |
+| SAM, AdaBelief, Lion, LAMB | the rules of the papers (Foret 2021, Zhuang 2020, Chen 2023, You 2020), written anew | 30 steps on a parabola | 3.6e-08 | 1.0e-06 | LAMB: the paper adds 1e-6, the app 1e-8, to slopes of about 1 | approximation |
+| FTRL-Proximal | its definition (McMahan 2013): the lowest point of a sum over all steps, by bisection | 25 steps, 3 settings | 3.9e-16 | 1.0e-12 | 25 steps of sums and roots | last digits |
+| BFGS and L-BFGS | the secant equation and the end after n steps on a parabola (Nocedal and Wright, 6.1) | guess of the curvature after every step, 6 weights | 1.3e-14 | 1.0e-10 | ε times the condition of the curvature, 100, times the 36 numbers of the table | last digits |
+| Nelder–Mead | scipy.optimize.minimize from the same triangle | the lowest corner after each of 60 steps on Himmelblau | 2.5e-16 | 1.0e-13 | the same sums in the same order | last digits |
+| Simulated annealing | Boltzmann's distribution: at an even heat T the mean height over a round bowl is T | mean height over 24,000 steps | 0.14 | 4.5 | standard errors, from the means of 40 parts; by chance beyond it 1 time in 15,000 | chance |
+| CMA-ES, differential evolution, genetic algorithm, particle swarm | they only compare costs, so any rising function of the cost leaves the walk as it is | 25 steps on Himmelblau and on 10 + 2 · cost | 0 | 0 | the walks must be the same bit by bit | last digits |
+| Bayesian optimisation | GaussianProcessRegressor of scikit-learn (Matérn 5/2) and the normal distribution of SciPy | guess, doubt and chance at 200 places | 3.5e-15 | 1.0e-08 | ε / 1e-6, the number that keeps the table solvable, times 12 places, and a root of it | last digits |
+| Muon, Adam, AdamW, LAMB and SAM for networks | scipy.linalg.polar, and the rules of the papers layer by layer | 5 steps of a network with 2 layers | 4.9e-07 | 1.0e-06 | LAMB: the paper adds 1e-6, the app 1e-8, to slopes of about 1 | approximation |
+| True values of a maze | linear programming with SciPy (HiGHS): the least values that no move can beat | value of every free place, 3 mazes, slippery floor | 4.5e-12 | 1.0e-06 | HiGHS keeps every condition to 1e-7, and with a discount of 0.9 that adds up ten times | last digits |
+| LSTM and GRU | the equations of Hochreiter and Schmidhuber with a forget gate, and of Cho, number by number | states over 12 moments | 2.2e-16 | 1.0e-13 | 12 moments of sums over 6 numbers | last digits |
+| Variational autoencoder | the integral of p · log(p / q) with SciPy | distance of the codes from noise | 1.9e-16 | 1.0e-09 | quad is asked for 1e-10 | last digits |
+| Restricted Boltzmann machine | the sum over all 2⁸ states of the hidden neurons | free energy, and the chance of every hidden neuron | 9.4e-16 | 1.0e-12 | sums of 64 weights inside an exponential function | last digits |
+| Convolutional network for digits | scipy.ndimage.correlate | maps of 4 windows over 5 digits | 0 | 1.0e-13 | sums of 9 products | last digits |
+| UMAP | scipy.optimize.least_squares, as the authors do it | a and b of the curve 1 / (1 + a d²ᵇ), 4 settings | 2.3e-05 | 5.0e-04 | ten lines of the last grid of the search, which lie 5e-5 apart, for a diagonal valley | approximation |
+| Hidden Markov model | forward algorithm over all 1600 fields as one long list, in logarithms | expected place at 40 moments, with wrong and missing sightings | 1.8e-15 | 1.0e-11 | 40 products of tables with rows that add up to 1 | last digits |
+| Particle filter | one large Gaussian: the exact answer when no sighting is wrong | expected place at 25 moments, mean of 40 seeds | 2.5 | 5 | standard errors; 50 numbers, by chance beyond it 1 time in 1,600 | chance |
+| Exponential smoothing | the equations of Holt and Winters with level, slope and season, number by number | surprises, level, slope and season, 3 settings | 4.4e-16 | 1.0e-12 | 60 moments of a few sums each | last digits |
+| Forecast with a line and waves | a line and one number for every place in the season, solved with the pseudoinverse of NumPy | forecasts and their standard errors with all 6 waves, 48 moments | 8.3e-15 | 1.0e-10 | ε times the squared condition of the table, about 100, times 48 rows | last digits |
+| Machines that pay by chance | the exact expected loss of a player who chooses by lot | loss after 200 rounds, mean of 200 players | 0 | 4 | standard errors; by chance beyond it 1 time in 16,000 | chance |
+| Distance between two clouds of points | scipy.stats.wasserstein_distance, for every side on its own | sliced Wasserstein distance, and the floor | 3.6e-08 | 1.0e-06 | the app adds in single precision: 6e-8, times the size of the numbers | last digits |
+| Mean of a trembling walk (averaged SGD) | the mean of all places of plain stochastic descent, from NumPy | 300 steps | 2.7e-16 | 1.0e-12 | a running mean instead of one sum: ε for each of 300 steps | last digits |
+
+*Last digits*: the error depends on the processor, so the page may be off by a factor of 100. *Approximation* and
+*chance*: by a factor of 2.
+
+## Certified nonlinear fits of NIST
+
+The [Statistical Reference Datasets](https://www.itl.nist.gov/div898/strd/) have fits with 11 certified digits. They are
+Standard Reference Database 140, and we found no clear licence to pass them on, so they are not in this repository
+and not in the normal run. With the files in a folder, `NIST_STRD=folder pytest tests/unit/test_validation.py` compares
+ten of them. The cost at the certified weights agrees to 1e-10. This is where the trust region algorithm of the
+playground ends after at most 1500 steps, from both starts of NIST: *found* means all weights agree to 1e-6.
+
+| Data set | First start (far) | Second start (near) |
+| --- | --- | --- |
+| Misra1a | found | found |
+| Thurber | found | found |
+| MGH17 | found | found |
+| Lanczos3 | found | found |
+| Eckerle4 | **not found** | found |
+| Hahn1 | **not found** | **not found** |
+| MGH09 | found | found |
+| Rat43 | found | found |
+| BoxBOD | found | found |
+| Gauss1 | found | found |
+
+## Compared by a test of its own
+
+| What | With what | Test in `backend/tests/unit` |
+| --- | --- | --- |
+| Cost, slope and curvature of the models with data | 60 digits (`decimal`), fractions | `test_exact.py::test_every_step_is_measured_exactly` |
+| Lowest point of the neuron | scan and Nelder–Mead of SciPy | `test_lowest_point.py::test_one_neuron` |
+| Lowest point of two terms, also with a robust error or an L1 penalty | `least_squares` of SciPy, KKT conditions, `ElasticNet` | `test_lowest_point.py::test_two_terms` |
+| AdaGrad, RMSProp, Adadelta, Rprop, Adam, AdamW, Nadam, AMSGrad, Adamax, RAdam, momentum | recorded paths of PyTorch 2.16 | `test_more_algorithms.py::test_the_same_path_as_pytorch` |
+| Conjugate gradient | two steps are enough on a parabola | `test_more_algorithms.py::test_conjugate_directions_need_two_steps_on_a_bowl` |
+| Newton's method | one step is enough on a parabola | `test_algorithms.py::test_newton_needs_one_step_for_a_bowl` |
+| Trust region: the step | every place inside a circle | `test_more_algorithms.py::test_the_lowest_place_inside_a_circle` |
+| Standard errors and 95 % regions | 600 collections of data | `test_uncertainty.py::test_the_region_holds_the_truth_95_times_in_100` |
+| Differential equations | solutions known as a formula, and the order of the error | `test_reference.py::test_the_error_shrinks_as_the_theory_says` |
+| Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
+| Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
+| k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |
+| Mixture of Gaussians | scikit-learn from the same start | `test_clusters.py::test_the_mixture_ends_like_scikit_learn` |
+| DBSCAN | scikit-learn | `test_clusters.py::test_dbscan_finds_the_groups_of_scikit_learn` |
+| Silhouette, Rand index | scikit-learn | `test_clusters.py::test_the_scores_agree_with_scikit_learn` |
+| Naive Bayes, linear and square borders, nearest neighbours | scikit-learn | `test_borders.py::test_the_chances_are_those_of_scikit_learn` |
+| Decision tree | scikit-learn | `test_borders.py::test_the_trees_are_those_of_scikit_learn` |
+| Gradient boosting | loss of scikit-learn | `test_borders.py::test_gradient_boosting_loses_as_much_as_in_scikit_learn` |
+| Support vector machine | libsvm | `test_borders.py::test_the_street_is_that_of_libsvm` |
+| Perceptron | scikit-learn | `test_borders.py::test_the_perceptron_makes_the_same_corrections` |
+| AdaBoost | scikit-learn | `test_borders.py::test_ada_boost_judges_like_scikit_learn` |
+| Gaussian process | scikit-learn | `test_lab_methods.py::test_a_gaussian_process_is_that_of_scikit_learn` |
+| Bayesian regression | a Gaussian process of the same powers | `test_lab_methods.py::test_bayesian_regression_is_a_gaussian_process_of_its_powers` |
+| Ridge and lasso paths | scikit-learn | `test_lab_methods.py::test_the_paths_are_those_of_scikit_learn` |
+| Support vector regression | libsvm | `test_lab_methods.py::test_support_vector_regression_is_that_of_libsvm` |
+| Boosted curves | loss of scikit-learn | `test_lab_methods.py::test_boosting_loses_as_much_as_in_scikit_learn` |
+| Hierarchical groups | `linkage` of SciPy | `test_lab_methods.py::test_joining_is_that_of_scipy` |
+| Mean shift | scikit-learn | `test_lab_methods.py::test_mean_shift_finds_the_tops_of_scikit_learn` |
+| Spectral groups | scikit-learn | `test_lab_methods.py::test_spectral_groups_are_those_of_scikit_learn` |
+| PCA | scikit-learn | `test_lab_methods.py::test_pca_shows_as_much_as_in_scikit_learn` |
+| t-SNE: the chances | scikit-learn | `test_lab_methods.py::test_the_chances_of_t_sne_are_those_of_scikit_learn` |
+| Autoencoder: slopes | measured slopes | `test_lab_methods.py::test_the_slopes_of_the_autoencoder_are_right` |
+| Kernel density | scikit-learn | `test_lab_models.py::test_kernel_density_is_that_of_scikit_learn` |
+| Flow | it can be undone, and its density adds up to 1 | `test_lab_models.py::test_a_flow_can_be_undone_and_its_chances_add_up_to_one` |
+| Kalman filter | one large Gaussian over all moments | `test_lab_models.py::test_the_kalman_filter_is_the_exact_answer` |
+| PageRank | eigenvector from NumPy | `test_lab_models.py::test_page_rank_is_the_first_vector_of_the_walk` |
+| Label spreading | the equation of its end | `test_lab_models.py::test_label_spreading_ends_where_the_equation_says` |
+| Alternating least squares | a table without noise is filled exactly | `test_lab_models.py::test_a_table_without_noise_is_filled_exactly` |
+| Isolation forest | scikit-learn | `test_new_labs.py::test_the_forest_judges_like_that_of_scikit_learn` |
+| Local outlier factor | scikit-learn | `test_new_labs.py::test_the_outlier_factor_is_that_of_scikit_learn` |
+| Robust Gaussian | `MinCovDet` of scikit-learn | `test_new_labs.py::test_the_robust_gaussian_finds_the_closest_points` |
+| ARIMA: the fit | `least_squares` of SciPy | `test_new_labs.py::test_an_arma_model_is_fitted_as_well_as_scipy_does` |
+| Forecast bands | many simulated futures | `test_new_labs.py::test_the_doubt_of_arima_is_that_of_many_futures` |
+| word2vec: slopes | measured slopes | `test_new_labs.py::test_the_slopes_of_a_word_are_the_measured_ones` |
+| Counting words | a small table by hand | `test_new_labs.py::test_pairs_and_surprise_are_what_counting_by_hand_gives` |
+| Networks: slopes | measured slopes | `test_network.py::test_backpropagation_agrees_with_the_cost` |
+| Transformer: slopes | measured slopes | `test_attention.py::test_every_slope_agrees_with_the_measured_one` |
+| GAN: slopes | measured slopes | `test_gan.py::test_the_slopes_of_both_losses_are_the_measured_ones` |
+| Diffusion: walks | a cloud whose answer is known as a formula | `test_diffusion.py::test_walks_through_a_cloud_with_a_known_answer` |
+
+## Not checked from outside
+
+| What | What is known |
+| --- | --- |
+| Stochastic gradient descent, steepest descent, coordinate descent | only by what they must do: every row once per epoch, right angles between steps, one number at a time |
+| Brute force, random search, own rule | simple enough to be tested by their promises: it never climbs, a typed rule walks like the built-in one |
+| The step rules of CMA-ES, differential evolution, the genetic algorithm and particle swarm | above only that they use nothing but the order of costs. Their steps are not compared with another program, only with a second version of our own |
+| Bayesian optimisation: which place is chosen | the guess and the doubt are checked, the choice from fixed places is a decision of this app |
+| Plans for the learning rate | the shapes are our own; only their range and direction are tested |
+| Adafactor | simplified; compared with RMSProp in the one case in which both must agree |
+| The moves of t-SNE and UMAP on the plane | the chances, the ties and the curve are checked, the picture is not. UMAP pushes every pair instead of a few that are drawn, so it differs from the published program on purpose |
+| Self-organizing map | no reference |
+| Hopfield networks | the energy only falls; the modern one is only tested by its examples |
+| Learning of the Boltzmann machine | contrastive divergence is no exact slope. Energy and chances are checked, not the way it learns |
+| Matrix factorization one by one | only by its examples |
+| Bandits: Thompson, upper bounds, gradient | the counting of losses is checked with a player who chooses by lot. How good these rules are is not compared with published numbers |
+| Agents of the lab *world* | the true values are checked against many walks and the clipped loss of PPO against its measured slope. The learning is only tested by whether it finds a good way |
+| Graph network, full and straight network for digits | slopes come from the same tested rules; what they learn has no reference |
+| What trained networks end with | it depends on the seed. Slopes and steps are checked, the end is not comparable with another program |
+| Built-in tables | that the values were copied rightly from their source is not tested here |
+| The pictures in the browser | the browser tests look at what is drawn, not at every number |
+
+## Conventions
+
+Other programs may show another number for these, and both are right.
+
+- The cost of a line is the mean of ½ (prediction − y)², so it is the sum of squares divided by 2 n.
+- Penalties count next to the *mean* of the cost, not next to the sum. `alpha` of scikit-learn is n times as large.
+- With a weight for class 1 the cost is still divided by the number of rows, not by the sum of the weights.
+- `1/2x` in a formula means (1/2) · x.
+- AIC of a forecast is n · ln(RSS / n) + 2 (k + 1). Other programs add constants, so only differences compare.
+- Forecast bands take 1.96 standard errors, also for short series, where Student's t would be wider.
+- The particle filter uses the first sighting twice: to place its guesses, and to weigh them.
+- A nonlinear boundary value problem may have several solutions. The one reached from 0 is shown.
+- SAM, AdaBelief and LAMB add their tiny number, 1e-8, at the place where Adam does.
