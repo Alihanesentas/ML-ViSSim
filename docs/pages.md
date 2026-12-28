@@ -90,15 +90,22 @@ A place for models of your own.
 
 - Choose the cost of a row or build it as well, with `p` for the prediction and `y` for the truth. It may use the
   weights: `+ 0.1 * w1^2` is a ridge penalty. **Find its lowest point** needs no data.
-- **Solve an equation** instead, with a physics-informed network (PINN). Write a law such as
-  `diff(p, t) = 0.2*diff(diff(p, x), x)`, and below it what holds at the beginning and at the edges: `at(p, t, 0) = sin(pi*x)`.
-  The number beside an equation says how much it counts. The cost is the squared difference of the two sides, and
-  the right column says how well each one holds.
-- Give the columns names and ranges, such as `x` from 0 to 1. If you know the solution, write it down: it is only
-  compared, never learned from, unless an equation uses `y`. **Map** then shows the found solution, the known one, and the
-  difference.
-- A name that stands only in the law, such as a friction `k`, is a weight as well. With measurements and the equation
-  `p = y` it is found from them.
+- **Solve an equation** instead, with a physics-informed network (PINN). Type any differential equation, and the network,
+  its first weights and the conditions are made from it:
+
+  | Type | for |
+  |---|---|
+  | `u'' + 0.6u' + 4u = 0`, `d²u/dt² = -u` | an equation in one variable |
+  | `u_t = 0.2 u_xx`, `∂u/∂t = ∂²u/∂x²` | one in several, up to three |
+  | `x' = x - x y` and `y' = x y - y` below it | a system, with up to four unknown functions |
+  | `u(0) = 1`, `u'(0) = 0`, `u(x, 0) = sin(pi x)` | conditions. The time comes last. Those that are missing are added |
+  | `k = 0.6` | the value of a number in the equation. Without it, it is 1 |
+  | `u = y` | the solution has to meet the measurements. The numbers of the equation are then looked for |
+
+- **Made from it** shows the network and everything it has to fulfil, to change by hand. The number beside an equation
+  says how much it counts. The cost is the squared difference of its two sides.
+- The found solution is compared with a classical one: Runge–Kutta or collocation for one variable, differences for a time
+  and a place or for two places. If neither fits, the page says why. A solution you know can be typed in as well.
 - Drag a weight: the white curve follows at once, and its cost is shown. **Go on from here** begins the next walk
   where the first algorithm stands.
 - Make rows from a rule with up to 12 columns, noise and outliers, or open a CSV with up to 40 columns and 5,000 rows.

@@ -43,6 +43,7 @@ files can serve it.
 | `POST /read_points` | points of two classes out of the `content` of a CSV. `/train_network` takes them as `points`, with the `shape` `own` |
 | `POST /train_network` | a whole training: losses, slopes, pictures of the neurons and the loss surface |
 | `POST /read_model` | a model as it was understood: `formula`, `loss` and the names of the `columns` give its weights and its steps, for the page to calculate with. Without a `loss` it is a cost of the weights alone |
+| `POST /set_up_equation` | from the `text` of a differential equation: the model, its first weights, the equations and conditions, and the columns |
 | `POST /read_table` | the columns with numbers in the `content` of a CSV |
 | `POST /run_playground` | up to four `walkers` learn the weights of a model of one's own, with a surface over two `axes`. With `equations` (a `text` and a `weight` each) they solve these instead of learning from a `loss` |
 | `GET /maze_choices` | kinds of mazes and learning rules for `/train_agent` |
@@ -100,6 +101,8 @@ backend/              Python and NumPy, behind a small HTTP interface
   services/           the calculations of the pages, one folder for each kind
     data/ surfaces/ networks/ agents/ attention/ borders/ clusters/ diffusion/ gan/
     playground/
+    equations/        typed-in differential equations: `notation.py` reads them, `set_up.py` makes the network,
+                      `reference.py` solves them without one
   labs/               pages that are described in one file each
   recipes/            every algorithm once more, for the formulas and the notebook
   tests/unit/         the calculations and the interface

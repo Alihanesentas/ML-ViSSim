@@ -119,9 +119,11 @@ def make(
     reach: float,
     seed: int,
     more: Shape = PLAIN,
+    known=None,
 ) -> tuple[Rows, Rows]:
     """Rows around a rule somebody typed in, and new ones of the same kind without outliers.
 
+    `known` gives the values of the rule, if it is a solution that was calculated.
     New rows lie in the gap as well, so one sees what a model says where it has never been.
     """
     spans = more.columns or tuple((name, -reach, reach) for name in names_of(features))
@@ -139,7 +141,7 @@ def make(
             for (name, low, high), x in zip(spans, places, strict=True)
         }
         with np.errstate(all="ignore"):
-            values = np.asarray(rule(columns), dtype=float)
+            values = np.asarray((known or rule)(columns), dtype=float)
         size = 1 - more.growth + 2 * more.growth * np.abs(places[0])
         clean = np.broadcast_to(values, count)
         y = clean + noise * size * NOISES[more.noise_kind](rng, count)
@@ -147,7 +149,7 @@ def make(
             raise InvalidInput("The rule of the data has no usable value at some places")
         wild = rng.permutation(count)[: round(far * count)]
         y[wild] += rng.choice([-1, 1], wild.size) * rng.uniform(4, 8, wild.size) * (y.std() or 1)
-        return Rows(columns, y, clean if formula else None)
+        return Rows(columns, y, clean if formula or known else None)
 
     return rows_of(rows, seed, outliers, more.gap), rows_of(NEW_ROWS, seed + 1, 0, 0)
 

@@ -1,0 +1,143 @@
+"""Typed-in differential equations: how they are read, what is made of them, their solution."""
+
+import numpy as np
+import pytest
+
+from app import create_app
+from core.errors import InvalidInput
+from services.equations.reference import NoReference, solve
+from services.equations.set_up import set_up
+from services.playground.own_model import Formulas
+
+
+def texts(text, **more):
+    return [one["text"].replace(" ", "") for one in set_up(text, **more)["equations"]]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["u'' + 0.6u' = 0", "u″ + 0.6u′ = 0", "d²u/dt² + 0.6 du/dt = 0", "d^2u/dt^2 + 0.6du/dt = 0",
+     "∂²u/∂t² + 0.6 ∂u/∂t = 0", "u_tt + 0.6u_t = 0", "diff(diff(u, t), t) + 0.6*diff(u, t) = 0"],
+)  # fmt: skip
+def test_every_way_to_write_a_slope_means_the_same(text):
+    law, *conditions = texts(text)
+    assert law.replace("*", "") == "diff(diff(u,t),t)+0.6diff(u,t)=0"
+    assert conditions == ["at(u,t,0)=1", "at(diff(u,t),t,0)=0"]
+
+
+def test_every_order_brings_a_condition():
+    assert texts("u_t = u_xx")[1:] == ["at(u,x,0)=0", "at(u,x,1)=0", "at(u,t,0)=sin(pi*x)"]
+    assert len(texts("u_tt = u_xx")) == 5
+    assert len(texts("u_xx + u_zz = 1")) == 5
+    assert len(texts("u'''' = 1")) == 5
+    assert texts("u_t = u_x")[1:] == ["at(u,x,0)=0", "at(u,t,0)=sin(pi*x)"]
+
+
+def test_typed_in_conditions_are_kept_and_only_the_missing_ones_are_added():
+    assert texts("u'' = u; u'(0) = 2")[1:] == ["at(diff(u,t),t,0)=2", "at(u,t,0)=1"]
+    assert texts("u'' = u; u(0) = 2; u(3) = 1")[1:] == ["at(u,t,0)=2", "at(u,t,3)=1"]
+    assert texts("u_t = u_xx; u(x,0) = x(1-x)")[1] == "at(u,t,0)=x(1-x)"
+    # A product is not a place.
+    assert texts("u' = 2u(1 - u)")[0] == "diff(u,t)=2u*(1-u)"
+
+
+def test_names_with_another_meaning_are_replaced():
+    made = set_up("x' = a x - x y; y' = x y - y; a = 3")
+    assert made["unknowns"] == ["u", "v"] and made["constants"] == {"a": 3} == {
+        name: made["weights"][name] for name in made["fixed"]
+    }
+    assert len(made["notes"]) == 2
+    assert [one["name"] for one in set_up("u_xx + u_yy = 0")["columns"]] == ["x", "z"]
+
+
+@pytest.mark.parametrize("layers", [1, 2])
+@pytest.mark.parametrize(
+    "text",
+    ["u' = -k u", "u_t = u_xx + u(1-u)", "x' = a x - b x y; y' = d x y - c y", "i_t = i_xx",
+     "h'' = -g", "θ'' + sin(θ) = 0", "p' = -p", "u_t = c u_xx + b"],
+)  # fmt: skip
+def test_the_network_fits_its_equations_and_its_weights(text, layers):
+    made = set_up(text, neurons=5, layers=layers)
+    names = tuple(one["name"] for one in made["columns"])
+    equations = tuple((one["text"], one["weight"]) for one in made["equations"])
+    formulas = Formulas(made["formula"], "", names, equations=equations)
+    assert {*formulas.weights} == {*made["weights"]}
+    assert formulas.unknowns[-len(made["unknowns"]) :] == tuple(made["unknowns"])
+
+
+@pytest.mark.parametrize(
+    ("text", "why"),
+    [("u + 3 = 0", "no slope"), ("u'(0) = 1", "only conditions"), ("u'' = ", "empty"),
+     ("d²u/dt = 1", "different orders"), ("u' = 1 = 2", "more than one ="), ("u' = (1", "read"),
+     ("u_xxxxx = 1", "order"), ("u_t + u' = 0", None), ("u_t = u_xx + u'", "direction")],
+)  # fmt: skip
+def test_what_cannot_be_read_says_why(text, why):
+    if why is None:
+        assert set_up(text)
+        return
+    with pytest.raises(InvalidInput) as refused:
+        set_up(text)
+    assert why in str(refused.value)
+
+
+W = 3.91**0.5
+
+
+@pytest.mark.parametrize(
+    ("text", "exact"),
+    [
+        ("u'' + 0.6u' + 4u = 0",
+         lambda t: np.exp(-0.3 * t) * (np.cos(W * t) + 0.3 / W * np.sin(W * t))),
+        ("u' = 2u(1-u); u(0) = 0.1", lambda t: 1 / (1 + 9 * np.exp(-2 * t))),
+        ("u'' = u; u(0) = 1; u(5) = 0", lambda t: np.sinh(5 - t) / np.sinh(5)),
+        ("u' = v; v' = -u; u(0) = 1; v(0) = 0", np.cos),
+        ("u_t = 0.2u_xx", lambda x, t: np.exp(-0.2 * np.pi**2 * t) * np.sin(np.pi * x)),
+        ("u_t = 0.2u_xx; u_x(0,t) = 0; u_x(1,t) = 0; u(x,0) = cos(pi x)",
+         lambda x, t: np.exp(-0.2 * np.pi**2 * t) * np.cos(np.pi * x)),
+        ("u_tt = u_xx", lambda x, t: np.cos(np.pi * t) * np.sin(np.pi * x)),
+        ("u_xx + u_zz = 0",
+         lambda x, z: np.sinh(np.pi * z) / np.sinh(np.pi) * np.sin(np.pi * x)),
+    ],
+)  # fmt: skip
+def test_the_calculated_solution_is_the_exact_one(text, exact):
+    made = set_up(text)
+    spans = [(one["name"], one["low"], one["high"]) for one in made["columns"]]
+    found = solve([one["text"] for one in made["equations"]], made["unknowns"], spans, {})["u"]
+    chance = np.random.default_rng(0)
+    places = {name: chance.uniform(low, high, 200) for name, low, high in spans}
+    assert found(places) == pytest.approx(exact(*places.values()), abs=4e-4)
+
+
+@pytest.mark.parametrize(
+    ("text", "why"),
+    [("u' = u^2", "runs away"), ("(u')^2 = u", "not linear"), ("u' = -k u", "not a fixed number")],
+)
+def test_without_a_solution_it_says_why(text, why):
+    made = set_up(text)
+    spans = [(one["name"], one["low"], one["high"]) for one in made["columns"]]
+    with pytest.raises(NoReference, match=why):
+        solve([one["text"] for one in made["equations"]], made["unknowns"], spans, {})
+
+
+def run(text, steps=600, **more):
+    client = create_app().test_client()
+    made = client.post("/set_up_equation", json={"text": text}).get_json()
+    data = {"formula": "", "rows": 150, "noise": 0, "columns": made["columns"]} | more
+    walkers = [{"algorithm": "LBFGS", "settings": {"memory": 20}}]
+    body = made | {"data": data, "walkers": walkers, "steps": steps}
+    return client.post("/run_playground", json=body).get_json()
+
+
+@pytest.mark.parametrize(
+    "text", ["u'' + 0.6u' + 4u = 0", "y' = -2 x y", "x' = x - x y; y' = x y - y"]
+)
+def test_the_network_finds_the_calculated_solution(text):
+    answer = run(text)
+    assert answer["no_truth"] is None and answer["truth"]["axes"]
+    assert answer["runs"][0]["good"]["value"] < 0.03
+
+
+def test_numbers_of_a_law_are_found_from_measurements():
+    answer = run("u'' + k u' + s u = 0; k = 0.6; s = 4; u = y", 800, noise=0.05)
+    ends = answer["through"]
+    assert ends["k"] == pytest.approx(0.6, abs=0.1) and ends["s"] == pytest.approx(4, abs=0.15)

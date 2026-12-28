@@ -166,7 +166,11 @@ class Script:
         last, body = parts[-1], lines[-1]
         if last and (last["name"] != "p" or last["index"] is not None or last["given"] is not None):
             raise InvalidInput(f"The last line is the {what} itself, so it has to begin with p =")
-        self.end = self.write(self._read(last["rest"] if last else body, what), {})
+        tree = self._read(last["rest"] if last else body, what)
+        self.end = self.write(tree, {})
+        # Lines such as u = … that stand for one thing, and the one that is the result, if any.
+        self.plain = tuple(name for name, (kind, *_) in self._lines.items() if kind == "plain")
+        self.shown = tree[1] if tree[0] == "name" and tree[1] in self.plain else None
 
     def _define(self, match, line: str):
         if not match:

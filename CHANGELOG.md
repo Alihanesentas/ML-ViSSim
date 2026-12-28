@@ -8,10 +8,11 @@
   differential equations. A weight can be dragged, and its curve follows. The surface shows the cost over any two of the
   weights, and a map the predictions over any two columns. Noise, gaps, related columns, penalties and small batches are
   settings. Slopes and curvature are exact.
-- **Equations in the playground:** a network solves a differential equation from its law and its conditions alone (a
-  physics-informed network, PINN). Every equation has a box and a weight of its own, columns have names and ranges, and
-  the known solution stands beside the found one with what lies between them. Unknown numbers of a law, such as a friction,
-  are found from measurements. Seven examples: two springs, growth, heat, a wave, Burgers and Poisson.
+- **Your own differential equation in the playground:** type it as `u'' + 0.6u' + 4u = 0`, `u_t = 0.2 u_xx` or `du/dt = …`,
+  several lines for a system. The page finds the unknown functions, the variables and the orders, and makes the network, its
+  first weights and the conditions that are missing (a physics-informed network, PINN). The result is compared with a
+  classical numerical solution. With `u = y` it finds the numbers of a law, such as a friction, from measurements.
+  Everything it makes can be changed by hand.
 - **All simulations in pictures:** a new page to begin with. It opens at once, before anything is loaded.
 - The folders are now `backend/`, `frontend/`, `standalone/` and `docs/`. Inside, everything has its
   place: `js/`, `css/` and `assets/`, one folder for each page, and `core/` for what they share. The first client, made in Unity, is gone; it is

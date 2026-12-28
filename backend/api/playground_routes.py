@@ -5,13 +5,15 @@ from flask import Blueprint, jsonify
 
 from api import requests as read
 from core.errors import InvalidInput
+from services.equations.reference import NoReference, solve
+from services.equations.set_up import set_up
 from services.playground import own_data, walks
 from services.playground.own_model import Formulas, OwnModel
 
 MOST_WALKERS = 4
 MOST_STEPS = 2000
 SHOWN_ROWS = 600
-MOST_EQUATIONS = 8
+MOST_EQUATIONS = 16
 
 
 def _objects(body: dict, key: str, most: int) -> list[dict]:
@@ -52,7 +54,7 @@ def _truth(body: dict, columns: tuple[str, ...]) -> list | None:
     return own_data.rule_of(_rule(body), columns).steps
 
 
-def _data(body: dict) -> tuple[own_data.Rows, own_data.Rows]:
+def _data(body: dict, known=None) -> tuple[own_data.Rows, own_data.Rows]:
     """The rows to learn from, and new ones."""
     given = read.table(body, "data")
     seed = read.whole_number(given, "seed", 0, 0, 2**31 - 2)
@@ -80,7 +82,28 @@ def _data(body: dict) -> tuple[own_data.Rows, own_data.Rows]:
             read.number(given, "related", 0, 0, 0.99),
             _columns(given),
         ),
+        known,
     )
+
+
+def _reference(body: dict, model: OwnModel) -> tuple:
+    """The calculated solution of the equations, or why there is none."""
+    given = read.table(body, "data")
+    if not body.get("equations") or given.get("kind") == "table" or _rule(body):
+        return None, None
+    if not model.formulas.shown:
+        return None, "the last line of the model is no name of an unknown function"
+    texts = [read.text(one, "text") for one in _objects(body, "equations", MOST_EQUATIONS)]
+    try:
+        # The numbers the data are made with, even if the network has to find them.
+        real = read.table(body, "constants")
+        real = {name: read.number(real, name, 1, -1e6, 1e6) for name in real}
+        names = set(model.formulas.weights)
+        real = {name: value for name, value in real.items() if name in names - {*model.fixed}}
+        found = solve(texts, model.formulas.unknowns, _columns(given), model.fixed | real)
+    except NoReference as error:
+        return None, str(error)
+    return found[model.formulas.shown], None
 
 
 def _formulas(body: dict, columns: tuple[str, ...]) -> Formulas:
@@ -137,6 +160,19 @@ def create_playground_api() -> Blueprint:
             }
         )
 
+    @api.post("/set_up_equation")
+    def set_up_equation():
+        """A network, its conditions and its columns for a differential equation somebody typed."""
+        body = read.json_body()
+        return jsonify(
+            set_up(
+                read.text(body, "text"),
+                _columns(body),
+                read.whole_number(body, "neurons", 8, 1, 40),
+                read.whole_number(body, "layers", 1, 1, 2),
+            )
+        )
+
     @api.post("/read_model")
     def read_model():
         """How a typed-in model is understood: its weights, its columns, and what is odd."""
@@ -153,6 +189,10 @@ def create_playground_api() -> Blueprint:
         seen, new = _data(body)
         names = tuple(seen.columns)
         model, start = _model(body, names)
+        reference, why = _reference(body, model)
+        if reference:
+            seen, new = _data(body, reference)
+        truth = _truth(body, names) if model.task else None
         if not model.task:
             seen = new = own_data.NOTHING
         walkers = body.get("walkers")
@@ -183,7 +223,8 @@ def create_playground_api() -> Blueprint:
                 "rows": seen.size,
                 "seen": _shown(seen) if model.task else None,
                 "new": _shown(new) if model.task else None,
-                "truth": _truth(body, names) if model.task else None,
+                "truth": reference.told() if reference else truth,
+                "no_truth": why,
                 "surface": surface,
                 "axes": [model.learned[k] for k in axes] if axes else None,
                 "calm": calm,

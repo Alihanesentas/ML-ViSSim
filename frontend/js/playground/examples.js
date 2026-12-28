@@ -3,10 +3,11 @@ const SQUARED = "(p - y)^2 / 2";
 const adam = (rate) => ({ algorithm: "Adam", settings: { learning_rate: rate } });
 const plain = (algorithm, settings = {}) => ({ algorithm, settings });
 
-// An equation and how much it counts, a column with its range, and a layer that sees the columns.
-const law = (text, weight = 1) => ({ text, weight });
-const span = (name, low, high) => ({ name, low, high });
-const network = (size, ...names) => `h[i] = tanh(${names.map((name, k) => `${"ad"[k]}[i]*${name}`).join(" + ")} + b[i])\nsum(i, 1, ${size}, v[i]*h[i]) + c`;
+// Only the equation and its range: the page makes the network and the conditions.
+const solving = (text, ranges, steps, data = {}, neurons = 8) => ({
+  law: { text, neurons, layers: 1 }, formula: "0", loss: SQUARED, steps, walkers: [plain("LBFGS", { memory: 20 })],
+  data: { formula: "", columns: Object.entries(ranges).map(([name, [low, high]]) => ({ name, low, high })), rows: 150, noise: 0, ...data },
+});
 
 export const EXAMPLES = [
   ["Three columns at once", "A plane through three columns needs four weights. L-BFGS is there in a few steps, Adam takes its time. The rule that made the data was 1 + 2 x1 − 3 x2 + 0.5 x3: compare it with the numbers on the right.", {
@@ -52,32 +53,12 @@ export const EXAMPLES = [
     formula: "a * x^2 + b * x + c", loss: SQUARED, weights: { a: -0.5, b: -1, c: 2 }, data: { formula: "0.5 x^2 - x + 1", features: 1, noise: 0.5 },
     walkers: [plain("OwnRule", { rule: "v = m v + g\nw = w - rate * v / (1 + t / 100)", m: 0.8, rate: 0.01 }), adam(0.05)], steps: 300, show: "fit",
   }],
-  ["A spring that comes to rest", "Nobody gives the network the curve. It only knows the law of the spring, where it begins and that it stands still there, and it finds the movement by itself. The yellow line is the known solution, for you to compare.", {
-    loss: SQUARED, formula: network(8, "t"), equations: [law("diff(diff(p, t), t) + 0.6*diff(p, t) + 4*p = 0"), law("at(p, t, 0) = 1", 10), law("at(diff(p, t), t, 0) = 0", 10)],
-    data: { formula: "exp(-0.3 t)*(cos(1.9774 t) + 0.3/1.9774*sin(1.9774 t))", columns: [span("t", 0, 6)], rows: 150, noise: 0 }, walkers: [plain("LBFGS", { memory: 20 })], steps: 800, show: "fit",
-  }],
-  ["Find the friction from measurements", "The other way round. Here are noisy measurements of a spring, and nobody knows its friction k and its stiffness s. Both are weights like all others, and the law of the spring has to hold. The rule that made the data used k = 0.6 and s = 4: look for them on the right.", {
-    loss: SQUARED, formula: network(8, "t"), equations: [law("diff(diff(p, t), t) + k*diff(p, t) + s*p = 0"), law("p = y", 20)],
-    data: { formula: "exp(-0.3 t)*(cos(1.9774 t) + 0.3/1.9774*sin(1.9774 t))", columns: [span("t", 0, 6)], rows: 150, noise: 0.05 }, walkers: [plain("LBFGS", { memory: 20 })], steps: 800, show: "fit",
-  }],
-  ["Growth to a limit", "The more there are, the faster they grow, until there is no room. The model begins with 0.1 + t · …, so that it is 0.1 at the beginning whatever the weights are. Let t end at 4 instead of 3: it can get stuck at 0, which fulfils the law as well.", {
-    loss: SQUARED, formula: "h[i] = tanh(a[i]*t + b[i])\n0.1 + t*(sum(i, 1, 5, v[i]*h[i]) + c)", equations: [law("diff(p, t) = 2*p*(1 - p)")],
-    data: { formula: "1/(1 + 9*exp(-2t))", columns: [span("t", 0, 3)], rows: 100, noise: 0 }, walkers: [plain("LBFGS"), adam(0.02)], steps: 300, show: "fit",
-  }],
-  ["Heat in a rod", "A rod is warm in the middle and cold at both ends, and the heat flows away. x is the place and t the time. The maps show what the network found, the known solution, and what lies between them.", {
-    loss: SQUARED, formula: network(8, "x", "t"), equations: [law("diff(p, t) = 0.2*diff(diff(p, x), x)"), law("at(p, t, 0) = sin(pi*x)", 10), law("at(p, x, 0) = 0", 10), law("at(p, x, 1) = 0", 10)],
-    data: { formula: "exp(-0.2*pi^2*t)*sin(pi*x)", columns: [span("x", 0, 1), span("t", 0, 1)], noise: 0 }, walkers: [plain("LBFGS", { memory: 20 })], steps: 500, show: "map",
-  }],
-  ["A string that swings", "The wave equation: a string is pulled up in the middle and let go. After the time 1 it hangs just as far below.", {
-    loss: SQUARED, formula: network(10, "x", "t"), equations: [law("diff(diff(p, t), t) = diff(diff(p, x), x)"), law("at(p, t, 0) = sin(pi*x)", 20), law("at(diff(p, t), t, 0) = 0", 5), law("at(p, x, 0) = 0", 20), law("at(p, x, 1) = 0", 20)],
-    data: { formula: "sin(pi*x)*cos(pi*t)", columns: [span("x", 0, 1), span("t", 0, 1)], noise: 0 }, walkers: [plain("LBFGS", { memory: 20 })], steps: 700, show: "map",
-  }],
-  ["A shock that moves", "The equation of Burgers, a small model of a flow. High places move faster than low ones, and the friction keeps the front from breaking. This front has the shape of a tanh, so a network of tanh can meet it exactly.", {
-    loss: SQUARED, formula: network(6, "x", "t"), equations: [law("diff(p, t) + p*diff(p, x) = 0.1*diff(diff(p, x), x)"), law("at(p, t, 0) = 1/(1 + exp(5x))", 10), law("at(p, x, -2) = 1/(1 + exp(5(-2 - t/2)))", 10), law("at(p, x, 2) = 1/(1 + exp(5(2 - t/2)))", 10)],
-    data: { formula: "1/(1 + exp(5(x - t/2)))", columns: [span("x", -2, 2), span("t", 0, 2)], noise: 0 }, walkers: [plain("LBFGS", { memory: 20 })], steps: 500, show: "map",
-  }],
-  ["A membrane under a load", "The equation of Poisson, without any time: a sheet is held at all four edges and pushed in the middle. Take away some neurons and see what the difference becomes.", {
-    loss: SQUARED, formula: network(10, "x", "z"), equations: [law("diff(diff(p, x), x) + diff(diff(p, z), z) = -2*pi^2*sin(pi*x)*sin(pi*z)"), law("at(p, x, 0) = 0", 50), law("at(p, x, 1) = 0", 50), law("at(p, z, 0) = 0", 50), law("at(p, z, 1) = 0", 50)],
-    data: { formula: "sin(pi*x)*sin(pi*z)", columns: [span("x", 0, 1), span("z", 0, 1)], noise: 0 }, walkers: [plain("LBFGS", { memory: 20 })], steps: 700, show: "map",
-  }],
+  ["A spring that comes to rest", "Nobody gives the network the curve. It only knows the law of the spring, where it begins and that it stands still there. Everything below the first field was made from that one line: write another equation, and it is made again.", solving("u'' + 0.6u' + 4u = 0", { t: [0, 6] }, 800)],
+  ["Find the friction from measurements", "The other way round: u = y holds the solution to noisy measurements, and the numbers k and s of the law are looked for. The measurements were made with k = 0.6 and s = 4. What the network finds is on the right.", solving("u'' + k u' + s u = 0\nk = 0.6\ns = 4\nu = y", { t: [0, 6] }, 800, { noise: 0.05 })],
+  ["Hunters and their prey", "Two equations with two unknown functions. The prey u grows by itself and is eaten by v, which starves without it. Choose under the equations which of them is shown.", solving("u' = u - u v\nv' = u v - v\nu(0) = 1.5\nv(0) = 0.5", { t: [0, 6] }, 1200)],
+  ["Growth to a limit", "The more there are, the faster they grow, until there is no room. Let t end at 5: the network can get stuck at 0, which fulfils the law as well.", solving("u' = 2u(1 - u)\nu(0) = 0.1", { t: [0, 3] }, 500, {}, 6)],
+  ["Heat in a rod", "A rod is warm in the middle and cold at both ends, and the heat flows away. x is the place and t the time. The maps show what the network found, the solution of a classical method, and what lies between them.", solving("u_t = 0.2 u_xx", { x: [0, 1], t: [0, 1] }, 600)],
+  ["A string that swings", "The wave equation: a string is pulled up in the middle and let go. After the time 1 it hangs just as far below.", solving("u_tt = u_xx", { x: [0, 1], t: [0, 1] }, 700, {}, 10)],
+  ["A wave that becomes steep", "The equation of Burgers, a small model of a flow. High places move faster than low ones, and the friction keeps the front from breaking. Make the friction 0.1 smaller, and it gets harder.", solving("u_t + u u_x = 0.1 u_xx", { x: [0, 1], t: [0, 1] }, 600, {}, 10)],
+  ["A membrane under a load", "The equation of Poisson, without any time: a sheet is held at all four edges and pushed everywhere with the same force.", solving("u_xx + u_zz = -2", { x: [0, 1], z: [0, 1] }, 600, {}, 10)],
 ];

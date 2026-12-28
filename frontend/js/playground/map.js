@@ -15,6 +15,7 @@ function colorOf(part) {
  * One or more maps beside each other, or below each other where it is narrow.
  * maps: [{ title, predict, ends: gives the values of the two colours, or nothing for those of the data }]
  * rows: { columns, y }, names: the two columns that are shown, dots: whether the rows stand on it
+ * ranges: the lowest and the highest value of a column, if it is not only the rows that say so
  * predict: gives a list of predictions for the values of every column
  */
 export function drawMaps(canvas, { maps, ...all }) {
@@ -22,9 +23,9 @@ export function drawMaps(canvas, { maps, ...all }) {
   maps.forEach((map, k) => drawOne(pen, upright ? { across: 0, down: (k * height) / count, width, height: height / count } : { across: (k * width) / count, down: 0, width: width / count, height }, { ...all, ...map }));
 }
 
-function drawOne(pen, { across, down, width, height }, { rows, names, used, predict, title, ends, dots = true }) {
+function drawOne(pen, { across, down, width, height }, { rows, names, used, predict, title, ends, ranges, dots = true }) {
   const [a, b] = names, edge = { left: 46, right: 12, top: title ? 24 : 8, bottom: 34 };
-  const spans = names.map((name) => { const xs = rows.columns[name], low = Math.min(...xs), high = Math.max(...xs), room = 0.04 * (high - low || 1); return [low - room, high + room]; });
+  const spans = names.map((name) => { if (ranges?.[name]) return ranges[name]; const xs = rows.columns[name], low = Math.min(...xs), high = Math.max(...xs), room = 0.04 * (high - low || 1); return [low - room, high + room]; });
   const wide = width - edge.left - edge.right, tall = height - edge.top - edge.bottom;
   if (wide < 40 || tall < 40) return;
   pen.save();

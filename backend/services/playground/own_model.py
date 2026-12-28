@@ -8,6 +8,7 @@ from core.errors import InvalidInput
 from core.expressions import near_miss
 from core.graph import Program
 from core.script import Script
+from services.equations.notation import sides_of, spelled
 
 MOST_WEIGHTS = 120
 CHUNK = 400_000
@@ -35,6 +36,7 @@ class Formulas:
         self.learns = bool(loss.strip() or equations)
         script = Script(formula, columns if self.learns else ())
         graph, model = script.graph, script.end
+        self.unknowns, self.shown = script.plain, script.shown
         self.model = Program(graph, model)
         if {"p", "y"} & {*self.model.names} - {*columns}:
             raise InvalidInput("The model cannot use y or p. They belong into the cost.")
@@ -106,7 +108,8 @@ class Formulas:
 
 def _two_sides(script: Script, text: str, k: int, given: dict[str, int]) -> int:
     """What the left side of an equation has more than the right one. Without = it is 0 there."""
-    sides, what = re.split(r"(?<![<>])=", text), f"equation {k + 1}"
+    text = spelled(text, (*script.plain, "p"), script.columns)
+    sides, what = sides_of(text), f"equation {k + 1}"
     if len(sides) > 2:
         raise InvalidInput(f"The {what} has more than one =")
     found = [script.also(side, what, given) for side in sides]
