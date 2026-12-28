@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass, replace
 from functools import lru_cache
+from math import erf
 
 import numpy as np
 
@@ -42,6 +43,49 @@ def names_of(count: int) -> tuple[str, ...]:
     return ("x",) if count == 1 else tuple(f"x{k + 1}" for k in range(count))
 
 
+# All of them are as wide as a bell curve of width 1.
+NOISES = {
+    "normal": lambda rng, count: rng.normal(size=count),
+    "uniform": lambda rng, count: rng.uniform(-(3**0.5), 3**0.5, count),
+    # Student's t with 3 degrees of freedom has the variance 3.
+    "heavy": lambda rng, count: rng.standard_t(3, count) / 3**0.5,
+}
+SPACINGS = ("uniform", "normal", "even")
+
+
+@dataclass(frozen=True)
+class Shape:
+    """How the rows lie and how they are disturbed, beyond what every rule needs.
+
+    growth: from 0, the same noise everywhere, to 1, none in the middle and twice as much outside
+    gap: the part of the range, around its middle, that has no rows to learn from
+    related: how alike the columns are, as the correlation of the bell curves behind them
+    """
+
+    noise_kind: str = "normal"
+    growth: float = 0
+    spacing: str = "uniform"
+    gap: float = 0
+    related: float = 0
+
+
+PLAIN = Shape()
+
+
+def _places(rng, features: int, count: int, more: Shape) -> np.ndarray:
+    """Where the rows lie in every column, from −1 to 1. Shape (features, rows)."""
+    if more.spacing == "uniform" and not more.related:
+        return np.array([rng.uniform(-1, 1, count) for _ in range(features)])
+    bells = rng.normal(size=(features, count))
+    bells = more.related**0.5 * rng.normal(size=count) + (1 - more.related) ** 0.5 * bells
+    if more.spacing == "normal":
+        return np.clip(bells / 2.5, -1, 1)
+    if more.spacing == "even":
+        # The order decides which row gets which of the even places.
+        return 2 * bells.argsort(axis=1).argsort(axis=1) / (count - 1) - 1
+    return np.vectorize(erf)(bells / 2**0.5)
+
+
 def make(
     formula: str,
     features: int,
@@ -50,27 +94,34 @@ def make(
     outliers: float,
     reach: float,
     seed: int,
+    more: Shape = PLAIN,
 ) -> tuple[Rows, Rows]:
-    """Rows around a rule somebody typed in, and new ones of the same kind without outliers."""
+    """Rows around a rule somebody typed in, and new ones of the same kind without outliers.
+
+    New rows lie in the gap as well, so one sees what a model says where it has never been.
+    """
     names = names_of(features)
     script = Script(formula, names, "rule of the data")
     rule = Program(script.graph, script.end)
     if unknown := [name for name in rule.names if name not in names]:
         raise InvalidInput(f"The rule can only use {', '.join(names)}, not {unknown[0]}")
 
-    def rows_of(count: int, seed: int, far: float) -> Rows:
+    def rows_of(count: int, seed: int, far: float, gap: float) -> Rows:
         rng = np.random.default_rng(seed)
-        columns = {name: rng.uniform(-reach, reach, count) for name in names}
+        places = _places(rng, features, count, more)
+        places = np.sign(places) * (gap + np.abs(places) * (1 - gap)) if gap else places
+        columns = dict(zip(names, reach * places, strict=True))
         with np.errstate(all="ignore"):
             values = np.asarray(rule(columns), dtype=float)
-        y = np.broadcast_to(values, count) + noise * rng.normal(size=count)
+        size = 1 - more.growth + 2 * more.growth * np.abs(places[0])
+        y = np.broadcast_to(values, count) + noise * size * NOISES[more.noise_kind](rng, count)
         if not (np.abs(y) <= LARGEST).all():
             raise InvalidInput("The rule of the data has no usable value at some places")
         wild = rng.permutation(count)[: round(far * count)]
         y[wild] += rng.choice([-1, 1], wild.size) * rng.uniform(4, 8, wild.size) * (y.std() or 1)
         return Rows(columns, y)
 
-    return rows_of(rows, seed, outliers), rows_of(NEW_ROWS, seed + 1, 0)
+    return rows_of(rows, seed, outliers, more.gap), rows_of(NEW_ROWS, seed + 1, 0, 0)
 
 
 @lru_cache(maxsize=4)

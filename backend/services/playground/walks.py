@@ -22,8 +22,13 @@ def usable(algorithm: type[BaseAlgorithm], model: OwnModel) -> bool:
     return algorithm.any_count and algorithm.works_with(model)
 
 
-def walk(model: OwnModel, seen: Rows, new: Rows, algorithm, start: np.ndarray, steps: int) -> dict:
-    """All weights after every step, and what they cost on the rows and on new ones."""
+def walk(
+    model: OwnModel, seen: Rows, new: Rows, algorithm, start: np.ndarray, steps: int, batch: int = 0
+) -> dict:
+    """All weights after every step, and what they cost on the rows and on new ones.
+
+    With `batch` every step sees only that many rows, the same ones for every algorithm.
+    """
     w, memory = start, {}
     path, costs, fresh, slopes = [], [], [], []
     stopped = "steps"
@@ -47,11 +52,25 @@ def walk(model: OwnModel, seen: Rows, new: Rows, algorithm, start: np.ndarray, s
             break
         if step < steps:
             with np.errstate(all="ignore"):
-                w = np.asarray(algorithm.step(model, seen, w, step, memory), dtype=float)
+                w = np.asarray(
+                    algorithm.step(model, _some(seen, batch, step), w, step, memory), dtype=float
+                )
     return {"path": np.array(path), "cost": costs, "new": fresh, "slope": slopes, "stop": stopped}
 
 
-def run(model: OwnModel, seen: Rows, new: Rows, walkers: list, start: np.ndarray, steps: int):
+def _some(rows: Rows, batch: int, step: int) -> Rows:
+    if not 0 < batch < rows.size:
+        return rows
+    return rows.take(np.random.default_rng([step, batch]).choice(rows.size, batch, replace=False))
+
+
+def in_batches(algorithm: type[BaseAlgorithm]) -> bool:
+    """Those with a learning rate can live with a slope that is only roughly right."""
+    names = {setting.name for setting in algorithm.hyperparameters}
+    return "learning_rate" in names and "batch_size" not in names
+
+
+def run(model, seen: Rows, new: Rows, walkers: list, start: np.ndarray, steps: int, batch: int = 0):
     work = steps * len(walkers) * (seen.size + EXTRA) * model.formulas.work
     if work > MOST_WORK:
         raise InvalidInput("This is too much work: use fewer steps, rows or algorithms")
@@ -60,7 +79,7 @@ def run(model: OwnModel, seen: Rows, new: Rows, walkers: list, start: np.ndarray
         kind = ALGORITHMS.get(name)
         if not usable(kind, model):
             raise InvalidInput(f"{kind.label} does not work with this model")
-        walks.append(walk(model, seen, new, kind(settings), start, steps))
+        walks.append(walk(model, seen, new, kind(settings), start, steps, batch * in_batches(kind)))
     return walks
 
 

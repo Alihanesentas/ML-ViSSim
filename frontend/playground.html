@@ -30,6 +30,7 @@
       <legend>Weights at the start</legend>
       <p class="hint">Drag one, and the picture follows. <span id="by-hand" role="status"></span></p>
       <div id="weights"></div>
+      <div id="spread"></div>
       <div class="buttons"><button type="button" id="shuffle">Another start</button><button type="button" id="take" title="The first algorithm goes on from where it stands at the step shown">Go on from here</button></div>
     </fieldset>
     <fieldset id="data-part">
@@ -44,6 +45,7 @@
           <input id="rule" class="as-text" type="text" aria-label="The true y as text" maxlength="400" spellcheck="false" autocapitalize="off">
         </div>
         <div id="data-controls"></div>
+        <details><summary>More about the data</summary><div id="more-controls"></div></details>
       </div>
       <div id="table" hidden>
         <label class="file">Choose a table<input id="file" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
@@ -55,13 +57,14 @@
         </div>
       </div>
     </fieldset>
-    <fieldset><legend>Algorithms</legend><div id="walkers"></div><button type="button" id="add">Add an algorithm</button><div id="steps-control"></div></fieldset>
+    <fieldset><legend>Algorithms</legend><div id="walkers"></div><button type="button" id="add">Add an algorithm</button><div id="steps-control"></div><details><summary>More about the training</summary><div id="training-controls"></div><p class="hint">Rows per step count for the algorithms with a learning rate and no such setting of their own. A penalty is a part of the cost.</p></details></fieldset>
   </form>
 
   <section id="bench" aria-label="Your model">
     <div class="sheet">
       <div class="top">
-        <h2>Your model</h2>
+        <h2><button type="button" id="fold" aria-expanded="true" title="Make this part small, or open it again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Your model</button></h2>
+        <div id="small-formula" hidden title="Open it to change the formula"></div>
         <div class="switch" id="writing">
           <label><input type="radio" name="writing" value="symbols" checked><span>Symbols</span></label>
           <label><input type="radio" name="writing" value="text"><span>Text</span></label>
