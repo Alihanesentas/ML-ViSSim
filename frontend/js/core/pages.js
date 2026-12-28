@@ -8,7 +8,7 @@ export const PAGES = {
     ["compare-surfaces.html", "Side by side", "side", "Up to four surfaces with other settings, turned and played together."],
   ],
   "Your own ideas": [
-    ["playground.html", "Playground", "playground", "Type in any model with up to 30 weights, bring your own table, and see it learn."],
+    ["playground.html", "Playground", "playground", "Build any model from symbols, move its weights by hand, bring your own table, and see it learn."],
   ],
   "Learning from examples": [
     ["borders.html", "Drawing borders", "borders", "Ten classifiers part two classes, from the perceptron to gradient boosting."],

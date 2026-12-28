@@ -9,7 +9,9 @@ from services.playground.own_data import NOTHING, Rows
 from services.playground.own_model import OwnModel
 
 SIDE = 45
-MOST_WORK = 6e8
+MOST_WORK = 4e8
+# What a step of a formula costs besides its rows, counted in rows.
+EXTRA = 500
 FAR = 1e12
 LARGEST = 1e30
 # The slope at which the last digits of the cost no longer change.
@@ -50,7 +52,7 @@ def walk(model: OwnModel, seen: Rows, new: Rows, algorithm, start: np.ndarray, s
 
 
 def run(model: OwnModel, seen: Rows, new: Rows, walkers: list, start: np.ndarray, steps: int):
-    work = steps * len(walkers) * seen.size * len(model.formulas.formula.text)
+    work = steps * len(walkers) * (seen.size + EXTRA) * model.formulas.work
     if work > MOST_WORK:
         raise InvalidInput("This is too much work: use fewer steps, rows or algorithms")
     walks = []
@@ -102,7 +104,7 @@ def goodness(model: OwnModel, data: Rows, w: np.ndarray) -> dict | None:
     if not model.task or data is NOTHING:
         return None
     p, y = model.predict(data, w), data.y
-    if not np.isfinite(p).all():
+    if not np.isfinite(p).all() or not model.formulas.uses_y:
         return None
     if np.isin(y, (0, 1)).all() and np.ptp(y) > 0:
         middle = 0.5 if p.min() >= 0 and p.max() <= 1 else 0.0

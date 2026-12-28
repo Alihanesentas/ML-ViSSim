@@ -42,9 +42,9 @@ files can serve it.
 | `POST /read_activation` | a typed-in `formula` of z as it was understood. `/train_network` takes it as its `activation` |
 | `POST /read_points` | points of two classes out of the `content` of a CSV. `/train_network` takes them as `points`, with the `shape` `own` |
 | `POST /train_network` | a whole training: losses, slopes, pictures of the neurons and the loss surface |
-| `POST /read_model` | a model as it was understood: `formula`, `loss` and the names of the `columns` give its weights |
+| `POST /read_model` | a model as it was understood: `formula`, `loss` and the names of the `columns` give its weights and its steps, for the page to calculate with. Without a `loss` it is a cost of the weights alone |
 | `POST /read_table` | the columns with numbers in the `content` of a CSV |
-| `POST /run_playground` | up to four `walkers` learn the weights of a typed-in model, with a surface over two `axes` |
+| `POST /run_playground` | up to four `walkers` learn the weights of a model of one's own, with a surface over two `axes` |
 | `GET /maze_choices` | kinds of mazes and learning rules for `/train_agent` |
 | `POST /train_agent` | agents in a maze: every episode, exact walks and tables of up to 80 of them, and the true values |
 | `GET /border_choices` | kinds of points, methods and kernels for `/learn_border` |
@@ -93,7 +93,8 @@ files can serve it.
 backend/              Python and NumPy, behind a small HTTP interface
   app.py              starts it
   api/                one file of addresses for every page
-  core/               what everything builds on: errors, settings, typed-in formulas, packed numbers
+  core/               what everything builds on: errors, settings, packed numbers, typed-in formulas
+                      (`script.py` is the language of the playground, `graph.py` its slopes)
   algorithms/         the ways down a surface
   models/             the models and their slopes
   services/           the calculations of the pages, one folder for each kind

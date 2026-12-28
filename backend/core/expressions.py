@@ -16,7 +16,7 @@ from core.errors import InvalidInput
 LONGEST = 400
 CONSTANTS = {"pi": np.pi, "e": np.e}
 SIGNS = str.maketrans(
-    {"−": "-", "–": "-", "·": "*", "⋅": "*", "×": "*", "÷": "/", "√": " sqrt", "π": " pi "}
+    {"−": "-", "–": "-", "·": "*", "⋅": "*", "×": "*", "÷": "/", "√": " sqrt ", "π": " pi "}
     | {sign: f"^{digit}" for digit, sign in enumerate("⁰¹²³⁴⁵⁶⁷⁸⁹")}
     | {sign: str(digit) for digit, sign in enumerate("₀₁₂₃₄₅₆₇₈₉")}
 )
@@ -194,8 +194,10 @@ class Expression:
     """A formula that has been read. `names` are its variables and parameters, in order.
 
     `same` tells which words are only other names, such as {"grad": "g"}. Those that were met are
-    kept in `translated`.
+    kept in `translated`. `calls` are the functions it knows.
     """
+
+    calls = FUNCTIONS
 
     def __init__(
         self,
@@ -354,7 +356,7 @@ class Expression:
         self._at += 1
         if word in self._same:
             self.translated[word] = word = self._same[word]
-        if word in FUNCTIONS or word in PAIRS:
+        if word in self.calls or word in PAIRS:
             return self._function(word)
         if word in CONSTANTS:
             return ("number", CONSTANTS[word])
@@ -362,6 +364,9 @@ class Expression:
         return ("name", word)
 
     def _function(self, name: str):
+        if name == "sqrt" and not self._next_is("(") and self._at < len(self._tokens):
+            # √x takes the next thing alone.
+            return ("call", name, self._power_of())
         if not self._next_is("("):
             self._refuse(f"{name} needs brackets, as in {name}(x)")
         self._at += 1

@@ -41,10 +41,12 @@ And more: [Odd ones out](https://alihanesentas.github.io/ML-ViSSim/lab.html?page
 
 What each page can do: [docs/pages.md](docs/pages.md)
 
-**A playground for your own ideas.** On the page [Playground](https://alihanesentas.github.io/ML-ViSSim/playground.html) you type in a model with
-up to 30 weights and its cost, bring a table of your own and choose who learns it, or type in that rule as well.
+**A playground for your own ideas.** On the page [Playground](https://alihanesentas.github.io/ML-ViSSim/playground.html) you build a model from
+symbols, as it stands in a book: fractions, sums, layers, cases, slopes and integrals, with up to 120 weights. A deep network, a Fourier
+series and a differential equation are all a few lines. Move the weights by hand and the curve follows, bring a table of your own, and choose
+who learns it, or type in that rule as well.
 
-[![A typed-in model with four weights, its surface and two algorithms](frontend/assets/gallery/playground.webp)](https://alihanesentas.github.io/ML-ViSSim/playground.html)
+[![A network with two layers, built from symbols, and a map of what it predicts](frontend/assets/gallery/playground.webp)](https://alihanesentas.github.io/ML-ViSSim/playground.html)
 
 **Three things to try first**, from the list *Open an example*:
 
