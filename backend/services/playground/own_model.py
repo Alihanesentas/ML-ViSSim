@@ -17,20 +17,29 @@ FEATURE = re.compile(r"x\d*")
 class Formulas:
     """The model, and the cost of one row. `columns` are the names of the data.
 
+    `equations` take the place of the loss: each is a text such as "diff(p, x) = -p" and how much
+    it counts. Its cost is the squared difference of its two sides.
     `l1` and `l2` add a penalty on the size of every weight to the cost.
     Every name that nothing explains is a weight. Without a loss the model is the cost itself.
     """
 
     def __init__(
-        self, formula: str, loss: str, columns: tuple[str, ...], l1: float = 0, l2: float = 0
+        self,
+        formula: str,
+        loss: str,
+        columns: tuple[str, ...],
+        l1: float = 0,
+        l2: float = 0,
+        equations: tuple[tuple[str, float], ...] = (),
     ):
-        script = Script(formula, columns if loss.strip() else ())
+        self.learns = bool(loss.strip() or equations)
+        script = Script(formula, columns if self.learns else ())
         graph, model = script.graph, script.end
         self.model = Program(graph, model)
         if {"p", "y"} & {*self.model.names} - {*columns}:
             raise InvalidInput("The model cannot use y or p. They belong into the cost.")
         missing = [n for n in self.model.names if FEATURE.fullmatch(n) and n not in script.columns]
-        if missing and not loss.strip():
+        if missing and not self.learns:
             raise InvalidInput(
                 f"{missing[0]} is a column, and without data there is none. Learn from data, "
                 "or use another name."
@@ -38,12 +47,21 @@ class Formulas:
         if missing:
             there = ", ".join(columns) or "none"
             raise InvalidInput(f"There is no column {missing[0]} in the data. There is: {there}")
-        self.learns = bool(loss.strip())
-        end = model
+        end, self.equations = model, ()
         if self.learns:
             given = {name: model for name in ("p", "ŷ", "pred", "prediction")}
             given |= {name: graph.name("y") for name in ("target", "truth")}
-            end = script.also(loss, "cost", given)
+            if equations:
+                sides = [
+                    _two_sides(script, text, k, given) for k, (text, _) in enumerate(equations)
+                ]
+                squares = [graph.operate("^", one, graph.number(2)) for one in sides]
+                self.equations = tuple(Program(graph, one) for one in squares)
+                end = graph.number(0)
+                for one, (_text, much) in zip(squares, equations, strict=True):
+                    end = graph.operate("+", end, graph.times(graph.number(much), one))
+            else:
+                end = script.also(loss, "cost", given)
             if graph.value(end) is not None or model not in graph._below([end]):
                 # p at another place, or a slope of p, uses its weights as well.
                 if not {*self.model.names} & {*Program(graph, end).names} - {*columns}:
@@ -81,8 +99,18 @@ class Formulas:
             "uses_y": self.uses_y,
             "program": self.model.steps,
             "cost": self.cost.steps,
+            "equations": [one.steps for one in self.equations],
             "doubts": doubts,
         }
+
+
+def _two_sides(script: Script, text: str, k: int, given: dict[str, int]) -> int:
+    """What the left side of an equation has more than the right one. Without = it is 0 there."""
+    sides, what = re.split(r"(?<![<>])=", text), f"equation {k + 1}"
+    if len(sides) > 2:
+        raise InvalidInput(f"The {what} has more than one =")
+    found = [script.also(side, what, given) for side in sides]
+    return script.graph.operate("-", *found) if len(found) > 1 else found[0]
 
 
 def _squared(graph):

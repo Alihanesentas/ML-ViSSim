@@ -23,7 +23,7 @@ const FUNCTIONS = [
 ];
 const LARGE = [
   put("sum(i, 1, 3, □)", "A sum: i counts from the lower to the upper number"), put("prod(i, 1, 3, □)", "A product: i counts from the lower to the upper number"), put("[□]", "An index: w with the index i is another weight for every i", "w[□]"),
-  put("int(t, 0, x, □)", "An integral, taken at 16 places after Gauss and Legendre"), put("diff(□, x)", "The exact slope in x"), { ...put("if(□ > 0, □, □)", "One thing or the other, by a comparison"), wide: true },
+  put("int(t, 0, x, □)", "An integral, taken at 16 places after Gauss and Legendre"), put("diff(□, x)", "The exact slope in x"), put("at(□, x, 0)", "Something at one place, such as at the beginning"), { ...put("if(□ > 0, □, □)", "One thing or the other, by a comparison"), wide: true },
   put("≤", "at most"), put("≥", "at least"),
   { line: "= □", means: "A line above that names a part", look: "q = …" }, { line: "f(u) = □", means: "A function of your own, to use as f(x)", look: "f(u) = …" }, { line: "h[i] = □", means: "A line for every i, to use as h with an index", look: "h[i] = …" },
 ];
@@ -40,17 +40,20 @@ const PIECES = [
   ["Bumps", "sum(k, 1, 3, {a}[k]*gauss((X - {c}[k])/{s}[k]))", "Bells with a height, a place and a width each"],
   ["Growth to a limit", "{a}/(1 + exp(-{b}*(X - {c})))", "The logistic curve"],
   ["Dying wave", "{a}*exp(-{b}*X)*sin({c}*X + {d})", "Height, damping, speed and shift"],
+  ["Network", "{h}[i] = tanh(INPUTS + {b}[i])\nsum(i, 1, 8, {v}[i]*{h}[i]) + {c}", "8 neurons that see every column by its name, as for an equation"],
   ["A bend", "{a} + {b}*X + {c}*relu(X - {d})", "Two straight parts that meet at a place that is learned"],
 ];
 const SPARE = "abcdghkqrsuvwz";
 
-function piece(text, used, column) {
-  const names = {};
+function piece(text, used, columns) {
+  const names = {}, [column] = columns;
+  // Every column gets weights of its own.
+  text = text.replace("INPUTS", columns.map((name, k) => `{${"adgkqruz"[k % 8]}}[i]*${name}`).join(" + "));
   const free = (wish) => names[wish] ??= [wish, ...SPARE, ...[...SPARE].flatMap((a) => [...SPARE].map((b) => a + b))].find((name) => !used.has(name) && !Object.values(names).includes(name));
   return text.replace(/\{(\w)\}/g, (_, wish) => free(wish)).replaceAll("X", column);
 }
 
-const look = (text) => element("span", { class: "look", "aria-hidden": "true" }, ...read(text).map(draw));
+const look = (text) => element("span", { class: "look", "aria-hidden": "true" }, ...read(text).map((line) => draw(line)));
 
 /**
  * box: where the signs go, below the tabs
@@ -79,17 +82,17 @@ export class Palette {
       if (move) editor.press(move);
       else if (sign) editor.type(sign);
       else if (line) editor.addLine(line);
-      else editor.insert(name ? piece(text, new Set([...used.matchAll(/[^\W\d]\w*/g)].flatMap(([word]) => [word, word.replace(/[\d_]+$/, "")]).concat(this.now().columns)), column) : text.replace(/\bx\b/g, column));
+      else editor.insert(name ? piece(text, new Set([...used.matchAll(/[^\W\d]\w*/g)].flatMap(([word]) => [word, word.replace(/[\d_]+$/, "")]).concat(this.now().columns)), this.now().columns) : text.replace(/\bx\b/g, column));
     };
     const plain = shown ? shown.replaceAll("□", "…") : sign;
     return element("button", { type: "button", class: wide ? "double" : null, title: means ?? null, "aria-label": name ?? (means ? `${plain.replace("*", "·")}: ${means}` : plain), onpointerdown: (event) => event.preventDefault(), onclick: act },
-      ...(name ? [element("strong", {}, name)] : []), look(sign ?? shown.replaceAll("X", column).replace(/[{}]/g, "")));
+      ...(name ? [element("strong", {}, name)] : []), look(sign ?? shown.replace("INPUTS", "…").replaceAll("X", column).replace(/[{}]/g, "")));
   }
 
   names() {
-    const { columns, weights, cost } = this.now(), at = columns.map(() => 0).join(", ");
+    const { columns, weights, cost } = this.now();
     return [
-      ...(cost ? [put("p", "The prediction"), put("y", "What is true"), put(`diff(p, ${columns[0]})`, "The slope of the prediction"), put(`diff(diff(p, ${columns[0]}), ${columns[0]})`, "How the slope of the prediction changes"), put(`p(${at})`, "The prediction at this place")] : []),
+      ...(cost ? [put("p", "The prediction"), put("y", "What is true"), key("=", "is"), ...columns.slice(0, 3).flatMap((x) => [put(`diff(p, ${x})`, `The slope of the prediction in ${x}`), put(`diff(diff(p, ${x}), ${x})`, `How this slope changes with ${x}`), put(`at(p, ${x}, 0)`, `The prediction where ${x} is 0`)]), put(`at(diff(p, ${columns.at(-1)}), ${columns.at(-1)}, 0)`, "The slope at one place")] : []),
       ...columns.map((name) => put(name, "A column of the data")),
       ...["a", "b", "c", "w", "v"].filter((name) => !weights.includes(name)).map((name) => put(name, "A new weight")),
       ...weights.slice(0, 40).map((name) => put(name, "A weight of the model")), ...GREEK.filter((name) => !weights.includes(name)).map((name) => put(name, "A new weight")),

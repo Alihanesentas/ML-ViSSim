@@ -85,11 +85,20 @@ A place for models of your own.
   | `if(x > c, a, b)` | one thing or the other |
   | `diff(f(x), x)` | the exact slope |
   | `int(t, 0, x, exp(-t^2))` | an integral |
+  | `at(diff(p, t), t, 0)` | something at one place, here the slope at the beginning |
   | `x[j]`, `columns` | the column with this number, and how many there are |
 
 - Choose the cost of a row or build it as well, with `p` for the prediction and `y` for the truth. It may use the
-  weights: `+ 0.1 * w1^2` is a ridge penalty. It may use the slope of the prediction and its value at a place, too:
-  `(diff(p, x) + p)^2 + (p(0) - 1)^2` is a differential equation. **Only find its lowest point** needs no data.
+  weights: `+ 0.1 * w1^2` is a ridge penalty. **Find its lowest point** needs no data.
+- **Solve an equation** instead, with a physics-informed network (PINN). Write a law such as
+  `diff(p, t) = 0.2*diff(diff(p, x), x)`, and below it what holds at the beginning and at the edges: `at(p, t, 0) = sin(pi*x)`.
+  The number beside an equation says how much it counts. The cost is the squared difference of the two sides, and
+  the right column says how well each one holds.
+- Give the columns names and ranges, such as `x` from 0 to 1. If you know the solution, write it down: it is only
+  compared, never learned from, unless an equation uses `y`. **Map** then shows the found solution, the known one, and the
+  difference.
+- A name that stands only in the law, such as a friction `k`, is a weight as well. With measurements and the equation
+  `p = y` it is found from them.
 - Drag a weight: the white curve follows at once, and its cost is shown. **Go on from here** begins the next walk
   where the first algorithm stands.
 - Make rows from a rule with up to 12 columns, noise and outliers, or open a CSV with up to 40 columns and 5,000 rows.

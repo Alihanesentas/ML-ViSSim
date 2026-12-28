@@ -46,6 +46,11 @@ symbols, as it stands in a book: fractions, sums, layers, cases, slopes and inte
 series and a differential equation are all a few lines. Move the weights by hand and the curve follows, bring a table of your own, and choose
 who learns it, or type in that rule as well.
 
+It solves equations of physics, too: write the law and its conditions, and a network finds the movement, the heat or the wave without
+seeing a single point of the solution (a physics-informed network, PINN). Or give it noisy measurements, and it finds the friction.
+
+[![The heat in a rod: what the network found, the known solution, and the difference](docs/images/equations.webp)](https://alihanesentas.github.io/ML-ViSSim/playground.html)
+
 [![A network with two layers, built from symbols, and a map of what it predicts](frontend/assets/gallery/playground.webp)](https://alihanesentas.github.io/ML-ViSSim/playground.html)
 
 **Three things to try first**, from the list *Open an example*:

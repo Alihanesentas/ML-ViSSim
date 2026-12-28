@@ -38,6 +38,8 @@ def result(text, columns=("x",), **values):
         ("f(u) = diff(u^3, u)\nf(2x)", 12 * X**2),
         ("int(t, 0, x, 3 t^2)", X**3),
         ("x^0", np.ones(9)),
+        ("at(x^2 + 1, x, 3)", np.full(9, 10)),
+        ("at(diff(x^3, x), x, 2) * x", 12 * X),
     ],
 )
 def test_what_a_formula_means(text, wanted):
@@ -122,6 +124,7 @@ def test_a_differential_equation_is_solved():
         ("if(x, 1, 2)", "needs a comparison"),
         ("diff(x, x + 1)", "is missing"),
         ("diff(x^2, 3)", "needs a name"),
+        ("at(x^2, 3, 1)", "needs a name"),
         ("(" * 3000 + "x", "brackets"),
         ("x" * 5000, "longer"),
         ("", "empty"),
@@ -135,3 +138,41 @@ def test_what_makes_no_sense_is_refused_with_a_reason(text, why):
 
 def test_huge_powers_do_not_stop_the_reading():
     assert np.isinf(result("x + 9^9^9")).all()
+
+
+# ---- Equations
+
+SPRING = ("diff(diff(p, t), t) + 0.6*diff(p, t) + 4*p = 0", 1), ("at(p, t, 0) = 1", 10)
+
+
+def test_an_equation_costs_the_square_of_what_its_sides_differ():
+    formulas = Formulas("a * t^2", "", ("t",), equations=(("diff(p, t) = 3", 2), ("p", 0.5)))
+    rows = Rows({"t": X}, np.zeros(9))
+    model, a = OwnModel(formulas, ("a",), {}), 0.7
+    wanted = 2 * (2 * a * X - 3) ** 2 + 0.5 * (a * X**2) ** 2
+    assert model.calculate_cost(rows, [a]) == pytest.approx(wanted.mean())
+    each = [np.mean(one({"a": a, "t": X})) for one in formulas.equations]
+    assert each == pytest.approx([((2 * a * X - 3) ** 2).mean(), ((a * X**2) ** 2).mean()])
+
+
+def test_slopes_and_curvature_of_equations_are_exact():
+    net = "h[i] = tanh(a[i]*t + b[i])\nsum(i, 1, 3, v[i]*h[i]) + c"
+    formulas = Formulas(net, "", ("t",), equations=SPRING)
+    rows = Rows({"t": np.linspace(0, 3, 20)}, np.zeros(20))
+    model, w = OwnModel(formulas, formulas.weights, {}), np.linspace(-0.8, 0.9, 10)
+    steps, slope = 1e-6 * np.eye(w.size), model.calculate_gradient_at_point
+    measured = (model.costs_at(rows, w + steps) - model.costs_at(rows, w - steps)) / 2e-6
+    assert slope(rows, w) == pytest.approx(measured, rel=1e-5, abs=1e-5)
+    rise = np.array([(slope(rows, w + s) - slope(rows, w - s)) / 2e-6 for s in steps])
+    assert model.calculate_hessian(rows, w) == pytest.approx(rise, rel=1e-4, abs=1e-4)
+
+
+@pytest.mark.parametrize(
+    ("text", "why"),
+    [("p = 1 = 2", "more than one ="), ("diff(p, u) = ", "empty"), ("t = 1", "needs p"),
+     ("diff(p, t = 1", "equation 1")],
+)  # fmt: skip
+def test_what_is_no_equation_is_refused(text, why):
+    with pytest.raises(InvalidInput) as refused:
+        Formulas("a * t", "", ("t",), equations=((text, 1),))
+    assert why in str(refused.value)

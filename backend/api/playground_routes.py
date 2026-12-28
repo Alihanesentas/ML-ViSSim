@@ -11,6 +11,45 @@ from services.playground.own_model import Formulas, OwnModel
 MOST_WALKERS = 4
 MOST_STEPS = 2000
 SHOWN_ROWS = 600
+MOST_EQUATIONS = 8
+
+
+def _objects(body: dict, key: str, most: int) -> list[dict]:
+    found = body.get(key) or []
+    good = isinstance(found, list) and len(found) <= most
+    if not good or not all(isinstance(one, dict) for one in found):
+        raise InvalidInput(f"{key} must be a list of up to {most} objects")
+    return found
+
+
+def _columns(given: dict) -> tuple[tuple[str, float, float], ...]:
+    """The names and the ranges of the columns, if somebody has chosen them."""
+    return own_data.checked_columns(
+        [
+            (
+                read.text(one, "name"),
+                read.number(one, "low", -1, -1e6, 1e6),
+                read.number(one, "high", 1, -1e6, 1e6),
+            )
+            for one in _objects(given, "columns", 12)
+        ]
+    )
+
+
+def _rule(body: dict) -> str:
+    """The rule of the data. An equation can do without, if nobody knows its solution."""
+    given = read.table(body, "data")
+    if body.get("equations"):
+        return read.optional_text(given, "formula")
+    return read.text(given, "formula")
+
+
+def _truth(body: dict, columns: tuple[str, ...]) -> list | None:
+    """The steps of the rule, for the page to draw it."""
+    given = read.table(body, "data")
+    if given.get("kind") == "table" or not read.optional_text(given, "formula"):
+        return None
+    return own_data.rule_of(_rule(body), columns).steps
 
 
 def _data(body: dict) -> tuple[own_data.Rows, own_data.Rows]:
@@ -26,7 +65,7 @@ def _data(body: dict) -> tuple[own_data.Rows, own_data.Rows]:
             seed,
         )
     return own_data.make(
-        read.text(given, "formula"),
+        _rule(body),
         read.whole_number(given, "features", 1, 1, 12),
         read.whole_number(given, "rows", 200, 10, own_data.MOST_ROWS),
         read.number(given, "noise", 0.2, 0, 10),
@@ -39,15 +78,19 @@ def _data(body: dict) -> tuple[own_data.Rows, own_data.Rows]:
             read.one_of(given, "spacing", "uniform", own_data.SPACINGS),
             read.number(given, "gap", 0, 0, 0.9),
             read.number(given, "related", 0, 0, 0.99),
+            _columns(given),
         ),
     )
 
 
 def _formulas(body: dict, columns: tuple[str, ...]) -> Formulas:
     penalties = (read.number(body, name, 0, 0, 100) for name in ("l1", "l2"))
-    return Formulas(
-        read.text(body, "formula"), read.optional_text(body, "loss"), columns, *penalties
+    equations = tuple(
+        (read.text(one, "text"), read.number(one, "weight", 1, 0, 1e6))
+        for one in _objects(body, "equations", MOST_EQUATIONS)
     )
+    loss = "" if equations else read.optional_text(body, "loss")
+    return Formulas(read.text(body, "formula"), loss, columns, *penalties, equations)
 
 
 def _model(body: dict, columns: tuple[str, ...]) -> tuple[OwnModel, np.ndarray]:
@@ -108,7 +151,8 @@ def create_playground_api() -> Blueprint:
         """Up to four algorithms on the same model: every weight after every step."""
         body = read.json_body()
         seen, new = _data(body)
-        model, start = _model(body, tuple(seen.columns))
+        names = tuple(seen.columns)
+        model, start = _model(body, names)
         if not model.task:
             seen = new = own_data.NOTHING
         walkers = body.get("walkers")
@@ -139,6 +183,7 @@ def create_playground_api() -> Blueprint:
                 "rows": seen.size,
                 "seen": _shown(seen) if model.task else None,
                 "new": _shown(new) if model.task else None,
+                "truth": _truth(body, names) if model.task else None,
                 "surface": surface,
                 "axes": [model.learned[k] for k in axes] if axes else None,
                 "calm": calm,

@@ -24,6 +24,10 @@ def settle(page):
     page.wait_for_function(READY)
 
 
+def to_the_end(page):
+    page.locator("#time").evaluate("t => { t.value = t.max; t.dispatchEvent(new Event('input')); }")
+
+
 def write(page, formula):
     page.locator("[name=writing][value=text]").evaluate("radio => radio.click()")
     page.locator("#formula").fill(formula)
@@ -98,7 +102,7 @@ def test_the_curve_is_what_the_model_predicts(page):
     expect(page.locator("#guess-plot path").first).to_be_visible()
 
 
-@pytest.mark.parametrize("example", range(11))
+@pytest.mark.parametrize("example", range(18))
 def test_every_example_works(page, example):
     page.select_option("#example", str(example))
     settle(page)
@@ -362,4 +366,48 @@ def test_more_settings_change_the_data_and_the_cost_and_come_back_with_the_link(
     page.reload()
     settle(page)
     assert page.get_by_label("Where the x lie").input_value() == "even"
+    assert page.locator("#message").inner_text() == ""
+
+
+def test_an_equation_is_solved_and_compared_with_what_is_known(page):
+    page.locator("[name=goal][value=solve]").evaluate("radio => radio.click()")
+    settle(page)
+    assert page.locator(".equation").count() == 2
+    page.select_option("#example", "14")
+    settle(page)
+    to_the_end(page)
+    off = re.search(r"up to ([\d.]+)", page.locator("#numbers").inner_text())
+    assert float(off[1]) < 0.05
+    assert page.locator(".equation-now").count() == 4
+    # Back to the data, and the equations are gone. They wait for the next time.
+    page.locator("[name=goal][value=learn]").evaluate("radio => radio.click()")
+    settle(page)
+    assert page.locator("#equations").is_hidden()
+    page.locator("[name=goal][value=solve]").evaluate("radio => radio.click()")
+    settle(page)
+    assert page.locator(".equation").count() == 4
+
+
+def test_equations_stay_what_they_are_when_somebody_changes_them(page):
+    page.select_option("#example", "12")
+    settle(page)
+    to_the_end(page)
+    k, s = re.findall(r"= ([\d.]+)", page.locator(".sought").inner_text())
+    assert float(k) == pytest.approx(0.6, abs=0.08) and float(s) == pytest.approx(4, abs=0.1)
+    line = page.locator(".equation .editor").nth(1)
+    expect(line).to_have_text(re.compile(r"p\s*=\s*y"))
+    line.click()
+    page.keyboard.press("End")
+    page.keyboard.type("+0")
+    settled(page)
+    assert page.locator("#eq1").input_value() == "p = y + 0"
+    page.reload()
+    settle(page)
+    expect(page.locator(".equation .editor").nth(1)).to_have_text(re.compile(r"p\s*=\s*y\s*\+\s*0"))
+    assert page.get_by_label("Name of t").input_value() == "t"
+    page.click("#add-equation")
+    settled(page)
+    assert page.locator(".equation").count() == 3
+    page.get_by_label("Remove equation 3").click()
+    settle(page)
     assert page.locator("#message").inner_text() == ""

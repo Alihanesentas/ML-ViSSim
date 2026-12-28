@@ -4,7 +4,7 @@
 // { box: "over", rows: [above, below] }. The text is what the backend reads.
 
 /** The boxes that are written as a word with brackets, with the number of their rows. */
-const WORDS = { sqrt: 1, abs: 1, floor: 1, sum: 4, prod: 4, int: 4, diff: 2, if: 3, max: 2, min: 2 };
+const WORDS = { sqrt: 1, abs: 1, floor: 1, sum: 4, prod: 4, int: 4, diff: 2, if: 3, at: 3, max: 2, min: 2 };
 const HOLE = "□";
 const SHOWN = { "*": "·", "-": "−", "<=": "≤", ">=": "≥", "**": "^", "×": "·", "⋅": "·", "–": "−", "÷": "/" };
 const WRITTEN = { "·": "*", "−": "-", "≤": "<=", "≥": ">=" };
@@ -128,10 +128,13 @@ export function lastTerm(items) {
   return items.splice(from);
 }
 
+/** The lines of a model, which may begin its last one with p =. */
+export const readModel = (text) => read(text.replace(/(^|[\n;])\s*p\s*=(?!=)(?=[^\n;]*\s*$)/, "$1"));
+
 /** The lines of a text as rows. Throws an Error if brackets do not close. */
 export function read(text) {
   return text.split(/[\n;]/).filter((line, i, all) => line.trim() || all.length === 1).map((line) => {
-    const reader = new Reader(line.replace(/^\s*p\s*=(?!=)/, ""));
+    const reader = new Reader(line);
     const items = reader.row();
     return own({ items });
   });

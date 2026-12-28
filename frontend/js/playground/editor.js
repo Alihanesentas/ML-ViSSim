@@ -1,11 +1,11 @@
 // A field in which a formula is built from signs and boxes, with the mouse or with the keyboard.
-import { boxOf, copy, isWord, lastTerm, own, read, rowsIn, signs, write } from "./boxes.js";
+import { boxOf, copy, isWord, lastTerm, own, read, readModel, rowsIn, signs, write } from "./boxes.js";
 import { draw } from "./draw.js";
 import { element } from "../core/format.js";
 
 const TYPED = { "*": "·", "-": "−" };
 const JOINED = { "<": "≤", ">": "≥" };
-const OPENS = { sqrt: "√(□)", abs: "abs(□)", floor: "floor(□)", sum: "sum(□, □, □, □)", prod: "prod(□, □, □, □)", int: "int(□, □, □, □)", diff: "diff(□, □)", if: "if(□, □, □)", max: "max(□, □)", min: "min(□, □)" };
+const OPENS = { sqrt: "√(□)", abs: "abs(□)", floor: "floor(□)", sum: "sum(□, □, □, □)", prod: "prod(□, □, □, □)", int: "int(□, □, □, □)", diff: "diff(□, □)", if: "if(□, □, □)", at: "at(□, □, □)", max: "max(□, □)", min: "min(□, □)" };
 const MOST_UNDO = 200;
 
 export class Editor {
@@ -39,7 +39,7 @@ export class Editor {
   /** Another formula, which somebody chose or typed as text. Throws an Error if its brackets do not close. */
   set(text) {
     if (text === this.text) return;
-    this.rows = read(text);
+    this.rows = this.lines ? readModel(text) : read(text);
     this.past = [];
     this.future = [];
     this.go(this.rows.at(-1), this.rows.at(-1).items.length);
@@ -74,7 +74,7 @@ export class Editor {
 
   show() {
     const { host, rows, row, at } = this, [from, to] = this.chosen, last = rows.length - 1;
-    host.replaceChildren(...rows.map((line, i) => element("div", { class: "line" }, element("span", { class: "front", "aria-hidden": "true" }, i === last ? this.front() : ""), draw(line))));
+    host.replaceChildren(...rows.map((line, i) => element("div", { class: "line" }, element("span", { class: "front", "aria-hidden": "true" }, i === last ? this.front() : ""), draw(line, this.row))));
     host.setAttribute("aria-label", `${this.label}: ${this.text || "empty"}`);
     for (const { node } of row.items.slice(from, to)) node.classList.add("chosen");
     if (document.activeElement !== host) return;
@@ -253,8 +253,8 @@ export class Editor {
     const caret = this.host.querySelector(".caret").getBoundingClientRect(), middle = caret.top + caret.height / 2;
     const others = this.every.filter((row) => row !== this.row).map((row) => {
       const box = row.node.getBoundingClientRect(), far = way * (box.top + box.height / 2 - middle);
-      return { row, far, aside: Math.max(box.left - caret.left, caret.left - box.right, 0) };
-    }).filter(({ far }) => far > 5).sort((a, b) => a.far + 2 * a.aside - b.far - 2 * b.aside);
+      return { row, far, wide: box.width, aside: Math.max(box.left - caret.left, caret.left - box.right, 0) };
+    }).filter(({ far, wide }) => wide && far > 5).sort((a, b) => a.far + 2 * a.aside - b.far - 2 * b.aside);
     if (others.length) this.go(others[0].row, this.placeIn(others[0].row, caret.left));
   }
 

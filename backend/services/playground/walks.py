@@ -9,7 +9,7 @@ from services.playground.own_data import NOTHING, Rows
 from services.playground.own_model import OwnModel
 
 SIDE = 45
-MOST_WORK = 4e8
+MOST_WORK = 8e8
 # What a step of a formula costs besides its rows, counted in rows.
 EXTRA = 500
 FAR = 1e12
@@ -119,11 +119,18 @@ def told(walks: list[dict]) -> list[dict]:
 
 
 def goodness(model: OwnModel, data: Rows, w: np.ndarray) -> dict | None:
-    """How good the predictions are: right answers for classes, and else the part explained."""
+    """How good the predictions are: right answers for classes, and else the part explained.
+
+    For equations it is how far off the known solution they are at most.
+    """
     if not model.task or data is NOTHING:
         return None
     p, y = model.predict(data, w), data.y
-    if not np.isfinite(p).all() or not model.formulas.uses_y:
+    if not np.isfinite(p).all():
+        return None
+    if model.formulas.equations and data.clean is not None:
+        return {"kind": "off", "value": float(np.abs(p - data.clean).max())}
+    if not model.formulas.uses_y:
         return None
     if np.isin(y, (0, 1)).all() and np.ptp(y) > 0:
         middle = 0.5 if p.min() >= 0 and p.max() <= 1 else 0.0

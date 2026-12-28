@@ -1,5 +1,6 @@
 """Models that a person types in, with any number of weights."""
 
+import base64
 import re
 from pathlib import Path
 
@@ -352,3 +353,54 @@ def test_a_step_can_see_a_few_rows_only():
 )  # fmt: skip
 def test_settings_outside_their_range_are_refused(wrong):
     assert ask(**wrong).status_code == 400
+
+
+# ---- Equations with conditions
+
+
+def solved(**more):
+    body = {
+        "formula": "h[i] = tanh(a[i]*t + b[i])\nsum(i, 1, 8, v[i]*h[i]) + c",
+        "equations": [
+            {"text": "diff(diff(p, t), t) + k*diff(p, t) + s*p = 0", "weight": 1},
+            {"text": "p = y", "weight": 20},
+        ],
+        "data": {
+            "formula": "exp(-0.3 t)*(cos(1.9774 t) + 0.3/1.9774*sin(1.9774 t))",
+            "rows": 150, "noise": 0.05, "columns": [{"name": "t", "low": 0, "high": 6}],
+        },
+        "weights": {
+            name: 0.9 * np.sin(5 * k + 1) for k, name in enumerate(
+                [f"{letter}{i}" for i in range(1, 9) for letter in "vab"] + ["c"]
+            )
+        } | {"k": 1, "s": 1},
+        "walkers": [{"algorithm": "LBFGS", "settings": {"memory": 20}}], "steps": 700,
+    }  # fmt: skip
+    return create_app().test_client().post("/run_playground", json=body | more)
+
+
+def test_the_friction_of_a_spring_is_found_from_noisy_measurements():
+    answer = solved().get_json()
+    end = np.frombuffer(base64.b64decode(answer["runs"][0]["path"]), "f4")[-27:]
+    found = dict(zip(answer["learned"], end, strict=True))
+    assert found["k"] == pytest.approx(0.6, abs=0.08)
+    assert found["s"] == pytest.approx(4, abs=0.1)
+    assert answer["runs"][0]["good"]["kind"] == "off"
+    assert answer["runs"][0]["good"]["value"] < 0.05
+    assert min(answer["seen"]["columns"]["t"]) >= 0 and max(answer["seen"]["columns"]["t"]) <= 6
+
+
+def test_an_equation_can_do_without_a_known_solution():
+    law = [{"text": "diff(p, t) = -p"}, {"text": "at(p, t, 0) = 1"}]
+    data = {"formula": "", "columns": [{"name": "t", "low": 0, "high": 1}]}
+    answer = solved(equations=law, data=data, steps=5).get_json()
+    assert answer["truth"] is None and answer["runs"][0]["good"] is None
+
+
+@pytest.mark.parametrize(
+    "columns",
+    [[{"name": "p"}], [{"name": "sin"}], [{"name": "1t"}], [{"name": "t"}, {"name": "t"}],
+     [{"name": "t", "low": 2, "high": 1}], "t", [3]],
+)  # fmt: skip
+def test_columns_need_a_name_and_a_range(columns):
+    assert solved(data={"formula": "1", "columns": columns}).status_code == 400
