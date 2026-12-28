@@ -19,6 +19,7 @@ export const PAGES = {
     ["clusters.html", "Finding groups", "clusters", "k-means, a mixture of Gaussians and DBSCAN, step by step."],
     ["lab.html?page=nearness", "Groups by nearness", "nearness", "Hierarchical grouping, mean shift and spectral grouping."],
     ["lab.html?page=dimensions", "Many directions to two", "dimensions", "t-SNE, UMAP, PCA and an autoencoder lay ten directions on a plane."],
+    ["lab.html?page=unusual", "Odd ones out", "unusual", "An isolation forest and others find the points that do not belong."],
     ["lab.html?page=ties", "Known by their friends", "ties", "A graph network, label spreading and PageRank."],
   ],
   "Neural networks": [
@@ -26,6 +27,7 @@ export const PAGES = {
     ["lab.html?page=digits", "Reading digits", "digits", "What a convolutional network looks for in a handwritten digit."],
     ["lab.html?page=memory", "Networks with a memory", "memory", "What RNN, LSTM and GRU hold at every moment."],
     ["attention.html", "Attention", "attention", "A small transformer, and what each of its heads looks at."],
+    ["lab.html?page=meaning", "Words as places", "meaning", "word2vec reads a text until man is to woman as king is to queen."],
     ["lab.html?page=patterns", "Remembering pictures", "patterns", "Hopfield networks repair a damaged picture dot by dot."],
   ],
   "Making something new": [
@@ -35,11 +37,12 @@ export const PAGES = {
   ],
   "Learning by trying": [
     ["maze.html", "Learning agent", "maze", "Agents learn to cross a maze. Click to build walls in their way."],
-    ["lab.html?page=world", "Seven ways to act", "world", "From Monte Carlo to actor-critic, a deep Q-network and tree search."],
+    ["lab.html?page=world", "Eight ways to act", "world", "From Monte Carlo to actor-critic, PPO, a deep Q-network and tree search."],
     ["lab.html?page=bandits", "Try or stay", "bandits", "Six machines, one unknown best: Thompson sampling, UCB and others."],
   ],
   "Following in time": [
     ["lab.html?page=tracking", "Following the unseen", "tracking", "Kalman and particle filters, and a hidden Markov model."],
+    ["lab.html?page=forecast", "What comes next", "forecast", "ARIMA, Holt–Winters and least squares forecast a series, with their doubt."],
   ],
 };
 

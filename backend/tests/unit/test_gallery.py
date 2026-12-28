@@ -32,7 +32,7 @@ def test_every_page_is_in_the_list_and_has_a_picture():
 
 
 def test_the_numbers_on_the_page_are_right():
-    assert len(LINES) == 23 and PAGE.count("23 ") >= 2
+    assert len(LINES) == 26 and PAGE.count("26 ") >= 2
     assert len(RECIPES) == len(list(ALGORITHMS)) - 1 == 36 and "Each of the 36 algorithms" in PAGE
     assert len(TORCH) == 12 and "twelve algorithms" in PAGE
 

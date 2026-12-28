@@ -36,7 +36,7 @@
 - **Drawing borders:** ten classifiers learn to tell two classes apart, step by step: perceptron, support vectors,
   naive Bayes, LDA, QDA, nearest neighbours, decision tree, random forest, AdaBoost and gradient boosting. Compare
   all of them on the same points, or one setting over all its values.
-- **Twelve labs** with 45 more methods that share one page. Every step is calculated and can be played:
+- **Fifteen labs** with 55 more methods that share one page. Every step is calculated and can be played:
   - *Curves and doubt*: Gaussian process, Bayesian regression, ridge, lasso, support vector regression, gradient boosting
   - *Groups by nearness*: hierarchical grouping, mean shift, spectral grouping
   - *Many directions to two*: t-SNE, UMAP, PCA, self-organizing map, autoencoder
@@ -44,7 +44,10 @@
   - *Reading digits*: a convolutional network, a full network and softmax regression on real handwritten digits
   - *Where points come from*: normalizing flow, variational autoencoder, kernel density
   - *Remembering pictures*: Hopfield network, modern Hopfield network, Boltzmann machine
-  - *Seven ways to act*: actor-critic, policy gradient, deep Q-network, Dyna-Q, double Q-learning, Monte Carlo, tree search
+  - *Odd ones out*: isolation forest, local outlier factor and a robust Gaussian
+  - *Words as places*: word2vec as skip-gram and CBOW, and counting with PMI and SVD
+  - *What comes next*: ARIMA, Holt–Winters and least squares with waves
+  - *Eight ways to act*: PPO, actor-critic, policy gradient, deep Q-network, Dyna-Q, double Q-learning, Monte Carlo, tree search
   - *Try or stay*: Thompson sampling, upper bounds, epsilon-greedy, gradient bandit
   - *Following the unseen*: Kalman filter, particle filter, hidden Markov model with Viterbi
   - *Known by their friends*: graph network, label spreading, PageRank
