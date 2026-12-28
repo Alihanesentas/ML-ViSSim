@@ -402,7 +402,9 @@ def test_any_equation_makes_its_network_and_its_conditions(page):
     ]
     type_law(page, "u_t = 0.3 u_xx")
     assert page.locator(".equation").count() == 4
-    assert page.locator("#map").is_visible()
+    assert page.locator("#inside-maps").is_visible()
+    page.locator("[name=show][value=map]").evaluate("radio => radio.click()")
+    assert page.locator("#map").is_visible() and page.locator("#inside").is_hidden()
     # Another range moves the condition at its end.
     page.get_by_label("End of x").fill("2")
     page.get_by_label("End of x").blur()
@@ -428,11 +430,15 @@ def test_a_system_shows_each_of_its_functions(page):
     page.select_option("#example", "13")
     settle(page)
     assert page.locator("#shown option").all_inner_texts() == ["u", "v"]
+    drawn = page.locator("#assembled").inner_html()
+    page.locator("[name=show][value=fit]").evaluate("radio => radio.click()")
     before = page.locator("#guess-plot").inner_html()
     page.select_option("#shown", "v")
     settle(page)
     assert page.locator("#formula").input_value().endswith("\nv")
     assert page.locator("#guess-plot").inner_html() != before
+    page.locator("[name=show][value=inside]").evaluate("radio => radio.click()")
+    assert page.locator("#assembled").inner_html() not in ("", drawn)
     assert off(page) < 0.1
 
 
