@@ -367,8 +367,11 @@ class Loss:
         return np.stack(found, axis=1)
 
     def predict(self, theta, columns: dict) -> np.ndarray:
-        """All unknown functions at some places: (networks, places, unknowns)."""
-        x = np.stack([columns[name] for name in self.equations.variables], axis=-1)[None]
+        """All unknown functions: (networks, places, unknowns).
+
+        The places are the same for all networks, or every network has a row of its own.
+        """
+        x = np.stack([np.atleast_2d(columns[n]) for n in self.equations.variables], axis=-1)
         zero = (0,) * x.shape[-1]
         inner = theta[:, : self.network.count]
         return self.network.forward(inner, x, frozenset([zero]), self.scales)[0][zero]

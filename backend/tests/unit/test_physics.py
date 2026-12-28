@@ -11,7 +11,15 @@ from water_in_soil import solve as soil_water
 from core.errors import InvalidInput
 from services.equations import reference
 from services.equations.notation import defined, read_known
-from services.physics.comparing import METHODS, compare, experiment, methods_of, weights_of
+from services.physics.comparing import (
+    METHODS,
+    Stopping,
+    carefully,
+    compare,
+    experiment,
+    methods_of,
+    weights_of,
+)
 from services.physics.loss import Equations, Loss, Series, Term, alike, padded
 from services.physics.measuring import Split, make
 from services.physics.network import Network, Scales
@@ -218,6 +226,37 @@ def test_a_wrong_equation_does_harm_and_with_many_measurements_nothing_is_left_t
     # The weight of the equation decides how much harm it does.
     light = experiment(plan, truth, seen, seeds, "u", ("physics",), factor=1e-6)
     assert middle(light, "physics", 0) < middle(found, "physics", 0) / 3
+
+
+def test_a_network_that_stops_keeps_what_it_was():
+    stopping = Stopping({1: 2})
+    steps = [np.array([[k], [10.0 + k]]) for k in range(5)]
+    kept = [stopping(k, theta) for k, theta in enumerate(steps)]
+    assert [float(one[1, 0]) for one in kept] == [10, 11, 12, 12, 12]
+    assert [float(one[0, 0]) for one in kept] == [0, 1, 2, 3, 4]
+    # The training goes on with its own numbers.
+    assert float(steps[4][1, 0]) == 14
+
+
+def test_plain_learning_gets_a_fair_chance_and_does_not_see_what_judges_it():
+    """Ten measurements and too many steps: a network bends wildly between them.
+
+    Whoever compares the equations with that alone compares them with a mistake.
+    """
+    cooling = "u' = -0.35 (u - 21)\nu(0) = 88"
+    plan, truth, seen = planned(
+        cooling, [("t", 0, 12)], 5, count=10, noise=0.03, seeds=range(5), steps=1000
+    )
+    found = experiment(plan, truth, seen, range(5), "u")
+    assert middle(found, "regular", 0) < middle(found, "plain", 0)
+    assert max(found["regular"]["stops"]) <= 1000
+    # Other numbers held back change nothing of what it chooses.
+    chosen = carefully(plan, seen, list(range(5)))
+    for one in seen:
+        for rows in one.held.values():
+            rows["value"][:] = 1e3
+    again = carefully(plan, seen, list(range(5)))
+    assert (chosen.small == again.small).all() and (chosen.stops == again.stops).all()
 
 
 def test_an_unknown_number_is_found_from_measurements():
