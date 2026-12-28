@@ -100,7 +100,7 @@ A place for models of your own.
   | `x' = x - x y` and `y' = x y - y` below it | a system, with up to four unknown functions |
   | `u(0) = 1`, `u'(0) = 0`, `u(x, 0) = sin(pi x)` | conditions. The time comes last. Those that are missing are added |
   | `k = 0.6` | the value of a number in the equation. Without it, it is 1 |
-  | `u = y` | the solution has to meet the measurements. The numbers of the equation are then looked for |
+  | `u = y` | the solution has to meet the measurements. The numbers of the equation are then looked for. With **Own table**, y is its target, and the variables have to be its columns |
 
 - **Made from it** shows the network and everything it has to fulfil, to change by hand. The number beside an equation
   says how much it counts. The cost is the squared difference of its two sides.

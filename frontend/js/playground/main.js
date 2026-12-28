@@ -540,13 +540,19 @@ async function setUp(plan) {
   const { law, data } = plan, wanted = signed(law), table = data.kind === "table";
   let answer;
   try {
-    answer = await post("set_up_equation", { text: law.text, neurons: law.neurons, layers: law.layers, columns: table ? [] : data.columns ?? [] });
+    answer = await post("set_up_equation", { text: law.text, neurons: law.neurons, layers: law.layers, table, columns: table ? [] : data.columns ?? [] });
   } catch (error) {
     if (error instanceof ApiError) { $("problem").textContent = error.message; $("law").setAttribute("aria-invalid", "true"); }
     throw error;
   }
   $("law").removeAttribute("aria-invalid");
   if (plan !== state.plan || signed(law) !== wanted) return false;
+  const absent = table && answer.columns.find(({ name }) => !columns().includes(name));
+  if (absent) {
+    const text = `The equation depends on ${absent.name}, and the table has no column with this name. It has: ${columns().join(", ")}`;
+    $("problem").textContent = text;
+    throw new ApiError(text);
+  }
   Object.assign(law, { made: wanted, unknowns: answer.unknowns, notes: answer.notes, touched: false });
   Object.assign(plan, { formula: answer.formula, equations: answer.equations, weights: answer.weights, fixed: answer.fixed, constants: answer.constants, axes: null, sides: null, show: answer.columns.length > 1 ? "map" : "fit" });
   // A solution somebody typed in belonged to the equation before.
@@ -832,6 +838,13 @@ function open(plan) {
 /** Other columns need another formula: a weight for each of the first ones, and one alone. */
 function beginWith(names) {
   const { plan } = state, some = names.slice(0, 10);
+  if (plan.law) {
+    // An equation stays the same with other data, and only its columns can be others.
+    Object.assign(plan.data, { scaled: false, columns: null });
+    plan.law.made = "";
+    open(plan);
+    return changed();
+  }
   plan.formula = `w0 + ${some.map((name, k) => `w${k + 1}*${name}`).join(" + ")}`;
   Object.assign(plan, { weights: Object.fromEntries([["w0", 0], ...some.map((_, k) => [`w${k + 1}`, 0])]), fixed: [], axes: null });
   if (!plan.loss) plan.loss = state.catalog.losses[0].formula;

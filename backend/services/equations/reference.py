@@ -70,15 +70,25 @@ def _program(tree: tuple, unknowns, variables):
     return Program(script.graph, script.write(flat(tree), {}))
 
 
+def _elsewhere(tree) -> bool:
+    """Whether a value at another place is a part of it, as in u' = -u(t - 1)."""
+    return isinstance(tree, tuple) and (tree[0] == "at" or any(map(_elsewhere, tree[1:])))
+
+
 class Problem:
     def __init__(self, told: list[Told], unknowns, spans, constants: dict[str, float]):
         self.unknowns, self.spans = list(unknowns), {n: (low, high) for n, low, high in spans}
         self.variables, self.constants, self.calls = list(self.spans), constants, 0
         # What compares with measurements says nothing about the solution itself.
         told = [one for one in told if "y" not in one.names]
-        self.laws = [one for one in told if one.free]
+        laws = [one for one in told if one.free]
+        # What somebody adds behind the laws is one more part of the cost, not of the problem.
+        self.laws = laws[: len(self.unknowns)]
+        if any(_elsewhere(one.tree) for one in self.laws):
+            raise NoReference("an equation that looks at another place or time")
         self.given = [one for one in told if not one.free]
-        open_ = {n for one in told for n in one.names} - {*self.variables, *constants}
+        used = [*self.laws, *(one for one in told if not one.free)]
+        open_ = {n for one in used for n in one.names} - {*self.variables, *constants}
         if open_:
             raise NoReference(f"{min(open_)} is not a fixed number")
         if len(self.laws) != len(self.unknowns):

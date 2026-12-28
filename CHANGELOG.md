@@ -12,6 +12,7 @@
   several lines for a system. The page finds the unknown functions, the variables and the orders, and makes the network, its
   first weights and the conditions that are missing (a physics-informed network, PINN). The result is compared with a
   classical numerical solution. With `u = y` it finds the numbers of a law, such as a friction, from measurements.
+  The measurements can be a table of your own, and parts of your own can be added to the cost.
   Everything it makes can be changed by hand.
 - **All simulations in pictures:** a new page to begin with. It opens at once, before anything is loaded.
 - The folders are now `backend/`, `frontend/`, `standalone/` and `docs/`. Inside, everything has its

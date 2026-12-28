@@ -110,7 +110,12 @@ def test_the_calculated_solution_is_the_exact_one(text, exact):
 
 @pytest.mark.parametrize(
     ("text", "why"),
-    [("u' = u^2", "runs away"), ("(u')^2 = u", "not linear"), ("u' = -k u", "not a fixed number")],
+    [
+        ("u' = -u(t - 1)", "another place"),
+        ("u' = u^2", "runs away"),
+        ("(u')^2 = u", "not linear"),
+        ("u' = -k u", "not a fixed number"),
+    ],
 )
 def test_without_a_solution_it_says_why(text, why):
     made = set_up(text)
@@ -141,3 +146,10 @@ def test_numbers_of_a_law_are_found_from_measurements():
     answer = run("u'' + k u' + s u = 0; k = 0.6; s = 4; u = y", 800, noise=0.05)
     ends = answer["through"]
     assert ends["k"] == pytest.approx(0.6, abs=0.1) and ends["s"] == pytest.approx(4, abs=0.15)
+
+
+def test_one_more_part_of_the_cost_keeps_the_comparison():
+    made = set_up("u'' + 4u = 0")
+    texts_ = [one["text"] for one in made["equations"]] + ["max(0, u - 1) = 0"]
+    found = solve(texts_, ["u"], [("t", 0, 3)], {})["u"]
+    assert found({"t": np.array([1.0])}) == pytest.approx(np.cos(2), abs=1e-3)
