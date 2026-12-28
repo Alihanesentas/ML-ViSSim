@@ -17,7 +17,8 @@
 - The page *Playground* has exact slopes and an exact curvature for up to 120 weights, through sums, cases,
   slopes and integrals as well. They are compared with measured slopes and with a second way of calculating them, integrals
   with SciPy (they are taken at 16 places after Gauss and Legendre), the lowest points with least squares of NumPy and the logistic
-  regression of scikit-learn. A network that solves an equation is an approximation, so the page says how far it
+  regression of scikit-learn. The view *How it learns* is calculated from the same steps: the parts of its neurons add up to
+  the network, and those of its equations to the cost. A network that solves an equation is an approximation, so the page says how far it
   is off a classical numerical solution on the rows, at most. That one is compared with eight exact solutions and is off by
   less than 0.0004 (`tests/unit/test_playground.py`, `tests/unit/test_script.py`, `tests/unit/test_equations.py`).
 - A run says where it ended: `minimum`, `local_minimum`, `saddle`, `diverged`, `step_limit`,

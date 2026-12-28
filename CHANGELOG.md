@@ -14,6 +14,9 @@
   classical numerical solution. With `u = y` it finds the numbers of a law, such as a friction, from measurements.
   The measurements can be a table of your own, and parts of your own can be added to the cost.
   Everything it makes can be changed by hand.
+- **How a network learns an equation:** a new view shows at every step what each neuron adds to the solution, where the
+  law does not hold yet, and one step in numbers, from the answer of the network over its slopes and the equations to the
+  weights that move. Below stand the part of the cost and the pull of every equation, and the numbers of the law on their way.
 - **All simulations in pictures:** a new page to begin with. It opens at once, before anything is loaded.
 - The folders are now `backend/`, `frontend/`, `standalone/` and `docs/`. Inside, everything has its
   place: `js/`, `css/` and `assets/`, one folder for each page, and `core/` for what they share. The first client, made in Unity, is gone; it is

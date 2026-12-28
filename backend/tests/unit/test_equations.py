@@ -1,10 +1,13 @@
 """Typed-in differential equations: how they are read, what is made of them, their solution."""
 
+from base64 import b64decode
+
 import numpy as np
 import pytest
 
 from app import create_app
 from core.errors import InvalidInput
+from core.graph import Graph, Program
 from services.equations.reference import NoReference, solve
 from services.equations.set_up import set_up
 from services.playground.own_model import Formulas
@@ -153,3 +156,64 @@ def test_one_more_part_of_the_cost_keeps_the_comparison():
     texts_ = [one["text"] for one in made["equations"]] + ["max(0, u - 1) = 0"]
     found = solve(texts_, ["u"], [("t", 0, 3)], {})["u"]
     assert found({"t": np.array([1.0])}) == pytest.approx(np.cos(2), abs=1e-3)
+
+
+def run_law(client, text, steps=60, **more):
+    made = client.post("/set_up_equation", json={"text": text}).get_json()
+    data = {"formula": "", "rows": 60, "noise": 0, "columns": made["columns"]}
+    walkers = [{"algorithm": "LBFGS", "settings": {"memory": 20}}]
+    body = made | {"data": data, "walkers": walkers, "steps": steps} | more
+    return client.post("/run_playground", json=body).get_json()
+
+
+def value(steps, values):
+    """A list of steps, calculated as the page does it."""
+    graph = Graph()
+    graph.steps = [tuple(step) for step in steps]
+    return Program(graph, len(steps) - 1)(values)
+
+
+def test_the_parts_of_the_cost_and_of_the_network_add_up(client):
+    found = run_law(client, "u'' + 0.6u' + 4u = 0")
+    run, inside = found["runs"][0], found["inside"]
+    assert np.sum(run["parts"], axis=0) == pytest.approx(run["cost"], rel=1e-9)
+    assert inside["kinds"] == ["law", "condition", "condition"]
+    # Eight neurons and what is added to all of them.
+    assert len(inside["parts"]) == 9
+    last = (
+        np.frombuffer(b64decode(run["path"]), "<f4").astype(float).reshape(len(run["cost"]), -1)[-1]
+    )
+    values = dict(zip(found["learned"], last, strict=True)) | {"t": np.linspace(0, 5, 11)}
+    parts = sum(value(one, values) for one in inside["parts"])
+    whole = value(found["reading"]["program"], values)
+    assert parts == pytest.approx(whole, abs=1e-9)
+    slopes = {one["text"]: value(one["steps"], values) for one in inside["slopes"]}
+    assert [*slopes] == ["u", "diff(u, t)", "diff(diff(u, t), t)"]
+    u, first, second = slopes.values()
+    assert value(inside["sides"][0], values) == pytest.approx(second + 0.6 * first + 4 * u)
+
+
+def test_the_pulls_of_the_equations_are_their_slopes(client):
+    found = run_law(client, "u' = -u")
+    pulls, slope = found["runs"][0]["pulls"], found["runs"][0]["slope"]
+    assert pulls["steps"][0] == 0 and pulls["steps"][-1] == len(slope) - 1
+    # Together they pull no harder than each for itself.
+    assert all(
+        slope[k] <= sum(p[i] for p in pulls["each"]) + 1e-9 for i, k in enumerate(pulls["steps"])
+    )
+
+
+def test_a_system_a_measurement_and_an_equation_without_weight(client):
+    found = run_law(client, "u' = -k u\nk = 0.5\nu = y", steps=5)
+    assert found["inside"]["kinds"][:2] == ["law", "measured"]
+    two = run_law(client, "u' = v\nv' = -u", steps=5)
+    assert [one["text"] for one in two["inside"]["slopes"]] == [
+        "u",
+        "diff(u, t)",
+        "v",
+        "diff(v, t)",
+    ]
+    equations = [{"text": "diff(u, t) = -u", "weight": 1}, {"text": "at(u, t, 0) = 1", "weight": 0}]
+    silent = run_law(client, "u' = -u", steps=5, equations=equations)
+    assert set(silent["runs"][0]["parts"][1]) == {None}
+    assert silent["runs"][0]["parts"][0] == pytest.approx(silent["runs"][0]["cost"])

@@ -104,6 +104,13 @@ A place for models of your own.
 
 - **Made from it** shows the network and everything it has to fulfil, to change by hand. The number beside an equation
   says how much it counts. The cost is the squared difference of its two sides.
+- **How it learns** shows the training from inside, at every step:
+  - what each neuron adds, and the network as their sum
+  - the left side of the law minus the right one, at every place. Where it is 0 the law holds
+  - one step in numbers, at a place you choose: the answer of the network and its slopes, the same put into the
+    equations, what that costs, and the weights that move the most
+- Below, **Every equation** shows what each of them costs and how hard it pulls at the weights. If a condition pulls much
+  harder than the law, change the number beside it. **Numbers of the law** shows how a friction is found.
 - The found solution is compared with a classical one: Runge–Kutta or collocation for one variable, differences for a time
   and a place or for two places. If neither fits, the page says why. A solution you know can be typed in as well.
 - Drag a weight: the white curve follows at once, and its cost is shown. **Go on from here** begins the next walk
