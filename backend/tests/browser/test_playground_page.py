@@ -1,5 +1,6 @@
 """The page for models of one's own, in a real browser."""
 
+import math
 import re
 
 import pytest
@@ -472,3 +473,23 @@ def test_the_list_of_pages_leads_to_the_equations(page):
     assert page.locator("#law").is_visible() and page.locator("#law").input_value()
     assert page.locator(".pages summary").inner_text().startswith("Solve an equation (PINN)")
     assert page.locator("#message").inner_text() == ""
+
+
+def test_an_equation_and_a_table_together_find_the_numbers_of_the_law(page, tmp_path):
+    choose_goal(page, "solve")
+    type_law(page, "u' = -k u\nu = y")
+    rows = [(0.05 * i, 2 * math.exp(-0.7 * 0.05 * i)) for i in range(80)]
+    table = tmp_path / "cooling.csv"
+    table.write_text("t,warmth\n" + "\n".join(f"{t:.4f},{u:.5f}" for t, u in rows))
+    page.locator("[name=source][value=table]").evaluate("radio => radio.click()")
+    page.set_input_files("#file", table)
+    page.wait_for_function("document.querySelector('#file-note').innerText.includes('cooling')")
+    settle(page)
+    assert page.locator("#law").input_value() == "u' = -k u\nu = y"
+    # The table says how it begins. An invented u(0) = 1 would be against it.
+    assert page.locator(".equation").count() == 2
+    to_the_end(page)
+    k = re.search(r"k = ([\d.]+)", page.locator(".sought").inner_text())
+    assert float(k[1]) == pytest.approx(0.7, abs=0.03)
+    type_law(page, "u_x = -u")
+    assert "no column with this name" in page.locator("#problem").inner_text()

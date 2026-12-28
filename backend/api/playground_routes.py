@@ -170,6 +170,7 @@ def create_playground_api() -> Blueprint:
                 _columns(body),
                 read.whole_number(body, "neurons", 8, 1, 40),
                 read.whole_number(body, "layers", 1, 1, 2),
+                read.flag(body, "table", False),
             )
         )
 

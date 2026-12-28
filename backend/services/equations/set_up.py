@@ -26,11 +26,12 @@ GOLDEN = 0.6180339887
 STEEP = 3, 1
 
 
-def set_up(text: str, spans=(), neurons: int = 8, layers: int = 1) -> dict:
+def set_up(text: str, spans=(), neurons: int = 8, layers: int = 1, table: bool = False) -> dict:
     """The network, the equations with their weights, the columns, and what is still open.
 
     `spans` are ranges somebody has chosen before. Conditions that are typed in are kept, and
     those that are missing are added: at the beginning for a time, at the edges for a place.
+    Measurements from a `table` say themselves how it begins, so nothing is made up beside them.
     """
     if len(text) > LONGEST:
         raise InvalidInput(f"The equations are longer than {LONGEST} characters")
@@ -77,7 +78,10 @@ def set_up(text: str, spans=(), neurons: int = 8, layers: int = 1) -> dict:
     texts = [(one.text, DATA_WEIGHT if "y" in one.names else 1) for one in laws] + [
         (one.text, CONDITION_WEIGHT) for one in given
     ]
+    measured = any("y" in one.names for one in told)
     missing = _missing(orders, columns, given, _has_source(laws, unknowns))
+    if table and measured:
+        missing = []
     names = dict.fromkeys(name for one in told for name in one.names if name not in variables)
     constants = [name for name in names if name != "y"]
     for name in constants:
@@ -85,7 +89,6 @@ def set_up(text: str, spans=(), neurons: int = 8, layers: int = 1) -> dict:
             notes.append(f"{name} was read as one number. Write {'*'.join(name)} for a product.")
     formula, weights = _network(unknowns, columns, {*names}, neurons, layers)
     # With measurements the numbers are looked for, and begin somewhere else.
-    measured = "y" in names
     constants = {name: numbers.get(name, 1.0) for name in constants}
     start = {n: (0.5 if v == 1 else 1.0) if measured else v for n, v in constants.items()}
     return {
