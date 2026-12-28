@@ -269,16 +269,25 @@ def _solved(key: str):
         ) from None
 
 
-def _check_work(plan: Plan, runs: int):
-    own, network = plan.choices, plan.network
-    rows = sum(
-        max(1, one.points) * max(1, len(read_.places))
-        for one, read_ in zip(plan.terms, plan.reads, strict=True)
-    )
-    each = rows * own.neurons * own.layers * 12
-    if own.algorithm == "Gauss-Newton":
-        each += rows * network.count**2 / 8 + network.count**3 / 4
-    if runs * own.steps * each > MOST_WORK:
+def _check_work(plan: Plan, seen: list, methods=()):
+    """How many numbers are to be calculated, roughly, before anything is begun."""
+    own, count = plan.choices, plan.network.count
+    points = measured = 0
+    for one, read_, kind in zip(plan.terms, plan.reads, plan.kinds(), strict=True):
+        if kind == "measured":
+            measured += max(max(rows["value"].size for rows in some.seen.values()) for some in seen)
+        else:
+            points += max(1, one.points) * max(1, len(read_.places))
+    methods = methods or comparing.methods_of(plan)
+    # The careful one guesses left-out measurements with many small networks.
+    tries = comparing.PARTS * len(comparing.SMALL) * ("regular" in methods)
+    work = 0
+    for rows, networks in ((points + measured, len(methods)), (measured, tries)):
+        each = rows * own.neurons * own.layers * 12
+        if own.algorithm == "Gauss-Newton":
+            each += rows * count**2 / 8 + count**3 / 4
+        work += networks * each
+    if len(seen) * own.steps * work > MOST_WORK:
         raise InvalidInput(
             "This is too much work. Use fewer steps, points, neurons or repetitions."
         )
@@ -376,8 +385,8 @@ def create_physics_api() -> Blueprint:
         """The same network with and without the equations, step by step."""
         asked = Asked(read.json_body())
         plan, truth, shown = asked.plan(), asked.truth(), asked.shown()
-        _check_work(plan, 12)
         seen = asked.measured(plan, truth, read.whole_number(asked.data, "seed", 0, 0, 9999))
+        _check_work(plan, [seen])
         found = comparing.compare(plan, truth, seen, shown)
         judge, others = found["judge"], found["others"]
         axes = measuring.axes_of(plan.spans)
@@ -482,11 +491,11 @@ def create_physics_api() -> Blueprint:
                 raise InvalidInput(f"{name} is looked for, so it cannot be told wrongly")
             numbers[name] = asked.own.numbers()[name] * value
         plan, truth = asked.plan(numbers=numbers), asked.truth()
-        _check_work(plan, 6 * repeats)
         seen = [asked.measured(plan, truth, seed, count, noise) for seed in seeds]
         only = body.get("only") or ()
         if not isinstance(only, list | tuple) or any(one not in comparing.METHODS for one in only):
             raise InvalidInput(f"only must be some of {', '.join(comparing.METHODS)}")
+        _check_work(plan, seen, only)
         found = comparing.experiment(plan, truth, seen, seeds, asked.shown(), only, factor)
         return jsonify(
             {
