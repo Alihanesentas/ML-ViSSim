@@ -17,10 +17,13 @@ FEATURE = re.compile(r"x\d*")
 class Formulas:
     """The model, and the cost of one row. `columns` are the names of the data.
 
+    `l1` and `l2` add a penalty on the size of every weight to the cost.
     Every name that nothing explains is a weight. Without a loss the model is the cost itself.
     """
 
-    def __init__(self, formula: str, loss: str, columns: tuple[str, ...]):
+    def __init__(
+        self, formula: str, loss: str, columns: tuple[str, ...], l1: float = 0, l2: float = 0
+    ):
         script = Script(formula, columns if loss.strip() else ())
         graph, model = script.graph, script.end
         self.model = Program(graph, model)
@@ -56,6 +59,14 @@ class Formulas:
             raise InvalidInput("The model has no weight to learn. Use a name such as w or a.")
         if len(self.weights) > MOST_WEIGHTS:
             raise InvalidInput(f"More than {MOST_WEIGHTS} weights: {len(self.weights)}")
+        self.penalty = bool(l1 or l2)
+        if self.penalty:
+            for size, form in ((l1, lambda w: graph.call("abs", w)), (l2, _squared(graph))):
+                total = graph.number(0)
+                for name in self.weights:
+                    total = graph.operate("+", total, form(graph.name(name)))
+                end = graph.operate("+", end, graph.times(graph.number(size), total))
+            self.cost = Program(graph, end)
 
     @property
     def work(self) -> int:
@@ -72,6 +83,10 @@ class Formulas:
             "cost": self.cost.steps,
             "doubts": doubts,
         }
+
+
+def _squared(graph):
+    return lambda w: graph.operate("^", w, graph.number(2))
 
 
 class OwnModel:

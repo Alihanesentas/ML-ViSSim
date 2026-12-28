@@ -33,12 +33,26 @@ def _data(body: dict) -> tuple[own_data.Rows, own_data.Rows]:
         read.number(given, "outliers", 0, 0, 0.5),
         read.number(given, "reach", 3, 0.1, 100),
         seed,
+        own_data.Shape(
+            read.one_of(given, "noise_kind", "normal", own_data.NOISES),
+            read.number(given, "growth", 0, 0, 1),
+            read.one_of(given, "spacing", "uniform", own_data.SPACINGS),
+            read.number(given, "gap", 0, 0, 0.9),
+            read.number(given, "related", 0, 0, 0.99),
+        ),
+    )
+
+
+def _formulas(body: dict, columns: tuple[str, ...]) -> Formulas:
+    penalties = (read.number(body, name, 0, 0, 100) for name in ("l1", "l2"))
+    return Formulas(
+        read.text(body, "formula"), read.optional_text(body, "loss"), columns, *penalties
     )
 
 
 def _model(body: dict, columns: tuple[str, ...]) -> tuple[OwnModel, np.ndarray]:
     """The model, and where the learned weights begin."""
-    formulas = Formulas(read.text(body, "formula"), read.optional_text(body, "loss"), columns)
+    formulas = _formulas(body, columns)
     values = read.table(body, "weights")
     first = {name: read.number(values, name, 1.0, -1e6, 1e6) for name in formulas.weights}
     still = body.get("fixed") or []
@@ -87,8 +101,7 @@ def create_playground_api() -> Blueprint:
         columns = body.get("columns") or []
         if not isinstance(columns, list) or not all(isinstance(n, str) for n in columns):
             raise InvalidInput("columns must be a list of names")
-        formula, loss = read.text(body, "formula"), read.optional_text(body, "loss")
-        return jsonify(Formulas(formula, loss, tuple(columns)).explain())
+        return jsonify(_formulas(body, tuple(columns)).explain())
 
     @api.post("/run_playground")
     def run_playground():
@@ -105,7 +118,8 @@ def create_playground_api() -> Blueprint:
             raise InvalidInput("Every walker must be an object")
         chosen = [(read.text(one, "algorithm"), read.table(one, "settings")) for one in walkers]
         steps = read.whole_number(body, "steps", 300, 1, MOST_STEPS)
-        found = walks.run(model, seen, new, chosen, start, steps)
+        batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS)
+        found = walks.run(model, seen, new, chosen, start, steps, batch)
         axes, paths = _axes(body, model.learned), [one["path"] for one in found]
         # A walk that has run away ends far from everything worth a picture.
         calm = next((k for k, one in enumerate(found) if one["stop"] != "diverged"), None)

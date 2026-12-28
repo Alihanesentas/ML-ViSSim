@@ -6,7 +6,8 @@
   data from a rule or open a table with up to 40 columns, and let up to four of 34 algorithms learn it. There are sums and
   products with an index, lines and functions of your own, cases, slopes and integrals, so that it also solves
   differential equations. A weight can be dragged, and its curve follows. The surface shows the cost over any two of the
-  weights, and a map the predictions over any two columns. Slopes and curvature are exact.
+  weights, and a map the predictions over any two columns. Noise, gaps, related columns, penalties and small batches are
+  settings. Slopes and curvature are exact.
 - **All simulations in pictures:** a new page to begin with. It opens at once, before anything is loaded.
 - The folders are now `backend/`, `frontend/`, `standalone/` and `docs/`. Inside, everything has its
   place: `js/`, `css/` and `assets/`, one folder for each page, and `core/` for what they share. The first client, made in Unity, is gone; it is

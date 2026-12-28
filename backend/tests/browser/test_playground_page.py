@@ -324,3 +324,42 @@ def test_a_cost_without_data_needs_no_rows(page):
     assert page.locator("#data-part").is_hidden()
     page.click("#tab-values")
     expect(page.locator("#values tbody")).to_contain_text("a")
+
+
+def test_the_formula_can_be_made_small_and_opened_again(page):
+    settle(page)
+    high = page.locator("#stage").bounding_box()["height"]
+    page.click("#fold")
+    expect(page.locator("#palette")).to_be_hidden()
+    expect(page.locator("#formula-field")).to_be_hidden()
+    assert page.locator("#stage").bounding_box()["height"] > high + 100
+    # Another example is shown in the small line, and it stays small on the next visit.
+    page.select_option("#example", "6")
+    settle(page)
+    expect(page.locator("#small-formula")).to_contain_text("sin")
+    page.reload()
+    settle(page)
+    expect(page.locator("#palette")).to_be_hidden()
+    page.click("#small-formula")
+    expect(page.locator("#palette")).to_be_visible()
+
+
+def test_more_settings_change_the_data_and_the_cost_and_come_back_with_the_link(page):
+    page.select_option("#example", "9")
+    settle(page)
+    page.locator("summary", has_text="More about the data").click()
+    page.locator("summary", has_text="More about the training").click()
+    with page.expect_response("**/run_playground") as answer:
+        page.get_by_label("Where the x lie").select_option("even")
+    assert answer.value.json()["seen"]["columns"]["x"]
+    settle(page)
+    cost = page.locator("#by-hand").inner_text()
+    page.get_by_label("Penalty on squared weights (L2)", exact=True).fill("0.5")
+    page.keyboard.press("Enter")
+    settled(page)
+    assert page.locator("#by-hand").inner_text() != cost
+    page.wait_for_function("decodeURIComponent(location.hash).includes('\"l2\":0.5')")
+    page.reload()
+    settle(page)
+    assert page.get_by_label("Where the x lie").input_value() == "even"
+    assert page.locator("#message").inner_text() == ""

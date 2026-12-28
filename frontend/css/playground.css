@@ -7,6 +7,16 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
 .sheet .top { display: flex; align-items: center; gap: 8px; }
 .sheet h2 { margin: 0 auto 0 0; }
 .sheet .top button { width: 32px; padding: 0; }
+.sheet .top #fold { width: auto; border: 0; background: none; padding: 0 8px 0 0; margin-left: -4px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+#fold svg { transition: rotate .2s var(--ease); }
+#fold[aria-expanded=false] svg { rotate: -90deg; }
+/* Made small, only the formula stays, and the pictures get the room. */
+.folded#bench { grid-template-columns: minmax(0, 1fr); }
+.folded .palette, .folded .sheet > :not(.top), .folded .top > :not(h2, #small-formula) { display: none !important; }
+.folded .sheet { padding: 8px 16px; }
+.folded .sheet h2 { margin: 0; flex: none; }
+#small-formula { flex: 1; display: flex; align-items: center; gap: 28px; overflow-x: auto; scrollbar-width: none; cursor: pointer; font: 18px "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif; border-radius: 8px; padding: 2px 10px; background: var(--page); min-height: 34px; }
+#small-formula > * { flex: none; }
 .sheet .top svg { width: 17px; display: block; margin: auto; }
 .sheet textarea, .sheet input[type=text] { width: 100%; display: block; height: auto; min-height: 36px; padding: 8px 10px; resize: vertical; }
 .sheet .hint, .sheet .problem { margin: 0; overflow-wrap: anywhere; max-height: 3em; overflow-y: auto; }
@@ -106,6 +116,8 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
   .sheet, .palette { padding: 12px; }
   .sheet .top { flex-wrap: wrap; }
   .sheet .top button { width: 44px; }
+  .sheet .top { gap: 6px; }
+  #writing span { padding: 11px 7px; }
   .goal .switch { flex: 1 0 100%; }
   .goal .switch label { flex: 1 1 0; white-space: normal; }
   .goal .switch { align-items: center; }

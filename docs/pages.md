@@ -94,6 +94,9 @@ A place for models of your own.
   where the first algorithm stands.
 - Make rows from a rule with up to 12 columns, noise and outliers, or open a CSV with up to 40 columns and 5,000 rows.
   A part of the rows is held back, and the cost on it is shown beside the other.
+- **More about the data**: another kind of noise, noise that grows, rows that lie evenly or mostly in the middle, a gap
+  without rows, and columns that are alike.
+- **More about the training**: how many rows a step sees, and a penalty on squared (ridge) or absolute weights (lasso).
 - Let up to four of 34 algorithms learn it, or a rule of your own. Keep a weight as it is by taking away its tick.
 - **Surface** shows the cost over any two of the weights. The others stay where the walk ended, or where it was at the
   step you choose with **Cut here**. **Predictions** shows the model against the data, and

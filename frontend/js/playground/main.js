@@ -25,16 +25,26 @@ const ENDS = { steps: "Still moving when the steps ran out", flat: "The ground i
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
 const MADE = [
   amount("features", "Columns x1, x2, …", 1, 12, { whole: true }), amount("rows", "Rows", 10, 2000, { whole: true, fine: true }), amount("noise", "Noise", 0, 3, { fine: true }),
-  amount("outliers", "Share of outliers", 0, 0.5), amount("reach", "x goes from −r to r, r =", 0.5, 10), amount("seed", "Seed of the data", 0, 99, { whole: true }),
+  amount("reach", "x goes from −r to r, r =", 0.5, 10), amount("seed", "Seed of the data", 0, 99, { whole: true }),
+];
+const MORE_MADE = [
+  { name: "noise_kind", label: "Kind of noise", options: [{ name: "normal", label: "Bell curve" }, { name: "uniform", label: "Even between two limits" }, { name: "heavy", label: "Mostly small, sometimes huge" }] },
+  amount("growth", "Noise grows with the first column", 0, 1), amount("outliers", "Share of outliers", 0, 0.5),
+  { name: "spacing", label: "Where the x lie", options: [{ name: "uniform", label: "Anywhere in the range" }, { name: "normal", label: "Mostly in the middle" }, { name: "even", label: "Evenly spaced" }] },
+  amount("gap", "Part in the middle without rows", 0, 0.9), amount("related", "How alike the columns are", 0, 0.99),
+];
+const TRAINING = [
+  amount("batch", "Rows per step, 0 for all", 0, 500, { whole: true, fine: true }),
+  amount("l2", "Penalty on squared weights (L2)", 0, 1, { fine: true }), amount("l1", "Penalty on absolute weights (L1)", 0, 1, { fine: true }),
 ];
 const HELD = [amount("share", "Share held back as new rows", 0.05, 0.5), amount("seed", "Seed of the split", 0, 99, { whole: true })];
-const DATA = { kind: "made", formula: "sin(x)", features: 1, rows: 200, noise: 0.2, outliers: 0, reach: 3, seed: 0, target: "", scaled: true, share: 0.2 };
+const DATA = { kind: "made", formula: "sin(x)", features: 1, rows: 200, noise: 0.2, noise_kind: "normal", growth: 0, outliers: 0, spacing: "uniform", gap: 0, related: 0, reach: 3, seed: 0, target: "", scaled: true, share: 0.2 };
 // Weights nobody has chosen begin with different numbers, or equal neurons would stay equal for ever.
 const FIRST = [0.5, -0.3, 0.8, -0.6, 0.2, -0.9, 0.4];
 const firstOf = (k) => FIRST[k] ?? Number((((k * 0.618) % 1) * 2 - 1).toFixed(2));
 const WAIT = 600; // milliseconds after the last change of a formula
 
-const planOf = (plan) => structuredClone({ fixed: [], axes: null, steps: 300, show: "space", sides: null, weights: {}, ...plan, data: { ...DATA, ...plan.data } });
+const planOf = (plan) => structuredClone({ fixed: [], axes: null, steps: 300, batch: 0, l1: 0, l2: 0, spread: 2, show: "space", sides: null, weights: {}, ...plan, data: { ...DATA, ...plan.data } });
 const state = { catalog: null, plan: planOf(EXAMPLES[0][2]), names: [], table: null, result: null, time: 0, playing: false, through: null, reading: null, field: null };
 const scene = new Scene($("surface"), $("labels"), { names: ["", "", "cost"] });
 const algorithm = (walker) => state.catalog.algorithms.find((a) => a.name === walker.algorithm);
@@ -74,7 +84,7 @@ async function update(then) {
 
 /** Which names are weights. New ones get a first value, and those that are gone are forgotten. */
 async function understand() {
-  const { plan } = state, answer = await post("read_model", { formula: plan.formula, loss: plan.loss, columns: columns() }).catch((error) => {
+  const { plan } = state, answer = await post("read_model", { formula: plan.formula, loss: plan.loss, columns: columns(), l1: plan.l1, l2: plan.l2 }).catch((error) => {
     if (error instanceof ApiError) {
       $("problem").textContent = error.message;
       $("formula").setAttribute("aria-invalid", "true");
@@ -352,15 +362,24 @@ function showAll() {
   const { plan } = state;
   for (const field of FIELDS) bring(field);
   showGoal();
+  showSmall();
   for (const radio of document.getElementsByName("source")) radio.checked = radio.value === plan.data.kind;
   $("made").hidden = plan.data.kind !== "made";
   $("table").hidden = plan.data.kind !== "table";
-  const controls = (list) => list.map((control) => slider(control, plan.data[control.name], (value) => {
-    plan.data[control.name] = value;
-    if (control.name === "features") palette.show();
-    changed();
-  }));
+  const controls = (list, from = plan.data) => list.map((control) => {
+    const set = (value) => {
+      from[control.name] = value;
+      if (control.name === "features") { palette.show(); showRelated(); }
+      changed();
+    };
+    return control.options ? choice(control, from[control.name], set) : slider(control, from[control.name], set);
+  });
+  const showRelated = () => { $("more-controls").querySelector("[data-name=related]").hidden = plan.data.features < 2; };
   $("data-controls").replaceChildren(...controls(MADE));
+  $("more-controls").replaceChildren(...controls(MORE_MADE));
+  showRelated();
+  $("training-controls").replaceChildren(...controls(TRAINING, plan));
+  $("spread").replaceChildren(slider(amount("spread", "How far another start may lie from 0", 0.1, 10, { fine: true }), plan.spread, (value) => { plan.spread = value; remember(); }));
   $("table-controls").replaceChildren(...controls(HELD));
   $("table-more").hidden = !state.table;
   $("scaled").checked = plan.data.scaled;
@@ -454,6 +473,21 @@ function showGoal() {
 }
 const same = (one, other) => one.replace(/\s/g, "") === other.replace(/\s/g, "");
 
+/** Makes the formula and its signs a single line, or opens them again. */
+function folded(small) {
+  $("bench").classList.toggle("folded", small);
+  $("fold").setAttribute("aria-expanded", !small);
+  $("small-formula").hidden = !small;
+  if (small) showSmall();
+  try { localStorage.setItem("playground-folded", small ? "1" : ""); } catch { /* Not every browser keeps things. */ }
+}
+function showSmall() {
+  if ($("small-formula").hidden) return;
+  let lines;
+  try { lines = read(state.plan.formula).map(draw); } catch { lines = [state.plan.formula]; }
+  $("small-formula").replaceChildren(...lines);
+}
+
 const editors = {}, palette = {};
 function connectFormulas() {
   for (const field of FIELDS) {
@@ -477,6 +511,9 @@ function connectFormulas() {
     // One goes on writing where one was.
     editor.host.focus();
   });
+  $("fold").addEventListener("click", () => folded(!$("bench").classList.contains("folded")));
+  $("small-formula").addEventListener("click", () => { folded(false); editors.formula.host.focus(); });
+  try { if (localStorage.getItem("playground-folded") === "1") folded(true); } catch { /* Then it begins open. */ }
   for (const radio of document.getElementsByName("writing")) radio.addEventListener("change", () => {
     writing(radio.value);
     for (const field of FIELDS) bring(field);
@@ -540,7 +577,7 @@ function connect() {
   connectFormulas();
   $("shuffle").addEventListener("click", () => {
     const { weights, fixed } = state.plan;
-    for (const name of Object.keys(weights)) if (!fixed.includes(name)) weights[name] = Number((4 * Math.random() - 2).toFixed(2));
+    for (const name of Object.keys(weights)) if (!fixed.includes(name)) weights[name] = Number(((2 * Math.random() - 1) * state.plan.spread).toFixed(2));
     showWeights();
     changed();
   });
@@ -639,10 +676,12 @@ function recall() {
     if (typeof kept.formula !== "string" || typeof kept.loss !== "string") return;
     const numbers = (given) => Object.fromEntries(Object.entries(given ?? {}).filter(([, value]) => Number.isFinite(value)));
     const walkers = (Array.isArray(kept.walkers) ? kept.walkers : []).filter((w) => state.catalog.algorithms.some((a) => a.name === w?.algorithm && a.any_count) && typeof w.settings === "object").slice(0, COLORS.length);
-    const data = Object.fromEntries(MADE.filter(({ name, low, high, whole }) => { const value = kept.data?.[name]; return Number.isFinite(value) && value >= low && value <= high && (!whole || Number.isInteger(value)); }).map(({ name }) => [name, kept.data[name]]));
+    const data = Object.fromEntries([...MADE, ...MORE_MADE.filter(({ options }) => !options)].filter(({ name, low, high, whole }) => { const value = kept.data?.[name]; return Number.isFinite(value) && value >= low && value <= high && (!whole || Number.isInteger(value)); }).map(({ name }) => [name, kept.data[name]]));
+    for (const { name, options } of MORE_MADE) if (options?.some((one) => one.name === kept.data?.[name])) data[name] = kept.data[name];
+    const training = Object.fromEntries([...TRAINING, amount("spread", "", 0.1, 10)].filter(({ name, low, high, whole }) => { const value = kept[name]; return Number.isFinite(value) && value >= low && value <= high && (!whole || Number.isInteger(value)); }).map(({ name }) => [name, kept[name]]));
     if (typeof kept.data?.formula === "string") data.formula = kept.data.formula;
     return planOf({
-      formula: kept.formula, loss: kept.loss, weights: numbers(kept.weights), walkers: walkers.length ? walkers : [fresh("Adam")], data,
+      ...training, formula: kept.formula, loss: kept.loss, weights: numbers(kept.weights), walkers: walkers.length ? walkers : [fresh("Adam")], data,
       fixed: Array.isArray(kept.fixed) ? kept.fixed.filter((name) => typeof name === "string") : [], axes: Array.isArray(kept.axes) ? kept.axes : null,
       steps: Number.isInteger(kept.steps) && kept.steps >= 10 && kept.steps <= 2000 ? kept.steps : 300, show: ["fit", "map"].includes(kept.show) ? kept.show : "space", sides: Array.isArray(kept.sides) && kept.sides.length === 2 ? kept.sides : null,
     });

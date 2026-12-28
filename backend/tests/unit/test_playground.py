@@ -11,7 +11,7 @@ from app import WEB_CLIENT, create_app
 from core.backward import value_and_slopes
 from core.expressions import FUNCTIONS, Expression, variable
 from services.playground import own_data
-from services.playground.own_data import NOTHING, from_table, make, read_table
+from services.playground.own_data import NOISES, NOTHING, Shape, from_table, make, read_table
 from services.playground.own_model import Formulas, OwnModel
 from services.playground.walks import walk
 
@@ -284,3 +284,71 @@ def test_the_examples_use_only_algorithms_that_there_are():
     assert names and all(ALGORITHMS.get(name).any_count for name in names)
     page = Path(WEB_CLIENT / "playground.html").read_text("utf-8")
     assert f"{sum(a.any_count for a in ALGORITHMS) - 1} algorithms" in page
+
+
+# ---- More settings
+
+
+@pytest.mark.parametrize("kind", NOISES)
+def test_every_kind_of_noise_is_equally_strong(kind):
+    noise = NOISES[kind](np.random.default_rng(0), 400_000)
+    assert noise.mean() == pytest.approx(0, abs=0.01)
+    assert noise.std() == pytest.approx(1, abs=0.05)
+
+
+def test_noise_can_grow_and_the_middle_can_be_empty():
+    seen, new = make("0 * x", 1, 4000, 1, 0, 2, 0, Shape(growth=1, gap=0.5))
+    x, y = np.abs(seen.columns["x"]), seen.y
+    assert 1 <= x.min() and x.max() <= 2
+    assert y[x > 1.9].std() > 1.5 * y[x < 1.2].std()
+    # What is asked later lies in the gap as well.
+    assert np.abs(new.columns["x"]).min() < 0.1
+
+
+@pytest.mark.parametrize("spacing", ["uniform", "normal", "even"])
+@pytest.mark.parametrize("related", [0, 0.9])
+def test_rows_stay_in_the_range_and_columns_can_be_alike(spacing, related):
+    seen, _new = make("x1 + x2", 2, 3000, 0, 0, 5, 1, Shape(spacing=spacing, related=related))
+    first, second = seen.columns["x1"], seen.columns["x2"]
+    assert max(np.abs(first).max(), np.abs(second).max()) <= 5
+    assert np.corrcoef(first, second)[0, 1] == pytest.approx(related, abs=0.06)
+    if spacing == "even":
+        assert np.diff(np.sort(first)) == pytest.approx(np.full(2999, 10 / 2999))
+
+
+def test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn():
+    from sklearn.linear_model import Lasso, Ridge
+
+    seen, _new = make("2 x1 + 0.05 x2 - x3", 3, 200, 0.5, 0, 2, 0)
+    table, names = np.column_stack([*seen.columns.values()]), ("x1", "x2", "x3")
+    plane = "a*x1 + b*x2 + c*x3"
+    ridge = Formulas(plane, SQUARED, names, l2=0.3)
+    found = walk(
+        OwnModel(ridge, ridge.weights, {}), seen, seen, ALGORITHMS.get("Newton")({}), np.ones(3), 20
+    )
+    theirs = Ridge(alpha=2 * 0.3 * 200, fit_intercept=False).fit(table, seen.y).coef_
+    assert found["path"][-1] == pytest.approx(theirs, abs=1e-8)
+    lasso = Formulas(plane, SQUARED, names, l1=0.4)
+    model = OwnModel(lasso, lasso.weights, {})
+    theirs = Lasso(alpha=0.4, fit_intercept=False, tol=1e-12).fit(table, seen.y).coef_
+    # No other place around it is cheaper.
+    around = theirs + 0.01 * np.random.default_rng(0).normal(size=(300, 3))
+    assert model.costs_at(seen, around).min() >= model.calculate_cost(seen, theirs)
+
+
+def test_a_step_can_see_a_few_rows_only():
+    walkers = [{"algorithm": name, "settings": {}} for name in ("Adam", "LBFGS")]
+    every, some = ask(walkers=walkers).get_json(), ask(walkers=walkers, batch=8).get_json()
+    assert every["runs"][0]["cost"] != some["runs"][0]["cost"]
+    # An algorithm that measures how steep the way is needs all of them.
+    assert every["runs"][1]["cost"] == some["runs"][1]["cost"]
+    assert some == ask(walkers=walkers, batch=8).get_json()
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [{"l1": -1}, {"batch": 1.5}, {"data": {"formula": "x", "spacing": "odd"}},
+     {"data": {"formula": "x", "gap": 1}}, {"data": {"formula": "x", "noise_kind": 3}}],
+)  # fmt: skip
+def test_settings_outside_their_range_are_refused(wrong):
+    assert ask(**wrong).status_code == 400
