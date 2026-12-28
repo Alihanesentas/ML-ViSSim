@@ -15,6 +15,7 @@ from services.equations.notation import (
     spelled,
     understood,
 )
+from services.equations.reference import NoReference, key, program
 
 MOST_UNKNOWNS, MOST_VARIABLES, HIGHEST = 4, 3, 4
 CONDITION_WEIGHT = 10
@@ -79,7 +80,9 @@ def set_up(text: str, spans=(), neurons: int = 8, layers: int = 1, table: bool =
         (one.text, CONDITION_WEIGHT) for one in given
     ]
     measured = any("y" in one.names for one in told)
-    missing = _missing(orders, columns, given, _has_source(laws, unknowns))
+    missing = _missing(
+        orders, columns, given, _has_source(laws, unknowns), _from_above(laws, columns, numbers)
+    )
     if table and measured:
         missing = []
     names = dict.fromkeys(name for one in told for name in one.names if name not in variables)
@@ -147,7 +150,41 @@ def _has_source(laws, unknowns) -> bool:
     return not all(zero(law.tree) for law in laws)
 
 
-def _missing(orders, columns, given, source) -> list[str]:
+def _from_above(laws, columns, numbers) -> set[tuple[str, str]]:
+    """The unknowns and places in which everything moves from high to low, as in u_t = u_x.
+
+    What such a law carries along comes in at the upper edge. A value at the lower one would
+    contradict what arrives there, and the problem would have no solution.
+    """
+    found, grid = set(), np.linspace(0, 1, 9)
+    where = np.meshgrid(*[grid] * len(columns), indexing="ij")
+    at = {name: low + (high - low) * g for (name, low, high), g in zip(columns, where, strict=True)}
+    for law in laws:
+        for name, letters in law.slopes:
+            if len(letters) != 1 or letters == ("t",) or (name, ("t",)) not in law.slopes:
+                continue
+            (place,) = letters
+            names = {n for n, _ in law.slopes}
+            try:
+                run = program(law.tree, names, list(at))
+                rest = {key(n, by): 0.0 for n, by in law.slopes if by}
+                rest |= {key(n, ()): 0.5 for n in names} | {
+                    n: numbers.get(n, 1.0) for n in law.names
+                }
+                rest |= at
+                flat, along, later = (
+                    np.asarray(run(rest | more), float)
+                    for more in ({}, {key(name, place): 1.0}, {key(name, "t"): 1.0})
+                )
+            except NoReference:
+                continue
+            with np.errstate(all="ignore"):
+                if np.all((along - flat) / (later - flat) < 0):
+                    found.add((name, place))
+    return found
+
+
+def _missing(orders, columns, given, source, from_above) -> list[str]:
     """The conditions a solution still needs: one for every order in every direction."""
     found, spans = [], {name: (low, high) for name, low, high in columns}
     alone = len(columns) == 1
@@ -169,6 +206,8 @@ def _missing(orders, columns, given, source) -> list[str]:
                 else [(k, low) for k in range((order + 1) // 2)]
                 + [(k, high) for k in range(order // 2)]
             )
+            if order == 1 and (name, variable) in from_above:
+                wanted = [(0, high)]
             if there:
                 # Somebody has begun with them. The lowest slopes that are not there are added.
                 taken = [k for one, orders_of in have if variable in one.places for k in orders_of]

@@ -112,7 +112,7 @@ A place for models of your own.
 - Below, **Every equation** shows what each of them costs and how hard it pulls at the weights. If a condition pulls much
   harder than the law, change the number beside it. **Numbers of the law** shows how a friction is found.
 - The found solution is compared with a classical one: Runge–Kutta or collocation for one variable, differences for a time
-  and a place or for two places. If neither fits, the page says why. A solution you know can be typed in as well.
+  and a place or for two places. If neither fits, or if its answer still changes on a finer grid, the page says why. A solution you know can be typed in as well.
 - Drag a weight: the white curve follows at once, and its cost is shown. **Go on from here** begins the next walk
   where the first algorithm stands.
 - Make rows from a rule with up to 12 columns, noise and outliers, or open a CSV with up to 40 columns and 5,000 rows.

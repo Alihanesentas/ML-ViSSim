@@ -19,8 +19,11 @@
   with SciPy (they are taken at 16 places after Gauss and Legendre), the lowest points with least squares of NumPy and the logistic
   regression of scikit-learn. The view *How it learns* is calculated from the same steps: the parts of its neurons add up to
   the network, and those of its equations to the cost. A network that solves an equation is an approximation, so the page says how far it
-  is off a classical numerical solution on the rows, at most. That one is compared with eight exact solutions and is off by
-  less than 0.0004 (`tests/unit/test_playground.py`, `tests/unit/test_script.py`, `tests/unit/test_equations.py`).
+  is off a classical numerical solution on the rows, at most. That one is itself
+  calculated on several grids until two of them agree to a hundredth of its height at 99 of 100 places. If they do not,
+  the page says that there is nothing to compare with. It is tested with 20 exact solutions
+  (`tests/unit/test_playground.py`, `tests/unit/test_script.py`, `tests/unit/test_equations.py`,
+  `tests/unit/test_reference.py`).
 - A run says where it ended: `minimum`, `local_minimum`, `saddle`, `diverged`, `step_limit`,
   `finished` (a search has tried everything) or `outside` (a valley beyond the range of an own function).
 - Every step returns a `state` text to send back with the next one. It holds the exact position and
