@@ -375,6 +375,7 @@ def create_physics_api() -> Blueprint:
                         "label": comparing.METHODS[name],
                         "weights": _list(found["weights"][k]),
                         "small": float(found["small"][k]),
+                        "stop": found["stops"][k],
                         "parts": _list(found["parts"][:, k]),
                         "pulls": _list(found["pulls"][:, k]),
                         "numbers": _list(found["numbers"][:, k]),
@@ -496,6 +497,7 @@ def create_physics_api() -> Blueprint:
                         if name == "physics" and asked.sought
                         else None,
                         "small": _list(some["small"]) if name == "regular" else None,
+                        "stops": _list(some["stops"]) if name == "regular" else None,
                     }
                     for name, some in found.items()
                 },

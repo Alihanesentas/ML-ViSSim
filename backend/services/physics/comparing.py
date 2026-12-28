@@ -1,21 +1,24 @@
 """The same networks with and without physics, and what each of them gets wrong where."""
 
+from dataclasses import dataclass
+
 import numpy as np
 
 from core.errors import InvalidInput
 from services.equations.reference import NoReference
-from services.physics.loss import Loss
+from services.physics.loss import Loss, padded
 from services.physics.measuring import Measured, errors, simple
 from services.physics.plan import Plan
 from services.physics.training import train
 
-# How strongly large weights may be punished in a network without physics. It chooses by itself.
+# How strongly large weights may be punished in a network without physics. It chooses by itself,
+# and also when it stops.
 SMALL = (0.0, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1)
 PARTS = 5
 FRAMES = 48
 METHODS = {
     "plain": "Measurements only",
-    "regular": "Measurements only, kept smooth",
+    "regular": "Measurements only, carefully",
     "conditions": "Measurements, start and edges",
     "physics": "Measurements and equations",
     "only": "Equations only",
@@ -50,11 +53,20 @@ def methods_of(plan: Plan) -> list[str]:
     return [*found.values()]
 
 
-def best_small(plan: Plan, seen: list[Measured], seeds: list[int]) -> np.ndarray:
-    """For every set of measurements the punishment that guesses left-out ones best.
+@dataclass
+class Careful:
+    """What a network without physics has chosen for itself: a punishment, and when to stop."""
+
+    small: np.ndarray
+    stops: np.ndarray
+
+
+def carefully(plan: Plan, seen: list[Measured], seeds: list[int]) -> Careful:
+    """For every set of measurements the punishment and the step that guess left-out ones best.
 
     The measurements are cut into parts. Each part is guessed by a network that has not seen it.
-    Nothing that is held back for the judgement is used.
+    Nothing that is held back for the judgement is used. Whoever trains a network on a handful of
+    measurements would do both, so a comparison without them would flatter the equations.
     """
     jobs, cut, rests = [], [], []
     for k, (some, seed) in enumerate(zip(seen, seeds, strict=True)):
@@ -80,17 +92,48 @@ def best_small(plan: Plan, seen: list[Measured], seeds: list[int]) -> np.ndarray
         np.tile(weights_of(data, "plain"), (len(jobs), 1)),
         np.array([much for _k, much in jobs]),
     )
-    own = plan.choices
-    done = train(loss, loss.start(start), own.steps, own.algorithm, own.rate)
-    off = np.zeros((len(seen), len(SMALL)))
-    for i, ((k, much), rest) in enumerate(zip(jobs, rests, strict=True)):
-        one, total = loss.take(np.array([i])), 0.0
-        for name, rows in rest.items():
-            found = one.predict(done.theta[[i]], rows)[0, :, plan.equations.unknowns.index(name)]
-            size = plan.scales([seen[k]]).sizes[0, 0, plan.equations.unknowns.index(name)]
-            total += (((found - rows["value"]) / size) ** 2).sum()
-        off[k, SMALL.index(much)] += total if np.isfinite(total) else np.inf
-    return np.array(SMALL)[off.argmin(axis=1)]
+    whole, own = plan.scales(seen).sizes, plan.choices
+    # For every unknown the left-out rows of all jobs, and how large its numbers are.
+    left = []
+    for name in rests[0]:
+        k = plan.equations.unknowns.index(name)
+        size = np.array([whole[min(j, len(whole) - 1), 0, k] for j, _much in jobs])
+        left.append((k, padded([rest[name] for rest in rests]), size[:, None]))
+    keep, off = frames(own.steps), []
+
+    def onstep(step, theta):
+        if step not in keep:
+            return
+        total = np.zeros(len(jobs))
+        for k, rows, size in left:
+            wrong = (loss.predict(theta, rows.columns)[..., k] - rows.columns["value"]) / size
+            total += (wrong**2 * (rows.share > 0)).sum(axis=1)
+        off.append(np.where(np.isfinite(total), total, np.inf))
+
+    train(loss, loss.start(start), own.steps, own.algorithm, own.rate, onstep)
+    # (steps, sets, parts, punishments), and the parts added up.
+    sums = np.reshape(off, (len(keep), len(seen), PARTS, len(SMALL))).sum(axis=2)
+    best = [np.unravel_index(sums[:, k].argmin(), sums[:, k].shape) for k in range(len(seen))]
+    return Careful(
+        np.array([SMALL[much] for _step, much in best]), np.array([keep[step] for step, _ in best])
+    )
+
+
+class Stopping:
+    """Networks that keep what they were at a step of their own, whatever is trained on."""
+
+    def __init__(self, stops: dict[int, int]):
+        self.stops, self.kept = stops, {}
+
+    def __call__(self, step: int, theta: np.ndarray) -> np.ndarray:
+        found = theta
+        for k, stop in self.stops.items():
+            if step <= stop:
+                self.kept[k] = theta[k].copy()
+            else:
+                found = theta.copy() if found is theta else found
+                found[k] = self.kept[k]
+        return found
 
 
 def _part(plan: Plan, method: str) -> Plan:
@@ -153,8 +196,11 @@ def compare(plan: Plan, truth, seen: Measured, shown: str) -> dict:
     methods = methods_of(plan)
     count = len(methods)
     small = np.full(count, own.small)
+    stops = {}
     if "regular" in methods:
-        small[methods.index("regular")] = max(own.small, best_small(plan, [seen], [seed])[0])
+        at, chosen = methods.index("regular"), carefully(plan, [seen], [seed])
+        small[at], stops[at] = max(own.small, chosen.small[0]), int(chosen.stops[0])
+    stopping = Stopping(stops)
     weights = np.stack([weights_of(plan, name) for name in methods])
     loss = plan.loss(plan.rows([seen], [seed]), plan.scales([seen]), weights, small)
     keep, parts, pulls, guesses, off, numbers = frames(own.steps), [], [], [], [], []
@@ -163,6 +209,7 @@ def compare(plan: Plan, truth, seen: Measured, shown: str) -> dict:
     def onstep(step, theta):
         if step not in keep:
             return
+        theta = stopping(step, theta)
         parts.append(loss.parts(theta))
         pulls.append(loss.pulls(theta))
         guesses.append(loss.predict(theta, judge.places)[..., judge.k])
@@ -176,6 +223,7 @@ def compare(plan: Plan, truth, seen: Measured, shown: str) -> dict:
         "frames": keep,
         "weights": weights,
         "small": small,
+        "stops": [stops.get(k) for k in range(count)],
         "parts": np.array(parts),
         "pulls": np.array(pulls),
         "guesses": np.array(guesses),
@@ -201,19 +249,27 @@ def experiment(plan: Plan, truth, seen: list[Measured], seeds, shown: str, only=
     scales = plan.scales(seen)
     for method in only or methods_of(plan):
         some = _part(plan, method)
-        small = np.full(len(seeds), own.small)
+        small, stops = np.full(len(seeds), own.small), np.full(len(seeds), own.steps)
         if method == "regular":
-            small = np.maximum(small, best_small(plan, seen, seeds))
+            chosen = carefully(plan, seen, seeds)
+            small, stops = np.maximum(small, chosen.small), chosen.stops
         weights = np.tile(weights_of(some, method, factor), (len(seeds), 1))
         loss = some.loss(some.rows(seen, seeds), scales, weights, small)
-        done = train(loss, loss.start(seeds), own.steps, own.algorithm, own.rate)
+        stopping, last = Stopping(dict(enumerate(stops.tolist()))), []
+
+        def onstep(step, theta, stopping=stopping, last=last):
+            last[:] = [stopping(step, theta)]
+
+        train(loss, loss.start(seeds), int(stops.max()), own.algorithm, own.rate, onstep)
+        theta = last[0]
         found[method] = {
             "off": [
-                judge(_guess(loss.take(np.array([i])), done.theta[[i]], judge.k))
+                judge(_guess(loss.take(np.array([i])), theta[[i]], judge.k))
                 for i, judge in enumerate(judges)
             ],
             "small": small,
-            "numbers": loss.numbers(done.theta),
+            "stops": stops,
+            "numbers": loss.numbers(theta),
         }
     if not only:
         each = [others(plan, one, judge, shown) for one, judge in zip(seen, judges, strict=True)]
