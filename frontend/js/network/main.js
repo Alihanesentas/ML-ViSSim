@@ -9,7 +9,8 @@ import { $, say, showScores, showAbout, connectTabs, connectKeys, clock, calm } 
 import { plot } from "../core/plot.js";
 import { showPages } from "../core/pages.js";
 import { Scene } from "../surface/scene.js";
-import { Signals } from "./signals.js";
+import { Board, chooseColumns } from "./own.js";
+import { BEND, Signals, addActivation } from "./signals.js";
 import { fill, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 import { PARTS, Split, meaning, open, percent } from "./split.js";
@@ -48,6 +49,7 @@ const EXAMPLES = [
   ["What a score is worth", "Sixty points, and twelve of them are the test. All sixteen networks are about equally good: 82 to 89 % on new points. But their tests say anything from 58 to 100 %. Take 1,000 points, and the scores move together.", { rows: 60, noise: 0.3, rate: 0.02 }, "split"],
   ["Chosen by its score", "Sixteen networks learn, and validation chooses the best. That is a good choice, but its 95 % are too good to be true, since they were the reason to choose it. Only the test, which chose nothing, comes close to what new points say.", { shape: "spirals", noise: 0.1, layers: [12, 12], rate: 0.02, seed: 14, validation: 10, split_seed: 1 }, "split", "start"],
   ["Which one learns fastest?", "Two moons and every algorithm there is here, each at the learning rate that suits it. All begin with the same numbers and read the points in the same order. Press play and see who finds the bend first. Choose a picture to look into that network.", { epochs: 60 }, "algorithms"],
+  ["A bend of your own", "This activation is not in the list. It was typed in as z * sigmoid(z), and the network learns with its exact slope. Write another one below “Network”: sin(z) + z / 2, or exp(-z^2).", { shape: "circles", activation: "z * sigmoid(z)", rate: 0.02 }],
   ["Steps that are too long", "Plain gradient descent with a large rate. The ball jumps from wall to wall instead of walking down.", { optimizer: "sgd", rate: 8, batch: 200, layers: [6, 6], epochs: 150 }],
 ];
 
@@ -171,6 +173,8 @@ function choose(seed) {
 }
 
 function remember() {
+  // Many points make an address too long, and those of a table are private.
+  if (state.plan.points && (state.table || state.plan.points.y.length > 300)) return history.replaceState(null, "", location.pathname);
   history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify(state.plan))}`);
 }
 
@@ -224,6 +228,8 @@ function setFrame(frame) {
   drawCharts(epoch);
 }
 
+/** What stands for the world: new points of the same rule, or own ones that no network learns from. */
+const newOnes = () => (state.plan.points ? `${state.split.sizes.world} points kept aside` : "2,000 new points");
 const showShares = (scores) => showScores(scores.map(([share, text]) => [percent(share), text]));
 
 /** The view of the three parts. All numbers next to it are those of the network it shows. */
@@ -233,7 +239,7 @@ function showSplit(epoch) {
   if (!split) return;
   const { i } = parts, { right, loss, sizes, best } = split, cells = split.side ** 2, at = best[i];
   drawAnswer($("answer"), split.pictures[k].subarray(i * cells, (i + 1) * cells), split.points, state.run.reach);
-  showShares(PARTS.map(({ name, label }) => [right[name][k][i], name === "world" ? "right on 2,000 new points" : `${label}, ${sizes[name]} points`]));
+  showShares(PARTS.map(({ name, label }) => [right[name][k][i], name === "world" ? `right on ${newOnes()}` : `${label}, ${sizes[name]} points`]));
   showAbout([
     ...PARTS.map(({ name, label }) => [`Loss, ${label.toLowerCase()}`, short(loss[name][k][i], 6)]),
     ["Validation stops at", `epoch ${split.epochs[at]}`], ["Test score there", percent(right.test[at][i])], ["New points there", percent(right.world[at][i])],
@@ -242,7 +248,7 @@ function showSplit(epoch) {
   const x = { title: "Epoch", range: [0, split.epochs.at(-1)] };
   const lines = (of) => PARTS.map(({ name, label, color }) => ({ name: label.toLowerCase(), color: `var(${color})`, points: of[name].map((row, n) => [split.epochs[n], row[i]]), faded: name === "world" ? 0.45 : undefined }));
   const more = { cursor: epoch, tooltip: true };
-  keys(PARTS.map(({ name, label, color }) => [color, name === "world" ? "2,000 new points" : label]));
+  keys(PARTS.map(({ name, label, color }) => [color, name === "world" ? newOnes() : label]));
   if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: lines(loss), references: [{ axis: "x", at: split.epochs[at], name: "validation stops here: epoch" }], ...more });
   if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Share of right answers" }, lines: lines(right), references: [{ axis: "x", at: split.epochs[at], name: "validation stops here: epoch" }], ...more });
   drawSlopes(epoch);
@@ -272,7 +278,7 @@ function drawSlopes(epoch) {
 function drawCharts(epoch) {
   const { history: past, frames } = state.run, x = { title: "Epoch", range: [0, frames.at(-1).epoch] };
   const pair = (name) => [line("own points", "var(--run-1)", past[`${name}_seen`]), line("new points", "var(--run-2)", past[`${name}_unseen`])];
-  keys([["--run-1", "points it learns from"], ["--run-2", "1,000 new points"]]);
+  keys([["--run-1", "points it learns from"], ["--run-2", state.plan.points ? `${state.run.new} points kept aside` : "1,000 new points"]]);
   if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: pair("loss"), references: [{ axis: "x", at: past.best_epoch, name: "lowest on new points: epoch" }], cursor: epoch, tooltip: true });
   if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Share of right answers" }, lines: pair("right"), cursor: epoch, tooltip: true });
   drawSlopes(epoch);
@@ -337,16 +343,79 @@ function showControls() {
   const { plan, choices } = state;
   for (const [id, controls] of Object.entries(CONTROLS)) {
     // An algorithm that needs all points at every step leaves nothing to choose there.
-    const used = controls.filter(({ name }) => name !== "batch" || !optimizerOf(plan.optimizer).whole);
-    $(id).replaceChildren(...used.map((control) => {
-      const { name, label } = control, set = (value) => { if (name === "optimizer") return setOptimizer(value); plan[name] = value; changed(); };
+    const used = controls.filter(({ name }) => (name === "batch" ? !optimizerOf(plan.optimizer).whole : !plan.points || !["rows", "noise", "wrong"].includes(name)));
+    $(id).replaceChildren(...used.map((given) => {
+      const control = plan.points && given.name === "data_seed" ? { ...given, label: "Seed of those kept aside" } : given;
+      const { name, label } = control, set = (value) => { if (name === "optimizer") return setOptimizer(value); if (name === "shape") return setShape(value); plan[name] = value; changed(); };
       if (!control.pick) return slider(control, plan[name], set);
       return element("label", { class: "row" }, label, element("select", { "aria-label": label, onchange: (event) => set(event.target.value) },
         ...choices[name].map((c) => element("option", { value: c.name, selected: c.name === plan[name] }, c.label))));
     }));
   }
+  $("own-points").hidden = !plan.points;
+  if (plan.points) board.show(plan.points);
   showFeatures();
   showLayers();
+}
+
+/** Own points begin with those that are there, to go on from. */
+function setShape(shape) {
+  const { plan, run } = state;
+  plan.shape = shape;
+  if (shape === "own") plan.points = state.mine ?? { x: run.points.x.map((point) => point.map((v) => Number(Math.min(Math.max(v, -1.8), 1.8).toFixed(2)))), y: run.points.y };
+  else delete plan.points;
+  showControls();
+  changed();
+}
+
+const board = new Board($("board"), $("board-count"), () => document.querySelector("[name=brush]:checked").value, (points) => {
+  state.table = null;
+  $("points-columns").hidden = true;
+  setPoints(points);
+});
+
+function setPoints(points) {
+  state.plan.points = state.mine = points;
+  board.show(points);
+  changed();
+}
+
+async function readTable(content, name, chosen = {}) {
+  try {
+    const { points, rows, ...table } = await post("read_points", { content, ...chosen });
+    state.table = { content, name };
+    $("points-note").textContent = `${name}: ${points.y.length === rows ? rows : `${points.y.length} of ${rows}`} rows. Blue is ${table.names[0]}, orange is ${table.names[1]}. Each column is scaled to fill the picture.`;
+    chooseColumns($("points-columns"), table, (next) => readTable(content, name, next));
+    setPoints(points);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    say(error.message);
+  }
+}
+
+/** An activation somebody typed in becomes one more choice. */
+async function learnActivation(formula) {
+  if (BEND[formula]) return;
+  const read = await post("read_activation", { formula });
+  addActivation(formula, read);
+  state.choices.activation.push({ name: formula, label: read.label });
+}
+
+async function ownActivation() {
+  const field = $("own-activation"), formula = field.value.trim();
+  if (!formula) return field.focus();
+  try {
+    await learnActivation(formula);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    $("activation-problem").textContent = error.message;
+    return field.setAttribute("aria-invalid", "true");
+  }
+  $("activation-problem").textContent = "";
+  field.removeAttribute("aria-invalid");
+  state.plan.activation = formula;
+  showControls();
+  changed();
 }
 
 /** Every algorithm begins with the learning rate that suits it: 0.3 is usual for one and far too much for another. */
@@ -417,6 +486,10 @@ function showLayers() {
 async function recall() {
   try {
     const kept = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+    if (typeof kept.activation === "string") await learnActivation(kept.activation).catch(() => {});
+    const { x, y } = kept.points ?? {};
+    if (kept.shape === "own" && (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length || !x.every((point) => Array.isArray(point) && point.length === 2 && point.every((v) => Math.abs(v) <= 1.8)))) delete kept.shape;
+    if (kept.shape === "own") state.plan.points = state.mine = { x, y };
     for (const control of Object.values(CONTROLS).flat()) {
       const value = kept[control.name];
       const fits = control.pick ? state.choices[control.name].some((c) => c.name === value) : Number.isFinite(value) && value >= control.low && value <= control.high && (!control.whole || Number.isInteger(value));
@@ -437,8 +510,9 @@ async function recall() {
 function connect() {
   $("setup").addEventListener("submit", (event) => event.preventDefault());
   $("example").append(...EXAMPLES.map(([label], i) => element("option", { value: i }, label)));
-  $("example").addEventListener("change", (event) => {
+  $("example").addEventListener("change", async (event) => {
     const [, text, plan, view = SIXTEEN[state.view] ? "net" : state.view, vary = "split"] = EXAMPLES[event.target.value];
+    if (plan.activation) await learnActivation(plan.activation);
     state.plan = structuredClone({ ...USUAL, ...plan });
     document.querySelector(`[name=vary][value=${vary}]`).click();
     document.querySelector(`[name=show][value=${view}]`).click();
@@ -448,6 +522,15 @@ function connect() {
     train(() => play(true));
   });
   $("add-feature").addEventListener("click", ownFeature);
+  $("add-activation").addEventListener("click", ownActivation);
+  $("own-activation").addEventListener("keydown", (event) => { if (event.key === "Enter") ownActivation(); });
+  $("board-empty").addEventListener("click", () => board.empty());
+  $("points-file").addEventListener("change", async ({ target }) => {
+    const [file] = target.files;
+    if (file?.size > 5e6) say("The table is larger than 5 MB.");
+    else if (file) await readTable(await file.text(), file.name);
+    target.value = "";
+  });
   $("own-feature").addEventListener("keydown", (event) => { if (event.key === "Enter") ownFeature(); });
   $("add").addEventListener("click", () => { state.plan.layers.push(state.plan.layers.at(-1)); showLayers(); changed(); });
   $("play").addEventListener("click", () => play(!state.playing));
@@ -532,6 +615,7 @@ const TOUR = [
 showPages();
 const shared = location.hash.length > 1;
 state.choices = await get("network_choices").catch((error) => { say(error.message); throw error; });
+state.choices.shape.push({ name: "own", label: "Own points" });
 if (location.hash.length > 1) await recall();
 showControls();
 connect();

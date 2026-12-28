@@ -102,6 +102,9 @@ a real training, with slopes from backpropagation; nothing is a prepared animati
   share of every connection. Click a point to send that one.
 - Choose the **features** the network is given of a point: x₁, x₂, their squares and product, waves, or **any formula of x1 and x2 that you type in**,
   such as `sin(x1) * x2`. A network can have up to 32.
+- Type in an **activation of your own**, any formula of z such as `z * sigmoid(z)`. The network learns with its exact slope.
+- Choose the shape **Own points** to draw the data, or take it from a CSV with two columns of numbers and one with two
+  classes. Three in ten points are kept aside to stand for new ones. A table never leaves your computer.
 - Choose the layers, activation, first weights, algorithm, learning rate, batch, penalty and data.
 - Compare the loss on the network's own points with that on 1,000 new ones: where they part, it
   begins to learn by heart.

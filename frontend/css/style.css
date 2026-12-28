@@ -293,6 +293,8 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 .own-feature { display: flex; gap: 6px; margin-top: 8px; }
 .own-feature input { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
 .own-feature button { flex: none; }
+#board { display: block; width: 100%; max-width: 256px; aspect-ratio: 1; margin: 10px auto; border-radius: 10px; background: var(--page); cursor: crosshair; touch-action: none; }
+.board-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .layer { display: grid; grid-template-columns: 1fr 56px 32px; gap: 2px 8px; align-items: center; margin-top: 8px; }
 .layer input[type=range] { grid-column: 1 / -1; }
 .layer button { padding: 0; }

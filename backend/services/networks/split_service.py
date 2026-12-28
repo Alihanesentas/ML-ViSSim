@@ -11,7 +11,8 @@ import numpy as np
 
 from core.errors import InvalidInput
 from core.packing import packed_bytes
-from models.activations import ACTIVATIONS, sigmoid
+from models.activations import sigmoid
+from models.own_activation import activation_of
 from services.data.plane_data import Points
 from services.networks.many_networks import MANY, MOST_WORK, SIDE, walk_many
 from services.networks.training_service import Net, Plan, _bytes, _frames, _grid
@@ -38,7 +39,7 @@ def train_splits(
     vary: str = "split",
 ) -> dict:
     """`world` holds many more points of the same kind: the score on them is the one to guess."""
-    net = Net(plan.layers, ACTIVATIONS[plan.activation], plan.features)
+    net = Net(plan.layers, activation_of(plan.activation), plan.features)
     rows = points.y.size
     if net.count * rows * plan.epochs * MANY > MOST_WORK:
         raise InvalidInput("Sixteen such trainings take too long: use fewer epochs or neurons")

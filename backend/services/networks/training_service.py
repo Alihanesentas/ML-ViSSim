@@ -9,6 +9,7 @@ from algorithms.schedules import CONSTANT
 from core.errors import InvalidInput
 from core.packing import packed_bytes
 from models.activations import ACTIVATIONS, Activation, sigmoid
+from models.own_activation import activation_of
 from services.data.plane_data import Points
 from services.networks import folding
 from services.networks.features import PLANE, REACH
@@ -84,6 +85,21 @@ class Net:
             out.append(given)
         return out
 
+    def sound(self, numbers: np.ndarray) -> np.ndarray:
+        """For every network: whether a typed-in activation still has a value on the plane."""
+        if not self.activation.own:
+            return np.ones(numbers.shape[:-1], bool)
+        with np.errstate(all="ignore"):
+            answers = self.outputs(numbers, _grid(15))
+        return np.all([(np.abs(out) < 1e12).all(axis=(-1, -2)) for out in answers], axis=0)
+
+    def check(self, numbers: np.ndarray) -> None:
+        if not self.sound(numbers).all():
+            raise InvalidInput(
+                "This activation grows so fast that the network has no answer even at its start. "
+                "Use fewer layers, or one that grows more slowly."
+            )
+
     def loss(self, numbers: np.ndarray, points: Points) -> np.ndarray:
         """Mean cross-entropy. `numbers` can hold many networks: shape (..., count)."""
         z = self.outputs(numbers, points.x)[-1][..., 0]
@@ -123,7 +139,7 @@ class Net:
 
 class TrainingService:
     def train(self, plan: Plan, seen: Points, unseen: Points, resolution: int = 41) -> dict:
-        net = Net(plan.layers, ACTIVATIONS[plan.activation], plan.features)
+        net = Net(plan.layers, activation_of(plan.activation), plan.features)
         if net.count * seen.y.size * plan.epochs > MOST_WORK:
             raise InvalidInput("This training is too long: use fewer epochs, points or neurons")
         path, stopped = walk(net, plan, seen)
@@ -146,6 +162,7 @@ def walk(net: Net, plan: Plan, seen: Points) -> tuple[np.ndarray, str]:
     rng = np.random.default_rng(plan.seed)
     w = net.begin(plan.beginning, rng)
     rows = seen.y.size
+    net.check(w)
     batch, path = points_per_step(plan, rows), [w.copy()]
     move = Steps(plan, net, plan.epochs * -(-rows // batch))
     with np.errstate(over="ignore", invalid="ignore"):
@@ -154,7 +171,7 @@ def walk(net: Net, plan: Plan, seen: Points) -> tuple[np.ndarray, str]:
             for i in range(0, rows, batch):
                 part = order[i : i + batch]
                 w = move(w, partial(net.slope, x=seen.x[part], y=seen.y[part]))
-            if not np.isfinite(w).all() or np.abs(w).max() > 1e8:
+            if not np.isfinite(w).all() or np.abs(w).max() > 1e8 or not net.sound(w):
                 return np.array(path), "diverged"
             path.append(w.copy())
     return np.array(path), "finished"
@@ -220,7 +237,8 @@ def _picture(net: Net, path: np.ndarray, epoch: int) -> dict:
 
 
 def _bytes(parts: np.ndarray) -> str:
-    return packed_bytes(np.round(parts * 255).astype(np.uint8))
+    # A place where a typed-in activation has no value is drawn as undecided.
+    return packed_bytes(np.round(np.nan_to_num(parts, nan=0.5) * 255).astype(np.uint8))
 
 
 def _folds(net: Net, last: np.ndarray) -> list[dict]:

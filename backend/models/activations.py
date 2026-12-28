@@ -18,6 +18,8 @@ class Activation:
     # Whether bend(-z) = -bend(z), so that every valley has a twin.
     odd: bool = False
     smooth: bool = True
+    # Typed in by a person: it may grow without end where nobody looked.
+    own: bool = False
 
 
 def sigmoid(z: np.ndarray) -> np.ndarray:

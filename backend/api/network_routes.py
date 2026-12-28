@@ -6,6 +6,8 @@ from algorithms.schedules import CONSTANT, PLANS
 from api import requests as read
 from core.errors import InvalidInput
 from models.activations import ACTIVATIONS
+from models.own_activation import activation_of, read_activation
+from services.data.own_points import own_points, part, read_points
 from services.data.plane_data import SHAPES, make_points
 from services.networks.features import FEATURES, MOST, PLANE, check_points, own_feature
 from services.networks.many_networks import train_algorithms, train_many
@@ -57,13 +59,19 @@ def create_network_api() -> Blueprint:
         kind = read.optional_text(body, "shape") or "moons"
         noise = read.number(body, "noise", 0.15, 0, 1)
         wrong = read.number(body, "wrong", 0, 0, 0.5)
-        seen = make_points(kind, rows, noise, wrong, seed)
-        # The labels of the new points are right unless asked otherwise: so learning mistakes shows.
-        unseen = make_points(kind, new, noise, wrong if new_wrong else 0, seed + 1)
+        if kind == "own":
+            # Nobody knows the rule behind them, so some are kept aside to stand for new ones.
+            seen, unseen = part(own_points(body.get("points")), seed)
+        else:
+            seen = make_points(kind, rows, noise, wrong, seed)
+            # The new labels are right unless asked otherwise: so learning mistakes shows.
+            unseen = make_points(kind, new, noise, wrong if new_wrong else 0, seed + 1)
+        activation = read.optional_text(body, "activation") or "tanh"
+        activation_of(activation)
         plan = Plan(
             features=features_in(body),
             layers=read.sizes(body, "layers", (8, 8), 8, 32),
-            activation=read.one_of(body, "activation", "tanh", ACTIVATIONS),
+            activation=activation,
             beginning=read.one_of(body, "beginning", "xavier", BEGINNINGS),
             optimizer=read.one_of(body, "optimizer", "adam", OPTIMIZERS),
             rate=read.number(body, "rate", 0.01, 1e-6, 100),
@@ -83,13 +91,26 @@ def create_network_api() -> Blueprint:
         feature = own_feature(read.text(read.json_body(), "formula"))
         return jsonify({"label": feature.written(), "tree": feature.tree})
 
+    @api.post("/read_activation")
+    def read_own_activation():
+        """A typed-in activation as it was understood, taken apart so that the page can use it."""
+        formula, _activation = read_activation(read.text(read.json_body(), "formula"))
+        return jsonify({"label": formula.written(), "tree": formula.tree})
+
+    @api.post("/read_points")
+    def read_own_points():
+        """Points for the network out of a table, with the columns that could be chosen."""
+        body = read.json_body()
+        chosen = (read.optional_text(body, name) for name in ("x1", "x2", "label"))
+        return jsonify(read_points(read.text(body, "content"), *chosen))
+
     @api.post("/train_network")
     def train_network():
         """A whole training with all numbers of the network, and pictures of what it learned."""
         plan, seen, unseen = training()
         result = training_service.train(plan, seen, unseen)
         points = {"x": seen.x.tolist(), "y": seen.y.tolist()}
-        return jsonify(result | {"points": points})
+        return jsonify(result | {"points": points, "new": unseen.y.size})
 
     @api.post("/train_many")
     def many():

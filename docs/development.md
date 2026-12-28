@@ -39,6 +39,8 @@ files can serve it.
 | `POST /train_algorithms` | the same training once with every algorithm for networks |
 | `POST /train_many` | the same training from sixteen beginnings: what every network answers and how much of it is right |
 | `POST /read_feature` | a typed-in `formula` of x1 and x2 as it was understood. `/train_network` takes it as one of its `features` |
+| `POST /read_activation` | a typed-in `formula` of z as it was understood. `/train_network` takes it as its `activation` |
+| `POST /read_points` | points of two classes out of the `content` of a CSV. `/train_network` takes them as `points`, with the `shape` `own` |
 | `POST /train_network` | a whole training: losses, slopes, pictures of the neurons and the loss surface |
 | `POST /read_model` | a model as it was understood: `formula`, `loss` and the names of the `columns` give its weights |
 | `POST /read_table` | the columns with numbers in the `content` of a CSV |
