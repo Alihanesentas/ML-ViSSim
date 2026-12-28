@@ -8,6 +8,8 @@
   `u_t = u_x`, where everything moves to the left, the condition that is added now stands at the edge it comes in from.
 - **Lowest point:** with a table that is not standardized the search could miss it, for the neuron and for powers of x with
   a robust error or an L1 penalty. In 400 neurons with random settings and data 8 were wrong, now none.
+- **Checks from outside:** `docs/validation.md` says what the numbers are compared with, how far they are off, and what
+  has no reference yet. The tests measure it again and fail when the page is wrong.
 
 ## 0.2.0
 

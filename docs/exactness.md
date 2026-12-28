@@ -1,6 +1,6 @@
 # How exact it is
 
-[Back to the start](../README.md)
+[Back to the start](../README.md) · [What the numbers are checked against, with every error, and what is not checked](validation.md)
 
 - Every step also returns `gradient_norm`, `excess_cost` (height above the lowest possible cost) and
   `converged`. A walk has arrived when going on could lower the cost by no more than a millionth of
