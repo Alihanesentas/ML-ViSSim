@@ -45,7 +45,7 @@ files can serve it.
 | `POST /read_model` | a model as it was understood: `formula`, `loss` and the names of the `columns` give its weights and its steps, for the page to calculate with. Without a `loss` it is a cost of the weights alone |
 | `POST /set_up_equation` | from the `text` of a differential equation: the model, its first weights, the equations and conditions, and the columns |
 | `POST /read_table` | the columns with numbers in the `content` of a CSV |
-| `POST /run_playground` | up to four `walkers` learn the weights of a model of one's own, with a surface over two `axes`. With `equations` (a `text` and a `weight` each) they solve these instead of learning from a `loss` |
+| `POST /run_playground` | up to four `walkers` learn the weights of a model of one's own, with a surface over two `axes`. With `equations` (a `text` and a `weight` each) they solve these instead of learning from a `loss`. The answer then has the `parts` of the cost and the `pulls` of each equation, and `inside` the formulas of the neurons, the slopes and the equations |
 | `GET /maze_choices` | kinds of mazes and learning rules for `/train_agent` |
 | `POST /train_agent` | agents in a maze: every episode, exact walks and tables of up to 80 of them, and the true values |
 | `GET /border_choices` | kinds of points, methods and kernels for `/learn_border` |

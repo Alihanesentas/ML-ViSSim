@@ -105,6 +105,18 @@ class Graph:
             now[at] = new[at] if at in new else self._again(self.steps[at], now)
         return now[end]
 
+    def addends(self, end: int) -> list[int]:
+        """The parts that a sum adds up to, the first one first."""
+        found, waiting = [], [(end, True)]
+        while waiting:
+            at, plus = waiting.pop()
+            kind, *parts = self.steps[at]
+            if kind in ("+", "-"):
+                waiting += [(parts[1], plus == (kind == "+")), (parts[0], plus)]
+            else:
+                found.append(at if plus else self.operate("*", self.number(-1), at))
+        return found
+
     def _again(self, step: tuple, now: dict[int, int]) -> int:
         kind, *parts = step
         if kind in ("number", "name"):
@@ -212,14 +224,21 @@ SLOPES["ln"] = SLOPES["log"]
 class Program:
     """The steps that one result needs, ready to be calculated for numbers, lists or jets."""
 
-    def __init__(self, graph: Graph, end: int):
+    def __init__(self, graph: Graph, end: int, marks=()):
+        """`marks` are places on the way whose values somebody wants to see as well."""
         below = graph._below([end])
         place = {at: k for k, at in enumerate(below)}
         self.steps = [_moved(graph.steps[at], place) for at in below]
         self.names = tuple(step[1] for step in self.steps if step[0] == "name")
+        self._marks = [place.get(at) for at in marks]
 
     def __call__(self, values: dict):
         return self._run(values)[-1]
+
+    def with_marks(self, values: dict) -> tuple:
+        """The result, and the value at every mark. One that is not on the way has None."""
+        kept = self._run(values)
+        return kept[-1], [None if at is None else kept[at] for at in self._marks]
 
     def _run(self, values: dict) -> list:
         kept = []

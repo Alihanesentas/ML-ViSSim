@@ -8,10 +8,11 @@ from core.errors import InvalidInput
 from core.expressions import near_miss
 from core.graph import Program
 from core.script import Script
-from services.equations.notation import sides_of, spelled
+from services.equations.notation import sides_of, slope, spelled, understood
 
 MOST_WEIGHTS = 120
 CHUNK = 400_000
+MOST_PARTS = 60
 FEATURE = re.compile(r"x\d*")
 
 
@@ -49,7 +50,7 @@ class Formulas:
         if missing:
             there = ", ".join(columns) or "none"
             raise InvalidInput(f"There is no column {missing[0]} in the data. There is: {there}")
-        end, self.equations = model, ()
+        end, self.equations, self.counts, squares, self._inside = model, (), (), [], None
         if self.learns:
             given = {name: model for name in ("p", "ŷ", "pred", "prediction")}
             given |= {name: graph.name("y") for name in ("target", "truth")}
@@ -57,6 +58,8 @@ class Formulas:
                 sides = [
                     _two_sides(script, text, k, given) for k, (text, _) in enumerate(equations)
                 ]
+                self._inside = (script, equations, sides, given)
+                self.counts = tuple(much for _text, much in equations)
                 squares = [graph.operate("^", one, graph.number(2)) for one in sides]
                 self.equations = tuple(Program(graph, one) for one in squares)
                 end = graph.number(0)
@@ -68,7 +71,7 @@ class Formulas:
                 # p at another place, or a slope of p, uses its weights as well.
                 if not {*self.model.names} & {*Program(graph, end).names} - {*columns}:
                     raise InvalidInput("The cost needs p, the prediction")
-        self.cost = Program(graph, end)
+        self.cost = Program(graph, end, squares)
         every = dict.fromkeys(self.model.names + self.cost.names)
         self.columns = tuple(name for name in columns if name in every)
         self.uses_y = "y" in self.cost.names
@@ -86,7 +89,7 @@ class Formulas:
                 for name in self.weights:
                     total = graph.operate("+", total, form(graph.name(name)))
                 end = graph.operate("+", end, graph.times(graph.number(size), total))
-            self.cost = Program(graph, end)
+            self.cost = Program(graph, end, squares)
 
     @property
     def work(self) -> int:
@@ -104,6 +107,52 @@ class Formulas:
             "equations": [one.steps for one in self.equations],
             "doubts": doubts,
         }
+
+    def inside(self) -> dict | None:
+        """What a network that solves equations is made of, for the page to show how it learns.
+
+        `parts` add up to the prediction. `slopes` are what the equations ask of it, and `sides`
+        what the left side of each has more than the right one. A law holds everywhere, a
+        condition at one place, and measured is what compares with the data.
+        """
+        if not self._inside:
+            return None
+        script, equations, sides, given = self._inside
+        graph, unknowns = script.graph, (*script.plain, "p")
+        parts, told, slopes = graph.addends(script.end), [], {}
+        for text, _much in equations:
+            one = _told(spelled(text, unknowns, script.columns), unknowns)
+            told.append(one)
+            if one and one.free:
+                # First the unknown itself, and then its slopes.
+                asked = one.slopes | {(name, ()) for name, _by in one.slopes}
+                slopes |= dict.fromkeys(sorted(asked, key=lambda s: (s[0], len(s[1]), s[1])))
+        return {
+            "parts": [Program(graph, at).steps for at in parts] if len(parts) <= MOST_PARTS else [],
+            "sides": [Program(graph, at).steps for at in sides],
+            "kinds": [_kind(one) for one in told],
+            "slopes": [
+                {
+                    "text": slope(name, by),
+                    "steps": Program(graph, script.also(slope(name, by), "slope", given)).steps,
+                }
+                for name, by in slopes
+            ],
+        }
+
+
+def _told(text: str, unknowns):
+    try:
+        return understood(text, unknowns)
+    except InvalidInput:
+        # It uses a function of somebody's own, which only the script knows.
+        return None
+
+
+def _kind(told) -> str:
+    if told and "y" in told.names:
+        return "measured"
+    return "law" if told is None or told.free else "condition"
 
 
 def _two_sides(script: Script, text: str, k: int, given: dict[str, int]) -> int:
@@ -151,6 +200,24 @@ class OwnModel:
 
     def calculate_cost(self, data, w) -> float:
         return float(self.costs_at(data, np.asarray(w)[None])[0])
+
+    def calculate_parts(self, data, w) -> tuple[float, list]:
+        """The cost, and what every equation adds to it. One that does not count has None."""
+        with np.errstate(all="ignore"):
+            cost, found = self.formulas.cost.with_marks(self._values(data, w))
+        parts = zip(self.formulas.counts, found, strict=True)
+        return float(np.mean(cost)), [
+            None if one is None else float(much * np.mean(one)) for much, one in parts
+        ]
+
+    def pulls(self, data, w) -> list[float]:
+        """For every equation the length of the slope that it alone has in all weights."""
+        found = []
+        with np.errstate(all="ignore"):
+            for much, one in zip(self.formulas.counts, self.formulas.equations, strict=True):
+                _value, slopes = one.value_and_slopes(self._values(data, w), {*self.learned})
+                found.append(much * np.linalg.norm([np.mean(s) for s in slopes.values()]))
+        return [float(one) for one in found]
 
     def calculate_gradient_at_point(self, data, w) -> np.ndarray:
         with np.errstate(all="ignore"):

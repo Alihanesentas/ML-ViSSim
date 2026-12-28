@@ -122,15 +122,27 @@
     </div>
     <div id="guess" hidden><svg id="guess-plot" role="img" aria-label="What the models predict, against the data"></svg></div>
     <canvas id="map" hidden role="img" aria-label="What the first model predicts over two columns, with the data on it"></canvas>
+    <div id="inside" hidden>
+      <div class="pictures">
+        <svg id="assembled" role="img" aria-label="What every neuron adds, and the network that comes of it"></svg>
+        <svg id="broken" role="img" aria-label="How much the left side of every law has more than the right one"></svg>
+        <canvas id="inside-maps" role="img" aria-label="The network, the solution, and where the law does not hold yet"></canvas>
+      </div>
+      <div id="tiles-part"><p class="hint">What every neuron adds. Blue is below 0, and orange above.</p><canvas id="tiles" role="img" aria-label="What every neuron adds, as small maps"></canvas></div>
+      <div id="look-at" role="group" aria-label="The place that is looked at"></div>
+      <div id="one-step"></div>
+    </div>
     <div id="view">
       <div class="switch" id="shows">
         <label><input type="radio" name="show" value="space" checked><span>Surface</span></label>
         <label><input type="radio" name="show" value="fit"><span>Predictions</span></label>
+        <label id="inside-part" hidden><input type="radio" name="show" value="inside"><span>How it learns</span></label>
         <label id="map-part"><input type="radio" name="show" value="map"><span>Map</span></label>
       </div>
       <div id="axes" class="in-space" role="group" aria-label="The two weights that are shown"><select id="axis0" aria-label="Weight to the right"></select><select id="axis1" aria-label="Weight to the back"></select></div>
-      <div id="sides" class="in-map" role="group" aria-label="The two columns that are shown"><select id="side0" aria-label="Column to the right"></select><select id="side1" aria-label="Column upwards"></select></div>
-      <select id="whose" class="in-map" aria-label="Whose predictions"></select>
+      <div id="sides" role="group" aria-label="The two columns that are shown"><select id="side0" aria-label="Column to the right"></select><select id="side1" aria-label="Column upwards"></select></div>
+      <select id="whose" aria-label="Whose predictions"></select>
+      <select id="which-law" aria-label="Which law"></select>
       <button type="button" id="cut" class="in-space" title="All other weights stay where the first algorithm has them at the step shown">Cut here</button>
       <button type="button" id="film" class="in-space" title="Plays what is shown here once and saves it as a video.">Save video</button>
     </div>
@@ -153,11 +165,15 @@
   <section id="record" inert aria-label="Record">
     <div role="tablist" class="tabs">
       <button type="button" role="tab" id="tab-cost" aria-controls="panel-cost" aria-selected="true">Cost</button>
+      <button type="button" role="tab" id="tab-shares" aria-controls="panel-shares" aria-selected="false" tabindex="-1" hidden>Every equation</button>
+      <button type="button" role="tab" id="tab-found" aria-controls="panel-found" aria-selected="false" tabindex="-1" hidden>Numbers of the law</button>
       <button type="button" role="tab" id="tab-paths" aria-controls="panel-paths" aria-selected="false" tabindex="-1">Weights by step</button>
       <button type="button" role="tab" id="tab-slope" aria-controls="panel-slope" aria-selected="false" tabindex="-1">Slope</button>
       <button type="button" role="tab" id="tab-values" aria-controls="panel-values" aria-selected="false" tabindex="-1">Every weight</button>
     </div>
     <div id="panel-cost" role="tabpanel" aria-labelledby="tab-cost"><div class="keys" id="cost-keys"></div><svg id="cost" role="img" aria-label="Cost after every step"></svg></div>
+    <div id="panel-shares" role="tabpanel" aria-labelledby="tab-shares" hidden><div class="keys" id="share-keys"></div><div class="pair"><svg id="shares" role="img" aria-label="What every equation adds to the cost, after every step"></svg><svg id="pulls" role="img" aria-label="How hard every equation pulls at the weights"></svg></div></div>
+    <div id="panel-found" role="tabpanel" aria-labelledby="tab-found" hidden><div class="keys" id="found-keys"></div><svg id="found" role="img" aria-label="The numbers of the law after every step"></svg></div>
     <div id="panel-paths" role="tabpanel" aria-labelledby="tab-paths" hidden><div class="keys" id="path-keys"></div><svg id="paths" role="img" aria-label="The weights of the first algorithm after every step"></svg></div>
     <div id="panel-slope" role="tabpanel" aria-labelledby="tab-slope" hidden><div class="keys" data-keys></div><svg id="slope" role="img" aria-label="Length of the slope after every step"></svg></div>
     <div id="panel-values" role="tabpanel" aria-labelledby="tab-values" hidden><div class="scroll" tabindex="0" aria-label="Every weight at this step"><table id="values"></table></div><button type="button" id="save">Save all steps as CSV</button></div>

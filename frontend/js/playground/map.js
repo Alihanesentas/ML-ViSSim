@@ -6,7 +6,7 @@ const SIDE = 72, STEPS = 14;
 const MIX = [[51, 140, 237], [44, 50, 54], [231, 102, 36]];
 
 /** From blue over grey to orange, in steps, so that lines of the same height can be seen. */
-function colorOf(part) {
+export function colorOf(part) {
   const p = (Math.min(Math.floor(Math.min(Math.max(part, 0), 1) * STEPS), STEPS - 1) + 0.5) / STEPS * 2 - 1, end = p < 0 ? MIX[0] : MIX[2];
   return MIX[1].map((none, c) => Math.round(none + (end[c] - none) * Math.abs(p) ** 0.8));
 }
@@ -15,6 +15,7 @@ function colorOf(part) {
  * One or more maps beside each other, or below each other where it is narrow.
  * maps: [{ title, predict, ends: gives the values of the two colours, or nothing for those of the data }]
  * rows: { columns, y }, names: the two columns that are shown, dots: whether the rows stand on it
+ * still: where the columns that are not shown stay, if not in their middle, and mark: a place to be marked
  * ranges: the lowest and the highest value of a column, if it is not only the rows that say so
  * predict: gives a list of predictions for the values of every column
  */
@@ -23,7 +24,7 @@ export function drawMaps(canvas, { maps, ...all }) {
   maps.forEach((map, k) => drawOne(pen, upright ? { across: 0, down: (k * height) / count, width, height: height / count } : { across: (k * width) / count, down: 0, width: width / count, height }, { ...all, ...map }));
 }
 
-function drawOne(pen, { across, down, width, height }, { rows, names, used, predict, title, ends, ranges, dots = true }) {
+function drawOne(pen, { across, down, width, height }, { rows, names, used, predict, title, ends, ranges, dots = true, still, mark }) {
   const [a, b] = names, edge = { left: 46, right: 12, top: title ? 24 : 8, bottom: 34 };
   const spans = names.map((name) => { if (ranges?.[name]) return ranges[name]; const xs = rows.columns[name], low = Math.min(...xs), high = Math.max(...xs), room = 0.04 * (high - low || 1); return [low - room, high + room]; });
   const wide = width - edge.left - edge.right, tall = height - edge.top - edge.bottom;
@@ -31,7 +32,7 @@ function drawOne(pen, { across, down, width, height }, { rows, names, used, pred
   pen.save();
   pen.translate(across, down);
   const place = (k, i) => spans[k][0] + ((spans[k][1] - spans[k][0]) * (i + 0.5)) / SIDE, count = SIDE * SIDE;
-  const grid = Object.fromEntries(used.map((name) => { const xs = rows.columns[name]; return [name, xs.reduce((sum, x) => sum + x, 0) / xs.length]; }));
+  const grid = Object.fromEntries(used.map((name) => { const xs = rows.columns[name]; return [name, still?.[name] ?? xs.reduce((sum, x) => sum + x, 0) / xs.length]; }));
   grid[a] = Float64Array.from({ length: count }, (_, i) => place(0, i % SIDE));
   grid[b] = Float64Array.from({ length: count }, (_, i) => place(1, SIDE - 1 - Math.floor(i / SIDE)));
   const found = predict(grid, count), [low, high] = ends?.(found) ?? [Math.min(...rows.y), Math.max(...rows.y)], part = (v) => (v - low) / (high - low || 1);
@@ -49,6 +50,13 @@ function drawOne(pen, { across, down, width, height }, { rows, names, used, pred
     pen.fill();
     pen.stroke();
   });
+  if (mark) {
+    pen.beginPath();
+    pen.arc(x(mark[a]), y(mark[b]), 5, 0, 7);
+    pen.strokeStyle = "#efefef";
+    pen.lineWidth = 1.5;
+    pen.stroke();
+  }
   pen.fillStyle = "#a0a7a9";
   pen.font = "12px system-ui, sans-serif";
   for (const [k, name] of names.entries()) {

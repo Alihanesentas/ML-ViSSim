@@ -14,6 +14,8 @@ MOST_WORK = 8e8
 EXTRA = 500
 FAR = 1e12
 LARGEST = 1e30
+# At how many steps the page learns which equation pulls how much.
+PULLS = 40
 # The slope at which the last digits of the cost no longer change.
 FLAT = 1e-12
 
@@ -30,10 +32,13 @@ def walk(
     With `batch` every step sees only that many rows, the same ones for every algorithm.
     """
     w, memory = start, {}
-    path, costs, fresh, slopes = [], [], [], []
+    path, costs, fresh, slopes, parts = [], [], [], [], []
     stopped = "steps"
     for step in range(steps + 1):
-        cost = model.calculate_cost(seen, w)
+        if model.formulas.equations:
+            cost, each = model.calculate_parts(seen, w)
+        else:
+            cost, each = model.calculate_cost(seen, w), []
         slope = float(np.linalg.norm(model.calculate_gradient_at_point(seen, w)))
         good = abs(cost) < LARGEST and slope < LARGEST and np.abs(w).max() < FAR
         if not good:
@@ -45,6 +50,7 @@ def walk(
             break
         path.append(w)
         costs.append(cost)
+        parts.append(each)
         fresh.append(model.calculate_cost(new, w) if model.task else None)
         slopes.append(slope)
         if slope <= FLAT * max(1.0, abs(cost)):
@@ -55,7 +61,25 @@ def walk(
                 w = np.asarray(
                     algorithm.step(model, _some(seen, batch, step), w, step, memory), dtype=float
                 )
-    return {"path": np.array(path), "cost": costs, "new": fresh, "slope": slopes, "stop": stopped}
+    found = {"path": np.array(path), "cost": costs, "new": fresh, "slope": slopes, "stop": stopped}
+    return found | _by_equation(model, seen, path, parts)
+
+
+def _by_equation(model: OwnModel, seen: Rows, path: list, parts: list) -> dict:
+    """What every equation costs after every step, and how hard it pulls at some of them."""
+    if not model.formulas.equations:
+        return {}
+    steps = np.unique(np.linspace(0, len(path) - 1, PULLS).round().astype(int))
+    pulls = [model.pulls(seen, path[k]) for k in steps]
+    return {
+        "parts": [list(one) for one in zip(*parts, strict=True)],
+        "pulls": {
+            "steps": steps.tolist(),
+            "each": [
+                [v if np.isfinite(v) else None for v in one] for one in zip(*pulls, strict=True)
+            ],
+        },
+    }
 
 
 def _some(rows: Rows, batch: int, step: int) -> Rows:

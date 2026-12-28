@@ -493,3 +493,84 @@ def test_an_equation_and_a_table_together_find_the_numbers_of_the_law(page, tmp_
     assert float(k[1]) == pytest.approx(0.7, abs=0.03)
     type_law(page, "u_x = -u")
     assert "no column with this name" in page.locator("#problem").inner_text()
+
+
+def at_step(page, step):
+    page.locator("#time").evaluate(
+        "(t, step) => { t.value = step; t.dispatchEvent(new Event('input')); }", step
+    )
+
+
+def card(page, number):
+    return page.locator("#one-step section").nth(number - 1).inner_text()
+
+
+def test_the_training_of_an_equation_can_be_seen_from_inside(page):
+    page.select_option("#example", "11")
+    settle(page)
+    assert page.locator("[name=show][value=inside]").is_checked()
+    at_step(page, 0)
+    start = page.locator("#assembled").inner_html()
+    # Eight neurons with what is added to all of them, the network, and the name of the solution.
+    assert page.locator("#assembled path").count() == 11
+    assert "t = 2.4" in card(page, 1) and "Condition 2 ×10" in card(page, 3)
+    at_step(page, 40)
+    assert page.locator("#assembled").inner_html() != start
+    assert "L-BFGS moves the weights" in card(page, 4) and "→" in card(page, 4)
+    before = card(page, 1)
+    page.get_by_label("Look at t").fill("1.2")
+    assert "t = 1.2" in card(page, 1) and card(page, 1) != before
+    to_the_end(page)
+    assert "→" not in card(page, 4)
+    # The record begins with the equations, each with its part of the cost and its pull.
+    assert page.locator("#tab-shares").get_attribute("aria-selected") == "true"
+    assert page.locator("#shares path").count() == page.locator("#pulls path").count() == 3
+    assert page.locator("#tab-found").is_hidden()
+    page.select_option("#whose", "hand")
+    assert page.locator("#one-step section").count() == 2
+    choose_goal(page, "learn")
+    settle(page)
+    assert page.locator("#inside").is_hidden() and page.locator("#inside-part").is_hidden()
+    assert page.locator("#tab-cost").get_attribute("aria-selected") == "true"
+    assert page.locator("#message").inner_text() == ""
+
+
+def test_the_numbers_of_a_law_can_be_followed(page):
+    page.select_option("#example", "12")
+    settle(page)
+    page.click("#tab-found")
+    assert page.locator("#found path").count() == 2
+    assert "real k = 0.6" in page.locator("#found").text_content()
+    to_the_end(page)
+    assert re.search(r"k = 0\.[56]", page.locator("#found-keys").inner_text())
+
+
+def test_two_variables_show_maps_and_a_system_lets_one_choose_the_law(page):
+    page.select_option("#example", "15")
+    settle(page)
+    assert page.locator("#inside-maps").is_visible() and page.locator("#tiles").is_visible()
+    assert page.locator("#look-at input").count() == 2
+    picture = "canvas => canvas.toDataURL()"
+    end = page.locator("#inside-maps").evaluate(picture)
+    at_step(page, 5)
+    assert page.locator("#inside-maps").evaluate(picture) != end
+    type_law(page, "u_t = v_x\nv_t = u_x")
+    assert page.locator("#which-law option").all_inner_texts() == ["Law 1", "Law 2"]
+    first = page.locator("#inside-maps").evaluate(picture)
+    page.select_option("#which-law", label="Law 2")
+    assert page.locator("#inside-maps").evaluate(picture) != first
+
+
+@pytest.mark.parametrize("width", [390, 760, 1000, 1280])
+def test_the_view_from_inside_covers_nothing_else(page, width):
+    page.set_viewport_size({"width": width, "height": 900})
+    page.select_option("#example", "13")
+    settle(page)
+    boxes = [page.locator(name).bounding_box() for name in ("#one-step", "#player", "#record")]
+    assert all(box["x"] >= 0 and box["x"] + box["width"] <= width for box in boxes)
+    steps, player, record = boxes
+    assert steps["y"] + steps["height"] <= player["y"]
+    assert player["y"] + player["height"] <= record["y"]
+    facts = page.locator("#facts").bounding_box()
+    below = facts["y"] >= player["y"] + player["height"]
+    assert below or facts["x"] >= player["x"] + player["width"]

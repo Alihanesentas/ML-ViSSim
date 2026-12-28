@@ -3,7 +3,7 @@ import { ApiError, get, post } from "../core/api.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { running } from "../core/formula.js";
-import { $, calm, clock, connectKeys, connectTabs, floats, say } from "../core/page.js";
+import { $, calm, clock, connectKeys, connectTabs, floats, openTab, say } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { plot } from "../core/plot.js";
 import { fill, slider } from "../core/slider.js";
@@ -16,6 +16,7 @@ import { boxOf, isWord, own, read, readModel, signs } from "./boxes.js";
 import { draw } from "./draw.js";
 import { Editor } from "./editor.js";
 import { EXAMPLES } from "./examples.js";
+import { colorOfEquation, drawFound, drawInside, drawShares, prepareInside } from "./inside.js";
 import { between } from "./table.js";
 import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
@@ -46,7 +47,7 @@ const firstOf = (k) => FIRST[k] ?? Number((((k * 0.618) % 1) * 2 - 1).toFixed(2)
 const WAIT = 600; // milliseconds after the last change of a formula
 
 const planOf = (plan) => structuredClone({ law: null, constants: {}, equations: [], fixed: [], axes: null, steps: 300, batch: 0, l1: 0, l2: 0, spread: 2, show: "space", sides: null, weights: {}, ...plan, data: { ...DATA, ...plan.data } });
-const state = { catalog: null, plan: planOf(EXAMPLES[0][2]), names: [], table: null, result: null, time: 0, playing: false, through: null, reading: null, field: null };
+const state = { catalog: null, plan: planOf(EXAMPLES[0][2]), names: [], table: null, result: null, time: 0, playing: false, through: null, reading: null, field: null, look: {} };
 const scene = new Scene($("surface"), $("labels"), { names: ["", "", "cost"] });
 const algorithm = (walker) => state.catalog.algorithms.find((a) => a.name === walker.algorithm);
 const columns = () => (state.plan.data.kind === "table" ? (state.table?.columns ?? []).map(({ name }) => name).filter((name) => name !== state.plan.data.target)
@@ -136,7 +137,7 @@ function show(result, plan) {
   });
   const before = state.result;
   state.shownFormula = plan.formula;
-  state.result = { ...result, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), truth: result.truth && (result.truth.axes ? between(result.truth) : running(result.truth)), solution: result.truth?.axes ? "Calculated solution" : "Known solution", solves: reading.equations.length > 0, each: reading.equations.map(running), equations: plan.equations, made: plan.law && plan.constants, spans: plan.data.kind === "made" ? structuredClone(plan.data.columns) : null, used: reading.columns };
+  state.result = { ...result, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), truth: result.truth && (result.truth.axes ? between(result.truth) : running(result.truth)), solution: result.truth?.axes ? "Calculated solution" : "Known solution", solves: reading.equations.length > 0, each: reading.equations.map(running), inside: prepareInside(result.inside), equations: plan.equations, made: plan.law && plan.constants, spans: plan.data.kind === "made" ? structuredClone(plan.data.columns) : null, used: reading.columns };
   $("time").max = Math.max(state.result.last, 1);
   for (const id of ["stage", "facts", "record"]) $(id).inert = false;
   const { surface, axes } = result;
@@ -160,16 +161,24 @@ function show(result, plan) {
   const { used } = state.result, wide = used.length > 1;
   $("shows").hidden = !result.seen;
   $("map-part").hidden = !wide;
+  $("inside-part").hidden = !state.result.inside;
+  for (const [id, there] of [["tab-shares", !!state.result.inside], ["tab-found", !!state.result.inside && soughtIn(state.result).length > 0]]) {
+    const tab = $(id), open = tab.getAttribute("aria-selected") === "true", appears = there && tab.hidden;
+    tab.hidden = !there;
+    // Somebody who begins with an equation sees first what each of its parts does.
+    if (id === "tab-shares" && appears && !$("panel-cost").hidden) openTab(tab);
+    if (open && !there) openTab($("tab-cost"));
+  }
   document.querySelector("[name=show][value=space]").parentElement.hidden = !surface;
+  const whose = $("whose").value;
+  $("whose").replaceChildren(...ready.map((run, k) => element("option", { value: k }, run.name)), element("option", { value: "hand" }, "Weights at the start"));
+  $("whose").value = whose && whose in { ...ready, hand: 1 } ? whose : "0";
   if (wide) {
     const sides = state.plan.sides?.every((name) => used.includes(name)) ? state.plan.sides : used.slice(0, 2);
     for (const k of [0, 1]) $(`side${k}`).replaceChildren(...used.map((name) => element("option", { value: name, selected: name === sides[k], disabled: name === sides[1 - k] }, name)));
-    const whose = $("whose").value;
-    $("whose").replaceChildren(...ready.map((run, k) => element("option", { value: k }, run.name)), element("option", { value: "hand" }, "Weights at the start"));
-    $("whose").value = whose && whose in { ...ready, hand: 1 } ? whose : "0";
   }
   const { show: asked } = state.plan;
-  showView(!result.seen ? "space" : (asked === "map" && !wide) || (asked === "space" && !surface) ? "fit" : asked);
+  showView(!result.seen ? "space" : (asked === "map" && !wide) || (asked === "inside" && !state.result.inside) || (asked === "space" && !surface) ? "fit" : asked);
   setTime(state.playing ? state.time : state.result.last);
   showHand();
 }
@@ -201,6 +210,7 @@ function setTime(time) {
   state.shown = { result, k };
   if (!$("space").hidden) scene.setTime(k);
   else if (!$("map").hidden) showMap();
+  else if (!$("inside").hidden) showInside();
   else drawFit();
   showNumbers();
   drawCharts(k);
@@ -231,18 +241,22 @@ function showNumbers() {
   if (!$("panel-values").hidden) showValues();
 }
 
+/** Numbers of the law itself, such as a friction, are what somebody looks for. */
+function soughtIn({ made, reading, learned }) {
+  const inModel = new Set(reading.program.filter(([kind]) => kind === "name").map(([, name]) => name));
+  return learned.filter((name) => (made ? name in made : !inModel.has(name)));
+}
+
 /** Every equation with the numbers of the first algorithm, and how far it is from being true. */
 function showEach(values) {
   const { seen, each, equations } = state.result, count = seen.y.length, given = { ...values, ...seen.columns, y: Float64Array.from(seen.y) };
-  // Numbers of the law itself, such as a friction, are what somebody looks for.
-  const { made } = state.result, inModel = new Set(state.result.reading.program.filter(([kind]) => kind === "name").map(([, name]) => name));
-  const sought = state.result.learned.filter((name) => (made ? name in made : !inModel.has(name)));
+  const sought = soughtIn(state.result);
   const why = state.result.no_truth;
   $("each").replaceChildren(...(why ? [element("p", { class: "hint" }, `No other solution to compare with: ${why}.`)] : []), ...(sought.length ? [element("h2", {}, "Found in the equations"), element("p", { class: "sought" }, sought.map((name) => `${name} = ${short(values[name], 4)}`).join(", "))] : []), element("h2", {}, "How well each equation holds"), ...equations.map(({ text }, k) => {
     const mean = each[k](given, count).reduce((sum, v) => sum + v, 0) / count;
     let line;
     try { line = draw(numbered(read(text)[0], values)); } catch { line = text; }
-    return element("div", { class: "equation-now" }, line, element("span", { title: "The root of the mean squared difference of its two sides" }, `± ${short(Math.sqrt(mean), 2)}`));
+    return element("div", { class: "equation-now", style: `--run:${colorOfEquation(k)}` }, element("i"), line, element("span", { title: "The root of the mean squared difference of its two sides" }, `± ${short(Math.sqrt(mean), 2)}`));
   }));
 }
 
@@ -288,6 +302,10 @@ function drawCharts(k) {
     $("cost-keys").replaceChildren(...keysOf(keys), ...(seen ? [element("span", {}, "pale: new rows")] : []));
     plot($("cost"), { x, y: { title: "Cost", log }, lines: [...fresh, ...lines], ...more });
   }
+  const { inside, equations, made } = state.result, first = runs[0], some = { run: first, k: at(first, k), last };
+  if (inside && !$("panel-shares").hidden) drawShares({ inside, equations, ...some });
+  // Only numbers that somebody has typed in are known. Those from a table are not.
+  if (inside && !$("panel-found").hidden) drawFound({ sought: soughtIn(state.result), learned, real: state.result.spans && made, ...some });
   if (!$("panel-paths").hidden) {
     const [run] = runs;
     $("path-keys").replaceChildren(element("span", {}, `${run.name}:`), ...keysOf(learned.map((name, i) => [MORE[i % MORE.length], name])));
@@ -316,6 +334,15 @@ function showMap() {
   // Outside of its range an equation says nothing.
   const ranges = solves && Object.fromEntries((result.spans ?? []).map(({ name, low, high }) => [name, [low, high]]));
   drawMaps($("map"), { ranges, maps, rows: seen, names: [$("side0").value, $("side1").value], used, dots: result.reading.uses_y || !solves });
+}
+
+/** The training from inside: what the neurons add, where the law is broken, and one step in numbers. */
+function showInside() {
+  const { result } = state, { seen, runs, used, inside } = result, whose = $("whose").value, run = whose === "hand" ? null : runs[whose] ?? runs[0];
+  if (!sameWeights() || !inside) return;
+  const spans = Object.fromEntries(used.map((name) => { const own = result.spans?.find((one) => one.name === name), xs = seen.columns[name]; return [name, own ? [own.low, own.high] : [Math.min(...xs), Math.max(...xs)]]; }));
+  const start = { ...result.fixed, ...Object.fromEntries(result.learned.map((name, i) => [name, runs[0].path[0][i]])) };
+  drawInside({ ...result, spans, start, run, k: run ? at(run) : 0, values: run ? valuesOf(run) : state.plan.weights, sides: [$("side0").value, $("side1").value], look: state.look, onlook: redraw });
 }
 
 /** While a changed formula waits for its answer, its weights do not fit the picture. */
@@ -361,7 +388,11 @@ function showView(view) {
   $("guess").hidden = view !== "fit";
   $("map").hidden = view !== "map";
   for (const part of document.querySelectorAll(".in-space")) part.hidden = view !== "space";
-  for (const part of document.querySelectorAll(".in-map")) part.hidden = view !== "map";
+  $("inside").hidden = view !== "inside";
+  $("stage").classList.toggle("open", view === "inside");
+  $("sides").hidden = !(view === "map" || (view === "inside" && state.result?.used.length > 1));
+  $("whose").hidden = !["map", "inside"].includes(view);
+  $("which-law").hidden = true;
   for (const radio of document.getElementsByName("show")) radio.checked = radio.value === view;
   state.shown = null;
 }
@@ -460,7 +491,7 @@ function follow() {
   showHand();
   if (!state.result?.seen) return;
   if (state.playing) play(false);
-  if (!$("map").hidden) $("whose").value = "hand";
+  if (!$("map").hidden || !$("inside").hidden) $("whose").value = "hand";
   else if (!$("space").hidden && state.result.used.length === 1) showView("fit");
   redraw();
 }
@@ -554,7 +585,7 @@ async function setUp(plan) {
     throw new ApiError(text);
   }
   Object.assign(law, { made: wanted, unknowns: answer.unknowns, notes: answer.notes, touched: false });
-  Object.assign(plan, { formula: answer.formula, equations: answer.equations, weights: answer.weights, fixed: answer.fixed, constants: answer.constants, axes: null, sides: null, show: answer.columns.length > 1 ? "map" : "fit" });
+  Object.assign(plan, { formula: answer.formula, equations: answer.equations, weights: answer.weights, fixed: answer.fixed, constants: answer.constants, axes: null, sides: null, show: "inside" });
   // A solution somebody typed in belonged to the equation before.
   if (!table) Object.assign(data, { columns: answer.columns, formula: "" });
   open(plan);
@@ -793,6 +824,7 @@ function connect() {
   });
   for (const k of [0, 1]) $(`side${k}`).addEventListener("change", () => { state.plan.sides = [$("side0").value, $("side1").value]; for (const j of [0, 1]) for (const option of $(`side${j}`).options) option.disabled = option.value === state.plan.sides[1 - j]; redraw(); remember(); });
   $("whose").addEventListener("change", redraw);
+  $("which-law").addEventListener("change", redraw);
   for (const radio of document.getElementsByName("source")) {
     radio.addEventListener("change", () => {
       state.plan.data.kind = radio.value;
@@ -900,7 +932,7 @@ function recall() {
       law: typeof kept.law?.text === "string" ? { ...kept.law, text: kept.law.text.slice(0, 2000), neurons: Number(kept.law.neurons) || 8, layers: kept.law.layers === 2 ? 2 : 1, notes: [], unknowns: words(kept.law.unknowns, 4, (one) => typeof one === "string") ?? [] } : null,
       ...training, formula: kept.formula, loss: kept.loss, weights: numbers(kept.weights), walkers: walkers.length ? walkers : [fresh("Adam")], data,
       fixed: Array.isArray(kept.fixed) ? kept.fixed.filter((name) => typeof name === "string") : [], axes: Array.isArray(kept.axes) ? kept.axes : null,
-      steps: Number.isInteger(kept.steps) && kept.steps >= 10 && kept.steps <= 2000 ? kept.steps : 300, show: ["fit", "map"].includes(kept.show) ? kept.show : "space", sides: Array.isArray(kept.sides) && kept.sides.length === 2 ? kept.sides : null,
+      steps: Number.isInteger(kept.steps) && kept.steps >= 10 && kept.steps <= 2000 ? kept.steps : 300, show: ["fit", "map", "inside"].includes(kept.show) ? kept.show : "space", sides: Array.isArray(kept.sides) && kept.sides.length === 2 ? kept.sides : null,
     });
   } catch {
     // An address from elsewhere, or none.

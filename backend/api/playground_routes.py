@@ -220,6 +220,7 @@ def create_playground_api() -> Blueprint:
                 "learned": list(model.learned),
                 "fixed": model.fixed,
                 "reading": explained,
+                "inside": model.formulas.inside(),
                 "runs": [one | {"good": g} for one, g in zip(walks.told(found), ends, strict=True)],
                 "rows": seen.size,
                 "seen": _shown(seen) if model.task else None,
