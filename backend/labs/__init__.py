@@ -4,13 +4,16 @@ from labs.bandits import BANDITS
 from labs.curves import CURVES
 from labs.digits import DIGITS
 from labs.dimensions import DIMENSIONS
+from labs.forecast import FORECAST
 from labs.making import MAKING
+from labs.meaning import MEANING
 from labs.memory import MEMORY
 from labs.nearness import NEARNESS
 from labs.patterns import PATTERNS
 from labs.tables import TABLES
 from labs.ties import TIES
 from labs.tracking import TRACKING
+from labs.unusual import UNUSUAL
 from labs.world import WORLD
 
 LABS = {
@@ -26,4 +29,7 @@ LABS = {
     "world": WORLD,
     "ties": TIES,
     "digits": DIGITS,
+    "unusual": UNUSUAL,
+    "meaning": MEANING,
+    "forecast": FORECAST,
 }

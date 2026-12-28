@@ -172,7 +172,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Twelve labs
+## Fifteen labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -185,12 +185,15 @@ on the same data. The list at the upper left opens them.
 | Many directions to two | t-SNE, UMAP, PCA, self-organizing map, autoencoder |
 | Known by their friends | graph network (GCN), label spreading, PageRank |
 | Reading digits | convolutional network, full network, softmax regression |
+| Odd ones out | isolation forest, local outlier factor, robust Gaussian |
+| Words as places | word2vec as skip-gram and CBOW, counting with PMI and SVD |
 | Networks with a memory | LSTM, GRU, plain RNN |
 | Remembering pictures | Hopfield network, modern Hopfield network, restricted Boltzmann machine |
 | Where points come from | normalizing flow, variational autoencoder, kernel density |
-| Seven ways to act | actor-critic, REINFORCE, deep Q-network, Dyna-Q, double Q-learning, Monte Carlo, tree search |
+| Eight ways to act | actor-critic, REINFORCE, PPO, deep Q-network, Dyna-Q, double Q-learning, Monte Carlo, tree search |
 | Try or stay | Thompson sampling, UCB, epsilon-greedy, gradient bandit |
 | Following the unseen | Kalman filter, particle filter, hidden Markov model with Viterbi |
+| What comes next | ARIMA, Holt–Winters, least squares with waves |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own.
 

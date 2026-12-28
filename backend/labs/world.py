@@ -1,4 +1,4 @@
-"""An agent in a small world, and seven ways to find out what to do in it."""
+"""An agent in a small world, and eight ways to find out what to do in it."""
 
 import numpy as np
 
@@ -278,17 +278,73 @@ def actor_critic(s, world, rng):
         )
 
 
+def eyes():
+    """What a network sees of every place: its two coordinates as waves, so that neighbours can differ."""
+    row, column = np.divmod(np.arange(CELLS), COLUMNS)
+    see = np.column_stack([row / (ROWS - 1), column / (COLUMNS - 1)]) * 2 - 1
+    return np.concatenate(
+        [np.sin(see * f) for f in (1, 2, 4)] + [np.cos(see * f) for f in (1, 2, 4)], axis=1
+    )
+
+
+def clipped(new, old, better, clip):
+    """The loss of PPO. Beyond the clip a move brings nothing more, so nothing pulls it further."""
+    ratio = (new - Value(old)).exp()
+    held = np.clip(ratio.data, 1 - clip, 1 + clip) * better
+    free = ratio.data * better <= held
+    return -((ratio * Value(better * free)).sum() + float(held[~free].sum())) * (1 / len(better))
+
+
+def ppo(s, world, rng):
+    """One network says what to do, another one what a place is worth. Both learn from a few episodes at a time."""
+    see = eyes()
+    actor = Layers((see.shape[1], s.neurons, s.neurons, 4), rng, last=0.01)
+    critic = Layers((see.shape[1], s.neurons, s.neurons, 1), rng, last=0.1)
+    adam = Adam(actor.weights + critic.weights, s.rate)
+    chances, values = np.exp(actor(see).log_chances().data), critic(see).data[:, 0]
+    kept, facts = [], {}
+    yield chances, values, [START], {}
+    for episode in range(1, s.episodes + 1):
+        place = _begin(rng)
+        path, done, steps = [place], False, []
+        while not done and len(path) <= LONGEST:
+            move = int(min((chances[place].cumsum() < rng.random()).sum(), 3))
+            new, gain, done = world.step(place, move, rng)
+            steps.append((place, move, gain + LATER * values[new] * (not done) - values[place]))
+            place = new
+            path.append(place)
+        # Every move answers for the surprises after it, the later the less.
+        after = 0.0
+        for was, move, surprise in reversed(steps):
+            after = surprise + LATER * 0.95 * after
+            kept.append((was, move, after, after + values[was]))
+        if episode % s.together == 0:
+            was, moves, better, goal = (np.array(one) for one in zip(*kept, strict=True))
+            old = np.log(chances[was, moves])
+            better = (better - better.mean()) / (better.std() + 1e-8)
+            for _ in range(s.rounds):
+                told = actor(see[was]).log_chances()
+                new = told[np.arange(len(was)), moves]
+                missed = critic(see[was])[:, 0] - Value(goal)
+                mixed = -(told.exp() * told).sum() * (1 / len(was))
+                loss = clipped(new, old, better, s.clip) + (missed * missed).mean() * 0.5
+                adam.step(loss - mixed * 0.01, longest=0.5)
+            chances, values = np.exp(actor(see).log_chances().data), critic(see).data[:, 0]
+            ratio = chances[was, moves] / np.exp(old)
+            facts = {
+                "Moves it learned from last": str(len(was)),
+                "Beyond the clip": f"{100 * (np.abs(ratio - 1) > s.clip).mean():.0f} %",
+            }
+            kept = []
+        yield chances, values, path, facts
+
+
 def deep_q(s, world, rng):
     """The table is replaced by a network that sees only the two coordinates of a place."""
-    row, column = np.divmod(np.arange(CELLS), COLUMNS)
-    eyes = np.column_stack([row / (ROWS - 1), column / (COLUMNS - 1)]) * 2 - 1
-    # Waves of the coordinates, so that places next to each other can differ.
-    eyes = np.concatenate(
-        [np.sin(eyes * f) for f in (1, 2, 4)] + [np.cos(eyes * f) for f in (1, 2, 4)], axis=1
-    )
-    net = Layers((eyes.shape[1], s.neurons, s.neurons, 4), rng, last=0.1)
+    see = eyes()
+    net = Layers((see.shape[1], s.neurons, s.neurons, 4), rng, last=0.1)
     adam, memory, steps = Adam(net.weights, s.rate), [], 0
-    q = net(eyes).data
+    q = net(see).data
     old = q
     yield greedy(q), q.max(axis=1), [START], {}
     for _ in range(s.episodes):
@@ -306,9 +362,9 @@ def deep_q(s, world, rng):
                 ]
                 was, moves, gains, after, ended = (np.array(one) for one in zip(*some, strict=True))
                 goal = gains + LATER * old[after].max(axis=1) * ~ended
-                missed = net(eyes[was])[np.arange(32), moves] - Value(goal)
+                missed = net(see[was])[np.arange(32), moves] - Value(goal)
                 adam.step((missed * missed).mean(), longest=5.0)
-                q = net(eyes).data
+                q = net(see).data
             if steps % 200 == 0:
                 old = q  # the goal stands still for 200 steps
         yield (
@@ -421,7 +477,7 @@ CRITIC = Dial("critic", "Learning rate of the critic", 0.2, 0.01, 1, fine=True)
 SEED = Dial("seed", "Seed", 0, 0, 99, whole=True)
 
 WORLD = Lab(
-    "Seven ways to act",
+    "Eight ways to act",
     "An agent looks for the goal and does not know the world. The arrows are what it would do, the colour is what it expects of a field. How good its way really is gets calculated exactly.",
     {
         "actor_critic": Method(
@@ -443,6 +499,20 @@ WORLD = Lab(
                 _episodes(300, 600),
                 Dial("rate", "Learning rate", 0.3, 0.01, 2, fine=True),
                 CRITIC,
+                SEED,
+            ),
+        ),
+        "ppo": Method(
+            "PPO",
+            "An actor and a critic, both networks. They learn several times from the same few episodes, and a clip keeps the actor from changing too much at once.",
+            _with(ppo),
+            (
+                _episodes(500, 600),
+                Dial("together", "Episodes before it learns", 16, 1, 30, whole=True),
+                Dial("rounds", "Rounds through them", 8, 1, 20, whole=True),
+                Dial("clip", "Clip", 0.2, 0.02, 1, fine=True),
+                Dial("neurons", "Neurons in a layer", 32, 4, 64, whole=True),
+                Dial("rate", "Learning rate", 0.004, 0.0001, 0.05, fine=True),
                 SEED,
             ),
         ),
@@ -512,6 +582,11 @@ WORLD = Lab(
             "Actor and critic",
             "The colour is the critic, the arrows are the actor. Good news spreads from the goal backwards.",
             "actor_critic",
+        ),
+        Example(
+            "Many small steps, none too large",
+            "PPO goes eight times through the same 16 episodes. The clip takes away the pull as soon as a move has become a fifth more or less likely, so that a lucky episode cannot turn everything over.",
+            "ppo",
         ),
         Example(
             "Dreaming saves steps",
