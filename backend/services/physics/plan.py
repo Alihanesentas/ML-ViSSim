@@ -206,9 +206,8 @@ class Plan:
         """The unknowns that somebody measures, as far as a term asks for them."""
         return [name for name in self.own.law.unknowns if name in self.source]
 
-    def of_data(self) -> np.ndarray:
-        """Which terms compare with measurements."""
-        return np.array([one is not None for one in self.source])
+    def kinds(self) -> list[str]:
+        return [one.kind for one in self.reads]
 
     def rows(self, seen: list[Measured], seeds: list[int], only=None) -> list[Rows]:
         """The points of every term, for every network its own."""

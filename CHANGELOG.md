@@ -1,5 +1,15 @@
 # Changes
 
+## Not released yet
+
+- **What physics adds (interface):** the same network learns from measurements alone and from measurements and typed-in
+  equations, from the same first weights, on the same rows and with the same number of steps. The loss is a list of any
+  length: each term has a name, an equation, a weight and points of its own. The errors are measured where there were
+  measurements, in a gap, and behind the last one, against a solution no network has a part in. An experiment repeats this
+  for other numbers of measurements, more noise, other weights and wrong numbers in the equation.
+- **Equations of your own** can have functions of your own, such as `K(u) = k exp(u)`, short names, slopes of whole products,
+  a flow through an edge, and a push from outside out of a column of a table. The classical solver knows them too.
+
 ## 0.2.0
 
 - **Playground:** a new page for models of your own. Build a formula with up to 120 weights from symbols or type it, make

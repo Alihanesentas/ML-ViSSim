@@ -16,17 +16,38 @@ FRAMES = 48
 METHODS = {
     "plain": "Measurements only",
     "regular": "Measurements only, kept smooth",
+    "conditions": "Measurements, start and edges",
     "physics": "Measurements and equations",
     "only": "Equations only",
+}
+# The kinds of terms that a method learns from.
+LEARNS = {
+    "plain": {"measured"},
+    "regular": {"measured"},
+    "conditions": {"measured", "condition"},
+    "physics": {"measured", "condition", "law"},
+    "only": {"condition", "law"},
 }
 
 
 def weights_of(plan: Plan, method: str, factor: float = 1.0) -> np.ndarray:
     """What every term counts in one method. Those that do not belong to it count nothing."""
-    own = np.array([one.weight for one in plan.terms], float)
-    data = plan.of_data()
-    keep = {"plain": data, "regular": data, "physics": data | True, "only": ~data}[method]
-    return own * keep * np.where(data, 1.0, factor)
+    return np.array(
+        [
+            one.weight * (kind in LEARNS[method]) * (1.0 if kind == "measured" else factor)
+            for one, kind in zip(plan.terms, plan.kinds(), strict=True)
+        ]
+    )
+
+
+def methods_of(plan: Plan) -> list[str]:
+    """Those that differ from each other with these terms."""
+    there, found = {*plan.kinds()}, {}
+    for name, kinds in LEARNS.items():
+        if kinds & there and (name != "regular" or "measured" in there):
+            found.setdefault((frozenset(kinds & there), name == "regular"), name)
+    # Without a law the longest list of terms is still what somebody typed in.
+    return [*found.values()]
 
 
 def best_small(plan: Plan, seen: list[Measured], seeds: list[int]) -> np.ndarray:
@@ -51,7 +72,7 @@ def best_small(plan: Plan, seen: list[Measured], seeds: list[int]) -> np.ndarray
                 jobs.append((k, much))
                 cut.append(Measured(learned, some.held))
                 rests.append(rest)
-    data = _only_data(plan)
+    data = _part(plan, "plain")
     start = [seeds[k] for k, _much in jobs]
     loss = data.loss(
         data.rows(cut, start),
@@ -72,10 +93,13 @@ def best_small(plan: Plan, seen: list[Measured], seeds: list[int]) -> np.ndarray
     return np.array(SMALL)[off.argmin(axis=1)]
 
 
-def _only_data(plan: Plan) -> Plan:
-    """The same without any term that needs no measurements, which saves their calculation."""
-    terms = [one for one, data in zip(plan.terms, plan.of_data(), strict=True) if data]
-    return Plan(plan.own, terms, {}, (), plan.choices, plan.split)
+def _part(plan: Plan, method: str) -> Plan:
+    """The same with those terms alone that a method uses, which saves the others' calculation."""
+    kinds = zip(plan.terms, plan.kinds(), strict=True)
+    terms = [one for one, kind in kinds if kind in LEARNS[method]]
+    if len(terms) == len(plan.terms):
+        return plan
+    return Plan(plan.own, terms, plan.equations.numbers, (), plan.choices, plan.split)
 
 
 def frames(steps: int) -> list[int]:
@@ -126,12 +150,11 @@ def others(plan: Plan, seen: Measured, judge: Judge, shown: str) -> dict:
 def compare(plan: Plan, truth, seen: Measured, shown: str) -> dict:
     """All methods from the same first weights, on the same measurements, with the same steps."""
     own, seed = plan.choices, plan.choices.seed
-    methods = [name for name in METHODS if name != "only" or not plan.of_data().all()]
-    if plan.of_data().all():
-        methods.remove("physics")
+    methods = methods_of(plan)
     count = len(methods)
     small = np.full(count, own.small)
-    small[methods.index("regular")] = max(own.small, best_small(plan, [seen], [seed])[0])
+    if "regular" in methods:
+        small[methods.index("regular")] = max(own.small, best_small(plan, [seen], [seed])[0])
     weights = np.stack([weights_of(plan, name) for name in methods])
     loss = plan.loss(plan.rows([seen], [seed]), plan.scales([seen]), weights, small)
     keep, parts, pulls, guesses, off, numbers = frames(own.steps), [], [], [], [], []
@@ -174,11 +197,10 @@ def _guess(loss: Loss, theta, k: int):
 def experiment(plan: Plan, truth, seen: list[Measured], seeds, shown: str, only=(), factor=1.0):
     """The errors of every method for several sets of measurements, one network for each."""
     own, found = plan.choices, {}
-    data = plan if plan.of_data().all() else _only_data(plan)
     judges = [Judge(plan, truth, one, shown) for one in seen]
     scales = plan.scales(seen)
-    for method in only or ("plain", "regular", "physics"):
-        some = plan if method == "physics" else data
+    for method in only or methods_of(plan):
+        some = _part(plan, method)
         small = np.full(len(seeds), own.small)
         if method == "regular":
             small = np.maximum(small, best_small(plan, seen, seeds))

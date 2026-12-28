@@ -14,7 +14,7 @@ from core.graph import Program
 from services.equations.flat import Flat, key
 from services.equations.notation import Told, spelled, understood
 
-PLACES, SHEET, TIMES = 161, 81, 101
+PLACES, FINE, SHEET, TIMES = 161, 321, 81, 101
 MOST_CALLS = 30_000
 # A push that lasts only for a moment must not fall between two steps.
 STRIDES = 100
@@ -238,7 +238,10 @@ class Problem:
 
         by = next(name for name in self.variables if name != "t")
         (low, high), (begin, end) = self.spans[by], self.spans["t"]
-        x = np.linspace(low, high, PLACES)
+        # A flow through an edge can make it steep there.
+        told = [one for one in self.given if [*one.places] == [by] and len(one.slopes) > 1]
+        size = FINE if told else PLACES
+        x = np.linspace(low, high, size)
         h = x[1] - x[0]
         orders = [self.order(name, "t") for name in self.unknowns]
         if min(orders) < 1 or max(orders) > 2 or max(self.order(n, by) for n in self.unknowns) > 2:
@@ -297,7 +300,7 @@ class Problem:
             return u
 
         def move(t, flat):
-            some = dict(zip(layout, flat.reshape(len(layout), PLACES), strict=True))
+            some = dict(zip(layout, flat.reshape(len(layout), size), strict=True))
             values = self._known({by: x, "t": t})
             for name in self.unknowns:
                 u = at_edges(t, name, some[name, 0])
@@ -320,7 +323,7 @@ class Problem:
             return np.concatenate([some[n, 1] if (n, k + 1) in some else top[n] for n, k in layout])
 
         times = np.linspace(begin, end, TIMES)
-        bands = _bands(len(layout))
+        bands = _bands(len(layout), size)
         method = "BDF" if max(orders) == 1 else "RK45"
         more = {"jac_sparsity": bands} if method == "BDF" else {}
         found = solve_ivp(
@@ -336,7 +339,7 @@ class Problem:
         )
         if not found.success or not np.isfinite(found.y).all():
             raise NoReference("the solution runs away in this range")
-        y = found.y.reshape(len(layout), PLACES, TIMES)
+        y = found.y.reshape(len(layout), size, TIMES)
         tables = {}
         for name in self.unknowns:
             u = y[layout.index((name, 0))]
@@ -428,11 +431,11 @@ class Problem:
         return {name: Table(dict(zip(names, axes, strict=True)), found)}
 
 
-def _bands(count: int):
+def _bands(count: int, size: int):
     from scipy.sparse import diags, kron
 
     # An edge that is a slope reaches over three places.
-    near = diags([1] * 9, range(-4, 5), shape=(PLACES, PLACES))
+    near = diags([1] * 9, range(-4, 5), shape=(size, size))
     return kron(np.ones((count, count)), near)
 
 

@@ -120,7 +120,7 @@ def read_law(text: str, spans=(), table: bool = False, own: bool = False) -> Law
         columns,
         laws,
         given,
-        [] if table and measured else missing,
+        [] if table and (measured or own) else missing,
         known,
         {name: numbers.get(name, 1.0) for name in constants},
         [name for name in constants if name not in numbers],
