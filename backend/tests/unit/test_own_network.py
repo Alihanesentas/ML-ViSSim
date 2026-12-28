@@ -63,7 +63,7 @@ def test_what_is_no_activation_is_refused(formula, why):
 def test_one_that_explodes_ends_the_training_and_nothing_else(path, formula, layers):
     """Every number in the answer is still a number."""
     plan = PLAN | {"activation": formula, "rate": 3, "optimizer": "sgd", "layers": layers}
-    answer = post(f"/train_{path}", **plan)
+    answer = post(f"/{path}", **plan)
     assert answer.status_code in (200, 400)
     assert "NaN" not in answer.text and "Infinity" not in answer.text
 
