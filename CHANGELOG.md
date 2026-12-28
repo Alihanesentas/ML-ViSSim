@@ -9,6 +9,12 @@
   for other numbers of measurements, more noise, other weights and wrong numbers in the equation.
 - **Equations of your own** can have functions of your own, such as `K(u) = k exp(u)`, short names, slopes of whole products,
   a flow through an edge, and a push from outside out of a column of a table. The classical solver knows them too.
+- **Differential equations:** the solution a network is compared with is now calculated on several grids. If it still
+  changes from one to the next, the page says so instead of showing it. Before, a steep front (Burgers with a friction of
+  0.01) was off by up to 4.5 % where it is steepest, and a condition at the wrong edge gave a solution that does not exist. For laws such as
+  `u_t = u_x`, where everything moves to the left, the condition that is added now stands at the edge it comes in from.
+- **Lowest point:** with a table that is not standardized the search could miss it, for the neuron and for powers of x with
+  a robust error or an L1 penalty. In 400 neurons with random settings and data 8 were wrong, now none.
 
 ## 0.2.0
 

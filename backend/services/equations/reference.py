@@ -3,6 +3,9 @@
 One variable: Runge–Kutta from a beginning, or collocation between two ends. A time and a place:
 differences in the place, and an integrator in the time. Two places: one large linear system.
 What fits none of them has no reference, and the page says so.
+
+Every solution is calculated a second time, coarser. Where the two differ, a finer one follows, and
+if that does not settle it either, there is no reference: a wrong one would blame the network.
 """
 
 import warnings
@@ -14,7 +17,13 @@ from core.graph import Program
 from services.equations.flat import Flat, key
 from services.equations.notation import Told, spelled, understood
 
-PLACES, FINE, SHEET, TIMES = 161, 321, 81, 101
+# The grids, from the coarsest to the finest: a line, a place with a time, two places.
+LINES = (201, 401, 801, 1601, 3201, 6401)
+STRIPS = ((81, 51), (161, 101), (321, 201))
+SHEETS = (41, 81, 161)
+# How far two grids may differ, as a part of the height of the solution, at 99 of 100 places. A
+# corner where the beginning and the edge contradict each other is steep on every grid.
+APART, MOST_PLACES = 0.01, 0.99
 MOST_CALLS = 30_000
 # A push that lasts only for a moment must not fall between two steps.
 STRIDES = 100
@@ -110,9 +119,9 @@ class Problem:
         if len(self.variables) == 1:
             return self._line()
         if len(self.variables) == 2 and "t" in self.variables:
-            return self._in_time()
+            return self._settled(self._in_time, STRIPS)
         if len(self.variables) == 2 and len(self.unknowns) == 1:
-            return self._sheet()
+            return self._settled(self._sheet, SHEETS)
         raise NoReference("more variables than the comparison can handle")
 
     def value(self, one: Told, moving: dict) -> tuple[str, tuple, np.ndarray]:
@@ -128,6 +137,22 @@ class Problem:
         if np.any(np.abs(at[2] - 2 * at[1] + at[0]) > CLOSE) or np.any(np.abs(steep) < CLOSE):
             raise NoReference("a condition that is not linear")
         return name, by, -at[0] / steep
+
+    def _settled(self, calculate, grids, places=MOST_PLACES) -> dict[str, Table]:
+        """The first solution that hardly differs from the one on the next coarser grid.
+
+        The methods are of second order, so its own error is about a third of that difference.
+        """
+        before = calculate(grids[0])
+        for grid in grids[1:]:
+            self.calls = 0
+            now = calculate(grid)
+            # A line is cheap to refine, so it may ask for all places, until the last grid.
+            wanted = MOST_PLACES if grid == grids[-1] else places
+            if all(_agree(before[name], now[name], wanted) for name in now):
+                return now
+            before = now
+        raise NoReference("a solution that changes with the grid it is calculated on")
 
     def _number(self, tree) -> float:
         value = _program(tree, (), ())(self.constants)
@@ -197,51 +222,68 @@ class Problem:
             given.append((state.index(key(name, letters)), place, float(value)))
         if len({(k, place) for k, place, _ in given}) != len(state) or len(given) != len(state):
             raise NoReference("the number of conditions does not fit")
-        grid = np.linspace(low, high, 401)
+        ends_of = [min(abs(place - low), abs(place - high)) for _, place, _ in given]
         if all(abs(place - low) < 1e-9 for _, place, _ in given):
             start = np.zeros(len(state))
             for k, _place, value in given:
                 start[k] = value
-            found = solve_ivp(
-                move,
-                (low, high),
-                start,
-                method="LSODA",
-                t_eval=grid,
-                rtol=1e-8,
-                atol=1e-10,
-                max_step=(high - low) / STRIDES,
-            )
-            if not found.success or found.y.shape[1] < grid.size:
-                raise NoReference("the solution runs away in this range")
-            y = found.y
-        elif all(min(abs(place - low), abs(place - high)) < 1e-9 for _, place, _ in given):
+
+            def answer(loose):
+                self.calls = 0
+                found = solve_ivp(
+                    move,
+                    (low, high),
+                    start,
+                    method="LSODA",
+                    dense_output=True,
+                    rtol=1e-8 * loose,
+                    atol=1e-10 * loose,
+                    max_step=(high - low) / STRIDES,
+                )
+                if not found.success:
+                    raise NoReference("the solution runs away in this range")
+                return found.sol
+
+        elif max(ends_of) < 1e-9:
 
             def edges(left, right):
                 return np.array(
                     [(left if abs(p - low) < 1e-9 else right)[k] - v for k, p, v in given]
                 )
 
-            rough = np.linspace(low, high, 41)
-            found = solve_bvp(move, edges, rough, np.zeros((len(state), 41)), tol=1e-6)
-            if not found.success:
-                raise NoReference("no solution was found between the two ends")
-            y = found.sol(grid)
+            def answer(loose):
+                self.calls = 0
+                rough = np.linspace(low, high, 41)
+                begin = np.zeros((len(state), 41))
+                found = solve_bvp(move, edges, rough, begin, tol=1e-6 * loose, max_nodes=5000)
+                if not found.success:
+                    raise NoReference("no solution was found between the two ends")
+                return found.sol
+
         else:
             raise NoReference("a condition inside of the range")
-        return {n: Table({by: grid}, y[state.index(key(n, ""))]) for n in self.unknowns}
+
+        def on(count, found):
+            grid = np.linspace(low, high, count)
+            y = found(grid)
+            return {n: Table({by: grid}, y[state.index(key(n, ""))]) for n in self.unknowns}
+
+        careful = answer(1)
+        rough, fine = on(LINES[-1], answer(100)), on(LINES[-1], careful)
+        if not all(_agree(rough[n], fine[n], MOST_PLACES) for n in self.unknowns):
+            raise NoReference("a solution in which the smallest rounding grows large")
+        # Now only the straight lines between the places are in question.
+        return self._settled(lambda count: on(count, careful), LINES, 1)
 
     # ---- A time and one place
 
-    def _in_time(self):
+    def _in_time(self, grid):
         from scipy.integrate import solve_ivp
 
         by = next(name for name in self.variables if name != "t")
         (low, high), (begin, end) = self.spans[by], self.spans["t"]
-        # A flow through an edge can make it steep there.
-        told = [one for one in self.given if [*one.places] == [by] and len(one.slopes) > 1]
-        size = FINE if told else PLACES
-        x = np.linspace(low, high, size)
+        many, moments = grid
+        x = np.linspace(low, high, many)
         h = x[1] - x[0]
         orders = [self.order(name, "t") for name in self.unknowns]
         if min(orders) < 1 or max(orders) > 2 or max(self.order(n, by) for n in self.unknowns) > 2:
@@ -300,14 +342,14 @@ class Problem:
             return u
 
         def move(t, flat):
-            some = dict(zip(layout, flat.reshape(len(layout), size), strict=True))
+            some = dict(zip(layout, flat.reshape(len(layout), many), strict=True))
             values = self._known({by: x, "t": t})
             for name in self.unknowns:
                 u = at_edges(t, name, some[name, 0])
                 bend = np.zeros_like(u)
                 bend[1:-1] = (u[2:] - 2 * u[1:-1] + u[:-2]) / h**2
                 bend[0], bend[-1] = 2 * bend[1] - bend[2], 2 * bend[-2] - bend[-3]
-                steep = np.gradient(u, h, edge_order=2)
+                steep = _slope_along(u, h)
                 for side in (0, -1):
                     if edges.get((name, side), (0,))[0] is None:
                         # One more place outside of the edge, which gives it the slope it needs.
@@ -322,9 +364,11 @@ class Problem:
             top = dict(zip(self.unknowns, self.highest(values, wanted), strict=True))
             return np.concatenate([some[n, 1] if (n, k + 1) in some else top[n] for n, k in layout])
 
-        times = np.linspace(begin, end, TIMES)
-        bands = _bands(len(layout), size)
-        method = "BDF" if max(orders) == 1 else "RK45"
+        times = np.linspace(begin, end, moments)
+        bands = _bands(len(layout), many)
+        # Friction makes the system stiff. Pure motion is not, and BDF would shake it up instead.
+        friction = max(self.order(n, by) for n in self.unknowns) == 2
+        method = "BDF" if max(orders) == 1 and friction else "RK45"
         more = {"jac_sparsity": bands} if method == "BDF" else {}
         found = solve_ivp(
             move,
@@ -339,7 +383,7 @@ class Problem:
         )
         if not found.success or not np.isfinite(found.y).all():
             raise NoReference("the solution runs away in this range")
-        y = found.y.reshape(len(layout), size, TIMES)
+        y = found.y.reshape(len(layout), many, moments)
         tables = {}
         for name in self.unknowns:
             u = y[layout.index((name, 0))]
@@ -369,19 +413,19 @@ class Problem:
 
     # ---- Two places
 
-    def _sheet(self):
+    def _sheet(self, many):
         from scipy.sparse import csr_matrix, diags, eye, kron
         from scipy.sparse.linalg import spsolve
 
         name, names = self.unknowns[0], self.variables
-        axes = [np.linspace(*self.spans[n], SHEET) for n in names]
+        axes = [np.linspace(*self.spans[n], many) for n in names]
         grids = np.meshgrid(*axes, indexing="ij")
         moving = {n: g.ravel() for n, g in zip(names, grids, strict=True)}
-        ones, first, second = eye(SHEET), [], []
+        ones, first, second = eye(many), [], []
         for axis in axes:
             h = axis[1] - axis[0]
-            first.append(diags([-1, 1], [-1, 1], shape=(SHEET, SHEET)) / (2 * h))
-            second.append(diags([1, -2, 1], [-1, 0, 1], shape=(SHEET, SHEET)) / h**2)
+            first.append(diags([-1, 1], [-1, 1], shape=(many, many)) / (2 * h))
+            second.append(diags([1, -2, 1], [-1, 0, 1], shape=(many, many)) / h**2)
         a, b = names
         matrices = {
             (): kron(ones, ones),
@@ -431,11 +475,28 @@ class Problem:
         return {name: Table(dict(zip(names, axes, strict=True)), found)}
 
 
-def _bands(count: int, size: int):
+def _agree(coarse: Table, fine: Table, places: float) -> bool:
+    """Whether the coarse table, read between its places as well, says the same as the fine one."""
+    columns = dict(zip(fine.axes, np.meshgrid(*fine.axes.values(), indexing="ij"), strict=True))
+    said = coarse({name: grid.ravel() for name, grid in columns.items()})
+    off = np.abs(said - fine.values.ravel())
+    # A solution that stays the same has no height of its own, only rounding.
+    height = max(np.ptp(fine.values), 1e-6 * np.abs(fine.values).max())
+    return bool(np.quantile(off, places) <= APART * height)
+
+
+def _slope_along(u: np.ndarray, h: float) -> np.ndarray:
+    """The slope from four neighbours, and from fewer next to the edges."""
+    slope = np.gradient(u, h, edge_order=2)
+    slope[2:-2] = (8 * (u[3:-1] - u[1:-3]) - (u[4:] - u[:-4])) / (12 * h)
+    return slope
+
+
+def _bands(count: int, places: int):
     from scipy.sparse import diags, kron
 
     # An edge that is a slope reaches over three places.
-    near = diags([1] * 9, range(-4, 5), shape=(size, size))
+    near = diags([1] * 9, range(-4, 5), shape=(places, places))
     return kron(np.ones((count, count)), near)
 
 
