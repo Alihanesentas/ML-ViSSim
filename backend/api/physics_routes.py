@@ -23,7 +23,8 @@ MOST_POINTS = 1000
 MOST_COUNT = 400
 MOST_SEEDS = 10
 MOST_ROWS = 5000
-# About a minute on a laptop, and two to three in the browser.
+# Measured on a laptop (M1): 1e8 to 4e8 in a second, so this is 15 to 60 seconds. Without a server
+# the browser needs about twice as long.
 MOST_WORK = 6e9
 # What programs write into a cell without a value.
 EMPTY = {"nan", "na", "n/a", "null", "none", "-"}
@@ -285,7 +286,7 @@ def _check_work(plan: Plan, seen: list, methods=()):
     for rows, networks in ((points + measured, len(methods)), (measured, tries)):
         each = rows * own.neurons * own.layers * 12
         if own.algorithm == "Gauss-Newton":
-            each += rows * count**2 / 8 + count**3 / 4
+            each += rows * count**2 / 25 + count**3 / 200
         work += networks * each
     if len(seen) * own.steps * work > MOST_WORK:
         raise InvalidInput(
