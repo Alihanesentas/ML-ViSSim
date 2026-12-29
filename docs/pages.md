@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Thirty-one labs
+## Thirty-two labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -277,6 +277,7 @@ on the same data. The list at the upper left opens them.
 | New names, old ideas | harmony search, fireflies, bats, cuckoos, grey wolves, whales, moths, ant lions, salps, sine cosine, Harris hawks, gravitational search, teaching and learning, biogeography, Jaya, flower pollination, black hole, invasive weeds, imperialist competition, cats, multi-verse, fireworks, brain storm, dragonflies, grasshoppers, slime mould, arithmetic optimization, equilibrium, marine predators, sparrows, butterflies, elephants, and four well-known ones beside them |
 | Bits that breed | genetic algorithm with one cut or even crossing, memetic algorithm, (1+1), simulated annealing, tabu search, PBIL, UMDA, compact genetic algorithm, ECGA, BOA, pure chance |
 | No one in charge | ants on two bridges, slime mould as a net of tubes, slime mould of particles, flock of birds (boids), birds that make mistakes (Vicsek) |
+| Formulas that breed | genetic programming, Cartesian genetic programming, linear genetic programming, gene expression programming, grammatical evolution, pure chance |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -517,6 +518,19 @@ and BOA 7200.
 *No one in charge* shows where the ideas for these methods come from. Nothing here looks for a lowest place. Ants choose between two bridges
 by scent alone: with 20 seeds they end on the short one 13 times and on the long one 6 times. If the short bridge opens 500 seconds late, they stay on the
 long one every time. A net of tubes in which much flow makes wide finds the shortest way, and birds that know only their neighbours fly as one.
+
+In *Formulas that breed* evolution looks for a formula through 21 points. How many of 8 seeds hit every point with 5000 tries:
+
+| | x³ + x² + x | x⁴ + x³ + x² + x | sin x + sin(x + x²) | A corner |
+|---|---|---|---|---|
+| Genetic programming, trees | 6 | **7** | 2 | 0 |
+| Cartesian, a net of nodes | 5 | 3 | 1 | 0 |
+| Linear, a list of steps | 4 | 4 | 1 | **1** |
+| Gene expression, a row of signs | **7** | **7** | **4** | 0 |
+| Grammatical evolution, a row of numbers | 1 | 0 | 0 | 0 |
+| Pure chance | 3 | 0 | 0 | 0 |
+
+In grammatical evolution one changed number changes the meaning of all behind it, and children hardly resemble their parents.
 
 <!-- evolution -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)

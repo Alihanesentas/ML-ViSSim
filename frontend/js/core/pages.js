@@ -60,6 +60,7 @@ export const PAGES = {
     ["lab.html?page=zoo", "New names, old ideas", "zoo", "Wolves, whales, bats and 29 others: near copies of a few methods, and many are drawn to the middle."],
     ["lab.html?page=genes", "Bits that breed", "genes", "Rows of zeros and ones that are crossed, or drawn from what the good ones had in common."],
     ["lab.html?page=together", "No one in charge", "together", "Ants on two bridges, slime mould and birds: an order that nobody has planned."],
+    ["lab.html?page=formula", "Formulas that breed", "formula", "Evolution looks for a formula through some points: as a tree, a net, a program or a row of signs."],
   ],
   "Following in time": [
     ["lab.html?page=tracking", "Following the unseen", "tracking", "Kalman and particle filters, and a hidden Markov model."],

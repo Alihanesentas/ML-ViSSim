@@ -28,6 +28,8 @@
   chances of a bit are learned, and how two methods find out which bits belong together.
 - **No one in charge:** a new lab with what the swarm methods were inspired by: ants that choose between two bridges, slime mould that finds the
   shortest way, and birds that fly as one. Close the short bridge for a while, and the ants stay on the long one.
+- **Formulas that breed:** a new lab where evolution looks for a formula through points. On the right one sees how each method writes a
+  formula down: a tree whose branches wander, a net with unused nodes, a small program, a row of signs. Click to add points.
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.
