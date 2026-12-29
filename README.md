@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html"><b>▶ All 27 simulations</b></a>
+  <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html"><b>▶ All 28 simulations</b></a>
   &nbsp;·&nbsp;
   <a href="https://alihanesentas.github.io/ML-ViSSim/"><b>Start with two numbers</b></a>
   <br>They run in your browser. There is nothing to install.

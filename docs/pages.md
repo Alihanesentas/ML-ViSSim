@@ -127,6 +127,25 @@ A place for models of your own.
 - **Every weight** lists all numbers, and saves every step as a CSV.
 - The link in the address bar brings all of it back, except a table: that never leaves your computer.
 
+## What physics adds
+
+- Type equations of your own: one or several unknown functions of up to three variables, how it starts, what holds at the
+  edges, numbers, functions of your own such as `K(u) = k exp(u)`, and a push from outside.
+- Five networks learn at once, from the same first weights and the same measurements: from measurements only, the same
+  trained carefully (it chooses its penalty and when to stop by guessing measurements it leaves out), with start and edges,
+  with the equations, and from the equations alone. Next to them stand two that need no network: straight lines between
+  the measurements, and the equations solved by a classical method.
+- See the total loss as `L = w₁·L₁ + w₂·L₂ + …` with the numbers of the current step. Every term has a name, an equation, a
+  weight, points of its own, its share of the loss, and how hard it pulls at the weights. Change them, remove them, or add more.
+- The error is given for three parts: where it was measured, in a gap, and after the last measurement.
+- Let the truth follow other equations than the networks are told, and see when physics does harm.
+- Let the page find numbers that nobody knows, such as a rate of cooling.
+- "How much does it help?" repeats everything with 3 to 10 sets of measurements and first networks, for more measurements, more
+  noise, other weights, or a wrong number. It says so when there is no clear difference.
+- Take a table of your own. Its columns are measurements, places and times, or a push from outside. It stays on your computer.
+- The truth that the made measurements come from follows typed-in equations. How much the equations help there says nothing
+  about how well they describe the real world. Only a table of your own can tell that.
+
 ## A whole network
 
 The second page trains a network with up to 8 layers of 32 neurons. Everything on it is calculated by

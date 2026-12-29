@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What physics adds – ML-ViSSim</title>
+<meta name="description" content="Type your own equations and see what they add to a neural network: the same training with and without them, every term of the loss, and how much it helps.">
+<meta name="theme-color" content="#101415">
+<meta property="og:type" content="website">
+<meta property="og:title" content="What physics adds – ML-ViSSim">
+<meta property="og:description" content="Type your own equations and see what they add to a neural network: the same training with and without them, every term of the loss, and how much it helps.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/physics.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
+<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/physics.css">
+<script type="module" src="js/physics/main.js"></script>
+</head>
+<body>
+<main>
+  <form id="setup" aria-label="Settings" autocomplete="off">
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
+    <nav class="pages" aria-label="Pages"></nav>
+    <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
+    <p class="hint" id="example-text" role="status"></p>
+    <fieldset id="equations-part">
+      <legend>The equations you know</legend>
+      <textarea id="text" rows="5" spellcheck="false" autocapitalize="off" maxlength="4000" aria-label="Equations, one in each line"></textarea>
+      <p class="problem" id="problem" role="alert"></p>
+      <p class="hint" id="reading" role="status"></p>
+      <details><summary>How to write them</summary>
+        <dl class="ways">
+          <dt>u'' + 0.6u' = 0</dt><dd>slopes in time</dd>
+          <dt>u_t = 0.2 u_xx</dt><dd>slopes in t and x</dd>
+          <dt>u(0) = 1</dt><dd>how it starts</dd>
+          <dt>u_x(1, t) = 0</dt><dd>what holds at an edge</dd>
+          <dt>k = 0.3</dt><dd>a number</dd>
+          <dt>K(u) = k exp(u)</dt><dd>a function of your own</dd>
+          <dt>q = sin(t)</dt><dd>a push from outside</dd>
+          <dt>diff(K(u) u_x, x)</dt><dd>slope of a product</dd>
+          <dt>u = y</dt><dd>y is what you measure</dd>
+        </dl>
+      </details>
+      <div id="ranges" role="group" aria-label="From where to where"></div>
+      <div id="numbers" role="group" aria-label="Numbers in the equations"></div>
+    </fieldset>
+    <fieldset id="data-part">
+      <legend>Measurements</legend>
+      <div class="switch">
+        <label><input type="radio" name="source" value="made" checked><span>From a known truth</span></label>
+        <label><input type="radio" name="source" value="table"><span>Own table</span></label>
+      </div>
+      <div id="made">
+        <label class="check"><input type="checkbox" id="other"> The truth follows other equations</label>
+        <div id="world-part" hidden><textarea id="world" rows="4" spellcheck="false" autocapitalize="off" maxlength="4000" aria-label="The true equations, or the true solution"></textarea><p class="hint">The networks never see these. A solution such as u = exp(-t) works too.</p></div>
+      </div>
+      <div id="table" hidden>
+        <label class="file">Choose a table<input id="file" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
+        <p class="hint" id="file-name">It stays on your computer. It needs a column for every variable and one with measurements.</p>
+        <div id="roles"></div>
+      </div>
+      <div id="data-controls"></div>
+      <label class="check"><input type="checkbox" id="with-gap"> A gap without measurements</label>
+      <div id="gap-controls"></div>
+    </fieldset>
+    <fieldset><legend>Network and training</legend><div id="network-controls"></div><p class="hint" id="same">All networks begin with the same weights and take the same steps. Only the one that is trained carefully may stop earlier.</p></fieldset>
+  </form>
+
+  <section id="stage" inert aria-label="Predictions">
+    <svg id="lines" role="img" aria-label="What every network predicts, with the truth and the measurements"></svg>
+    <canvas id="maps" role="img" aria-label="What every network predicts, as maps" hidden></canvas>
+    <div id="view"><div id="chosen" role="group" aria-label="Which networks are shown"></div><select id="shown" aria-label="Which function is shown" hidden></select></div>
+    <div id="player" role="group" aria-label="Playback">
+      <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+      <button type="button" id="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
+      <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Step of the training">
+      <output id="now"></output>
+    </div>
+  </section>
+
+  <aside id="facts" inert aria-label="Result">
+    <h2>How far off, on average</h2>
+    <p class="hint" id="judged"></p>
+    <table id="off"><thead></thead><tbody></tbody></table>
+    <p id="say" role="status"></p>
+    <div id="found"></div>
+    <p class="hint" id="fair"></p>
+  </aside>
+
+  <section id="record" inert aria-label="Record">
+    <div role="tablist" class="tabs">
+      <button type="button" role="tab" id="tab-loss" aria-controls="panel-loss" aria-selected="true">The loss</button>
+      <button type="button" role="tab" id="tab-curves" aria-controls="panel-curves" aria-selected="false" tabindex="-1">Terms over time</button>
+      <button type="button" role="tab" id="tab-gain" aria-controls="panel-gain" aria-selected="false" tabindex="-1">How much does it help?</button>
+    </div>
+    <div id="panel-loss" role="tabpanel" aria-labelledby="tab-loss">
+      <div id="total"><label>Loss of <select id="whose" aria-label="Whose loss is shown"></select></label><p id="sum" class="sum"></p><p id="numbers-now" class="sum"></p></div>
+      <div id="terms"></div>
+      <div class="controls"><button type="button" id="add-term">Add a term</button><button type="button" id="balance">Suggest the weights again</button><p class="hint" id="drowned" role="status"></p></div>
+    </div>
+    <div id="panel-curves" role="tabpanel" aria-labelledby="tab-curves" hidden>
+      <div class="controls"><div class="switch"><label><input type="radio" name="counted" value="yes" checked><span>With their weights</span></label><label><input type="radio" name="counted" value="no"><span>Without</span></label></div><div class="keys" id="curve-keys"></div></div>
+      <div class="two"><svg id="sizes" role="img" aria-label="Every term of the loss after every step"></svg><svg id="pulls" role="img" aria-label="How hard every term pulls at the weights"></svg></div>
+    </div>
+    <div id="panel-gain" role="tabpanel" aria-labelledby="tab-gain" hidden>
+      <div class="controls" id="ask">
+        <label>Change<select id="axis"></select></label>
+        <label id="which-number" hidden>Number<select id="number"></select></label>
+        <label>Look<select id="region"></select></label>
+        <label>Repeat<select id="repeats"><option>3</option><option selected>5</option><option>10</option></select></label>
+        <button type="button" id="measure">Measure it</button><progress id="measured" max="1" value="0" hidden></progress>
+      </div>
+      <p class="hint" id="gain-hint">Every value is tried with several sets of measurements and several first networks. Nothing here is known before it is calculated.</p>
+      <div class="gain"><div><div class="keys" id="gain-keys"></div><svg id="gain" role="img" aria-label="Error of every method for every value"></svg></div><div class="scroll" id="gain-table"></div></div>
+    </div>
+  </section>
+</main>
+<p id="message" role="status"></p>
+</body>
+</html>

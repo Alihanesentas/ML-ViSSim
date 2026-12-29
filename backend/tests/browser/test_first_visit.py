@@ -20,12 +20,12 @@ def visitor(browser, request):  # noqa: F811
 def finished(page):
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy')"
-        " && document.querySelector('#numbers .run, #scores strong, #results td')"
+        " && document.querySelector('#numbers .run, #scores strong, #results td, #off td')"
     )
 
 
 PAGES = ["race", "network", "maze", "compare-surfaces", "borders", "clusters", "diffusion", "gan"]
-PAGES += ["attention", "playground"]
+PAGES += ["attention", "playground", "physics"]
 LABS = ["lab.html?page=curves", "lab.html?page=world"]
 
 

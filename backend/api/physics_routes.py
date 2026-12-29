@@ -23,7 +23,8 @@ MOST_POINTS = 1000
 MOST_COUNT = 400
 MOST_SEEDS = 10
 MOST_ROWS = 5000
-# About a minute on a laptop, and two to three in the browser.
+# Measured on a laptop (M1): 1e8 to 4e8 in a second, so this is 15 to 60 seconds. Without a server
+# the browser needs about twice as long.
 MOST_WORK = 6e9
 # What programs write into a cell without a value.
 EMPTY = {"nan", "na", "n/a", "null", "none", "-"}
@@ -96,7 +97,8 @@ class Asked:
             if odd := [one for one in self.roles.values() if one not in self.columns]:
                 raise InvalidInput(f"The table has no column {odd[0]!r} with numbers")
         # First without the table, to learn which name is what.
-        own = told(self.text, spans)
+        # Where something else says how it begins, no start is made up.
+        own = told(self.text, spans, None, bool(self.world.strip()))
         if self.table:
             spans = spans if len(spans) == len(own.law.variables) else self._ranges(own)
             own = told(self.text, spans, self._series(own), True)
@@ -268,16 +270,25 @@ def _solved(key: str):
         ) from None
 
 
-def _check_work(plan: Plan, runs: int):
-    own, network = plan.choices, plan.network
-    rows = sum(
-        max(1, one.points) * max(1, len(read_.places))
-        for one, read_ in zip(plan.terms, plan.reads, strict=True)
-    )
-    each = rows * own.neurons * own.layers * 12
-    if own.algorithm == "Gauss-Newton":
-        each += rows * network.count**2 / 8 + network.count**3 / 4
-    if runs * own.steps * each > MOST_WORK:
+def _check_work(plan: Plan, seen: list, methods=()):
+    """How many numbers are to be calculated, roughly, before anything is begun."""
+    own, count = plan.choices, plan.network.count
+    points = measured = 0
+    for one, read_, kind in zip(plan.terms, plan.reads, plan.kinds(), strict=True):
+        if kind == "measured":
+            measured += max(max(rows["value"].size for rows in some.seen.values()) for some in seen)
+        else:
+            points += max(1, one.points) * max(1, len(read_.places))
+    methods = methods or comparing.methods_of(plan)
+    # The careful one guesses left-out measurements with many small networks.
+    tries = comparing.PARTS * len(comparing.SMALL) * ("regular" in methods)
+    work = 0
+    for rows, networks in ((points + measured, len(methods)), (measured, tries)):
+        each = rows * own.neurons * own.layers * 12
+        if own.algorithm == "Gauss-Newton":
+            each += rows * count**2 / 25 + count**3 / 200
+        work += networks * each
+    if len(seen) * own.steps * work > MOST_WORK:
         raise InvalidInput(
             "This is too much work. Use fewer steps, points, neurons or repetitions."
         )
@@ -315,6 +326,21 @@ def create_physics_api() -> Blueprint:
                     }
                     for name, values in columns
                 ]
+            }
+        )
+
+    @api.post("/read_equations")
+    def read_equations():
+        """The names in a typed-in text, before anything is known about data."""
+        body = read.json_body()
+        law = told(read.text(body, "text"), _spans(body)).law
+        return jsonify(
+            {
+                "unknowns": law.unknowns,
+                "variables": law.variables,
+                "numbers": law.numbers,
+                "open": law.open,
+                "notes": law.notes,
             }
         )
 
@@ -360,8 +386,8 @@ def create_physics_api() -> Blueprint:
         """The same network with and without the equations, step by step."""
         asked = Asked(read.json_body())
         plan, truth, shown = asked.plan(), asked.truth(), asked.shown()
-        _check_work(plan, 12)
         seen = asked.measured(plan, truth, read.whole_number(asked.data, "seed", 0, 0, 9999))
+        _check_work(plan, [seen])
         found = comparing.compare(plan, truth, seen, shown)
         judge, others = found["judge"], found["others"]
         axes = measuring.axes_of(plan.spans)
@@ -466,11 +492,11 @@ def create_physics_api() -> Blueprint:
                 raise InvalidInput(f"{name} is looked for, so it cannot be told wrongly")
             numbers[name] = asked.own.numbers()[name] * value
         plan, truth = asked.plan(numbers=numbers), asked.truth()
-        _check_work(plan, 6 * repeats)
         seen = [asked.measured(plan, truth, seed, count, noise) for seed in seeds]
         only = body.get("only") or ()
         if not isinstance(only, list | tuple) or any(one not in comparing.METHODS for one in only):
             raise InvalidInput(f"only must be some of {', '.join(comparing.METHODS)}")
+        _check_work(plan, seen, only)
         found = comparing.experiment(plan, truth, seen, seeds, asked.shown(), only, factor)
         return jsonify(
             {

@@ -546,6 +546,18 @@ def test_what_cannot_be_done_says_why(client, change, why):
     assert answer.status_code == 400 and why in answer.get_json()["error"]
 
 
+def test_the_rows_of_a_table_count_as_work_too(client):
+    """Every network calculates them in every step, also those that guess left-out ones."""
+    content = "t,u\n" + "\n".join(f"{k / 1000},{np.exp(-k / 1000)}" for k in range(4900))
+    data = {"kind": "table", "content": content, "roles": {"t": "t", "u": "u"}, "share": 0}
+    network = {"neurons": 24, "layers": 2, "steps": 1000}
+    some = {"text": "u' = -u", "network": network}
+    few = client.post("/set_up_physics", json=some | {"data": data}).get_json()
+    terms = [{k: t[k] for k in ("name", "equation", "weight", "points")} for t in few["terms"]]
+    answer = client.post("/compare_physics", json=some | {"data": data, "terms": terms})
+    assert answer.status_code == 400 and "too much work" in answer.get_json()["error"]
+
+
 def test_a_true_solution_can_be_typed_in(post):
     body = SMALL | {"world": "u = a exp(-t)\na = 2"}
     found = post("/compare_physics", **with_terms(post, body)[1])

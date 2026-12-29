@@ -82,8 +82,9 @@ class Told:
         found, several = [], sum(one.free and not {*one.names} & {*marks} for one in given) > 1
         number = 0
         for one in given:
-            if {*one.names} & {*marks}:
-                found.append(Term(f"Measurements {len(found) + 1}", one.wrote, 1, 0))
+            if own := [u for u, mark in zip(unknowns, marks, strict=True) if mark in one.names]:
+                title = f"Measurements of {own[0]}" if len(unknowns) > 1 else "Measurements"
+                found.append(Term(title, one.wrote, 1, 0))
             elif one.free:
                 number += 1
                 title = f"Equation {number}" if several else "Equation"

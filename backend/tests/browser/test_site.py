@@ -460,6 +460,19 @@ def test_the_walk_can_be_saved_as_a_video(page, site):
     assert download.value.path().stat().st_size > 10_000
 
 
+def test_networks_with_and_without_equations_work_without_a_server(page, site):
+    page.goto(f"{site}physics.html")
+    page.wait_for_function(
+        "!document.body.hasAttribute('aria-busy') && document.querySelector('#off td')"
+    )
+    assert page.locator("#off tr[data-method]").count() == 7
+    page.click("#tab-gain")
+    page.select_option("#repeats", "3")
+    page.click("#measure")
+    # Every method learns from 18 sets of measurements, which is real work.
+    expect(page.locator("#gain-table tbody tr")).to_have_count(6, timeout=PATIENCE)
+
+
 def test_a_visitor_without_the_internet_is_told(visitor, site):
     page = visitor.new_page()
     page.route("**/cdn.jsdelivr.net/**", lambda route: route.abort())
