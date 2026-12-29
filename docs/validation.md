@@ -110,6 +110,11 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Swarms: bacteria | whole strokes, four at most, and only while it gets better | `test_swarms_lab.py::test_bacteria_swim_on_only_while_it_gets_better` |
 | Swarms: glowworms | whom each one may follow, and how far | `test_swarms_lab.py::test_glowworms_follow_a_brighter_one_in_sight` |
 | Swarms: how often each one arrives | the same count, made again | `test_swarms_lab.py::test_the_examples_say_how_often_it_arrives` |
+| New names, old ideas: who is drawn to the middle | the list of Kudela (2023), with his limit | `test_zoo_lab.py::test_the_same_ones_are_drawn_to_the_middle_as_published` |
+| New names, old ideas: every rule | counts its tries, stays on the ground, never loses what it found | `test_zoo_lab.py::test_every_rule_counts_its_tries_and_stays_on_the_ground` |
+| New names, old ideas: gravity | the pull does not depend on the distance, as published | `test_zoo_lab.py::test_what_the_masses_pull_does_not_depend_on_the_distance` |
+| New names, old ideas: long flights | how often a step of Lévy is longer than another | `test_zoo_lab.py::test_flights_are_as_long_as_those_of_levy` |
+| New names, old ideas: those beside them | the same count as in the examples | `test_zoo_lab.py::test_some_end_no_better_than_pure_chance` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |
