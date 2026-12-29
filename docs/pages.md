@@ -239,13 +239,14 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Fifteen labs
+## Sixteen labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
 
 | Lab | Methods |
 |---|---|
+| When a PINN goes wrong | all at once, longer piece by piece, asking where the law is broken |
 | Curves and doubt | Gaussian process, Bayesian regression, ridge, lasso, support vector regression, gradient boosting |
 | Filling the holes | matrix factorization with alternating least squares and stochastic gradient descent |
 | Groups by nearness | hierarchical grouping, mean shift, spectral grouping |
@@ -263,6 +264,18 @@ on the same data. The list at the upper left opens them.
 | What comes next | ARIMA, Holt–Winters, least squares with waves |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own.
+
+*When a PINN goes wrong* trains ten networks with other first weights on the same equation, so one sees how much is luck.
+How many of 50 networks have found the solution to 5 %, with the settings of the examples and five seeds:
+
+| Equation | All at once | Longer piece by piece | Asking where the law is broken |
+|---|---|---|---|
+| Growth with a limit, up to t = 8 | 18 | **49** | 20 |
+| A short push | 4 | 13 | **33** |
+| A spring, up to t = 20 | **40** | 13 | 29 |
+
+There is no help that fits every equation. The cost where the law is asked stands beside the cost everywhere: with the push the
+second one gives a warning, with the growth neither does.
 
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
 

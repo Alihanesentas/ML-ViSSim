@@ -12,6 +12,9 @@ export const PAGES = {
     ["playground.html?goal=solve", "Solve an equation (PINN)", "equations", "Type any differential equation. A physics-informed network is made from it and solves it."],
     ["physics.html", "What physics adds", "physics", "The same network with and without your own equations: every term of the loss, and how much they help or harm."],
   ],
+  "Learning a law of nature": [
+    ["lab.html?page=astray", "When a PINN goes wrong", "astray", "Ten networks learn one equation. Many get stuck or miss a push, and two ways help them."],
+  ],
   "Learning from examples": [
     ["borders.html", "Drawing borders", "borders", "Ten classifiers part two classes, from the perceptron to gradient boosting."],
     ["lab.html?page=curves", "Curves and doubt", "curves", "Gaussian processes, ridge, lasso and more, with a band for what they do not know."],
