@@ -119,6 +119,9 @@
 - In the lab *Networks that grow* one look means that one network answers for all points once. A step along the slope is one look too, though
   it takes about three times as long. "Right" is strict: every point has to be on its side. HyperNEAT was made for networks with
   thousands of links. The one that it paints here has 48, so what it is good at cannot be seen.
+- In the lab *Many best answers* the area is measured up to 1.1 in both goals and given in percent of the area under the known border. Even
+  40 perfect answers don't reach 100, since the steps between them are lost. The tests ZDT1, ZDT2 and ZDT3 are used with 2 to 30 numbers. The
+  papers use 30.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

@@ -32,6 +32,8 @@
   formula down: a tree whose branches wander, a net with unused nodes, a small program, a row of signs. Click to add points.
 - **Networks that grow:** a new lab that trains networks by evolution. NEAT begins without hidden nodes and adds them, HyperNEAT lets a small
   network paint a large one, and in another method the shapes breed. The usual way with the slope stands beside them.
+- **Many best answers:** a new lab for two goals at once. Six methods look for the whole border of answers that nobody beats, on three
+  tests with a known border. Adding both goals up is there too, to see why it fails if the border bulges outwards.
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.

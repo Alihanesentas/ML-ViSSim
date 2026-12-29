@@ -62,6 +62,7 @@ export const PAGES = {
     ["lab.html?page=together", "No one in charge", "together", "Ants on two bridges, slime mould and birds: an order that nobody has planned."],
     ["lab.html?page=formula", "Formulas that breed", "formula", "Evolution looks for a formula through some points: as a tree, a net, a program or a row of signs."],
     ["lab.html?page=growing", "Networks that grow", "growing", "Evolution chooses the weights of a network, its shape or both, without any slope."],
+    ["lab.html?page=front", "Many best answers", "front", "Two goals that work against each other. There is no best answer then, only a border of them."],
   ],
   "Following in time": [
     ["lab.html?page=tracking", "Following the unseen", "tracking", "Kalman and particle filters, and a hidden Markov model."],
