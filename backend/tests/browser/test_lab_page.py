@@ -140,6 +140,29 @@ def test_a_slider_changes_the_solution_without_training(page, address):  # noqa:
     expect(page.locator("#about")).to_contain_text("Steps for this k alone")
 
 
+def test_a_table_of_ones_own_gives_its_law(page, address):  # noqa: F811
+    open_lab(page, address, "law", method="weak", power=2)
+    lines = [
+        "t,rabbits",
+        *(f"{t / 10},{1 / (1 + 9 * 2.718281828 ** (-t / 10)):.6f}" for t in range(80)),
+    ]
+    page.set_input_files(
+        "#file", {"name": "own.csv", "mimeType": "text/csv", "buffer": "\n".join(lines).encode()}
+    )
+    expect(page.locator("#about")).to_contain_text("rabbits′")
+    ready(page)
+    expect(page.locator("#say")).to_contain_text("The law is rabbits′ = rabbits − rabbits².")
+    expect(page.locator("#file-note")).to_have_text("own.csv")
+    # It stays here: not even the address speaks of it.
+    assert "#" not in page.url
+    page.get_by_role("tab", name="All methods").click()
+    expect(page.locator("#ends button")).to_have_count(2)
+    expect(page.locator("#ends button").first).to_contain_text("terms are left")
+    page.get_by_role("button", name="Back to the list").click()
+    expect(page.locator("#about")).to_contain_text("In truth")
+    assert '"method":"weak"' in unquote(page.url)
+
+
 def test_the_list_leads_to_every_page(page, address):  # noqa: F811
     open_lab(page, address, "curves")
     links = page.locator(".pages a")
@@ -166,7 +189,7 @@ def test_a_lab_is_saved_as_a_video(page, address):  # noqa: F811
     assert video["seconds"] > 1
 
 
-@pytest.mark.parametrize("lab", ["digits", "world", "dimensions", "astray", "family"])
+@pytest.mark.parametrize("lab", ["digits", "world", "dimensions", "astray", "family", "law"])
 def test_a_phone_shows_a_lab_without_scrolling_sideways(browser, address, lab):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     page.add_init_script(SEEN)

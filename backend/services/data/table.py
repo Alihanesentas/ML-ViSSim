@@ -2,11 +2,16 @@
 
 import csv
 import io
+from functools import lru_cache
+
+import numpy as np
 
 from core.errors import InvalidInput
 
 LARGEST = 1e30
 MAX_ROWS = 100_000
+# What programs write into a cell without a value.
+EMPTY = {"nan", "na", "n/a", "null", "none", "-"}
 
 
 class Table:
@@ -41,3 +46,27 @@ class Table:
         except ValueError:
             return None
         return value if abs(value) < LARGEST else None
+
+
+@lru_cache(maxsize=4)
+def number_columns(content: str, most: int) -> tuple[tuple[str, np.ndarray], ...]:
+    """Every column with numbers, by its own name. An empty cell is no number."""
+    table = Table(content)
+    width = max((len(row) for row in table.rows), default=0)
+    rows = [[*row, *[""] * (width - len(row))] for row in table.rows]
+    if not 5 <= len(rows) <= most:
+        raise InvalidInput(f"The table has {len(rows)} rows. It needs 5 to {most}.")
+    found = []
+    for k in range(width):
+        cells = ["" if row[k].strip().lower() in EMPTY else row[k].strip() for row in rows]
+        numbers = [table.number(cell) for cell in cells]
+        # A word in a column makes it a column of words.
+        if any(n is None and cell for n, cell in zip(numbers, cells, strict=True)):
+            continue
+        values = np.array([np.nan if n is None else n for n in numbers], dtype=float)
+        if np.isfinite(values).any():
+            named = table.named and k < len(table.header) and table.header[k].strip()
+            found.append((named or f"Column {k + 1}", values))
+    if len(found) < 2:
+        raise InvalidInput("The table needs at least two columns with numbers")
+    return tuple(found)

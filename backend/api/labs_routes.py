@@ -9,8 +9,10 @@ from api import requests as read
 from core.errors import InvalidInput
 from labs import LABS
 from labs.lab import Choice, Lab, pack
+from services.data.table import number_columns
 
 MOST_ADDED = 60
+MOST_ROWS = 3000
 
 
 def create_labs_api() -> Blueprint:
@@ -25,6 +27,7 @@ def create_labs_api() -> Blueprint:
                 "title": lab.title,
                 "about": lab.about,
                 "clicks": lab.clicks,
+                "table": lab.table,
                 "settings": [asdict(one) for one in lab.settings],
                 "methods": [
                     {
@@ -44,7 +47,7 @@ def create_labs_api() -> Blueprint:
         """All frames of one method. `last` asks only for how it ends."""
         lab, body = _lab(name), read.json_body()
         method = lab.methods[read.one_of(body, "method", next(iter(lab.methods)), lab.methods)]
-        settings = SimpleNamespace(added=_added(body, lab))
+        settings = SimpleNamespace(added=_added(body, lab), table=_table(body, lab))
         for one in (*lab.settings, *method.settings):
             setattr(settings, one.name, _value(body, one))
         frames = list(method.run(settings))
@@ -67,6 +70,13 @@ def _value(body: dict, one):
     if one.whole:
         return read.whole_number(body, one.name, one.value, one.low, one.high)
     return read.number(body, one.name, one.value, one.low, one.high)
+
+
+def _table(body: dict, lab: Lab):
+    """The columns of a table of one's own, or nothing."""
+    if not lab.table or not body.get("table"):
+        return None
+    return number_columns(read.text(body, "table"), MOST_ROWS)
 
 
 def _added(body: dict, lab: Lab) -> list[list[float]]:

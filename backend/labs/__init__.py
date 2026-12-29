@@ -7,6 +7,7 @@ from labs.digits import DIGITS
 from labs.dimensions import DIMENSIONS
 from labs.family import FAMILY
 from labs.forecast import FORECAST
+from labs.law import LAW
 from labs.making import MAKING
 from labs.meaning import MEANING
 from labs.memory import MEMORY
@@ -21,6 +22,7 @@ from labs.world import WORLD
 LABS = {
     "astray": ASTRAY,
     "family": FAMILY,
+    "law": LAW,
     "curves": CURVES,
     "nearness": NEARNESS,
     "dimensions": DIMENSIONS,

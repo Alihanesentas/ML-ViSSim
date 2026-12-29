@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Seventeen labs
+## Eighteen labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -248,6 +248,7 @@ on the same data. The list at the upper left opens them.
 |---|---|
 | When a PINN goes wrong | all at once, longer piece by piece, asking where the law is broken |
 | One network for every setting | the law for every k, a new network for each k, copies of finished solutions |
+| Finding the law | sparse identification (SINDy) from slopes and in its weak form |
 | Curves and doubt | Gaussian process, Bayesian regression, ridge, lasso, support vector regression, gradient boosting |
 | Filling the holes | matrix factorization with alternating least squares and stochastic gradient descent |
 | Groups by nearness | hierarchical grouping, mean shift, spectral grouping |
@@ -289,6 +290,22 @@ slider of k changes the solution at once. The error over all k from 0 to 2, midd
 
 So a network can also learn from finished solutions, if somebody has calculated enough of them. For a k beyond its training
 neither is of use, and the law, which can be checked without knowing the solution, says so.
+
+*Finding the law* begins with measurements over time and a list of candidates such as x, x y or sin x. The candidate that is
+missed least goes, then the next one, until no other can. What is left is the equation. How often exactly the right terms
+were left, in 20 collections of noise, from slopes and in the weak form:
+
+| | Noise 3 % | 5 % | 10 % | 15 % |
+|---|---|---|---|---|
+| A spring | 20 · 20 | 19 · 20 | 12 · **20** | 3 · **16** |
+| Hunters and prey | 20 · 20 | 20 · 20 | 9 · **18** | 1 · **9** |
+| A pulse (Van der Pol) | 20 · 20 | 18 · 20 | 2 · 7 | 2 · 6 |
+| A pendulum, with sines | 16 · 18 | 16 · 15 | 7 · **13** | 2 · **9** |
+| Growth | 19 · 20 | 14 · 19 | 5 · **12** | 0 · 8 |
+| Butterfly (Lorenz), powers up to 2 | 20 · 19 | 17 · 13 | 3 · 4 | 0 · 0 |
+
+A law can only be found if its terms are among the candidates. The page also takes a table of your own (CSV): the time, and up
+to three columns that change with it. It stays on your computer.
 
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
 
