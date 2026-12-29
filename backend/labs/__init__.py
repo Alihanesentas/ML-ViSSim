@@ -6,6 +6,7 @@ from labs.bandits import BANDITS
 from labs.curves import CURVES
 from labs.digits import DIGITS
 from labs.dimensions import DIMENSIONS
+from labs.doubt import DOUBT
 from labs.energy import ENERGY
 from labs.family import FAMILY
 from labs.flow import FLOW
@@ -25,6 +26,7 @@ from labs.world import WORLD
 LABS = {
     "astray": ASTRAY,
     "family": FAMILY,
+    "doubt": DOUBT,
     "law": LAW,
     "energy": ENERGY,
     "curves": CURVES,

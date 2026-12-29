@@ -117,6 +117,14 @@ def test_a_click_adds_a_point_and_another_takes_it_away(page, address):  # noqa:
     expect(page.locator("#clear")).to_have_text("Remove my point")
 
 
+def test_a_click_chooses_where_to_measure(page, address):  # noqa: F811
+    open_lab(page, address, "doubt")
+    box = page.locator("#plane").bounding_box()
+    page.mouse.click(box["x"] + 0.4 * box["width"], box["y"] + 0.4 * box["height"])
+    expect(page.locator("#about")).to_contain_text("With as many places of its own choice")
+    assert page.evaluate("document.querySelector('#time').max") == "1"
+
+
 def test_an_example_brings_its_settings_and_its_text(page, address):  # noqa: F811
     open_lab(page, address, "patterns")
     page.get_by_label("Examples").select_option(label="Too many pictures")
@@ -190,7 +198,19 @@ def test_a_lab_is_saved_as_a_video(page, address):  # noqa: F811
 
 
 @pytest.mark.parametrize(
-    "lab", ["digits", "world", "dimensions", "astray", "family", "law", "energy", "flow", "balance"]
+    "lab",
+    [
+        "digits",
+        "world",
+        "dimensions",
+        "astray",
+        "family",
+        "law",
+        "energy",
+        "flow",
+        "balance",
+        "doubt",
+    ],
 )
 def test_a_phone_shows_a_lab_without_scrolling_sideways(browser, address, lab):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
