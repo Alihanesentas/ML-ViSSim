@@ -13,6 +13,7 @@ from labs.energy import ENERGY
 from labs.family import FAMILY
 from labs.flow import FLOW
 from labs.forecast import FORECAST
+from labs.genes import GENES
 from labs.law import LAW
 from labs.making import MAKING
 from labs.meaning import MEANING
@@ -49,6 +50,7 @@ LABS = {
     "balance": BALANCE,
     "bandits": BANDITS,
     "offspring": OFFSPRING,
+    "genes": GENES,
     "ants": ANTS,
     "swarms": SWARMS,
     "zoo": ZOO,

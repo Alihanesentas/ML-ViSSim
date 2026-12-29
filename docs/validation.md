@@ -115,6 +115,14 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | New names, old ideas: gravity | the pull does not depend on the distance, as published | `test_zoo_lab.py::test_what_the_masses_pull_does_not_depend_on_the_distance` |
 | New names, old ideas: long flights | how often a step of Lévy is longer than another | `test_zoo_lab.py::test_flights_are_as_long_as_those_of_levy` |
 | New names, old ideas: those beside them | the same count as in the examples | `test_zoo_lab.py::test_some_end_no_better_than_pure_chance` |
+| Bits that breed: the best row | all rows there are | `test_genes_lab.py::test_the_best_row_is_the_best_of_all` |
+| Bits that breed: one and its child | the exact running time of Böttcher, Doerr and Neumann (2010) | `test_genes_lab.py::test_one_and_its_child_need_as_long_as_the_theory_says` |
+| Bits that breed: crossing | how often the parent changes along a row | `test_genes_lab.py::test_children_take_each_bit_from_a_parent` |
+| Bits that breed: chances that learn | the published steps, by hand | `test_genes_lab.py::test_the_chances_move_as_published` |
+| Bits that breed: tabu search | a changed bit rests | `test_genes_lab.py::test_a_changed_bit_rests` |
+| Bits that breed: groups of bits | the groups that were put into the data | `test_genes_lab.py::test_groups_that_are_in_the_data_are_found` |
+| Bits that breed: a network of bits | the links that were put into the data | `test_genes_lab.py::test_the_network_finds_what_depends_on_what` |
+| Bits that breed: cooling | from the set warmth to a hundredth of it | `test_genes_lab.py::test_cooling_ends_at_a_hundredth` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |

@@ -58,6 +58,7 @@ export const PAGES = {
     ["lab.html?page=ants", "Ants find the way", "ants", "The shortest way through all cities: ants that leave a scent, evolution, cooling, and simply untying."],
     ["lab.html?page=swarms", "Swarms", "swarms", "Many simple ones look for the lowest place, and what they tell each other decides how it ends."],
     ["lab.html?page=zoo", "New names, old ideas", "zoo", "Wolves, whales, bats and 29 others: near copies of a few methods, and many are drawn to the middle."],
+    ["lab.html?page=genes", "Bits that breed", "genes", "Rows of zeros and ones that are crossed, or drawn from what the good ones had in common."],
   ],
   "Following in time": [
     ["lab.html?page=tracking", "Following the unseen", "tracking", "Kalman and particle filters, and a hidden Markov model."],
