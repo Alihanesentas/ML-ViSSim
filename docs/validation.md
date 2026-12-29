@@ -29,6 +29,8 @@ Errors are parts of the largest right value. For methods with chance they are co
 | True values of a maze | linear programming with SciPy (HiGHS): the least values that no move can beat | value of every free place, 3 mazes, slippery floor | 4.5e-12 | 1.0e-06 | HiGHS keeps every condition to 1e-7, and with a discount of 0.9 that adds up ten times | last digits |
 | LSTM and GRU | the equations of Hochreiter and Schmidhuber with a forget gate, and of Cho, number by number | states over 12 moments | 2.2e-16 | 1.0e-13 | 12 moments of sums over 6 numbers | last digits |
 | Variational autoencoder | the integral of p · log(p / q) with SciPy | distance of the codes from noise | 1.9e-16 | 1.0e-09 | quad is asked for 1e-10 | last digits |
+| Hopfield network | coins: the other pictures push a dot (p − 1)(n − 1) times by chance, a binomial distribution | how often a dot of a learned random picture wants to turn over, in 2 × 2,000 networks | 1.2 | 4.5 | standard errors, from the 2,000 networks; by chance beyond it 1 time in 70,000 | chance |
+| Modern Hopfield network | the published energy (Ramsauer and others, arXiv:2008.02217) and scipy.optimize.minimize | where it ends from a damaged picture, for 4 numbers of pictures and sharpnesses | 9.4e-11 | 1.0e-06 | the energy is flat at its lowest point: ε in the height is √ε in the place, times 64 dots | last digits |
 | Restricted Boltzmann machine | the sum over all 2⁸ states of the hidden neurons | free energy, and the chance of every hidden neuron | 9.4e-16 | 1.0e-12 | sums of 64 weights inside an exponential function | last digits |
 | Convolutional network for digits | scipy.ndimage.correlate | maps of 4 windows over 5 digits | 0 | 1.0e-13 | sums of 9 products | last digits |
 | UMAP | scipy.optimize.least_squares, as the authors do it | a and b of the curve 1 / (1 + a d²ᵇ), 4 settings | 2.3e-05 | 5.0e-04 | ten lines of the last grid of the search, which lie 5e-5 apart, for a diagonal valley | approximation |
@@ -72,6 +74,9 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Lowest point of the neuron | scan and Nelder–Mead of SciPy | `test_lowest_point.py::test_one_neuron` |
 | Lowest point of two terms, also with a robust error or an L1 penalty | `least_squares` of SciPy, KKT conditions, `ElasticNet` | `test_lowest_point.py::test_two_terms` |
 | AdaGrad, RMSProp, Adadelta, Rprop, Adam, AdamW, Nadam, AMSGrad, Adamax, RAdam, momentum | recorded paths of PyTorch 2.16 | `test_more_algorithms.py::test_the_same_path_as_pytorch` |
+| CMA-ES: 30 steps in three directions | recorded steps of `purecma`, by the author of the method, with the width by the formula of his tutorial | `test_outside.py::test_cma_es_walks_like_the_program_of_its_author` |
+| Particle swarm: 30 steps of 12 points | recorded steps of scikit-opt 0.6.6 | `test_outside.py::test_the_swarm_flies_like_that_of_scikit_opt` |
+| Self-organizing map: 8 steps of the net | recorded batch steps of SuSi 1.4.3 | `test_outside.py::test_the_net_of_neurons_moves_like_that_of_susi` |
 | Conjugate gradient | two steps are enough on a parabola | `test_more_algorithms.py::test_conjugate_directions_need_two_steps_on_a_bowl` |
 | Newton's method | one step is enough on a parabola | `test_algorithms.py::test_newton_needs_one_step_for_a_bowl` |
 | Trust region: the step | every place inside a circle | `test_more_algorithms.py::test_the_lowest_place_inside_a_circle` |
@@ -137,13 +142,13 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | --- | --- |
 | Stochastic gradient descent, steepest descent, coordinate descent | only by what they must do: every row once per epoch, right angles between steps, one number at a time |
 | Brute force, random search, own rule | simple enough to be tested by their promises: it never climbs, a typed rule walks like the built-in one |
-| The step rules of CMA-ES, differential evolution, the genetic algorithm and particle swarm | above only that they use nothing but the order of costs. Their steps are not compared with another program, only with a second version of our own |
+| The step rules of differential evolution and the genetic algorithm | above only that they use nothing but the order of costs. Their steps are not compared with another program, only with a second version of our own |
 | Bayesian optimisation: which place is chosen | the guess and the doubt are checked, the choice from fixed places is a decision of this app |
 | Plans for the learning rate | the shapes are our own; only their range and direction are tested |
 | Adafactor | simplified; compared with RMSProp in the one case in which both must agree |
 | The moves of t-SNE and UMAP on the plane | the chances, the ties and the curve are checked, the picture is not. UMAP pushes every pair instead of a few that are drawn, so it differs from the published program on purpose |
-| Self-organizing map | no reference |
-| Hopfield networks | the energy only falls; the modern one is only tested by its examples |
+| How a self-organizing map begins and how fast it draws in | each step is checked, but the plan from half a side to 0.4 ties is our own |
+| Which picture a Hopfield network ends in | the ties are checked and the energy only falls, but the known pictures are drawn and not random, so no formula says how many fit |
 | Learning of the Boltzmann machine | contrastive divergence is no exact slope. Energy and chances are checked, not the way it learns |
 | Matrix factorization one by one | only by its examples |
 | Bandits: Thompson, upper bounds, gradient | the counting of losses is checked with a player who chooses by lot. How good these rules are is not compared with published numbers |
@@ -165,4 +170,5 @@ Other programs may show another number for these, and both are right.
 - Forecast bands take 1.96 standard errors, also for short series, where Student's t would be wider.
 - The particle filter uses the first sighting twice: to place its guesses, and to weigh them.
 - A nonlinear boundary value problem may have several solutions. The one reached from 0 is shown.
+- CMA-ES takes the constants of Hansen's tutorial. His newer programs learn the shape and the width with slightly others.
 - SAM, AdaBelief and LAMB add their tiny number, 1e-8, at the place where Adam does.
