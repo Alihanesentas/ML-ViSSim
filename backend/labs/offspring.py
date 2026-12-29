@@ -233,22 +233,7 @@ def learning_differential(search, s):
         while (low_ones := forces <= 0).any():
             drawn = force + 0.1 * rng.standard_cauchy(count)
             forces = np.where(low_ones, np.minimum(drawn, 1), forces)
-        best = np.argsort(heights)[: max(2, round(0.1 * count))]
-        lead = group[rng.choice(best, count)]
-        a, b, _c = _three(rng, count)
-        # The second one may also be somebody who was beaten before.
-        pool = np.concatenate([group, old])
-        far = rng.integers(len(pool), size=count)
-        clash = (far == np.arange(count)) | (far == a)
-        second = np.where(clash[:, None], group[b], pool[far])
-        made = group + forces[:, None] * (lead - group) + forces[:, None] * (group[a] - second)
-        # Beyond the edge it stops half way between the edge and where it came from.
-        made = np.where(
-            made > EDGE, (EDGE + group) / 2, np.where(made < -EDGE, (group - EDGE) / 2, made)
-        )
-        taken = rng.random((count, n)) < mixes[:, None]
-        taken[np.arange(count), rng.integers(n, size=count)] = True
-        born = np.where(taken, made, group)
+        lead, made, born = _to_the_best(rng, group, heights, old, forces, mixes, 0.1)
         new = search.ask(born)
         better = new < heights
         after = np.where((new <= heights)[:, None], born, group)
@@ -264,6 +249,78 @@ def learning_differential(search, s):
             mix = 0.9 * mix + 0.1 * mixes[better].mean()
             force = 0.9 * force + 0.1 * (forces[better] ** 2).sum() / forces[better].sum()
         group, heights = after, np.minimum(heights, new)
+
+
+def _to_the_best(rng, group, heights, old, forces, mixes, share):
+    """Everyone goes towards one of the best `share` and adds a difference (current-to-pbest/1/bin)."""
+    count, n = group.shape
+    best = np.maximum(2, np.round(np.broadcast_to(share, count) * count))
+    lead = group[np.argsort(heights)[(rng.random(count) * best).astype(int)]]
+    a, b, _c = _three(rng, count)
+    # The second one may also be somebody who was beaten before.
+    pool = np.concatenate([group, old])
+    far = rng.integers(len(pool), size=count)
+    clash = (far == np.arange(count)) | (far == a)
+    second = np.where(clash[:, None], group[b], pool[far])
+    made = group + forces[:, None] * (lead - group) + forces[:, None] * (group[a] - second)
+    # Beyond the edge it stops half way between the edge and where it came from.
+    made = np.where(
+        made > EDGE, (EDGE + group) / 2, np.where(made < -EDGE, (group - EDGE) / 2, made)
+    )
+    taken = rng.random((count, n)) < mixes[:, None]
+    taken[np.arange(count), rng.integers(n, size=count)] = True
+    return lead, made, np.where(taken, made, group)
+
+
+def remembering(search, s, shrinks):
+    """SHADE and, if it shrinks, L-SHADE (Tanabe and Fukunaga 2013 and 2014)."""
+    rng, count = search.rng, s.members
+    group = search.anywhere(count)
+    heights, old = search.ask(group), group[:0]
+    # What worked in the last generations. Every place of the memory is a pair: force and share.
+    memory, place = np.full((s.memory, 2), 0.5), 0
+    while True:
+        count = len(group)
+        force, mix = memory[rng.integers(s.memory, size=count)].T
+        # Below zero: once only a share of nothing worked, and that is never forgotten.
+        mixes = np.where(mix < 0, 0, np.clip(rng.normal(mix, 0.1), 0, 1))
+        forces = np.zeros(count)
+        while (low_ones := forces <= 0).any():
+            drawn = force + 0.1 * rng.standard_cauchy(count)
+            forces = np.where(low_ones, np.minimum(drawn, 1), forces)
+        share = 0.11 if shrinks else rng.uniform(2 / count, max(0.2, 2 / count), count)
+        lead, made, born = _to_the_best(rng, group, heights, old, forces, mixes, share)
+        new = search.ask(born)
+        better, keeps = new < heights, (new <= heights)[:, None]
+        after, gone = np.where(keeps, born, group), np.where(keeps, group, born)
+        tall, stay = np.minimum(heights, new), np.arange(count)
+        if shrinks:
+            left = round(s.members + (4 - s.members) * min(search.tries / search.most, 1))
+            stay = np.sort(np.argsort(tall, kind="stable")[: max(min(left, count), 4)])
+        yield Brood(
+            group, group[:, None], born, after[stay], np.concatenate([gone, np.delete(after, stay, axis=0)]), made,
+            hints=lambda g=group, lead=lead: [ways(g, lead, 4, width=1.2, alpha=0.5, dash=True)],
+            facts={
+                "Remembered forces": " ".join(f"{one:.2f}" for one in memory[:6, 0]),
+                **({"Still in the group": str(len(stay))} if shrinks else {}),
+            },
+        )  # fmt: skip
+        if better.any():
+            old = np.concatenate([old, group[better]])
+            gain = heights[better] - new[better]
+            gain = gain / gain.sum()
+            good, mixed = forces[better], mixes[better]
+            if not shrinks:
+                share = (gain * mixed).sum()
+            elif memory[place, 1] < 0 or mixed.max() == 0:
+                share = -1
+            else:
+                share = (gain * mixed**2).sum() / (gain * mixed).sum()
+            memory[place] = (gain * good**2).sum() / (gain * good).sum(), share
+            place = (place + 1) % s.memory
+        most = round(2.6 * len(stay)) if shrinks else count
+        old = old[rng.permutation(len(old))[:most]]
+        group, heights = after[stay], tall[stay]
 
 
 def matrix(search, s):
@@ -467,6 +524,8 @@ SAYS = {
     "islands": ("Every colour is an island. Parents are found only at home.", "Then every child changes a little.", "The children take over on every island. Now and then a boat brings the best one to the next island (yellow)."),
     "clones": ("", "Everyone is copied. The copies of the good ones change little, those of the bad ones much (circles).", "The best of every family stays, and the worst families are replaced by new ones."),
     "chance": ("", "New places, anywhere. Nothing is learned from the old ones.", "Only the best one is remembered."),
+    "shade": ("Everyone goes a part of the way to one of the best (yellow), and a difference of two others is added.", "Some numbers of the new place are taken over, the rest stays.", "What worked is written into one place of a small memory, and the jumps are drawn from all of it."),
+    "lshade": ("Everyone goes a part of the way to one of the best (yellow), and a difference of two others is added.", "Some numbers of the new place are taken over, the rest stays.", "The group shrinks as the tries run out. The worst ones have to go."),
 }  # fmt: skip
 
 
@@ -522,7 +581,7 @@ def _frames(way, s):
             for i in range(parents.shape[1])
             if way != "chance"
         ]
-        if way in ("differential", "jade"):
+        if way in ("differential", "jade", "shade", "lshade"):
             family = []
         moved = (
             []
@@ -620,6 +679,8 @@ WAYS = {
     "programming": programming,
     "differential": differential,
     "jade": learning_differential,
+    "shade": lambda search, s: remembering(search, s, False),
+    "lshade": lambda search, s: remembering(search, s, True),
     "matrix": matrix,
     "natural": natural,
     "entropy": entropy,
@@ -641,6 +702,8 @@ def _members(value=24, low=8, high=60):
 CHANGE = Dial("change", "Size of a change", 0.15, 0, 1)
 WIDTH = Dial("width", "Size of the first steps", 0.5, 0.01, 2)
 THROWS = Dial("throws", "Points in a cloud", 10, 6, 40, whole=True)
+
+MEMORY = Dial("memory", "Settings it remembers", 5, 1, 20, whole=True)
 
 OFFSPRING = Lab(
     "Generation by generation",
@@ -692,6 +755,18 @@ OFFSPRING = Lab(
             "It remembers which force and which share of new numbers led to something better, and draws the next ones close to them.",
             _method("jade"),
             (_members(20),),
+        ),
+        "shade": Method(
+            "JADE with a memory (SHADE)",
+            "A near copy of JADE. It remembers several good settings instead of one average, so one bad generation spoils less.",
+            _method("shade"),
+            (_members(20), MEMORY),
+        ),
+        "lshade": Method(
+            "SHADE that shrinks (L-SHADE)",
+            "SHADE, but it begins with many and ends with four. Its descendants won several contests.",
+            _method("lshade"),
+            (_members(36), MEMORY),
         ),
         "matrix": Method(
             "CMA-ES",
@@ -764,7 +839,7 @@ OFFSPRING = Lab(
         ),
         Example(
             "Differences as steps",
-            "Among many bowls the steps are drawn from the group itself, and most groups end in a wrong bowl: 10 of 20 arrive. JADE, which also learns how far to jump, arrives with 19.",
+            "Among many bowls the steps are drawn from the group itself, and most groups end in a wrong bowl: 10 of 20 arrive. JADE, which also learns how far to jump, arrives with all 20, and so does its shrinking descendant L-SHADE.",
             "differential",
             {"ground": "bowls"},
         ),

@@ -96,6 +96,39 @@ def test_jade_remembers_what_worked():
     assert len(set(force)) > 5
 
 
+@pytest.mark.parametrize("method", ["shade", "lshade"])
+def test_the_memory_keeps_what_brought_most(method, monkeypatch):
+    """Tanabe and Fukunaga 2013 and 2014: averages weighted with what was gained. The forces of
+    the first generation are read off from what they made."""
+    seen = []
+    ours = offspring._to_the_best
+
+    def spy(rng, group, heights, old, forces, mixes, share):
+        seen.append((forces, mixes))
+        return ours(rng, group, heights, old, forces, mixes, share)
+
+    monkeypatch.setattr(offspring, "_to_the_best", spy)
+    search, course = births(method, ground="bowls", tries=1000, members=40, memory=3)
+    first, second, *rest = [next(course), next(course), *course_until_over(search, course)]
+    gain = search.ground.heights(first.group) - search.ground.heights(first.born)
+    won, (forces, mixes) = np.maximum(gain, 0), seen[0]
+    assert first.facts["Remembered forces"] == "0.50 0.50 0.50"
+    wanted = (won * forces**2).sum() / (won * forces).sum()
+    assert second.facts["Remembered forces"] == f"{wanted:.2f} 0.50 0.50"
+    assert (mixes >= 0).all() and (mixes <= 1).all() and (forces > 0).all() and forces.max() <= 1
+    sizes = [len(first.after), len(second.after), *(len(brood.after) for brood in rest)]
+    if method == "shade":
+        assert set(sizes) == {40}
+    else:
+        # From 40 to 4 in a straight line: after 80 of 1000 tries 3 are gone.
+        assert sizes[0] == 37 and sizes[-1] == 4 and sizes == sorted(sizes, reverse=True)
+
+
+def course_until_over(search, course):
+    while not search.over:
+        yield next(course)
+
+
 def test_the_cloud_of_natural_evolution_moves_as_the_paper_says():
     """One step by hand, with the exponential of a matrix as a sum."""
     search, course = births("natural", ground="valley", throws=10, width=0.5)
@@ -140,7 +173,8 @@ ENDS = [
     ("matrix", {"ground": "valley", "seed": 2}, 16),
     ("entropy", {"ground": "valley", "seed": 2}, 1),
     ("differential", {"ground": "bowls"}, 10),
-    ("jade", {"ground": "bowls"}, 19),
+    ("jade", {"ground": "bowls"}, 20),
+    ("lshade", {"ground": "bowls"}, 20),
     ("genetic", {"ground": "trap"}, 2),
     ("chance", {"ground": "trap"}, 7),
     ("matrix", {"ground": "ditch", "pairs": 4, "tries": 2000}, 20),

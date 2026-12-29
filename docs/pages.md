@@ -271,7 +271,7 @@ on the same data. The list at the upper left opens them.
 | Following the unseen | Kalman filter, particle filter, hidden Markov model with Viterbi |
 | What comes next | ARIMA, Holt–Winters, least squares with waves |
 | How far ahead | the law with a start that is a little off, echo state network, learned products |
-| Generation by generation | genetic algorithm, also with sharing and on islands, evolution strategies with the rule of one fifth and with inherited steps, evolutionary programming, differential evolution, JADE, CMA-ES, natural evolution strategy, cross-entropy, cultural algorithm, clonal selection, pure chance |
+| Generation by generation | genetic algorithm, also with sharing and on islands, evolution strategies with the rule of one fifth and with inherited steps, evolutionary programming, differential evolution, JADE, SHADE, L-SHADE, CMA-ES, natural evolution strategy, cross-entropy, cultural algorithm, clonal selection, pure chance |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -423,7 +423,9 @@ with 600 tries, on five kinds of ground:
 | Genetic algorithm | 4 | 16 | 10 | 2 |
 | One and its child, (1+1) | 1 | **20** | 4 | 1 |
 | Differential evolution | **16** | **20** | 10 | 2 |
-| JADE | 9 | **20** | **19** | 0 |
+| JADE | 8 | **20** | **20** | 2 |
+| SHADE | 9 | 19 | **20** | 3 |
+| L-SHADE | 13 | **20** | **20** | 1 |
 | CMA-ES | **16** | **20** | 4 | 3 |
 | Natural evolution strategy | **16** | **20** | 7 | 1 |
 | Cross-entropy | 1 | 6 | 13 | 0 |

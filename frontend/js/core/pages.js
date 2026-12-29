@@ -54,7 +54,7 @@ export const PAGES = {
     ["lab.html?page=bandits", "Try or stay", "bandits", "Six machines, one unknown best: Thompson sampling, UCB and others."],
   ],
   "Evolution and swarms": [
-    ["lab.html?page=offspring", "Generation by generation", "offspring", "Parents, crossing, change and who is dropped: fourteen kinds of evolution, step by step."],
+    ["lab.html?page=offspring", "Generation by generation", "offspring", "Parents, crossing, change and who is dropped: sixteen kinds of evolution, step by step."],
   ],
   "Following in time": [
     ["lab.html?page=tracking", "Following the unseen", "tracking", "Kalman and particle filters, and a hidden Markov model."],
