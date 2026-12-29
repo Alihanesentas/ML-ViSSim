@@ -23,7 +23,8 @@ SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent",
     "all-algorithms", "drawing-borders", "playground", "physics"])
     localStorage.setItem(`tour-${page}`, "seen");
 for (const lab of ["curves", "nearness", "dimensions", "memory", "making", "patterns", "tables",
-    "tracking", "bandits", "world", "ties", "digits", "unusual", "meaning", "forecast"])
+    "tracking", "bandits", "world", "ties", "digits", "unusual", "meaning", "forecast",
+    "astray"])
     localStorage.setItem(`tour-lab-${lab}`, "seen");"""
 
 

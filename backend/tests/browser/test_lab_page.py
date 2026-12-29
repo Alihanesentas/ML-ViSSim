@@ -153,7 +153,7 @@ def test_a_lab_is_saved_as_a_video(page, address):  # noqa: F811
     assert video["seconds"] > 1
 
 
-@pytest.mark.parametrize("lab", ["digits", "world", "dimensions"])
+@pytest.mark.parametrize("lab", ["digits", "world", "dimensions", "astray"])
 def test_a_phone_shows_a_lab_without_scrolling_sideways(browser, address, lab):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     page.add_init_script(SEEN)
