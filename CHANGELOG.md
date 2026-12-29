@@ -2,7 +2,7 @@
 
 ## Not released yet
 
-- **What physics adds (interface):** the same network learns from measurements alone and from measurements and typed-in
+- **What physics adds:** a new page on which the same network learns from measurements alone and from measurements and typed-in
   equations, from the same first weights, on the same rows and with the same number of steps. The loss is a list of any
   length: each term has a name, an equation, a weight and points of its own. The errors are measured where there were
   measurements, in a gap, and behind the last one, against a solution no network has a part in. The network without
