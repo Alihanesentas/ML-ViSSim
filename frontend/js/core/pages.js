@@ -16,6 +16,7 @@ export const PAGES = {
     ["lab.html?page=astray", "When a PINN goes wrong", "astray", "Ten networks learn one equation. Many get stuck or miss a push, and two ways help them."],
     ["lab.html?page=family", "One network for every setting", "family", "It learns the law for all frictions at once. Then a slider changes the solution without training."],
     ["lab.html?page=doubt", "Where to measure next", "doubt", "A PINN draws how unsure it is, and chooses where the next measurement helps most."],
+    ["lab.html?page=operator", "Draw it, solved at once", "operator", "Draw a push. A DeepONet says at once what follows, without any new training."],
     ["lab.html?page=law", "Finding the law", "law", "From measurements alone it writes down the equation behind them. Also from a table of your own."],
     ["lab.html?page=energy", "Keeping the energy", "energy", "Two networks learn a pendulum. One drifts away, the Hamiltonian one keeps its energy."],
   ],

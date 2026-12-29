@@ -10,7 +10,7 @@ import { fill, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 
 const name = new URLSearchParams(location.search).get("page") ?? "curves";
-const MOST_ADDED = 60;
+const MOST_ADDED = 60, DRAWN = 40;  // a drawn curve is kept at 41 places
 const plane = new LabPlane($("plane"));
 const state = { lab: null, plan: null, table: null, run: null, frame: 0, playing: false, cross: null };
 
@@ -207,7 +207,7 @@ function showControls() {
   $("method-controls").replaceChildren(...method().settings.map(control));
   $("data-controls").replaceChildren(...lab.settings.map(control));
   $("clear").hidden = !plan.added.length;
-  $("clear").textContent = `Remove my ${plan.added.length === 1 ? "point" : `${plan.added.length} points`}`;
+  $("clear").textContent = lab.draws ? "Remove what I drew" : `Remove my ${plan.added.length === 1 ? "point" : `${plan.added.length} points`}`;
 }
 
 // ---- A table of a person
@@ -243,13 +243,53 @@ function click(at) {
   adopt(plan, undefined);
 }
 
-function connectPlane() {
-  const canvas = $("plane");
-  canvas.style.cursor = "crosshair";
-  canvas.addEventListener("click", (event) => {
-    const box = canvas.getBoundingClientRect();
-    if (state.run) click(plane.place(event.clientX - box.left, event.clientY - box.top));
+/** A curve drawn by hand replaces what was there before, at the places it goes over. */
+function bend(path) {
+  const { plan } = state, [left, , right] = state.run.frames.at(-1).box, [low, high] = state.lab.draws;
+  const wide = (right - left) / DRAWN, spot = ([x]) => Math.min(Math.max(Math.round((x - left) / wide), 0), DRAWN);
+  const kept = new Map(plan.added.map((one) => [spot(one), one[1]]));
+  let before = null;
+  for (const one of path) {
+    const now = spot(one), y = Math.min(Math.max(one[1], low), high);
+    // A quick hand leaves gaps, which are filled with a straight line.
+    const [from, height] = before ?? [now, y];
+    for (let k = 0; k <= Math.abs(now - from); k++) kept.set(from + Math.sign(now - from) * k, height + ((y - height) * k) / Math.max(Math.abs(now - from), 1));
+    before = [now, y];
+  }
+  plan.added = [...kept].sort(([a], [b]) => a - b).map(([k, y]) => [left + k * wide, y].map((v) => Number(v.toFixed(3))));
+  adopt(plan, undefined);
+}
+
+function connectDrawing(canvas, here) {
+  let path = null;
+  canvas.style.touchAction = "none";
+  canvas.addEventListener("pointerdown", (event) => {
+    if (!state.run || event.button) return;
+    canvas.setPointerCapture(event.pointerId);
+    play(false);
+    path = [here(event)];
   });
+  canvas.addEventListener("pointermove", (event) => {
+    if (!path) return;
+    path.push(here(event));
+    redraw();
+    plane.trace(path);
+  });
+  canvas.addEventListener("pointerup", () => {
+    if (path) bend(path);
+    path = null;
+  });
+  canvas.addEventListener("pointercancel", () => { path = null; redraw(); });
+}
+
+function connectPlane() {
+  const canvas = $("plane"), here = (event) => {
+    const box = canvas.getBoundingClientRect();
+    return plane.place(event.clientX - box.left, event.clientY - box.top);
+  };
+  canvas.style.cursor = "crosshair";
+  if (state.lab.draws) connectDrawing(canvas, here);
+  else canvas.addEventListener("click", (event) => { if (state.run) click(here(event)); });
   const move = (cross) => { state.cross = cross; redraw(); };
   canvas.addEventListener("blur", () => move(null));
   canvas.addEventListener("keydown", (event) => {
@@ -257,7 +297,7 @@ function connectPlane() {
     if (step) {
       const [left, bottom, right, top] = state.run.frames.at(-1).box, sides = [[left, right], [bottom, top]], from = state.cross ?? [(left + right) / 2, (bottom + top) / 2];
       move(from.map((v, i) => Math.min(Math.max(v + (step[i] * (sides[i][1] - sides[i][0])) / (event.shiftKey ? 400 : 80), sides[i][0]), sides[i][1])));
-    } else if (event.key === "Enter" && state.cross) click(state.cross);
+    } else if (event.key === "Enter" && state.cross) state.lab.draws ? bend([state.cross]) : click(state.cross);
     else return;
     event.preventDefault();
     event.stopPropagation();
@@ -337,6 +377,6 @@ run(() => {
     ["#player", "Watch every step", "Everything shown is really calculated, and nothing in between is made up.", () => { play(false); setFrame(0); play(true); }],
     ["#method", "Other methods", `${state.lab.methods.length} of them work on the same data. Each has settings of its own.`],
     ["#record", "Numbers and pictures", "The charts follow every step. “All methods” shows how each of them ends."],
-    ["#example", "Begin with an example", state.lab.clicks ? "Or click into the picture to add points of your own." : "Each one says what there is to see."],
+    ["#example", "Begin with an example", state.lab.draws ? "Or draw into the picture yourself." : state.lab.clicks ? "Or click into the picture to add points of your own." : "Each one says what there is to see."],
   ], !shared);
 });

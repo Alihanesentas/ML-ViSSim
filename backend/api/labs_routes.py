@@ -27,6 +27,7 @@ def create_labs_api() -> Blueprint:
                 "title": lab.title,
                 "about": lab.about,
                 "clicks": lab.clicks,
+                "draws": lab.draws,
                 "table": lab.table,
                 "settings": [asdict(one) for one in lab.settings],
                 "methods": [

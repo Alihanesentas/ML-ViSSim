@@ -83,6 +83,9 @@
 - In the lab *Where to measure next* the band of the Bayesian PINN is exact for its network: 200 neurons that stay as they began,
   and a last layer whose chances are calculated. The band is twice the standard deviation to both sides. With a law that holds,
   the truth lay in it nearly every time, so it is a little too careful. The swing and the greenhouse are made up, not measured.
+- In the lab *Draw it, solved at once* the spring is calculated with Runge–Kutta in steps of 0.025, and the rod with its formula.
+  Equations as small as these are solved just as fast without a network. The gain comes where one calculation takes hours. How
+  unusual a push is, is its distance from the examples, measured in the bends that they are made of.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

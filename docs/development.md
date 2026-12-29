@@ -136,7 +136,8 @@ standalone/           what it takes to run both without a server
   function in `backend/recipes/`. The page finds it by itself.
 - **A model:** one class in `backend/models/`, registered in its `__init__.py`.
 - **A lab:** one file in `backend/labs/`, one line in its `__init__.py` and one in `frontend/js/core/pages.js`. It
-  returns its settings, layers, curves and tables; `js/lab/` draws them and knows no method.
+  returns its settings, layers, curves and tables; `js/lab/` draws them and knows no method. With `clicks` a lab takes points, with
+  `draws` a curve drawn by hand.
 - **An example:** one entry in the `examples.js` of its page.
 
 Slopes are never estimated. `backend/labs/slopes.py` finds them for any calculation, and `backend/core/expressions.py` for

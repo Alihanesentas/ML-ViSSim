@@ -18,6 +18,8 @@
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.
+- **Draw it, solved at once:** a new lab. Draw a push, and a DeepONet answers at once what follows from it, without any new training.
+  Beside it the best table of numbers and the most similar example, and a push that it has never seen anything like.
 - **Where to measure next:** a new lab. A physics-informed network draws how unsure it is, and chooses the place of the next
   measurement, or you click on one. It shows how much a law is worth, that networks that agree can all be wrong, and what
   happens when the law does not know everything.

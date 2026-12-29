@@ -151,6 +151,16 @@ export class LabPlane {
     }
   }
 
+  /** What a hand is drawing at this moment, over the picture. */
+  trace(path) {
+    const { pen } = this;
+    pen.strokeStyle = rgba(readColor(this.canvas.parentElement, "--run-2"));
+    pen.lineWidth = 4;
+    pen.beginPath();
+    for (const place of path) pen.lineTo(...this.at(place));
+    pen.stroke();
+  }
+
   #cross(place, { ink }) {
     const { pen } = this, [x, y] = this.at(place);
     pen.strokeStyle = rgba(ink, 0.8);
