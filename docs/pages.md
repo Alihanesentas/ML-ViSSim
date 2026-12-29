@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Thirty-five labs
+## Thirty-six labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -281,6 +281,7 @@ on the same data. The list at the upper left opens them.
 | Networks that grow | NEAT, HyperNEAT, genetic algorithm on the weights, evolution strategy as at OpenAI, evolution of shapes in which the oldest dies, the slope for comparison, pure chance |
 | Many best answers | NSGA-II, SPEA2, MOEA/D, SMS-EMOA, a particle swarm with a store, one sum after the other, pure chance |
 | Looking for the new | the nearest to the goal, novelty search, newness and goal together, novelty with local competition, MAP-Elites, pure chance |
+| An arms race | networks against tests that breed, the same with a memory, tests by chance, all tests, pure chance, hunters and prey, hunters and prey with a memory |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -578,6 +579,20 @@ middle, and how many of the 256 fields of the maze were reached:
 | Pure chance | 0, 130 fields | 1, 160 fields | 5, after 37 |
 
 Evolution that looks only for the goal sees less of the maze than chance does. Without a trap nobody needs any of this.
+
+*An arms race* lets two sides breed against each other. How many million questions it takes until a network sorts everything, middle of 5
+seeds, all of which get there unless a number stands in brackets:
+
+| | Six numbers | Eight numbers | Ten numbers |
+|---|---|---|---|
+| Tests that breed | 0.22 | 0.87 | 8.6 |
+| Tests that breed, with a memory | 0.14 | 0.96 | **5.0** |
+| Tests by chance | **0.08** | **0.85** | 6.3 |
+| All tests | 0.10 | 1.7 | 13.3 |
+| Pure chance | more than 4 (2 of 5) | never | never |
+
+Hillis found that parasites help. Here they save questions against asking everything, but tests by chance are about as good. Hunters that
+have to win against old prey too catch about 77 percent of all prey before them, and without a memory 54 (24 seeds). For the prey it changes little.
 
 <!-- evolution -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)

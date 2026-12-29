@@ -36,6 +36,8 @@
   tests with a known border. Adding both goals up is there too, to see why it fails if the border bulges outwards.
 - **Looking for the new:** a new lab in which robots learn to drive through a maze by evolution. Whoever rewards the way to the goal gets
   stuck in front of a wall. Novelty search asks only for new places and arrives. MAP-Elites and two mixtures are there too.
+- **An arms race:** a new lab in which two sides breed at the same time. Sorting networks are up against tests that try to break them, as with
+  Hillis in 1990, and hunters are up against prey. A table shows every hunter against every prey of all rounds.
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.

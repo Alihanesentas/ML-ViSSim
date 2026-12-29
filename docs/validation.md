@@ -149,6 +149,11 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Looking for the new: how new a place is | the mean distance to the nearest 15 | `test_newness_lab.py::test_newness_is_the_mean_distance_to_the_nearest` |
 | Looking for the new: the map | the shortest way to every field, kept by hand | `test_newness_lab.py::test_every_field_keeps_the_shortest_way` |
 | Looking for the new: who gets there | the same count, made again | `test_newness_lab.py::test_the_examples_say_how_many_seeds_get_there` |
+| An arms race: sorting networks | sorting every order of six numbers, and Floyd's network for eight | `test_arms_lab.py::test_who_sorts_zeros_and_ones_sorts_everything` |
+| An arms race: tests that breed | the same tests one by one | `test_arms_lab.py::test_nobody_gets_worse_on_the_tests_it_was_asked` |
+| An arms race: a chase | straight ways by hand | `test_arms_lab.py::test_a_chase_by_hand` |
+| An arms race: what a memory does | 12 seeds with and without | `test_arms_lab.py::test_a_memory_helps_the_hunters` |
+| An arms race: how many questions it takes | the same count, made again | `test_arms_lab.py::test_the_examples_say_how_many_questions_it_takes` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |
