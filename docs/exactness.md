@@ -116,6 +116,9 @@
   forever, so a way within half a percent counts as the shortest. With more places the growth has a limit.
 - In the lab *Formulas that breed* a formula has found the points when it is closer than 0.01 to every one of them, the usual limit for these tests.
   Whatever is divided by nothing is one, as Koza had it. The numbers 1 and 2 are given, all others have to be built from them.
+- In the lab *Networks that grow* one look means that one network answers for all points once. A step along the slope is one look too, though
+  it takes about three times as long. "Right" is strict: every point has to be on its side. HyperNEAT was made for networks with
+  thousands of links. The one that it paints here has 48, so what it is good at cannot be seen.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

@@ -15,6 +15,7 @@ from labs.flow import FLOW
 from labs.forecast import FORECAST
 from labs.formula import FORMULA
 from labs.genes import GENES
+from labs.growing import GROWING
 from labs.law import LAW
 from labs.making import MAKING
 from labs.meaning import MEANING
@@ -54,6 +55,7 @@ LABS = {
     "offspring": OFFSPRING,
     "genes": GENES,
     "formula": FORMULA,
+    "growing": GROWING,
     "ants": ANTS,
     "swarms": SWARMS,
     "zoo": ZOO,

@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Thirty-two labs
+## Thirty-three labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -278,6 +278,7 @@ on the same data. The list at the upper left opens them.
 | Bits that breed | genetic algorithm with one cut or even crossing, memetic algorithm, (1+1), simulated annealing, tabu search, PBIL, UMDA, compact genetic algorithm, ECGA, BOA, pure chance |
 | No one in charge | ants on two bridges, slime mould as a net of tubes, slime mould of particles, flock of birds (boids), birds that make mistakes (Vicsek) |
 | Formulas that breed | genetic programming, Cartesian genetic programming, linear genetic programming, gene expression programming, grammatical evolution, pure chance |
+| Networks that grow | NEAT, HyperNEAT, genetic algorithm on the weights, evolution strategy as at OpenAI, evolution of shapes in which the oldest dies, the slope for comparison, pure chance |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -531,6 +532,21 @@ In *Formulas that breed* evolution looks for a formula through 21 points. How ma
 | Pure chance | 3 | 0 | 0 | 0 |
 
 In grammatical evolution one changed number changes the meaning of all behind it, and children hardly resemble their parents.
+
+*Networks that grow* trains small networks without a slope. How many of 5 seeds get every point right with 6000 looks at all points, and
+after how many looks in the middle:
+
+| | A ring | Four corners | Two moons | Two spirals |
+|---|---|---|---|---|
+| NEAT, grows links and nodes | 0, 89 % right | 3, after 5150 | 0, 93 % right | 0 |
+| HyperNEAT, paints a network | 0, 80 % right | **5**, after 3700 | 0, 84 % right | 0 |
+| Genetic algorithm on the weights | **5**, after 4400 | **5**, after 430 | **5**, after 3300 | 0 |
+| Evolution strategy | 0, 86 % right | 2 | **5**, after 3500 | 0 |
+| Shapes breed, each one trained shortly | **5**, after 160 | **5**, after 80 | **5**, after 240 | **2** |
+| The slope, for comparison | **5**, after 39 | **5**, after 8 | **5**, after 78 | 0 |
+
+Where there is a slope, nothing is faster. But the slope does not find a shape: six nodes are too few for the spirals, and only the shapes that
+breed solve them.
 
 <!-- evolution -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
