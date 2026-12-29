@@ -240,6 +240,7 @@ def test_a_lab_is_saved_as_a_video(page, address):  # noqa: F811
         "swarms",
         "zoo",
         "genes",
+        "together",
     ],
 )
 def test_a_phone_shows_a_lab_without_scrolling_sideways(browser, address, lab):  # noqa: F811

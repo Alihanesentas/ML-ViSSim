@@ -123,6 +123,12 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Bits that breed: groups of bits | the groups that were put into the data | `test_genes_lab.py::test_groups_that_are_in_the_data_are_found` |
 | Bits that breed: a network of bits | the links that were put into the data | `test_genes_lab.py::test_the_network_finds_what_depends_on_what` |
 | Bits that breed: cooling | from the set warmth to a hundredth of it | `test_genes_lab.py::test_cooling_ends_at_a_hundredth` |
+| No one in charge: ants on two bridges | the measured chance, and every trace counted | `test_together_lab.py::test_every_ant_leaves_scent_where_it_leaves_and_where_it_arrives` |
+| No one in charge: the shortest way through the tubes | Dijkstra | `test_together_lab.py::test_the_slime_mould_finds_the_shortest_way` |
+| No one in charge: what flows through the tubes | nothing is lost (Kirchhoff) | `test_together_lab.py::test_nothing_is_lost_on_the_way_through_the_tubes` |
+| No one in charge: traces of the particles | as much fades as is laid | `test_together_lab.py::test_traces_fade_as_fast_as_they_are_laid` |
+| No one in charge: order and noise | no noise, full noise, and less order with more of it | `test_together_lab.py::test_order_melts_with_noise` |
+| No one in charge: a flock of birds | from no order to nearly full order | `test_together_lab.py::test_birds_become_a_flock` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |

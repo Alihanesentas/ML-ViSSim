@@ -26,6 +26,8 @@
   it is a near copy of. Move the goal out of the middle, and many of them do not find it any more.
 - **Bits that breed:** a new lab with evolution on zeros and ones. One sees which bits of a child come from which parent, how the
   chances of a bit are learned, and how two methods find out which bits belong together.
+- **No one in charge:** a new lab with what the swarm methods were inspired by: ants that choose between two bridges, slime mould that finds the
+  shortest way, and birds that fly as one. Close the short bridge for a while, and the ants stay on the long one.
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.

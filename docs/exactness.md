@@ -111,6 +111,9 @@
   have found.
 - In the lab *Bits that breed* the best row is always known: the one for the bag is calculated over all choices (dynamic programming). The groups of ECGA
   have at most six bits, and a bit of BOA depends on at most three others. Of large groups sixty rows are drawn, evenly from the best to the worst.
+- In the lab *No one in charge* the ants use the chance that was measured in the experiment, but they do not turn back half way, as real ones sometimes do.
+  With two places the tubes of the slime mould grow as fast as their flow, and it is proven that only the shortest way is left then. It takes
+  forever, so a way within half a percent counts as the shortest. With more places the growth has a limit.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a
