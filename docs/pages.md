@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Twenty-seven labs
+## Twenty-eight labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -273,6 +273,7 @@ on the same data. The list at the upper left opens them.
 | How far ahead | the law with a start that is a little off, echo state network, learned products |
 | Generation by generation | genetic algorithm, also with sharing and on islands, evolution strategies with the rule of one fifth and with inherited steps, evolutionary programming, differential evolution, JADE, SHADE, L-SHADE, CMA-ES, natural evolution strategy, cross-entropy, cultural algorithm, clonal selection, pure chance |
 | Ants find the way | ant system, ant colony system, max-min ant system, genetic algorithm with order crossover, memetic algorithm, simulated annealing, 2-opt, random tours |
+| Swarms | particle swarm, also in a ring, ants without ways (ACO_R), artificial bee colony, Bees Algorithm, bacterial foraging, glowworms, fish school, stochastic diffusion, pure chance |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -453,6 +454,25 @@ shortest way known the tours are in the end, in the middle of 20 maps with 30 ci
 | Random tours | 146 % | 0 | 225 % | 3000 |
 
 Ants that do not see which city is near, and have only the scent, end 67 % too long. Click into the picture to add a city.
+
+In *Swarms* many simple ones look for the lowest place, and differ in what they tell each other. How many of 20 seeds arrive with 1200
+tries, and how many of four valleys of the same depth have somebody in them at the end:
+
+| | Bent valley | Many bowls | Trap | Valleys of four |
+|---|---|---|---|---|
+| Particle swarm | **16** | 19 | 3 | 1.0 |
+| Particle swarm in a ring | 8 | 18 | 5 | 2.8 |
+| Ants without ways (ACO_R) | 11 | 14 | 0 | 0.9 |
+| Artificial bee colony | 3 | **20** | 9 | 2.6 |
+| Bees Algorithm | 8 | 11 | 12 | 2.5 |
+| Bacterial foraging | 5 | 16 | 11 | 2.1 |
+| Glowworms | 2 | 1 | 12 | **3.1** |
+| Fish school | 3 | 10 | 0 | 1.0 |
+| Stochastic diffusion | 7 | 11 | **18** | 2.0 |
+| Pure chance | 5 | 7 | 7 | 0.4 |
+
+The more they share, the faster they are, and the sooner they all sit in the same wrong place. On the bent valley some swarms are
+worse than pure chance.
 
 <!-- evolution -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)

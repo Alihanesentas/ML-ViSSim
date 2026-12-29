@@ -102,6 +102,14 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Ants find the way: how ants choose | the published chances | `test_ants_lab.py::test_ants_choose_as_often_as_the_formula_says` |
 | Ants find the way: how the scent changes | the published rules, way by way | `test_ants_lab.py::test_the_scent_changes_as_published` |
 | Ants find the way: crossing two tours | the order crossover, rule by rule | `test_ants_lab.py::test_the_order_crossover_is_that_of_the_books` |
+| Swarms: the constants of the particles | the formula of Clerc and Kennedy | `test_swarms_lab.py::test_the_pulls_are_those_of_clerc_and_kennedy` |
+| Swarms: how particles fly, and who hears whom | one step by hand | `test_swarms_lab.py::test_a_particle_flies_as_published` |
+| Swarms: ants without ways | the published chances and widths, over 16 000 throws | `test_swarms_lab.py::test_ants_without_ways_choose_and_throw_as_published` |
+| Swarms: the artificial bee colony | one number for each visit, and never higher | `test_swarms_lab.py::test_a_bee_changes_one_number_at_a_time` |
+| Swarms: the Bees Algorithm | how fast a patch shrinks | `test_swarms_lab.py::test_patches_shrink_and_are_given_up` |
+| Swarms: bacteria | whole strokes, four at most, and only while it gets better | `test_swarms_lab.py::test_bacteria_swim_on_only_while_it_gets_better` |
+| Swarms: glowworms | whom each one may follow, and how far | `test_swarms_lab.py::test_glowworms_follow_a_brighter_one_in_sight` |
+| Swarms: how often each one arrives | the same count, made again | `test_swarms_lab.py::test_the_examples_say_how_often_it_arrives` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |

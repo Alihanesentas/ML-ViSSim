@@ -21,6 +21,7 @@ from labs.nearness import NEARNESS
 from labs.offspring import OFFSPRING
 from labs.operator import OPERATOR
 from labs.patterns import PATTERNS
+from labs.swarms import SWARMS
 from labs.tables import TABLES
 from labs.ties import TIES
 from labs.tracking import TRACKING
@@ -48,6 +49,7 @@ LABS = {
     "bandits": BANDITS,
     "offspring": OFFSPRING,
     "ants": ANTS,
+    "swarms": SWARMS,
     "world": WORLD,
     "ties": TIES,
     "digits": DIGITS,
