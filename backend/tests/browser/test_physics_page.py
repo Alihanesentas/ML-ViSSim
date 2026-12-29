@@ -87,6 +87,7 @@ def test_all_networks_begin_the_same_and_the_equations_help_in_the_end(page):
 
     assert off("physics") < off("regular") and off("physics") < off("simple")
     expect(page.locator("#say")).to_contain_text("smaller after the last one")
+    expect(page.locator("#rounding")).to_contain_text("on another computer")
 
 
 def test_a_weight_changes_the_sum_at_once_and_then_the_training(page):

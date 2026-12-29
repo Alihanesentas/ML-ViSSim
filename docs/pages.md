@@ -138,6 +138,9 @@ A place for models of your own.
 - See the total loss as `L = w₁·L₁ + w₂·L₂ + …` with the numbers of the current step. Every term has a name, an equation, a
   weight, points of its own, its share of the loss, and how hard it pulls at the weights. Change them, remove them, or add more.
 - The error is given for three parts: where it was measured, in a gap, and after the last measurement.
+- Every processor rounds a little differently, and a long training can make much of that. With first weights changed by a
+  hundred-trillionth, the network without equations was between 0.6 and 4.6 off after the last measurement of the first example,
+  and the one with them between 0.002 and 0.006. The careful network is not always the better one of the two without equations.
 - Let the truth follow other equations than the networks are told, and see when physics does harm.
 - Let the page find numbers that nobody knows, such as a rate of cooling.
 - "How much does it help?" repeats everything with 3 to 10 sets of measurements and first networks, for more measurements, more
