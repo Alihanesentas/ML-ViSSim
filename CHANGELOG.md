@@ -34,6 +34,8 @@
   network paint a large one, and in another method the shapes breed. The usual way with the slope stands beside them.
 - **Many best answers:** a new lab for two goals at once. Six methods look for the whole border of answers that nobody beats, on three
   tests with a known border. Adding both goals up is there too, to see why it fails if the border bulges outwards.
+- **Looking for the new:** a new lab in which robots learn to drive through a maze by evolution. Whoever rewards the way to the goal gets
+  stuck in front of a wall. Novelty search asks only for new places and arrives. MAP-Elites and two mixtures are there too.
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.
