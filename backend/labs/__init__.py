@@ -27,6 +27,7 @@ from labs.newness import NEWNESS
 from labs.offspring import OFFSPRING
 from labs.operator import OPERATOR
 from labs.patterns import PATTERNS
+from labs.rules import RULES
 from labs.swarms import SWARMS
 from labs.tables import TABLES
 from labs.ties import TIES
@@ -62,6 +63,7 @@ LABS = {
     "front": FRONT,
     "newness": NEWNESS,
     "arms": ARMS,
+    "rules": RULES,
     "ants": ANTS,
     "swarms": SWARMS,
     "zoo": ZOO,

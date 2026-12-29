@@ -154,6 +154,11 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | An arms race: a chase | straight ways by hand | `test_arms_lab.py::test_a_chase_by_hand` |
 | An arms race: what a memory does | 12 seeds with and without | `test_arms_lab.py::test_a_memory_helps_the_hunters` |
 | An arms race: how many questions it takes | the same count, made again | `test_arms_lab.py::test_the_examples_say_how_many_questions_it_takes` |
+| Rules that fight: XCS | one step of learning by hand | `test_rules_lab.py::test_one_step_of_learning_by_hand` |
+| Rules that fight: the size of the crowd | never more than allowed | `test_rules_lab.py::test_a_crowd_never_gets_too_large` |
+| Rules that fight: lists | the first rule that fits, one place after the other | `test_rules_lab.py::test_the_first_rule_that_fits_decides` |
+| Rules that fight: detectors | the distance to the nearest normal example | `test_rules_lab.py::test_no_detector_touches_a_normal_example` |
+| Rules that fight: how much is right | the same share, made again | `test_rules_lab.py::test_the_examples_say_how_much_is_right` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |

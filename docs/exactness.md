@@ -128,6 +128,8 @@
 - In the lab *An arms race* a chase takes at most 90 moves and always begins at the same two places. Small differences between two computers grow
   in it, so the percentages for hunters and prey can differ by some points from one computer to another. The sorting networks stop at
   the first one that sorts everything and are not made shorter after that.
+- In the lab *Rules that fight* XCS and ZCS follow the published formulas, with boxes in place of patterns of zeros and ones. XCS swallows
+  smaller rules in both of the ways that are described. Rules that are always wrong are of use to it too, but they are not drawn.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

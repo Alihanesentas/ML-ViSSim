@@ -65,6 +65,7 @@ export const PAGES = {
     ["lab.html?page=front", "Many best answers", "front", "Two goals that work against each other. There is no best answer then, only a border of them."],
     ["lab.html?page=newness", "Looking for the new", "newness", "Robots in a maze: those that only look for the goal get stuck, and those that look for new places arrive."],
     ["lab.html?page=arms", "An arms race", "arms", "Two sides breed against each other: sorting networks against tests, and hunters against prey."],
+    ["lab.html?page=rules", "Rules that fight", "rules", "Many small rules that only together know the answer, and detectors for what is not normal."],
   ],
   "Following in time": [
     ["lab.html?page=tracking", "Following the unseen", "tracking", "Kalman and particle filters, and a hidden Markov model."],
