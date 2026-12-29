@@ -17,6 +17,7 @@ from labs.making import MAKING
 from labs.meaning import MEANING
 from labs.memory import MEMORY
 from labs.nearness import NEARNESS
+from labs.offspring import OFFSPRING
 from labs.operator import OPERATOR
 from labs.patterns import PATTERNS
 from labs.tables import TABLES
@@ -44,6 +45,7 @@ LABS = {
     "tracking": TRACKING,
     "balance": BALANCE,
     "bandits": BANDITS,
+    "offspring": OFFSPRING,
     "world": WORLD,
     "ties": TIES,
     "digits": DIGITS,

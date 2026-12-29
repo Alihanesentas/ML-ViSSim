@@ -90,6 +90,13 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | The error that falls twice: the last weights | `lstsq` of NumPy, the equations of ridge, and gradient descent step by step | `test_twice_lab.py::test_the_weights_agree_with_other_ways_to_them` |
 | Keeping it upright: how fast a hanging pole swings on a free cart | a formula of mechanics | `test_balance_lab.py::test_a_hanging_pole_swings_as_fast_as_the_formula_says` |
 | Keeping it upright: the formula LQR | the cost of all steps, added up one by one | `test_balance_lab.py::test_the_formula_costs_what_the_riccati_equation_says` |
+| Generation by generation: crossing | the published chances of the spread factor | `test_offspring_lab.py::test_children_of_the_binary_crossover_are_spread_as_published` |
+| Generation by generation: the rule of one fifth | the share of better children it has to hold | `test_offspring_lab.py::test_one_fifth_of_the_children_are_better` |
+| Generation by generation: differential evolution | that of SciPy, over 20 seeds | `test_offspring_lab.py::test_differential_evolution_gets_as_low_as_that_of_scipy` |
+| Generation by generation: JADE | how far its settings may move at most | `test_offspring_lab.py::test_jade_remembers_what_worked` |
+| Generation by generation: natural evolution strategy | one step of the paper by hand | `test_offspring_lab.py::test_the_cloud_of_natural_evolution_moves_as_the_paper_says` |
+| Generation by generation: the immune system | the best copies change least, as published | `test_offspring_lab.py::test_the_best_clones_change_least` |
+| Generation by generation: how often each one arrives | the same count, made again | `test_offspring_lab.py::test_the_examples_say_how_often_it_arrives` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |

@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Twenty-five labs
+## Twenty-six labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -271,6 +271,7 @@ on the same data. The list at the upper left opens them.
 | Following the unseen | Kalman filter, particle filter, hidden Markov model with Viterbi |
 | What comes next | ARIMA, Holt–Winters, least squares with waves |
 | How far ahead | the law with a start that is a little off, echo state network, learned products |
+| Generation by generation | genetic algorithm, also with sharing and on islands, evolution strategies with the rule of one fifth and with inherited steps, evolutionary programming, differential evolution, JADE, CMA-ES, natural evolution strategy, cross-entropy, cultural algorithm, clonal selection, pure chance |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -409,6 +410,32 @@ the middle of 20 collections of points:
 Beyond the peak many weights fit all points, and the smallest are a calm curve. A penalty, or an early end, takes the peak away.
 When all weights are trained with Adam, no peak shows either.
 
+### Evolution and swarms
+
+These labs show how methods learn that never see a slope: they make many tries, keep what is better, and tell each other about
+it. Many of them carry the name of an animal, and some are the same method under another name. The labs say so.
+
+In *Generation by generation* points look for the lowest place, and lines lead from parents to children. How many of 20 seeds arrive
+with 600 tries, on five kinds of ground:
+
+| | Bent valley | Narrow ditch | Many bowls | Trap |
+|---|---|---|---|---|
+| Genetic algorithm | 4 | 16 | 10 | 2 |
+| One and its child, (1+1) | 1 | **20** | 4 | 1 |
+| Differential evolution | **16** | **20** | 10 | 2 |
+| JADE | 9 | **20** | **19** | 0 |
+| CMA-ES | **16** | **20** | 4 | 3 |
+| Natural evolution strategy | **16** | **20** | 7 | 1 |
+| Cross-entropy | 1 | 6 | 13 | 0 |
+| Islands | 4 | 17 | 15 | 1 |
+| Clonal selection | 2 | 8 | 9 | **7** |
+| Pure chance | 0 | 8 | 3 | **7** |
+
+The trap is a wide valley that leads away from a deep hole. Whoever learns walks into it, and chance wins. Only the immune system,
+which sends out new ones all the time, does as well. With eight numbers
+instead of two, chance ends 5 above the bottom of the ditch, a genetic algorithm 0.4, and CMA-ES arrives with 20 of 20 seeds.
+
+<!-- evolution -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
 
 ![Orange points made from noise have the shape of two moons](images/flow.png)

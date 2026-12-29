@@ -92,6 +92,9 @@
 - In the lab *The error that falls twice* the last weights are calculated, not trained, and ten billion steps of gradient descent
   are one formula. Only the method *All weights trained* walks every step. How high the peak is, changes much with the points, so
   the pale line shows the middle of 20 collections.
+- In the lab *Generation by generation* every place asked for its height counts as one try, also those of the first group, and a
+  generation that has begun is finished. "Arrived" means closer than 0.05 to a lowest place, on a square from −2 to 2. With
+  several pairs of numbers every pair has to be that close. The 20 other seeds are really run, for every setting.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a
