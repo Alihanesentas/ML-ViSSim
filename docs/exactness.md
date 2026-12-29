@@ -66,8 +66,8 @@
   (`tests/unit/test_lab_methods.py`, `tests/unit/test_lab_models.py`). The outlier factor and the isolation forest are
   compared with scikit-learn, ARIMA with a search by SciPy, and the bands of the forecasts with 20,000 futures of the
   same model (`tests/unit/test_new_labs.py`).
-- The lab *When a PINN goes wrong* measures every network against the solution as a formula. The formulas are compared with
-  Runge–Kutta, and what the examples say about how many networks succeed is counted again in every run of the tests
+- The labs *When a PINN goes wrong* and *One network for every setting* measure every network against the solution as a
+  formula. The formulas are compared with Runge–Kutta, and what the examples say about how many networks succeed is counted again in every run of the tests
   (`tests/unit/test_law_labs.py`).
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.

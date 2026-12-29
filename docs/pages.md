@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Sixteen labs
+## Seventeen labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -247,6 +247,7 @@ on the same data. The list at the upper left opens them.
 | Lab | Methods |
 |---|---|
 | When a PINN goes wrong | all at once, longer piece by piece, asking where the law is broken |
+| One network for every setting | the law for every k, a new network for each k, copies of finished solutions |
 | Curves and doubt | Gaussian process, Bayesian regression, ridge, lasso, support vector regression, gradient boosting |
 | Filling the holes | matrix factorization with alternating least squares and stochastic gradient descent |
 | Groups by nearness | hierarchical grouping, mean shift, spectral grouping |
@@ -276,6 +277,18 @@ How many of 50 networks have found the solution to 5 %, with the settings of the
 
 There is no help that fits every equation. The cost where the law is asked stands beside the cost everywhere: with the push the
 second one gives a warning, with the growth neither does.
+
+In *One network for every setting* a number k of the equation is an input of the network, like the time. After one training the
+slider of k changes the solution at once. The error over all k from 0 to 2, middle of ten seeds:
+
+| Equation | Learns the law | Copies 4 solutions | Copies 8 | Copies 12 |
+|---|---|---|---|---|
+| A spring with friction k | 0.7 % | 71 % | 8 % | 0.3 % |
+| Growth with speed k | 0.2 % | 7 % | 0.7 % | 0.1 % |
+| A push that swings | 0.2 % | 67 % | 11 % | 1.8 % |
+
+So a network can also learn from finished solutions, if somebody has calculated enough of them. For a k beyond its training
+neither is of use, and the law, which can be checked without knowing the solution, says so.
 
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
 

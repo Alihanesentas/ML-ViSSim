@@ -6,6 +6,9 @@
   limit most of them get stuck at zero with a low cost, and a short push falls between the times at which the law is asked.
   Two ways help, each where it fits: letting the range grow piece by piece, and moving the times to where the law is
   broken most. The cost everywhere stands beside the cost of the training.
+- **One network for every setting:** a new lab. A network takes a number of the equation, such as a friction, as an input and
+  learns the law for all its values at once. Then a slider changes the solution without a step of training. Beside it stand a
+  network that is trained anew for each value, and one that copies finished solutions instead of learning the law.
 - **What physics adds:** a new page on which the same network learns from measurements alone and from measurements and typed-in
   equations, from the same first weights, on the same rows and with the same number of steps. The loss is a list of any
   length: each term has a name, an equation, a weight and points of its own. The errors are measured where there were
