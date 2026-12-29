@@ -133,17 +133,20 @@ def read_law(text: str, spans=(), table: bool = False, own: bool = False) -> Law
     )
 
 
-def set_up(text: str, spans=(), neurons: int = 8, layers: int = 1, table: bool = False) -> dict:
+def set_up(
+    text: str, spans=(), neurons: int = 8, layers: int = 1, table: bool = False, seed: int = 0
+) -> dict:
     """The network, the equations with their weights, the columns, and what is still open.
 
     `spans` are ranges somebody has chosen before. Conditions that are typed in are kept, and
     those that are missing are added: at the beginning for a time, at the edges for a place.
     Measurements from a `table` say themselves how it begins, so nothing is made up beside them.
+    Another `seed` gives other first weights.
     """
     law = read_law(text, spans, table)
     texts = [(one.text, DATA_WEIGHT if "y" in one.names else 1) for one in law.laws]
     texts += [(one.text, CONDITION_WEIGHT) for one in law.given]
-    formula, weights = _network(law.unknowns, law.columns, {*law.names}, neurons, layers)
+    formula, weights = _network(law.unknowns, law.columns, {*law.names}, neurons, layers, seed)
     # With measurements the numbers are looked for, and begin somewhere else.
     start = {n: (0.5 if v == 1 else 1.0) if law.measured else v for n, v in law.numbers.items()}
     return {
@@ -292,7 +295,7 @@ def _bump(columns, without) -> str:
     return "*".join(parts)
 
 
-def _network(unknowns, columns, names, neurons: int, layers: int) -> tuple[str, dict]:
+def _network(unknowns, columns, names, neurons: int, layers: int, seed: int) -> tuple[str, dict]:
     """A network with one output for every unknown, whose weights have names nobody uses.
 
     Its first weights spread the bends of the neurons over the whole range. Begun by pure chance
@@ -312,7 +315,7 @@ def _network(unknowns, columns, names, neurons: int, layers: int) -> tuple[str, 
     inputs = " + ".join(f"{w}[{i}]*{name}" for w, name in zip(a, variables, strict=True))
     lines = [f"{h}[{i}] = tanh({inputs} + {b}[{i}])"]
     steepness = STEEP[len(columns) > 1]
-    chance, first = np.random.default_rng(0), {}
+    chance, first = np.random.default_rng(seed), {}
     for k in range(1, neurons + 1):
         shift = 0.0
         for d, (w, (_name, low, high)) in enumerate(zip(a, columns, strict=True)):

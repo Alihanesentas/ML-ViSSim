@@ -51,7 +51,7 @@ function placeOf(all, spans, look, onlook) {
 }
 
 /**
- * all: { inside, equations, predict, truth, solution, seen, spans, used, values, start, run, k, look, onlook, end }
+ * all: { inside, equations, predict, truth, solution, seen, spans, used, values, start, run, k, look, onlook, end, others }
  * values are the weights at the step k, and start those before the first one. run is missing for weights by hand.
  */
 export function drawInside(all) {
@@ -76,9 +76,11 @@ function drawLine(all, place) {
   const asked = all.end === null ? [] : [{ axis: "x", at: all.end, name: "asked up to", top: true }];
   const points = (list) => Array.from(line, (x, i) => [x, list[i]]), here = [{ axis: "x", at: place[name], name: `${name} =` }, ...asked];
   const measured = inside.kinds.indexOf("measured");
+  // Other networks for the same law, once somebody has asked them.
+  const others = all.others.map(({ weights }) => ({ color: "var(--run-6)", name: "", faded: 0.75, points: points(predict({ ...values, ...weights, [name]: line }, LINE)) }));
   plot($("assembled"), {
     x: { title: name }, y: { title: "Pale: every neuron" }, legend: true, references: here,
-    lines: [...inside.parts.map((part) => ({ color: "var(--ink)", name: "", faded: 0.32, points: points(part(given, LINE)) })), { name: "network", color: "var(--run-1)", points: points(predict(given, LINE)) }, ...(truth ? [{ name: solution.toLowerCase(), color: "var(--run-5)", points: [] }] : [])],
+    lines: [...inside.parts.map((part) => ({ color: "var(--ink)", name: "", faded: 0.32, points: points(part(given, LINE)) })), ...others, ...(others.length ? [{ name: "others", color: "var(--run-6)", points: [] }] : []), { name: "network", color: "var(--run-1)", points: points(predict(given, LINE)) }, ...(truth ? [{ name: solution.toLowerCase(), color: "var(--run-5)", points: [] }] : [])],
     dots: [
       ...(measured < 0 ? [] : [{ points: Array.from(seen.columns[name], (x, i) => [x, seen.y[i]]), color: "var(--soft)", radius: 2, opacity: 0.6 }]),
       ...(truth ? [{ above: true, color: "var(--run-5)", radius: 2.2, points: points(truth({ [name]: line }, LINE)).filter((_, i) => i % 5 === 0) }] : []),

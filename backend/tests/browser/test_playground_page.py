@@ -565,6 +565,38 @@ def test_a_long_range_can_grow_piece_by_piece(page):
     assert page.locator("#pieces").is_disabled()
 
 
+def test_other_networks_say_whether_an_answer_can_be_trusted(page):
+    page.select_option("#example", "14")
+    settle(page)
+    to_the_end(page)
+    trust = page.locator("#trust")
+    assert "off the calculated solution" in trust.inner_text()
+    assert "bad" not in (trust.get_attribute("class") or "")
+    page.get_by_label("End of t").fill("5")
+    page.get_by_label("End of t").press("Tab")
+    settle(page)
+    to_the_end(page)
+    assert "Do not trust" in trust.inner_text() and "of its terms" in trust.inner_text()
+    lines = page.locator("#assembled path").count()
+    page.click("#check")
+    page.wait_for_selector("#check", state="hidden", timeout=60000)
+    assert "4 other networks" in trust.inner_text()
+    # Four curves, and one without points for their name.
+    assert page.locator("#assembled path").count() == lines + 5
+    page.click("#better")
+    settle(page)
+    to_the_end(page)
+    assert page.locator("#pieces").input_value() == "5"
+    assert "bad" not in (trust.get_attribute("class") or "")
+    # It speaks of the end, so it is gone before it.
+    at_step(page, 10)
+    assert trust.is_hidden()
+    choose_goal(page, "learn")
+    settle(page)
+    to_the_end(page)
+    assert trust.is_hidden() and page.locator("#message").inner_text() == ""
+
+
 def test_the_numbers_of_a_law_can_be_followed(page):
     page.select_option("#example", "12")
     settle(page)
