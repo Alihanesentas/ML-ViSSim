@@ -2,6 +2,27 @@
 
 [Back to the start](../README.md). All of them in pictures: [the gallery](https://alihanesentas.github.io/ML-ViSSim/simulations.html).
 
+## The way from nothing
+
+The gallery begins with ten steps for somebody who has never seen any of this. Each one is an idea, a page, an example to open there and
+one thing to look for:
+
+1. Learning means walking downhill (*Two numbers*)
+2. The nearest valley is not always the lowest (*Two numbers*)
+3. There are many ways down (*All algorithms*)
+4. Learning is not learning by heart (*Drawing borders*)
+5. One neuron draws one line (*Whole network*)
+6. A network finds out what to look for (*Reading digits*)
+7. There is order without any answers (*Finding groups*)
+8. Some things are learned by trying (*Learning agent*)
+9. What takes noise away can make something new (*Diffusion*)
+10. Now one of your own (*Playground*)
+
+Who comes along the way sees the step above the settings, with a button that opens its example. The browser remembers how far one has
+come. No page is left out: in the gallery every other one says after which step it is easy to follow.
+
+A new step is one line in `frontend/js/core/way.js`, and so is the hint for a new group of pages.
+
 ## Two numbers
 
 - Generate data from a pattern or a formula of your own, or import a CSV table, choose a model, and compare up to three algorithms.

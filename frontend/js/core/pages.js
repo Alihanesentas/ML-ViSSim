@@ -1,5 +1,6 @@
 // The simulations of the web client. A new one is one more line here.
 import { element } from "./format.js";
+import { showWay } from "./way.js";
 // The address, the name, the picture in the gallery, and what is to be seen.
 export const PAGES = {
   "Going downhill": [
@@ -67,9 +68,10 @@ export function showPages() {
   const all = Object.values(PAGES).flat(), [, title] = all.find(([href]) => href === open) ?? [null, "Pages"];
   const menu = element("details", {},
     element("summary", {}, element("span", {}, title), element("small", {}, `all ${all.length}`)),
-    element("div", {}, element("a", { href: "simulations.html", class: "gallery" }, "All of them in pictures"), ...Object.entries(PAGES).map(([name, pages]) => element("section", {}, element("h2", {}, name),
+    element("div", {}, element("a", { href: "simulations.html", class: "gallery" }, "All of them in pictures"), element("a", { href: "simulations.html#way" }, "New here? One step after the other"), ...Object.entries(PAGES).map(([name, pages]) => element("section", {}, element("h2", {}, name),
       ...pages.map(([href, label]) => element("a", { href, "aria-current": href === open ? "page" : false }, label))))));
   document.querySelector(".pages").replaceChildren(menu);
+  showWay(document.querySelector(".pages"));
   document.addEventListener("click", ({ target }) => { if (!menu.contains(target)) menu.open = false; });
   menu.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !menu.open) return;
