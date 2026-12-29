@@ -54,6 +54,12 @@ LAWS = {
     "spring": ("u'' + 0.6u' + 4u = 0\nu(0) = 1\nu'(0) = 0", spring, (-1, 1.2)),
 }
 
+WRITTEN = {
+    "growth": "u′ = 2u(1 − u)",
+    "push": "u′ + u = push",
+    "spring": "u″ + 0.6u′ + 4u = 0",
+}
+
 
 def evenly(count, far):
     return (np.arange(count) + 0.5) / count * far
@@ -145,6 +151,7 @@ def _frames(s, places):
                 "off the solution, in %": {"in bold": 100 * errors[one], "the middle of all ten": 100 * float(np.median(errors))},
             },
             {
+                "The law": WRITTEN[s.law],
                 "Cost where the law is asked": number(here),
                 "Cost everywhere": number(between),
                 "Weights of a network": str(task.plan.network.count),
@@ -228,16 +235,16 @@ ASTRAY = Lab(
     },
     (
         Choice("law", "Equation", {
-            "growth": "Growth with a limit: u′ = 2u(1 − u)",
-            "push": "A short push: u′ + u = 6 exp(−((t − m) / 0.1)²)",
-            "spring": "A spring: u″ + 0.6u′ + 4u = 0",
+            "growth": "Growth",
+            "push": "Short push",
+            "spring": "Spring",
         }),
         Dial("far", "From t = 0 to", 8, 2, 20),
         Dial("points", "Times at which the law is asked", 40, 10, 120, whole=True),
         Dial("neurons", "Neurons", 16, 4, 24, whole=True),
         Dial("steps", "Steps", 100, 20, 600, whole=True),
         Choice("algorithm", "Algorithm", {
-            "Gauss-Newton": "Gauss–Newton (Levenberg–Marquardt)",
+            "Gauss-Newton": "Gauss–Newton",
             "L-BFGS": "L-BFGS",
             "Adam": "Adam",
         }),
