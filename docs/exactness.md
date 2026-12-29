@@ -76,6 +76,10 @@
   pendulum stays the same to a few millionths, and the time of a swing agrees with the elliptic integral.
 - In the lab *Layers that flow* the picture and the counts of the neural ODE come from 60 steps of Runge–Kutta, whatever
   number of steps it had in its training. Both counts are shown. Carried back from the end, every point arrives where it began.
+- In the lab *Keeping it upright* cart and pole move in steps of 0.04 s with the midpoint rule, and in every step
+  the motor gets a new order. Without a force the energy stays the same to 0.05 of 10 in ten seconds. The pole is a
+  weight at the end of a rod of 1 m without weight, nothing rubs, and at the end of the rail the test is over. "Hours of practice"
+  are the simulated time of all movements that a training used, not the time you wait for it.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

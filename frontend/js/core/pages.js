@@ -47,6 +47,7 @@ export const PAGES = {
   "Learning by trying": [
     ["maze.html", "Learning agent", "maze", "Agents learn to cross a maze. Click to build walls in their way."],
     ["lab.html?page=world", "Eight ways to act", "world", "From Monte Carlo to actor-critic, PPO, a deep Q-network and tree search."],
+    ["lab.html?page=balance", "Keeping it upright", "balance", "Two networks and a formula hold a pole on a cart, take a push, and swing it up."],
     ["lab.html?page=bandits", "Try or stay", "bandits", "Six machines, one unknown best: Thompson sampling, UCB and others."],
   ],
   "Following in time": [
