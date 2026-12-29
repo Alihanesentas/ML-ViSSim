@@ -1,5 +1,6 @@
 """All labs. A new one is one more line here and one in frontend/js/core/pages.js."""
 
+from labs.ants import ANTS
 from labs.astray import ASTRAY
 from labs.balance import BALANCE
 from labs.bandits import BANDITS
@@ -46,6 +47,7 @@ LABS = {
     "balance": BALANCE,
     "bandits": BANDITS,
     "offspring": OFFSPRING,
+    "ants": ANTS,
     "world": WORLD,
     "ties": TIES,
     "digits": DIGITS,

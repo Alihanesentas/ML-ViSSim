@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Twenty-six labs
+## Twenty-seven labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -272,6 +272,7 @@ on the same data. The list at the upper left opens them.
 | What comes next | ARIMA, Holt–Winters, least squares with waves |
 | How far ahead | the law with a start that is a little off, echo state network, learned products |
 | Generation by generation | genetic algorithm, also with sharing and on islands, evolution strategies with the rule of one fifth and with inherited steps, evolutionary programming, differential evolution, JADE, SHADE, L-SHADE, CMA-ES, natural evolution strategy, cross-entropy, cultural algorithm, clonal selection, pure chance |
+| Ants find the way | ant system, ant colony system, max-min ant system, genetic algorithm with order crossover, memetic algorithm, simulated annealing, 2-opt, random tours |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -436,6 +437,22 @@ with 600 tries, on five kinds of ground:
 The trap is a wide valley that leads away from a deep hole. Whoever learns walks into it, and chance wins. Only the immune system,
 which sends out new ones all the time, does as well. With eight numbers
 instead of two, chance ends 5 above the bottom of the ditch, a genetic algorithm 0.4, and CMA-ES arrives with 20 of 20 seeds.
+
+In *Ants find the way* every ant goes from city to city, rather to near ones and rather where it smells of others. How much longer than the
+shortest way known the tours are in the end, in the middle of 20 maps with 30 cities and of 12 runs in Berlin:
+
+| | 30 cities | Shortest way found | 52 places in Berlin | Tours |
+|---|---|---|---|---|
+| Ant system | 0.4 % | 6 of 20 | 0.9 % | 3000 |
+| Ant colony system | 0.0 % | 11 of 20 | 2.3 % | 3000 |
+| Max-min ant system | 0.0 % | 11 of 20 | 1.7 % | 3000 |
+| Genetic algorithm | 14 % | 0 | 76 % | 12 000 |
+| Memetic algorithm: every child is untied | **0.0 %** | **18** of 20 | **0.0 %** | 300 |
+| Simulated annealing | 0.1 % | 10 of 20 | 2.4 % | 60 000 small changes |
+| Nearest city, then 2-opt | 1.9 % | 4 of 20 | 3.9 % | one |
+| Random tours | 146 % | 0 | 225 % | 3000 |
+
+Ants that do not see which city is near, and have only the scent, end 67 % too long. Click into the picture to add a city.
 
 <!-- evolution -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)

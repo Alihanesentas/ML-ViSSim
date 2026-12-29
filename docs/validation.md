@@ -98,6 +98,10 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Generation by generation: natural evolution strategy | one step of the paper by hand | `test_offspring_lab.py::test_the_cloud_of_natural_evolution_moves_as_the_paper_says` |
 | Generation by generation: the immune system | the best copies change least, as published | `test_offspring_lab.py::test_the_best_clones_change_least` |
 | Generation by generation: how often each one arrives | the same count, made again | `test_offspring_lab.py::test_the_examples_say_how_often_it_arrives` |
+| Ants find the way: the shortest way | all sets of cities (Held and Karp), and the published way through Berlin | `test_ants_lab.py::test_the_shortest_way_is_the_shortest` |
+| Ants find the way: how ants choose | the published chances | `test_ants_lab.py::test_ants_choose_as_often_as_the_formula_says` |
+| Ants find the way: how the scent changes | the published rules, way by way | `test_ants_lab.py::test_the_scent_changes_as_published` |
+| Ants find the way: crossing two tours | the order crossover, rule by rule | `test_ants_lab.py::test_the_order_crossover_is_that_of_the_books` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |
