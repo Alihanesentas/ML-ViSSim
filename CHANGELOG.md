@@ -15,6 +15,9 @@
 - **Keeping the energy:** a new lab. An ordinary and a Hamiltonian network learn from the same measurements how a pendulum, a
   spring or a ball between two valleys moves. Left alone, the first one wins or loses energy with every swing, the second one
   keeps it. With friction, where energy is lost, the second one is wrong.
+- **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
+  network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
+  the steps of the training are too large.
 - **What physics adds:** a new page on which the same network learns from measurements alone and from measurements and typed-in
   equations, from the same first weights, on the same rows and with the same number of steps. The loss is a list of any
   length: each term has a name, an equation, a weight and points of its own. The errors are measured where there were

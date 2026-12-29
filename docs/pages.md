@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Nineteen labs
+## Twenty labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -250,6 +250,7 @@ on the same data. The list at the upper left opens them.
 | One network for every setting | the law for every k, a new network for each k, copies of finished solutions |
 | Finding the law | sparse identification (SINDy) from slopes and in its weak form |
 | Keeping the energy | ordinary network, Hamiltonian network |
+| Layers that flow | neural ODE, residual network |
 | Curves and doubt | Gaussian process, Bayesian regression, ridge, lasso, support vector regression, gradient boosting |
 | Filling the holes | matrix factorization with alternating least squares and stochastic gradient descent |
 | Groups by nearness | hierarchical grouping, mean shift, spectral grouping |
@@ -319,6 +320,19 @@ time of 60, about 15 swings. How far the energy was off at most, with 20 seeds:
 | Two valleys | 100 % | **14 %** |
 
 With friction it is the other way round: the Hamiltonian network cannot lose energy, so it is wrong, and the page shows that.
+
+In *Layers that flow* a disc has to be parted from the ring around it. A flow never tears the plane, so in the plane it cannot
+get the disc out without opening the ring. Of 4000 fresh points, with 20 seeds:
+
+| | Wrong, in the middle | Wrong, at worst | Seeds with none wrong |
+|---|---|---|---|
+| Neural ODE in the plane | 0.9 % | 3.3 % | **0** of 20 |
+| Neural ODE with one more direction | **0 %** | 0.2 % | **18** of 20 |
+| Residual network in the plane | 1.6 % | 3.3 % | 3 of 20 |
+| Residual network with one more direction | 0 % | 2.1 % | 12 of 20 |
+| Neural ODE in the plane, trained with a single step | 7.4 % | 26.7 % | 0 of 20 |
+
+The last one looks fine as long as it is run with that same step (1.3 % in the middle). It has learned a jump and not a flow.
 
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
 
