@@ -86,6 +86,9 @@
 - In the lab *Draw it, solved at once* the spring is calculated with Runge–Kutta in steps of 0.025, and the rod with its formula.
   Equations as small as these are solved just as fast without a network. The gain comes where one calculation takes hours. How
   unusual a push is, is its distance from the examples, measured in the bends that they are made of.
+- In the lab *How far ahead* the weather of Lorenz is calculated with Runge–Kutta in steps of 0.01. A forecast counts as lost when it
+  is off by 40 % of the size of the butterfly. Numbers in a computer have about 16 digits, so after some 35 units of time even the
+  line called right is only one possible weather. The forecasts are compared with each other in the same arithmetic.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

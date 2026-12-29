@@ -86,6 +86,7 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Where to measure next: how unsure it is | the doubt in the two unknown numbers of the law, without a network | `test_doubt_lab.py::test_the_doubt_is_that_of_the_two_unknown_numbers` |
 | Draw it, solved at once: the spring under a weak push | the formula for a spring that does not get stiffer | `test_operator_lab.py::test_a_weak_push_moves_the_spring_as_the_formula_says` |
 | Draw it, solved at once: warmth along a rod | a solution known as a formula | `test_operator_lab.py::test_the_rod_agrees_with_a_known_solution` |
+| How far ahead: how fast a tiny distance grows | the published value 0.9056 (Viswanath) | `test_chaos_lab.py::test_a_tiny_distance_grows_as_fast_as_published` |
 | Keeping it upright: how fast a hanging pole swings on a free cart | a formula of mechanics | `test_balance_lab.py::test_a_hanging_pole_swings_as_fast_as_the_formula_says` |
 | Keeping it upright: the formula LQR | the cost of all steps, added up one by one | `test_balance_lab.py::test_the_formula_costs_what_the_riccati_equation_says` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |

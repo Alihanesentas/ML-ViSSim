@@ -55,6 +55,7 @@ export const PAGES = {
   "Following in time": [
     ["lab.html?page=tracking", "Following the unseen", "tracking", "Kalman and particle filters, and a hidden Markov model."],
     ["lab.html?page=forecast", "What comes next", "forecast", "ARIMA, Holt–Winters and least squares forecast a series, with their doubt."],
+    ["lab.html?page=chaos", "How far ahead", "chaos", "A drop of weather is torn apart. A network that was never told the law foretells it for a while."],
   ],
 };
 
