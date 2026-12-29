@@ -6,7 +6,8 @@
   equations, from the same first weights, on the same rows and with the same number of steps. The loss is a list of any
   length: each term has a name, an equation, a weight and points of its own. The errors are measured where there were
   measurements, in a gap, and behind the last one, against a solution no network has a part in. The network without
-  equations also chooses its own penalty and when to stop, so that it has a fair chance. An experiment repeats this
+  equations also comes in a careful version that chooses its own penalty and when to stop. It is not always better, but
+  the equations have to beat it, too. An experiment repeats this
   for other numbers of measurements, more noise, other weights and wrong numbers in the equation.
 - **Equations of your own** can have functions of your own, such as `K(u) = k exp(u)`, short names, slopes of whole products,
   a flow through an edge, and a push from outside out of a column of a table. The classical solver knows them too.

@@ -66,7 +66,8 @@ def carefully(plan: Plan, seen: list[Measured], seeds: list[int]) -> Careful:
 
     The measurements are cut into parts. Each part is guessed by a network that has not seen it.
     Nothing that is held back for the judgement is used. Whoever trains a network on a handful of
-    measurements would do both, so a comparison without them would flatter the equations.
+    measurements would do both, so a comparison without them would flatter the equations. It does
+    not always win: in short trainings the plain one is often as good or better.
     """
     jobs, cut, rests = [], [], []
     for k, (some, seed) in enumerate(zip(seen, seeds, strict=True)):

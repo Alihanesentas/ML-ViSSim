@@ -13,15 +13,18 @@ from services.equations import reference
 from services.equations.notation import defined, read_known
 from services.physics.comparing import (
     METHODS,
+    PARTS,
+    SMALL,
     Stopping,
     carefully,
     compare,
     experiment,
+    frames,
     methods_of,
     weights_of,
 )
 from services.physics.loss import Equations, Loss, Series, Term, alike, padded
-from services.physics.measuring import Split, make
+from services.physics.measuring import Measured, Split, make
 from services.physics.network import Network, Scales
 from services.physics.plan import Choices, Plan, told, truth_of
 from services.physics.training import ALGORITHMS, train
@@ -171,9 +174,10 @@ def test_l_bfgs_is_as_good_as_that_of_scipy():
         return value[0], slope[0]
 
     theirs = minimize(
-        one, start[0], jac=True, method="L-BFGS-B", options={"maxiter": 400, "maxcor": 20}
+        one, start[0], jac=True, method="L-BFGS-B", options={"maxiter": 50, "maxcor": 20}
     )
-    assert train(loss, start, 400).value[0] < 2 * theirs.fun
+    # After hundreds of steps the smallest rounding decides who is ahead, by a factor of up to 2.
+    assert train(loss, start, 50).value[0] < 1.2 * theirs.fun
 
 
 # ---- Who is right
@@ -238,24 +242,49 @@ def test_a_network_that_stops_keeps_what_it_was():
     assert float(steps[4][1, 0]) == 14
 
 
-def test_plain_learning_gets_a_fair_chance_and_does_not_see_what_judges_it():
-    """Ten measurements and too many steps: a network bends wildly between them.
+def test_the_careful_network_chooses_by_guessing_what_it_leaves_out():
+    """Its choice again, with one network after the other instead of all at once.
 
-    Whoever compares the equations with that alone compares them with a mistake.
+    It is not said that it wins. In a long training rounding decides about single results, and
+    where the plain one happens to stop in time, the careful one can be worse.
     """
-    cooling = "u' = -0.35 (u - 21)\nu(0) = 88"
-    plan, truth, seen = planned(
-        cooling, [("t", 0, 12)], 5, count=10, noise=0.03, seeds=range(5), steps=1000
-    )
-    found = experiment(plan, truth, seen, range(5), "u")
-    assert middle(found, "regular", 0) < middle(found, "plain", 0)
-    assert max(found["regular"]["stops"]) <= 1000
+    seeds, steps = [0, 1], 30
+    plan, _truth, seen = planned(SPRING, [("t", 0, 6)], 3.5, seeds=seeds, steps=steps)
+    chosen = carefully(plan, seen, seeds)
+    data = [one for one in plan.terms if one.name == "Measurements"]
+    alone = Plan(plan.own, data, {}, (), plan.choices, plan.split)
+    for k, seed in enumerate(seeds):
+        rows, off = seen[k].seen["u"], {}
+        order = np.random.default_rng([seed, 5]).permutation(rows["value"].size)
+        for much in SMALL:
+            for part in range(PARTS):
+                out = np.isin(np.arange(order.size), order[part::PARTS])
+                some = Measured({"u": {n: v[~out] for n, v in rows.items()}}, {})
+                left = {n: v[out] for n, v in rows.items()}
+                weights = weights_of(alone, "plain")[None]
+                loss = alone.loss(
+                    alone.rows([some], [seed]), plan.scales([some]), weights, np.array([much])
+                )
+
+                def onstep(step, theta, loss=loss, left=left, much=much, off=off):
+                    wrong = loss.predict(theta, left)[0, :, 0] - left["value"]
+                    off[much, step] = off.get((much, step), 0) + (wrong**2).sum()
+
+                train(loss, loss.start([seed]), steps, onstep=onstep)
+        best = min(value for (_much, step), value in off.items() if step in frames(steps))
+        assert off[chosen.small[k], chosen.stops[k]] == pytest.approx(best, rel=1e-6)
+
+
+def test_the_careful_network_sees_nothing_of_what_judges_it():
+    plan, truth, seen = planned(SPRING, [("t", 0, 6)], 3.5, seeds=(0, 1), steps=30)
+    chosen = carefully(plan, seen, [0, 1])
+    found = experiment(plan, truth, seen, (0, 1), "u", ("plain", "regular"))["regular"]
+    assert (found["small"] == chosen.small).all() and (found["stops"] == chosen.stops).all()
     # Other numbers held back change nothing of what it chooses.
-    chosen = carefully(plan, seen, list(range(5)))
     for one in seen:
-        for rows in one.held.values():
-            rows["value"][:] = 1e3
-    again = carefully(plan, seen, list(range(5)))
+        assert one.held["u"]["value"].size
+        one.held["u"]["value"][:] = 1e3
+    again = carefully(plan, seen, [0, 1])
     assert (chosen.small == again.small).all() and (chosen.stops == again.stops).all()
 
 
@@ -391,7 +420,7 @@ def test_typed_in_water_in_loam_agrees_with_the_yardstick():
 
 
 def test_networks_learn_water_in_soil_through_the_general_way():
-    """No line of the app knows this equation. Slow rain works; see the next test for a storm."""
+    """No line of the app knows this equation. Slow rain works. A sharp storm is learned badly."""
     text = LOAMY.format(rain="0.008 (1 + sin(2 t - 1))", deep=0.5)
     plan, truth, seen = planned(
         text, [("x", 0, 0.5), ("t", 0, 4)], 2.5, (1.0, 1.6), 24,
@@ -437,7 +466,7 @@ def test_what_a_term_cannot_be():
 
 # ---- The interface
 
-SMALL = {
+SHORT = {
     "text": "u'' + k u' + 4u = 0\nk = 0.6",
     "columns": [{"name": "t", "low": 0, "high": 6}],
     "data": {"count": 12, "until": 3.5, "gap": [1.2, 2.2]},
@@ -455,7 +484,7 @@ def with_terms(post, body):
 
 
 def test_the_page_gets_a_loss_from_the_text(post):
-    made, body = with_terms(post, SMALL)
+    made, body = with_terms(post, SHORT)
     assert [one["kind"] for one in made["terms"]] == ["law", "condition", "condition", "measured"]
     assert made["terms"][2]["equation"] == "u'(0) = 0" and made["added"] == 2
     assert made["numbers"] == {"k": 0.6}
@@ -475,7 +504,7 @@ def test_the_page_gets_a_loss_from_the_text(post):
 
 
 def test_an_experiment_is_the_same_twice_and_other_seeds_are_others(post):
-    _made, body = with_terms(post, SMALL)
+    _made, body = with_terms(post, SHORT)
     ask = body | {"axis": "count", "value": 8, "repeats": 2}
     first = post("/measure_physics", **ask)
     assert first == post("/measure_physics", **ask)
@@ -542,7 +571,7 @@ def test_a_table_brings_measurements_and_a_push_from_outside(post):
     ],
 )  # fmt: skip
 def test_what_cannot_be_done_says_why(client, change, why):
-    answer = client.post("/compare_physics", json=SMALL | change)
+    answer = client.post("/compare_physics", json=SHORT | change)
     assert answer.status_code == 400 and why in answer.get_json()["error"]
 
 
@@ -559,7 +588,7 @@ def test_the_rows_of_a_table_count_as_work_too(client):
 
 
 def test_a_true_solution_can_be_typed_in(post):
-    body = SMALL | {"world": "u = a exp(-t)\na = 2"}
+    body = SHORT | {"world": "u = a exp(-t)\na = 2"}
     found = post("/compare_physics", **with_terms(post, body)[1])
     t = np.array(found["axes"][0]["values"])
     assert found["truth"] == pytest.approx(2 * np.exp(-t))
