@@ -23,6 +23,7 @@ export const PAGES = {
   "Learning from examples": [
     ["borders.html", "Drawing borders", "borders", "Ten classifiers part two classes, from the perceptron to gradient boosting."],
     ["lab.html?page=curves", "Curves and doubt", "curves", "Gaussian processes, ridge, lasso and more, with a band for what they do not know."],
+    ["lab.html?page=twice", "The error that falls twice", "twice", "With as many weights as points a network is at its worst. With many more it is good again."],
     ["lab.html?page=tables", "Filling the holes", "tables", "Matrix factorization guesses the ratings nobody has given."],
   ],
   "Finding order": [

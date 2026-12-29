@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Twenty-four labs
+## Twenty-five labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -254,6 +254,7 @@ on the same data. The list at the upper left opens them.
 | Keeping the energy | ordinary network, Hamiltonian network |
 | Layers that flow | neural ODE, residual network |
 | Curves and doubt | Gaussian process, Bayesian regression, ridge, lasso, support vector regression, gradient boosting |
+| The error that falls twice | smallest weights that fit, with a penalty, gradient descent, all weights trained |
 | Filling the holes | matrix factorization with alternating least squares and stochastic gradient descent |
 | Groups by nearness | hierarchical grouping, mean shift, spectral grouping |
 | Many directions to two | t-SNE, UMAP, PCA, self-organizing map, autoencoder |
@@ -393,6 +394,20 @@ better measurements buy little. For how long a forecast is right, in the middle 
 
 Each forecast goes wrong in the end, but the networks go on to draw the right butterfly: they have learned the climate, not the
 weather of a certain day. With 50 neurons only 10 of 20 do.
+
+In *The error that falls twice* networks with 1 to 1000 neurons learn the same 20 points. How far the curve is off at new places, in
+the middle of 20 collections of points:
+
+| | Best with fewer neurons than 16 | 20 neurons | 32 | 1000 |
+|---|---|---|---|---|
+| Smallest weights that fit | 15 % | **382 %** | 27 % | 17 % |
+| The same, points without noise | 6 % | 19 % | 2 % | **1 %** |
+| With a penalty of 0.01 | 19 % | 15 % | 14 % | 17 % |
+| Gradient descent, 1000 steps | 22 % | 19 % | 15 % | **12 %** |
+| Gradient descent, 10 billion steps | 15 % | 31 % | 27 % | 17 % |
+
+Beyond the peak many weights fit all points, and the smallest are a calm curve. A penalty, or an early end, takes the peak away.
+When all weights are trained with Adam, no peak shows either.
 
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
 

@@ -17,6 +17,7 @@ from labs.lab import (
     lines,
     number,
     percent,
+    within,
     words,
 )
 from services.physics.loss import Equations, Loss, Term, alike, padded
@@ -236,18 +237,6 @@ def _asked(kind, name, hidden, trust, how, count, noise, seed, own=()):
     return world, found
 
 
-def _within(paths, low, high):
-    """The parts of the paths that lie in the picture."""
-    parts = []
-    for path in paths:
-        fits = (path > low) & (path < high)
-        cuts = np.flatnonzero(np.diff(fits.astype(int))) + 1
-        for some in np.split(np.arange(PLACES), cuts):
-            if fits[some[0]]:
-                parts.append(np.column_stack([X[some], path[some]]))
-    return parts
-
-
 def _off(world, answer):
     return float(np.sqrt(((answer - world.truth) ** 2).mean()) / world.whole)
 
@@ -288,7 +277,7 @@ def _frames(s, kind):
         layers = [
             *ground,
             band(X, *(size * ends), 0),
-            lines(_within(size * some.T, size * low, 1.2 * size * high), 0, width=1, alpha=0.35),
+            lines(within(X, size * some.T, size * low, 1.2 * size * high), 0, width=1, alpha=0.35),
             curve(X, size * middle, 0, width=2.6),
             band(X, np.full(PLACES, size * foot), size * up, 1),
             curve(X, size * up, 1, width=1.8),
