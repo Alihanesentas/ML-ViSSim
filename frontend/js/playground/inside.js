@@ -51,7 +51,7 @@ function placeOf(all, spans, look, onlook) {
 }
 
 /**
- * all: { inside, equations, predict, truth, solution, seen, spans, used, values, start, run, k, look, onlook }
+ * all: { inside, equations, predict, truth, solution, seen, spans, used, values, start, run, k, look, onlook, end }
  * values are the weights at the step k, and start those before the first one. run is missing for weights by hand.
  */
 export function drawInside(all) {
@@ -73,7 +73,8 @@ const laws = ({ inside }) => inside.kinds.flatMap((kind, k) => (kind === "law" ?
 function drawLine(all, place) {
   const { inside, predict, truth, solution, seen, spans, used, values, start, equations } = all, [name] = used, [low, high] = spans[name];
   const line = Float64Array.from({ length: LINE }, (_, i) => low + ((high - low) * i) / (LINE - 1)), given = { ...values, [name]: line };
-  const points = (list) => Array.from(line, (x, i) => [x, list[i]]), here = [{ axis: "x", at: place[name], name: `${name} =` }];
+  const asked = all.end === null ? [] : [{ axis: "x", at: all.end, name: "asked up to", top: true }];
+  const points = (list) => Array.from(line, (x, i) => [x, list[i]]), here = [{ axis: "x", at: place[name], name: `${name} =` }, ...asked];
   const measured = inside.kinds.indexOf("measured");
   plot($("assembled"), {
     x: { title: name }, y: { title: "Pale: every neuron" }, legend: true, references: here,

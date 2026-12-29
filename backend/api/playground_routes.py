@@ -14,6 +14,7 @@ MOST_WALKERS = 4
 MOST_STEPS = 2000
 SHOWN_ROWS = 600
 MOST_EQUATIONS = 16
+MOST_PIECES = 10
 
 
 def _objects(body: dict, key: str, most: int) -> list[dict]:
@@ -131,6 +132,17 @@ def _model(body: dict, columns: tuple[str, ...]) -> tuple[OwnModel, np.ndarray]:
     return OwnModel(formulas, learned, fixed), np.array([first[name] for name in learned])
 
 
+def _growing(body: dict, model: OwnModel) -> tuple[str | None, walks.Growing | None]:
+    """The variable in which the range can grow, and how it does if somebody wants it to."""
+    pieces = read.whole_number(body, "pieces", 1, 1, MOST_PIECES)
+    spans = _columns(read.table(body, "data"))
+    by = model.formulas.begins(spans)
+    if not by or pieces == 1:
+        return by, None
+    low, high = next((low, high) for name, low, high in spans if name == by)
+    return by, walks.Growing(by, low, high, pieces)
+
+
 def _axes(body: dict, learned: tuple[str, ...]) -> tuple[int, int] | None:
     """The two weights that the surface shows. One weight alone has none."""
     if len(learned) < 2:
@@ -204,7 +216,8 @@ def create_playground_api() -> Blueprint:
         chosen = [(read.text(one, "algorithm"), read.table(one, "settings")) for one in walkers]
         steps = read.whole_number(body, "steps", 300, 1, MOST_STEPS)
         batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS)
-        found = walks.run(model, seen, new, chosen, start, steps, batch)
+        begins, growing = _growing(body, model)
+        found = walks.run(model, seen, new, chosen, start, steps, batch, growing)
         axes, paths = _axes(body, model.learned), [one["path"] for one in found]
         # A walk that has run away ends far from everything worth a picture.
         calm = next((k for k, one in enumerate(found) if one["stop"] != "diverged"), None)
@@ -221,6 +234,8 @@ def create_playground_api() -> Blueprint:
                 "fixed": model.fixed,
                 "reading": explained,
                 "inside": model.formulas.inside(),
+                "begins": begins,
+                "grown": growing.ends(steps) if growing else None,
                 "runs": [one | {"good": g} for one, g in zip(walks.told(found), ends, strict=True)],
                 "rows": seen.size,
                 "seen": _shown(seen) if model.task else None,

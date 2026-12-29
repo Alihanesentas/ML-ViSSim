@@ -85,7 +85,7 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
 .law-more label { display: flex; align-items: center; gap: 7px; color: var(--soft); font-size: 13px; }
 .law-more input { width: 66px; }
 #equations h3 { margin: 12px 0 8px; font-size: 13px; }
-#own-law .hint { margin: 6px 0 0; }
+#own-law .hint { margin: 6px 0 0; max-height: none; }
 
 /* Equations, one below the other, with how much each counts */
 .equation { display: grid; grid-template-columns: minmax(0, 1fr) auto 32px; gap: 8px; align-items: center; margin-bottom: 6px; }
