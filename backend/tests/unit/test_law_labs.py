@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from core.errors import InvalidInput
-from labs import LABS, astray, family, law
+from labs import LABS, astray, energy, family, law
 
 
 def settings(lab, method, **other):
@@ -287,3 +287,77 @@ def test_tables_that_say_too_little_are_refused(times):
     own = (("t", times), ("x", np.arange(len(times)) ** 2.0))
     with pytest.raises(InvalidInput):
         law.Data(settings("law", "weak", table=own))
+
+
+# ---- Keeping the energy
+
+
+def test_the_right_pendulum_has_the_right_period():
+    """A swing from q takes 4 K(sin²(q/2)) / 2, with K from the mean of Gauss."""
+    land = energy.Land("pendulum", 0)
+    start = 0.7 * land.far
+    path = energy.walk(land.moves, [start, 0], 1200)
+    levels = land.energy(*path.T)
+    assert np.abs(levels / levels[0] - 1).max() < 1e-5
+    a, b = 1.0, np.cos(start / 2)
+    for _ in range(8):
+        a, b = (a + b) / 2, np.sqrt(a * b)
+    period = 4 * (np.pi / (2 * a)) / 2
+    # Where the speed goes from minus to plus the ball is at its outermost place again.
+    p = path[:, 1]
+    turns = np.flatnonzero((p[:-1] < 0) & (p[1:] >= 0))
+    turns = [(k + p[k] / (p[k] - p[k + 1])) * energy.STRIDE for k in turns if path[k, 0] < 0]
+    assert np.diff(turns) == pytest.approx(period, abs=2e-3)
+
+
+@pytest.mark.parametrize("name", energy.LANDS)
+def test_the_ground_and_its_slope_belong_together(name):
+    height, slope, far, _fast = energy.LANDS[name]
+    q, h = np.linspace(-far, far, 21), 1e-5
+    assert slope(q) == pytest.approx((height(q + h) - height(q - h)) / (2 * h), abs=1e-8)
+
+
+def drift(keeps, **other):
+    """How far the energy is off at the most, as a part of the first one."""
+    s = settings("energy", "keeper" if keeps else "ordinary", **other)
+    one = energy.Learned(
+        keeps, energy.Land(s.land, s.friction), s.noise, s.rows, s.neurons, s.steps, s.seed
+    )
+    begin = [s.start * one.land.far, 0]
+    path = energy.walk(one.moves, begin, round(s.long / energy.STRIDE))
+    levels = one.land.energy(*path.T)
+    return float(np.abs(np.nan_to_num(levels, nan=np.inf) / levels[0] - 1).max()), one, path
+
+
+def test_only_one_of_the_two_keeps_its_energy():
+    """Measured with 20 seeds: 34 % in the middle, and 3 % at worst."""
+    assert max(drift(True, seed=seed)[0] for seed in range(5)) < 0.08
+    ordinary = [drift(False, seed=seed) for seed in range(5)]
+    assert np.median([off for off, _one, _path in ordinary]) > 0.12
+    # And yet the ordinary network knows the slopes nearly as well.
+    assert max(one.off for _off, one, _path in ordinary) < 0.08
+
+
+def test_the_own_energy_of_the_network_stays_the_same():
+    """Also where it is wrong: that is what is built in."""
+    for other in ({}, {"friction": 0.1}, {"land": "wells"}):
+        _off, one, path = drift(True, **other)
+        own = one.own_energy(path.T)
+        assert np.ptp(own) < 1e-4 * one.land.most
+        # Its movement follows from the slopes of that number.
+        state, h = path[::100].T, 1e-5
+        across, along = np.array([[h], [0]]), np.array([[0], [h]])
+        slope = [
+            (one.own_energy(state + move) - one.own_energy(state - move)) / (2 * h)
+            for move in (across, along)
+        ]
+        assert one.moves(state) == pytest.approx(np.array([slope[1], -slope[0]]), abs=1e-5)
+
+
+def test_with_friction_it_is_the_other_way_round():
+    def ends(method):
+        s = settings("energy", method, friction=0.05)
+        last = list(LABS["energy"].methods[method].run(s))[-1]
+        return last.marks["energy"]["the network"] - last.marks["energy"]["in truth"]
+
+    assert ends("keeper") > 2 and abs(ends("ordinary")) < ends("keeper")

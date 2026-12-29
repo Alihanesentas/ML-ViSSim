@@ -72,6 +72,8 @@
 - The lab *Finding the law* knows the law its measurements were made with and shows it. For the counted hares and lynx nobody
   knows it. There the numbers are compared with the published ones of a Bayesian fit by the authors of Stan: 0.55, 0.028,
   0.80 and 0.024 with an uncertainty of about 0.06, 0.004, 0.09 and 0.004. The lab finds 0.53, 0.025, 0.92 and 0.026.
+- In the lab *Keeping the energy* the right movement is calculated with Runge–Kutta in steps of 0.05. The energy of the
+  pendulum stays the same to a few millionths, and the time of a swing agrees with the elliptic integral.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a
