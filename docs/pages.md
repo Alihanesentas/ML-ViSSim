@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Twenty-two labs
+## Twenty-three labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -249,6 +249,7 @@ on the same data. The list at the upper left opens them.
 | When a PINN goes wrong | all at once, longer piece by piece, asking where the law is broken |
 | One network for every setting | the law for every k, a new network for each k, copies of finished solutions |
 | Where to measure next | Bayesian PINN, twelve PINNs that vote, the same network without the law |
+| Draw it, solved at once | DeepONet, one table of numbers (least squares), the most similar example |
 | Finding the law | sparse identification (SINDy) from slopes and in its weak form |
 | Keeping the energy | ordinary network, Hamiltonian network |
 | Layers that flow | neural ODE, residual network |
@@ -269,7 +270,7 @@ on the same data. The list at the upper left opens them.
 | Following the unseen | Kalman filter, particle filter, hidden Markov model with Viterbi |
 | What comes next | ARIMA, Holt–Winters, least squares with waves |
 
-In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place.
+In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
 *When a PINN goes wrong* trains ten networks with other first weights on the same equation, so one sees how much is luck.
 How many of 50 networks have found the solution to 5 %, with the settings of the examples and five seeds:
@@ -308,6 +309,19 @@ Twelve networks that agree need not be right: before the third measurement nearl
 Along a greenhouse, where only the two ends are unknown, two sensors at places of its own choice leave an error of 7 %, and two
 spread evenly 44 %. If something happens that the law does not know, the band stays narrow and is wrong. Only less trust in the
 law helps.
+
+In *Draw it, solved at once* a network has learned what follows from a push, for every push of a kind and not for one. Draw one, and
+the answer comes without any training. The error for pushes it has not seen, in the middle of 8 seeds:
+
+| | Stiff spring | A push that jumps | Fast shaking | Heated rod |
+|---|---|---|---|---|
+| DeepONet, 1000 examples | **8 %** | **12 %** | 205 % | 3 % |
+| One table of numbers (least squares) | 38 % | 73 % | 177 % | **0 %** |
+| The most similar example | 38 % | 32 % | 148 % | 29 % |
+| DeepONet, 50 examples | 38 % | 29 % | 322 % | |
+
+The spring gets stiffer, so no table fits it. The rod obeys a linear law, and there a network is not needed. Fast shaking is unlike
+everything in the examples, and none of the three knows what to do with it.
 
 *Finding the law* begins with measurements over time and a list of candidates such as x, x y or sin x. The candidate that is
 missed least goes, then the next one, until no other can. What is left is the equation. How often exactly the right terms

@@ -125,6 +125,28 @@ def test_a_click_chooses_where_to_measure(page, address):  # noqa: F811
     assert page.evaluate("document.querySelector('#time').max") == "1"
 
 
+def test_a_push_is_drawn_and_answered(page, address):  # noqa: F811
+    open_lab(page, address, "operator")
+    first = page.locator("#scores strong").all_inner_texts()
+    box = page.locator("#plane").bounding_box()
+    across, down = box["x"] + 0.2 * box["width"], box["y"] + 0.62 * box["height"]
+    page.mouse.move(across, down)
+    page.mouse.down()
+    page.mouse.move(across + 0.2 * box["width"], down + 0.15 * box["height"], steps=4)
+    page.mouse.move(across + 0.5 * box["width"], down, steps=4)
+    page.mouse.up()
+    expect(page.locator("#clear")).to_have_text("Remove what I drew")
+    ready(page)
+    drawn = plan(page)["added"]
+    assert len(drawn) > 15 and all(-3 <= y <= 3 for _x, y in drawn)
+    assert [x for x, _y in drawn] == sorted(x for x, _y in drawn)
+    then = page.locator("#scores strong").all_inner_texts()
+    # Another error for this push, and the same for all others: nothing was trained again.
+    assert then[0] != first[0] and then[1] == first[1]
+    page.locator("#clear").click()
+    expect(page.locator("#clear")).to_be_hidden()
+
+
 def test_an_example_brings_its_settings_and_its_text(page, address):  # noqa: F811
     open_lab(page, address, "patterns")
     page.get_by_label("Examples").select_option(label="Too many pictures")
@@ -210,6 +232,7 @@ def test_a_lab_is_saved_as_a_video(page, address):  # noqa: F811
         "flow",
         "balance",
         "doubt",
+        "operator",
     ],
 )
 def test_a_phone_shows_a_lab_without_scrolling_sideways(browser, address, lab):  # noqa: F811

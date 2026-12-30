@@ -16,6 +16,7 @@ from labs.making import MAKING
 from labs.meaning import MEANING
 from labs.memory import MEMORY
 from labs.nearness import NEARNESS
+from labs.operator import OPERATOR
 from labs.patterns import PATTERNS
 from labs.tables import TABLES
 from labs.ties import TIES
@@ -27,6 +28,7 @@ LABS = {
     "astray": ASTRAY,
     "family": FAMILY,
     "doubt": DOUBT,
+    "operator": OPERATOR,
     "law": LAW,
     "energy": ENERGY,
     "curves": CURVES,
