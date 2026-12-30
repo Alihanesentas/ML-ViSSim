@@ -287,7 +287,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Thirty-three labs
+## Thirty-four labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -327,6 +327,7 @@ on the same data. The list at the upper left opens them.
 | No one in charge | ants on two bridges, slime mould as a net of tubes, slime mould of particles, flock of birds (boids), birds that make mistakes (Vicsek) |
 | Formulas that breed | genetic programming, Cartesian genetic programming, linear genetic programming, gene expression programming, grammatical evolution, pure chance |
 | Networks that grow | NEAT, HyperNEAT, genetic algorithm on the weights, evolution strategy as at OpenAI, evolution of shapes in which the oldest dies, the slope for comparison, pure chance |
+| Many best answers | NSGA-II, SPEA2, MOEA/D, SMS-EMOA, a particle swarm with a store, one sum after the other, pure chance |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -595,6 +596,21 @@ after how many looks in the middle:
 
 Where there is a slope, nothing is faster. But the slope does not find a shape: six nodes are too few for the spirals, and only the shapes that
 breed solve them.
+
+*Many best answers* shows evolution with two goals that work against each other. How much of the best possible area is found with 6000 tries
+and 40 answers, middle of 8 seeds and the worst of them in brackets:
+
+| | Bulges inwards | Bulges outwards | Five pieces |
+|---|---|---|---|
+| NSGA-II | 98 % (98) | 97 % (96) | 99 % (93) |
+| SPEA2 | 99 % (99) | 98 % (98) | 96 % (82) |
+| MOEA/D | 99 % (98) | 98 % (97) | 93 % (82) |
+| SMS-EMOA | 99 % (99) | 98 % (98) | 94 % (94) |
+| Particle swarm with a store | 97 % (97) | 96 % (95) | 98 % (97) |
+| One sum after the other | 80 % (73) | 53 % (37) | 72 % (58) |
+| Pure chance | 23 % (13) | 0 % | 29 % (21) |
+
+On two smooth borders all five are close to each other. The five pieces separate them: each method loses a whole piece on some seeds.
 
 <!-- evolution -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)

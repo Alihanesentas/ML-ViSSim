@@ -145,6 +145,11 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Networks that grow: the slope | small steps in every weight | `test_growing_lab.py::test_the_slope_is_that_of_small_steps` |
 | Networks that grow: who dies | the oldest, even if it is the best | `test_growing_lab.py::test_the_oldest_dies_and_not_the_worst` |
 | Networks that grow: how many seeds get it right | the same count, made again | `test_growing_lab.py::test_the_examples_say_how_many_seeds_get_it_right` |
+| Many best answers: layers | the definition, taken away layer by layer | `test_front_lab.py::test_layers_are_those_of_the_definition` |
+| Many best answers: area | 200 000 random places | `test_front_lab.py::test_the_area_is_that_of_many_random_places` |
+| Many best answers: the best area | the integrals of the known borders | `test_front_lab.py::test_the_best_areas_are_the_known_ones` |
+| Many best answers: a sum of both goals | only the two ends of a border that bulges | `test_front_lab.py::test_a_sum_never_finds_what_lies_between_the_ends` |
+| Many best answers: how much is found | the same share, made again | `test_front_lab.py::test_the_examples_say_how_much_of_the_area_is_found` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |

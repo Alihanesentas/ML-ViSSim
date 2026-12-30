@@ -14,6 +14,7 @@ from labs.family import FAMILY
 from labs.flow import FLOW
 from labs.forecast import FORECAST
 from labs.formula import FORMULA
+from labs.front import FRONT
 from labs.genes import GENES
 from labs.growing import GROWING
 from labs.law import LAW
@@ -56,6 +57,7 @@ LABS = {
     "genes": GENES,
     "formula": FORMULA,
     "growing": GROWING,
+    "front": FRONT,
     "ants": ANTS,
     "swarms": SWARMS,
     "zoo": ZOO,
