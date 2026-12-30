@@ -91,7 +91,7 @@ def ready(kind, classes=False):
         "forest": lambda s, **k: (RandomForestClassifier if c else RandomForestRegressor)(100, random_state=s, **k),
         "boost": lambda s, **k: (GradientBoostingClassifier if c else GradientBoostingRegressor)(random_state=s, **k),
         "vector": lambda s, **k: (SVC if c else SVR)(**k),
-        "network": lambda s, **k: (MLPClassifier if c else MLPRegressor)(**({"hidden_layer_sizes": (32, 32), "solver": "lbfgs", "max_iter": 500} | k), random_state=s),
+        "network": lambda s, **k: (MLPClassifier if c else MLPRegressor)(**({"hidden_layer_sizes": (32, 32), "solver": "lbfgs", "max_iter": 200} | k), random_state=s),
     }[kind]
 
 
@@ -106,32 +106,46 @@ def error(p, y, classes):
     return float((((p > 0.5) if classes else p) != y).mean()) if classes else float(np.sqrt(np.mean((p - y) ** 2)))
 
 
-def fair_test(rows, owns, kinds, folds=5, repeats=4, seed=0, scale=True, tune=False, classes=False):
+def one_split(job):
+    """Every model on one split. The scale of the columns and of y comes from the rows to learn from alone."""
+    rows, entries, (seen, new), s, seed, scale, tune, classes = job
     names = tuple(rows.columns)
-    cuts = splits(rows.y, folds, repeats, seed, classes)
-    entries = [(one.label, one) for one in owns] + [(LABELS[k], k) for k in kinds]
-    out, spent, told = np.empty((len(entries), len(cuts))), np.zeros(len(entries)), np.zeros((len(entries), rows.size))
-    for s, (seen, new) in enumerate(cuts):
-        a, b = scaled(rows, seen, new) if scale else (rows.take(seen), rows.take(new))
-        xa, xb = table_of(a, names), table_of(b, names)
-        for e, (_label, one) in enumerate(entries):
-            began = time.perf_counter()
-            if isinstance(one, Own):
-                p = one.model.predict(b, one.learn(a, s))
-            else:
-                extra = {}
-                if tune and one in TUNED:
-                    inner, best = splits(a.y, 4, 1, seed + 1, classes), np.inf
-                    for given in TUNED[one]:
-                        found = np.mean([error(ready(one, classes)(s, **given).fit(xa[i], a.y[i]).predict(xa[j]), a.y[j], classes) for i, j in inner])
-                        if found < best:
-                            best, extra = found, given
-                p = ready(one, classes)(s, **extra).fit(xa, a.y).predict(xb)
-            spent[e] += time.perf_counter() - began
-            out[e, s] = error(p, b.y, classes)
-            told[e, new] += (p - b.y) / repeats
+    a, b = scaled(rows, seen, new) if scale else (rows.take(seen), rows.take(new))
+    xa, xb = table_of(a, names), table_of(b, names)
+    shift, size = (0, 1) if classes else (a.y.mean(), a.y.std() or 1)
+    found = []
+    for one in entries:
+        began = time.perf_counter()
+        if isinstance(one, Own):
+            p = one.model.predict(b, one.learn(a, s))
+        else:
+            extra, y = {}, (a.y - shift) / size
+            if tune and one in TUNED:
+                (i, j), best = splits(a.y, 4, 1, seed + 1, classes)[0], np.inf
+                for given in TUNED[one]:
+                    e = error(ready(one, classes)(s, **given).fit(xa[i], y[i]).predict(xa[j]), y[j], classes)
+                    if e < best:
+                        best, extra = e, given
+            p = ready(one, classes)(s, **extra).fit(xa, y).predict(xb) * size + shift
+        found.append((error(p, b.y, classes), p - b.y, time.perf_counter() - began))
+    return found
+
+
+def fair_test(rows, owns, kinds, folds=5, repeats=4, seed=0, scale=True, tune=False, classes=False):
+    import multiprocessing
+
+    cuts, entries = splits(rows.y, folds, repeats, seed, classes), [*owns, *kinds]
+    jobs = [(rows, entries, cut, s, seed, scale, tune, classes) for s, cut in enumerate(cuts)]
+    with multiprocessing.Pool(4) as pool:
+        told = pool.map(one_split, jobs, chunksize=1)
+    out = np.array([[one[0] for one in split] for split in told]).T
+    spent = np.array([[one[2] for one in split] for split in told]).sum(axis=0)
+    off = np.zeros((len(entries), rows.size))
+    for split, (_seen, new) in zip(told, cuts, strict=True):
+        for e, one in enumerate(split):
+            off[e, new] += one[1] / repeats
     share = len(cuts[0][1]) / len(cuts[0][0])
-    return {"labels": [label for label, _ in entries], "errors": out.tolist(), "seconds": spent.tolist(), "off": told.tolist(), "against": [against(out[0], one, share, len(entries) - 1) for one in out], "rows": [len(cuts[0][0]), len(cuts[0][1])]}
+    return {"labels": [one.label if isinstance(one, Own) else LABELS[one] for one in entries], "errors": out.tolist(), "seconds": spent.tolist(), "off": off.tolist(), "against": [against(out[0], one, share, len(entries) - 1) for one in out], "rows": [len(cuts[0][0]), len(cuts[0][1])]}
 
 
 def against(own, other, share, rivals):
