@@ -1,0 +1,6 @@
+[{"w":1440,"h":900,"parts":[1],"max":1600,"name":"red-light","url":"","theme":"light","js":["document.querySelector('#redshift').click()"],"sharp":1.5},
+{"w":1440,"h":900,"parts":[0.5],"max":1600,"name":"redv-light","url":"","theme":"light","example":"Stuck in the wrong valley","js":["document.querySelector('#redshift').click()"],"sharp":1.5},
+{"w":1440,"h":900,"parts":[1],"max":1300,"name":"light","url":"","theme":"light"},
+{"w":1440,"h":900,"parts":[1],"max":1300,"name":"dark","url":""},
+{"w":1440,"h":900,"parts":[0],"max":1300,"name":"gal-dark","url":"simulations.html"},
+{"w":1440,"h":900,"parts":[0],"max":1300,"name":"gal-light","url":"simulations.html","theme":"light"}]
