@@ -80,12 +80,12 @@ const nameOf = (host) => {
 const menuIn = (one) => (one.matches("select") ? one : one.matches(".row") ? one.querySelector("select") : null);
 
 /** What there is to choose from: [name, words, whether it is chosen]. */
-function choices(one, options = {}) {
+function choices(one, { options = {}, plain }) {
   const menu = menuIn(one);
   if (menu) return [...menu.options].filter((o) => o.value && !o.disabled).map((o) => [o.textContent, options[o.value] ?? options[o.textContent] ?? o.dataset.about, o.selected]);
   const radios = [...one.querySelectorAll("input[type=radio]")];
   if (radios.length) return radios.filter((r) => !r.closest("label").hidden).map((r) => [r.closest("label").textContent.trim(), options[r.value] ?? r.closest("label").title, r.checked]);
-  return [...one.querySelectorAll("button:not(.info), label")].filter((b) => !b.hidden && (options[keyOf(b)] || b.title) && !b.matches(PLAIN)).map((b) => [b.textContent.trim() || b.getAttribute("aria-label"), options[keyOf(b)] ?? b.title, b.matches("[aria-pressed=true], [aria-selected=true]") || !!b.querySelector(":checked")]);
+  return [...one.querySelectorAll("button:not(.info), label")].filter((b) => !b.hidden && (options[keyOf(b)] || !plain && b.title) && !b.matches(PLAIN)).map((b) => [b.textContent.trim() || b.getAttribute("aria-label"), options[keyOf(b)] ?? b.title, b.matches("[aria-pressed=true], [aria-selected=true]") || !!b.querySelector(":checked")]);
 }
 const keyOf = (button) => button.id || button.dataset.place || button.dataset.name || button.querySelector?.("input")?.id;
 
@@ -93,7 +93,7 @@ function fill({ one, host, about }) {
   // Another method may have been chosen since, and with it something else may be true.
   if (one.dataset.name) about = wordsOf(one) ?? about;
   const name = about.name ?? (one.getAttribute("aria-label")?.replace(/, slider$/, "") || nameOf(host));
-  let list = [...choices(one, about.options).filter(([, words]) => words), ...Object.entries(about.also ?? {})];
+  let list = [...choices(one, about).filter(([, words]) => words), ...Object.entries(about.also ?? {})];
   // In a long list the chosen one comes first, or nobody would find it.
   if (list.length > MANY) list = [...list.filter(([, , on]) => on), ...list.filter(([, , on]) => !on)];
   box.classList.toggle("long", list.length > 4);
@@ -164,7 +164,8 @@ function connect(sign, place) {
 const known = (control, about) => {
   if (about.plain) return [];
   const menu = menuIn(control);
-  if (menu) return [...menu.options].filter((o) => o.value && !(about.options?.[o.value] ?? about.options?.[o.textContent] ?? o.dataset.about)).map((o) => o.textContent);
+  // What somebody typed in is a choice too, and only that person knows what it is.
+  if (menu) return [...menu.options].filter((o) => /^[\w-]+$/.test(o.value) && !(about.options?.[o.value] ?? about.options?.[o.textContent] ?? o.dataset.about)).map((o) => o.textContent);
   return [...control.querySelectorAll("input[type=radio]")].filter((r) => !(about.options?.[r.value] ?? r.closest("label").title)).map((r) => r.closest("label").textContent.trim());
 };
 

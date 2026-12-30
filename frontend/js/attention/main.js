@@ -457,7 +457,7 @@ function showControls() {
       return slider(control, plan[name], set);
     }));
   }
-  $("task-controls").prepend(element("select", { "aria-label": "Task", onchange: (event) => { chooseTask(event.target.value); showControls(); changed(); } },
+  $("task-controls").prepend(element("select", { "aria-label": "Task", "data-name": "task", onchange: (event) => { chooseTask(event.target.value); showControls(); changed(); } },
     ...choices.task.map((task) => element("option", { value: task.name, selected: task.name === plan.task }, task.label))));
   $("task-hint").textContent = hint;
   $("text-field").hidden = plan.task !== "text";

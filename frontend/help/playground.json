@@ -3,14 +3,16 @@
     "common",
     "algorithms"
   ],
-  "#weights": {
-    "name": "Weights",
-    "text": "The numbers of your model that are learned. Drag one to see what it does. Every algorithm begins with these values.",
-    "covers": "#weights input"
+  "fieldset:has(> #weights)": {
+    "text": "The numbers of your model that are learned. Drag one to see what it does. Every algorithm begins with these values. Without its tick, a weight keeps its value.",
+    "also": {
+      "Another start": "Draws new first weights. If the end is another one too, the ground has several valleys.",
+      "Go on from here": "Makes the weights that the first algorithm has at the step shown the new start for all."
+    },
+    "plain": true,
+    "covers": "#weights input, #shuffle, #take"
   },
   "spread": "When you press Another start, each weight is drawn from about this far around 0. Far starts can end in other valleys.",
-  "#shuffle": "Draws new first weights. If the end is another one too, the ground has several valleys.",
-  "#take": "Makes the weights that the first algorithm has at the step shown the new start for all.",
   "#data-part .switch": {
     "name": "Data",
     "options": {
@@ -80,7 +82,7 @@
   ".sheet > .top > h2": {
     "name": "Your model",
     "text": "A formula. Names that are no column are weights to be learned, a name with an = in a line of its own is a step on the way, and p or the last line is the prediction.",
-    "covers": "#formula"
+    "covers": "#formula, #formula-field, #undo, #redo, #fold"
   },
   "#goals": {
     "name": "Goal",
@@ -92,7 +94,13 @@
   },
   "#losses": {
     "name": "Cost of one row",
-    "text": "What a prediction p costs when the truth is y. Choose one, or write your own below."
+    "text": "What a prediction p costs when the truth is y. Choose one, or write your own below.",
+    "options": {
+      "Squared error": "Large errors count much more than small ones.",
+      "Absolute error": "Every error counts in proportion. It has a kink at 0.",
+      "Robust error": "Like the squared one for small errors, like the absolute one for large errors.",
+      "Log loss for classes": "For data with two classes: y is 0 or 1."
+    }
   },
   "#own-law > .law": {
     "name": "Your equation",
@@ -135,7 +143,7 @@
   ".palette > .hint": {
     "name": "Symbols",
     "text": "A click puts the sign where the cursor is in the formula. Boxes that are still empty wait for something.",
-    "covers": "#palette *, #palette-tabs *"
+    "covers": "#palette *, #palette-tabs *, .palette button"
   },
   "#shows": {
     "name": "View",
@@ -166,7 +174,10 @@
   },
   "#cut": "With more than two weights the surface is a cut. This makes it anew through the place where the first algorithm stands now.",
   "#film": "Plays what is shown here once and saves it as a video file on your computer.",
-  "#check": "Trains four more networks for the same law, two in the same way and two in another. If they say something else and fulfil the law as well, the answer cannot be trusted.",
+  "#check": {
+    "text": "Trains four more networks for the same law, two in the same way and two in another. If they say something else and fulfil the law as well, the answer cannot be trusted.",
+    "covers": "#better"
+  },
   "#save": "Every weight after every step as a file, for a spreadsheet.",
   ".walker select[aria-label=Algorithm]": {
     "name": "Algorithm",
@@ -182,5 +193,19 @@
       "tab-slope": "How steep the ground is. Near 0 the walk has arrived somewhere flat.",
       "tab-values": "All weights as a table."
     }
+  },
+  "#look-at": {
+    "name": "Place",
+    "text": "The place that is followed through the network, step by step, in the numbers below. It changes nothing in the learning.",
+    "covers": "#look-at input"
+  },
+  ".walker select[aria-label='Begin with a rule']": {
+    "name": "Begin with",
+    "text": "Puts a finished rule into the field below, to use or to change.",
+    "plain": true
+  },
+  ".walker .wide:has(textarea)": {
+    "name": "Rule",
+    "text": "One step, line by line. w is the position, g the slope there and t the number of the step. A name with a line of its own is remembered for the next step."
   }
 }
