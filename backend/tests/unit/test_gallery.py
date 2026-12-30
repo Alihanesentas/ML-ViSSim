@@ -26,7 +26,8 @@ def test_every_page_is_in_the_list_and_has_a_picture():
     assert {href for href, _ in LINES} == pages | {"playground.html?goal=solve"} | {
         f"lab.html?page={name}" for name in LABS
     }
-    assert {f"{picture}.webp" for _, picture in LINES} == {
+    # Once for the dark look, and once for the light one.
+    assert {f"{picture}{look}.webp" for _, picture in LINES for look in ("", "-light")} == {
         file.name for file in (WEB_CLIENT / "assets" / "gallery").iterdir()
     }
     for file in (WEB_CLIENT / "assets" / "gallery").iterdir():
