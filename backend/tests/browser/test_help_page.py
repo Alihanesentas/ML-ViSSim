@@ -64,7 +64,7 @@ def test_every_control_of_a_lab_is_explained(browser, address, lab):  # noqa: F8
         assert page.evaluate(MISSING) == []
 
 
-def test_the_words_come_with_pointer_and_keys_and_do_not_hide_the_control(browser, address):  # noqa: F811
+def test_the_words_come_with_pointer_and_keys_beside_the_control(browser, address):  # noqa: F811
     with visited(browser, f"{address}lab.html?page=swarms") as page:
         row, box = page.locator("[data-name=ground]"), page.locator("#info")
         sign = row.locator(".info")
