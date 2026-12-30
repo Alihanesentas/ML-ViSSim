@@ -489,6 +489,7 @@ main * { scroll-margin-top: 8px; }
   .pages a { padding: 11px 0; }
   .way button { min-height: 44px; }
   .tabs button { height: 44px; min-width: 40px; }
+  #theme { width: 44px; }
   .way .steps a { padding: 10px 0; }
   .remove { width: 44px; }
   /* The names stand in one line that can be pushed sideways. */
