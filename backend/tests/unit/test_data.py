@@ -23,6 +23,15 @@ def test_the_same_seed_gives_the_same_points(service, pattern):
     assert first.task == ("classification" if pattern == "classes" else "regression")
 
 
+def test_the_same_request_gives_the_same_id_in_every_program(service):
+    ids = [
+        one.generate("line", noise=0.1 * k).id for one in (service, DataService()) for k in (1, 2)
+    ]
+    assert ids[:2] == ids[2:] and ids[0] != ids[1]
+    plain, scaled = (service.load_user_data(CSV, y_column="litres", standardize=s) for s in (0, 1))
+    assert plain.id != scaled.id and (service.get_data(plain.id).x == plain.x).all()
+
+
 def test_outliers_are_far_away(service):
     clean = service.generate("line", 100, noise=0, outliers=0)
     dirty = service.generate("line", 100, noise=0, outliers=0.1)

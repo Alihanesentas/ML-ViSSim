@@ -12,7 +12,7 @@ import sys
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urljoin
 
 import pytest
 from playwright.sync_api import TimeoutError, expect, sync_playwright
@@ -23,6 +23,14 @@ from labs import LABS
 from services.borders.border_steps import METHODS
 
 BUILD = Path(__file__).resolve().parents[3] / "standalone" / "build.py"
+sys.path.insert(0, str(BUILD.parent))
+import opening  # noqa: E402
+
+ASK_PYTHON = """async ([path, body]) => {
+    const { fromPython } = await import(new URL("js/core/transport.js", location.href).href);
+    const options = body && { method: "POST", body: JSON.stringify(body) };
+    return (await fromPython(path, options ?? {})).json();
+}"""
 # The first page has to load Python. A slow computer takes its time.
 PATIENCE = 120_000
 
@@ -92,6 +100,11 @@ def ask(page, path, body=None):
     return status, content
 
 
+def without_first_answers(page):
+    """A page that finds nothing beside it waits for Python, as after any change of its settings."""
+    page.route("**/first/*", lambda route: route.fulfill(status=404))
+
+
 def same(a, b, close=1e-6):
     """Whether two answers agree. Other processors round differently in the last digits."""
     if isinstance(a, dict):
@@ -104,6 +117,7 @@ def same(a, b, close=1e-6):
 
 
 def test_the_first_page_works_without_a_server(page, site):
+    without_first_answers(page)
     page.goto(site)
     expect(page.locator("#loading")).to_contain_text("There is no server")
     page.wait_for_function("document.querySelector('#loading progress')?.value > 0.9", polling=20)
@@ -125,6 +139,7 @@ def test_a_download_that_is_stuck_begins_again(page, site):
         };"""
     )
     page.clock.install()
+    without_first_answers(page)
     page.goto(site)
     expect(page.locator("#loading")).to_contain_text("Loading Python …")
     # Time also goes by on its own, so there is some room below the limit of 40 seconds.
@@ -137,6 +152,34 @@ def test_a_download_that_is_stuck_begins_again(page, site):
     # It runs now, and a long silence is no reason to stop it.
     page.clock.fast_forward(1_000_000)
     assert page.evaluate("started") == 2
+
+
+def test_every_page_opens_before_python_is_there(visitor, page, site):
+    """What a page asks first lies beside it. Python never comes here, so nobody else answers."""
+    page.route("**/worker.js", lambda route: None)
+    for name in opening.pages():
+        page.goto(site + name)
+        page.wait_for_function(
+            "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong,"
+            " #numbers .run, #results td, #ranking *, #answer *')",
+            timeout=20_000,
+        )
+        expect(page.locator("#message")).to_be_empty()
+        expect(page.locator("#loading")).to_have_count(0)
+
+
+@pytest.mark.parametrize("part", range(6))
+def test_python_agrees_with_the_first_answers(page, site, part):
+    page.goto(f"{site}simulations.html")
+    for name in sorted(opening.pages())[part::6]:
+        folder = urljoin(site, "first/")
+        kept = page.request.get(f"{folder}{opening.name_of(name)}.json").json()
+        for one in kept:
+            if one["path"] in opening.TRAINS:
+                break  # These have tests of their own.
+            content = one.get("content") or page.request.get(folder + one["file"]).json()
+            found = page.evaluate(ASK_PYTHON, [one["path"], one["body"]])
+            assert same(content, found, 1e-6), (name, one["path"])
 
 
 WALK = {

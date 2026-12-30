@@ -117,6 +117,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      # What every page shows first is calculated here, by the backend itself.
+      - run: pip install -r backend/requirements.txt
       - run: python standalone/build.py site
       - uses: actions/upload-pages-artifact@v3
         with:

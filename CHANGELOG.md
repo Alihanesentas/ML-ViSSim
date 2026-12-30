@@ -2,6 +2,10 @@
 
 ## Not released yet
 
+- **The page on the internet opens at once:** what every page shows first was calculated beforehand by the same backend, so nobody
+  waits for Python before there is something to see. It comes behind the picture and calculates everything that is changed.
+- **Quicker without a server:** NumPy gets a fast matrix product and quicker loops in the browser. The digits come in a small file and no longer
+  with all of scikit-learn, which saves the six pages with digits a large download. The numbers stay the same up to rounding.
 - **Depth as a redshift:** a switch beside **Depth colours** shows how deep a place lies by the colour of light that falls into it, from
   red (700 nm) at the highest cost over orange, yellow, green and blue to violet (400 nm) at the lowest. Every colour has the same
   share of the height, and the scale says both the cost and the wavelength.
