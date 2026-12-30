@@ -590,8 +590,6 @@ OPEN = [
     ("Bayesian optimisation: which place is chosen",
      "the guess and the doubt are checked, the choice from fixed places is a decision of this app", ()),
     ("Plans for the learning rate", "the shapes are our own; only their range and direction are tested", ()),
-    ("Adafactor", "simplified; compared with RMSProp in the one case in which both must agree",
-     ("optimizer adafactor",)),
     ("The moves of t-SNE and UMAP on the plane",
      "the chances, the ties and the curve are checked, the picture is not. UMAP pushes every pair instead of a few "
      "that are drawn, so it differs from the published program on purpose", ()),
@@ -602,16 +600,9 @@ OPEN = [
      "says how many fit", ()),
     ("Learning of the Boltzmann machine",
      "contrastive divergence is no exact slope. Energy and chances are checked, not the way it learns", ()),
-    ("Matrix factorization one by one", "only by its examples", ("lab tables one_by_one",)),
-    ("Bandits: Thompson, upper bounds, gradient",
-     "the counting of losses is checked with a player who chooses by lot. How good these rules are is not "
-     "compared with published numbers",
-     ("lab bandits thompson", "lab bandits bounds", "lab bandits gradient")),
-    ("Agents of the lab *world*",
-     "the true values are checked against many walks and the clipped loss of PPO against its measured slope. "
-     "The learning is only tested by whether it finds a good way",
-     tuple(f"lab world {n}" for n in ("actor_critic", "reinforce", "ppo", "deep_q", "dyna",
-                                      "double_q", "monte_carlo", "tree_search"))),
+    ("Tree search in the lab *world*",
+     "the tests ask whether it reaches the goal, on ground that slips and on ground that does not",
+     ("lab world tree_search",)),
     ("Graph network, full and straight network for digits",
      "slopes come from the same tested rules; what they learn has no reference",
      ("lab ties convolution", "lab digits full", "lab digits straight")),
@@ -626,27 +617,7 @@ UNCHECKED = {
     "algorithm BruteForce": "It tries every place of a grid, and the tests only ask that it misses none.",
     "algorithm RandomSearch": "The tests only ask that it never climbs and that its seed repeats it.",
     "algorithm OwnRule": "It is your own rule. The built-in rules, typed in, walk as they do on their own.",
-    "optimizer adafactor": "It is simplified, and compared with RMSProp in the one case where both must agree.",
-    "lab tables one_by_one": "Only its examples are tested.",
-    **dict.fromkeys(
-        ("lab bandits thompson", "lab bandits bounds", "lab bandits gradient"),
-        "Its losses are counted right, but how good the rule is was not compared.",
-    ),
-    **dict.fromkeys(
-        (
-            f"lab world {one}"
-            for one in (
-                "actor_critic",
-                "reinforce",
-                "deep_q",
-                "dyna",
-                "double_q",
-                "monte_carlo",
-                "tree_search",
-            )
-        ),
-        "The tests only ask whether it finds a good way.",
-    ),
+    "lab world tree_search": "The tests only ask whether it reaches the goal.",
 }
 
 CONVENTIONS = [
@@ -707,11 +678,8 @@ def said() -> dict[str, tuple[str, str]]:
             told |= {subject: (begins + text, what) for subject in covers}
     for one in CHECKS:
         if one.short:
-            how = (
-                "equal within chance"
-                if one.kind == CHANCE
-                else f"to {digits(one.tolerance)} digits"
-            )
+            usual = "equal within chance" if one.kind == CHANCE else None
+            how = one.how or usual or f"to {digits(one.tolerance)} digits"
             part, rest = one.part and f": {one.part}", one.rest and f" {one.rest}"
             text = f"Checked against {one.short}, {how}{part}.{rest}"
             told |= {subject: (text, one.method) for subject in one.covers}

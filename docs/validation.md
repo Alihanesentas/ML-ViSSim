@@ -74,6 +74,15 @@ Errors are parts of the largest right value. For methods with chance they are co
 | <a id="lab-operator-deep"></a>DeepONet | recorded numbers of PyTorch 2.16, with its own slopes (autograd) | answers, and the slope of the loss in every weight | 7.7e-16 | 1.0e-11 | a few rounded sums per value; both sides add up in another order | last digits |
 | <a id="lab-flow-flow"></a>Neural ODE and a residual network | recorded numbers of PyTorch 2.16, with its own slopes (autograd) | where 5 points end, and the slope through all steps | 2.0e-16 | 1.0e-11 | a few rounded sums per value; both sides add up in another order | last digits |
 | The small network of the first page | recorded numbers of PyTorch 2.16, with its own slopes (autograd) | answers, and the slope of the loss in every weight | 5.6e-16 | 1.0e-11 | a few rounded sums per value; both sides add up in another order | last digits |
+| <a id="optimizer-adafactor"></a>Adafactor for networks | recorded numbers of PyTorch 2.16, with its own slopes (autograd) | 12 steps | 2.4e-16 | 1.0e-11 | a few rounded sums per value; both sides add up in another order | last digits |
+| <a id="lab-world-monte-carlo"></a>Monte Carlo | the exact expected reward after every move, from the chances of the map | its table after 1500 episodes by lot, 10 seeds | 2.8 | 6 | standard errors over 10 seeds; the largest of 68 numbers is above 6 once in 80 times | chance |
+| <a id="lab-world-reinforce"></a>REINFORCE and the actor of the actor-critic | the exact slope of the expected reward (policy gradient theorem), from the chances of the map | the push on every like, 1500 episodes, 10 seeds | 3 | 6 | standard errors over 10 seeds; the largest of 68 numbers is above 6 once in 80 times | chance |
+| <a id="lab-world-double-q"></a>Double Q-learning and Dyna-Q | linear programming (SciPy), with the rules read from the map once more | both tables, where the ground does not slip | 1.1e-16 | 1.0e-06 | every visit halves the error; 3000 episodes | last digits |
+| <a id="lab-world-deep-q"></a>Deep Q-network | linear programming (SciPy), with the rules read from the map once more | what it expects of every field after 200 episodes, mean of 3 seeds | 3.9e-03 | 0.05 | a network with 32 neurons in a layer comes near the table, but is none | approximation |
+| <a id="lab-bandits-thompson"></a>Thompson sampling | Bayes' rule and the chance to be the best one, by numerical integration | how often each of 5 machines is chosen, 200,000 draws | 1.2 | 4.5 | standard errors; the largest of 5 is above 4.5 once in 30,000 times | chance |
+| <a id="lab-bandits-gradient"></a>Gradient bandit | the exact slope of the expected win | the mean push on every like | 2.9e-15 | 1.0e-12 | a few sums; what is usual must cancel | last digits |
+| <a id="lab-bandits-bounds"></a>Upper bounds (UCB) | the loss that Auer, Cesa-Bianchi and Fischer (2002) promise at most | loss of 200 players after 2000 rounds, as a share of it | 0.15 | 1 | a promise and no value: it only has to stay below | approximation |
+| <a id="lab-tables-one-by-one"></a>Filling a table one place at a time | least squares for each row and each column (`numpy.linalg.lstsq`) | what a pass changes there, as a part of what it changes at the beginning | 5.4e-05 | 1.0e-03 | the numbers of a row move on while the pass goes on; that grows with the rate, 1e-5 | approximation |
 
 *Last digits*: the error depends on the processor, so the page may be off by a factor of 100. *Approximation* and
 *chance*: by a factor of 2.
@@ -279,14 +288,11 @@ Counts by hand, promises that must hold, and the same calculation done a second 
 | <a id="algorithm-bruteforce"></a>Brute force, random search, own rule | simple enough to be tested by their promises: it never climbs, a typed rule walks like the built-in one |
 | Bayesian optimisation: which place is chosen | the guess and the doubt are checked, the choice from fixed places is a decision of this app |
 | Plans for the learning rate | the shapes are our own; only their range and direction are tested |
-| <a id="optimizer-adafactor"></a>Adafactor | simplified; compared with RMSProp in the one case in which both must agree |
 | The moves of t-SNE and UMAP on the plane | the chances, the ties and the curve are checked, the picture is not. UMAP pushes every pair instead of a few that are drawn, so it differs from the published program on purpose |
 | How a self-organizing map begins and how fast it draws in | each step is checked, but the plan from half a side to 0.4 ties is our own |
 | Which picture a Hopfield network ends in | the ties are checked and the energy only falls, but the known pictures are drawn and not random, so no formula says how many fit |
 | Learning of the Boltzmann machine | contrastive divergence is no exact slope. Energy and chances are checked, not the way it learns |
-| <a id="lab-tables-one-by-one"></a>Matrix factorization one by one | only by its examples |
-| <a id="lab-bandits-thompson"></a>Bandits: Thompson, upper bounds, gradient | the counting of losses is checked with a player who chooses by lot. How good these rules are is not compared with published numbers |
-| <a id="lab-world-actor-critic"></a>Agents of the lab *world* | the true values are checked against many walks and the clipped loss of PPO against its measured slope. The learning is only tested by whether it finds a good way |
+| <a id="lab-world-tree-search"></a>Tree search in the lab *world* | the tests ask whether it reaches the goal, on ground that slips and on ground that does not |
 | Graph network, full and straight network for digits | slopes come from the same tested rules; what they learn has no reference |
 | What trained networks end with | it depends on the seed. Slopes and steps are checked, the end is not comparable with another program |
 | Built-in tables | that the values were copied rightly from their source is not tested here |
