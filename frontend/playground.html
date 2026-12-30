@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Playground – ML-ViSSim</title>
-<meta name="description" content="Build a model from symbols, with sums, layers, integrals and slopes, move its weights by hand, and watch 34 algorithms learn it from your data.">
+<meta name="description" content="Write a model as a formula, with sums, layers, integrals and derivatives, set its weights by hand or train it on your data with 34 algorithms.">
 <meta name="theme-color" content="#121417">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Playground – ML-ViSSim">
-<meta property="og:description" content="Build a model from symbols, with sums, layers, integrals and slopes, move its weights by hand, and watch 34 algorithms learn it from your data.">
+<meta property="og:description" content="Write a model as a formula, with sums, layers, integrals and derivatives, set its weights by hand or train it on your data with 34 algorithms.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/playground.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
 <meta property="og:image:alt" content="Two optimizers on a cost surface">
@@ -28,16 +28,16 @@
     <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
     <p class="hint" id="example-text" role="status"></p>
     <fieldset>
-      <legend>Weights at the start</legend>
-      <p class="hint">Drag one, and the picture follows. <span id="by-hand" role="status"></span></p>
+      <legend>Initial weights</legend>
+      <p class="hint">Drag a slider to change a weight. <span id="by-hand" role="status"></span></p>
       <div id="weights"></div>
       <div id="spread"></div>
-      <div class="buttons"><button type="button" id="shuffle">Another start</button><button type="button" id="take" title="The first algorithm goes on from where it stands at the step shown">Go on from here</button></div>
+      <div class="buttons"><button type="button" id="shuffle">Random start</button><button type="button" id="take" title="The first algorithm continues from its position at the current step">Continue from here</button></div>
     </fieldset>
     <fieldset id="data-part">
       <legend>Data</legend>
       <div class="switch">
-        <label><input type="radio" name="source" value="made" checked><span>From a rule</span></label>
+        <label><input type="radio" name="source" value="made" checked><span>From a formula</span></label>
         <label><input type="radio" name="source" value="table"><span>Own table</span></label>
       </div>
       <div id="made">
@@ -52,59 +52,59 @@
       </div>
       <div id="table" hidden>
         <label class="file">Choose a table<input id="file" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
-        <p class="hint" id="file-note">A CSV with any number of columns. It is never sent to another computer.</p>
+        <p class="hint" id="file-note">A CSV file with any number of columns. It is not uploaded anywhere.</p>
         <div id="table-more" hidden>
           <label class="row">Target y <select id="target"></select></label>
-          <label class="check"><input id="scaled" type="checkbox" checked> Scale the other columns to the same size</label>
+          <label class="check"><input id="scaled" type="checkbox" checked> Standardize the input columns</label>
           <div id="table-controls"></div>
         </div>
       </div>
     </fieldset>
-    <fieldset><legend>Algorithms</legend><div id="walkers"></div><button type="button" id="add">Add an algorithm</button><div id="steps-control"></div><details><summary>More about the training</summary><div id="training-controls"></div><p class="hint">Rows per step count for the algorithms with a learning rate and no such setting of their own. A penalty is a part of the cost.</p></details></fieldset>
+    <fieldset><legend>Algorithms</legend><div id="walkers"></div><button type="button" id="add">Add an algorithm</button><div id="steps-control"></div><details><summary>More about the training</summary><div id="training-controls"></div><p class="hint">The batch size applies to algorithms with a learning rate and no batch setting of their own. Penalties are part of the cost.</p></details></fieldset>
   </form>
 
   <section id="bench" aria-label="Your model">
     <div class="sheet">
       <div class="top">
-        <h2><button type="button" id="fold" aria-expanded="true" title="Make this part small, or open it again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Your model</button></h2>
-        <div id="small-formula" hidden title="Open it to change the formula"></div>
+        <h2><button type="button" id="fold" aria-expanded="true" title="Collapse or expand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Your model</button></h2>
+        <div id="small-formula" hidden title="Expand it to change the formula"></div>
         <div class="switch" id="writing">
           <label><input type="radio" name="writing" value="symbols" checked><span>Symbols</span></label>
           <label><input type="radio" name="writing" value="text"><span>Text</span></label>
         </div>
-        <button type="button" id="undo" title="Take back (Ctrl Z)" aria-label="Take back"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-        <button type="button" id="redo" title="Do again (Ctrl Shift Z)" aria-label="Do again"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+        <button type="button" id="undo" title="Undo (Ctrl Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+        <button type="button" id="redo" title="Redo (Ctrl Shift Z)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
       </div>
       <div id="formula-field" class="as-symbols" aria-label="The model"></div>
       <textarea id="formula" class="as-text" rows="4" maxlength="4000" aria-label="The model as text" spellcheck="false" autocapitalize="off"></textarea>
       <div class="goal">
         <div class="switch" id="goals">
-          <label><input type="radio" name="goal" value="learn" checked><span>Learn from data</span></label>
+          <label><input type="radio" name="goal" value="learn" checked><span>Fit data</span></label>
           <label><input type="radio" name="goal" value="solve"><span>Solve an equation (PINN)</span></label>
-          <label><input type="radio" name="goal" value="lowest"><span>Find its lowest point</span></label>
+          <label><input type="radio" name="goal" value="lowest"><span>Minimize a function</span></label>
         </div>
-        <select id="losses" aria-label="Cost of one row"><option value="" disabled>Own cost</option></select>
+        <select id="losses" aria-label="Cost per row"><option value="" disabled>Own cost</option></select>
       </div>
       <div id="own-law" hidden>
-        <label class="law"><span>Your differential equation. Below it its conditions, if you know them</span>
+        <label class="law"><span>Your differential equation, with its conditions on the lines below, if you know them</span>
           <textarea id="law" rows="2" maxlength="2000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="u'' + 0.6u' + 4u = 0"></textarea></label>
         <div class="law-more">
           <label>Neurons <input id="neurons" type="number" min="1" max="40" value="8" required></label>
           <label>Layers <select id="layers"><option value="1">1</option><option value="2">2</option></select></label>
-          <label>Range <select id="pieces"><option value="1">all at once</option><option value="3">in 3 pieces</option><option value="5">in 5 pieces</option><option value="10">in 10 pieces</option></select></label>
+          <label>Range <select id="pieces"><option value="1">at once</option><option value="3">in 3 pieces</option><option value="5">in 5 pieces</option><option value="10">in 10 pieces</option></select></label>
           <label id="shown-part" hidden>Shown <select id="shown"></select></label>
         </div>
-        <p class="hint">Write u'', u_t, u_xx or du/dt. Several lines make a system. k = 2 sets a number, and u = y compares with measurements.</p>
+        <p class="hint">Notation: u'', u_t, u_xx or du/dt. Several lines form a system. k = 2 sets a parameter, and u = y fits measurements.</p>
         <p class="hint" id="about-pieces"></p>
         <p class="hint" id="law-notes" role="status"></p>
-        <button type="button" id="made-of" aria-expanded="false" title="Show the network and the conditions, to change them"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span></span></button>
+        <button type="button" id="made-of" aria-expanded="false" title="Show and edit the network and the conditions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span></span></button>
       </div>
       <div id="loss-part">
-        <div id="loss-field" class="as-symbols" aria-label="The cost of one row"></div>
-        <input id="loss" class="as-text" type="text" aria-label="The cost of one row as text" maxlength="1000" spellcheck="false" autocapitalize="off">
+        <div id="loss-field" class="as-symbols" aria-label="Cost per row"></div>
+        <input id="loss" class="as-text" type="text" aria-label="Cost per row as text" maxlength="1000" spellcheck="false" autocapitalize="off">
       </div>
       <div id="equations" hidden>
-        <h3>What the network has to fulfil</h3>
+        <h3>Terms of the loss</h3>
         <div id="equation-list"></div>
         <button type="button" id="add-equation">Add an equation or a condition</button>
       </div>
@@ -114,7 +114,7 @@
     <div class="palette as-symbols" role="group" aria-label="Symbols">
       <div id="palette-tabs"></div>
       <div id="palette"></div>
-      <p class="hint">Choose a sign, or type: / makes a fraction, ^ a power, _ an index, sum( a sum. The arrow keys lead in and out of every box.</p>
+      <p class="hint">Choose a symbol, or type: / for a fraction, ^ for a power, _ for an index, sum( for a sum. The arrow keys move in and out of boxes.</p>
     </div>
   </section>
 
@@ -123,30 +123,30 @@
       <canvas id="surface" aria-label="The cost over two of the weights. Every ball is one algorithm."></canvas>
       <div id="labels" aria-hidden="true"></div>
     </div>
-    <div id="guess" hidden><svg id="guess-plot" role="img" aria-label="What the models predict, against the data"></svg></div>
-    <canvas id="map" hidden role="img" aria-label="What the first model predicts over two columns, with the data on it"></canvas>
+    <div id="guess" hidden><svg id="guess-plot" role="img" aria-label="Predictions and data"></svg></div>
+    <canvas id="map" hidden role="img" aria-label="Predictions of the first model over two columns, with the data"></canvas>
     <div id="inside" hidden>
       <div class="pictures">
-        <svg id="assembled" role="img" aria-label="What every neuron adds, and the network that comes of it"></svg>
-        <svg id="broken" role="img" aria-label="How much the left side of every law has more than the right one"></svg>
-        <canvas id="inside-maps" role="img" aria-label="The network, the solution, and where the law does not hold yet"></canvas>
+        <svg id="assembled" role="img" aria-label="Contribution of every neuron, and their sum"></svg>
+        <svg id="broken" role="img" aria-label="Residual of every equation"></svg>
+        <canvas id="inside-maps" role="img" aria-label="The network, the reference solution, and where the residual is large"></canvas>
       </div>
-      <div id="tiles-part"><p class="hint">What every neuron adds. Blue is below 0, and orange above.</p><canvas id="tiles" role="img" aria-label="What every neuron adds, as small maps"></canvas></div>
-      <div id="look-at" role="group" aria-label="The place that is looked at"></div>
+      <div id="tiles-part"><p class="hint">Contribution of every neuron. Blue is negative, orange positive.</p><canvas id="tiles" role="img" aria-label="Contribution of every neuron, as small maps"></canvas></div>
+      <div id="look-at" role="group" aria-label="Selected point"></div>
       <div id="one-step"></div>
     </div>
     <div id="view">
       <div class="switch" id="shows">
-        <label><input type="radio" name="show" value="space" checked><span>Surface</span></label>
+        <label><input type="radio" name="show" value="space" checked><span>Cost surface</span></label>
         <label><input type="radio" name="show" value="fit"><span>Predictions</span></label>
-        <label id="inside-part" hidden><input type="radio" name="show" value="inside"><span>How it learns</span></label>
+        <label id="inside-part" hidden><input type="radio" name="show" value="inside"><span>Neurons</span></label>
         <label id="map-part"><input type="radio" name="show" value="map"><span>Map</span></label>
       </div>
-      <div id="axes" class="in-space" role="group" aria-label="The two weights that are shown"><select id="axis0" aria-label="Weight to the right"></select><select id="axis1" aria-label="Weight to the back"></select></div>
-      <div id="sides" role="group" aria-label="The two columns that are shown"><select id="side0" aria-label="Column to the right"></select><select id="side1" aria-label="Column upwards"></select></div>
-      <select id="whose" aria-label="Whose predictions"></select>
-      <select id="which-law" aria-label="Which law"></select>
-      <button type="button" id="cut" class="in-space" title="All other weights stay where the first algorithm has them at the step shown">Cut here</button>
+      <div id="axes" class="in-space" role="group" aria-label="Weights shown"><select id="axis0" aria-label="Weight on the x axis"></select><select id="axis1" aria-label="Weight on the y axis"></select></div>
+      <div id="sides" role="group" aria-label="Columns shown"><select id="side0" aria-label="Column on the x axis"></select><select id="side1" aria-label="Column on the y axis"></select></div>
+      <select id="whose" aria-label="Predictions of"></select>
+      <select id="which-law" aria-label="Equation shown"></select>
+      <button type="button" id="cut" class="in-space" title="All other weights are fixed at the current values of the first algorithm">Slice here</button>
       <button type="button" id="film" class="in-space" title="Plays the run once and saves it as a video.">Save video</button>
     </div>
     <div id="company"></div>
@@ -161,8 +161,8 @@
 
   <aside id="facts" inert aria-label="Result">
     <div id="numbers"></div>
-    <section id="trust" hidden aria-label="Can this answer be trusted?"><p id="trust-says" role="status"></p><ul id="trust-why"></ul><div class="buttons"><button type="button" id="check"></button><button type="button" id="better" hidden></button></div></section>
-    <h2>The model with its numbers</h2>
+    <section id="trust" hidden aria-label="Check the solution"><p id="trust-says" role="status"></p><ul id="trust-why"></ul><div class="buttons"><button type="button" id="check"></button><button type="button" id="better" hidden></button></div></section>
+    <h2>Model with its values</h2>
     <div id="written"></div>
     <div id="each" hidden></div>
   </aside>
@@ -170,17 +170,17 @@
   <section id="record" inert aria-label="Record">
     <div role="tablist" class="tabs">
       <button type="button" role="tab" id="tab-cost" aria-controls="panel-cost" aria-selected="true">Cost</button>
-      <button type="button" role="tab" id="tab-shares" aria-controls="panel-shares" aria-selected="false" tabindex="-1" hidden>Every equation</button>
-      <button type="button" role="tab" id="tab-found" aria-controls="panel-found" aria-selected="false" tabindex="-1" hidden>Numbers of the law</button>
+      <button type="button" role="tab" id="tab-shares" aria-controls="panel-shares" aria-selected="false" tabindex="-1" hidden>Loss terms</button>
+      <button type="button" role="tab" id="tab-found" aria-controls="panel-found" aria-selected="false" tabindex="-1" hidden>Estimated parameters</button>
       <button type="button" role="tab" id="tab-paths" aria-controls="panel-paths" aria-selected="false" tabindex="-1">Weights by step</button>
-      <button type="button" role="tab" id="tab-slope" aria-controls="panel-slope" aria-selected="false" tabindex="-1">Slope</button>
+      <button type="button" role="tab" id="tab-slope" aria-controls="panel-slope" aria-selected="false" tabindex="-1">Gradient</button>
       <button type="button" role="tab" id="tab-values" aria-controls="panel-values" aria-selected="false" tabindex="-1">Every weight</button>
     </div>
     <div id="panel-cost" role="tabpanel" aria-labelledby="tab-cost"><div class="keys" id="cost-keys"></div><svg id="cost" role="img" aria-label="Cost after every step"></svg></div>
-    <div id="panel-shares" role="tabpanel" aria-labelledby="tab-shares" hidden><div class="keys" id="share-keys"></div><div class="pair"><svg id="shares" role="img" aria-label="What every equation adds to the cost, after every step"></svg><svg id="pulls" role="img" aria-label="How hard every equation pulls at the weights"></svg></div></div>
-    <div id="panel-found" role="tabpanel" aria-labelledby="tab-found" hidden><div class="keys" id="found-keys"></div><svg id="found" role="img" aria-label="The numbers of the law after every step"></svg></div>
+    <div id="panel-shares" role="tabpanel" aria-labelledby="tab-shares" hidden><div class="keys" id="share-keys"></div><div class="pair"><svg id="shares" role="img" aria-label="Every loss term after every step"></svg><svg id="pulls" role="img" aria-label="Gradient norm of every loss term"></svg></div></div>
+    <div id="panel-found" role="tabpanel" aria-labelledby="tab-found" hidden><div class="keys" id="found-keys"></div><svg id="found" role="img" aria-label="Estimated parameters after every step"></svg></div>
     <div id="panel-paths" role="tabpanel" aria-labelledby="tab-paths" hidden><div class="keys" id="path-keys"></div><svg id="paths" role="img" aria-label="The weights of the first algorithm after every step"></svg></div>
-    <div id="panel-slope" role="tabpanel" aria-labelledby="tab-slope" hidden><div class="keys" data-keys></div><svg id="slope" role="img" aria-label="Length of the slope after every step"></svg></div>
+    <div id="panel-slope" role="tabpanel" aria-labelledby="tab-slope" hidden><div class="keys" data-keys></div><svg id="slope" role="img" aria-label="Gradient norm after every step"></svg></div>
     <div id="panel-values" role="tabpanel" aria-labelledby="tab-values" hidden><div class="scroll" tabindex="0" aria-label="Every weight at this step"><table id="values"></table></div><button type="button" id="save">Save all steps as CSV</button></div>
   </section>
 </main>

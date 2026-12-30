@@ -4,12 +4,12 @@ import { element, short } from "../core/format.js";
 import { $, say } from "../core/page.js";
 import { plot } from "../core/plot.js";
 
-export const REGIONS = ["Where it was measured", "In the gap", "After the last one"];
+export const REGIONS = ["Between measurements", "In the gap", "Extrapolation"];
 export const AXES = [
   { name: "count", label: "Number of measurements", title: "Measurements", values: [5, 8, 12, 20, 40, 80] },
-  { name: "noise", label: "Noise", title: "Noise, in parts of how much the truth varies", values: [0, 0.02, 0.05, 0.1, 0.2, 0.4] },
-  { name: "weight", label: "Weight of the equations", title: "All weights but those of the measurements, times", values: [1e-6, 1e-4, 1e-2, 1, 100, 1e4], log: true },
-  { name: "number", label: "A wrong number", title: "The number the network is told, in parts of the one on the page", values: [0.5, 0.7, 0.85, 1, 1.2, 1.5, 2] },
+  { name: "noise", label: "Noise", title: "Noise, relative to the spread of the true solution", values: [0, 0.02, 0.05, 0.1, 0.2, 0.4] },
+  { name: "weight", label: "Weight of the equations", title: "Factor on all weights except the measurements", values: [1e-6, 1e-4, 1e-2, 1, 100, 1e4], log: true },
+  { name: "number", label: "A wrong parameter", title: "Value given to the network, relative to the one on the page", values: [0.5, 0.7, 0.85, 1, 1.2, 1.5, 2] },
 ];
 const ENOUGH = 5;
 // Those that do without equations. They are what physics has to beat.
@@ -22,7 +22,7 @@ let turn = 0;
 export const stop = () => { turn++; showRunning(false); };
 
 function showRunning(on) {
-  $("measure").textContent = on ? "Stop" : "Measure it";
+  $("measure").textContent = on ? "Stop" : "Run";
   $("measured").hidden = !on;
 }
 
@@ -74,7 +74,7 @@ export function drawGain(levels, { axis, region, colors, labels, wanted }) {
   });
   $("gain-keys").replaceChildren(...names.map((name) => element("span", { style: `--run:${colors[name]}` }, element("i"), labels[name])));
   plot($("gain"), {
-    x: { title, log: log || axis === "count" }, y: { title: "Error: middle, lowest and highest", log: true }, lines,
+    x: { title, log: log || axis === "count" }, y: { title: "Error: median, minimum and maximum", log: true }, lines,
     dots: names.map((name, n) => ({ above: true, radius: 3.2, color: colors[name], points: lines.find((line) => line.name === labels[name] && line.color === colors[name]).points })),
   });
   showTable(levels, { region, labels, names, title });
@@ -86,7 +86,7 @@ function showTable(levels, { region, labels, names }) {
     const gain = gainAt(level, region);
     if (!gain) return element("td", {}, "–");
     const { wins, of, times, clear, name } = gain, much = times >= 1 ? `${short(times, 2)}× smaller` : `${short(1 / times, 2)}× larger`;
-    return element("td", { class: clear > 0 ? "good" : clear < 0 ? "bad" : "" }, clear ? much : `${of < ENOUGH ? "too few to be sure" : "no clear difference"} (${much})`, " ", element("small", {}, `better in ${wins} of ${of}, against “${labels[name]}”`));
+    return element("td", { class: clear > 0 ? "good" : clear < 0 ? "bad" : "" }, clear ? much : `${of < ENOUGH ? "too few runs" : "no clear difference"} (${much})`, " ", element("small", {}, `better in ${wins} of ${of} runs, against “${labels[name]}”`));
   };
   $("gain-table").replaceChildren(element("table", {},
     element("thead", {}, element("tr", {}, element("th", {}, "Value"), element("th", {}, "Error with the equations"), ...names.map((name) => element("th", {}, labels[name])))),

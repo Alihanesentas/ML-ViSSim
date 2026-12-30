@@ -12,7 +12,7 @@ import { colorOf, drawMaps } from "./map.js";
 const COLORS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6"].map((name) => `var(${name})`);
 export const colorOfEquation = (k) => COLORS[k % COLORS.length];
 const LINE = 161, TILE = 26;
-const KINDS = { law: "Law", condition: "Condition", measured: "Measurements" };
+const KINDS = { law: "Equation", condition: "Condition", measured: "Measurements" };
 
 /** Everything the backend says about the inside, ready to be calculated. */
 export function prepareInside(told) {
@@ -74,13 +74,13 @@ const laws = ({ inside }) => inside.kinds.flatMap((kind, k) => (kind === "law" ?
 function drawLine(all, place) {
   const { inside, predict, truth, solution, seen, spans, used, values, start, equations } = all, [name] = used, [low, high] = spans[name];
   const line = Float64Array.from({ length: LINE }, (_, i) => low + ((high - low) * i) / (LINE - 1)), given = { ...values, [name]: line };
-  const asked = all.end === null ? [] : [{ axis: "x", at: all.end, name: "asked up to", top: true }];
+  const asked = all.end === null ? [] : [{ axis: "x", at: all.end, name: "collocation points up to", top: true }];
   const points = (list) => Array.from(line, (x, i) => [x, list[i]]), here = [{ axis: "x", at: place[name], name: `${name} =` }, ...asked];
   const measured = inside.kinds.indexOf("measured");
   // Other networks for the same law, once somebody has asked them.
   const others = all.others.map(({ weights }) => ({ color: "var(--run-6)", name: "", faded: 0.75, points: points(predict({ ...values, ...weights, [name]: line }, LINE)) }));
   plot($("assembled"), {
-    x: { title: name }, y: { title: "Pale: every neuron" }, legend: true, references: here,
+    x: { title: name }, y: { title: "Pale: all neurons" }, legend: true, references: here,
     lines: [...inside.parts.map((part) => ({ color: "var(--ink)", name: "", faded: 0.32, points: points(part(given, LINE)) })), ...others, ...(others.length ? [{ name: "others", color: "var(--run-6)", points: [] }] : []), { name: "network", color: "var(--run-1)", points: points(predict(given, LINE)) }, ...(truth ? [{ name: solution.toLowerCase(), color: "var(--run-5)", points: [] }] : [])],
     dots: [
       ...(measured < 0 ? [] : [{ points: Array.from(seen.columns[name], (x, i) => [x, seen.y[i]]), color: "var(--soft)", radius: 2, opacity: 0.6 }]),
@@ -89,7 +89,7 @@ function drawLine(all, place) {
   });
   const shown = laws(all);
   plot($("broken"), {
-    x: { title: name }, y: { title: "Left − right side. Pale: at the start" }, legend: true, references: [...here, { axis: "y", at: 0, name: "fulfilled:" }],
+    x: { title: name }, y: { title: "Residual (left − right side). Pale: at the start" }, legend: true, references: [...here, { axis: "y", at: 0, name: "fulfilled:" }],
     lines: [...shown.map((k) => ({ name: "", color: colorOfEquation(k), faded: 0.3, points: points(inside.sides[k]({ ...start, [name]: line }, LINE)) })), ...shown.map((k) => ({ name: inside.names[k], color: colorOfEquation(k), points: points(inside.sides[k](given, LINE)) }))],
   });
 }
@@ -106,7 +106,7 @@ function drawWide(all, place) {
     maps: [
       { title: "The network", predict: over(predict, values) },
       ...(truth ? [{ title: solution, predict: truth }] : []),
-      { title: (list) => `Left − right side: up to ${short(most(list), 2)}`, predict: over(inside.sides[k], values), ends: () => [-first, first] },
+      { title: (list) => `Residual: up to ${short(most(list), 2)}`, predict: over(inside.sides[k], values), ends: () => [-first, first] },
     ],
     rows: seen, names: sides, used, ranges: spans, dots: false, still: place, mark: place,
   });
@@ -140,14 +140,14 @@ function drawSteps(all, place) {
   const card = (title, ...children) => element("section", {}, element("h3", {}, title), ...children), row = (left, right, k) => element("div", { class: "fact", ...(k === undefined ? {} : { style: `--run:${colorOfEquation(k)}` }) }, left, element("b", {}, right));
   const where = Object.entries(place).map(([name, value]) => `${name} = ${short(value, 3)}`).join(", ");
   const cards = [
-    card(`1. The network answers at ${where}`, ...inside.slopes.map(({ text, run: work }) => row(formula(text), signed(one(work))))),
-    card("2. Put into the equations: left − right side", ...laws(all).map((n) => row(formula(equations[n].text), signed(one(inside.sides[n])), n))),
+    card(`1. Output of the network at ${where}`, ...inside.slopes.map(({ text, run: work }) => row(formula(text), signed(one(work))))),
+    card("2. Inserted into the equations: residual", ...laws(all).map((n) => row(formula(equations[n].text), signed(one(inside.sides[n])), n))),
   ];
   if (run) {
     const total = run.cost[k], next = run.path[k + 1];
-    cards.push(card(`3. Squared, the mean of all places: cost ${short(total, 3)}`, ...inside.names.map((name, n) => row(element("span", {}, element("i"), `${name}${equations[n].weight === 1 ? "" : ` ×${short(equations[n].weight, 3)}`}`), short(run.parts[n][k], 2), n))));
+    cards.push(card(`3. Mean of the squares: cost ${short(total, 3)}`, ...inside.names.map((name, n) => row(element("span", {}, element("i"), `${name}${equations[n].weight === 1 ? "" : ` ×${short(equations[n].weight, 3)}`}`), short(run.parts[n][k], 2), n))));
     const moves = next ? learned.map((name, i) => [name, run.path[k][i], next[i]]).sort((p, q) => Math.abs(q[2] - q[1]) - Math.abs(p[2] - p[1])).slice(0, 4) : [];
-    cards.push(card(next ? `4. ${run.name} moves the weights. The most:` : "4. The last step: nothing moves any more", ...moves.map(([name, from, to]) => row(formula(name), `${signed(from)} → ${signed(to)}`))));
+    cards.push(card(next ? `4. ${run.name} updates the weights. Largest changes:` : "4. Last step: no further updates", ...moves.map(([name, from, to]) => row(formula(name), `${signed(from)} → ${signed(to)}`))));
   }
   $("one-step").replaceChildren(...cards);
 }
@@ -157,16 +157,16 @@ export function drawShares({ inside, equations, run, k, last }) {
   const x = { title: "Step", range: [0, Math.max(last, 1)] }, some = equations.flatMap(({ weight }, n) => (weight ? [n] : []));
   const chart = (id, title, lines) => plot($(id), { x, y: { title, log: true }, cursor: k, tooltip: id === "shares", lines });
   $("share-keys").replaceChildren(...inside.names.map((name, n) => element("span", { style: `--run:${colorOfEquation(n)}` }, element("i"), name)));
-  chart("shares", "Its part of the cost", some.map((n) => ({ name: inside.names[n], color: colorOfEquation(n), points: run.parts[n].map((v, step) => [step, v]) })));
-  chart("pulls", "How hard it pulls at the weights", some.map((n) => ({ name: inside.names[n], color: colorOfEquation(n), points: run.pulls.steps.map((step, i) => [step, run.pulls.each[n][i]]) })));
+  chart("shares", "Share of the cost", some.map((n) => ({ name: inside.names[n], color: colorOfEquation(n), points: run.parts[n].map((v, step) => [step, v]) })));
+  chart("pulls", "Gradient norm", some.map((n) => ({ name: inside.names[n], color: colorOfEquation(n), points: run.pulls.steps.map((step, i) => [step, run.pulls.each[n][i]]) })));
 }
 
 /** The numbers of the law that are looked for, on their way. `real` are those the data were made with. */
 export function drawFound({ sought, learned, real, run, k, last }) {
   $("found-keys").replaceChildren(...sought.map((name, n) => element("span", { style: `--run:${COLORS[n % COLORS.length]}` }, element("i"), `${name} = ${short(run.path[k][learned.indexOf(name)], 4)}`)));
   plot($("found"), {
-    x: { title: "Step", range: [0, Math.max(last, 1)] }, y: { title: "Number in the law" }, cursor: k, tooltip: true,
+    x: { title: "Step", range: [0, Math.max(last, 1)] }, y: { title: "Parameter of the equation" }, cursor: k, tooltip: true,
     lines: sought.map((name, n) => ({ name, color: COLORS[n % COLORS.length], points: run.path.map((w, step) => [step, w[learned.indexOf(name)]]) })),
-    references: real ? sought.filter((name) => name in real).map((name) => ({ axis: "y", at: real[name], name: `real ${name} =` })) : [],
+    references: real ? sought.filter((name) => name in real).map((name) => ({ axis: "y", at: real[name], name: `true ${name} =` })) : [],
   });
 }

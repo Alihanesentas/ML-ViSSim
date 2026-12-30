@@ -99,7 +99,7 @@ class Reader {
     const rows = [this.row(",", ")")];
     while (this.next(",")) { this.at++; rows.push(this.row(",", ")")); }
     this.take(")");
-    if (rows.length !== WORDS[word]) throw new Error(`${word} needs ${WORDS[word]} parts`);
+    if (rows.length !== WORDS[word]) throw new Error(`${word} needs ${WORDS[word]} arguments`);
     return boxOf(word, ...rows);
   }
 }

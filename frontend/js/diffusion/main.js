@@ -20,15 +20,15 @@ import { onTheme } from "../core/theme.js";
 const CONTROLS = {
   "shape-controls": [
     pick("shape", "Shape"), TEXT, amount("thickness", "Thickness", 0, 0.3, fine),
-    amount("rows", "Points it learns from", 5, 10000, { ...whole, fine: true }), amount("data_seed", "Seed of the points", 0, 99, whole),
+    amount("rows", "Training points", 5, 10000, { ...whole, fine: true }), amount("data_seed", "Seed of the points", 0, 99, whole),
   ],
   "walk-controls": [
-    pick("kind", "Method"), amount("walk_steps", "Steps", 1, 200, whole), amount("points", "Points", 100, 2000, whole), amount("walk_seed", "Seed of the noise", 0, 99, whole),
+    pick("kind", "Sampler"), amount("walk_steps", "Steps", 1, 200, whole), amount("points", "Points", 100, 2000, whole), amount("walk_seed", "Seed of the noise", 0, 99, whole),
   ],
-  "noise-controls": [pick("schedule", "Schedule"), amount("noise_steps", "Noise steps", 5, 200, whole)],
-  "network-controls": [amount("layers", "Hidden layers", 1, 6, whole), amount("neurons", "Neurons per layer", 2, 256, whole), amount("waves", "Waves of the position", 0, 5, whole)],
+  "noise-controls": [pick("schedule", "Noise schedule"), amount("noise_steps", "Noise steps", 5, 200, whole)],
+  "network-controls": [amount("layers", "Hidden layers", 1, 6, whole), amount("neurons", "Neurons per layer", 2, 256, whole), amount("waves", "Fourier features of the position", 0, 5, whole)],
   "training-controls": [
-    amount("steps", "Training steps", 10, 10000, { ...whole, fine: true }), amount("batch", "Points per step", 8, 1024, { ...whole, fine: true }),
+    amount("steps", "Training steps", 10, 10000, { ...whole, fine: true }), amount("batch", "Batch size", 8, 1024, { ...whole, fine: true }),
     amount("rate", "Learning rate", 0.0001, 0.1, fine), amount("seed", "Seed of the training", 0, 99, whole),
   ],
 };
@@ -86,7 +86,7 @@ async function goOn(mine) {
     const showStep = (step) => {
       $("learning").hidden = false;
       $("learned").value = step / state.job.steps;
-      $("learning-text").textContent = `Step ${grouped(step)} of ${grouped(state.job.steps)} on the graphics card`;
+      $("learning-text").textContent = `Step ${grouped(step)} of ${grouped(state.job.steps)} (GPU)`;
     };
     const taken = await trainOnCard(state.job, showStep, () => mine !== turn || state.stopped).catch((error) => { console.warn(error); });
     if (mine !== turn) return false;
@@ -107,7 +107,7 @@ async function goOn(mine) {
     if (!$("panel-loss").hidden) drawCharts();
   }
   $("learning").hidden = true;
-  if (state.job.state === "diverged") say("The numbers became too large. Try a smaller learning rate.");
+  if (state.job.state === "diverged") say("Training diverged. Try a lower learning rate.");
   return true;
 }
 
@@ -200,14 +200,14 @@ function setFrame(frame) {
 function drawFacts(k) {
   const { job, walk, moment, way, noise } = state, now = played(), learned = job.moments[moment];
   const { floor } = walk, end = walk.distance.at(-1);
-  showScores([[end.toFixed(3), "from the points made here"], [floor.mean.toFixed(3), "from real points to other real ones"]]);
+  showScores([[end.toFixed(3), "from generated points"], [floor.mean.toFixed(3), "between two samples of real points"]]);
   $("say").textContent = verdict(walk, learned);
   const back = way === "back", rows = [
-    back ? ["Step of the walk", `${k} of ${now.levels.length - 1}`] : ["Noise added", `${k} of ${now.levels.length - 1} times`],
-    ...(back ? [["Distance in this step", short(walk.distance[k], 3)]] : []),
-    ["Off the shape, made here", short(walk.off, 2)], ["Off the shape, real", short(walk.floor_off, 2)],
-    ["Loss, own points", short(learned.loss_own, 4)], ["Loss, new points", short(learned.loss_new, 4)], ["Lowest possible, own", short(job.lowest_loss, 4)],
-    ["Numbers learned", grouped(job.numbers)],
+    back ? ["Sampling step", `${k} of ${now.levels.length - 1}`] : ["Noise added", `${k} of ${now.levels.length - 1} times`],
+    ...(back ? [["Distance moved in this step", short(walk.distance[k], 3)]] : []),
+    ["Distance to the shape, generated", short(walk.off, 2)], ["Distance to the shape, real", short(walk.floor_off, 2)],
+    ["Training loss", short(learned.loss_own, 4)], ["Test loss", short(learned.loss_new, 4)], ["Lowest possible training loss", short(job.lowest_loss, 4)],
+    ["Parameters", grouped(job.numbers)],
   ];
   showAbout(rows);
   const line = (name, color, part) => ({ name, color, points: noise.kept.map((a, t) => [t, Math.sqrt(part(a))]) });
@@ -217,11 +217,11 @@ function drawFacts(k) {
 
 function verdict({ distance, floor, off, floor_off: real }, { step, loss_own: own, loss_new: fresh }) {
   const end = distance.at(-1);
-  if (!step) return "This network has learned nothing yet. Its guesses are only held inside the range of the real points.";
-  if (fresh > 1.25 * own) return "It has learned its few points by heart instead of the shape.";
-  const thick = off > 2 * real ? ` But its points lie ${(off / real).toFixed(1)} times as far off the shape as real ones.` : "";
-  if (end <= floor.worst) return `As close to the real points as other real points are.${thick}`;
-  return `${(end / floor.mean).toFixed(1)} times as far as real points are from each other.`;
+  if (!step) return "Untrained. The predictions are only clipped to the range of the real points.";
+  if (fresh > 1.25 * own) return "Overfitting: it reproduces the few training points instead of the shape.";
+  const thick = off > 2 * real ? ` The generated points are ${(off / real).toFixed(1)} times as far from the shape as real ones.` : "";
+  if (end <= floor.worst) return `As close to the real points as two samples of real points are to each other.${thick}`;
+  return `${(end / floor.mean).toFixed(1)} times the distance between two samples of real points.`;
 }
 
 function drawCharts() {
@@ -231,7 +231,7 @@ function drawCharts() {
     const at = (name, color, key) => ({ name, color, points: job.moments.map((m) => [m.step, m[key]]) });
     const lines = [at("own points", "var(--run-1)", "loss_own"), at("new points", "var(--run-2)", "loss_new")];
     plot($("loss"), {
-      x: { title: "Training step", range: [0, job.steps] }, y: { title: "Mean squared error of the noise", log: true },
+      x: { title: "Training step", range: [0, job.steps] }, y: { title: "MSE of the predicted noise", log: true },
       lines: [{ name: "this step", color: "var(--soft)", points: loss.map((value, k) => [k + 1, value]), faded: true }, ...lines],
       dots: lines.map(({ points, color }) => ({ points, color, radius: 3 })),
       references: [{ axis: "y", at: job.lowest_loss, name: "lowest possible" }], cursor: job.moments[moment]?.step, tooltip: true,
@@ -239,8 +239,8 @@ function drawCharts() {
   }
   if (!$("panel-distance").hidden) {
     plot($("distance"), {
-      x: { title: "Step of the walk", range: [0, walk.levels.length - 1] }, y: { title: "Distance to real points", log: true },
-      lines: [{ name: "points made here", color: "var(--run-1)", points: walk.distance.map((value, k) => [k, value]) }],
+      x: { title: "Sampling step", range: [0, walk.levels.length - 1] }, y: { title: "Distance to real points", log: true },
+      lines: [{ name: "generated points", color: "var(--run-1)", points: walk.distance.map((value, k) => [k, value]) }],
       references: [{ axis: "y", at: walk.floor.mean, name: "real points" }], cursor: state.way === "back" ? state.frame : undefined, tooltip: true,
     });
   }
@@ -385,17 +385,17 @@ function walkFilm() {
   const from = played(), noisy = () => Math.round(100 * (1 - from.kept[state.frame]));
   const words = () => [
     { color: "--run-1", text: `Step ${state.frame} of ${from.levels.length - 1}: ${noisy()} % noise` },
-    ...(state.way === "back" ? [{ color: "--run-2", text: `${from.distance[state.frame].toFixed(3)} from real points, trained for ${grouped(from.step)} steps` }] : []),
+    ...(state.way === "back" ? [{ color: "--run-2", text: `${from.distance[state.frame].toFixed(3)} from real points, after ${grouped(from.step)} training steps` }] : []),
   ];
   return { scene: cloud, words, play: () => play(true), over: () => !state.playing, gone: () => played() !== from };
 }
 
 const TOUR = [
-  ["#stage", "Out of noise, a shape", "A small network is trained right here. Then a thousand points begin as pure noise, and in every step it tells what of them is noise. That is taken away bit by bit, until a shape is left."],
-  ["#player", "Watch the walk", "The upper slider goes from noise to shape. The lower one goes back in the training, to a network that had learned less.", () => { if (state.walk) play(true); }],
-  ["#pad-frame", "Draw a shape of your own", "Draw here with the mouse or a finger, and the network learns your drawing from the start. Or choose a shape, or type a word."],
-  ["#view", "See the whole way", "“Through time” makes the noise step the third axis: every thread is the way of one point. “Shape → noise” shows how a shape is lost.", () => setLook("time")],
-  ["#scores", "Is it any good?", "How far the new points are from real ones, next to how far real points are from each other. If both are alike, the shape is learned."],
+  ["#stage", "Sampling from noise", "A small network is trained in the browser. Then a thousand points start as Gaussian noise. At every step the network predicts the noise, and a part of it is removed."],
+  ["#player", "Two sliders", "The upper slider moves through the sampling steps, from noise to shape. The lower one selects an earlier state of the training.", () => { if (state.walk) play(true); }],
+  ["#pad-frame", "Training data", "Draw your own shape here, choose one, or type a word. The network is then trained from scratch."],
+  ["#view", "Views", "“Through time” uses the noise step as the third axis: every line is the path of one point. “Shape → noise” shows the forward process.", () => setLook("time")],
+  ["#scores", "Evaluation", "The distance between generated and real points, compared with the distance between two samples of real points. If both are similar, the distribution is learned."],
 ];
 
 showPages();
