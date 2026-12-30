@@ -81,6 +81,11 @@ class Training(InParts):
                 self._take((step, loss, parts.get(step)))
             self.state = "done"
 
+    def hand_over(self) -> tuple[np.ndarray, np.ndarray]:
+        """What `take_over` needs to have this training again, in another program."""
+        with self._lock:
+            return np.array(self.losses), np.concatenate(self._networks[1:])
+
     def judge(self, points: int) -> Judge:
         if points not in self._judges:
             self._judges[points] = Judge(self.plan.shape, points, self.plan.data_seed)

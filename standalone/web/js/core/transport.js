@@ -1,30 +1,108 @@
 // The way to the backend when there is no server: Python runs in a worker of this page.
+//
+// What a page asks for when it is opened was answered beforehand by the same Python, see standalone/opening.py. So
+// nobody waits before there is something to see. Python follows behind it and answers everything else.
 export const SILENT = "Python could not be loaded. Check the internet connection and reload the page.";
 export const WITHIN = true;
 
 // A download can get stuck without an error. After so many milliseconds without news, Python is
 // loaded from the beginning. Each further try gets twice the time, for the slowest of phones.
 const PATIENCE = 40_000;
+// The pictures and the first answers come first: Python waits until there was no question for so many milliseconds.
+const QUIET = 700;
+
+// ---- The first answers
+
+/** `lab.html?page=flow` is `lab-flow`, as in standalone/opening.py. */
+const name = [location.pathname.split("/").pop().replace(/\.html$/, "") || "index", ...new URLSearchParams(location.search).values()].join("-");
+const place = (file) => new URL(`../../first/${file}`, import.meta.url);
+const read = async (file) => {
+  const response = await fetch(place(file));
+  if (!response.ok) throw new Error(`${file} is missing`);
+  return response.json();
+};
+
+/** The answers of this page. The large ones are fetched right away, but nobody waits for all of them. */
+const first = read(`${name}.json`).then((all) => all.map((one) => {
+  const content = one.file ? read(one.file) : Promise.resolve(one.content);
+  content.catch(() => {}); // Python is asked instead
+  return { ...one, content };
+}), () => []);
+
+/** Whether two requests are the same. Another processor may round the last digit of a number differently. */
+function same(a, b) {
+  if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b));
+  if (typeof a !== "object" || typeof b !== "object" || !a || !b) return a === b;
+  const keys = Object.keys(a);
+  return Array.isArray(a) === Array.isArray(b) && keys.length === Object.keys(b).length && keys.every((key) => key in b && same(a[key], b[key]));
+}
+
+const given = new Set(); // the first answers that the page has got
+
+async function known(path, body) {
+  const asked = body === undefined ? null : JSON.parse(body), plain = path.replace(/\?$/, "");
+  const one = (await first).find((other) => other.path === plain && same(other.body, asked));
+  if (!one) return null;
+  try {
+    const content = structuredClone(await one.content);
+    given.add(one);
+    return new Response(JSON.stringify(content), { status: 200 });
+  } catch {
+    return null;
+  }
+}
+
+// ---- Python
 
 const waiting = new Map();
-let worker, latest = 0, broken = false, tries = 0, silence;
+let worker, latest = 0, broken = false, tries = 0, silence, quiet, caughtUp;
 
-export function send(path, { method = "GET", body } = {}) {
+export async function send(path, { method = "GET", body } = {}) {
+  clearTimeout(quiet);
+  const answer = await known(path, body);
+  if (answer) {
+    if (!worker) quiet = setTimeout(launch, QUIET);
+    return answer;
+  }
+  if (!worker) launch();
+  // Python may still have to learn what the page has shown already.
+  if (body && "id" in JSON.parse(body)) await caughtUp;
+  return ask(path, { method, body });
+}
+
+/** One request to Python. The page does not wait for a `silent` one. */
+function ask(path, { method = "POST", body, silent = false } = {}) {
   if (broken) return Promise.reject(new Error(SILENT));
   return new Promise((done, failed) => {
     const request = { id: ++latest, path, method, body };
-    waiting.set(latest, { done, failed, request });
+    waiting.set(latest, { done, failed, request, silent });
     worker.postMessage(request);
+    showProgress();
   });
 }
 
 /** Starts Python, and hands it everything that has no answer yet. */
 function launch() {
+  clearTimeout(quiet);
   worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
   worker.onmessage = receive;
   worker.onerror = giveUp;
   for (const { request } of waiting.values()) worker.postMessage(request);
   watch();
+  caughtUp ??= catchUp().catch(() => {});
+}
+
+/** Gives Python what the first answers have left behind: data, settings, trainings. */
+async function catchUp() {
+  const all = [...given];
+  // Python answers one after the other, so these are there before any question that follows.
+  const made = all.flatMap((one) => one.again ?? []).map(([path, body]) => ask(path, { body: JSON.stringify(body), silent: true }));
+  await Promise.all(made);
+  for (const { trains } of all) {
+    if (!trains) continue;
+    const [path, body] = trains;
+    for (let state = "running"; state === "running" || state === "learning";) ({ state } = await (await ask(path, { body: JSON.stringify(body), silent: true })).json());
+  }
 }
 
 function watch() {
@@ -75,20 +153,25 @@ const style = document.createElement("link");
 Object.assign(style, { rel: "stylesheet", href: new URL("../../css/loading.css", import.meta.url).href });
 document.head.append(style);
 
-let begun = false;
-function show(doing) {
-  if (doing === null) {
+let begun = false, doing = null;
+function show(now) {
+  doing = now;
+  if (now === null) {
     begun = true;
     clearTimeout(silence);
-    note.remove();
-    return;
   }
-  note.classList.toggle("again", begun);
+  showProgress();
+}
+
+/** Only somebody who waits for an answer is told what Python is doing. */
+function showProgress() {
+  if (doing === null || ![...waiting.values()].some(({ silent }) => !silent)) return note.remove();
+  note.classList.toggle("again", begun || given.size > 0);
   note.querySelector("strong").textContent = `${doing} …`;
   note.querySelector("small").textContent = begun
     ? "Only this once. The calculation goes on by itself."
-    : "There is no server: all calculations run inside this page. The first visit loads about 11 MB, the next ones much less.";
-  document.body.append(note);
+    : given.size
+      ? "New calculations run inside this page. That needs Python once, about 11 MB."
+      : "There is no server: all calculations run inside this page. The first visit loads about 11 MB, the next ones much less.";
+  if (!note.isConnected) document.body.append(note);
 }
-show("Loading Python");
-launch();

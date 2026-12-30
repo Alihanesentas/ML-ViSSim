@@ -1,7 +1,8 @@
 """Makes the version of ML-ViSSim that needs no server: `python standalone/build.py site`
 
 The folder it writes can be put on any host for plain files, such as GitHub Pages. The page and the
-backend are the same as with a server. Only the way between them is another one.
+backend are the same as with a server. Only the way between them is another one, and what every page
+shows first is calculated here. That needs the packages of the backend, `backend/requirements.txt`.
 """
 
 import shutil
@@ -10,6 +11,8 @@ import sys
 import tempfile
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
+
+import opening
 
 HERE = Path(__file__).resolve().parent
 BACKEND = HERE.parent / "backend"
@@ -51,6 +54,7 @@ def build(site: Path) -> None:
     ):
         for file, place in [*package_files(folder), *backend_files()]:
             archive.write(file, place.as_posix())
+    opening.write_all(site / "first")
 
 
 if __name__ == "__main__":
