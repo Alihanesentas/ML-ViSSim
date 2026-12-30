@@ -1,8 +1,11 @@
 """Writes `docs/validation.md`: what is compared with what, how far it is off, and what is open.
+And `frontend/js/core/references.js`, from which the page of the app says it in one line.
 
 cd backend && python -m tests.unit.validation_page
 """
 
+import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -13,6 +16,7 @@ if __name__ == "__main__":
 from reference_checks import CHANCE, CHECKS, METHOD, ROUNDING
 
 PAGE = Path(__file__).parents[3] / "docs" / "validation.md"
+LINES = Path(__file__).parents[3] / "frontend" / "js" / "core" / "references.js"
 
 # Comparisons with something outside the app that have a test of their own: what, with what, where.
 ELSEWHERE = [
@@ -23,24 +27,8 @@ ELSEWHERE = [
     ("Lowest point of two terms, also with a robust error or an L1 penalty",
      "`least_squares` of SciPy, KKT conditions, `ElasticNet`",
      "test_lowest_point.py::test_two_terms", ("model curve_regression",)),
-    ("AdaGrad, RMSProp, Adadelta, Rprop, Adam, AdamW, Nadam, AMSGrad, Adamax, RAdam, momentum",
-     "recorded paths of PyTorch 2.16", "test_more_algorithms.py::test_the_same_path_as_pytorch",
-     tuple(f"algorithm {n}" for n in ("AdaGrad", "RMSProp", "Adadelta", "RProp", "Adam", "AdamW",
-                                      "Nadam", "AMSGrad", "Adamax", "RAdam"))),
-    ("CMA-ES: 30 steps in three directions",
-     "recorded steps of `purecma`, by the author of the method, with the width by the formula of his tutorial",
-     "test_outside.py::test_cma_es_walks_like_the_program_of_its_author", ("algorithm CMAES",)),
-    ("Particle swarm: 30 steps of 12 points", "recorded steps of scikit-opt 0.6.6",
-     "test_outside.py::test_the_swarm_flies_like_that_of_scikit_opt", ("algorithm ParticleSwarm",)),
     ("Self-organizing map: 8 steps of the net", "recorded batch steps of SuSi 1.4.3",
      "test_outside.py::test_the_net_of_neurons_moves_like_that_of_susi", ("lab dimensions som",)),
-    ("Conjugate gradient", "two steps are enough on a parabola",
-     "test_more_algorithms.py::test_conjugate_directions_need_two_steps_on_a_bowl",
-     ("algorithm ConjugateGradient",)),
-    ("Newton's method", "one step is enough on a parabola",
-     "test_algorithms.py::test_newton_needs_one_step_for_a_bowl", ("algorithm Newton",)),
-    ("Trust region: the step", "every place inside a circle",
-     "test_more_algorithms.py::test_the_lowest_place_inside_a_circle", ("algorithm TrustRegion",)),
     ("Standard errors and 95 % regions", "600 collections of data",
      "test_uncertainty.py::test_the_region_holds_the_truth_95_times_in_100", ()),
     ("Differential equations", "solutions known as a formula, and the order of the error",
@@ -589,16 +577,9 @@ ELSEWHERE = [
 
 # What has no reference from outside, and what is known about it all the same.
 OPEN = [
-    ("Stochastic gradient descent, steepest descent, coordinate descent",
-     "only by what they must do: every row once per epoch, right angles between steps, one number at a time",
-     tuple(f"algorithm {n}" for n in
-           ("StochasticGradientDescent", "SteepestDescent", "CoordinateDescent"))),
     ("Brute force, random search, own rule",
      "simple enough to be tested by their promises: it never climbs, a typed rule walks like the built-in one",
      tuple(f"algorithm {n}" for n in ("BruteForce", "RandomSearch", "OwnRule"))),
-    ("The step rules of differential evolution and the genetic algorithm",
-     "above only that they use nothing but the order of costs. Their steps are not compared with another "
-     "program, only with a second version of our own", ()),
     ("Bayesian optimisation: which place is chosen",
      "the guess and the doubt are checked, the choice from fixed places is a decision of this app", ()),
     ("Plans for the learning rate", "the shapes are our own; only their range and direction are tested", ()),
@@ -633,6 +614,14 @@ OPEN = [
     ("The pictures in the browser", "the browser tests look at what is drawn, not at every number", ()),
 ]  # fmt: skip
 
+# What the line on the page says about them.
+UNCHECKED = {
+    "algorithm BruteForce": "It tries every place of a grid, and the tests only ask that it misses none.",
+    "algorithm RandomSearch": "The tests only ask that it never climbs and that its seed repeats it.",
+    "algorithm OwnRule": "It is your own rule. The built-in rules, typed in, walk as they do on their own.",
+}
+PARTLY = {"algorithm BayesianSearch": " Where it looks next is not checked."}
+
 CONVENTIONS = [
     "The cost of a line is the mean of ½ (prediction − y)², so it is the sum of squares divided by 2 n.",
     "Penalties count next to the *mean* of the cost, not next to the sum. `alpha` of scikit-learn is n times as large.",
@@ -660,6 +649,46 @@ def short(value: float) -> str:
     return "0" if value == 0 else f"{value:.1e}" if not 0.01 <= value < 100 else f"{value:.2g}"
 
 
+def anchor(covers) -> str:
+    """A place in the table that a link can lead to."""
+    return f'<a id="{covers[0].lower().replace(" ", "-")}"></a>' if covers else ""
+
+
+def digits(tolerance: float) -> int:
+    return math.floor(-math.log10(tolerance) + 1e-9)
+
+
+def lines() -> str:
+    """What the page of the app says about its methods. The digits are those that the tests demand,
+    so the line holds on every computer."""
+    told = {}
+    for one in CHECKS:
+        for subject in one.covers if one.short else ():
+            how = (
+                "equal within chance"
+                if one.kind == CHANCE
+                else f"to {digits(one.tolerance)} digits"
+            )
+            told[subject] = [
+                f"Checked against {one.short}, {how}.{PARTLY.get(subject, '')}",
+                anchor(one.covers)[7:-6],
+            ]
+    for subject, text in UNCHECKED.items():
+        row = next(covers for *_, covers in OPEN if subject in covers)
+        told[subject] = [f"Not checked against anything outside the app. {text}", anchor(row)[7:-6]]
+    rows = [f"  {json.dumps(k)}: {json.dumps(told[k], ensure_ascii=False)}," for k in sorted(told)]
+    return "\n".join(
+        [
+            "// Written by backend/tests/unit/validation_page.py from what the tests compare. A test fails when",
+            "// it is not up to date. For every method: the line, and its place in docs/validation.md.",
+            "export const REFERENCES = {",
+            *rows,
+            "};",
+            "",
+        ]
+    )
+
+
 def write(measured: list[float]) -> str:
     text = [
         "# What the numbers are checked against",
@@ -679,7 +708,13 @@ def write(measured: list[float]) -> str:
         "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for one, error in zip(CHECKS, measured, strict=True):
-        cells = (one.method, one.reference, one.quantity, short(error), short(one.tolerance))
+        cells = (
+            anchor(one.covers) + one.method,
+            one.reference,
+            one.quantity,
+            short(error),
+            short(one.tolerance),
+        )
         text.append("| " + " | ".join((*cells, one.why, KINDS[one.kind])) + " |")
     text += [
         "",
@@ -705,13 +740,16 @@ def write(measured: list[float]) -> str:
         "",
         "| What | With what | Test in `backend/tests/unit` |",
         "| --- | --- | --- |",
-        *(f"| {what} | {source} | `{test}` |" for what, source, test, _covers in ELSEWHERE),
+        *(
+            f"| {anchor(covers)}{what} | {source} | `{test}` |"
+            for what, source, test, covers in ELSEWHERE
+        ),
         "",
         "## Not checked from outside",
         "",
         "| What | What is known |",
         "| --- | --- |",
-        *(f"| {what} | {known} |" for what, known, _covers in OPEN),
+        *(f"| {anchor(covers)}{what} | {known} |" for what, known, covers in OPEN),
         "",
         "## Conventions",
         "",
@@ -732,4 +770,5 @@ def shown_errors(text: str) -> list[str]:
 
 if __name__ == "__main__":
     PAGE.write_text(write([one.measure() for one in CHECKS]), encoding="utf-8")
-    print(f"written: {PAGE}")
+    LINES.write_text(lines(), encoding="utf-8")
+    print(f"written: {PAGE}, {LINES}")

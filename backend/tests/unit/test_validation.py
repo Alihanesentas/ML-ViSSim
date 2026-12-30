@@ -3,6 +3,7 @@
 import ast
 import math
 import os
+import re
 from pathlib import Path
 
 import numpy as np
@@ -45,6 +46,16 @@ def test_the_error_is_below_its_limit_and_the_one_on_the_page(k):
 def test_the_page_is_the_one_that_would_be_written():
     assert len(SHOWN) == len(CHECKS)
     assert TEXT == page.write([float(error) for error in SHOWN])
+
+
+def test_the_line_on_the_page_of_the_app_says_the_same():
+    """Every algorithm has a line, and it is the one that would be written from the comparisons."""
+    text = page.LINES.read_text(encoding="utf-8")
+    assert text == page.lines()
+    for one in ALGORITHMS:
+        assert f'"algorithm {one.name}": ["' in text
+    for place in re.findall(r', "([a-z-]+)"\],', text):
+        assert f'<a id="{place}"></a>' in TEXT
 
 
 def test_a_page_that_is_wrong_is_noticed():
