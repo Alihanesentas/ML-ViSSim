@@ -247,8 +247,8 @@ def test_a_building_block_brings_its_own_weights(page):
     page.keyboard.type("+")
     page.locator("#palette-tabs button", has_text="Building").click()
     page.locator('#palette button[aria-label="Hidden layer"]').click()
+    expect(page.locator("#weights .weight > span")).to_have_count(4 + 4 * 3 + 4 + 4 + 1)
     settled(page)
-    assert len(weights(page)) == 4 + 4 * 3 + 4 + 4 + 1
     assert page.locator("#formula-field .line").count() == 2
     assert page.locator("#message").inner_text() == ""
 
