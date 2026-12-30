@@ -177,6 +177,10 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Cutting a network down: what is cut stays cut | the number of connections after each round | `test_pruning_lab.py::test_what_is_cut_stays_cut` |
 | Cutting a network down: whole neurons | all 64 connections or none | `test_pruning_lab.py::test_whole_neurons_go_whole` |
 | Cutting a network down: the ticket | the first weights of the network | `test_pruning_lab.py::test_the_ticket_begins_where_it_began` |
+| Walking a hill by chance: the shares | the normal distribution | `test_sampling_lab.py::test_how_often_each_place_should_be_visited` |
+| Walking a hill by chance: walkers that are already right | the spread of the hill, 20,000 walkers | `test_sampling_lab.py::test_who_is_already_right_stays_right` |
+| Walking a hill by chance: the error of Langevin's steps | the formula for a bell-shaped hill | `test_sampling_lab.py::test_without_the_question_the_hill_gets_too_wide` |
+| Walking a hill by chance: the slopes | differences | `test_sampling_lab.py::test_the_slope_is_that_of_the_hill` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |
