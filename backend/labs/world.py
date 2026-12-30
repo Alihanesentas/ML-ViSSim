@@ -410,10 +410,13 @@ def tree_search(s):
                 now, gain, done = world.step(now, int(rng.integers(4)), rng)
                 share, depth = share * LATER, depth + 1
                 after += share * gain / LATER
-            for was, move, gain in reversed(way):
+            # A field it came back to counts once. Otherwise running into a wall looks popular.
+            first = {was: k for k, (was, _, _) in reversed([*enumerate(way)])}
+            for k, (was, move, gain) in reversed([*enumerate(way)]):
                 after = gain + LATER * after
-                count[was, move] += 1
-                total[was, move] += after
+                if first[was] == k:
+                    count[was, move] += 1
+                    total[was, move] += after
             if thought in keep:
                 step += 1
                 visits = np.sqrt(count.sum(axis=1) / count.sum(axis=1).max())
@@ -567,7 +570,7 @@ WORLD = Lab(
             "Knows the rules of the world and thinks before every move: it plays on in its head and looks closer where it went well.",
             tree_search,
             (
-                Dial("thoughts", "Thoughts before a move", 200, 8, 600, whole=True),
+                Dial("thoughts", "Thoughts before a move", 400, 8, 600, whole=True),
                 Dial("bold", "Curiosity in its head", 0.7, 0, 3),
                 SEED,
             ),
