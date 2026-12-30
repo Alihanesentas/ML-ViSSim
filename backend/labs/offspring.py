@@ -11,6 +11,7 @@ from labs.grounds import (
     EDGE,
     GROUND,
     NEAR,
+    OTHERS,
     PAIRS,
     SEED,
     Ground,
@@ -18,13 +19,13 @@ from labs.grounds import (
     crosses,
     held,
     low,
+    outcomes,
     power,
     rounds,
     ways,
 )
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, shown
 
-OTHERS = 20  # so many other seeds show whether it is chance
 ALONE = ("single", "matrix", "natural", "entropy")  # one place moves, so its way can be drawn
 SLOW = 6  # the first generations are shown in several pictures each
 
@@ -538,16 +539,7 @@ def _made(way, s, seed):
 
 
 def ends(way, s):
-    """How the same search ends with other seeds: how many arrive, the height in the middle, and how
-    many of the lowest places have somebody at the end."""
-    there, heights, valleys = 0, [], []
-    for k in range(OTHERS):
-        search, births = _made(way, s, 1000 + s.seed + k)
-        brood = next(brood for brood in births if search.over)
-        valleys.append(search.ground.found(brood.after))
-        there += search.ground.far(search.at) < NEAR
-        heights.append(search.best)
-    return there, float(np.median(heights)), float(np.mean(valleys))
+    return outcomes(lambda seed: _made(way, s, seed), s.seed)
 
 
 def _frames(way, s):

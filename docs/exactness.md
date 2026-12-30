@@ -105,6 +105,10 @@
   again, from three starts. With 11 cities it is always the exact one, and for the 52 places in Berlin it is the published one. With 60 cities
   it may be a few thousandths too long. If a method finds a shorter way, that one counts. The nearest city and 2-opt stand
   beside the ants because they need no learning and only a moment.
+- In the lab *Swarms* the constants are those of the papers, for a ground from −2 to 2. Particles may fly over the edge, and out
+  there nothing is tried. The bees of the *Bees Algorithm* search a patch that shrinks, which its authors added a few years later.
+  Bacteria do not call each other: that part of the paper is left out. Stochastic diffusion was made for finding
+  a pattern. Here everyone judges one pair of its numbers against somebody else.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

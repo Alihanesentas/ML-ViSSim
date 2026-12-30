@@ -31,6 +31,8 @@
   method is run with 20 other seeds as well, and pure chance stands beside them.
 - **Ants find the way:** a new lab. Ants look for the shortest way through all cities, with three published rules for their scent.
   Beside them tours have children, cool down or are simply untied. Click to add cities, or take 52 places in Berlin.
+- **Swarms:** a new lab with nine kinds of swarm: particles, ants, two kinds of bees, bacteria, glowworms, fish and a rumour. The
+  lines show the ways of the last rounds, and pure chance stands beside them.
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.

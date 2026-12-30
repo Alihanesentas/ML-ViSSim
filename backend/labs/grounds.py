@@ -64,7 +64,9 @@ class Ground:
         self.moved, self.size = np.array(moved), 2 * pairs
 
     def heights(self, places):
-        pairs = np.reshape(places, (*np.shape(places)[:-1], -1, 2)) - self.moved
+        pairs = (
+            np.reshape(places, (*np.shape(places)[:-1], np.shape(places)[-1] // 2, 2)) - self.moved
+        )
         return self.shape(pairs[..., 0], pairs[..., 1]).mean(axis=-1)
 
     def far(self, places):
@@ -99,6 +101,8 @@ class Search:
 
     def ask(self, places):
         heights = self.ground.heights(places)
+        if not len(heights):
+            return heights
         self.tries += len(heights)
         k = int(np.argmin(heights))
         if heights[k] < self.best:
@@ -113,6 +117,22 @@ class Search:
     def over(self):
         """No tries are left, or there is nothing left to find."""
         return self.tries >= self.most or self.best < 1e-13
+
+
+OTHERS = 20  # so many other seeds show whether it is chance
+
+
+def outcomes(make, seed):
+    """How the same search ends with other seeds: how many arrive, the height in the middle, and how
+    many of the lowest places have somebody at the end, on average. `make` begins one."""
+    there, heights, valleys = 0, [], []
+    for k in range(OTHERS):
+        search, course = make(1000 + seed + k)
+        last = next(one for one in course if search.over)
+        there += int(search.ground.far(search.at) < NEAR)
+        heights.append(search.best)
+        valleys.append(search.ground.found(last.after))
+    return there, float(np.median(heights)), float(np.mean(valleys))
 
 
 def held(places):
