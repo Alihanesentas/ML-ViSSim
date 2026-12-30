@@ -20,7 +20,7 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(0, 1fr
 .plate { position: absolute; inset: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
 .plate h2 { margin: 0; font-size: 15px; } .plate .hint { margin: 0; }
 .plate > svg { flex: 1; min-height: 0; width: 100%; display: block; }
-svg.own text { fill: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; } svg.own .name { fill: var(--ink); } svg.own .strong { fill: var(--ink); font-weight: 600; }
+svg.own text { fill: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; } svg.own .word { fill: var(--ink); } svg.own .strong { fill: var(--ink); font-weight: 600; }
 .verdict { margin: 0 0 14px; padding-bottom: 14px; border-bottom: 1px solid var(--grid); }
 .verdict p { margin: 4px 0 0; } .verdict .big { font-size: 20px; font-weight: 600; line-height: 1.25; margin: 0; }
 .notes { margin: 6px 0 0; padding: 0; list-style: none; } .notes li { padding: 5px 0 5px 20px; position: relative; font-size: 13px; line-height: 1.4; }
@@ -29,13 +29,13 @@ svg.own text { fill: var(--soft); font-size: 13px; font-variant-numeric: tabular
 .pair-of { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding-bottom: 54px; }
 .pair-of > div { display: flex; flex-direction: column; min-height: 0; } .pair-of svg { flex: 1; min-height: 0; width: 100%; }
 .pair-of h3 { margin: 6px 0 0; font-size: 14px; display: flex; align-items: center; gap: 8px; } .pair-of h3 small { font-weight: 400; color: var(--soft); font-size: 13px; }
-.code { flex: 1; min-height: 0; overflow: hidden; margin: 8px 0 0; font: 13px/1.55 ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace; color: var(--ink); white-space: pre; }
+.code { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; margin: 8px 0 0; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace; color: var(--ink); white-space: pre; }
 .code .c { color: var(--soft); } .code .n { color: var(--run-1); } .code .s { color: var(--run-3); }
-.stack-of { display: grid; grid-template-columns: 26px 170px 120px 130px 1fr auto; gap: 0 18px; align-items: center; }
+.stack-of { display: grid; grid-template-columns: 26px 170px 120px 130px 1fr auto; gap: 0; align-items: center; }
 .stack-of > * { min-height: 40px; display: flex; align-items: center; border-bottom: 1px solid var(--grid); }
 .stack-of .h { min-height: 28px; color: var(--soft); font-size: 13px; }
 .stack-of .num { font-variant-numeric: tabular-nums; }
-.stack-of .f { border-bottom: 1px solid var(--line); }
+
 .bars { height: 8px; background: var(--soft); border-radius: 1px; }
 table td:first-child, table th:first-child { text-align: left; }
 @media (max-width: 760px) { main { display: flex !important; flex-direction: column; height: auto !important; padding: 12px; } #setup { display: none; } #stage { height: 640px; flex: none; } #record { height: 260px; flex: none; } #facts { order: 2; } #bench { flex-wrap: wrap; } #record { order: 3; } }
