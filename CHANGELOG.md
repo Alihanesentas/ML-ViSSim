@@ -11,6 +11,8 @@
 - **More methods checked from outside:** CMA-ES, the particle swarm, the self-organizing map and both Hopfield networks are now
   compared with other programs, a published energy or an exact chance. All of them agree. One thing came out: a neuron of the
   self-organizing map that hears of no point went to the middle, and now it stays where it is.
+- **A way from nothing:** the gallery begins with ten steps through the pages that are there, from walking downhill to a model of one's own.
+  Each has an example to open and one thing to look for, and every other page says after which step it is easy to follow.
 - **When a PINN goes wrong:** a new lab. Ten networks with other first weights learn the same equation. With growth up to a
   limit most of them get stuck at zero with a low cost, and a short push falls between the times at which the law is asked.
   Two ways help, each where it fits: letting the range grow piece by piece, and moving the times to where the law is

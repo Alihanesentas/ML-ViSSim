@@ -53,6 +53,34 @@ def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps): 
     expect(card).to_have_count(0)
 
 
+def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F811
+    page = visitor.new_page()
+    page.goto(f"{address}simulations.html")
+    expect(page.locator("#way li")).to_have_count(10)
+    page.wait_for_load_state("networkidle")  # the server does not like half a picture
+    page.get_by_role("link", name="Start from nothing").click()
+    way, wide = page.locator(".way"), page.viewport_size["width"]
+    # Every example is opened once by somebody with a large window, the first three also on a phone.
+    last = 10 if wide > 640 else 3
+    for step in range(1, last + 1):
+        expect(way).to_contain_text(f"Step {step} of 10")
+        finished(page)
+        expect(page.get_by_role("dialog")).to_have_count(0)
+        way.get_by_role("button").click()
+        expect(page.locator("#example-text")).not_to_be_empty()
+        finished(page)
+        assert page.evaluate("document.documentElement.scrollWidth") <= wide
+        way.locator(".next").click()
+    if last < 10:
+        expect(way).to_contain_text("Step 4 of 10")
+        page.goto(f"{address}simulations.html")
+        expect(page.locator("#way .seen")).to_have_count(4)
+        expect(page.locator("#go-on")).to_have_text("Go on with step 5")
+    else:
+        expect(page.locator("#simulations .card").first).to_be_in_viewport()
+    page.wait_for_load_state("networkidle")
+
+
 def test_the_tour_comes_once_and_can_be_asked_for(visitor, address):  # noqa: F811
     page = visitor.new_page()
     page.goto(address)

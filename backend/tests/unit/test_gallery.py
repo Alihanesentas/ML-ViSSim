@@ -39,6 +39,25 @@ def test_the_numbers_on_the_page_are_right():
     assert len(TORCH) == 12 and "twelve algorithms" in PAGE
 
 
+def test_every_step_of_the_way_leads_to_an_example_that_is_there():
+    way = (WEB_CLIENT / "js" / "core" / "way.js").read_text("utf-8")
+    steps = re.findall(r'^  \["([^"]+)", "([^"]+)", "[^"]+", "[^"]+"\],$', way, re.M)
+    assert len(steps) == 10 and "Ten ideas" in PAGE
+    folders = {"index": "surface"}
+    for href, example in steps:
+        assert href in {line[0] for line in LINES}
+        if href.startswith("lab.html"):
+            assert example in [one.label for one in LABS[href.split("=")[1]].examples]
+        else:
+            name = href.split(".")[0]
+            folder = WEB_CLIENT / "js" / folders.get(name, name)
+            assert any(f'"{example}"' in file.read_text("utf-8") for file in folder.glob("*.js"))
+    pages = (WEB_CLIENT / "js" / "core" / "pages.js").read_text("utf-8")
+    groups = re.findall(r'^  "([^"]+)": \[$', pages, re.M)
+    hints = dict(re.findall(r'"([^"]+)": (\d+),', way))
+    assert set(hints) <= set(groups) and all(1 <= int(step) <= 10 for step in hints.values())
+
+
 def test_the_line_of_adam_is_a_real_one():
     adam = ALGORITHMS.get("Adam")({"learning_rate": 0.1})
     model, data = ModelService().get("himmelblau"), DataService().generate("curve")
