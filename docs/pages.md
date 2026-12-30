@@ -287,7 +287,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Twenty-eight labs
+## Twenty-nine labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -322,6 +322,7 @@ on the same data. The list at the upper left opens them.
 | Generation by generation | genetic algorithm, also with sharing and on islands, evolution strategies with the rule of one fifth and with inherited steps, evolutionary programming, differential evolution, JADE, SHADE, L-SHADE, CMA-ES, natural evolution strategy, cross-entropy, cultural algorithm, clonal selection, pure chance |
 | Ants find the way | ant system, ant colony system, max-min ant system, genetic algorithm with order crossover, memetic algorithm, simulated annealing, 2-opt, random tours |
 | Swarms | particle swarm, also in a ring, ants without ways (ACO_R), artificial bee colony, Bees Algorithm, bacterial foraging, glowworms, fish school, stochastic diffusion, pure chance |
+| New names, old ideas | harmony search, fireflies, bats, cuckoos, grey wolves, whales, moths, ant lions, salps, sine cosine, Harris hawks, gravitational search, teaching and learning, biogeography, Jaya, flower pollination, black hole, invasive weeds, imperialist competition, cats, multi-verse, fireworks, brain storm, dragonflies, grasshoppers, slime mould, arithmetic optimization, equilibrium, marine predators, sparrows, butterflies, elephants, and four well-known ones beside them |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -521,6 +522,25 @@ tries, and how many of four valleys of the same depth have somebody in them at t
 
 The more they share, the faster they are, and the sooner they all sit in the same wrong place. On the bent valley some swarms are
 worse than pure chance.
+
+*New names, old ideas* has 32 searches that carry the name of an animal or of something else, and says of each one what it is close to.
+How many of 20 seeds arrive with 1500 tries, when the lowest place is exactly in the middle of the ground and when it is not:
+
+| | Close to | In the middle | Elsewhere |
+|---|---|---|---|
+| Harmony search (2001) | Evolution strategy | 16 | **20** |
+| Biogeography (2008) | Genetic algorithm | 13 | 6 |
+| Grey wolf (2014) | Particle swarm | 4 | 1 |
+| Whale (2016) | Particle swarm | 13 | 0 |
+| Harris hawks (2019) | Particle swarm | **20** | 0 |
+| Slime mould (2020) | Particle swarm | **20** | 0 |
+| Sparrows (2020) | none | **20** | 0 |
+| Arithmetic (2021) | none | **20** | 0 |
+| Particle swarm (1995) | | 2 | 0 |
+| Pure chance | | 0 | 0 |
+
+Most test problems of the papers have their lowest place in the middle. A method that is drawn there looks excellent, and is lost when the
+goal moves. [Kudela (2023)](https://arxiv.org/abs/2301.01984) found it in 47 of 90 methods. There are hundreds more of these names.
 
 <!-- evolution -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)

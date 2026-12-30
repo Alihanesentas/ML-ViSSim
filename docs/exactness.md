@@ -109,6 +109,12 @@
   there nothing is tried. The bees of the *Bees Algorithm* search a patch that shrinks, which its authors added a few years later.
   Bacteria do not call each other: that part of the paper is left out. Stochastic diffusion was made for finding
   a pattern. Here everyone judges one pair of its numbers against somebody else.
+- The rules in the lab *New names, old ideas* are those of the papers. Lengths that a paper gives as a number of its own are
+  scaled to a ground from −2 to 2. Whom each one is close to is what the critical papers say for harmony search, fireflies, bats,
+  cuckoos, grey wolves, whales, moths, ant lions, gravitational search and biogeography. For the others it is our own reading of the rule.
+- Which of them are drawn to the middle agrees with the list of Kudela (2023) for 25 of the 29 that are in it. Salps, dragonflies
+  and Jaya are on his list, and here the difference is small. The fireworks are not on it, and here they are drawn to the middle, as others
+  have found.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

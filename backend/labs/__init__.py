@@ -28,6 +28,7 @@ from labs.tracking import TRACKING
 from labs.twice import TWICE
 from labs.unusual import UNUSUAL
 from labs.world import WORLD
+from labs.zoo import ZOO
 
 LABS = {
     "astray": ASTRAY,
@@ -50,6 +51,7 @@ LABS = {
     "offspring": OFFSPRING,
     "ants": ANTS,
     "swarms": SWARMS,
+    "zoo": ZOO,
     "world": WORLD,
     "ties": TIES,
     "digits": DIGITS,
