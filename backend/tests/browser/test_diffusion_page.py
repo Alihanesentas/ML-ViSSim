@@ -6,9 +6,12 @@ from urllib.parse import quote, unquote
 
 import numpy as np
 import pytest
-from playwright.sync_api import expect
+from playwright.sync_api import Error, expect
 from test_film import saved
 from test_page import address, browser, stop  # noqa: F401
+
+from services.diffusion.diffusion_service import Plan
+from services.diffusion.diffusion_trainings import Training
 
 QUICK = {"steps": 400, "neurons": 32, "noise_steps": 40, "walk_steps": 40, "points": 300}
 
@@ -228,3 +231,34 @@ def test_small_screens_do_not_scroll_sideways(browser, address):  # noqa: F811
     film, player = (page.locator(part).bounding_box() for part in ("#film", "#player"))
     assert film["y"] + film["height"] <= player["y"]
     page.close()
+
+
+def test_a_graphics_card_learns_what_python_learns(browser, address):  # noqa: F811
+    """The same first numbers, points and noise. Here the card is imitated, which needs all of
+    Chrome; a page on its own never uses such a card."""
+    plan = {"steps": 130, "neurons": 16, "layers": 2, "batch": 32, "seed": 5}
+    imitate = ["--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader"]
+    try:
+        chrome = browser.browser_type.launch(channel="chrome", args=imitate)
+    except Error:
+        pytest.skip("Chrome is not installed")
+    page = chrome.new_page()
+    page.goto(place(address))
+    assert page.evaluate("navigator.gpu.requestAdapter().then((card) => !!card)")
+    ask = """async ([plan, imitated]) => {
+        const { trainOnCard } = await import("/js/diffusion/card.js");
+        const { post } = await import("/js/core/api.js"), steps = [];
+        const job = await post("begin_diffusion", plan);
+        const end = await trainOnCard(job, (step) => steps.push(step), () => false, imitated);
+        return end && { ...end, seen: steps };
+    }"""
+    assert page.evaluate(ask, [plan, False]) is None
+    found = page.evaluate(ask, [plan, True])
+    chrome.close()
+    right = Training(Plan(**plan))
+    right.go_on(60)
+    right = right.describe()
+    assert found["state"] == "done" and found["seen"] == [100, 130]
+    assert found["loss"] == pytest.approx(right["loss"], rel=1e-4)
+    for mine, wanted in zip(found["moments"], right["moments"], strict=True):
+        assert mine == pytest.approx(wanted, rel=1e-4)

@@ -5,7 +5,8 @@ from flask import Blueprint, jsonify
 
 from api import requests as read
 from core.errors import InvalidInput
-from core.packing import packed
+from core.packing import packed, unpacked
+from models.denoiser import TIMES
 from services.data.letters import MOST_LETTERS
 from services.data.shapes import SHAPES, Shape
 from services.diffusion.diffusion_service import (
@@ -17,6 +18,7 @@ from services.diffusion.diffusion_service import (
     Walk,
     add_noise,
     kept,
+    moments,
 )
 from services.diffusion.diffusion_trainings import DiffusionTrainings, Training
 
@@ -56,6 +58,32 @@ def create_diffusion_api() -> Blueprint:
         training, since = named(body), read.whole_number(body, "since", 0, 0, 10**6)
         training.go_on()
         return jsonify(training.describe(since))
+
+    @api.post("/lessons_diffusion")
+    def lessons_diffusion():
+        """What the network is shown in the next steps, for a graphics card that trains it."""
+        body = read.json_body()
+        training = named(body)
+        since = read.whole_number(body, "since", 0, 0, training.plan.steps - 1)
+        count = read.whole_number(body, "count", 100, 1, 500)
+        begin, lessons = training.lessons(since, count)
+        x, time, noise = (packed(np.concatenate(part)) for part in zip(*lessons, strict=True))
+        answer = {"x": x, "time": time, "noise": noise}
+        if since == 0:
+            net = training.plan.net()
+            answer |= {"begin": packed(begin), "sizes": net.sizes, "turns": TIMES.tolist()}
+            answer |= {"waves": net.waves.tolist(), "moments": moments(training.plan.steps)}
+            answer["rate"] = training.plan.rate
+        return jsonify(answer)
+
+    @api.post("/take_diffusion")
+    def take_diffusion():
+        """The end of a training on a graphics card. From here on it is like any other."""
+        body = read.json_body()
+        training = named(body)
+        losses, networks = (unpacked(read.text(body, key)) for key in ("losses", "networks"))
+        training.take_over(losses, networks)
+        return jsonify(training.describe())
 
     @api.post("/noise_diffusion")
     def noise_diffusion():

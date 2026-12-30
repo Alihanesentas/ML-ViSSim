@@ -1,6 +1,7 @@
 // The page that shows up to four cost surfaces next to each other, with one camera and one playback.
 import { showCompany } from "../core/company.js";
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { EXAMPLES } from "./examples.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
@@ -375,6 +376,7 @@ function showWalk() {
   $("start0").value = state.plan.start?.[0] ?? "";
   $("start1").value = state.plan.start?.[1] ?? "";
   $("max-steps").value = state.plan.steps;
+  showChecked(...state.plan.panes.map((one) => ({ name: algorithmOf(one).label, subject: `algorithm ${one.algorithm}` })));
   if (!box || !pane.walk || box.contains(document.activeElement) || box.dataset.key === key) return;
   box.dataset.key = key;
   box.dataset.ofKind = pane.algorithm;

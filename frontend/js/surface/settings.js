@@ -47,7 +47,8 @@ export function controlsOf(model, now, set) {
 export function showSettings(onchange) {
   const model = kind();
   $("model-settings").hidden = !model?.hyperparameters.length;
-  if (!model) return;
+  // A function of one's own has none, and those of the model before it must not stay behind.
+  if (!model) return $("model-controls").replaceChildren();
   const now = (name) => state.settings[model.name]?.[name] ?? model.settings[name];
   const set = (name, value, live, choice) => {
     (state.settings[model.name] ??= {})[name] = value;

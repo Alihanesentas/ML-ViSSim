@@ -2,6 +2,12 @@
 
 ## Not released yet
 
+- **Depth as a redshift:** a switch beside **Depth colours** shows how deep a place lies by the colour of light that falls into it, from
+  red (700 nm) at the highest cost over orange, yellow, green and blue to violet (400 nm) at the lowest. Every colour has the same
+  share of the height, and the scale says both the cost and the wavelength.
+- **A guide to all simulations:** ten chapters lead from the first step downhill to networks, evolution and laws of nature, in an order
+  where each part needs only the ones before it. An example opens with its part of the guide beside the picture. Most parts end
+  with a question to answer before looking, and a list at the end says where each word is explained.
 - **A new look for all pages:** still dark, with one lit picture in the middle, a typeface of its own, sliders like rulers and
   balls with light and shadow that roll from step to step. Every picture has the same colours for the same things, and a lab says
   in one line what its colours mean. Zooming is smoother, and paths keep their width on the screen.
@@ -25,6 +31,9 @@
 - **Can this answer be trusted?** The playground says so when a network solves an equation: how far it is off a known solution, or, if there
   is none, whether the law is broken at some place, a condition is missed, or four more networks say something else. On laws it was
   not made with it found 84 % of the wrong answers and called no right one wrong.
+- **Three methods calculated wrongly, and do no more:** *Adafactor* counted its first slope twice and then went up to seven times too
+  slowly for a while. *Tree search* counted a field it came back to again and again, so where nothing slips it ran into the wall for
+  ever. Filling a table *one place at a time* asked a lower price for large numbers than the other method on the page did.
 - **More methods checked from outside:** CMA-ES, the particle swarm, the self-organizing map and both Hopfield networks are now
   compared with other programs, a published energy or an exact chance. All of them agree. One thing came out: a neuron of the
   self-organizing map that hears of no point went to the middle, and now it stays where it is.

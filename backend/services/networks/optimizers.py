@@ -132,24 +132,25 @@ class Steps:
             steps *= np.where((length > 0) & (long > 0), length / np.maximum(long, 1e-300), 1.0)
         return w - rate * step
 
-    def _adafactor(self, w, slope_at, rate, decay=0.99):
+    def _adafactor(self, w, slope_at, rate):
         """RMSProp that keeps one number per row and per column of a layer, not one per weight."""
         slope = slope_at(w)
         step = np.empty_like(slope)
+        new = self.taken**-0.8  # the first slope counts fully, so nothing has to be corrected
         for k, (part, steps) in enumerate(
             zip(self._layers(slope), self._layers(step), strict=True)
         ):
-            squares, before = part**2 + 1e-30, self.memory.get(k)
+            now = squares = part**2 + 1e-30
             if part.ndim == w.ndim + 1:
-                now = (squares.mean(-1, keepdims=True), squares.mean(-2, keepdims=True))
-            else:
-                now = (squares,)
-            if before:
-                now = tuple(decay * a + (1 - decay) * b for a, b in zip(before, now, strict=True))
-            self.memory[k] = now
-            fair = 1 - decay**self.taken if before else 1.0
-            size = now[0] * now[1] / now[0].mean(-2, keepdims=True) if len(now) > 1 else now[0]
-            steps[...] = part / np.sqrt(size / fair)
+                now = np.stack(
+                    np.broadcast_arrays(
+                        squares.mean(-1, keepdims=True), squares.mean(-2, keepdims=True)
+                    )
+                )
+            now = self.memory[k] = (1 - new) * self.memory.get(k, 0) + new * now
+            if part.ndim == w.ndim + 1:
+                now = now[0] * now[1] / now[0].mean(-2, keepdims=True)
+            steps[...] = part / np.sqrt(now)
             # No step of a layer may be much longer than usual.
             axes = tuple(range(w.ndim - 1, part.ndim))
             steps /= np.maximum(1.0, np.sqrt((steps**2).mean(axis=axes, keepdims=True)))

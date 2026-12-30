@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from core.packing import packed, unpacked
 from models import layers
 from models.denoiser import Denoiser
 from models.layers import Adam
@@ -26,6 +27,7 @@ from services.diffusion.diffusion_service import (
     kept,
     levels,
     moments,
+    prepare,
     seen_by,
     take_noise_away,
     train,
@@ -319,6 +321,30 @@ def test_a_training_goes_on_where_it_stopped(client, post, monkeypatch):
     again = post("/begin_diffusion", **body)
     assert again["step"] == 3 and len(again["loss"]) == 3
     post("/walk_diffusion", id=training["id"], moment=0, points=20, walk_steps=3)
+
+
+def test_a_card_is_given_the_same_training(client, post):
+    """A graphics card learns from what Python learns from, and its end is taken as it is."""
+    plan = {"steps": 25, "batch": 9, "neurons": 5, "seed": 3}
+    id = post("begin_diffusion", **plan)["id"]
+    begin, lessons = prepare(Plan(**plan))
+    first = post("lessons_diffusion", id=id, since=0, count=10)
+    then = post("lessons_diffusion", id=id, since=10, count=100)
+    assert (unpacked(first["begin"]) == begin).all() and first["moments"] == moments(25)
+    for key, part in zip(("x", "time", "noise"), zip(*lessons, strict=True), strict=True):
+        there = np.concatenate([unpacked(first[key]), unpacked(then[key])])
+        assert (there == np.concatenate(part).astype("f4").ravel()).all()
+    _begun, *steps = train(Plan(**plan))
+    networks = packed(np.concatenate([one for _step, _loss, one in steps if one is not None]))
+    losses = np.array([loss for _step, loss, _network in steps])
+    for wrong in (losses[1:], losses * np.nan):
+        body = {"id": id, "losses": packed(wrong), "networks": networks}
+        assert client.post("/take_diffusion", json=body).status_code == 400
+    taken = post("take_diffusion", id=id, losses=packed(losses), networks=networks)
+    other = Training(Plan(**plan))
+    other.go_on(60)
+    assert taken["state"] == "done" and taken["moments"] == other.describe()["moments"]
+    assert taken["loss"] == pytest.approx(other.describe()["loss"], rel=1e-6)
 
 
 def test_it_needs_no_threads_and_no_large_packages():

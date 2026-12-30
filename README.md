@@ -12,10 +12,12 @@
   <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html"><b>▶ All 58 simulations</b></a>
   &nbsp;·&nbsp;
   <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html#way"><b>New here? Ten steps, one after the other</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://alihanesentas.github.io/ML-ViSSim/guide.html"><b>The guide</b></a>
   <br>They run in your browser. There is nothing to install.
 </p>
 
-![Three algorithms walk down the same surface. Two stop in the first valley, one rolls on into the lowest](docs/images/walk.gif)
+![Three algorithms walk into a narrow valley. One needs a single step, one swings from wall to wall, and one is slow on the floor](docs/images/walk.gif)
 
 36 ways down a cost surface, from gradient descent to CMA-ES, and more than 60 models, from a straight line to a
 transformer. No picture is a prepared animation: every point stands where the calculation has put it.

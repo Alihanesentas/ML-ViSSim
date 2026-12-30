@@ -1,5 +1,7 @@
 // The page on which a diffusion model learns a shape and makes new points of it out of noise.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
+import { WITHIN } from "../core/transport.js";
 import { Cloud, colours } from "./cloud.js";
 import { EXAMPLES, USUAL } from "./examples.js";
 import { filmButton } from "../core/film.js";
@@ -8,6 +10,7 @@ import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, con
 import { plot } from "../core/plot.js";
 import { connectPad } from "../core/pad.js";
 import { showPages } from "../core/pages.js";
+import { trainOnCard } from "./card.js";
 import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "../core/planform.js";
 import { drawPoints } from "../core/sketch.js";
 import { fill } from "../core/slider.js";
@@ -79,6 +82,17 @@ async function learn({ wait = 0, then, same = false } = {}) {
 /** Trains one part after the other and shows what the network can do so far. */
 async function goOn(mine) {
   let seen = -1;
+  if (WITHIN && state.job.state === "learning" && !state.job.step && !state.stopped) {
+    const showStep = (step) => {
+      $("learning").hidden = false;
+      $("learned").value = step / state.job.steps;
+      $("learning-text").textContent = `Step ${grouped(step)} of ${grouped(state.job.steps)} on the graphics card`;
+    };
+    const taken = await trainOnCard(state.job, showStep, () => mine !== turn || state.stopped).catch((error) => { console.warn(error); });
+    if (mine !== turn) return false;
+    // Without a card, or if it fails, Python trains as before.
+    if (taken) Object.assign(state, { job: taken, loss: taken.loss });
+  }
   while (state.job.state === "learning" && !state.stopped) {
     const { job } = state, newest = job.moments.length - 1;
     $("learning").hidden = false;
@@ -385,6 +399,7 @@ const TOUR = [
 ];
 
 showPages();
+showChecked({ subject: "page diffusion" });
 state.choices = await get("diffusion_choices").catch((error) => { say(error.message); throw error; });
 // A link to certain settings is there to show them, not the tour.
 const shared = location.hash.length > 1;

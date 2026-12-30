@@ -1,5 +1,6 @@
 // The page of all labs. What there is to set, to see and to say comes from the backend: backend/labs.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
 import { keyOf } from "./keys.js";
@@ -180,6 +181,7 @@ function showControls() {
   const { plan, lab } = state;
   $("method").value = plan.method;
   $("method-text").textContent = method().about;
+  showChecked({ subject: `lab ${name} ${plan.method}` });
   $("method-controls").replaceChildren(...method().settings.map(control));
   $("data-controls").replaceChildren(...lab.settings.map(control));
   $("clear").hidden = !plan.added.length;

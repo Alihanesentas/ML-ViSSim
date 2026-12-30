@@ -140,6 +140,30 @@ def test_an_induction_head_can_be_turned_off(page, address):  # noqa: F811
     expect(page.locator("#say")).to_contain_text("It has found the rule")
 
 
+def test_late_numbers_of_the_heads_do_no_harm(page, address):  # noqa: F811
+    # The answers wait until the test lets them go.
+    page.add_init_script("""
+        const ask = window.fetch;
+        window.held = [];
+        window.fetch = async (...what) => {
+            const answer = await ask(...what);
+            if (answer.url.endsWith("heads_attention") && window.held)
+                await new Promise((done) => window.held.push(done));
+            return answer;
+        };
+    """)
+    opened(page, address)
+    page.wait_for_function("window.held.length === 1")
+    # The same training again, before that answer is there. The backend knows it by the same name.
+    page.select_option("select[data-name=task]", "reverse")
+    page.wait_for_function("window.held.length === 2")
+    page.evaluate("window.held[0]()")
+    page.wait_for_timeout(300)
+    expect(page.locator("#heads small").first).to_have_text("")
+    page.evaluate("window.held[1]()")
+    expect(page.locator("#heads small").first).to_contain_text("Looks")
+
+
 def test_an_own_sequence(page, address):  # noqa: F811
     opened(page, address, **SMALL)
     field = page.locator("#sequence")
