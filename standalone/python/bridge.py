@@ -2,7 +2,12 @@
 
 import traceback
 
+from loops import use_quick_loops
+
 from app import create_app
+
+if not use_quick_loops():
+    print("NumPy keeps its own loops, which are slower")
 
 app = create_app()
 # Otherwise Flask would turn a missing package into an error page before we see it.

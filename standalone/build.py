@@ -23,7 +23,8 @@ def backend_files():
         place = file.relative_to(BACKEND)
         if place.parts[0] not in NOT_NEEDED and not place.parts[0].startswith("."):
             yield file, place
-    yield HERE / "python" / "bridge.py", Path("bridge.py")
+    for name in ("bridge.py", "loops.py", "loops.so"):
+        yield HERE / "python" / name, Path(name)
 
 
 def package_files(folder: str):

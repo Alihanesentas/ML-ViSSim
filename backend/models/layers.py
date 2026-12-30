@@ -4,17 +4,12 @@ import sys
 
 import numpy as np
 
-# Inside a browser numpy has no fast matrix product. This way takes about a quarter less time there.
 IN_BROWSER = sys.platform == "emscripten"
 
 
 def times(a: np.ndarray, b: np.ndarray, turned: bool = False) -> np.ndarray:
     """The matrix product a @ b, or a.T @ b with `turned`."""
-    if not IN_BROWSER:
-        return a.T @ b if turned else a @ b
-    if turned:
-        return np.einsum("ij,kj->ik", np.ascontiguousarray(a.T), np.ascontiguousarray(b.T))
-    return np.einsum("ij,jk->ik", a, b)
+    return a.T @ b if turned else a @ b
 
 
 class Layers:
