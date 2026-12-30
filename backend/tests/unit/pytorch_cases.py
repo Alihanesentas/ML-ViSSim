@@ -336,3 +336,21 @@ def curve():
         given.append((name, w, x, y))
         answers += [_predict(w, x, bend), [_cost(w, x, y, bend, 0.1)], _slope(w, x, y, bend, 0.1)]
     return given, answers
+
+
+@case
+def adafactor():
+    """Twelve steps with slopes by chance, large at first and then small."""
+    from models.activations import ACTIVATIONS
+    from services.networks.optimizers import Steps
+    from services.networks.training_service import Net, Plan
+
+    plan, net = Plan((5, 4), optimizer="adafactor", rate=0.1), Net((5, 4), ACTIVATIONS["tanh"])
+    rng = np.random.default_rng(21)
+    slopes = rng.normal(size=(12, net.count)) * np.geomspace(3, 0.01, 12)[:, None]
+    begin = w = rng.normal(size=net.count)
+    steps, way = Steps(plan, net, 12), []
+    for slope in slopes:
+        way.append(w := steps(w, lambda _, slope=slope: slope))
+    shapes = [part.shape for pair in net.parts(begin) for part in pair]
+    return (shapes, begin, slopes), way
