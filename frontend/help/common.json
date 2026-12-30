@@ -6,13 +6,10 @@
   },
   "#player": {
     "name": "Playback",
-    "text": "Goes through steps that are already calculated. Nothing here changes the result. Space plays, ← and → go one step, R goes back to the start.",
+    "text": "Goes through steps that are already calculated, so nothing here changes the result. The speed only says how fast they are shown. Space plays, ← and → go one step, R goes back to the start.",
     "options": {
       "film": "Plays what is shown here once and saves it as a video file on your computer."
-    }
-  },
-  "#speed": {
-    "text": "How fast the steps are shown. It does not make the method faster or slower: the same steps are shown for a longer or a shorter time.",
-    "plain": true
+    },
+    "covers": "#speed"
   }
 }

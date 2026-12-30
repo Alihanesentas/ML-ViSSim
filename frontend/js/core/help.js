@@ -7,10 +7,9 @@ import { drawing, element } from "./format.js";
 const ROOT = new URL("../../help/", import.meta.url);
 const CONTROLS = "input, select, textarea, button, [role=textbox]";
 /** What says itself what it does, or says it already in its title. */
-const PLAIN = "#tour, .pages *, .way *, #company *, .remove, .leave, #time, #play, #reset, #back, #step, #cancel, .info, #ends *, #log *, #maps *, #plan *, #strip *, #tiles *";
-const MARGIN = 10, GAP = 8, SOON = 140;
+const PLAIN = "#tour, #no-table, .words *, .pages *, .way *, #company *, .remove, .leave, #time, #play, #reset, #back, #step, #cancel, .info, #ends *, #log *, #maps *, #plan *, #strip *, #tiles *";
+const MARGIN = 10, GAP = 8, SOON = 140, MANY = 8, TALLEST = 460;
 
-const inside = "#setup";
 const box = element("div", { id: "info", role: "tooltip", hidden: true });
 let said = {}, shown = null, held = false, closing;
 
@@ -32,7 +31,8 @@ async function read(name) {
 
 const isName = (key) => /^[\w.*-]+$/.test(key) && !key.startsWith(".");
 /** The method or the algorithm a control belongs to, whose own words come before those for all. */
-const owner = (control) => control.closest("[data-of-kind]")?.dataset.ofKind ?? (control.closest("#method-controls") && document.getElementById("method")?.value);
+const OWNERS = { "#method-controls": "method", "#model-controls, #pane-settings": "model" };
+const owner = (control) => control.closest("[data-of-kind]")?.dataset.ofKind ?? document.getElementById(Object.entries(OWNERS).find(([where]) => control.closest(where))?.[1])?.value;
 
 function wordsOf(control) {
   const { name } = control.dataset, about = said[`${owner(control)}.${name}`] ?? said[name] ?? said[`${owner(control)}.*`];
@@ -74,9 +74,12 @@ const nameOf = (host) => {
   return own ?? "";
 };
 
+const menuIn = (one) => (one.matches("select") ? one : one.matches(".row") ? one.querySelector("select") : null);
+
 /** What there is to choose from: [name, words, whether it is chosen]. */
 function choices(one, options = {}) {
-  if (one.matches("select")) return [...one.options].filter((o) => o.value && !o.disabled).map((o) => [o.textContent, options[o.value] ?? options[o.textContent] ?? o.dataset.about, o.selected]);
+  const menu = menuIn(one);
+  if (menu) return [...menu.options].filter((o) => o.value && !o.disabled).map((o) => [o.textContent, options[o.value] ?? options[o.textContent] ?? o.dataset.about, o.selected]);
   const radios = [...one.querySelectorAll("input[type=radio]")];
   if (radios.length) return radios.filter((r) => !r.closest("label").hidden).map((r) => [r.closest("label").textContent.trim(), options[r.value] ?? r.closest("label").title, r.checked]);
   return [...one.querySelectorAll("button:not(.info), label")].filter((b) => !b.hidden && (options[keyOf(b)] || b.title) && !b.matches(PLAIN)).map((b) => [b.textContent.trim() || b.getAttribute("aria-label"), options[keyOf(b)] ?? b.title, b.matches("[aria-pressed=true], [aria-selected=true]") || !!b.querySelector(":checked")]);
@@ -85,34 +88,33 @@ const keyOf = (button) => button.id || button.dataset.place || button.dataset.na
 
 function fill({ one, host, about }) {
   const name = about.name ?? (one.getAttribute("aria-label")?.replace(/, slider$/, "") || nameOf(host));
-  const list = choices(one, about.options).filter(([, words]) => words);
+  let list = [...choices(one, about.options).filter(([, words]) => words), ...Object.entries(about.also ?? {})];
+  // In a long list the chosen one comes first, or nobody would find it.
+  if (list.length > MANY) list = [...list.filter(([, , on]) => on), ...list.filter(([, , on]) => !on)];
+  box.classList.toggle("long", list.length > 4);
   box.replaceChildren(...(name ? [element("strong", {}, name)] : []), ...(about.text ? [element("p", {}, about.text)] : []),
     ...(list.length ? [element("dl", {}, ...list.map(([label, words, on]) => element("div", { class: on ? "on" : null }, element("dt", {}, label), element("dd", {}, words))))] : []));
 }
 
 // ---- The box
 
-const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-
-/** Beside the control, or below or above it: where there is room, and never over what it speaks of. */
+/** Beside the settings, or below or above a control: where there is room, and never over what it speaks of. */
 function lay(sign, host) {
   box.style.cssText = "";
-  const at = sign.getBoundingClientRect(), around = host.getBoundingClientRect(), wide = innerWidth, high = innerHeight, { width } = box.getBoundingClientRect(), tall = box.scrollHeight + 2;
-  const fits = (value, room, size) => Math.min(Math.max(value, MARGIN), Math.max(room - size - MARGIN, MARGIN));
-  const column = sign.closest(inside) && at.right + GAP + width + MARGIN <= wide;
-  if (column) {
-    box.style.left = `${Math.max(at.right, around.right) + GAP}px`;
-    box.style.maxHeight = `${high - 2 * MARGIN}px`;
-    box.style.top = `${fits(at.top - 12, high, Math.min(tall, high - 2 * MARGIN))}px`;
+  const at = sign.getBoundingClientRect(), around = host.getBoundingClientRect(), { clientWidth: wide, clientHeight: high } = document.documentElement;
+  const width = box.offsetWidth, tall = box.scrollHeight + 2, fits = (value, room, size) => Math.min(Math.max(value, MARGIN), Math.max(room - size - MARGIN, MARGIN));
+  const edge = sign.closest("#setup")?.getBoundingClientRect().right;
+  let most = Math.min(high - 2 * MARGIN, TALLEST), left, top;
+  if (edge && edge + GAP + width + MARGIN <= wide) {
+    left = edge + GAP;
+    top = fits(at.top - 12, high, Math.min(tall, most));
   } else {
-    const below = high - around.bottom - GAP - MARGIN, above = around.top - GAP - MARGIN;
-    const down = below >= tall || below >= above, room = Math.max(down ? below : above, 96), height = Math.min(tall, room);
-    box.style.left = `${fits(at.left + at.width / 2 - width / 2, wide, width)}px`;
-    box.style.maxHeight = `${room}px`;
-    box.style.top = `${down ? around.bottom + GAP : around.top - GAP - height}px`;
+    const below = high - around.bottom - GAP - MARGIN, above = around.top - GAP - MARGIN, down = below >= Math.min(tall, most) || below >= above;
+    most = Math.min(most, Math.max(down ? below : above, 96));
+    left = fits(at.left + at.width / 2 - width / 2, wide, width);
+    top = down ? around.bottom + GAP : around.top - GAP - Math.min(tall, most);
   }
-  const on = box.querySelector(".on");
-  if (on && box.scrollHeight > box.clientHeight + 1) box.scrollTop = Math.max(on.offsetTop - box.clientHeight / 3, 0);
+  Object.assign(box.style, { left: `${left}px`, top: `${top}px`, maxHeight: `${most}px` });
 }
 
 function open(sign, place, keep = false) {
@@ -156,7 +158,8 @@ function connect(sign, place) {
 
 const known = (control, about) => {
   if (about.plain) return [];
-  if (control.matches("select")) return [...control.options].filter((o) => o.value && !(about.options?.[o.value] ?? about.options?.[o.textContent] ?? o.dataset.about)).map((o) => o.textContent);
+  const menu = menuIn(control);
+  if (menu) return [...menu.options].filter((o) => o.value && !(about.options?.[o.value] ?? about.options?.[o.textContent] ?? o.dataset.about)).map((o) => o.textContent);
   return [...control.querySelectorAll("input[type=radio]")].filter((r) => !(about.options?.[r.value] ?? r.closest("label").title)).map((r) => r.closest("label").textContent.trim());
 };
 
@@ -175,7 +178,7 @@ export function missing() {
     const host = boxOf(one);
     for (const control of [host, ...host.querySelectorAll(CONTROLS)]) if (speaksOf(control, host, about)) covered.add(control);
   }
-  const what = (control) => (control.id ? `#${control.id}` : control.dataset.name ?? control.getAttribute("aria-label") ?? control.name ?? control.outerHTML.slice(0, 80));
+  const what = (control) => (control.id ? `#${control.id}` : control.dataset.name || control.getAttribute("aria-label") || control.name || control.outerHTML.slice(0, 80));
   return [
     ...[...document.querySelectorAll("main :is(input, select, textarea, button, [role=textbox])")].filter((control) => !control.matches(PLAIN) && !covered.has(control)).map(what),
     ...all.flatMap(([one, about]) => known(one, about).map((option) => `${what(one)}: ${option}`)),
@@ -205,7 +208,7 @@ async function begin() {
   signs();
   // Controls are built anew whenever a choice changes what there is to set.
   new MutationObserver((changes) => {
-    const some = changes.some(({ addedNodes, removedNodes }) => [...addedNodes, ...removedNodes].some((node) => node.nodeType === 1 && (node.matches(".info, [data-name], label, select, button, legend") || node.querySelector("select, input"))) || [...addedNodes].some((node) => node.nodeType === 3 && node.parentElement?.matches(".hint, legend")));
+    const some = changes.some(({ addedNodes, removedNodes }) => [...addedNodes].some((node) => node.nodeType === 1 && !node.matches(".info") && (node.matches(CONTROLS) || node.querySelector(CONTROLS))) || [...removedNodes].some((node) => node.nodeType === 1 && node.matches(".info")));
     if (some) soon ??= requestAnimationFrame(signs);
   }).observe(main, { childList: true, subtree: true });
 }

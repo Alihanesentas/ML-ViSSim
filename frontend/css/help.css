@@ -15,16 +15,18 @@ main .info, :is(#view, #places, #stages, #player) .info { position: relative; fl
 .wide > .info { top: 10px; }
 .file > .info { top: 14px; right: 8px; }
 .check > .info { margin-left: auto; }
-:is(#setup, .controls) > :is(select, input):has(+ .info), fieldset :is(select, input):has(+ .info) { width: calc(100% - 26px); }
-:is(select, input) + .info { margin-left: 8px; }
-.tabs > .info { align-self: center; margin-left: auto; }
+:is(#setup, .controls) > :is(select, input):has(+ .info), fieldset :is(select, input):has(+ .info):not(.row *, .setting *, .wide *, .range *), #setup button:has(+ .info) { width: calc(100% - 26px); }
+:is(select, input, button) + .info { margin-left: 8px; }
+[hidden] + .info { display: none; }
+:is(.switch, .tabs, #places, #stages) > .info { align-self: center; }
+.tabs > .info { margin-left: auto; }
 #player > .info { margin-left: 12px; }
-:is(#places, #stages) > .info { align-self: center; }
 
 #info {
-  position: fixed; z-index: 6; width: min(300px, calc(100vw - 20px)); overflow-y: auto; padding: 12px 14px; overscroll-behavior: contain;
+  position: fixed; left: 0; top: 0; z-index: 6; width: min(300px, calc(100vw - 20px)); overflow-y: auto; padding: 12px 14px; overscroll-behavior: contain;
   background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--round); font-size: 13px; line-height: 1.5; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
 }
+#info.long { width: min(360px, calc(100vw - 20px)); }
 #info strong { display: block; font-size: 14px; font-weight: 600; margin-bottom: 2px; }
 #info p { margin: 0; }
 #info dl { display: block; margin: 10px 0 0; border-top: 1px solid var(--line); }
