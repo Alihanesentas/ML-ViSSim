@@ -1,1 +1,4 @@
-[{"name":"desk","at":1,"w":1280,"h":760,"calm":0},{"name":"light","at":0.8,"light":1,"slides":[0,1,2,3,4,5]},{"name":"phone","w":390,"h":760,"sharp":2,"max":780,"at":0.7},{"name":"side","w":844,"h":390,"at":0.7,"slides":[0,4,5]},{"name":"small","w":360,"h":640,"at":0.7,"slides":[0,4,5]},{"name":"tablet","w":820,"h":1100,"at":0.7,"slides":[0,2,5,6]}]
+[{"name":"phone","w":390,"h":760,"at":0.7,"sharp":2,"max":780},
+{"name":"small","w":360,"h":640,"slides":[0,1,2,4,5],"at":0.7},
+{"name":"side","w":844,"h":390,"slides":[0,1,2,4,5],"at":0.7},
+{"name":"tablet","w":820,"h":1100,"at":0.7}]
