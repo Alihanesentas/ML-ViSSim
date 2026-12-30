@@ -55,6 +55,7 @@ export const PAGES = {
   ],
   "Evolution and swarms": [
     ["lab.html?page=offspring", "Generation by generation", "offspring", "Parents, crossing, change and who is dropped: sixteen kinds of evolution, step by step."],
+    ["lab.html?page=ants", "Ants find the way", "ants", "The shortest way through all cities: ants that leave a scent, evolution, cooling, and simply untying."],
   ],
   "Following in time": [
     ["lab.html?page=tracking", "Following the unseen", "tracking", "Kalman and particle filters, and a hidden Markov model."],

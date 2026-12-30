@@ -101,6 +101,10 @@
 - In the lab *Generation by generation* every place asked for its height counts as one try, also those of the first group, and a
   generation that has begun is finished. "Arrived" means closer than 0.05 to a lowest place, on a square from −2 to 2. With
   several pairs of numbers every pair has to be that close. The 20 other seeds are really run, for every setting.
+- In the lab *Ants find the way* "the shortest way known" comes from a long search of its own: untie, cut into four pieces, untie
+  again, from three starts. With 11 cities it is always the exact one, and for the 52 places in Berlin it is the published one. With 60 cities
+  it may be a few thousandths too long. If a method finds a shorter way, that one counts. The nearest city and 2-opt stand
+  beside the ants because they need no learning and only a moment.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a
