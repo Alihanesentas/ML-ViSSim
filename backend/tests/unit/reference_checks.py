@@ -16,6 +16,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from algorithms import ALGORITHMS
+from algorithms.along_a_line import _lowest_inside
 from algorithms.populations import _below, _guess
 from core.expressions import FUNCTIONS
 from core.graph import Program
@@ -42,6 +43,22 @@ METHOD = "method"  # an approximation that the app makes on purpose
 CHANCE = "chance"  # fixed seeds; the error is counted in standard errors
 
 
+# Where PyTorch 2.16 is after 40 steps on Himmelblau's surface from (-1, 2), in double precision.
+PYTORCH = {
+    "AdaGrad": ({"learning_rate": 0.1}, [-2.1723053227473574, 2.913569397809963]),
+    "RMSProp": ({}, [-2.7979665486890712, 3.131068181500881]),
+    "Adadelta": ({}, [-2.7217569442193206, 3.062917012455063]),
+    "RProp": ({}, [-2.8054012557885444, 3.1313246960025602]),
+    "Adam": ({"learning_rate": 0.05}, [-2.8658563067020055, 3.237592490835307]),
+    "AdamW": ({"learning_rate": 0.05}, [-2.841027434598849, 3.226737177286225]),
+    "Nadam": ({"learning_rate": 0.05}, [-2.7011108102300962, 3.148452539616573]),
+    "AMSGrad": ({"learning_rate": 0.05}, [-2.8657535779422147, 3.237554002627107]),
+    "Adamax": ({"learning_rate": 0.05}, [-2.7482860236559237, 3.1883037555897134]),
+    "RAdam": ({"learning_rate": 0.0005}, [-1.0625287445406055, 2.120418137381921]),
+    "Momentum": ({"learning_rate": 0.0005}, [-2.683794485779202, 3.0711089774006304]),
+}
+
+
 @dataclass(frozen=True)
 class Check:
     method: str
@@ -52,14 +69,19 @@ class Check:
     kind: str
     measure: Callable[[], float]
     covers: tuple[str, ...]
+    # The reference in a few words, for the line on the page of the app. The same method may be
+    # compared with several things: the line names the last one that has such a name.
+    short: str = ""
 
 
 CHECKS: list[Check] = []
 
 
-def check(method, reference, quantity, tolerance, why, kind=ROUNDING, covers=()):
+def check(method, reference, quantity, tolerance, why, kind=ROUNDING, covers=(), short=""):
     def keep(measure):
-        CHECKS.append(Check(method, reference, quantity, tolerance, why, kind, measure, covers))
+        CHECKS.append(
+            Check(method, reference, quantity, tolerance, why, kind, measure, covers, short)
+        )
         return measure
 
     return keep
@@ -244,6 +266,7 @@ def exact_slope(w):
     1e-13,
     "40 steps of a few roundings each, and the bowl damps them",
     covers=("algorithm GradientDescent", "algorithm Momentum", "algorithm Nesterov"),
+    short="its rule in exact fractions",
 )
 def _momentum():
     rate, worst = Fraction(1, 16), 0.0
@@ -268,7 +291,8 @@ def _momentum():
     1e-6,
     "LAMB: the paper adds 1e-6, the app 1e-8, to slopes of about 1",
     kind=METHOD,
-    covers=tuple(f"algorithm {n}" for n in ("SharpnessAware", "AdaBelief", "Lion", "LAMB")),
+    covers=("algorithm LAMB",),
+    short="the rule of its paper, written a second time",
 )
 def _papers():
     table, line = np.array(TABLE), np.array(LINE)
@@ -324,7 +348,6 @@ def _papers():
     "25 steps, 3 settings",
     1e-12,
     "25 steps of sums and roots",
-    covers=("algorithm FTRL",),
 )
 def _ftrl():
     worst = 0.0
@@ -355,6 +378,7 @@ def _ftrl():
     1e-10,
     "ε times the condition of the curvature, 100, times the 36 numbers of the table",
     covers=("algorithm BFGS", "algorithm LBFGS"),
+    short="the secant equation that every step has to fulfil",
 )
 def _secant():
     rng, worst = np.random.default_rng(0), 0.0
@@ -378,6 +402,7 @@ def _secant():
     1e-13,
     "the same sums in the same order",
     covers=("algorithm NelderMead",),
+    short="SciPy",
 )
 def _nelder_mead():
     from scipy.optimize import minimize
@@ -404,6 +429,7 @@ def _nelder_mead():
     "standard errors, from the means of 40 parts; by chance beyond it 1 time in 15,000",
     kind=CHANCE,
     covers=("algorithm SimulatedAnnealing",),
+    short="Boltzmann's distribution",
 )
 def _annealing():
     algorithm, known = ALGORITHMS.get("SimulatedAnnealing")({"cooling": 1, "heat": 0.6}), {}
@@ -445,6 +471,7 @@ def _order_only():
     1e-8,
     "ε / 1e-6, the number that keeps the table solvable, times 12 places, and a root of it",
     covers=("algorithm BayesianSearch",),
+    short="the Gaussian process of scikit-learn",
 )
 def _bayesian():
     from scipy.stats import norm
@@ -987,6 +1014,7 @@ def _distance():
     1e-12,
     "a running mean instead of one sum: ε for each of 300 steps",
     covers=("algorithm AveragedSGD",),
+    short="the mean of all places of the plain walk",
 )
 def _averaged():
     from services import DataService
@@ -1002,6 +1030,309 @@ def _averaged():
     plain = np.array(places["StochasticGradientDescent"])
     wanted = [plain[t] if t < 20 else plain[20 : t + 1].mean(axis=0) for t in range(300)]
     return off(places["AveragedSGD"], wanted)
+
+
+def himmelblau(x, y):
+    return (x * x + y - 11) ** 2 + (x + y * y - 7) ** 2
+
+
+@check(
+    "AdaGrad, RMSProp, Adadelta, Rprop, Adam, AdamW, Nadam, AMSGrad, Adamax, RAdam, momentum",
+    "recorded walks of PyTorch 2.16, in double precision",
+    "the place after 40 steps on Himmelblau",
+    1e-9,
+    "Adamax and RAdam add their tiny number, 1e-8, at another place than PyTorch",
+    kind=METHOD,
+    covers=tuple(f"algorithm {n}" for n in PYTORCH),
+    short="PyTorch 2.16",
+)
+def _pytorch():
+    model = MODELS.get("himmelblau")
+    return max(
+        off(path(name, 40, model, [-1, 2], **settings)[-1], there)
+        for name, (settings, there) in PYTORCH.items()
+    )
+
+
+# The same for rules that PyTorch does not have. `record_references.py` writes them.
+OPTIMIZERS = {
+    "AdaBelief": ({"learning_rate": 0.05}, [-2.8636066760607886, 3.099774374492724]),
+    "Lion": (
+        {"learning_rate": 0.03, "weight_decay": 0.1},
+        [-2.0191556309323535, 2.9059161163843066],
+    ),
+    "SharpnessAware": (
+        {"learning_rate": 0.005, "reach": 0.1},
+        [-2.803540357621499, 3.148946636212824],
+    ),
+    "FTRL": (
+        {"learning_rate": 0.5, "steady": 1.0, "l1": 0.1, "l2": 0.1},
+        [-2.8051180869202894, 3.1313125182476758],
+    ),
+}
+
+
+@check(
+    "AdaBelief, Lion, SAM, FTRL",
+    "recorded walks of pytorch-optimizer 4.1.2, in double precision",
+    "the place after 40 steps on Himmelblau",
+    1e-8,
+    "AdaBelief adds its tiny number at another place; SAM divides by the length plus 1e-12",
+    kind=METHOD,
+    covers=tuple(f"algorithm {n}" for n in OPTIMIZERS),
+    short="pytorch-optimizer 4.1",
+)
+def _optimizers():
+    model = MODELS.get("himmelblau")
+    return max(
+        off(path(name, 40, model, [-1, 2], **settings)[-1], there)
+        for name, (settings, there) in OPTIMIZERS.items()
+    )
+
+
+@check(
+    "Steepest descent, coordinate descent",
+    "on a parabola the best length of a step is a fraction, and one number after the other is the "
+    "method of Gauss and Seidel",
+    "12 steps",
+    1e-13,
+    "on a parabola the slope along a line is straight, so the search ends in its lowest point",
+    covers=("algorithm SteepestDescent", "algorithm CoordinateDescent"),
+    short="exact steps on a parabola",
+)
+def _along():
+    w, steep = [Fraction(v) for v in START], [START]
+    for _ in range(12):
+        g = exact_slope(w)
+        bent = sum(
+            a * Fraction(t) * b
+            for a, row in zip(g, TABLE, strict=True)
+            for t, b in zip(row, g, strict=True)
+        )
+        much = sum(v * v for v in g) / bent
+        w = [a - much * v for a, v in zip(w, g, strict=True)]
+        steep.append([float(v) for v in w])
+    w, turns = [Fraction(v) for v in START], [START]
+    for k in range(12):
+        one = k % 2
+        w[one] -= exact_slope(w)[one] / Fraction(TABLE[one][one])
+        turns.append([float(v) for v in w])
+    return max(off(path("SteepestDescent", 12), steep), off(path("CoordinateDescent", 12), turns))
+
+
+@check(
+    "Conjugate gradient",
+    "the lowest point of a parabola from numpy.linalg.solve: it has to be "
+    "reached after as many steps as weights",
+    "2 weights after 2 steps, both kinds",
+    1e-13,
+    "on a parabola the slope along a line is straight, so the search ends in its lowest point",
+    covers=("algorithm ConjugateGradient",),
+    short="the exact end after two steps on a parabola",
+)
+def _conjugate():
+    there = np.linalg.solve(TABLE, LINE)
+    return max(
+        off(path("ConjugateGradient", 2, kind=kind)[-1], there) for kind in ("polak", "fletcher")
+    )
+
+
+@check(
+    "Newton's method",
+    "Newton's rule on Himmelblau in exact fractions",
+    "5 steps from (3.5, 2.5)",
+    1e-13,
+    "each step halves the wrong digits of the one before, so only the last rounding stays",
+    covers=("algorithm Newton",),
+    short="its rule in exact fractions",
+)
+def _newton():
+    w, wanted = [Fraction(7, 2), Fraction(5, 2)], [[3.5, 2.5]]
+    for _ in range(5):
+        x, y = w
+        a, b = x * x + y - 11, x + y * y - 7
+        g = [4 * x * a + 2 * b, 2 * a + 4 * y * b]
+        h = [[12 * x * x + 4 * y - 42, 4 * x + 4 * y], [4 * x + 4 * y, 4 * x + 12 * y * y - 26]]
+        size = h[0][0] * h[1][1] - h[0][1] * h[1][0]
+        w = [
+            x - (h[1][1] * g[0] - h[0][1] * g[1]) / size,
+            y - (h[0][0] * g[1] - h[1][0] * g[0]) / size,
+        ]
+        # 40 digits are enough, and keep the fractions short.
+        w = [Fraction(round(v * 10**40), 10**40) for v in w]
+        wanted.append([float(v) for v in w])
+    return off(path("Newton", 5, MODELS.get("himmelblau"), [3.5, 2.5]), wanted)
+
+
+@check(
+    "Trust region: the step",
+    "the bend that puts the step on the edge of the circle (Moré and Sorensen), from "
+    "scipy.optimize.brentq",
+    "200 parabolas, a third of them bowls",
+    1e-9,
+    "brentq is asked for 1e-14, which is divided by how fast the length changes with the bend",
+    covers=("algorithm TrustRegion",),
+    short="the exact step, found with SciPy",
+)
+def _trust():
+    from scipy.optimize import brentq
+
+    rng, worst = np.random.default_rng(5), 0.0
+    for k in range(200):
+        half, slope, radius = rng.normal(size=(3, 3)), rng.normal(size=3), rng.uniform(0.2, 2)
+        table = half @ half.T if k % 3 == 0 else half + half.T
+        least = np.linalg.eigvalsh(table)[0]
+
+        def long(bend, table=table, slope=slope):
+            return np.linalg.norm(np.linalg.solve(table + bend * np.eye(3), slope))
+
+        inside = least > 0 and long(0) <= radius
+        low = max(-least, 0)
+        bend = 0 if inside else brentq(
+            lambda b, r=radius: 1 / r - 1 / long(b), low + 1e-9, low + 1e6, xtol=1e-14, rtol=1e-14
+        )  # fmt: skip
+        wanted = -np.linalg.solve(table + bend * np.eye(3), slope)
+        worst = max(worst, off(_lowest_inside(slope, table, radius), wanted))
+    return worst
+
+
+@check(
+    "Stochastic gradient descent",
+    "its rule in exact fractions, on the rows that a step says it reads; every epoch reads each "
+    "row once",
+    "39 steps, 3 epochs of 200 rows",
+    1e-12,
+    "a mean over 16 rows in every step, and the bowl damps the errors",
+    covers=("algorithm StochasticGradientDescent",),
+    short="its rule in exact fractions on the same rows",
+)
+def _stochastic():
+    from services import DataService
+
+    data = DataService().generate("line", seed=2, samples=200)
+    model, algorithm = (
+        MODELS.get("linear_regression"),
+        ALGORITHMS.get("StochasticGradientDescent")({"learning_rate": 0.0625}),
+    )
+    x, y = ([Fraction(float(v)) for v in side] for side in (data.x, data.y))
+    w, exact, wanted, found, read = np.array(START), [Fraction(v) for v in START], [], [], []
+    for step in range(39):
+        rows = algorithm.rows(data, step)
+        read += rows.tolist()
+        miss = [exact[0] + exact[1] * x[i] - y[i] for i in rows]
+        slope = [
+            sum(miss) / len(rows),
+            sum(m * x[i] for m, i in zip(miss, rows, strict=True)) / len(rows),
+        ]
+        exact = [Fraction(float(v - s / 16)) for v, s in zip(exact, slope, strict=True)]
+        w = algorithm.step(model, data, w, step, {})
+        found.append(w)
+        wanted.append([float(v) for v in exact])
+    epochs = np.sort(np.reshape(read, (3, 200)), axis=1)
+    assert (epochs == np.arange(200)).all()
+    return off(found, wanted)
+
+
+class Hill:
+    def __init__(self, height):
+        self.height = height
+
+    def costs_at(self, _data, places):
+        return self.height(*np.asarray(places).T)
+
+
+@check(
+    "CMA-ES",
+    "recorded steps of `purecma` (pycma 4.6.0), by the author of the method, with the width by the "
+    "formula of his tutorial",
+    "middle, width and shape of the cloud after 30 steps in three directions, with the same draws",
+    1e-9,
+    "30 steps of a few roundings, each of them made larger by the steep valley",
+    covers=("algorithm CMAES",),
+    short="the program of its author (pycma 4.6)",
+)
+def _hansen():
+    from test_outside import HANSEN, cloud_of_hansen
+
+    found = cloud_of_hansen()
+    return max(off(found[name], np.atleast_1d(HANSEN[name])) for name in HANSEN)
+
+
+@check(
+    "Particle swarm",
+    "recorded steps of scikit-opt 0.6.6",
+    "best place and middle of 12 points after 10 and 30 steps, with the same draws",
+    1e-11,
+    "30 steps of a few roundings each",
+    covers=("algorithm ParticleSwarm",),
+    short="scikit-opt 0.6",
+)
+def _swarm():
+    from test_outside import SWARM, flight
+
+    found = flight()
+    return max(off(found[step], SWARM[step]) for step in SWARM)
+
+
+def heights_after(name, steps, seeds, **settings):
+    """The logarithm of the lowest cost that a group has found, for many seeds."""
+    algorithm, hill, found = ALGORITHMS.get(name), Hill(himmelblau), []
+    for seed in range(seeds):
+        one, known, w = algorithm({"seed": seed, **settings}), {}, np.zeros(2)
+        for step in range(steps):
+            w = one.step(hill, None, w, step, known)
+        found.append(math.log(himmelblau(*w)))
+    return np.array(found)
+
+
+def apart(one, mean, error):
+    return abs(one.mean() - mean) / math.hypot(one.std(ddof=1) / math.sqrt(len(one)), error)
+
+
+@check(
+    "Differential evolution",
+    "differential_evolution of SciPy (rand1bin), with the same settings and first groups",
+    "mean logarithm of the lowest cost after 12 generations on Himmelblau, 400 runs each",
+    4.5,
+    "standard errors; by chance beyond it 1 time in 150,000",
+    kind=CHANCE,
+    covers=("algorithm DifferentialEvolution",),
+    short="SciPy over 400 runs",
+)
+def _differential():
+    from scipy.optimize import differential_evolution
+
+    theirs = []
+    for seed in range(400):
+        rng = np.random.default_rng([9, seed])
+        first = 2 * rng.uniform(-1, 1, (12, 2))
+        first[0] = 0
+        end = differential_evolution(
+            lambda w: himmelblau(*w), [(-50, 50)] * 2, strategy="rand1bin", maxiter=12, tol=0,
+            atol=-1, mutation=0.7, recombination=0.9, init=first, polish=False,
+            updating="deferred", rng=rng,
+        )  # fmt: skip
+        theirs.append(math.log(end.fun))
+    ours = heights_after("DifferentialEvolution", 12, 400)
+    return apart(ours, np.mean(theirs), np.std(theirs, ddof=1) / 20)
+
+
+@check(
+    "Genetic algorithm",
+    "recorded runs of DEAP 1.4.4 with the same parts: the lower of two, a blend, a Gaussian "
+    "change, "
+    "and the best one stays",
+    "mean logarithm of the lowest cost after 20 generations on Himmelblau, 1500 runs",
+    4.5,
+    "standard errors; by chance beyond it 1 time in 150,000",
+    kind=CHANCE,
+    covers=("algorithm GeneticAlgorithm",),
+    short="DEAP 1.4 over 1500 runs",
+)
+def _genetic():
+    from test_outside import BREEDING
+
+    return apart(heights_after("GeneticAlgorithm", 20, 1500), *BREEDING)
 
 
 # ---- NIST, with files that are not a part of this repository

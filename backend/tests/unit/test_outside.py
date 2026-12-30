@@ -1,4 +1,4 @@
-"""Three methods next to the programs of others, with the same draws of chance.
+"""Methods next to the programs of others, with the same draws of chance where there are any.
 
 The numbers of those programs are recorded here, because the app does not need them for anything
 else. `python -m tests.unit.record_references` calculates them again, and says what to install.
@@ -69,6 +69,10 @@ SWARM = {
     30: [-2.8054457744084127, 3.1300388448907785, -2.8109750149764174, 3.0855286023101116],
 }
 
+# The genetic algorithm of DEAP 1.4.4 on Himmelblau's surface: the mean logarithm of the lowest cost
+# after 20 generations, and its standard error.
+BREEDING = (-4.25760140056402, 0.010308972882997891)
+
 # The corners of the net after the batch steps of SuSi 1.4.3.
 CORNERS = [
     [1.1679924673797135, 1.7824212203625456, 3.51370198354087],
@@ -78,7 +82,8 @@ CORNERS = [
 ]
 
 
-def test_cma_es_walks_like_the_program_of_its_author():
+def cloud_of_hansen():
+    """The cloud of the app after the same steps, for `reference_checks.py`."""
     memory, w = {}, START
     algorithm = ALGORITHMS.get("CMAES")({"throws": THROWS, "reach": WIDTH})
 
@@ -95,25 +100,26 @@ def test_cma_es_walks_like_the_program_of_its_author():
     algorithm.chance = Turned
     for step in range(STEPS):
         w = algorithm.step(Hill(rosenbrock), None, w, step, memory)
-    assert w == pytest.approx(HANSEN["middle"], rel=1e-9)
-    assert memory["width"][0] == pytest.approx(HANSEN["width"], rel=1e-9)
     shape = np.array([memory[f"shape{k}"] for k in range(3)])
-    assert shape[np.triu_indices(3)] == pytest.approx(HANSEN["shape"], rel=1e-9)
+    return {"middle": w, "width": memory["width"], "shape": shape[np.triu_indices(3)]}
 
 
-def test_the_swarm_flies_like_that_of_scikit_opt():
+def flight():
+    """The swarm of the app after 10 and 30 steps, for `reference_checks.py`."""
+
     class Old:
         def __init__(self, step):
             self.uniform, self.random = draws(step).uniform, draws(step).random_sample
 
-    memory, w = {}, START[:2]
+    memory, w, found = {}, START[:2], {}
     algorithm = ALGORITHMS.get("ParticleSwarm")({"birds": BIRDS})
     algorithm.chance = Old
     for step in range(STEPS):
         w = algorithm.step(Hill(himmelblau), None, w, step, memory)
         if step + 1 in SWARM:
             birds = np.array([memory[f"bird{k}"] for k in range(BIRDS)])
-            assert [*w, *birds.mean(axis=0)] == pytest.approx(SWARM[step + 1], rel=1e-11)
+            found[step + 1] = [*w, *birds.mean(axis=0)]
+    return found
 
 
 def test_the_net_of_neurons_moves_like_that_of_susi():

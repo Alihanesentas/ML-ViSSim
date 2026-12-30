@@ -1,10 +1,12 @@
 """Calculates the recorded numbers of `test_outside.py` with the programs of others.
 
-pip install cma==4.6.0 scikit-opt==0.6.6 susi==1.4.3
+pip install cma==4.6.0 scikit-opt==0.6.6 susi==1.4.3 deap==1.4.4
+pip install torch==2.16.0 pytorch_optimizer==4.1.2
 cd backend && python -m tests.unit.record_references
 """
 
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -75,6 +77,42 @@ def swarm():
             print("SWARM", step + 1, [*flock.gbest_x.tolist(), *flock.X.mean(axis=0).tolist()])
 
 
+def breeding(runs=range(20_000), members=20, steps=20):
+    from deap import base, tools
+
+    class Lower(base.Fitness):
+        weights = (-1.0,)
+
+    class One(list):
+        def __init__(self, numbers):
+            super().__init__(numbers)
+            self.fitness = Lower()
+
+    def ask(group):
+        for one in group:
+            one.fitness.values = (float(himmelblau(np.array(one))),)
+
+    found = []
+    for run in runs:
+        random.seed(run)
+        group = [One(2 * random.uniform(-1, 1) for _ in range(2)) for _ in range(members)]
+        group[0] = One([0.0, 0.0])
+        ask(group)
+        for step in range(steps):
+            best = tools.selBest(group, 1)[0]
+            parents = [tools.selTournament(group, members, tournsize=2) for _ in range(2)]
+            children = []
+            for one, other in zip(*parents, strict=True):
+                child, _twin = tools.cxBlend(One(one), One(other), alpha=0.0)
+                tools.mutGaussian(child, mu=0, sigma=0.3 * 0.98**step, indpb=1.0)
+                children.append(One(child))
+            group = [best, *children[1:]]
+            ask(children)
+        found.append(math.log(tools.selBest(group, 1)[0].fitness.values[0]))
+    print("BREEDING", (np.mean(found), np.std(found, ddof=1) / math.sqrt(len(runs))))
+    return found
+
+
 def neurons():
     from susi import SOMClustering
 
@@ -88,7 +126,33 @@ def neurons():
     print("CORNERS", net[[0, 0, 3, 3], [0, 3, 0, 3]].tolist())
 
 
+def optimizers(steps=40):
+    import pytorch_optimizer as rules
+    import torch
+
+    def walk(name, make, twice=False):
+        w = torch.nn.Parameter(torch.tensor([-1.0, 2.0], dtype=torch.float64))
+        rule = make([w])
+        for _ in range(steps):
+            rule.zero_grad()
+            himmelblau(w).backward()
+            if twice:
+                rule.first_step(zero_grad=True)
+                himmelblau(w).backward()
+                rule.second_step(zero_grad=True)
+            else:
+                rule.step()
+        print(name, w.tolist())
+
+    walk("AdaBelief", lambda w: rules.AdaBelief(w, lr=0.05, eps=1e-8))
+    walk("Lion", lambda w: rules.Lion(w, lr=0.03, weight_decay=0.1))
+    walk("SharpnessAware", lambda w: rules.SAM(w, torch.optim.SGD, rho=0.1, lr=0.005), twice=True)
+    walk("FTRL", lambda w: rules.FTRL(w, lr=0.5, beta=1.0, lambda_1=0.1, lambda_2=0.1))
+
+
 if __name__ == "__main__":
     hansen()
     swarm()
     neurons()
+    breeding()
+    optimizers()
