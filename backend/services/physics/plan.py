@@ -109,7 +109,7 @@ class Told:
     def _condition(self, text: str, places) -> Term:
         start = "t" in places or len(self.law.variables) == 1
         points = EDGE_POINTS if len(self.law.variables) > 1 else 1
-        return Term("Start" if start else "Edge", text, 1, points)
+        return Term("Initial condition" if start else "Boundary condition", text, 1, points)
 
     def friendly(self, text: str) -> str:
         """at(diff(u, x), x, 0) = 0 as somebody would write it: u_x(0, t) = 0"""

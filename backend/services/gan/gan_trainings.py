@@ -36,5 +36,5 @@ class Games:
 
     def begin(self, plan: Plan) -> Game:
         if plan.work > MOST_WORK:
-            raise InvalidInput("This game is too long: use fewer steps, points or neurons")
+            raise InvalidInput("This training is too long: use fewer steps, points or neurons")
         return self._games.begin(plan, Game)

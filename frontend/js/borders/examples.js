@@ -20,7 +20,7 @@ export const EXAMPLES = [
     { method: "forest", depth: 12, trees: 100, noise: 0.3, wrong: 0.05, rows: 300 }],
   ["AdaBoost with decision stumps", "Every step adds one straight split. Misclassified points get a higher weight (drawn larger), so the next split focuses on them. Together the splits approximate a curve.",
     { method: "ada", trees: 60, noise: 0.15 }],
-  ["Naive Bayes on XOR", "Naive Bayes treats the two features as independent. For each feature alone the two classes look the same here, so it is hardly better than guessing. QDA (“A shape for each”) also models the covariance.",
+  ["Naive Bayes on XOR", "Naive Bayes treats the two features as independent. For each feature alone the two classes look the same here, so it is hardly better than guessing. QDA also models the covariance.",
     { kind: "squares", noise: 0.08, method: "naive" }],
   ["All ten on two spirals", "The same data for every method. Linear and Gaussian models cannot fit it, and the others differ in the shape of their decision boundary. Click a picture to open that method.",
     { kind: "spirals", noise: 0.06, rows: 400, method: "nearest", neighbours: 3 }, "all"],

@@ -81,7 +81,7 @@ class Formulas:
         if unknown := [n for n in self.weights if FEATURE.fullmatch(n)]:
             raise InvalidInput(f"There is no column {unknown[0]} in the data")
         if not self.weights:
-            raise InvalidInput("The model has no weight to learn. Use a name such as w or a.")
+            raise InvalidInput("The model has no weight to train. Use a name such as w or a.")
         if len(self.weights) > MOST_WEIGHTS:
             raise InvalidInput(f"More than {MOST_WEIGHTS} weights: {len(self.weights)}")
         self.penalty = bool(l1 or l2)

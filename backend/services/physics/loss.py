@@ -76,7 +76,7 @@ class Equations:
         self.series: dict[str, Series] = series or {}
         self.measured = tuple(measured)
         if missing := [name for name in self.sought if name not in self.numbers]:
-            raise InvalidInput(f"There is no number {missing[0]} to look for")
+            raise InvalidInput(f"There is no parameter {missing[0]} to estimate")
 
     def read(self, term: Term) -> Read:
         what = f"term “{term.name}”"
@@ -117,7 +117,7 @@ class Equations:
             unknown, letters, place = flat.met[name]
             orders = tuple(letters.count(one) for one in self.variables)
             if sum(orders) > HIGHEST:
-                raise InvalidInput(f"The {what} has slopes above the order {HIGHEST}")
+                raise InvalidInput(f"The {what} has derivatives above the order {HIGHEST}")
             found.setdefault(place, []).append((name, self.unknowns.index(unknown), orders))
         if len(found) > MOST_PLACES:
             raise InvalidInput(f"The {what} looks at more than {MOST_PLACES} places at once")
@@ -127,8 +127,8 @@ class Equations:
             for name in (name for one in programs for name in one.names):
                 if name in self.sought:
                     raise InvalidInput(
-                        f"The {what} asks at a place that depends on {name}, "
-                        "and a number that is looked for cannot be a place"
+                        f"The {what} is evaluated at a point that depends on {name}, but "
+                        "an estimated parameter cannot be a position"
                     )
             ways.append((programs, wanted))
         return ways

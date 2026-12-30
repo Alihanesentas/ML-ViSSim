@@ -1,14 +1,14 @@
 {
-  "land": { "text": "What moves. The networks only see measured places and slopes, not the name or the rule.", "options": {
-    "pendulum": "A pendulum. Far out it swings slower than a spring would.",
-    "spring": "A weight on a spring, the simplest swing there is.",
-    "wells": "A ball between two valleys with a hill in the middle. A little energy decides whether it gets across." } },
-  "start": "How far out both begin, as a part of the outermost place that was measured. Further out is harder.",
-  "long": "How long the network goes on alone, with no measurement to correct it. Small mistakes add up with the time.",
-  "friction": "How much the real thing is slowed down. Above 0 its energy really does get less. The Hamiltonian network cannot show that, because it keeps its energy by design.",
-  "noise": "How far the measured slopes are off. The places themselves are exact.",
-  "rows": "How many places and speeds have been measured. The networks learn from nothing else.",
-  "neurons": "How large each network is. More neurons do not make the ordinary one keep its energy.",
-  "steps": "How long the training lasts. The movement in the picture comes after it and is not trained.",
-  "seed": "The number the measured places, their errors and the first weights are made from."
+  "land": { "text": "The physical system. The networks only see measured states and their derivatives.", "options": {
+    "pendulum": "A pendulum. At large amplitudes it is slower than a linear oscillator.",
+    "spring": "A mass on a spring, the harmonic oscillator.",
+    "wells": "A ball in a double well. A small difference in energy decides whether it crosses the barrier." } },
+  "start": "The initial amplitude, relative to the largest one in the training data. Larger amplitudes are harder.",
+  "long": "The length of the prediction without any new measurement. Small errors accumulate over time.",
+  "friction": "Friction in the real system. Above 0 its energy decreases. The Hamiltonian network cannot represent that, because it conserves energy by design.",
+  "noise": "The error of the measured derivatives. The states themselves are exact.",
+  "rows": "The number of measured states used for training.",
+  "neurons": "Neurons per network. More neurons do not make the ordinary network conserve energy.",
+  "steps": "The number of training steps. The motion in the picture is computed afterwards.",
+  "seed": "Seed of the measured states, their errors and the initial weights."
 }

@@ -127,7 +127,7 @@ def _model(body: dict, columns: tuple[str, ...]) -> tuple[OwnModel, np.ndarray]:
         raise InvalidInput("fixed must be a list of names")
     learned = tuple(name for name in formulas.weights if name not in still)
     if not learned:
-        raise InvalidInput("At least one weight has to be learned")
+        raise InvalidInput("At least one weight has to be trained")
     fixed = {name: value for name, value in first.items() if name not in learned}
     return OwnModel(formulas, learned, fixed), np.array([first[name] for name in learned])
 

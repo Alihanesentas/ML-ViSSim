@@ -85,7 +85,7 @@ def make(truth, measured, spans, split: Split, count: int, noise: float, sensors
         values = np.asarray(truth[name](places), dtype=float)
         good = np.isfinite(values)
         if not good.all():
-            raise InvalidInput("The truth has no value at some of the places")
+            raise InvalidInput("The true solution has no value at some of the points")
         noisy = values + noise * sizes[name] * chance.normal(size=values.size)
         return places | {"value": noisy}
 

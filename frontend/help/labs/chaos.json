@@ -1,10 +1,10 @@
 {
-  "heat": "How strongly the air is heated from below. Below about 24 the movement comes to rest, and the forecast stays right. Above that it never repeats itself.",
-  "long": "How much time the forecast covers.",
-  "law.seed": "The number the start of the weather and the 300 slightly wrong starts are made from.",
-  "seed": "The number the start of the weather is made from, and for the network also its weights.",
-  "powers.seed": "The number the start of the weather is made from.",
-  "digits": "How exactly the start is known. Each digit more is ten times more exact, but only wins the same small piece of time.",
-  "neurons": "How many neurons hear their echo. More can hold more of the movement.",
-  "learn": "How long the method may watch the weather before it has to go on alone."
+  "heat": "The parameter ρ of the Lorenz system. Below about 24 the motion settles at a fixed point and stays predictable. Above that it is chaotic.",
+  "long": "The length of the forecast.",
+  "law.seed": "Seed of the initial state and of the 300 perturbed initial states.",
+  "seed": "Seed of the initial state, and for the network also of its weights.",
+  "powers.seed": "Seed of the initial state.",
+  "digits": "The accuracy of the initial state. Every additional digit is ten times more accurate but extends the forecast only by the same small amount.",
+  "neurons": "The size of the reservoir. More neurons can store more of the dynamics.",
+  "learn": "The length of the training series before the method continues on its own."
 }
