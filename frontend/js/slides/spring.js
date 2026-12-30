@@ -12,7 +12,7 @@ export default async function spring(host) {
     show(k) {
       plot(svg, {
         x: { title: "t", range: [run.t[0], run.t.at(-1)] }, y: { title: "u", range: [-1.1, 1.35] },
-        references: [...run.gap.map((at, i) => ({ axis: "x", at, name: i ? "to" : "no data from", top: true })), { axis: "x", at: run.until, name: "last measurement" }],
+        references: [...run.gap.map((at, i) => ({ axis: "x", at, name: i ? "" : "gap", top: true })), { axis: "x", at: run.until, name: "last measurement" }],
         lines: [{ name: "True curve", color: "var(--ink)", faded: 0.5, points: line(run.truth) }, ...["plain", "physics"].map((name) => ({ name: NAMES[name], color: `var(${COLORS[name]})`, points: line(run.guesses[name][k]) }))],
         dots: [{ above: true, color: "var(--ink)", radius: 4, points: run.seen.t.map((t, i) => [t, run.seen.u[i]]) }],
       });

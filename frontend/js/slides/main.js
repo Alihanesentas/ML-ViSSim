@@ -172,7 +172,7 @@ function look() {
   [...nav.children].forEach((tab, i) => { if (i === k) tab.setAttribute("aria-current", "true"); else tab.removeAttribute("aria-current"); });
   count.textContent = `${k + 1} of ${last + 1}`;
   back.disabled = k === 0;
-  next.disabled = k === last;
+  next.hidden = k === last;
   clearTimeout(soon);
   // On the way to a slide further on, those between are not begun.
   soon = setTimeout(() => {
