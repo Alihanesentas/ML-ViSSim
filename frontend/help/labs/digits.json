@@ -1,0 +1,11 @@
+{
+  "digit": "Which of the 497 new digits is shown. The network has not learned from any of them.",
+  "rows": "From how many digits it learns. With few, a network that looks for the same pattern everywhere has the greater advantage.",
+  "push": "Moves only the new digits, by so many dots. It has never practised that, so it shows whether a pattern is found in another place too.",
+  "convolution.windows": "How many patterns it looks for.",
+  "full.windows": "How many neurons there are. Each one sees all 64 dots.",
+  "wide": "How many dots a window is wide and high. Small ones see edges, large ones see whole strokes.",
+  "rate": "How large the training steps are. Too large jumps around, too small does not get there.",
+  "steps": "How many training steps are taken. Each looks at 48 digits.",
+  "seed": "The number the first weights are made from."
+}

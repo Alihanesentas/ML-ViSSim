@@ -1,0 +1,14 @@
+{
+  "land": { "text": "What moves. The networks only see measured places and slopes, not the name or the rule.", "options": {
+    "pendulum": "A pendulum. Far out it swings slower than a spring would.",
+    "spring": "A weight on a spring, the simplest swing there is.",
+    "wells": "A ball between two valleys with a hill in the middle. A little energy decides whether it gets across." } },
+  "start": "How far out both begin, as a part of the outermost place that was measured. Further out is harder.",
+  "long": "How long the network goes on alone, with no measurement to correct it. Small mistakes add up with the time.",
+  "friction": "How much the real thing is slowed down. Above 0 its energy really does get less. The Hamiltonian network cannot show that, because it keeps its energy by design.",
+  "noise": "How far the measured slopes are off. The places themselves are exact.",
+  "rows": "How many places and speeds have been measured. The networks learn from nothing else.",
+  "neurons": "How large each network is. More neurons do not make the ordinary one keep its energy.",
+  "steps": "How long the training lasts. The movement in the picture comes after it and is not trained.",
+  "seed": "The number the measured places, their errors and the first weights are made from."
+}

@@ -9,7 +9,9 @@ import os
 import re
 import threading
 from base64 import b64decode, b64encode
+from colorsys import rgb_to_hsv
 from contextlib import contextmanager
+from itertools import pairwise
 
 import numpy as np
 import pytest
@@ -305,6 +307,37 @@ def test_the_next_step_against_the_steepest_way_down(page):
     expect(page.locator(".walker .formula").first).to_have_text("w ← w − rate · slope")
 
 
+def test_one_line_says_what_each_method_was_checked_against(page):
+    line = page.locator("#checked")
+    page.locator("#walkers .remove").last.click()
+    page.locator("#walkers select").first.select_option("Adam")
+    expect(line).to_have_text("Adam: checked against PyTorch 2.16, to 9 digits.")
+    link = line.locator("a").get_attribute("href")
+    assert "/docs/validation.md#algorithm-" in link
+    page.locator("#walkers select").first.select_option("RandomSearch")
+    expect(line).to_contain_text("Random search: not checked against anything outside the app.")
+
+
+@pytest.mark.parametrize(
+    "place, words",
+    [
+        ("lab.html?page=memory", "PyTorch"),
+        ("lab.html?page=swarms", "Clerc and Kennedy"),
+        ("lab.html?page=bandits", "checked against"),
+        ("clusters.html", "scikit-learn"),
+        ("borders.html", "libsvm"),
+        ("diffusion.html", "PyTorch"),
+        ("race.html", "exact fractions"),
+        ("maze.html", "linear programming"),
+    ],
+)
+def test_the_other_pages_say_it_too(page, address, place, words):
+    page.goto(address + place)
+    line = page.locator("#checked")
+    expect(line).to_contain_text(words, ignore_case=True, timeout=60_000)
+    assert "/docs/validation.md#" in line.locator("a").first.get_attribute("href")
+
+
 def test_a_removed_algorithm_while_the_backend_is_slow(page):
     """The numbers belong to the walkers they were made with, not to the present ones."""
     page.route("**/run_simulation", lambda route: None)
@@ -337,14 +370,15 @@ def test_a_look_at_the_import_keeps_the_start(page):
     expect(page.locator("#message")).to_have_text("")
 
 
-def test_an_older_link_keeps_all_its_walks(page):
+def test_an_older_link_keeps_all_its_walks(page, address):
     page.select_option("#example", label="A long, narrow valley")
     ready(page)
     expect(page.locator(".walker")).to_have_count(3)
     # Links from before the ground was yellow and red say "--run-2" where new ones say "--way-2".
     older = page.url.replace("--way-", "--run-")
     assert older != page.url
-    page.goto("about:blank")
+    # A place of the same site without pictures, whose loading would be broken off.
+    page.goto(f"{address}health")
     page.goto(older)
     ready(page)
     expect(page.locator(".walker")).to_have_count(3)
@@ -608,16 +642,51 @@ def apart(page, *pictures):
     )
 
 
-def shows(canvas, picture):
-    """Wait until it is the one from before. A slow machine takes its time.
+# Of 255. Under a half transparent panel the browser may round a colour differently, by up to 3.
+SAME = 4
 
-    Under a half transparent panel the browser may round a colour differently.
-    """
+
+def difference(page, *pictures):
+    """Where two screenshots differ, in words for somebody who cannot see them."""
+    return page.evaluate(
+        """async ([pictures, same]) => {
+            const [one, other] = await Promise.all(pictures.map(async (text) => {
+                const image = new Image();
+                image.src = `data:image/png;base64,${text}`;
+                await image.decode();
+                const { width, height } = image;
+                const pen = new OffscreenCanvas(width, height).getContext("2d");
+                pen.drawImage(image, 0, 0);
+                return { width, height, data: pen.getImageData(0, 0, width, height).data };
+            }));
+            const { width, height } = one;
+            if (width !== other.width || height !== other.height)
+                return `${width} x ${height}, before ${other.width} x ${other.height}`;
+            let points = 0, most = 0, [left, top, right, bottom] = [width, height, 0, 0];
+            for (let k = 0; k < one.data.length; k++) {
+                const far = Math.abs(one.data[k] - other.data[k]);
+                if (far <= same) continue;
+                const x = (k >> 2) % width, y = Math.floor((k >> 2) / width);
+                points++;
+                most = Math.max(most, far);
+                [left, top] = [Math.min(left, x), Math.min(top, y)];
+                [right, bottom] = [Math.max(right, x), Math.max(bottom, y)];
+            }
+            return `${points} values, by up to ${most}, `
+                + `from ${left}, ${top} to ${right}, ${bottom} of ${width} x ${height}`;
+        }""",
+        [[b64encode(picture).decode() for picture in pictures], SAME],
+    )
+
+
+def shows(canvas, picture):
+    """Wait until it is the one from before. A slow machine takes its time."""
     for _ in range(50):
-        if apart(canvas.page, canvas.screenshot(), picture) <= 2:
+        if apart(canvas.page, canvas.screenshot(), picture) <= SAME:
             return
         canvas.page.wait_for_timeout(200)
-    raise AssertionError("The picture is another one")
+    where = difference(canvas.page, canvas.screenshot(), picture)
+    raise AssertionError(f"The picture is another one: {where}")
 
 
 def rest(page):
@@ -715,6 +784,43 @@ def test_moving_through_the_space(page):
     expect(page.locator("#follow")).to_have_attribute("aria-pressed", "false")
     rest(page)
     assert box_of(page, "lowest")["x"] == pytest.approx(home["x"], abs=2)
+
+
+def test_depth_can_be_the_colour_of_falling_light(page):
+    light = page.evaluate(
+        """async () => {
+          const { cssLight, wavelengthAt } = await import("/js/core/spectrum.js");
+          const depths = Array.from({ length: 13 }, (_, k) => k / 12);
+          return {
+            nm: depths.map(wavelengthAt),
+            colours: depths.map((depth) => cssLight(depth).match(/\\d+/g).map(Number)),
+          };
+        }"""
+    )
+    assert light["nm"][0] == 700 and light["nm"][-1] == 400
+    assert light["nm"] == sorted(light["nm"], reverse=True)
+    # Red, orange, yellow, green, blue and violet follow in equal steps, none is left out.
+    hues = [360 * rgb_to_hsv(*c)[0] for c in light["colours"]]
+    assert hues == sorted(hues)
+    assert hues[0] == pytest.approx(0, abs=5) and hues[-1] == pytest.approx(277, abs=5)
+    assert max(b - a for a, b in pairwise(hues)) < 50
+
+    rest(page)
+    scale, switch = page.locator("#depth-scale"), page.locator("label:has(#redshift)")
+    canvas = page.locator("#surface")
+    before = canvas.screenshot()
+    expect(scale).not_to_contain_text("nm")
+    switch.click()
+    expect(scale.locator("span").first).to_contain_text("700 nm")
+    expect(scale.locator("span").last).to_contain_text("400 nm")
+    rest(page)
+    assert apart(page, canvas.screenshot(), before) > 50
+    # Without any depth colours there is no redshift either.
+    page.locator("label:has(#depth)").click()
+    expect(page.locator("#redshift")).not_to_be_checked()
+    page.locator("label:has(#depth)").click()
+    expect(scale).not_to_contain_text("nm")
+    shows(canvas, before)
 
 
 def test_depth_colours_can_be_switched_off(page):

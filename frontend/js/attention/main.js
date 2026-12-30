@@ -1,5 +1,6 @@
 // The page on which a small transformer learns a task, with everything it looks at.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { drawLines, drawMaps, drawTiles, layout, tone } from "./arcs.js";
 import { EXAMPLES, FIRST, TASKS, USUAL } from "./examples.js";
 import { filmButton } from "../core/film.js";
@@ -294,7 +295,8 @@ function showHeads() {
   if (playing === "time" || job.state === "running" && !state.stopped) return;
   asking = setTimeout(async () => {
     const found = await post("heads_attention", { id: job.id, moment: frame }).catch(() => null);
-    if (!found || job.id !== state.job.id) return;
+    // The same training once more has the same name, but a new list.
+    if (!found || heads !== state.heads) return;
     heads.set(frame, found.heads);
     if (state.frame === frame) writeHeads(frame);
   }, 200);
@@ -453,11 +455,11 @@ function showControls() {
   for (const [id, list] of Object.entries(controls())) {
     $(id).replaceChildren(...list.map((control) => {
       const { name } = control, set = (value, live) => { plan[name] = value; fit(name); changed(live ? 350 : 0); };
-      if (control.flag) return element("label", { class: "toggle flag" }, control.label, element("input", { type: "checkbox", checked: plan[name], onchange: (event) => set(event.target.checked) }), element("i"));
+      if (control.flag) return element("label", { class: "toggle flag", "data-name": name }, control.label, element("input", { type: "checkbox", checked: plan[name], onchange: (event) => set(event.target.checked) }), element("i"));
       return slider(control, plan[name], set);
     }));
   }
-  $("task-controls").prepend(element("select", { "aria-label": "Task", onchange: (event) => { chooseTask(event.target.value); showControls(); changed(); } },
+  $("task-controls").prepend(element("select", { "aria-label": "Task", "data-name": "task", onchange: (event) => { chooseTask(event.target.value); showControls(); changed(); } },
     ...choices.task.map((task) => element("option", { value: task.name, selected: task.name === plan.task }, task.label))));
   $("task-hint").textContent = hint;
   $("text-field").hidden = plan.task !== "text";
@@ -597,6 +599,7 @@ function welcome() {
 }
 
 showPages();
+showChecked({ subject: "page attention" });
 // A link to certain settings is there to show them, not the tour.
 const shared = location.hash.length > 1;
 state.choices = await get("attention_choices").catch((error) => { say(error.message); throw error; });

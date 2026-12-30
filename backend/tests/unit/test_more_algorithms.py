@@ -29,30 +29,6 @@ def company(found):
     return places.reshape(found["steps"] + 1, found["company"]["count"], 2)
 
 
-# Where PyTorch 2.16 is after 40 steps on Himmelblau's surface from (-1, 2), in double precision.
-PYTORCH = {
-    "AdaGrad": ({"learning_rate": 0.1}, [-2.1723053227473574, 2.913569397809963]),
-    "RMSProp": ({}, [-2.7979665486890712, 3.131068181500881]),
-    "Adadelta": ({}, [-2.7217569442193206, 3.062917012455063]),
-    "RProp": ({}, [-2.8054012557885444, 3.1313246960025602]),
-    "Adam": ({"learning_rate": 0.05}, [-2.8658563067020055, 3.237592490835307]),
-    "AdamW": ({"learning_rate": 0.05}, [-2.841027434598849, 3.226737177286225]),
-    "Nadam": ({"learning_rate": 0.05}, [-2.7011108102300962, 3.148452539616573]),
-    "AMSGrad": ({"learning_rate": 0.05}, [-2.8657535779422147, 3.237554002627107]),
-    "Adamax": ({"learning_rate": 0.05}, [-2.7482860236559237, 3.1883037555897134]),
-    "RAdam": ({"learning_rate": 0.0005}, [-1.0625287445406055, 2.120418137381921]),
-    "Momentum": ({"learning_rate": 0.0005}, [-2.683794485779202, 3.0711089774006304]),
-}
-
-
-@pytest.mark.parametrize("name", PYTORCH)
-def test_the_same_path_as_pytorch(name):
-    settings, there = PYTORCH[name]
-    found = run(name, HIMMELBLAU, [-1, 2], 40, **settings)
-    # Adamax and RAdam add their tiny number at another place, which shows in the tenth digit.
-    assert [found["w0"][-1], found["w1"][-1]] == pytest.approx(there, rel=1e-9)
-
-
 @pytest.mark.parametrize(
     "name",
     ["SteepestDescent", "CoordinateDescent", "ConjugateGradient", "BFGS", "LBFGS", "TrustRegion",

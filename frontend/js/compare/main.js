@@ -1,6 +1,7 @@
 // The page that shows up to four cost surfaces next to each other, with one camera and one playback.
 import { showCompany } from "../core/company.js";
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { EXAMPLES } from "./examples.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
@@ -361,7 +362,7 @@ function showPaneSettings() {
   const set = (name, value, live, choice) => { pane.settings[name] = value; changed(); if (choice) showPaneSettings(); };
   $("pane-settings").replaceChildren(
     ...controlsOf(model, now, set),
-    element("label", { class: "row" }, "Algorithm", element("select", {
+    element("label", { class: "row", "data-name": "algorithm" }, "Algorithm", element("select", {
       onchange: (event) => { Object.assign(pane, { algorithm: event.target.value, walk: null }); changed(); },
     }, ...menuOf(usable, pane.algorithm))),
     element("div", { id: "walk-settings" }),
@@ -375,8 +376,10 @@ function showWalk() {
   $("start0").value = state.plan.start?.[0] ?? "";
   $("start1").value = state.plan.start?.[1] ?? "";
   $("max-steps").value = state.plan.steps;
+  showChecked(...state.plan.panes.map((one) => ({ name: algorithmOf(one).label, subject: `algorithm ${one.algorithm}` })));
   if (!box || !pane.walk || box.contains(document.activeElement) || box.dataset.key === key) return;
   box.dataset.key = key;
+  box.dataset.ofKind = pane.algorithm;
   const set = (name, value) => { state.plan.panes[state.chosen].walk[name] = value; changed(); };
   box.replaceChildren(...shownOnes(numbersOf(pane), (name) => pane.walk[name]).map((h) => (h.options ? choice(h, pane.walk[h.name], (value) => set(h.name, value)) : slider(h, pane.walk[h.name], (value) => set(h.name, value)))));
 }

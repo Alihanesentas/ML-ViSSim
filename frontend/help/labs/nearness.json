@@ -1,0 +1,25 @@
+{
+  "kind": { "text": "How the points lie. The method is not told.", "options": {
+    "blobs": "Round heaps. Easy for all three.",
+    "moons": "Two half circles that reach into each other. A centre says nothing here.",
+    "circles": "A core with a ring around it.",
+    "squares": "Four corners. Which colour a corner had does not matter here, only where the points are.",
+    "spirals": "Two arms wound around each other.",
+    "clouds": "Two heaps close to each other, which may overlap." } },
+  "rows": "How many points there are. At 0 only the ones you click remain.",
+  "blobs": "How many heaps are made. It counts only for the shape Blobs, and the method does not know it.",
+  "noise": "How far the points are scattered. With much noise the gaps between the groups fill up.",
+  "data_seed": "The number the points are drawn from.",
+  "link": { "text": "What the distance between two groups is. It decides which shapes can be found.", "options": {
+    "ward": "Joins the two whose union spreads the least. Likes round groups of similar size.",
+    "single": "The gap between their nearest points. Follows long, bent shapes, but one bridge of points joins everything.",
+    "complete": "The distance of their furthest points. Makes compact groups.",
+    "average": "The mean over all pairs. A middle way." } },
+  "joining.groups": "At how many groups the joining stops. The order in which groups are joined does not change.",
+  "window": { "text": "How the points around a walker count.", "options": {
+    "soft": "Near ones count more, far ones fade out.",
+    "sharp": "All within the width count the same, the others not at all." } },
+  "width": "How far a walker looks. A narrow window finds many small tops, a wide one flows everything together.",
+  "spectral.groups": "How many groups are wanted. As many of the slowest vibrations are looked at.",
+  "neighbours": "To how many nearest points each one is tied. Too few and the net falls apart, too many and separate shapes get tied together."
+}

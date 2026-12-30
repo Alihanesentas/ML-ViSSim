@@ -1,5 +1,6 @@
 // The page on which a diffusion model learns a shape and makes new points of it out of noise.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { WITHIN } from "../core/transport.js";
 import { Cloud, colours } from "./cloud.js";
 import { EXAMPLES, USUAL } from "./examples.js";
@@ -398,6 +399,7 @@ const TOUR = [
 ];
 
 showPages();
+showChecked({ subject: "page diffusion" });
 state.choices = await get("diffusion_choices").catch((error) => { say(error.message); throw error; });
 // A link to certain settings is there to show them, not the tour.
 const shared = location.hash.length > 1;

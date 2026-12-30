@@ -1,0 +1,8 @@
+{
+  "left": "How much of all connections remains after the last cut.",
+  "rounds": "In how many cuts it gets there. Each one takes the same share of what is left. A single hard cut usually does more damage.",
+  "again": "How many steps the rest may go on learning after each cut. At 0 it has to live with the damage.",
+  "ticket.again": "For this method the number changes nothing. After each cut it always learns everything again, with 500 steps.",
+  "fresh.again": "For this method the number changes nothing. After each cut it always learns everything again, with 500 steps.",
+  "seed": "The number the first weights are made from."
+}

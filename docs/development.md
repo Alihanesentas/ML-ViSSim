@@ -124,6 +124,7 @@ frontend/             plain HTML, CSS and JavaScript, no build step
                       the field to draw in (`pad.js`), charts, camera, tour, video
   js/surface/         the first page: the surface, the balls, own functions and rules
   js/network/ ...     one folder for every other page. main.js connects its settings and its pictures
+  help/               what the small sign beside every control says, one file for each page. `js/core/help.js` shows it
   assets/             icon and pictures
   vendor/             three.js
 
@@ -142,6 +143,10 @@ standalone/           what it takes to run both without a server
   The file holds a `Lab` under its own name in capital letters, and is read only when somebody opens it. It returns its
   settings, layers, curves and tables; `js/lab/` draws them and knows no method. With `clicks` a lab takes points, with
   `draws` a curve drawn by hand.
+- **A setting:** a sentence or two in `frontend/help/`, under its name. `method.name` is for the setting of one method alone,
+  and options have words of their own. A test fails for every control and option that has none.
+- **A part of the guide:** a `<section>` in `frontend/guide.html`. Its links carry the exact names of examples, and `<dfn>` marks where
+  a word is explained. `js/core/guide.js` shows the part beside its simulation. A test fails for a page without a part.
 - **An example:** one entry in the `examples.js` of its page.
 
 Slopes are never estimated. `backend/labs/slopes.py` finds them for any calculation, and `backend/core/expressions.py` for

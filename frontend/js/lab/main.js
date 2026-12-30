@@ -1,5 +1,6 @@
 // The page of all labs. What there is to set, to see and to say comes from the backend: backend/labs.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
 import { keyOf } from "./keys.js";
@@ -172,7 +173,7 @@ function control(one) {
     run();
   };
   if (!one.options) return slider(one, plan[one.name], set);
-  return element("label", { class: "row" }, one.label, element("select", { "aria-label": one.label, onchange: (event) => set(event.target.value) },
+  return element("label", { class: "row", "data-name": one.name }, one.label, element("select", { "aria-label": one.label, onchange: (event) => set(event.target.value) },
     ...Object.entries(one.options).map(([value, label]) => element("option", { value, selected: value === plan[one.name] }, label))));
 }
 
@@ -180,6 +181,7 @@ function showControls() {
   const { plan, lab } = state;
   $("method").value = plan.method;
   $("method-text").textContent = method().about;
+  showChecked({ subject: `lab ${name} ${plan.method}` });
   $("method-controls").replaceChildren(...method().settings.map(control));
   $("data-controls").replaceChildren(...lab.settings.map(control));
   $("clear").hidden = !plan.added.length;
@@ -305,7 +307,7 @@ function connect() {
   const { lab } = state;
   document.title = `${lab.title} – ML-ViSSim`;
   $("setup").addEventListener("submit", (event) => event.preventDefault());
-  $("method").append(...lab.methods.map(({ name, label }) => element("option", { value: name }, label)));
+  $("method").append(...lab.methods.map(({ name, label, about }) => element("option", { value: name, "data-about": about }, label)));
   $("method").addEventListener("change", (event) => {
     const shared = Object.fromEntries([...lab.settings.map((one) => one.name), "added"].map((one) => [one, state.plan[one]]));
     adopt(planOf(event.target.value, shared));

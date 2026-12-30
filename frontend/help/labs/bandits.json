@@ -1,0 +1,13 @@
+{
+  "machines": "From how many machines one can choose. More have to be tried before the best is known.",
+  "unlike": "How far apart their averages are. Small makes them hard to tell apart, but a wrong choice then costs little.",
+  "noise": "How much one win differs from the average of its machine. With much chance a single try says little.",
+  "rounds": "How many times one may play.",
+  "data_seed": "The number the averages of the machines are drawn from.",
+  "seed": "The number the wins are drawn from. The machines stay the same.",
+  "prior": "How far from zero it thinks the averages may be before the first try. Wide leads to more trying at the beginning.",
+  "bold": "How much a machine gains from being little known. At 0 it soon stays with the first one that looked good.",
+  "curious": "How often it plays any machine at all, by lot. It never stops, so even when it knows the best one it keeps losing there.",
+  "hopeful": "At 1 every machine is played once before anything is compared. At 0 it may hang on the first one that pays.",
+  "rate": "How strongly one win changes what it likes. High decides quickly, sometimes for the wrong machine."
+}

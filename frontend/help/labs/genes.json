@@ -1,0 +1,28 @@
+{
+  "task": { "text": "What makes a row of bits good.", "options": {
+    "trap": "Blocks of four. All four ones are best, but otherwise every zero counts, so bit by bit one is led astray.",
+    "picture": "The 64 bits are a picture, and every right one counts by itself. The easiest.",
+    "ridge": "Only the right ones before the first wrong one count. So there is just one bit to be found at any time.",
+    "bag": "Every bit is a thing with a weight and a worth. The best things that still fit have to be packed." } },
+  "order": { "text": "Where the bits that belong together stand in the row. It matters for the blocks and for one bit after the other, not for the picture and the bag.", "options": {
+    "near": "Next to each other, so that a cut seldom tears them apart.",
+    "scattered": "Mixed all over the row. Only methods that find out what belongs together cope with this." } },
+  "blocks": "How long a row is: four bits for each block. The picture always has 64 bits.",
+  "tries": "How many rows may be looked at, all together. It is the same for every method, so that they can be compared.",
+  "seed": "The number all chance is made from, and also the things for the bag. Try a few before you trust a result.",
+  "members": "How many rows there are in one round. Large groups hold more good parts, but use up the tries in fewer rounds.",
+  "linkage.members": "How many rows there are in one round. It needs many to see which bits really go together and which only by chance.",
+  "arrows.members": "How many rows there are in one round. It needs many to see which bits really go together and which only by chance.",
+  "compact.members": "There is no group here. The larger this is, the smaller are the steps of the chances, as if a group of that size stood behind them.",
+  "cut": { "text": "How the rows of two parents are put together.", "options": {
+    "one": "The first part from one, the rest from the other. Neighbouring bits mostly stay together.",
+    "even": "Every bit from either one by lot. This tears groups apart, wherever they stand.",
+    "none": "No crossing. Children only differ by bits that flip." } },
+  "change": "How many bits of a child flip by chance on average. At 0 nothing new comes in this way, with many a good row is destroyed again.",
+  "looks": "How many bits a child tries to flip before it counts. Better ones are kept. Every look uses up one try.",
+  "together": "Only for the picture: how many tries are shown at once. The search does not change.",
+  "compact.together": "Only for the picture: how many tries are shown at once. The search does not change.",
+  "warm": "How readily a worse row is accepted at first. It cools down until the tries are used up. Cold gets stuck, hot wanders.",
+  "rest": "For how many rounds a bit that was just changed must stay. At 0 it steps back and forth between two rows.",
+  "rate": "How far the chances move towards the best row of each round. High decides quickly, and may fix wrong bits for good."
+}
