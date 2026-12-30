@@ -10,6 +10,7 @@ import { Ground } from "./ground.js";
 import { Note } from "./note.js";
 import { Swarm } from "./swarm.js";
 import { calm } from "../core/page.js";
+import { isLight } from "../core/theme.js";
 
 const TALL = 0.95;
 const BASE = -0.06;
@@ -118,6 +119,13 @@ export class Scene {
     document.addEventListener("keydown", ({ key }) => { if (key === "Escape") note.close(); });
   }
 
+  /** The page has another look, so everything is painted anew. */
+  recolour() {
+    if (!this.grid) return;
+    this.rebuild();
+    if (this.swarm) this.setSwarm(...this.crowdOf);
+  }
+
   /** Opens the numbers of a step, as a click on its dot does. */
   openStep(i, k) {
     const run = this.runs[i];
@@ -145,7 +153,7 @@ export class Scene {
     });
   }
 
-  /** Whether the height is shown in colour as well: the deeper, the darker. */
+  /** Whether the height is shown in colour as well: in the dark the deeper, the darker, on paper from yellow to dark red. */
   setDepth(on) {
     this.depth = on;
     this.rebuild();
@@ -202,7 +210,7 @@ export class Scene {
   #veil() {
     if (!this.ground || !this.clear) return;
     const under = (this.walkers ?? []).some(({ ground }) => ground?.group.visible);
-    this.ground.material.opacity = (this.depth ? 0.86 : 0.42) * (under ? UNDER : 1);
+    this.ground.material.opacity = (this.depth ? (isLight() ? 0.94 : 0.86) : 0.42) * (under ? UNDER : 1);
   }
 
   /**
@@ -223,6 +231,7 @@ export class Scene {
    * walks: see Swarm, colors: the CSS colour of every walk
    */
   setSwarm(walks, colors) {
+    this.crowdOf = [walks, colors];
     this.#clear("crowd");
     const known = new Map(), color = (name) => known.get(name) ?? known.set(name, this.#color(name)).get(name);
     this.swarm = walks && new Swarm(walks, colors.map(color), soft());
@@ -330,11 +339,13 @@ export class Scene {
     this.marks = new THREE.Group();
     this.surface.add(this.marks);
     if (!clear) this.#buildWalls(place);
-    const contours = new THREE.BufferGeometry();
-    contours.setAttribute("position", new THREE.Float32BufferAttribute(this.#contours(place), 3));
-    this.marks.add(this.#lines(contours, "--contour", clear ? 0.2 : 0.3));
+    // Where the ground is bright below and dark above, the lines are dark below and pale above.
+    const all = this.#contours(place), low = [], high = [];
+    for (let k = 0; k < all.length; k += 6) (this.depth && all[k + 1] > TALL * 0.55 ? high : low).push(...all.slice(k, k + 6));
+    const lines = (points) => new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+    this.marks.add(this.#lines(lines(low), this.depth ? "--contour" : "--contour-plain", (clear ? 0.2 : 0.3) * (isLight() ? 1.2 : 1)), this.#lines(lines(high), "--contour-high", clear ? 0.2 : 0.3));
     // The floor below a see-through surface is its map.
-    if (clear) this.marks.add(this.#lines(contours.clone().scale(1, 0, 1).translate(0, BASE, 0), "--depth-3", 0.35));
+    if (clear) this.marks.add(this.#lines(lines(all).scale(1, 0, 1).translate(0, BASE, 0), this.depth ? "--map" : "--contour-plain", 0.35));
 
     this.rounds = [];
     for (const w of this.ring ? this.minimum.places : []) {
@@ -543,7 +554,7 @@ export class Scene {
       const color = this.#color(run.color), age = { value: 1 };
       const matrices = [], until = [0];
       // A solid surface would swallow half of a line that lies exactly on it.
-      const lift = this.clear ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0042 : 0.0046) * this.bold;
+      const lift = this.clear ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0044 : 0.0048) * this.bold, rim = isLight() ? 2.3 : 1.8, oldest = isLight() ? 0.6 : OLDEST;
       lengths.forEach((length, k) => {
         const count = Math.ceil(length / piece);
         const point = (part) => {
@@ -560,9 +571,9 @@ export class Scene {
         }
         until.push(matrices.length);
       });
-      // A pale edge keeps the line apart from the surface and from itself where it crosses.
-      const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), thinning(fading(color, age), this.thin), Math.max(matrices.length, 1));
-      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * 1.8, thick * 1.8, 1, 8, 1, true), thinning(fading(this.#color("--edge"), age, 0.55), this.thin), line.instanceMatrix.count);
+      // An edge keeps the line apart from the surface and from itself where it crosses. On paper it is white, and wider: dark lines need it more.
+      const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), thinning(fading(color, age, 1, oldest), this.thin), Math.max(matrices.length, 1));
+      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * rim, thick * rim, 1, 8, 1, true), thinning(fading(this.#color("--edge"), age, isLight() ? 0.95 : 0.55, oldest), this.thin), line.instanceMatrix.count);
       matrices.forEach((m, k) => line.setMatrixAt(k, m));
       const middles = flatOf(matrices.map((m) => (m === nowhere ? null : new THREE.Vector3().setFromMatrixPosition(m))));
       edge.instanceMatrix = line.instanceMatrix;

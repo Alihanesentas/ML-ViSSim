@@ -20,7 +20,7 @@
 #places { bottom: 94px; }
 #now { min-width: 148px; }
 #trained { flex: 0 0 100%; display: flex; align-items: center; gap: 12px; padding: 0 0 2px 10px; color: var(--soft); font-size: 13px; }
-#trained input { flex: 1; --accent: var(--depth-3); }
+#trained input { flex: 1; --accent: var(--violet); }
 #moment-text { min-width: 148px; margin-right: 8px; text-align: right; font-variant-numeric: tabular-nums; }
 #mix { width: 100%; height: 150px; display: block; }
 #facts .keys { padding: 0; }
@@ -39,5 +39,5 @@
   #now { flex: 1 0 100%; font-size: 13px; text-align: left; margin: -4px 0 -6px 8px; }
   #trained { padding: 0 0 0 8px; }
   #moment-text { min-width: 76px; }
-  #places { bottom: 126px; }
+  #places { bottom: 150px; }
 }

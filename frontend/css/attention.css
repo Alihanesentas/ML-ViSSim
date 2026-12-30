@@ -6,6 +6,11 @@
   --told: #443a63;
   --wrong: #63333a;
 }
+:root[data-theme=light] {
+  --given: #e1e5ea;
+  --told: #d5cbec;
+  --wrong: #f1c9ce;
+}
 #lines { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #tiles { position: absolute; inset: 0; pointer-events: none; }
 /* The canvas shows the symbols, so that a video has them too. These are there to be pressed. */
@@ -28,7 +33,7 @@
 #now, #place-text { min-width: 118px; margin-right: 8px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #writing { flex: 0 0 100%; display: flex; align-items: center; gap: 4px; }
 #player #write { width: 68px; border-radius: var(--round); }
-#place { flex: 1; margin: 0 8px; --accent: var(--depth-3); }
+#place { flex: 1; margin: 0 8px; --accent: var(--violet); }
 #sequence { width: 100%; font-size: 15px; }
 #text { font-family: inherit; }
 
@@ -36,7 +41,7 @@
 #next div { display: grid; grid-template-columns: 22px 1fr 50px 16px; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; line-height: 1.3; }
 #next b { font: 14px ui-monospace, Menlo, Consolas, monospace; text-align: center; }
 #next i { display: block; height: 10px; background: var(--grid); overflow: hidden; }
-#next i::before { content: ""; display: block; height: 100%; width: var(--share); background: var(--depth-3); }
+#next i::before { content: ""; display: block; height: 100%; width: var(--share); background: var(--violet); }
 #next .chosen i::before { background: var(--ink); }
 #next .chosen b { font-weight: 700; }
 #next span { text-align: right; font-size: 13px; }
@@ -57,8 +62,8 @@
 #panel-space figure { margin: 0; display: flex; flex-direction: column; min-height: 0; }
 #panel-space figcaption { margin-bottom: 2px; }
 #panel-space svg { flex: 1; min-height: 0; }
-#panel-space .way { stroke: var(--depth-3); stroke-width: 1.5; }
-#panel-space circle { fill: var(--depth-3); stroke: var(--page); stroke-width: 1.5; }
+#panel-space .way { stroke: var(--violet); stroke-width: 1.5; }
+#panel-space circle { fill: var(--violet); stroke: var(--page); stroke-width: 1.5; }
 #panel-space text { fill: var(--ink); font-size: 13px; paint-order: stroke; stroke: var(--page); stroke-width: 3px; }
 
 @media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {

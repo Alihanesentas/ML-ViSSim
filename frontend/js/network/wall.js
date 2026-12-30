@@ -58,7 +58,8 @@ export function drawWall(canvas, many, k, chosen, who) {
     pen.restore();
     pen.beginPath();
     pen.roundRect(x, y, size, size, 2);
-    pen.strokeStyle = i === chosen ? "#fff" : `rgba(${rule ? "255, 255, 255, .45" : TONES[1]})`;
+    pen.strokeStyle = i === chosen || rule ? style.color : `rgb(${TONES[1]})`;
+    pen.globalAlpha = i === chosen ? 1 : 0.45;
     pen.lineWidth = i === chosen ? 2.5 : 1;
     pen.stroke();
     pen.globalAlpha = rule ? 1 : 0.6;

@@ -12,6 +12,7 @@ import { fits, row } from "../core/planform.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { plot } from "../core/plot.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const of = (...methods) => (p) => methods.includes(p.method), made = (p) => p.kind !== "own";
 const pick = (name, label, only) => ({ name, label, pick: true, only });
@@ -378,6 +379,7 @@ function connect() {
   $("clear").addEventListener("click", () => adopt({ added: [] }));
   connectPlayer({ state, play, setFrame });
   filmButton($("film"), filmOf, say);
+  onTheme(() => { forget(); redraw(); });
   connectTabs(() => { redraw(); remember(); });
   connectPlane();
   const watcher = new ResizeObserver(() => { forget(); redraw(); });

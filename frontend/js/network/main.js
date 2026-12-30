@@ -16,6 +16,7 @@ import { Board, chooseColumns } from "./own.js";
 import { BEND, Signals, addActivation } from "./signals.js";
 import { fill, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 import { PARTS, Split, meaning, open, percent } from "./split.js";
 import { drawWall, frameAt, networkAt } from "./wall.js";
 
@@ -189,7 +190,7 @@ function show(run, key) {
   const lowest = Math.min(...[...surface.path_cost, ...surface.cost.flat()].filter((cost) => cost !== null));
   scene.setSurface(surface, { places: [], cost: lowest }, null, true);
   const none = surface.path0.map(() => 0);
-  scene.setRuns([{ color: "--run-1", w0: surface.path0, w1: surface.path1, cost: surface.path_cost, slope0: none, slope1: none }]);
+  scene.setRuns([{ color: "--way-1", w0: surface.path0, w1: surface.path1, cost: surface.path_cost, slope0: none, slope1: none }]);
   $("slope-keys").replaceChildren(...run.history.slopes.map((_, k) => element("span", { style: `--run:${layerColor(k)}` }, element("i"), layerName(k))));
   setFrame(frames.length - 1);
 }
@@ -582,6 +583,14 @@ function connect() {
   const follow = (on) => { $("follow").setAttribute("aria-pressed", on); scene.follow(on); };
   $("follow").addEventListener("click", () => follow($("follow").getAttribute("aria-pressed") !== "true"));
   document.querySelector("[data-place]").addEventListener("click", () => { follow(false); scene.cameras.visit("whole"); });
+  onTheme(() => {
+    const { run } = state;
+    showFeatures();
+    if (!run) return;
+    scene.recolour();
+    fold.recolour(run, run.frames[Math.floor(state.frame)]);
+    redraw();
+  });
   connectTabs(redraw);
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "answer-figure"]) watcher.observe($(id));

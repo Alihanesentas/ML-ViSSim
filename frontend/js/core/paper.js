@@ -1,5 +1,6 @@
 // The plane as a sheet with rules: where a place is on the picture, and what several pages draw on it.
 import { element, short } from "./format.js";
+import { isLight } from "./theme.js";
 
 const EDGE = { top: 60, side: 18 };
 
@@ -22,6 +23,8 @@ export const blend = (a, b, part) => a.map((v, i) => v + (b[i] - v) * part);
  * get darker, it also turns a little: an orange that is only dimmed would be brown.
  */
 export function glowing(color, base) {
+  // On paper a colour does not glow. It is put on ever thicker.
+  if (isLight()) return Uint8ClampedArray.from({ length: 3 * 256 }, (_, i) => base[i % 3] + (color[i % 3] - base[i % 3]) * (Math.floor(i / 3) / 255) ** 1.15);
   const [red, green, blue] = color, warm = red > blue;
   const deep = warm ? [74, 40, 38] : [28, 50, 88], middle = warm ? [red * 0.72, green * 0.62, blue * 0.78] : [red * 0.6, green * 0.72, blue * 0.78];
   const stops = [base, blend(base, deep, 0.85), middle, color], table = new Uint8ClampedArray(3 * 256);

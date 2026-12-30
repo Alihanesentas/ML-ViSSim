@@ -21,6 +21,7 @@ import { fill } from "../core/slider.js";
 import { $, COLORS, algorithm, chosen, hasRate, lastStep, nameOf, state } from "./state.js";
 import { showSlices } from "./slices.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 import { saveNotebook, showWorked } from "./worked.js";
 
 let nextId = 1;
@@ -340,7 +341,7 @@ function play(on) {
 function jump(change) {
   play(false);
   // Numbers that stand at the present step go with the ball.
-  const at = Math.floor(state.time), open = scene.note.shown, along = open?.k === Math.min(at, state.runs[open.i].steps);
+  const at = Math.floor(state.time), open = scene.note.shown, along = open && open.k === Math.min(at, state.runs[open.i].steps);
   setTime(at + change);
   if (along) scene.openStep(open.i, Math.min(Math.floor(state.time), state.runs[open.i].steps));
 }
@@ -355,7 +356,7 @@ function goToStep(step, i) {
 // ---- The swarm: one algorithm from many starts at once
 
 const SIDE = 16;
-const VALLEYS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6"];
+const VALLEYS = ["--way-1", "--way-2", "--way-3", "--way-4", "--way-5", "--way-6"];
 
 async function startSwarm(current, which = 0) {
   play(false);
@@ -496,8 +497,10 @@ function apply(kept) {
   }
   showSource();
   if (kept.start?.length === 2 && kept.start.every(Number.isFinite)) setStart(kept.start);
-  state.walkers = kept.walkers.slice(0, COLORS.length).filter((w) => known(state.catalog.algorithms, w.algorithm) && COLORS.includes(w.color)).map((w) => {
-    const walker = { id: nextId++, color: w.color };
+  // Links from before call the colours by another name.
+  const colorOf = (w) => String(w.color).replace("--run-", "--way-");
+  state.walkers = kept.walkers.slice(0, COLORS.length).filter((w) => known(state.catalog.algorithms, w.algorithm) && COLORS.includes(colorOf(w))).map((w) => {
+    const walker = { id: nextId++, color: colorOf(w) };
     setAlgorithm(walker, w.algorithm);
     if (w.algorithm !== "OwnRule") for (const h of algorithm(walker).hyperparameters) if (fitting(h, w.settings?.[h.name])) walker.settings[h.name] = w.settings[h.name];
     if (w.algorithm === "OwnRule" && typeof w.settings?.rule === "string") {
@@ -626,6 +629,7 @@ function connect() {
   connectLog(goToStep);
   $("time").addEventListener("input", (event) => { const step = Math.round(event.target.valueAsNumber); play(false); setTime(step); });
 
+  onTheme(() => { scene.recolour(); redraw(); });
   connectTabs(redraw);
   $("try").addEventListener("click", () => refresh(async (current) => { await tryRates(current); if (current()) showRates(rateChanged); }));
   $("search").addEventListener("click", () => refresh(searchSettings));

@@ -1,10 +1,17 @@
 // Draws the network with what every neuron answers, and the answer of the whole network.
 import { FEATURES, bytesOf } from "../network/features.js";
 import { glowing } from "./paper.js";
+import { cssColor, onTheme } from "./theme.js";
 
-/** Class 0, no opinion, class 1. The colours are those of --run-1, the stage and --run-2. */
-export const TONES = [[76, 157, 255], [25, 28, 32], [255, 138, 60]];
-const FIELD = [glowing(TONES[0], TONES[1]), glowing(TONES[2], TONES[1])];
+/** Class 0, no opinion, class 1. The colours are those of --run-1, the stage and --run-2. Another look changes them in place. */
+export const TONES = [[], [], []];
+const FIELD = [];
+const mix = () => {
+  ["--run-1", "--stage", "--run-2"].forEach((name, k) => TONES[k].splice(0, 3, ...cssColor(name)));
+  FIELD.splice(0, 2, glowing(TONES[0], TONES[1]), glowing(TONES[2], TONES[1]));
+};
+mix();
+onTheme(mix);
 
 export const unpack = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 

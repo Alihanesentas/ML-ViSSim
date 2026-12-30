@@ -10,6 +10,7 @@ import { showPages } from "../core/pages.js";
 import { plot } from "../core/plot.js";
 import { fill, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 import { ruleOf } from "../surface/rule.js";
 import { Scene } from "../surface/scene.js";
 import { choice, menuOf, wanted } from "../surface/settings.js";
@@ -23,8 +24,8 @@ import { between } from "./table.js";
 import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
 
-const COLORS = ["--run-1", "--run-2", "--run-3", "--run-4"];
-const MORE = [...COLORS, "--run-5", "--run-6"].map((name) => `var(${name})`);
+const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
+const MORE = [...COLORS, "--way-5", "--way-6"].map((name) => `var(${name})`);
 const ENDS = { steps: "Still moving when the steps ran out", flat: "The ground is flat here: it has arrived", diverged: "Ran away: try a smaller learning rate" };
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
 const MADE = [
@@ -959,6 +960,7 @@ function connect() {
   $("time").addEventListener("input", (event) => { const time = Math.round(event.target.valueAsNumber); play(false); setTime(time); });
   $("save").addEventListener("click", save);
   filmButton($("film"), story, say);
+  onTheme(() => { scene.recolour(); redraw(); });
   connectTabs(redraw);
   connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); } }, () => state.result, (key, down) => (!down || !$("space").hidden) && scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
@@ -1046,7 +1048,7 @@ function recall() {
 
 const TOUR = [
   ["#bench", "Build your model from symbols", "Click into the formula and choose a sign, or type. Every name you make up is a weight that is learned. Sums, layers, cases, slopes and integrals are all there, and the building blocks bring whole models."],
-  ["#weights", "Move the weights by hand", "The white curve is yours. Drag a slider and it follows at once, with its cost. Then let the algorithms go on from there."],
+  ["#weights", "Move the weights by hand", "The curve without a colour is yours. Drag a slider and it follows at once, with its cost. Then let the algorithms go on from there."],
   ["#data-part", "On your own data", "Make rows from a rule, or open a table of your own with any number of columns. It stays on this computer."],
   ["#stage", "See what comes of it", "The ground the algorithms walk on, the curve they find, and with two columns a map of all predictions."],
   ["#example", "Or begin with an example", "A deep network, a Fourier series or a differential equation, each written out in the field on top."],

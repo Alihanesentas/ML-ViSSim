@@ -530,7 +530,8 @@ def test_the_training_of_an_equation_can_be_seen_from_inside(page):
     assert "→" not in card(page, 4)
     # The record begins with the equations, each with its part of the cost and its pull.
     assert page.locator("#tab-shares").get_attribute("aria-selected") == "true"
-    assert page.locator("#shares path").count() == page.locator("#pulls path").count() == 3
+    for name in ("shares", "pulls"):
+        assert page.locator(f"#{name} [clip-path*=past] path").count() == 3
     assert page.locator("#tab-found").is_hidden()
     page.select_option("#whose", "hand")
     assert page.locator("#one-step section").count() == 2
@@ -601,7 +602,8 @@ def test_the_numbers_of_a_law_can_be_followed(page):
     page.select_option("#example", "12")
     settle(page)
     page.click("#tab-found")
-    assert page.locator("#found path").count() == 2
+    # What is to come is drawn faintly, and what has been once more on top of it.
+    assert page.locator("#found [clip-path*=past] path").count() == 2
     assert "real k = 0.6" in page.locator("#found").text_content()
     to_the_end(page)
     assert re.search(r"k = 0\.[56]", page.locator("#found-keys").inner_text())

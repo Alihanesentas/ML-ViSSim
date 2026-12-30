@@ -528,7 +528,7 @@ def _method(way):
 MEMBERS = (Dial("members", "Answers in the group", 40, 8, 100, whole=True),)
 FRONT = Lab(
     "Many best answers",
-    "Cheap or fast? With two goals there is not one best answer but a whole border of them: nobody on it can get better in one goal without getting worse in the other. Every dot is an answer, to the left and down is better, and the white line is the border that is looked for.",
+    "Cheap or fast? With two goals there is not one best answer but a whole border of them: nobody on it can get better in one goal without getting worse in the other. Every dot is an answer, to the left and down is better, and the thin line is the border that is looked for.",
     {
         "sorting": Method("NSGA-II", "The best known one (Deb and others 2002). It sorts all answers into layers: beaten by nobody, beaten only by these, and so on. In a layer those with much room around them count more.", _method("sorting"), MEMBERS),
         "strength": Method("SPEA2", "An answer counts little if those that beat it are strong themselves. A store of fixed size is thinned out where it is crowded (Zitzler and others 2001).", _method("strength"), MEMBERS),
@@ -545,7 +545,7 @@ FRONT = Lab(
         Dial("seed", "Seed", 1, 0, 99, whole=True),
     ),
     (
-        Example("A border instead of a point", "Two goals, both should be small. The green answers are beaten by nobody. NSGA-II pushes the whole group towards the white border and at the same time keeps it spread out.", "sorting", {"kind": "in"}),
+        Example("A border instead of a point", "Two goals, both should be small. The green answers are beaten by nobody. NSGA-II pushes the whole group towards the border and at the same time keeps it spread out.", "sorting", {"kind": "in"}),
         Example("Every one its own mixture", "In MOEA/D every answer has its own idea of how much each goal counts, the dashed lines. Neighbours with similar ideas share their children.", "parts", {"kind": "out"}),
         Example("Five pieces", "The border has gaps. Answers in between are beaten by others and have to go. Not every seed finds all five pieces: the worst of 8 has 93 percent of the area.", "sorting", {"kind": "broken"}),
         Example("Why not just add them up?", "One sum of both goals, then the next with other weights. If the border bulges outwards, a straight line only ever touches it at its two ends. The answers in between are never found, however long it searches.", "sums", {"kind": "out"}),

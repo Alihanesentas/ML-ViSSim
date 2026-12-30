@@ -18,6 +18,25 @@
   --arrow: #1b1530;
   --on-arrow: #f3eefc;
 }
+:root[data-theme=light] {
+  --goal: #2f9a57;
+  --pit: #6a5fc8;
+  --prize: #7cc398;
+  --lost: #5a4cc0;
+  --circle: #0f7f9f;
+  --stone: #8d94a0;
+  --floor: #e2e5ea;
+  /* The colours of the surfaces. Yellow is where it wants to go, so a high value has it here. Below zero it is slate. */
+  --value-0: var(--depth-4);
+  --value-1: var(--depth-3);
+  --value-2: var(--depth-2);
+  --value-3: var(--depth-1);
+  --value-4: var(--depth-0);
+  --arrow: #230a08;
+  --on-arrow: #fff1e0;
+  --below-1: #8596ab;
+  --below-2: #a9b8c9;
+}
 .agent { display: flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
 .agent input { width: 16px; height: 16px; margin: 0; accent-color: var(--run); }
 #agents { margin-bottom: 10px; }

@@ -1,5 +1,6 @@
 // Many small maps of the same surface, each with the way of one algorithm.
 import { prepare } from "../core/neurons.js";
+import { isLight } from "../core/theme.js";
 
 const GAP = 10, WORDS = 46, LEAST = 104, LEVELS = 9;
 
@@ -30,7 +31,8 @@ export function groundOf({ cost }) {
   ranks.forEach((row, i) => row.forEach((part, j) => {
     const place = Math.min(part, 1) * (colors.length - 1), k = Math.min(Math.floor(place), colors.length - 2);
     const level = Math.floor(part * LEVELS), edge = level !== Math.floor((row[j + 1] ?? part) * LEVELS) || level !== Math.floor((ranks[i + 1]?.[j] ?? part) * LEVELS);
-    const rgb = colors[k].map((from, c) => (from + (place - k) * (colors[k + 1][c] - from)) * (edge ? 0.42 : 0.62));
+    // The ways have to stand out, so the ground steps back towards the page.
+    const rgb = colors[k].map((from, c) => { const full = from + (place - k) * (colors[k + 1][c] - from); return isLight() ? 255 - (255 - full) * (edge ? 1.05 : 0.8) : full * (edge ? 0.42 : 0.62); });
     image.data.set([...rgb, 255], 4 * ((n - 1 - i) * n + j));
   }));
   pen.putImageData(image, 0, 0);
@@ -58,7 +60,7 @@ export function drawMaps(canvas, { size, at }, { grid, ground, runs, start, fact
     pen.drawImage(ground, left, top, size, size);
     for (const [w0, w1] of facts.minimum.places) {
       const [x, y] = place(w0, w1);
-      Object.assign(pen, { strokeStyle: "rgba(255, 255, 255, .75)", lineWidth: 1.2 });
+      Object.assign(pen, { strokeStyle: paint("--strong"), lineWidth: 1.2 });
       pen.beginPath();
       pen.moveTo(x - 4, y); pen.lineTo(x + 4, y); pen.moveTo(x, y - 4); pen.lineTo(x, y + 4);
       pen.stroke();
@@ -66,18 +68,18 @@ export function drawMaps(canvas, { size, at }, { grid, ground, runs, start, fact
     drawOthers(pen, run, k, place, paint(run.color), dot);
     pen.beginPath();
     for (let step = 0; step <= k; step++) pen.lineTo(...place(run.w0[step], run.w1[step]).map(near));
-    Object.assign(pen, { lineJoin: "round", strokeStyle: "rgba(0, 0, 0, .55)", lineWidth: 3.6 });
+    Object.assign(pen, { lineJoin: "round", strokeStyle: paint("--rim"), lineWidth: 3.6 });
     pen.stroke();
     Object.assign(pen, { strokeStyle: paint(run.color), lineWidth: 1.8 });
     pen.stroke();
-    dot(place(...start), 2.5, "#fff");
-    dot(place(run.w0[k], run.w1[k]).map(near), 4.8, "rgba(0, 0, 0, .6)");
+    dot(place(...start), 2.5, paint("--strong"));
+    dot(place(run.w0[k], run.w1[k]).map(near), 4.8, paint("--rim"));
     dot(place(run.w0[k], run.w1[k]).map(near), 3.4, paint(run.color));
     pen.restore();
     if (i !== chosen) return;
     pen.beginPath();
     pen.roundRect(left + 1, top + 1, size - 2, size - 2, 2);
-    Object.assign(pen, { strokeStyle: "#fff", lineWidth: 2 });
+    Object.assign(pen, { strokeStyle: paint("--strong"), lineWidth: 2 });
     pen.stroke();
   });
 }

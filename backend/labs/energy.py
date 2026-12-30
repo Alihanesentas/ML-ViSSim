@@ -243,7 +243,7 @@ def keeper(s):
 
 ENERGY = Lab(
     "Keeping the energy",
-    "Two networks learn from the same noisy measurements how a pendulum moves. Then each goes on alone from the same start. White is the right movement, blue the network. The colours show where it wins energy (blue) or loses it (orange), and on the right the ball lies at its height, with the energy as a line.",
+    "Two networks learn from the same noisy measurements how a pendulum moves. Then each goes on alone from the same start. The right movement has no colour, the network is blue. The colours show where it wins energy (blue) or loses it (orange), and on the right the ball lies at its height, with the energy as a line.",
     {
         "ordinary": Method(
             "Ordinary network",

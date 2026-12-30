@@ -117,7 +117,7 @@ def test_the_plus_in_the_picture_brings_an_algorithm(page):
     expect(names).to_have_count(3)
     expect(names.last).to_contain_text("Adam")
     expect(page.locator("#numbers .run")).to_have_count(3)
-    expect(page.locator(".walker select").last).to_have_value("Adam")
+    expect(page.locator(".walker").last.locator("select").first).to_have_value("Adam")
     names.first.get_by_role("button").click()
     ready(page)
     expect(page.locator(".walker")).to_have_count(2)
@@ -366,6 +366,19 @@ def test_a_look_at_the_import_keeps_the_start(page):
     ready(page)
     assert page.input_value("#start0") == before
     expect(page.locator("#message")).to_have_text("")
+
+
+def test_an_older_link_keeps_all_its_walks(page):
+    page.select_option("#example", label="A long, narrow valley")
+    ready(page)
+    expect(page.locator(".walker")).to_have_count(3)
+    # Links from before the ground was yellow and red say "--run-2" where new ones say "--way-2".
+    older = page.url.replace("--way-", "--run-")
+    assert older != page.url
+    page.goto("about:blank")
+    page.goto(older)
+    ready(page)
+    expect(page.locator(".walker")).to_have_count(3)
 
 
 @pytest.mark.parametrize(

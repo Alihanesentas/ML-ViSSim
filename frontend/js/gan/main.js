@@ -12,6 +12,7 @@ import { plot } from "../core/plot.js";
 import { RivalScene } from "./scene.js";
 import { fill } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const many = { ...whole, ...fine };
 const CONTROLS = {
@@ -297,6 +298,7 @@ function connect() {
   filmButton($("film"), gameFilm, say);
   connectTabs(drawCharts);
   connectKeys({ " ": () => play(!state.playing), ArrowRight: () => goTo(state.frame + 1), ArrowLeft: () => goTo(state.frame - 1), r: () => goTo(0), 0: () => scene.whole() }, () => state.run, (key, down) => scene.cameras.press(key, down));
+  onTheme(() => { scene.recolour(); sketch.draw(); if (state.run) { scene.setRun(state.run); redraw(); } });
   new ResizeObserver(drawCharts).observe($("record"));
 }
 

@@ -1,10 +1,11 @@
 // Draws the layers of a lab: dots, lines, bands, tables of colours and words. It knows no method.
 import { blend, glowing, readColor, rgba } from "../core/paper.js";
+import { isLight } from "../core/theme.js";
 
 const NAMES = ["run-1", "run-2", "run-3", "run-4", "run-5", "run-6"];
 const EDGE = { top: 20, side: 34 };
 /** A place along something, from 0 to 1, as a colour. */
-const RAMP = [[92, 104, 255], [60, 178, 250], [70, 220, 160], [255, 214, 92], [255, 118, 72]];
+const RAMPS = { dark: [[92, 104, 255], [60, 178, 250], [70, 220, 160], [255, 214, 92], [255, 118, 72]], light: [[62, 66, 206], [14, 116, 190], [8, 132, 92], [176, 124, 0], [204, 62, 18]] };
 
 /** Up to so many words of a frame give way to each other. More of them are marks, such as digits as points. */
 const FEW = 60;
@@ -17,7 +18,7 @@ const LEVELS = 9;
 const TRAIL = 9;
 
 function ramp(part) {
-  const at = Math.min(Math.max(part, 0), 1) * (RAMP.length - 1), low = Math.min(Math.floor(at), RAMP.length - 2);
+  const RAMP = RAMPS[isLight() ? "light" : "dark"], at = Math.min(Math.max(part, 0), 1) * (RAMP.length - 1), low = Math.min(Math.floor(at), RAMP.length - 2);
   return blend(RAMP[low], RAMP[low + 1], at - low);
 }
 
@@ -83,7 +84,7 @@ export class LabPlane {
       if (before?.kind !== "dots" || before.at.length !== layer.at.length) break;
       past.push(before.at.map((place) => this.at(place)));
     }
-    pen.globalCompositeOperation = "lighter";
+    if (!isLight()) pen.globalCompositeOperation = "lighter";
     for (let j = 1; j < past.length; j++) {
       const young = 1 - (j - 1) / TRAIL;
       pen.lineWidth = 0.6 + 1.8 * young;
@@ -151,7 +152,7 @@ export class LabPlane {
     pen.fill();
   }
 
-  /** A table. Values above 0 are blue and below 0 orange, or with `gray` from black to white, or all of one `tint`. */
+  /** A table. Values above 0 are blue and below 0 orange, or with `gray` from black to white, on paper too, or all of one `tint`. */
   _cells(layer, colors) {
     const { pen, small } = this, { rows, columns, box: [left, bottom, right, top], smooth } = layer;
     const [x, y] = this.at([left, top]), [a, b] = this.at([right, bottom]), wide = (a - x) / columns, high = (b - y) / rows;
@@ -177,7 +178,8 @@ export class LabPlane {
   #paints({ gray, tint, alpha = 0.6, smooth }, colors) {
     const { stage } = colors;
     if (gray) {
-      const none = blend(stage, [255, 255, 255], 0.07);
+      // A photo of a dark digit would not be the same picture.
+      const none = isLight() ? [38, 41, 46] : blend(stage, [255, 255, 255], 0.07);
       return (v, to, at) => { for (let c = 0; c < 3; c++) to[at + c] = none[c] + (250 - none[c]) * Math.max(v, 0); to[at + 3] = 255; };
     }
     const [high, low] = tint ? [colors[tint] ?? colors.numbers[0], null] : colors.numbers, up = glowing(high, stage), down = low && glowing(low, stage), most = low ? 0.16 + 0.6 * alpha : 0.22 + 0.72 * alpha;
@@ -195,7 +197,7 @@ export class LabPlane {
    */
   #field(layer, colors, x, y, wide, high) {
     const { pen, small } = this, { rows, columns, values } = layer, relief = small ? 0 : layer.relief, fine = relief ? 1 : small ? 1 : 2;
-    const across = Math.max(Math.round(wide / fine), 1), down = Math.max(Math.round(high / fine), 1), size = `${across}x${down}`;
+    const across = Math.max(Math.round(wide / fine), 1), down = Math.max(Math.round(high / fine), 1), light = isLight(), size = `${across}x${down}${light ? " light" : ""}`;
     if (kept.get(layer)?.size !== size) kept.set(layer, { size, sheet: null });
     const store = kept.get(layer);
     if (!store.sheet) {
@@ -212,8 +214,8 @@ export class LabPlane {
           if (!relief) continue;
           const dx = (all[k + (i < across - 1 ? 1 : 0)] - all[k - (i ? 1 : 0)]) / 2, dy = (all[j < down - 1 ? k + across : k] - all[j ? k - across : k]) / 2, steep = Math.hypot(dx, dy);
           const level = value * LEVELS, away = Math.abs(level - Math.round(level)) / (steep * LEVELS + 1e-6);
-          const line = Math.round(level) > 0 ? Math.max(1.1 - away, 0) * 0.2 : 0, light = 1 + 0.5 * relief * Math.tanh(((dx + dy) * across) / 8);
-          for (let c = 4 * k; c < 4 * k + 3; c++) data[c] = Math.min(data[c] * light + 235 * line, 255);
+          const line = Math.round(level) > 0 ? Math.max(1.1 - away, 0) * 0.2 : 0, lit = 1 + (light ? 0.22 : 0.5) * relief * Math.tanh(((dx + dy) * across) / 8);
+          for (let c = 4 * k; c < 4 * k + 3; c++) data[c] = Math.min(Math.max(data[c] * lit + (light ? -260 : 235) * line, 0), 255);
           data[4 * k + 3] = Math.max(data[4 * k + 3], 255 * line);
         }
       }

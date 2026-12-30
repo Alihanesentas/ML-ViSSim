@@ -1,6 +1,7 @@
 // Hundreds of walks at once. Every ball has the colour of the valley it will come to rest in, from the
 // first step on, so the colours at the start show which valley catches which part of the surface.
 import * as THREE from "three";
+import { isLight } from "../core/theme.js";
 
 const TAIL = 12; // steps of the path that stay visible behind a ball
 const PIECE = 0.05; // a long step follows the ground in pieces of this length
@@ -25,12 +26,12 @@ export class Swarm {
     colors.forEach((color, k) => this.starts.setColorAt(k, color.clone().lerp(new THREE.Color("white"), 0.12)));
     const spots = new THREE.BufferGeometry();
     spots.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * this.count), 3));
-    const shining = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true };
+    const shining = { transparent: true, depthWrite: false, vertexColors: true, blending: isLight() ? THREE.NormalBlending : THREE.AdditiveBlending };
     // A soft shadow under every ball keeps it apart from the ground and from its neighbours.
-    this.shadows = new THREE.Points(spots, new THREE.PointsMaterial({ transparent: true, depthWrite: false, color: 0x000000, map, size: SHADOW, opacity: 0.6 }));
+    this.shadows = new THREE.Points(spots, new THREE.PointsMaterial({ transparent: true, depthWrite: false, color: 0x000000, map, size: SHADOW, opacity: isLight() ? 0.25 : 0.6 }));
     const tails = new THREE.BufferGeometry();
-    for (const name of ["position", "color"]) tails.setAttribute(name, new THREE.BufferAttribute(new Float32Array(6 * MOST * this.count), 3));
-    this.tails = new THREE.LineSegments(tails, new THREE.LineBasicMaterial({ ...shining, opacity: 0.85 }));
+    for (const [name, parts] of [["position", 3], ["color", 4]]) tails.setAttribute(name, new THREE.BufferAttribute(new Float32Array(2 * parts * MOST * this.count), parts));
+    this.tails = new THREE.LineSegments(tails, new THREE.LineBasicMaterial({ ...shining, opacity: 0.9 }));
     [this.starts, this.tails, this.shadows, this.balls].forEach((part, k) => Object.assign(part, { frustumCulled: false, renderOrder: 20 + k }));
     this.group.add(this.starts, this.tails, this.shadows, this.balls);
   }
@@ -80,7 +81,7 @@ export class Swarm {
         position.array.set(this.pieces.subarray(6 * piece, 6 * piece + 6), 6 * drawn);
         for (const side of [0, 1]) {
           const much = ((piece + side - begin) / (end - begin)) ** 1.5;
-          color.setXYZ(2 * drawn + side, r * much, g * much, b * much);
+          color.setXYZW(2 * drawn + side, r, g, b, much);
         }
       }
     }
