@@ -80,6 +80,9 @@
   the motor gets a new order. Without a force the energy stays the same to 0.05 of 10 in ten seconds. The pole is a
   weight at the end of a rod of 1 m without weight, nothing rubs, and at the end of the rail the test is over. "Hours of practice"
   are the simulated time of all movements that a training used, not the time you wait for it.
+- In the lab *Where to measure next* the band of the Bayesian PINN is exact for its network: 200 neurons that stay as they began,
+  and a last layer whose chances are calculated. The band is twice the standard deviation to both sides. With a law that holds,
+  the truth lay in it nearly every time, so it is a little too careful. The swing and the greenhouse are made up, not measured.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

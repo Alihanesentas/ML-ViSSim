@@ -18,6 +18,9 @@
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.
+- **Where to measure next:** a new lab. A physics-informed network draws how unsure it is, and chooses the place of the next
+  measurement, or you click on one. It shows how much a law is worth, that networks that agree can all be wrong, and what
+  happens when the law does not know everything.
 - **Keeping it upright:** a new lab. A network learns to hold a pole on a cart, once by following the slope through the physics and
   once only by trying, beside the formula of control theory. All of them are pushed, and a map shows from where each can still
   save the pole. Only the one that tries learns to swing it up.

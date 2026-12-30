@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Twenty-one labs
+## Twenty-two labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -248,6 +248,7 @@ on the same data. The list at the upper left opens them.
 |---|---|
 | When a PINN goes wrong | all at once, longer piece by piece, asking where the law is broken |
 | One network for every setting | the law for every k, a new network for each k, copies of finished solutions |
+| Where to measure next | Bayesian PINN, twelve PINNs that vote, the same network without the law |
 | Finding the law | sparse identification (SINDy) from slopes and in its weak form |
 | Keeping the energy | ordinary network, Hamiltonian network |
 | Layers that flow | neural ODE, residual network |
@@ -268,7 +269,7 @@ on the same data. The list at the upper left opens them.
 | Following the unseen | Kalman filter, particle filter, hidden Markov model with Viterbi |
 | What comes next | ARIMA, Holt–Winters, least squares with waves |
 
-In *Curves and doubt* and *Groups by nearness* a click adds points of your own.
+In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place.
 
 *When a PINN goes wrong* trains ten networks with other first weights on the same equation, so one sees how much is luck.
 How many of 50 networks have found the solution to 5 %, with the settings of the examples and five seeds:
@@ -293,6 +294,20 @@ slider of k changes the solution at once. The error over all k from 0 to 2, midd
 
 So a network can also learn from finished solutions, if somebody has calculated enough of them. For a k beyond its training
 neither is of use, and the law, which can be checked without knowing the solution, says so.
+
+In *Where to measure next* a network says how unsure it is, and chooses the place of the next measurement itself. The error of the
+curve in the middle of 20 seeds, with measurements that are 5 % off:
+
+| A swing, after | 0 | 2 | 4 | 6 | 10 measurements |
+|---|---|---|---|---|---|
+| Bayesian PINN | 100 % | **4 %** | 3 % | 2 % | 3 % |
+| Twelve PINNs | 100 % | 86 % | 53 % | 17 % | 4 % |
+| Without the law | 100 % | 131 % | 129 % | 99 % | 22 % |
+
+Twelve networks that agree need not be right: before the third measurement nearly the whole curve lies outside of their band.
+Along a greenhouse, where only the two ends are unknown, two sensors at places of its own choice leave an error of 7 %, and two
+spread evenly 44 %. If something happens that the law does not know, the band stays narrow and is wrong. Only less trust in the
+law helps.
 
 *Finding the law* begins with measurements over time and a list of candidates such as x, x y or sin x. The candidate that is
 missed least goes, then the next one, until no other can. What is left is the equation. How often exactly the right terms
