@@ -221,6 +221,8 @@ input[type=checkbox] { accent-color: var(--ink); }
 #company ul { display: grid; justify-items: end; gap: 2px; margin: 8px 0 0; padding: 0; list-style: none; }
 #company li { display: flex; align-items: center; gap: 8px; height: 24px; white-space: nowrap; color: var(--ink); text-shadow: 0 0 3px var(--stage), 0 0 3px var(--stage); }
 #company .none { width: 20px; }
+/* The other pictures of the playground say themselves which line is whose. */
+#stage:has(> #space[hidden]) #company ul { display: none; }
 .leave { width: 20px; height: 20px; padding: 0; border: 0; color: color-mix(in srgb, var(--ink) 75%, var(--soft)); vertical-align: middle; }
 .leave:hover { color: var(--ink); }
 .leave svg { width: 16px; display: block; margin: auto; }
@@ -282,6 +284,15 @@ figure { margin: 0 0 16px; }
 table { border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 100%; }
 th, td { text-align: right; padding: 3px 12px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
 th { position: sticky; top: 0; background: var(--page); font-weight: 600; }
+/* Every row of the table is a way to its step. */
+#log { border-collapse: separate; border-spacing: 0; }
+#log tbody td { height: 26px; cursor: pointer; }
+#log tr[data-row]:hover td { background: var(--field); }
+#log [aria-current] td { background: var(--panel); box-shadow: inset 0 1px 0 var(--soft), inset 0 -1px 0 var(--soft); }
+#log td:first-child { position: sticky; left: 0; background: var(--page); }
+#log th:first-child { left: 0; z-index: 1; }
+#log button { height: 20px; padding: 0 4px; border: 0; color: inherit; font-weight: 600; background: none; }
+#log .blank td { height: 0; padding: 0; border: 0; cursor: default; }
 th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 
 .plot text { fill: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -421,6 +432,8 @@ main * { scroll-margin-top: 8px; }
   #company ul { display: flex; gap: 4px; margin: 4px 0 0; padding-left: 14px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
   #company li { flex: none; flex-direction: row; height: 40px; }
   #company li .dot { order: -1; }
+  #log tbody td { height: 40px; }
+  #log button { height: 40px; min-width: 40px; }
   .leave { width: 40px; height: 40px; margin-left: -8px; }
   .layer { grid-template-columns: 1fr 64px 44px; }
   .parameter { grid-template-columns: minmax(20px, auto) 1fr 88px; }

@@ -36,7 +36,10 @@ A new step is one line in `frontend/js/core/way.js`, and so is the hint for a ne
 - Turn the surface. Double-click it to start somewhere else, or tap it twice on a phone.
 - Take the tour: 30 seconds on what is to be seen. A first visit begins with it, and **Tour** in the
   title opens it again.
-- Play, pause and step. The cost, the slope and the fitted curve follow every step.
+- Play, pause, or go step by step with the buttons beside Play or the arrow keys. No page begins to play by itself.
+  The cost, the slope and the fitted curve follow every step.
+- Open **Log** for all steps with all numbers. A click on a row, or the arrow keys in it, lead the picture to that step
+  and open its numbers there.
 - **Save video**, on every page, plays what is shown once and hands it over as a file, with its most
   important numbers in the picture. The view can be turned meanwhile. It is MP4 or WebM, whichever the
   browser makes; one that makes neither says so.

@@ -6,6 +6,8 @@
   balls with light and shadow that roll from step to step. Every picture has the same colours for the same things, and a lab says
   in one line what its colours mean. Zooming is smoother, and paths keep their width on the screen.
 - **Numbers beside a step:** click the dot of a step, and its w0, w1 and cost stand beside it.
+- **Step by step:** every page with steps has buttons for one step back and one on, and no page begins to play by itself any more.
+  In **Log** a click on a row leads the picture to that step. Long walks can now be seen there as a whole.
 - **A plus in the picture** brings one more algorithm, model or surface in *Two numbers*, *The playground* and *Side by side*. Two
   numbers can now compare four.
 - **Less to wait for:** a page reads only the lab it shows and no longer all 45 of them, which matters most without a server,

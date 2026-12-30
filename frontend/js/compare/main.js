@@ -4,7 +4,7 @@ import { ApiError, get, post } from "../core/api.js";
 import { EXAMPLES } from "./examples.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
-import { say, connectKeys, clock } from "../core/page.js";
+import { say, connectKeys, connectSteps, clock } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { plot } from "../core/plot.js";
 import { Scene } from "../surface/scene.js";
@@ -447,7 +447,7 @@ function openExample(i, then) {
   $("example-text").textContent = text;
   play(false);
   showSettings();
-  update(() => { play(true); then?.(); });
+  update(() => { setTime(state.shown.last); then?.(); });
 }
 
 const eachScene = (work) => { for (const { scene } of panes) work(scene); };
@@ -495,8 +495,7 @@ function connect() {
 
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => jump(0));
-  $("back").addEventListener("click", () => jump(Math.floor(state.time) - 1));
-  $("step").addEventListener("click", () => jump(Math.floor(state.time) + 1));
+  connectSteps((by) => jump(Math.floor(state.time) + by));
   $("time").addEventListener("input", (event) => jump(Math.round(event.target.valueAsNumber)));
   filmButton($("film"), walksFilm, say);
   connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(Math.floor(state.time) + 1), ArrowLeft: () => jump(Math.floor(state.time) - 1), r: () => jump(0), 0: whole }, () => state.shown, (key, down) => {

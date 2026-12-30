@@ -183,7 +183,7 @@ function words(run, k, now) {
 function drawCharts(k) {
   const { run } = state;
   if (!$("panel-progress").hidden) drawProgress(run, k);
-  showTrials(run, { onmethod: (method) => adopt({ method }, () => play(true)), onvalue: (name, value) => adopt({ [name]: value }), onproblem: say, labels: state.choices.method });
+  showTrials(run, { onmethod: (method) => adopt({ method }), onvalue: (name, value) => adopt({ [name]: value }), onproblem: say, labels: state.choices.method });
 }
 
 function drawProgress(run, k) {
@@ -236,7 +236,7 @@ function adopt(settings, then) {
 function set(name, value) {
   state.plan[name] = value;
   if (["kind", "method", "kernel"].includes(name)) showControls();
-  changed(name === "method" ? () => play(true) : undefined);
+  changed();
 }
 
 function showControls() {
@@ -371,7 +371,7 @@ function connect() {
     showControls();
     $("example-text").textContent = text;
     play(false);
-    learn(() => play(true));
+    learn();
   });
   $("clear").addEventListener("click", () => adopt({ added: [] }));
   connectPlayer({ state, play, setFrame });
@@ -398,6 +398,6 @@ connect();
 if (shared) recall();
 showControls();
 learn(() => {
-  play(true);
+  setFrame(lastFrame());
   offerTour("drawing-borders", TOUR, !shared);
 });

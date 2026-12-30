@@ -9,8 +9,9 @@ import { drawing, element, short } from "../core/format.js";
 import { unpack } from "../core/neurons.js";
 import { connectOwn, defineOwn, isOwn, readOwn, showOwn } from "./own.js";
 import { showCompany } from "../core/company.js";
-import { connectTabs, connectKeys, clock, say as tell } from "../core/page.js";
+import { connectTabs, connectKeys, connectSteps, clock, say as tell } from "../core/page.js";
 import { showPages } from "../core/pages.js";
+import { connectLog } from "./log.js";
 import { showFacts, showStep } from "./readings.js";
 import { ruleOf } from "./rule.js";
 import { Scene } from "./scene.js";
@@ -336,7 +337,17 @@ function play(on) {
 
 function jump(change) {
   play(false);
-  setTime(Math.floor(state.time) + change);
+  // Numbers that stand at the present step go with the ball.
+  const at = Math.floor(state.time), open = scene.note.shown, along = open?.k === Math.min(at, state.runs[open.i].steps);
+  setTime(at + change);
+  if (along) scene.openStep(open.i, Math.min(Math.floor(state.time), state.runs[open.i].steps));
+}
+
+/** From the table: the picture shows this step, with its numbers at the ball. */
+function goToStep(step, i) {
+  play(false);
+  setTime(step);
+  scene.openStep(i, step);
 }
 
 // ---- The swarm: one algorithm from many starts at once
@@ -361,7 +372,6 @@ async function startSwarm(current, which = 0) {
   $("time").max = Math.max(...result.steps);
   state.shown = null;
   setTime(0);
-  play(true);
 }
 
 /** The bowl whose bottom the next step goes to. At the end of a walk there is none, so it begins again. */
@@ -511,9 +521,8 @@ async function openExample(current) {
   setBowls(!!example.bowl);
   setBatches(!!example.batch);
   if (example.swarm) await startSwarm(current);
-  // A bowl or a batch belongs to one step, so it is for the reader to go on.
-  else if (example.bowl || example.batch) setTime(0);
-  else play(true);
+  // A bowl or a batch belongs to one step, so there it is for the reader to go on.
+  else setTime(example.bowl || example.batch ? 0 : lastStep());
 }
 
 function showExample(example) {
@@ -611,8 +620,8 @@ function connect() {
   });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setTime(0); });
-  $("back").addEventListener("click", () => jump(-1));
-  $("step").addEventListener("click", () => jump(1));
+  connectSteps(jump);
+  connectLog(goToStep);
   $("time").addEventListener("input", (event) => { const step = Math.round(event.target.valueAsNumber); play(false); setTime(step); });
 
   connectTabs(redraw);

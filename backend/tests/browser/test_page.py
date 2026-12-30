@@ -124,6 +124,33 @@ def test_the_plus_in_the_picture_brings_an_algorithm(page):
     expect(names).to_have_count(2)
 
 
+def test_the_log_leads_to_every_step(page):
+    page.click("#tab-log")
+    now, here = page.locator("#now"), page.locator("#log [aria-current] td")
+    expect(here.first).to_have_text("300")
+    expect(here.first).to_be_in_viewport()
+    page.evaluate("document.querySelector('#panel-log .scroll').scrollTop = 0")
+    row = page.locator("#log tr[data-row='7']")
+    row.locator("[data-run='1']").first.click()
+    expect(now).to_have_text("7 of 300")
+    expect(here.first).to_have_text("7")
+    # The numbers in the picture are those of the row.
+    note = page.locator(".step-note.on")
+    expect(note).to_contain_text("step 7")
+    exact, shown = (
+        float(part.inner_text().replace("−", "-"))
+        for part in (row.locator("[data-run='1']").first, note.locator("b span").first)
+    )
+    assert shown == pytest.approx(exact, rel=1e-3)
+    row.locator("button").focus()
+    page.keyboard.press("ArrowDown")
+    expect(now).to_have_text("8 of 300")
+    expect(note).to_contain_text("step 8")
+    page.click("#back")
+    expect(here.first).to_have_text("7")
+    expect(note).to_contain_text("step 7")
+
+
 def on_the_way(page, part=0.0):
     """A point of the screen where a step has its dot: the canvas says so with its hand."""
     box = page.locator("#surface").bounding_box()
@@ -460,8 +487,9 @@ def test_the_log_by_epoch(page):
     expect(page.locator("#log th").first).to_have_text("Epoch")
     expect(page.locator("#numbers .status").first).to_contain_text("epoch 23.1")
     page.locator("#time").evaluate("e => { e.value = 26; e.dispatchEvent(new Event('input')) }")
-    first = page.locator("#log tbody tr").nth(24).locator("td")
+    first = page.locator("#log tr[data-row='2'] td")
     expect(first.first).to_have_text("2")
+    expect(page.locator("#log [aria-current] td").first).to_have_text("2")
     shown = page.locator("#numbers .value").first.text_content().split()[0]
     expect(first.nth(3)).to_have_text(shown)
     page.select_option("#model", "himmelblau")

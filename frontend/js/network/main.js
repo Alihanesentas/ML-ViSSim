@@ -5,7 +5,7 @@ import { FEATURES, MOST, PLANE, addFeature, bytesOf } from "./features.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { drawAnswer, drawNet, layoutOf, picture, unpack } from "../core/neurons.js";
-import { $, say, showScores, showAbout, connectTabs, calm } from "../core/page.js";
+import { $, say, showScores, showAbout, connectTabs } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
 import { connectPlayer, player } from "../core/player.js";
@@ -505,7 +505,7 @@ function connect() {
     showControls();
     $("example-text").textContent = text;
     play(false);
-    train(() => play(true));
+    train();
   });
   $("add-feature").addEventListener("click", ownFeature);
   $("add-activation").addEventListener("click", ownActivation);
@@ -554,8 +554,6 @@ function connect() {
     if (split) choose(split.seeds[(split.seeds.indexOf(seed) + 1) % split.seeds.length]);
   });
   $("lights").addEventListener("change", () => signals.set($("lights").checked));
-  // Whoever wants less movement on the screen can still switch it on.
-  $("lights").checked = !calm();
   signals.set($("lights").checked);
   $("wall").addEventListener("click", (event) => {
     const many = state[state.view];
@@ -588,7 +586,7 @@ function connect() {
 }
 
 const TOUR = [
-  ["#stage", "Every small picture is a neuron", "Its colours show what it answers for every place of the data: blue for one class, orange for the other. A thick line is a strong connection. The lights show one point after the other on its way to the answer."],
+  ["#stage", "Every small picture is a neuron", "Its colours show what it answers for every place of the data: blue for one class, orange for the other. A thick line is a strong connection. “Signals” sends one point after the other on its way to the answer, and a click into the answer sends that one."],
   ["#player", "Watch it learn", "At first the network guesses. With every epoch, one round through the data, its neurons bend into a better answer.", () => { play(false); setFrame(0); play(true); }],
   ["#view .switch", "See it fold", "Choose Folding. Every layer bends the plane of the data a little further, until one flat cut parts the two colours."],
   ["#answer-figure", "What it has learned", "The dots are the data. The colours behind them are the answer of the whole network."],
@@ -603,6 +601,5 @@ if (location.hash.length > 1) await recall();
 showControls();
 connect();
 train(() => {
-  play(true);
   offerTour("whole-network", TOUR, !shared);
 });

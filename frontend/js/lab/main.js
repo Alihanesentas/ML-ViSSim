@@ -153,7 +153,7 @@ function filmOf() {
 
 // ---- Settings
 
-function adopt(plan, then = () => play(true)) {
+function adopt(plan, then) {
   $("example").value = "";
   $("example-text").textContent = "";
   play(false);
@@ -343,7 +343,7 @@ connect();
 if (shared) recall();
 showControls();
 run(() => {
-  play(true);
+  setFrame(lastFrame());
   offerTour(`lab-${name}`, [
     ["#stage", state.lab.title, state.lab.about],
     ["#player", "Watch every step", "Everything shown is really calculated, and nothing in between is made up.", () => { play(false); setFrame(0); play(true); }],

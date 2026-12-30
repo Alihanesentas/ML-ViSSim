@@ -47,7 +47,7 @@ def picture(page):  # noqa: F811
     return page.locator("#folds").screenshot()
 
 
-def test_the_sheet_folds_by_itself_and_on_request(page):  # noqa: F811
+def test_the_sheet_folds_on_request(page):  # noqa: F811
     page.locator("label", has_text="Folding").click()
     note, stages = page.locator("#fold-note"), page.locator("#stages")
     expect(note).to_contain_text("One flat cut is left", timeout=10000)

@@ -4,7 +4,7 @@ import { Cloud, colours } from "./cloud.js";
 import { EXAMPLES, USUAL } from "./examples.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
-import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, showPlaying, calm } from "../core/page.js";
+import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, showPlaying } from "../core/page.js";
 import { plot } from "../core/plot.js";
 import { connectPad } from "../core/pad.js";
 import { showPages } from "../core/pages.js";
@@ -104,7 +104,6 @@ async function finish(mine) {
   const { then } = learn;
   learn.then = null;
   then?.();
-  if (!calm()) play(true);
   $("strip").setAttribute("aria-busy", "true");
   for (let moment = 0; moment <= last; moment++) {
     await walkOf(moment).catch(() => {});
@@ -338,9 +337,10 @@ function connect() {
   $("cancel").addEventListener("click", () => { state.stopped = true; $("learning").hidden = true; });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => goTo(0));
+  connectSteps((by) => goTo(state.frame + by));
   $("time").addEventListener("input", (event) => goTo(event.target.valueAsNumber));
   $("moment").addEventListener("input", (event) => { fill($("moment")); play(false); turnless(event.target.valueAsNumber); });
-  for (const radio of document.getElementsByName("way")) radio.addEventListener("change", () => { setWay(radio.value); play(true); });
+  for (const radio of document.getElementsByName("way")) radio.addEventListener("change", () => setWay(radio.value));
   for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => setLook(radio.value));
   for (const name of ["paths", "real"]) $(name).addEventListener("change", () => cloud.show({ [name]: $(name).checked }));
   $("arrows").addEventListener("change", loadArrows);

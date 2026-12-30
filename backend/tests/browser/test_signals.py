@@ -35,7 +35,11 @@ def test_the_lights_are_the_numbers_of_the_network(page, address, activation):  
     assert off < 0.01
 
 
-def test_the_lights_can_be_switched_off(page):  # noqa: F811
+def test_the_lights_can_be_switched_on_and_off(page):  # noqa: F811
+    # Nothing moves before somebody wants it to.
+    expect(page.locator("#lights")).not_to_be_checked()
+    assert colours(page, "signals") == 1
+    page.locator("label:has(#lights)").click()
     page.wait_for_timeout(900)
     assert colours(page, "signals") > 20
     page.locator("label:has(#lights)").click()
@@ -53,14 +57,6 @@ def test_a_chosen_point_is_sent(page):  # noqa: F811
     # Two layers and the answer: after that, the page says what the network makes of the point.
     page.wait_for_timeout(1900)
     assert colours(page, "signals") > 20
-
-
-def test_less_movement_is_respected(browser, address):  # noqa: F811
-    page = browser.new_page(reduced_motion="reduce")  # noqa: F811
-    page.add_init_script(SEEN)
-    page.goto(f"{address}network.html")
-    trained(page)
-    expect(page.locator("#lights")).not_to_be_checked()
-    page.wait_for_timeout(500)
+    # It went alone, so afterwards all is still.
+    page.wait_for_timeout(4000)
     assert colours(page, "signals") == 1
-    page.close()

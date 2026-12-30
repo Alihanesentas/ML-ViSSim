@@ -4,7 +4,7 @@ import { showCompany } from "../core/company.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { running } from "../core/formula.js";
-import { $, calm, clock, connectKeys, connectTabs, floats, openTab, say } from "../core/page.js";
+import { $, clock, connectKeys, connectSteps, connectTabs, floats, openTab, say } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { plot } from "../core/plot.js";
 import { fill, slider } from "../core/slider.js";
@@ -865,6 +865,14 @@ function showWalkers() {
   });
 }
 
+/** One step back or on. Numbers that stand at the present step go with the ball. */
+function jump(change) {
+  play(false);
+  const at = Math.floor(state.time), open = scene.note.shown, along = open && open.k === Math.min(at, scene.runs[open.i].cost.length - 1);
+  setTime(at + change);
+  if (along) scene.openStep(open.i, Math.min(Math.floor(state.time), scene.runs[open.i].cost.length - 1));
+}
+
 function join(name) {
   state.plan.walkers.push(fresh(name));
   showWalkers();
@@ -900,7 +908,7 @@ function connect() {
     open(planOf(plan));
     $("example-text").textContent = text;
     play(false);
-    changed(() => { setTime(0); play(!calm()); });
+    changed(() => setTime(state.result.last));
   });
   $("losses").append(...catalog.losses.map(({ label, formula }) => element("option", { value: formula }, label)));
   connectFormulas();
@@ -945,11 +953,12 @@ function connect() {
   $("check").addEventListener("click", check);
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setTime(0); });
+  connectSteps(jump);
   $("time").addEventListener("input", (event) => { const time = Math.round(event.target.valueAsNumber); play(false); setTime(time); });
   $("save").addEventListener("click", save);
   filmButton($("film"), story, say);
   connectTabs(redraw);
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setTime(state.time + 1); }, ArrowLeft: () => { play(false); setTime(state.time - 1); }, r: () => { play(false); setTime(0); } }, () => state.result, (key, down) => (!down || !$("space").hidden) && scene.cameras.press(key, down));
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); } }, () => state.result, (key, down) => (!down || !$("space").hidden) && scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "space"]) watcher.observe($(id));
 }
@@ -1050,6 +1059,5 @@ const first = new URLSearchParams(location.search).get("goal") === "solve" ? EXA
 open((linked && recall()) || planOf(EXAMPLES[first][2]));
 if (!linked) { $("example").value = first; $("example-text").textContent = EXAMPLES[first][1]; }
 update(() => {
-  if (!calm()) play(true);
   offerTour("playground", TOUR, !linked);
 });

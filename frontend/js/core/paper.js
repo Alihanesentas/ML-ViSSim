@@ -68,7 +68,7 @@ export class Paper {
     for (let v = Math.ceil(low); v <= high; v++) {
       const [x] = this.at([v, 0]);
       line(x, 0, x, height);
-      if (x > 16 && x < width - 16) pen.fillText(short(v), x, height - this.bottom + 8);
+      if (x > 16 && x < width - 16) pen.fillText(short(v), x, height - this.bottom + 1);
     }
     pen.textAlign = "left";
     for (let v = Math.ceil(this.place(0, height)[1]); v <= this.place(0, 0)[1]; v++) {

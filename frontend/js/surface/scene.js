@@ -118,6 +118,13 @@ export class Scene {
     document.addEventListener("keydown", ({ key }) => { if (key === "Escape") note.close(); });
   }
 
+  /** Opens the numbers of a step, as a click on its dot does. */
+  openStep(i, k) {
+    const run = this.runs[i];
+    if (this.note && run && k < run.cost.length) this.note.open(run, i, k, run.color);
+    this.draw();
+  }
+
   get camera() { return this.cameras.camera; }
 
   /** Whether one can look through the surface. A map has nothing behind it. */

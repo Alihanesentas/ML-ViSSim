@@ -48,15 +48,22 @@ export class Signals {
 
   set(on) {
     this.on = on;
-    cancelAnimationFrame(this.waiting);
+    this.once = false;
     this.#empty();
-    if (on) this.waiting = requestAnimationFrame((time) => this.#tick(time));
+    this.#start();
   }
 
-  /** Send a certain point next. */
+  /** Send a certain point next. When no others are on their way, this one goes alone. */
   send(index) {
     this.next = index;
     this.trip = null;
+    this.once = !this.on;
+    this.#start();
+  }
+
+  #start() {
+    cancelAnimationFrame(this.waiting);
+    if (this.on || this.once) this.waiting = requestAnimationFrame((time) => this.#tick(time));
   }
 
   /** The way of one point: the lights between the layers, with the strongest ones only. */
@@ -72,11 +79,14 @@ export class Signals {
   }
 
   #tick(time) {
-    if (!this.on) return;
+    if (!this.on && !this.once) return;
     this.waiting = requestAnimationFrame((next) => this.#tick(next));
     const now = this.now();
     if (!now) return this.trip && this.#empty();
-    if (!this.trip || this.trip.run !== now.run || time - this.trip.begun > now.run.sizes.length * ONWARD + REST) this.#begin(time, now);
+    if (!this.trip || this.trip.run !== now.run || time - this.trip.begun > now.run.sizes.length * ONWARD + REST) {
+      if (this.once && this.trip) return this.set(false);
+      this.#begin(time, now);
+    }
     this.#draw(time - this.trip.begun, now);
   }
 

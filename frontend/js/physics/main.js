@@ -1,7 +1,7 @@
 // The page on what equations add to a network: the same training with and without them, step by step.
 import { ApiError, post } from "../core/api.js";
 import { element, short } from "../core/format.js";
-import { $, calm, clock, connectKeys, connectTabs, floats, grouped, pause, say } from "../core/page.js";
+import { $, clock, connectKeys, connectSteps, connectTabs, floats, grouped, pause, say } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { amount, fine, whole } from "../core/planform.js";
 import { plot } from "../core/plot.js";
@@ -392,7 +392,7 @@ function begin(change) {
   state.plan = planned(change);
   state.table = null;
   $("text").value = state.plan.text;
-  return update({ anew: true, then: () => { if (!calm()) play(true); } });
+  return update({ anew: true });
 }
 
 function connect() {
@@ -441,6 +441,7 @@ function connect() {
   $("measure").addEventListener("click", askForGain);
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setFrame(0); });
+  connectSteps(step);
   $("time").addEventListener("input", ({ target }) => { play(false); setFrame(target.valueAsNumber); });
   connectTabs(() => { redraw(); redrawGain(); });
   connectKeys({ " ": () => play(!state.playing), r: () => { play(false); setFrame(0); }, ArrowRight: () => step(1), ArrowLeft: () => step(-1) }, () => !!state.result);

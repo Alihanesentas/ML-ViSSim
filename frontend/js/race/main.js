@@ -3,7 +3,7 @@ import { ApiError, get, post } from "../core/api.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { drawMaps, groundOf, layOut, placeAt } from "./maps.js";
-import { $, clock, connectKeys, connectTabs, floats, say, showAbout, showScores } from "../core/page.js";
+import { $, clock, connectKeys, connectSteps, connectTabs, floats, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { amount, fine, fits, pick, showForm, whole } from "../core/planform.js";
 import { plot } from "../core/plot.js";
@@ -239,7 +239,7 @@ function openExample([, text, plan]) {
   showSettings();
   $("example-text").textContent = text;
   play(false);
-  run(() => { setTime(0); play(true); });
+  run();
 }
 
 function recall() {
@@ -290,7 +290,6 @@ function connect() {
     if (!place) return;
     state.plan.start = place.map((w) => Number(w.toPrecision(4)));
     changed();
-    then = () => { setTime(0); play(true); };
   });
   for (const radio of document.getElementsByName("by")) {
     radio.addEventListener("change", () => {
@@ -301,6 +300,7 @@ function connect() {
   }
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setTime(0); });
+  connectSteps((by) => jump(by));
   $("time").addEventListener("input", (event) => { const time = Math.round(event.target.valueAsNumber); play(false); setTime(time); });
   filmButton($("film"), raceFilm, say);
   connectTabs(draw);

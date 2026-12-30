@@ -3,7 +3,7 @@ import { ApiError, get, post } from "../core/api.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { EXAMPLES, USUAL } from "./examples.js";
-import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, clock, calm } from "../core/page.js";
+import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, clock } from "../core/page.js";
 import { connectPad } from "../core/pad.js";
 import { showPages } from "../core/pages.js";
 import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "../core/planform.js";
@@ -60,11 +60,10 @@ async function learn({ wait = 0, then } = {}) {
     scene.setRun(run);
     for (const id of ["stage", "facts", "record"]) $(id).inert = false;
     setFrame(0);
-    // The game is shown while it is played. Who wants no movement sees its end.
-    if (!calm()) play(true);
+    // Whoever presses Play already now sees the game while it is played, everybody else its end.
     await goOn(run, mine);
     if (mine !== turn) return;
-    if (calm()) setFrame(run.frames.length - 1);
+    if (!state.playing && !state.frame) setFrame(run.frames.length - 1);
     redraw();
     document.body.removeAttribute("aria-busy");
     const { then: after } = learn;
@@ -289,6 +288,7 @@ function connect() {
   $("cancel").addEventListener("click", () => { state.run.stopped = true; $("cancel").hidden = true; });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => goTo(0));
+  connectSteps((by) => goTo(state.frame + by));
   $("time").addEventListener("input", (event) => goTo(event.target.valueAsNumber));
   $("whole").addEventListener("click", () => scene.whole());
   for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => setLook(radio.value));
