@@ -12,6 +12,7 @@ import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "../
 import { drawPoints } from "../core/sketch.js";
 import { fill } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const CONTROLS = {
   "shape-controls": [
@@ -142,7 +143,7 @@ async function showMoment(moment, mine = turn, atEnd = false) {
     setFrame(end ? walk.levels.length - 1 : state.frame);
   } else if (cloud.walk !== state.noise) {
     cloud.setWalk(state.noise);
-    setFrame(0);
+    setFrame(state.noise.levels.length - 1);
   }
   drawStrip();
   drawCharts();
@@ -317,7 +318,7 @@ function setWay(name) {
   if (!state.walk) return;
   play(false);
   cloud.setWalk(played());
-  setFrame(0);
+  setFrame(played().levels.length - 1);
   loadArrows();
   drawCharts();
 }
@@ -347,6 +348,17 @@ function connect() {
   filmButton($("film"), walkFilm, say);
   connectTabs(() => { if (state.job) drawStrip(); drawCharts(); });
   connectKeys({ " ": () => play(!state.playing), ArrowRight: () => goTo(state.frame + 1), ArrowLeft: () => goTo(state.frame - 1), r: () => goTo(0) }, played);
+  onTheme(() => {
+    cloud.recolour();
+    if (!state.noise) return;
+    for (const walk of walks.values()) walk.colour = colours(walk.path, walk.count);
+    cloud.setReal(state.noise.path.subarray(0, 2 * state.noise.count));
+    const { walk, field } = cloud;
+    if (walk) cloud.setWalk(walk);
+    if (field) cloud.setField(field);
+    sketch.draw();
+    redraw();
+  });
   const watcher = new ResizeObserver(redraw);
   for (const id of ["record", "mix"]) watcher.observe($(id));
 }

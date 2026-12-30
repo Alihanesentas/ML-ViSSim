@@ -17,6 +17,8 @@ main .info, :is(#view, #places, #stages, #player) .info { position: relative; fl
 .check > .info { margin-left: auto; }
 :is(#setup, .controls) > :is(select, input):has(+ .info), fieldset :is(select, input):has(+ .info):not(.row *, .setting *, .wide *, .range *), #setup button:has(+ .info) { width: calc(100% - 26px); }
 :is(select, input, button) + .info { margin-left: 8px; }
+.hint > .info { margin-left: 6px; }
+.switch > .info { margin-left: -6px; }
 [hidden] + .info { display: none; }
 :is(.switch, .tabs, #places, #stages) > .info { align-self: center; }
 .tabs > .info { margin-left: auto; }
@@ -43,6 +45,8 @@ main .info, :is(#view, #places, #stages, #player) .info { position: relative; fl
   .row:has(> .info) { padding-right: 34px; }
   .setting > .info { top: 22px; }
   .setting:has(> .info) input[type=number] { width: calc(100% - 34px); margin-right: 34px; }
+  /* Here the settings are a column, in which the sign goes back up beside its menu. */
+  #setup > select + .info { align-self: flex-end; margin-top: -46px; margin-right: 4px; }
   #info { font-size: 15px; }
   #info strong { font-size: 16px; }
 }

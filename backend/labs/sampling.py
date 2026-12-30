@@ -334,7 +334,7 @@ def _say(way, k, over, wrong, lost, s):
             else "Every walker goes straight up to the next peak."
         )
     if not over:
-        return "Orange is where the walkers are now, white where they have been."
+        return "Orange is where the walkers are now, the small dots are where they have been."
     if wrong < 0.08:
         return "They have been everywhere as often as they should."
     if s.hill == "two" and wrong > 0.2:
@@ -350,7 +350,7 @@ def _size(value, high=1.5):
 
 SAMPLING = Lab(
     "Walking a hill by chance",
-    "The brighter the ground, the higher the hill. The walkers do not look for the top. They want to come to every place as often as it is high, because then their visits tell all about the hill. Below you see from the side how often they have been where, in white, and in blue how often it ought to be.",
+    "The stronger the colour of the ground, the higher the hill. The walkers do not look for the top. They want to come to every place as often as it is high, because then their visits tell all about the hill. Below you see from the side how often they have been where, and in blue how often it ought to be.",
     {
         "metropolis": Method(
             "Try a step, then ask (Metropolis)",

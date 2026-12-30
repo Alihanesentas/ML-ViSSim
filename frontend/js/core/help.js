@@ -7,7 +7,7 @@ import { drawing, element } from "./format.js";
 const ROOT = new URL("../../help/", import.meta.url);
 const CONTROLS = "input, select, textarea, button, [role=textbox]";
 /** What says itself what it does, or says it already in its title. */
-const PLAIN = "#tour, #no-table, .words *, .pages *, .way *, #company *, .remove, .leave, #time, #play, #reset, #back, #step, #cancel, .info, #ends *, #log *, #maps *, #plan *, #strip *, #tiles *";
+const PLAIN = "#tour, #theme, #no-table, .words *, .pages *, .way *, #company *, .remove, .leave, #time, #play, #reset, #back, #step, #cancel, .info, #ends *, #log *, #maps *, #plan *, #strip *, #tiles *";
 const MARGIN = 10, GAP = 8, SOON = 140, MANY = 8, TALLEST = 460;
 
 const box = element("div", { id: "info", role: "tooltip", hidden: true });
@@ -64,7 +64,10 @@ function mark(one, about) {
   const control = host.matches("label") && host.querySelector("input, select, textarea");
   if (control && !control.hasAttribute("aria-label") && !control.hasAttribute("aria-labelledby")) control.setAttribute("aria-label", nameOf(host));
   connect(sign, { one, host, about });
+  // The player may need several rows. What is said of it belongs into the first one.
+  const last = host.id === "player" && host.querySelector(":scope > #speed, :scope > #now:not(:has(~ #speed))");
   if (alone(host)) host.after(sign);
+  else if (last) last.after(sign);
   else (host.matches("fieldset") ? host.querySelector(":scope > legend") : host).append(sign);
 }
 

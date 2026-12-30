@@ -5,6 +5,14 @@ const EDGE = { top: 26, right: 14, bottom: 34, left: 58 };
 /** How wide a letter is on average, to know what fits before it is drawn. */
 const LETTER = 6.4, LINE = 15;
 
+/** What stands in every chart. When its place grows or shrinks later, it is drawn again at that size. */
+const drawn = new WeakMap(), resized = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    const { spec, size } = drawn.get(target);
+    if (`${target.clientWidth} ${target.clientHeight}` !== size) plot(target, spec);
+  }
+});
+
 /** Words on as many lines as they need. */
 function folded(text, width) {
   const lines = [""];
@@ -28,6 +36,8 @@ function folded(text, width) {
  * }
  */
 export function plot(svg, spec) {
+  if (!drawn.has(svg)) resized.observe(svg);
+  drawn.set(svg, { spec, size: `${svg.clientWidth} ${svg.clientHeight}` });
   const width = svg.clientWidth, height = svg.clientHeight;
   svg.classList.add("plot");
   svg.replaceChildren();

@@ -20,8 +20,8 @@ export function showLog(step) {
     shown = { runs, epochs, steps, rows: Math.max(...steps.map((list) => list.length)), high: 0, now: -1 };
     table.replaceChildren(element("thead", {}, element("tr", {}, element("th", {}, epochs ? "Epoch" : "Step"), ...heads)), element("tbody"));
   }
-  // The row of a round holds until the next one is over.
-  const longest = shown.steps.reduce((most, list) => (list.length > most.length ? list : most)), at = Math.max(longest.findLastIndex((k) => k <= step), 0);
+  // The row of a round holds until the next one is over. A round of one walk may be a single step of another: the first one counts.
+  const guide = epochs ? shown.steps[0] : shown.steps.reduce((most, list) => (list.length > most.length ? list : most)), at = Math.max(guide.findLastIndex((k) => k <= step), 0);
   const asked = document.activeElement?.closest?.("#log");
   shown.now = at;
   write(at);

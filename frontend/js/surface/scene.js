@@ -118,6 +118,13 @@ export class Scene {
     document.addEventListener("keydown", ({ key }) => { if (key === "Escape") note.close(); });
   }
 
+  /** The page has another look, so everything is painted anew. */
+  recolour() {
+    if (!this.grid) return;
+    this.rebuild();
+    if (this.swarm) this.setSwarm(...this.crowdOf);
+  }
+
   /** Opens the numbers of a step, as a click on its dot does. */
   openStep(i, k) {
     const run = this.runs[i];
@@ -223,6 +230,7 @@ export class Scene {
    * walks: see Swarm, colors: the CSS colour of every walk
    */
   setSwarm(walks, colors) {
+    this.crowdOf = [walks, colors];
     this.#clear("crowd");
     const known = new Map(), color = (name) => known.get(name) ?? known.set(name, this.#color(name)).get(name);
     this.swarm = walks && new Swarm(walks, colors.map(color), soft());
@@ -334,7 +342,7 @@ export class Scene {
     contours.setAttribute("position", new THREE.Float32BufferAttribute(this.#contours(place), 3));
     this.marks.add(this.#lines(contours, "--contour", clear ? 0.2 : 0.3));
     // The floor below a see-through surface is its map.
-    if (clear) this.marks.add(this.#lines(contours.clone().scale(1, 0, 1).translate(0, BASE, 0), "--depth-3", 0.35));
+    if (clear) this.marks.add(this.#lines(contours.clone().scale(1, 0, 1).translate(0, BASE, 0), "--map", 0.35));
 
     this.rounds = [];
     for (const w of this.ring ? this.minimum.places : []) {

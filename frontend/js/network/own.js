@@ -2,9 +2,9 @@
 import { element } from "../core/format.js";
 import { TONES, prepare } from "../core/neurons.js";
 import { grouped } from "../core/page.js";
+import { onTheme } from "../core/theme.js";
 
 const REACH = 1.8, MOST = 2000, APART = 0.09, SPREAD = 0.07, RUBBER = 0.16;
-const COLORS = [`rgb(${TONES[0]})`, `rgb(${TONES[2]})`];
 const inside = (v) => Number(Math.min(Math.max(v, -REACH), REACH).toFixed(2));
 const spread = () => (Math.random() + Math.random() - 1) * SPREAD;
 
@@ -20,6 +20,7 @@ export class Board {
     canvas.addEventListener("pointermove", (event) => { if (canvas.hasPointerCapture(event.pointerId)) this.#go(event); });
     canvas.addEventListener("lostpointercapture", () => this.done({ x: this.x, y: this.y }));
     new ResizeObserver(() => this.#draw()).observe(canvas);
+    onTheme(() => this.#draw());
   }
 
   show({ x, y }) {
@@ -53,7 +54,7 @@ export class Board {
     if (!this.canvas.clientWidth) return;
     const { pen, width, height } = prepare(this.canvas);
     this.x.forEach(([a, b], k) => {
-      pen.fillStyle = COLORS[this.y[k]];
+      pen.fillStyle = `rgb(${TONES[this.y[k] ? 2 : 0]})`;
       pen.beginPath();
       pen.arc(((a + REACH) / (2 * REACH)) * width, ((REACH - b) / (2 * REACH)) * height, 2.6, 0, 7);
       pen.fill();

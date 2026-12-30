@@ -4,7 +4,7 @@ import { Paper, glowing, readColor, rgba } from "../core/paper.js";
 const palette = (host) => ({
   classes: [readColor(host, "--class-0"), readColor(host, "--class-1")],
   tables: ["--class-0", "--class-1"].map((name) => glowing(readColor(host, name), readColor(host, "--stage"))),
-  soft: readColor(host, "--soft"), ink: readColor(host, "--ink"), bad: readColor(host, "--run-5"),
+  soft: readColor(host, "--soft"), ink: readColor(host, "--ink"), rim: readColor(host, "--rim"), bad: readColor(host, "--run-5"),
 });
 /** Methods that cut straight through the plane, or count: their picture has steps, not slopes. */
 const STEPPED = ["tree", "forest", "ada", "gradient", "nearest"];
@@ -137,7 +137,7 @@ export class BorderPlane extends Paper {
       pen.fillStyle = rgba(color, alpha);
       pen.fill();
       const wrong = frame && !unread && run.wrongAt(k, i);
-      pen.strokeStyle = wrong ? rgba(colors.bad) : `rgba(12, 14, 17, ${0.85 * alpha})`;
+      pen.strokeStyle = wrong ? rgba(colors.bad) : rgba(colors.rim, 0.85 * alpha);
       pen.lineWidth = wrong ? 2.2 : 1.3;
       pen.stroke();
       if (!busy.has(i)) return;

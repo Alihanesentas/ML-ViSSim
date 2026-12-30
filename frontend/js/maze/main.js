@@ -10,6 +10,7 @@ import { fits, row } from "../core/planform.js";
 import { plot } from "../core/plot.js";
 import { fill } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
 const whole = { whole: true }, fine = { fine: true };
@@ -427,6 +428,11 @@ function connect() {
     next.focus();
   });
 
+  onTheme(() => {
+    if (!state.run) return;
+    scene.setMaze(state.run.maze, state.run.agents.map((agent) => agent.color));
+    redraw();
+  });
   connectTabs(redraw);
   connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); move(1); }, ArrowLeft: () => { play(false); move(-1); }, r: () => { play(false); setFrame(0, 0); },
       f: () => $("follow").click(), 0: () => document.querySelector("[data-place]").click() }, () => state.run, (key, down) => scene.cameras.press(key, down));

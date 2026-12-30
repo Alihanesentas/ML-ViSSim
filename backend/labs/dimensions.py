@@ -413,7 +413,7 @@ DIMENSIONS = Lab(
         ),
         "som": Method(
             "Self-organizing map",
-            "A net of neurons is pulled over the points. A point lies at the neuron that is most like it. Bright ties join neurons that are alike.",
+            "A net of neurons is pulled over the points. A point lies at the neuron that is most like it. Strong ties join neurons that are alike.",
             net_of_neurons,
             (
                 Dial("side", "Neurons on each side", 9, 2, 14, whole=True),

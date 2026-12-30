@@ -251,7 +251,7 @@ def _count(k, what):
 
 def _practice(way, k):
     if way == "average":
-        return "It practises on one wave after the other. The blue curve is what it makes of the white points at this stage."
+        return "It practises on one wave after the other. The blue curve is what it makes of the known points at this stage."
     return "It practises how to begin. Each round asks: after a few steps on a new wave, how good would I be?"  # fmt: skip
 
 
@@ -260,10 +260,10 @@ def _new(way, k, off, over, pitch):
         return (
             "A new wave, and a network that knows nothing."
             if way == "none"
-            else "Now a wave it has never seen, and only the white points of it. This is where it begins."
+            else "Now a wave it has never seen, and only the known points of it. This is where it begins."
         )
     if not over:
-        return "One step after the other on the white points, with plain gradient descent."
+        return "One step after the other on the known points, with plain gradient descent."
     if off < 0.35:
         return "A few points and a few steps are enough. It knows what waves look like, and only had to find out which one this is."
     if way == "none":
@@ -279,7 +279,7 @@ ROUNDS = Dial("rounds", "Rounds of practice, each with 16 waves", 1500, 50, 4000
 
 QUICK = Lab(
     "Learning to learn",
-    "Every task is a wave, and there are only a few points of it. The networks have practised on many other waves before. The gray wave is right. Dashed is where the network begins, blue what it says after a few steps on the white points. Click to choose the points yourself.",
+    "Every task is a wave, and there are only a few points of it. The networks have practised on many other waves before. The gray wave is right. Dashed is where the network begins, blue what it says after a few steps on the known points. Click to choose the points yourself.",
     {
         "maml": Method(
             "The best place to begin (MAML)",
@@ -334,7 +334,7 @@ QUICK = Lab(
         ),
         Example(
             "A single point",
-            "One white point, and the whole wave moves with it. Many waves go through one point, so 52 % is about what can be had. Add points with a click and see how it falls.",
+            "One known point, and the whole wave moves with it. Many waves go through one point, so 52 % is about what can be had. Add points with a click and see how it falls.",
             "maml",
             {"points": 1},
         ),

@@ -117,7 +117,7 @@ def test_the_plus_in_the_picture_brings_an_algorithm(page):
     expect(names).to_have_count(3)
     expect(names.last).to_contain_text("Adam")
     expect(page.locator("#numbers .run")).to_have_count(3)
-    expect(page.locator(".walker select").last).to_have_value("Adam")
+    expect(page.locator(".walker").last.locator("select").first).to_have_value("Adam")
     names.first.get_by_role("button").click()
     ready(page)
     expect(page.locator(".walker")).to_have_count(2)

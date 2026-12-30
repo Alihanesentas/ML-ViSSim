@@ -5,6 +5,7 @@ import { calm } from "../core/page.js";
 import * as THREE from "three";
 import { PLANE, featuresOf } from "./features.js";
 import { TONES } from "../core/neurons.js";
+import { cssColor, isLight } from "../core/theme.js";
 import { rendererOf } from "../surface/scene.js";
 import { BEND } from "./signals.js";
 import { OrbitControls } from "../../vendor/OrbitControls.js";
@@ -78,8 +79,8 @@ export function stagesOf(points, sheet, frame, run) {
 }
 
 const mixed = (chance, much, into, at) => {
-  const [low, none, high] = TONES, part = chance * 2 - 1, end = part < 0 ? low : high, strength = Math.abs(part) ** 0.8 * much;
-  for (let c = 0; c < 3; c++) into[at + c] = ((none[c] + 14 + (end[c] - none[c] - 14) * strength) / 255) ** 2.2;
+  const [low, none, high] = TONES, part = chance * 2 - 1, end = part < 0 ? low : high, strength = Math.abs(part) ** 0.8 * much, off = isLight() ? -34 : 14; // so far the sheet stands out from the page
+  for (let c = 0; c < 3; c++) into[at + c] = ((none[c] + off + (end[c] - none[c] - off) * strength) / 255) ** 2.2;
 };
 
 export class Fold {
@@ -116,12 +117,12 @@ export class Fold {
     sheet.setIndex(index).setAttribute("position", this.places).setAttribute("color", this.tones);
     const net = new THREE.BufferGeometry().setIndex(lines).setAttribute("position", this.places);
     this.sheet = new THREE.Mesh(sheet, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.75, transparent: true, opacity: 0.82, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
-    this.net = new THREE.LineSegments(net, new THREE.LineBasicMaterial({ color: "white", transparent: true, opacity: 0.2, depthWrite: false }));
+    this.net = new THREE.LineSegments(net, new THREE.LineBasicMaterial({ color: `rgb(${cssColor("--strong")})`, transparent: true, opacity: 0.2, depthWrite: false }));
     this.cut = new THREE.Group();
     const wide = 2.3, plane = new THREE.PlaneGeometry(wide, wide).rotateX(-Math.PI / 2);
     this.cut.add(
-      new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ color: "white", transparent: true, side: THREE.DoubleSide, depthWrite: false })),
-      new THREE.LineSegments(new THREE.EdgesGeometry(plane), new THREE.LineBasicMaterial({ color: "white", transparent: true })),
+      new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ color: `rgb(${cssColor("--strong")})`, transparent: true, side: THREE.DoubleSide, depthWrite: false })),
+      new THREE.LineSegments(new THREE.EdgesGeometry(plane), new THREE.LineBasicMaterial({ color: `rgb(${cssColor("--strong")})`, transparent: true })),
     );
     [this.sheet, this.net, this.cut].forEach((part) => { part.frustumCulled = false; this.scene.add(part); });
     this.cut.children.forEach((part) => { part.renderOrder = 5; });
@@ -160,6 +161,14 @@ export class Fold {
     y.forEach((kind, k) => this.balls.setColorAt(k, light[Number(kind)]));
     Object.assign(this.balls, { frustumCulled: false, renderOrder: 3 });
     this.scene.add(this.balls);
+  }
+
+  /** The page has another look. */
+  recolour(run, frame) {
+    if (!this.renderer) return;
+    for (const { material } of [this.net, ...this.cut.children]) material.color.set(`rgb(${cssColor("--strong")})`);
+    this.#balls(run.points);
+    this.set(run, frame);
   }
 
   show(on) {
