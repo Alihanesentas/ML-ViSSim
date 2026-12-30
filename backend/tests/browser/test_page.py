@@ -10,6 +10,7 @@ import re
 import threading
 from base64 import b64decode, b64encode
 from contextlib import contextmanager
+from itertools import pairwise
 
 import numpy as np
 import pytest
@@ -747,6 +748,43 @@ def test_moving_through_the_space(page):
     expect(page.locator("#follow")).to_have_attribute("aria-pressed", "false")
     rest(page)
     assert box_of(page, "lowest")["x"] == pytest.approx(home["x"], abs=2)
+
+
+def test_depth_can_be_the_colour_of_falling_light(page):
+    light = page.evaluate(
+        """async () => {
+          const { cssLight, wavelengthAt } = await import("/js/core/spectrum.js");
+          return {
+            nm: [0, 0.25, 0.5, 0.75, 1].map(wavelengthAt),
+            colours: [700, 580, 540, 470, 400].map((nm) => cssLight(nm).match(/\\d+/g).map(Number)),
+          };
+        }"""
+    )
+    assert light["nm"][0] == pytest.approx(700) and light["nm"][-1] == pytest.approx(400)
+    # Equal steps down are equal steps of the frequency.
+    steps = [1 / b - 1 / a for a, b in pairwise(light["nm"])]
+    assert steps == pytest.approx([steps[0]] * 4)
+    red, yellow, green, blue, violet = light["colours"]
+    assert red == [255, 0, 0] and green[1] == blue[2] == violet[2] == 255
+    assert yellow[0] == 255 and yellow[1] > 150 > yellow[2]
+    assert violet[0] > 80 > violet[1] and blue[0] == 0
+
+    rest(page)
+    scale, switch = page.locator("#depth-scale"), page.locator("label:has(#redshift)")
+    canvas = page.locator("#surface")
+    before = canvas.screenshot()
+    expect(scale).not_to_contain_text("nm")
+    switch.click()
+    expect(scale.locator("span").first).to_contain_text("700 nm")
+    expect(scale.locator("span").last).to_contain_text("400 nm")
+    rest(page)
+    assert apart(page, canvas.screenshot(), before) > 50
+    # Without any depth colours there is no redshift either.
+    page.locator("label:has(#depth)").click()
+    expect(page.locator("#redshift")).not_to_be_checked()
+    page.locator("label:has(#depth)").click()
+    expect(scale).not_to_contain_text("nm")
+    shows(canvas, before)
 
 
 def test_depth_colours_can_be_switched_off(page):

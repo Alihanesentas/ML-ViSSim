@@ -20,6 +20,7 @@ import { choice, configured, fits as fitting, keptSettings, kind, menuOf, readSe
 import { fill } from "../core/slider.js";
 import { $, COLORS, algorithm, chosen, hasRate, lastStep, nameOf, state } from "./state.js";
 import { showSlices } from "./slices.js";
+import { cssLight, wavelengthAt } from "../core/spectrum.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 import { saveNotebook, showWorked } from "./worked.js";
@@ -452,7 +453,10 @@ const startAt = (w) => { setStart(w); refresh(runAll); };
 const rateChanged = () => { showWalkers(); refresh(runAll); };
 
 function showScale() {
-  [0, 0.5, 1].forEach((part, i) => { $("depth-scale").children[i + 1].textContent = short(scene.costAt(1 - part), 3); });
+  // Compressed heights have compressed colours, or nearly all of the ground would be violet.
+  const light = (part) => wavelengthAt(1 - part), { redshift } = scene;
+  [0, 0.5, 1].forEach((part, i) => { $("depth-scale").children[i + 1].textContent = `${short(scene.costAt(1 - part), 3)}${redshift ? ` · ${Math.round(light(1 - part))} nm` : ""}`; });
+  $("depth-scale").querySelector("b").style.background = redshift ? `linear-gradient(to top, ${Array.from({ length: 33 }, (_, k) => cssLight(light(k / 32))).join(", ")})` : "";
   $("scale").textContent = `Height: cost ${short(scene.costAt(0), 3)} to ${short(scene.costAt(1), 3)}${scene.log ? `, half way up ${short(scene.costAt(0.5), 3)}` : ""}`;
 }
 
@@ -608,8 +612,13 @@ function connect() {
   for (const radio of document.getElementsByName("height")) {
     radio.addEventListener("change", () => { state.heightChosen = radio.value; scene.setHeight(radio.value === "log"); showScale(); });
   }
-  const showDepth = () => { scene.setDepth($("depth").checked); $("depth-scale").hidden = !$("depth").checked; };
+  const showDepth = () => { scene.setDepth($("depth").checked); $("depth-scale").hidden = !$("depth").checked; if (!$("depth").checked && $("redshift").checked) $("redshift").click(); };
   $("depth").addEventListener("change", showDepth);
+  $("redshift").addEventListener("change", () => {
+    if ($("redshift").checked && !$("depth").checked) $("depth").click();
+    scene.setRedshift($("redshift").checked);
+    showScale();
+  });
   for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => { followBall(false); scene.cameras.visit(button.dataset.place); });
   $("follow").addEventListener("click", () => followBall($("follow").getAttribute("aria-pressed") !== "true"));
   filmButton($("film"), walkFilm, say);
