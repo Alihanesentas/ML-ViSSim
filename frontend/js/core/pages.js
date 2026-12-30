@@ -35,6 +35,7 @@ export const PAGES = {
     ["lab.html?page=dimensions", "Many directions to two", "dimensions", "t-SNE, UMAP, PCA and an autoencoder lay ten directions on a plane."],
     ["lab.html?page=unusual", "Odd ones out", "unusual", "An isolation forest and others find the points that do not belong."],
     ["lab.html?page=ties", "Known by their friends", "ties", "A graph network, label spreading and PageRank."],
+    ["lab.html?page=alike", "Learning without names", "alike", "Two views of one digit belong together. That is all it is told, and groups form by themselves."],
   ],
   "Neural networks": [
     ["network.html", "Whole network", "network", "What every neuron answers, epoch by epoch, and how the plane is folded."],
