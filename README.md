@@ -65,7 +65,7 @@ classical numerical method. Or give it noisy measurements, and it finds the fric
 
 ## How do I know that it is right?
 
-You can check it yourself, in three ways.
+You can check it yourself, in four ways.
 
 **With a calculator.** The tab **Formula** writes out every line of a step with the numbers it was worked out with:
 
@@ -82,10 +82,24 @@ After up to 60 steps on two surfaces it was never larger than 0.000 000 004:
 | The same place to 14 digits or more | gradient descent, Momentum, AdaGrad, RMSProp, Adadelta, Rprop, Adam, AdamW, AMSGrad |
 | The same place to 7 digits or more | Nadam, Adamax, RAdam |
 
-The other algorithms have no twin in PyTorch. Each of the 36 is therefore written twice, once for the app and once as a
-short function, and a test makes both walk the same path. That finds slips, but one person's misunderstanding could be in
-both. The classifiers, groupings and several labs are compared with scikit-learn and SciPy.
-More on this, with its limits: [docs/exactness.md](docs/exactness.md)
+**With the line under every drawing.** It says what this very method was checked against and how closely, and leads to the row
+with the numbers. 288 of the 331 methods you can choose are compared with something that is not ours:
+
+| | |
+|---|---|
+| Other programs | PyTorch, pytorch-optimizer, scikit-learn, SciPy, DEAP, mealpy, scikit-opt, and CMA-ES by its author |
+| Exact answers | formulas and laws from the papers, counting all cases, certified fits of NIST |
+
+39 are only tested inside the app, by hand counts and by promises that must hold, and 4 are not checked: brute force, random
+search, your own rule and a tree search. The line says so there as well. The comparisons run again with every change, and a test
+fails when one of these numbers is no longer true.
+
+The comparisons found five mistakes that our own tests had missed. They are put right and named in the
+[list of changes](CHANGELOG.md). Every algorithm for surfaces is also written twice, once for the app and once as the short function
+in the notebook, and both walk the same path.
+
+[All comparisons, with every error and what is not checked](docs/validation.md) ·
+[How exact it is, and where that ends](docs/exactness.md)
 
 ## Run it on your own computer
 
