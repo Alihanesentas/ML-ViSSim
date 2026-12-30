@@ -164,6 +164,10 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Rules that fight: lists | the first rule that fits, one place after the other | `test_rules_lab.py::test_the_first_rule_that_fits_decides` |
 | Rules that fight: detectors | the distance to the nearest normal example | `test_rules_lab.py::test_no_detector_touches_a_normal_example` |
 | Rules that fight: how much is right | the same share, made again | `test_rules_lab.py::test_the_examples_say_how_much_is_right` |
+| What is forgotten: the slopes | another program for slopes, value by value | `test_forgetting_lab.py::test_the_slopes_are_those_of_the_other_program` |
+| What is forgotten: springs | learning everything at once, for a model without hidden neurons | `test_forgetting_lab.py::test_without_hidden_neurons_the_whole_table_forgets_nothing` |
+| What is forgotten: ten digits in pairs | the finding of van de Ven and Tolias (2019) that only what is shown again helps | `test_forgetting_lab.py::test_springs_do_not_help_to_tell_all_digits_apart` |
+| What is forgotten: how much is lost | the same share, made again | `test_forgetting_lab.py::test_the_examples_say_how_much_is_lost` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |

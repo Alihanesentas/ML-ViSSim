@@ -43,6 +43,9 @@ export const PAGES = {
     ["lab.html?page=patterns", "Remembering pictures", "patterns", "Hopfield networks repair a damaged picture dot by dot."],
     ["lab.html?page=flow", "Layers that flow", "flow", "A neural ODE carries points like a river. A residual network lets them jump."],
   ],
+  "When learning breaks": [
+    ["lab.html?page=forgetting", "What is forgotten", "forgetting", "One thing is learned after the other, and the first is gone. Seven ways to hold on to it."],
+  ],
   "Making something new": [
     ["diffusion.html", "Diffusion", "diffusion", "Noise turns into a shape, a word or your own drawing."],
     ["gan.html", "Two rivals", "gan", "A GAN: one network makes points, the other tries to catch them."],

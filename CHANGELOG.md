@@ -51,6 +51,8 @@
   Hillis in 1990, and hunters are up against prey. A table shows every hunter against every prey of all rounds.
 - **Rules that fight:** a new lab for learning with rules that can be read. In XCS and ZCS every rule is a box, and they compete for the places.
   In another method whole lists breed. Detectors as in the immune system learn from normal examples only.
+- **What is forgotten:** a new lab. A network learns a curve piece by piece, or ten digits two at a time, and loses what it knew before. EWC, SI,
+  a full table of springs, LwF and a few kept examples stand against that, side by side.
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.
