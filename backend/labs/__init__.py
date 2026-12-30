@@ -13,6 +13,7 @@ from labs.doubt import DOUBT
 from labs.energy import ENERGY
 from labs.family import FAMILY
 from labs.flow import FLOW
+from labs.fooled import FOOLED
 from labs.forecast import FORECAST
 from labs.forgetting import FORGETTING
 from labs.formula import FORMULA
@@ -72,6 +73,7 @@ LABS = {
     "world": WORLD,
     "ties": TIES,
     "forgetting": FORGETTING,
+    "fooled": FOOLED,
     "digits": DIGITS,
     "flow": FLOW,
     "unusual": UNUSUAL,

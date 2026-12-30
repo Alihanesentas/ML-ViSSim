@@ -138,6 +138,8 @@
   smaller rules in both of the ways that are described. Rules that are always wrong are of use to it too, but they are not drawn.
 - In the lab *What is forgotten* the springs of EWC come from the squared slopes of the cost (Fisher), those of the table from their full products.
   Both take the network to be straight near its weights, so they are exact only without hidden neurons. For digits the table is made from 60 examples of each pair.
+- In the lab *Fooling a network* the pictures have only 8 by 8 dots, so the changes can be seen. The well-known pictures in which nobody sees a
+  difference have thousands of dots. DeepFool measures by the dot that changes most, and may go a little beyond the smallest change.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

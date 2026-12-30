@@ -287,7 +287,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Thirty-eight labs
+## Thirty-nine labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -332,6 +332,7 @@ on the same data. The list at the upper left opens them.
 | An arms race | networks against tests that breed, the same with a memory, tests by chance, all tests, pure chance, hunters and prey, hunters and prey with a memory |
 | Rules that fight | XCS, ZCS, whole lists of rules that breed, detectors by negative selection, lists by pure chance |
 | What is forgotten | just going on, holding all weights, EWC, SI, a whole table of springs (Laplace), asking the old self (LwF), keeping a few examples, everything again |
+| Fooling a network | many small steps (PGD), one step (FGSM), over the nearest border (DeepFool), only a few dots, made for another network, pure chance |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -679,6 +680,20 @@ ten digits in five pairs how many it can still tell apart (5 seeds, each method 
 
 In the published comparison of van de Ven and Tolias EWC and SI stay at 20 percent on the digits, and only methods that show something again come
 above 90. Here EWC does better with a strength chosen for it, and still far worse than five kept examples.
+
+*Fooling a network* changes new digits so that a network reads them wrong. How many of 497 new digits are still right, in the middle of 8
+networks, if no dot may change by more than so many of 16 shades:
+
+| | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| Pure chance | 98 % | 98 % | 96 % | 93 % |
+| One step (FGSM) | 98 % | 74 % | 31 % | 6 % |
+| Many small steps (PGD) | 98 % | 72 % | 17 % | **1 %** |
+| Made for another network | 98 % | 77 % | 29 % | 3 % |
+| Many small steps, against a hardened network | 95 % | 88 % | 72 % | 48 % |
+
+For half of all digits two changed dots are enough, and against the hardened network a single one. It is weaker there than the usual network: it
+has practised with small changes of all dots, not with large ones of a few.
 
 <!-- breaks -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)

@@ -53,6 +53,8 @@
   In another method whole lists breed. Detectors as in the immune system learn from normal examples only.
 - **What is forgotten:** a new lab. A network learns a curve piece by piece, or ten digits two at a time, and loses what it knew before. EWC, SI,
   a full table of springs, LwF and a few kept examples stand against that, side by side.
+- **Fooling a network:** a new lab. Small changes to a handwritten digit turn the answer of a network around, while you still see the same digit.
+  Five ways to find them stand beside pure chance, and a network that was hardened against them shows what that costs and where it does not help.
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.
