@@ -32,9 +32,16 @@
 - **Can this answer be trusted?** The playground says so when a network solves an equation: how far it is off a known solution, or, if there
   is none, whether the law is broken at some place, a condition is missed, or four more networks say something else. On laws it was
   not made with it found 84 % of the wrong answers and called no right one wrong.
-- **Three methods calculated wrongly, and do no more:** *Adafactor* counted its first slope twice and then went up to seven times too
+- **Five mistakes in methods, found by comparing and put right:** *Adafactor* counted its first slope twice and then went up to seven times too
   slowly for a while. *Tree search* counted a field it came back to again and again, so where nothing slips it ran into the wall for
   ever. Filling a table *one place at a time* asked a lower price for large numbers than the other method on the page did.
+  *JADE*, *SHADE* and *L-SHADE* took a place that was beaten before a little less often than published. The *black hole* let stars be
+  eaten by the old hole after one of them had already fallen lower.
+- **Nineteen more methods with a second source:** JADE, evolution strategies, the cross-entropy method, crossing and cooling of bits, Jaya,
+  salps, birds with noise, counting words and others are compared with mealpy, with a formula or by counting all cases. 288 of 331
+  methods now have something outside the app beside them.
+- **Where the data come from:** the digits, the places in Berlin and the furs are named with their collectors and their terms, and
+  the page with all simulations says which version it is.
 - **More methods checked from outside:** CMA-ES, the particle swarm, the self-organizing map and both Hopfield networks are now
   compared with other programs, a published energy or an exact chance. All of them agree. One thing came out: a neuron of the
   self-organizing map that hears of no point went to the middle, and now it stays where it is.

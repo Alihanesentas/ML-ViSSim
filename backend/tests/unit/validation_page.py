@@ -80,11 +80,11 @@ ELSEWHERE = [
     ("Generation by generation: crossing",
      "the published chances of the spread factor",
      "test_offspring_lab.py::test_children_of_the_binary_crossover_are_spread_as_published",
-     ("lab offspring genetic", "lab offspring sharing", "lab offspring islands")),
+     ("lab offspring genetic", "lab offspring sharing", "lab offspring islands", "lab zoo genetic")),
     ("Generation by generation: differential evolution",
      "SciPy, over 20 seeds",
      "test_offspring_lab.py::test_differential_evolution_gets_as_low_as_that_of_scipy",
-     ("lab offspring differential",)),
+     ("lab offspring differential", "lab zoo differential")),
     ("Generation by generation: SHADE and L-SHADE", "the published averages, and how fast the group shrinks",
      "test_offspring_lab.py::test_the_memory_keeps_what_brought_most",
      ("lab offspring shade", "lab offspring lshade")),
@@ -111,7 +111,7 @@ ELSEWHERE = [
     ("Swarms: the constants of the particles",
      "the formula of Clerc and Kennedy",
      "test_swarms_lab.py::test_the_pulls_are_those_of_clerc_and_kennedy",
-     ("lab swarms flock", "lab swarms ring")),
+     ("lab swarms flock", "lab swarms ring", "lab zoo flock")),
     ("Swarms: ants without ways",
      "the published chances and widths, over 16 000 throws",
      "test_swarms_lab.py::test_ants_without_ways_choose_and_throw_as_published",
@@ -608,7 +608,9 @@ OPEN = [
      ("lab ties convolution", "lab digits full", "lab digits straight")),
     ("What trained networks end with",
      "it depends on the seed. Slopes and steps are checked, the end is not comparable with another program", ()),
-    ("Built-in tables", "that the values were copied rightly from their source is not tested here", ()),
+    ("Built-in tables",
+     "where they come from is in THIRD_PARTY_NOTICES.md. The 52 places in Berlin were compared with a published copy "
+     "once, by hand. No test looks at the others", ()),
     ("The pictures in the browser", "the browser tests look at what is drawn, not at every number", ()),
 ]  # fmt: skip
 

@@ -83,6 +83,18 @@ Errors are parts of the largest right value. For methods with chance they are co
 | <a id="lab-bandits-gradient"></a>Gradient bandit | the exact slope of the expected win | the mean push on every like | 2.9e-15 | 1.0e-12 | a few sums; what is usual must cancel | last digits |
 | <a id="lab-bandits-bounds"></a>Upper bounds (UCB) | the loss that Auer, Cesa-Bianchi and Fischer (2002) promise at most | loss of 200 players after 2000 rounds, as a share of it | 0.15 | 1 | a promise and no value: it only has to stay below | approximation |
 | <a id="lab-tables-one-by-one"></a>Filling a table one place at a time | least squares for each row and each column (`numpy.linalg.lstsq`) | what a pass changes there, as a part of what it changes at the beginning | 5.4e-05 | 1.0e-03 | the numbers of a row move on while the pass goes on; that grows with the rate, 1e-5 | approximation |
+| <a id="lab-zoo-jaya"></a>Jaya | mealpy 3.1.0, 200,000 draws | where 6 of them go, on average, and the average square, 40,000 draws | 2 | 4.5 | standard errors; the largest of 24 is above 4.5 once in 6,000 times | chance |
+| <a id="lab-zoo-salps"></a>Salp swarm | mealpy 3.1.0, 200,000 draws | where 6 of them go, on average, and the average square, 40,000 draws | 1.2 | 4.5 | standard errors; the largest of 24 is above 4.5 once in 6,000 times | chance |
+| <a id="lab-genes-cooling"></a>Cooling a row of bits | the law of Boltzmann, over all 256 rows | how often each worth is seen while the warmth stays, 400,000 tries | 2.4e-03 | 0.01 | one try depends on the one before, so chance is larger here than for so many draws | chance |
+| <a id="lab-genes-genetic"></a>Crossing rows of bits | the chance of every child, over all pairs of parents, cuts and changes (after Vose, 1999) | how often each of 16 children is born, 300,000 births | 3.3 | 4.8 | standard errors; the largest of 48 is above 4.8 once in 13,000 times | chance |
+| <a id="lab-offspring-single"></a>One place and one child | the chance to land inside a ball, integrated numerically | how often a child is nearer to the middle, 200,000 children | 0.76 | 4.5 | standard errors; the largest of 3 is above 4.5 once in 50,000 times | chance |
+| <a id="lab-offspring-adapting"></a>Steps that are inherited | the published law: the logarithm of a step moves by a bell | how wide the children stand around their parents, 400,000 numbers | 1.1 | 4.5 | standard errors; the largest of 4 is above 4.5 once in 37,000 times | chance |
+| <a id="lab-offspring-entropy"></a>Cross-entropy method | the mean and the spread of the best fifth of a bell, as a formula | the next cloud on a slope, 200,000 points | 5.5e-03 | 0.01 | the noise of 40,000 points that stay | chance |
+| <a id="lab-offspring-jade"></a>JADE | the published formula, over all it can draw | the average place of 12 children, and its square, 60,000 draws | 2.4 | 4.8 | standard errors; the largest of 48 is above 4.8 once in 13,000 times | chance |
+| <a id="lab-zoo-chance"></a>New places, anywhere | the share of the ground that is lower, counted on a fine grid | how often 300 tries get below a height, 4,000 runs | 1.6 | 4.5 | standard errors; the largest of 5 is above 4.5 once in 30,000 times | chance |
+| <a id="lab-together-noisy"></a>Order and noise (Vicsek) | the mean of a cosine over the noise, as a formula | order of 200,000 birds that all see each other | 2.4e-03 | 5.0e-03 | the noise of 200 groups of 1000 birds | chance |
+| <a id="lab-meaning-counting"></a>Counting words | a table counted word by word, and the best narrow table there is (Eckart and Young) | surprise of all pairs of words, and what folding it to 16 numbers loses | 2.9e-15 | 1.0e-09 | a table of a few dozen words, folded | last digits |
+| <a id="lab-front-sums"></a>A sum of both goals | the lowest place of every sum, as a formula | the sum that each of its searches reaches, as a part of the lowest one | 2.8e-12 | 0.02 | each search has only its share of the tries | approximation |
 
 *Last digits*: the error depends on the processor, so the page may be off by a factor of 100. *Approximation* and
 *chance*: by a factor of 2.
@@ -131,15 +143,15 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | <a id="lab-twice-smallest"></a>The error that falls twice: the last weights | `lstsq` of NumPy, the equations of ridge, and gradient descent step by step | `test_twice_lab.py::test_the_weights_agree_with_other_ways_to_them` |
 | <a id="lab-balance-slopes"></a>Keeping it upright: how fast a hanging pole swings on a free cart | a formula of mechanics | `test_balance_lab.py::test_a_hanging_pole_swings_as_fast_as_the_formula_says` |
 | <a id="lab-balance-formula"></a>Keeping it upright: the formula LQR | the cost of all steps, added up one by one | `test_balance_lab.py::test_the_formula_costs_what_the_riccati_equation_says` |
-| <a id="lab-offspring-genetic"></a>Generation by generation: crossing | the published chances of the spread factor | `test_offspring_lab.py::test_children_of_the_binary_crossover_are_spread_as_published` |
-| <a id="lab-offspring-differential"></a>Generation by generation: differential evolution | SciPy, over 20 seeds | `test_offspring_lab.py::test_differential_evolution_gets_as_low_as_that_of_scipy` |
-| <a id="lab-offspring-shade"></a>Generation by generation: SHADE and L-SHADE | the published averages, and how fast the group shrinks | `test_offspring_lab.py::test_the_memory_keeps_what_brought_most` |
+| <a id="lab-zoo-genetic"></a>Generation by generation: crossing | the published chances of the spread factor | `test_offspring_lab.py::test_children_of_the_binary_crossover_are_spread_as_published` |
+| <a id="lab-zoo-differential"></a>Generation by generation: differential evolution | SciPy, over 20 seeds | `test_offspring_lab.py::test_differential_evolution_gets_as_low_as_that_of_scipy` |
+| Generation by generation: SHADE and L-SHADE | the published averages, and how fast the group shrinks | `test_offspring_lab.py::test_the_memory_keeps_what_brought_most` |
 | <a id="lab-offspring-natural"></a>Generation by generation: natural evolution strategy | one step of the paper by hand | `test_offspring_lab.py::test_the_cloud_of_natural_evolution_moves_as_the_paper_says` |
 | <a id="lab-ants-memetic"></a>Ants find the way: the shortest way | all sets of cities (Held and Karp), and the published way through Berlin | `test_ants_lab.py::test_the_shortest_way_is_the_shortest` |
 | <a id="lab-ants-system"></a>Ants find the way: how ants choose | the published chances | `test_ants_lab.py::test_ants_choose_as_often_as_the_formula_says` |
 | <a id="lab-ants-colony"></a>Ants find the way: how the scent changes | the published rules, way by way | `test_ants_lab.py::test_the_scent_changes_as_published` |
 | <a id="lab-ants-genetic"></a>Ants find the way: crossing two tours | the order crossover, rule by rule | `test_ants_lab.py::test_the_order_crossover_is_that_of_the_books` |
-| <a id="lab-swarms-flock"></a>Swarms: the constants of the particles | the formula of Clerc and Kennedy | `test_swarms_lab.py::test_the_pulls_are_those_of_clerc_and_kennedy` |
+| <a id="lab-zoo-flock"></a>Swarms: the constants of the particles | the formula of Clerc and Kennedy | `test_swarms_lab.py::test_the_pulls_are_those_of_clerc_and_kennedy` |
 | <a id="lab-swarms-archive"></a>Swarms: ants without ways | the published chances and widths, over 16 000 throws | `test_swarms_lab.py::test_ants_without_ways_choose_and_throw_as_published` |
 | <a id="lab-zoo-cuckoos"></a>New names, old ideas: who is drawn to the middle | the list of Kudela (2023) | `test_zoo_lab.py::test_the_same_ones_are_drawn_to_the_middle_as_published` |
 | New names, old ideas: long flights | how often a step of Lévy is longer than another | `test_zoo_lab.py::test_flights_are_as_long_as_those_of_levy` |
@@ -221,25 +233,25 @@ Counts by hand, promises that must hold, and the same calculation done a second 
 
 | What | How | Test in `backend/tests/unit` |
 | --- | --- | --- |
-| <a id="lab-offspring-single"></a>Generation by generation: the rule of one fifth | the share of better children it has to hold | `test_offspring_lab.py::test_one_fifth_of_the_children_are_better` |
-| <a id="lab-offspring-jade"></a>Generation by generation: JADE | how far its settings may move at most | `test_offspring_lab.py::test_jade_remembers_what_worked` |
+| Generation by generation: the rule of one fifth | the share of better children it has to hold | `test_offspring_lab.py::test_one_fifth_of_the_children_are_better` |
+| Generation by generation: JADE | how far its settings may move at most | `test_offspring_lab.py::test_jade_remembers_what_worked` |
 | <a id="lab-offspring-clones"></a>Generation by generation: the immune system | the best copies change least, as published | `test_offspring_lab.py::test_the_best_clones_change_least` |
-| <a id="lab-offspring-entropy"></a>Generation by generation: how often each one arrives | the same count, made again | `test_offspring_lab.py::test_the_examples_say_how_often_it_arrives` |
+| <a id="lab-offspring-cultural"></a>Generation by generation: how often each one arrives | the same count, made again | `test_offspring_lab.py::test_the_examples_say_how_often_it_arrives` |
 | Swarms: how particles fly, and who hears whom | one step by hand | `test_swarms_lab.py::test_a_particle_flies_as_published` |
 | <a id="lab-swarms-flowers"></a>Swarms: the artificial bee colony | one number for each visit, and never higher | `test_swarms_lab.py::test_a_bee_changes_one_number_at_a_time` |
 | <a id="lab-swarms-patches"></a>Swarms: the Bees Algorithm | how fast a patch shrinks | `test_swarms_lab.py::test_patches_shrink_and_are_given_up` |
 | <a id="lab-swarms-bacteria"></a>Swarms: bacteria | whole strokes, four at most, and only while it gets better | `test_swarms_lab.py::test_bacteria_swim_on_only_while_it_gets_better` |
 | <a id="lab-swarms-lights"></a>Swarms: glowworms | whom each one may follow, and how far | `test_swarms_lab.py::test_glowworms_follow_a_brighter_one_in_sight` |
 | <a id="lab-swarms-rumour"></a>Swarms: how often each one arrives | the same count, made again | `test_swarms_lab.py::test_the_examples_say_how_often_it_arrives` |
-| <a id="lab-zoo-salps"></a>New names, old ideas: every rule | counts its tries, stays on the ground, never loses what it found | `test_zoo_lab.py::test_every_rule_counts_its_tries_and_stays_on_the_ground` |
+| <a id="lab-zoo-dragonflies"></a>New names, old ideas: every rule | counts its tries, stays on the ground, never loses what it found | `test_zoo_lab.py::test_every_rule_counts_its_tries_and_stays_on_the_ground` |
 | <a id="lab-zoo-masses"></a>New names, old ideas: gravity | the pull does not depend on the distance, as published | `test_zoo_lab.py::test_what_the_masses_pull_does_not_depend_on_the_distance` |
-| <a id="lab-zoo-flock"></a>New names, old ideas: those beside them | the same count as in the examples | `test_zoo_lab.py::test_some_end_no_better_than_pure_chance` |
-| <a id="lab-genes-genetic"></a>Bits that breed: crossing | how often the parent changes along a row | `test_genes_lab.py::test_children_take_each_bit_from_a_parent` |
+| New names, old ideas: those beside them | the same count as in the examples | `test_zoo_lab.py::test_some_end_no_better_than_pure_chance` |
+| Bits that breed: crossing | how often the parent changes along a row | `test_genes_lab.py::test_children_take_each_bit_from_a_parent` |
 | <a id="lab-genes-tabu"></a>Bits that breed: tabu search | a changed bit rests | `test_genes_lab.py::test_a_changed_bit_rests` |
-| <a id="lab-genes-cooling"></a>Bits that breed: cooling | from the set warmth to a hundredth of it | `test_genes_lab.py::test_cooling_ends_at_a_hundredth` |
+| Bits that breed: cooling | from the set warmth to a hundredth of it | `test_genes_lab.py::test_cooling_ends_at_a_hundredth` |
 | No one in charge: what flows through the tubes | nothing is lost (Kirchhoff) | `test_together_lab.py::test_nothing_is_lost_on_the_way_through_the_tubes` |
 | <a id="lab-together-trails"></a>No one in charge: traces of the particles | as much fades as is laid | `test_together_lab.py::test_traces_fade_as_fast_as_they_are_laid` |
-| <a id="lab-together-noisy"></a>No one in charge: order and noise | no noise, full noise, and less order with more of it | `test_together_lab.py::test_order_melts_with_noise` |
+| No one in charge: order and noise | no noise, full noise, and less order with more of it | `test_together_lab.py::test_order_melts_with_noise` |
 | <a id="lab-together-boids"></a>No one in charge: a flock of birds | from no order to nearly full order | `test_together_lab.py::test_birds_become_a_flock` |
 | Formulas that breed: nodes and steps that are not used | they change nothing | `test_formula_lab.py::test_what_is_not_used_does_not_count` |
 | <a id="lab-formula-chance"></a>Formulas that breed: how many seeds find it | the same count, made again | `test_formula_lab.py::test_the_examples_say_how_many_seeds_hit_it` |
@@ -247,7 +259,7 @@ Counts by hand, promises that must hold, and the same calculation done a second 
 | Networks that grow: painted weights | after the place of a link | `test_growing_lab.py::test_every_link_is_painted_after_where_it_is` |
 | Networks that grow: who dies | the oldest, even if it is the best | `test_growing_lab.py::test_the_oldest_dies_and_not_the_worst` |
 | <a id="lab-growing-weights"></a>Networks that grow: how many seeds get it right | the same count, made again | `test_growing_lab.py::test_the_examples_say_how_many_seeds_get_it_right` |
-| <a id="lab-front-sums"></a>Many best answers: a sum of both goals | only the two ends of a border that bulges | `test_front_lab.py::test_a_sum_never_finds_what_lies_between_the_ends` |
+| Many best answers: a sum of both goals | only the two ends of a border that bulges | `test_front_lab.py::test_a_sum_never_finds_what_lies_between_the_ends` |
 | <a id="lab-front-chance"></a>Many best answers: how much is found | the same share, made again | `test_front_lab.py::test_the_examples_say_how_much_of_the_area_is_found` |
 | <a id="lab-newness-goal"></a>Looking for the new: the eyes | where a line first crosses a wall | `test_newness_lab.py::test_the_free_way_ends_at_the_first_wall` |
 | <a id="lab-newness-new"></a>Looking for the new: how new a place is | the mean distance to the nearest 15 | `test_newness_lab.py::test_newness_is_the_mean_distance_to_the_nearest` |
@@ -295,7 +307,7 @@ Counts by hand, promises that must hold, and the same calculation done a second 
 | <a id="lab-world-tree-search"></a>Tree search in the lab *world* | the tests ask whether it reaches the goal, on ground that slips and on ground that does not |
 | Graph network, full and straight network for digits | slopes come from the same tested rules; what they learn has no reference |
 | What trained networks end with | it depends on the seed. Slopes and steps are checked, the end is not comparable with another program |
-| Built-in tables | that the values were copied rightly from their source is not tested here |
+| Built-in tables | where they come from is in THIRD_PARTY_NOTICES.md. The 52 places in Berlin were compared with a published copy once, by hand. No test looks at the others |
 | The pictures in the browser | the browser tests look at what is drawn, not at every number |
 
 ## Conventions
