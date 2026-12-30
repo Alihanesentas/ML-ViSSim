@@ -59,7 +59,7 @@ class Own:
         return np.random.default_rng([77, seed]).uniform(-self.spread, self.spread, self.size)
 
     def fit(self, seen, begin):
-        w = walks.arrive(self.model, seen, ALGORITHMS[self.algorithm](self.settings), begin, self.steps, 0, None)
+        w = walks.arrive(self.model, seen, ALGORITHMS.get(self.algorithm)(self.settings), begin, self.steps, 0, None)
         return w if w is not None else begin
 
     def learn(self, seen, split):

@@ -23,7 +23,7 @@ def own():
             work = 300 * (rows + 500) * forms.work
             row = [name, rows, len(forms.weights), forms.work, f"{work:.1e}", work <= walks.MOST_WORK, read]
             for kind, given, steps in (("Adam", {"learning_rate": 0.02}, 100), ("LBFGS", {}, 100)):
-                alg = lambda: ALGORITHMS[kind](given)
+                alg = lambda: ALGORITHMS.get(kind)(given)
                 slow = timed(lambda: walks.walk(model, seen, new, alg(), start, steps)) if rows < 5000 or len(start) < 70 else None
                 row += [kind, slow, timed(lambda: walks.arrive(model, seen, alg(), start, steps, 0, None))]
             out.append(row)

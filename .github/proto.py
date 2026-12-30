@@ -20,7 +20,7 @@ starts = [wave.fit(seen, wave.begin(k)) for k in range(41)]
 out["starts"] = {"cost": r([wave.model.calculate_cost(seen, w) for w in starts]), "w": r(starts)}
 print("NOTE starts", sorted(out["starts"]["cost"]))
 line = np.linspace(0, 8, 321); LINE = Rows({"x": line}, np.zeros(321))
-w, memory, path, alg = wave.start, {}, [], ALGORITHMS["Adam"]({"learning_rate": 0.05})
+w, memory, path, alg = wave.start, {}, [], ALGORITHMS.get("Adam")({"learning_rate": 0.05})
 path.append(w)
 for k in range(300):
     w = np.asarray(alg.step(wave.model, seen, w, k, memory), float); path.append(w)

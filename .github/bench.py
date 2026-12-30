@@ -12,15 +12,15 @@ with zipfile.ZipFile("site/backend.zip", "w", zipfile.ZIP_DEFLATED) as z:
 srv = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Q, directory="site")); threading.Thread(target=srv.serve_forever, daemon=True).start()
 base = f"http://127.0.0.1:{srv.server_port}/"; mac = sys.platform == "darwin"
 with sync_playwright() as p:
-    for engine in (["chrome", "webkit"] if mac else ["chrome"]):
+    for engine in [os.environ["ENGINE"]]:
         b = p.webkit.launch() if engine == "webkit" else p.chromium.launch(channel="chrome", args=["--enable-unsafe-webgpu"] if mac else [])
         pg = b.new_page(); pg.set_default_timeout(900000); size = [0]
         pg.on("console", lambda m: print("CON", m.text[-800:]) if m.type == "error" else None)
         pg.goto(base + "simulations.html")
-        for what in ("own", "ready"):
+        for what in [os.environ["WHAT"]]:
             t = time.time()
             got = pg.evaluate("async (w) => { const {send} = await import(new URL('js/core/transport.js', location.href).href); const r = await send('__' + w); return r.json(); }", what)
             print("ROW", sys.platform, engine, what, round(time.time() - t, 1))
             for one in got: print("ROW", sys.platform, engine, json.dumps(one), flush=True)
-        print("ROW loaded", engine, json.dumps(pg.evaluate("performance.getEntriesByType('resource').map(e=>[e.name.split('/').pop(), e.transferSize])"))[:600])
+        if engine == "chrome": print("ROW loaded", engine, json.dumps(pg.evaluate("performance.getEntriesByType('resource').map(e=>[e.name.split('/').pop(), e.transferSize])"))[:600])
         b.close()
