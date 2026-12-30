@@ -46,7 +46,7 @@ const FIRST = [0.5, -0.3, 0.8, -0.6, 0.2, -0.9, 0.4];
 const firstOf = (k) => FIRST[k] ?? Number((((k * 0.618) % 1) * 2 - 1).toFixed(2));
 const WAIT = 600; // milliseconds after the last change of a formula
 
-const planOf = (plan) => structuredClone({ law: null, constants: {}, equations: [], fixed: [], axes: null, steps: 300, batch: 0, l1: 0, l2: 0, spread: 2, show: "space", sides: null, weights: {}, ...plan, data: { ...DATA, ...plan.data } });
+const planOf = (plan) => structuredClone({ law: null, constants: {}, equations: [], fixed: [], axes: null, steps: 300, pieces: 1, batch: 0, l1: 0, l2: 0, spread: 2, show: "space", sides: null, weights: {}, ...plan, data: { ...DATA, ...plan.data } });
 const state = { catalog: null, plan: planOf(EXAMPLES[0][2]), names: [], table: null, result: null, time: 0, playing: false, through: null, reading: null, field: null, look: {} };
 const scene = new Scene($("surface"), $("labels"), { names: ["", "", "cost"] });
 const algorithm = (walker) => state.catalog.algorithms.find((a) => a.name === walker.algorithm);
@@ -137,7 +137,7 @@ function show(result, plan) {
   });
   const before = state.result;
   state.shownFormula = plan.formula;
-  state.result = { ...result, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), truth: result.truth && (result.truth.axes ? between(result.truth) : running(result.truth)), solution: result.truth?.axes ? "Calculated solution" : "Known solution", solves: reading.equations.length > 0, each: reading.equations.map(running), inside: prepareInside(result.inside), equations: plan.equations, made: plan.law && plan.constants, spans: plan.data.kind === "made" ? structuredClone(plan.data.columns) : null, used: reading.columns };
+  state.result = { ...result, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), truth: result.truth && (result.truth.axes ? between(result.truth) : running(result.truth)), solution: result.truth?.axes ? "Calculated solution" : "Known solution", solves: reading.equations.length > 0, each: reading.equations.map(running), inside: prepareInside(result.inside), equations: plan.equations, begins: result.begins, grown: result.grown, made: plan.law && plan.constants, spans: plan.data.kind === "made" ? structuredClone(plan.data.columns) : null, used: reading.columns };
   $("time").max = Math.max(state.result.last, 1);
   for (const id of ["stage", "facts", "record"]) $(id).inert = false;
   const { surface, axes } = result;
@@ -180,7 +180,23 @@ function show(result, plan) {
   const { show: asked } = state.plan;
   showView(!result.seen ? "space" : (asked === "map" && !wide) || (asked === "inside" && !state.result.inside) || (asked === "space" && !surface) ? "fit" : asked);
   setTime(state.playing ? state.time : state.result.last);
+  showPieces();
   showHand();
+}
+
+/** Up to where the equations are asked at a step, while the range still grows. */
+function askedUpTo(k) {
+  const { grown } = state.result ?? {}, now = grown?.filter(([step]) => step <= k).at(-1)?.[1];
+  return now < grown?.at(-1)[1] ? now : null;
+}
+
+/** Whether the range can grow piece by piece, and what that is good for. */
+function showPieces() {
+  const { result, plan } = state, can = !result || !!result.begins;
+  $("pieces").value = String(plan.pieces);
+  $("pieces").disabled = !can;
+  $("about-pieces").textContent = !can ? "This range cannot grow in pieces: the solution is not known at one beginning alone."
+    : plan.pieces === 1 ? "" : `The law is asked near the beginning first, and the end moves on in the first half of the steps. That frees a network which is stuck at a wrong solution. Where the solution swings, all at once is often better.`;
 }
 
 /** Two walkers can use the same algorithm. Then their numbers tell them apart. */
@@ -205,7 +221,8 @@ function setTime(time) {
   $("time").value = state.playing ? state.time : k;
   $("time").setAttribute("aria-valuetext", `Step ${k}`);
   fill($("time"));
-  $("now").textContent = `Step ${k} of ${result.last}`;
+  const end = askedUpTo(k);
+  $("now").textContent = `Step ${k} of ${result.last}${end === null ? "" : `, ${result.begins} up to ${short(end, 3)}`}`;
   if (state.shown?.result === result && state.shown.k === k) return;
   state.shown = { result, k };
   if (!$("space").hidden) scene.setTime(k);
@@ -342,7 +359,7 @@ function showInside() {
   if (!sameWeights() || !inside) return;
   const spans = Object.fromEntries(used.map((name) => { const own = result.spans?.find((one) => one.name === name), xs = seen.columns[name]; return [name, own ? [own.low, own.high] : [Math.min(...xs), Math.max(...xs)]]; }));
   const start = { ...result.fixed, ...Object.fromEntries(result.learned.map((name, i) => [name, runs[0].path[0][i]])) };
-  drawInside({ ...result, spans, start, run, k: run ? at(run) : 0, values: run ? valuesOf(run) : state.plan.weights, sides: [$("side0").value, $("side1").value], look: state.look, onlook: redraw });
+  drawInside({ ...result, spans, start, run, k: run ? at(run) : 0, values: run ? valuesOf(run) : state.plan.weights, sides: [$("side0").value, $("side1").value], look: state.look, onlook: redraw, end: run ? askedUpTo(at(run)) : null });
 }
 
 /** While a changed formula waits for its answer, its weights do not fit the picture. */
@@ -599,6 +616,7 @@ function showLaw() {
   $("neurons").value = law?.neurons ?? 8;
   $("layers").value = law?.layers ?? 1;
   $("law-notes").textContent = (law?.notes ?? []).join(" ");
+  showPieces();
   $("shown-part").hidden = unknowns.length < 2;
   $("shown").replaceChildren(...unknowns.map((name) => element("option", { value: name, selected: formula.split("\n").at(-1).trim() === name }, name)));
 }
@@ -626,6 +644,7 @@ function connectLaw() {
   };
   $("law").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(again, 1.5 * WAIT); });
   for (const id of ["law", "neurons", "layers"]) $(id).addEventListener("change", again);
+  $("pieces").addEventListener("change", (event) => { state.plan.pieces = Number(event.target.value); showPieces(); changed(); });
   $("shown").addEventListener("change", (event) => {
     const { plan } = state;
     plan.formula = [...plan.formula.split("\n").slice(0, -1), event.target.value].join("\n");
@@ -932,7 +951,7 @@ function recall() {
       law: typeof kept.law?.text === "string" ? { ...kept.law, text: kept.law.text.slice(0, 2000), neurons: Number(kept.law.neurons) || 8, layers: kept.law.layers === 2 ? 2 : 1, notes: [], unknowns: words(kept.law.unknowns, 4, (one) => typeof one === "string") ?? [] } : null,
       ...training, formula: kept.formula, loss: kept.loss, weights: numbers(kept.weights), walkers: walkers.length ? walkers : [fresh("Adam")], data,
       fixed: Array.isArray(kept.fixed) ? kept.fixed.filter((name) => typeof name === "string") : [], axes: Array.isArray(kept.axes) ? kept.axes : null,
-      steps: Number.isInteger(kept.steps) && kept.steps >= 10 && kept.steps <= 2000 ? kept.steps : 300, show: ["fit", "map", "inside"].includes(kept.show) ? kept.show : "space", sides: Array.isArray(kept.sides) && kept.sides.length === 2 ? kept.sides : null,
+      steps: Number.isInteger(kept.steps) && kept.steps >= 10 && kept.steps <= 2000 ? kept.steps : 300, pieces: [3, 5, 10].includes(kept.pieces) ? kept.pieces : 1, show: ["fit", "map", "inside"].includes(kept.show) ? kept.show : "space", sides: Array.isArray(kept.sides) && kept.sides.length === 2 ? kept.sides : null,
     });
   } catch {
     // An address from elsewhere, or none.

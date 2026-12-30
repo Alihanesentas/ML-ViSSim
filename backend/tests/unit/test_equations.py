@@ -169,6 +169,52 @@ def run_law(client, text, steps=60, **more):
     return client.post("/run_playground", json=body).get_json()
 
 
+GROWTH = "u' = 2u(1 - u)\nu(0) = 0.1"
+
+
+def grown(pieces, client):
+    """How far a small network ends from the solution up to t = 5, and the answer."""
+    made = client.post("/set_up_equation", json={"text": GROWTH, "neurons": 6}).get_json()
+    answer = run_law(client, GROWTH, 500, pieces=pieces, **made)
+    return answer["runs"][0]["good"]["value"], answer
+
+
+def test_a_range_that_grows_frees_a_network_that_is_stuck(client):
+    stuck, answer = grown(1, client)
+    assert stuck > 0.9 and answer["begins"] == "t" and answer["grown"] is None
+    free, answer = grown(5, client)
+    assert free < 0.01
+    assert [end for _step, end in answer["grown"]] == [1, 2, 3, 4, 5]
+    assert [step for step, _end in answer["grown"]] == [0, 62, 125, 188, 250]
+
+
+@pytest.mark.parametrize(
+    "text, begins",
+    [
+        ("u'' + u = 0", "t"),
+        ("u_t = u_xx", "t"),
+        ("u' = -a u; a = 2", "t"),
+        # Between two ends nothing is known at a beginning alone.
+        ("u'' = -1; u(0) = 0; u(1) = 0", None),
+        ("u_xx + u_zz = -2", None),
+        # Measurements hold the solution everywhere.
+        ("u' = -u; u = y", None),
+    ],
+)
+def test_a_range_can_grow_from_a_beginning_alone(client, text, begins):
+    answer = run_law(client, text, 4, pieces=3)
+    assert answer["begins"] == begins and (answer["grown"] is None) == (begins is None)
+
+
+def test_pieces_are_a_whole_number_up_to_ten(client):
+    made = client.post("/set_up_equation", json={"text": GROWTH}).get_json()
+    data = {"formula": "", "rows": 60, "columns": made["columns"]}
+    walkers = [{"algorithm": "LBFGS", "settings": {}}]
+    for wrong in (0, 11, 2.5, "3"):
+        body = made | {"data": data, "walkers": walkers, "steps": 3, "pieces": wrong}
+        assert client.post("/run_playground", json=body).status_code == 400
+
+
 def value(steps, values):
     """A list of steps, calculated as the page does it."""
     graph = Graph()

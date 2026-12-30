@@ -1,5 +1,7 @@
 """Lets algorithms look for the weights of a typed-in model, and cuts a surface through them."""
 
+from dataclasses import dataclass
+
 import numpy as np
 
 from algorithms import ALGORITHMS, BaseAlgorithm
@@ -20,18 +22,50 @@ PULLS = 40
 FLAT = 1e-12
 
 
+@dataclass(frozen=True)
+class Growing:
+    """The equations are asked near the beginning first, and piece by piece further away.
+
+    A network can fall down to a wrong solution, such as 0 for ever, and one near the beginning
+    is only a small part of a long range. While only the first piece is asked, it costs too much.
+    """
+
+    by: str
+    low: float
+    high: float
+    pieces: int
+
+    def ends(self, steps: int) -> list[tuple[int, float]]:
+        """The step from which on the equations are asked up to an end.
+
+        The pieces are added in the first half of the steps, and the second half has all of them.
+        """
+        size, before = (self.high - self.low) / self.pieces, self.pieces - 1
+        found = [(round(steps / 2 * k / before), self.low + (k + 1) * size) for k in range(before)]
+        return [*found, (round(steps / 2), self.high)]
+
+
 def usable(algorithm: type[BaseAlgorithm], model: OwnModel) -> bool:
     return algorithm.any_count and algorithm.works_with(model)
 
 
 def walk(
-    model: OwnModel, seen: Rows, new: Rows, algorithm, start: np.ndarray, steps: int, batch: int = 0
+    model: OwnModel,
+    seen: Rows,
+    new: Rows,
+    algorithm,
+    start: np.ndarray,
+    steps: int,
+    batch: int = 0,
+    growing: Growing | None = None,
 ) -> dict:
     """All weights after every step, and what they cost on the rows and on new ones.
 
-    With `batch` every step sees only that many rows, the same ones for every algorithm.
+    With `batch` every step sees only that many rows, the same ones for every algorithm. The costs
+    are always those of all rows, also while the range still grows.
     """
-    w, memory = start, {}
+    w, memory, asked = start, {}, seen
+    ends = dict(growing.ends(steps)) if growing else {}
     path, costs, fresh, slopes, parts = [], [], [], [], []
     stopped = "steps"
     for step in range(steps + 1):
@@ -53,13 +87,17 @@ def walk(
         parts.append(each)
         fresh.append(model.calculate_cost(new, w) if model.task else None)
         slopes.append(slope)
-        if slope <= FLAT * max(1.0, abs(cost)):
+        if step in ends:
+            asked = _up_to(seen, growing.by, ends[step])
+            # What an algorithm remembers belongs to the ground before.
+            memory = {}
+        if slope <= FLAT * max(1.0, abs(cost)) and asked is seen:
             stopped = "flat"
             break
         if step < steps:
             with np.errstate(all="ignore"):
                 w = np.asarray(
-                    algorithm.step(model, _some(seen, batch, step), w, step, memory), dtype=float
+                    algorithm.step(model, _some(asked, batch, step), w, step, memory), dtype=float
                 )
     found = {"path": np.array(path), "cost": costs, "new": fresh, "slope": slopes, "stop": stopped}
     return found | _by_equation(model, seen, path, parts)
@@ -82,6 +120,12 @@ def _by_equation(model: OwnModel, seen: Rows, path: list, parts: list) -> dict:
     }
 
 
+def _up_to(rows: Rows, by: str, end: float) -> Rows:
+    near = rows.columns[by] <= end
+    # A short table can have no row that early.
+    return rows if near.all() else rows.take(near) if near.any() else rows.take([0])
+
+
 def _some(rows: Rows, batch: int, step: int) -> Rows:
     if not 0 < batch < rows.size:
         return rows
@@ -94,7 +138,16 @@ def in_batches(algorithm: type[BaseAlgorithm]) -> bool:
     return "learning_rate" in names and "batch_size" not in names
 
 
-def run(model, seen: Rows, new: Rows, walkers: list, start: np.ndarray, steps: int, batch: int = 0):
+def run(
+    model,
+    seen: Rows,
+    new: Rows,
+    walkers: list,
+    start: np.ndarray,
+    steps: int,
+    batch: int = 0,
+    growing: Growing | None = None,
+):
     work = steps * len(walkers) * (seen.size + EXTRA) * model.formulas.work
     if work > MOST_WORK:
         raise InvalidInput("This is too much work: use fewer steps, rows or algorithms")
@@ -103,7 +156,8 @@ def run(model, seen: Rows, new: Rows, walkers: list, start: np.ndarray, steps: i
         kind = ALGORITHMS.get(name)
         if not usable(kind, model):
             raise InvalidInput(f"{kind.label} does not work with this model")
-        walks.append(walk(model, seen, new, kind(settings), start, steps, batch * in_batches(kind)))
+        rows = batch * in_batches(kind)
+        walks.append(walk(model, seen, new, kind(settings), start, steps, rows, growing))
     return walks
 
 

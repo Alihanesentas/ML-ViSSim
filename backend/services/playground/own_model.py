@@ -8,6 +8,7 @@ from core.errors import InvalidInput
 from core.expressions import near_miss
 from core.graph import Program
 from core.script import Script
+from services.equations.flat import Flat
 from services.equations.notation import sides_of, slope, spelled, understood
 
 MOST_WEIGHTS = 120
@@ -108,6 +109,26 @@ class Formulas:
             "doubts": doubts,
         }
 
+    def begins(self, spans) -> str | None:
+        """The variable in which the solution is known at the beginning and goes on from there.
+
+        Only then the range can grow piece by piece. Between two ends there is nothing to begin
+        with, and measurements hold the solution everywhere.
+        """
+        if not self._inside or self.uses_y:
+            return None
+        script, equations, *_ = self._inside
+        unknowns = (*script.plain, "p")
+        told = [
+            _told(spelled(text, unknowns, script.columns), unknowns) for text, _much in equations
+        ]
+        lows = {name: low for name, low, _high in spans}
+        by = "t" if "t" in lows else next(iter(lows), "")
+        if None in told or not lows or (by != "t" and len(lows) > 1):
+            return None
+        places = [one.places[by] for one in told if by in one.places]
+        return by if places and all(_value(at) == lows[by] for at in places) else None
+
     def inside(self) -> dict | None:
         """What a network that solves equations is made of, for the page to show how it learns.
 
@@ -146,6 +167,14 @@ def _told(text: str, unknowns):
         return understood(text, unknowns)
     except InvalidInput:
         # It uses a function of somebody's own, which only the script knows.
+        return None
+
+
+def _value(tree) -> float | None:
+    """The number that a tree without names is."""
+    try:
+        return float(Flat((), ()).program(tree)({}))
+    except (InvalidInput, KeyError):
         return None
 
 

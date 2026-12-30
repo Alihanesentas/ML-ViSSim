@@ -109,6 +109,22 @@ A place for models of your own.
   - the left side of the law minus the right one, at every place. Where it is 0 the law holds
   - one step in numbers, at a place you choose: the answer of the network and its slopes, the same put into the
     equations, what that costs, and the weights that move the most
+- **Range** lets the training begin with the first piece of the time and add the others in the first half of the steps. All
+  at once, a network can fall down to a wrong solution that fulfils the law as well, such as 0 for ever. Six starts each, a start
+  counts as right with an error below 5 %:
+
+  | Law, up to | All at once | In 5 pieces |
+  |---|---|---|
+  | growth to a limit, t = 5 | 0 of 6 | **6 of 6** |
+  | growth to a limit, t = 10 | 1 of 6 | **6 of 6** |
+  | two resting places, u' = u − u³, t = 8 | 3 of 6 | **6 of 6** |
+  | an illness that spreads, t = 20 | 2 of 6 | **5 of 6** |
+  | a push that swings, u' = −u + sin(2t), t = 10 | **5 of 6** | 3 of 6 |
+  | a spring, t = 6 | **6 of 6** | 5 of 6 |
+  | a spring t = 12, an oscillator of van der Pol t = 10, hunters and prey t = 12 | 0 of 6 | 0 of 6 |
+
+  So it is no cure for everything. A long range with many swings needs more neurons and more steps first. It cannot be
+  chosen where conditions stand at two ends or measurements hold the solution.
 - Below, **Every equation** shows what each of them costs and how hard it pulls at the weights. If a condition pulls much
   harder than the law, change the number beside it. **Numbers of the law** shows how a friction is found.
 - The found solution is compared with a classical one: Runge–Kutta or collocation for one variable, differences for a time

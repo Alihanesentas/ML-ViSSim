@@ -541,6 +541,30 @@ def test_the_training_of_an_equation_can_be_seen_from_inside(page):
     assert page.locator("#message").inner_text() == ""
 
 
+def test_a_long_range_can_grow_piece_by_piece(page):
+    page.select_option("#example", "14")
+    settle(page)
+    page.get_by_label("End of t").fill("5")
+    page.get_by_label("End of t").press("Tab")
+    settle(page)
+    to_the_end(page)
+    assert "by up to 1" in page.locator("#numbers").inner_text()
+    page.select_option("#pieces", "5")
+    settle(page)
+    assert "stuck" in page.locator("#about-pieces").inner_text()
+    at_step(page, 70)
+    assert page.locator("#now").inner_text().endswith("t up to 2")
+    assert "asked up to 2" in page.locator("#broken").text_content()
+    to_the_end(page)
+    assert "up to" not in page.locator("#now").inner_text()
+    assert re.search(r"by up to (0\.00|.*10⁻)", page.locator("#numbers").inner_text())
+    page.reload()
+    settle(page)
+    assert page.locator("#pieces").input_value() == "5"
+    type_law(page, "u'' = -1\nu(0) = 0\nu(1) = 0")
+    assert page.locator("#pieces").is_disabled()
+
+
 def test_the_numbers_of_a_law_can_be_followed(page):
     page.select_option("#example", "12")
     settle(page)
