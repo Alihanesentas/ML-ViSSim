@@ -31,7 +31,7 @@ class Discriminator(Layers):
         return (x[:, :, None] * self.waves.astype(x.dtype)).reshape(len(x), -1)
 
     def answers(self, numbers: np.ndarray, x: np.ndarray) -> np.ndarray:
-        return self.run(numbers, self.look(x))[-1][0][:, 0]
+        return self.ends(numbers, self.look(x))[:, 0]
 
     def way_back(
         self, numbers: np.ndarray, x: np.ndarray, out: list, pull: np.ndarray

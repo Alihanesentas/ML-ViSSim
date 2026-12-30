@@ -12,6 +12,14 @@ def times(a: np.ndarray, b: np.ndarray, turned: bool = False) -> np.ndarray:
     return a.T @ b if turned else a @ b
 
 
+def opened(z: np.ndarray) -> np.ndarray:
+    """The sigmoid. Far below 0 the answer is 0 anyway, and exp would leave the range of its numbers."""
+    gate = np.maximum(z, -80)
+    np.exp(np.negative(gate, out=gate), out=gate)
+    gate += 1
+    return np.divide(1, gate, out=gate)
+
+
 class Layers:
     """All weights and shifts lie in one long list. Between the layers: SiLU, z * sigmoid(z)."""
 
@@ -42,14 +50,28 @@ class Layers:
         """What every layer gives, how fast that changes with its input, and how open it is."""
         layers, out = self.parts(numbers), [(given,)]
         for k, (weights, shifts) in enumerate(layers):
-            z = times(out[-1][0], weights) + shifts
+            z = times(out[-1][0], weights)
+            z += shifts
             if k == len(layers) - 1:
                 out.append((z,))
                 break
-            # Far below 0 the answer is 0 anyway, and exp would leave the range of its numbers.
-            gate = 1 / (1 + np.exp(-np.maximum(z, -80)))
-            out.append((z * gate, gate * (1 + z * (1 - gate)), gate))
+            gate = opened(z)
+            fast = 1 - gate  # gate * (1 + z * (1 - gate)), without a new table for every sign
+            fast *= z
+            fast += 1
+            fast *= gate
+            z *= gate
+            out.append((z, fast, gate))
         return out
+
+    def ends(self, numbers: np.ndarray, given: np.ndarray) -> np.ndarray:
+        """Only what the last layer gives, for a network that is asked and does not learn."""
+        *before, (weights, shifts) = self.parts(numbers)
+        for table, shift in before:
+            given = times(given, table)
+            given += shift
+            given *= opened(given)
+        return times(given, weights) + shifts
 
     def back(self, numbers: np.ndarray, out: list, pull: np.ndarray) -> np.ndarray:
         """Backpropagation: the slope of a loss in every number, from its slope in the answers."""

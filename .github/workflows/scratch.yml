@@ -3,14 +3,15 @@ on: {push: {branches: ["scratch/faster-pages"]}}
 permissions: {contents: read}
 jobs:
   go:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    strategy: {fail-fast: false, matrix: {os: [ubuntu-latest, macos-latest], part: [0, 1, 2]}}
+    env: {PART: "${{ matrix.part }}/3", MODE: site}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
       - run: pip install -r backend/requirements-browser.txt
-      - run: playwright install chromium --only-shell
-      - run: python standalone/opening.py
-      - run: sed 's/^/REC /' standalone/opening.json
-      - run: time python standalone/build.py site; du -sh site site/first; ls -lS site/first | head -40 | sed 's/^/SIZE /'; ls site/first | wc -l; tar czf /tmp/f.tgz site/first; ls -l /tmp/f.tgz | sed 's/^/SIZE /'; ls -l site/backend.zip | sed 's/^/SIZE /'
+      - run: git fetch -q --depth 1 origin main && git worktree add ../old FETCH_HEAD && (cd ../old && python standalone/build.py ../before)
+      - run: mv ../before . && python standalone/build.py after
+      - run: python .github/open.py before after
