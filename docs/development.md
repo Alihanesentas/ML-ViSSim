@@ -142,6 +142,8 @@ standalone/           what it takes to run both without a server
   The file holds a `Lab` under its own name in capital letters, and is read only when somebody opens it. It returns its
   settings, layers, curves and tables; `js/lab/` draws them and knows no method. With `clicks` a lab takes points, with
   `draws` a curve drawn by hand.
+- **A part of the guide:** a `<section>` in `frontend/guide.html`. Its links carry the exact names of examples, and `<dfn>` marks where
+  a word is explained. `js/core/guide.js` shows the part beside its simulation. A test fails for a page without a part.
 - **An example:** one entry in the `examples.js` of its page.
 
 Slopes are never estimated. `backend/labs/slopes.py` finds them for any calculation, and `backend/core/expressions.py` for

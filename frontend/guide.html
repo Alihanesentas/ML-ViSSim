@@ -174,6 +174,883 @@
     </details>
   </section>
 </article>
+
+<article id="examples">
+  <h2>Learning from examples</h2>
+  <p>So far the ground was given and the question was how to walk on it. Now the question is what the lowest place is worth. A model that fits its points well has not yet shown that it knows anything about the next one.</p>
+
+  <section id="borders">
+    <h3>A border between two colours</h3>
+    <p>The simplest question to a model is: this or that? A <dfn>classifier</dfn> answers it for every place of the plane, so it draws a border. Which borders it can draw depends on what it is made of. A line stays a line however long it learns, a tree cuts the plane into boxes, and support vectors bend the border around the points nearest to it.</p>
+    <ul class="open">
+      <li><a href="borders.html">A line that never rests</a> No line parts a ring from its core. Watch what that does to the one that tries.</li>
+      <li><a href="borders.html">The same points, a round border</a> The points that glow are the only ones that hold it.</li>
+      <li><a href="borders.html">All ten on two spirals</a> Ten methods and the same points. See what each border is made of.</li>
+    </ul>
+    <details>
+      <summary>Naive Bayes looks at each direction for itself. On which points must it fail?</summary>
+      <p>On those where each direction alone says nothing, and only both together do. Open the example Too naive for four corners.</p>
+    </details>
+  </section>
+
+  <section id="by-heart">
+    <h3>Learned by heart</h3>
+    <p>Real points carry mistakes. A model that is free enough fits the mistakes too. This is called <dfn>overfitting</dfn>, and on the points it has learned it looks like success. So one keeps some points aside, never shows them to the model and asks about them at the end. They are the <dfn>test set</dfn>.</p>
+    <p>One way against it is to let many models vote. A forest is a hundred trees, each grown on points drawn anew. Their mistakes differ, and what they have in common remains.</p>
+    <ul class="open">
+      <li><a href="borders.html">Learned by heart</a> Every wrong point gets an island of its own.</li>
+      <li><a href="borders.html">A tree that cuts too much</a> Compare the line of the learned points with that of the test.</li>
+      <li><a href="borders.html">The same points, a forest</a> A hundred of such trees, and their vote.</li>
+    </ul>
+    <details>
+      <summary>May one look at the test set to choose between two models?</summary>
+      <p>Then it is no test any more. Whoever wins may have won by luck, and the same score that chose the model now also praises it. For choosing one keeps a second set aside, the validation set. The chapter on networks shows how much this matters.</p>
+    </details>
+  </section>
+
+  <section id="doubt-in-curves">
+    <h3>A curve that says how sure it is</h3>
+    <p>A forecast without a doubt is half a forecast. A <dfn>Gaussian process</dfn> does not choose one curve. It keeps all curves that fit the points and says how far they spread. Near a point they agree, and in a gap they do not.</p>
+    <p>The price on large weights comes back here in two forms. <dfn>Ridge</dfn> asks for their squares and makes all of them small. <dfn>Lasso</dfn> asks for their size and makes most of them exactly zero, so it also says which ones matter.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=curves">It knows what it does not know</a> Click a point into the gap and watch the band.</li>
+      <li><a href="lab.html?page=curves">Too free, and sure of it</a> Here a point reaches only a very short way.</li>
+      <li><a href="lab.html?page=curves">One weight after the other</a> The price falls, and the powers of x come in one by one.</li>
+    </ul>
+    <details>
+      <summary>Is the truth always inside the band?</summary>
+      <p>No. The band is right if the belief behind it is right, for example how quickly the curve may change. A model that believes something wrong can be wrong and sure at once. That comes back in the chapter on laws of nature.</p>
+    </details>
+  </section>
+
+  <section id="twice">
+    <h3>Larger can be better again</h3>
+    <p>Books draw the error at new points as a valley: too small a model misses the shape, too large a one learns the noise. That is true up to the size at which the model can hit every point. There the error is worst. Beyond it something odd happens, and the error falls a second time. This is called <dfn>double descent</dfn>.</p>
+    <p>With exactly as many neurons as points there is a single way to hit them all, and it is a wild one. With many more neurons there are many ways, and the calm ones can be chosen.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=twice">Down, up, and down again</a> 12, 20 and 1000 neurons for 20 points.</li>
+      <li><a href="lab.html?page=twice">A small penalty</a> Large weights cost a little, and the peak is gone.</li>
+      <li><a href="lab.html?page=twice">How long it learns</a> Move the steps. Stopping early does the same as a penalty.</li>
+    </ul>
+    <details>
+      <summary>Why does one seldom meet the peak in practice?</summary>
+      <p>Because most trainings hold the weights small in some way: with a penalty, or simply by stopping before the weights have grown.</p>
+    </details>
+  </section>
+
+  <section id="holes">
+    <h3>Filling the holes of a table</h3>
+    <p>Rows are people, columns are films, and most places are empty because nobody has seen everything. To guess them, give every person and every film a few numbers and say that a rating is what comes out when they are multiplied and added up. This is <dfn>matrix factorization</dfn>. Nobody says what the numbers mean. They are found because the known places demand them.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=tables">Two tastes behind it all</a> The table looks wild and is made of two tastes.</li>
+      <li><a href="lab.html?page=tables">Too many numbers</a> Every known place is hit exactly. Look at the holes.</li>
+    </ul>
+    <details>
+      <summary>Eight numbers for each row fit the known places better than two. Why are the holes worse?</summary>
+      <p>It is learning by heart once more. The known places do not say enough to settle that many numbers, so the rest of them is chosen by noise, and the holes show it.</p>
+    </details>
+  </section>
+
+  <section id="ask">
+    <h3>Which answer is worth its price</h3>
+    <p>Points are often cheap and answers dear: a photo costs nothing, a doctor who looks at it does. In <dfn>active learning</dfn> the model chooses which answer it wants next. The usual rule is to ask where it is least sure, which is nearly always at its border.</p>
+    <p>The rule is only as good as the doubt it is given. A model that is sure of something wrong never asks about it.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=asking">Half the questions</a> The border gets sharp after a few answers.</li>
+      <li><a href="lab.html?page=asking">An island it never visits</a> It is sure about the left side, so it never looks there.</li>
+      <li><a href="lab.html?page=asking">Somebody who knows where it knows nothing</a> The same rule, and a learner with a better doubt.</li>
+    </ul>
+    <details>
+      <summary>What would help the first learner to find the island?</summary>
+      <p>A question by chance now and then. It costs a little where the learner was right, and saves it where it was wrong.</p>
+    </details>
+  </section>
+</article>
+
+<article id="order">
+  <h2>Finding order without answers</h2>
+  <p>In the last chapter somebody had coloured the points. Often nobody has. Then there is no right or wrong to learn from, and all that is left is how the points lie. What one finds depends on what one is ready to call a group.</p>
+
+  <section id="groups">
+    <h3>Groups around a centre</h3>
+    <p><dfn>k-means</dfn> repeats two steps: every point goes to the nearest centre, and every centre goes to the middle of its points. The distances can only get smaller, so it always comes to rest. Not always in the right place, though: like the ball in the first chapter, it only finds the valley it begins in.</p>
+    <p>A <dfn>mixture of Gaussians</dfn> is the soft form. Its groups can stretch and turn, and a point between two of them belongs a little to both.</p>
+    <ul class="open">
+      <li><a href="clusters.html">A bad start gets stuck</a> Two centres share one group, and a third has to serve two.</li>
+      <li><a href="clusters.html">Stretched groups, k-means</a> It only knows distances, so it cuts long groups across.</li>
+      <li><a href="clusters.html">Stretched groups, mixture</a> The same points, and ellipses that lie down along them.</li>
+      <li><a href="clusters.html">How many groups?</a> Nobody told it that there are four. Look at which charts notice.</li>
+    </ul>
+    <details>
+      <summary>Why not simply take the number of groups with the smallest distances?</summary>
+      <p>Because more groups always make the distances smaller, down to zero when every point is a group of its own. One needs a measure that also counts the price of another group.</p>
+    </details>
+  </section>
+
+  <section id="nearness">
+    <h3>Groups without a centre</h3>
+    <p>Two moons that reach around each other have no useful centre. But one can walk along each of them from neighbour to neighbour. <dfn>DBSCAN</dfn> does that and leaves lonely points out. <dfn>Hierarchical grouping</dfn> joins the two nearest groups again and again. <dfn>Spectral grouping</dfn> ties neighbours together and looks at how this net vibrates: parts that hang together move together.</p>
+    <ul class="open">
+      <li><a href="clusters.html">Two moons, DBSCAN</a> It follows any shape, and some points belong to nobody.</li>
+      <li><a href="lab.html?page=nearness">Two moons, one net</a> The second vibration is blue on one moon and orange on the other.</li>
+      <li><a href="lab.html?page=nearness">Join what is nearest</a> A long join at the end tells that two groups did not belong together.</li>
+      <li><a href="lab.html?page=nearness">Uphill to the densest place</a> The number of groups comes out by itself.</li>
+    </ul>
+    <details>
+      <summary>So why does anybody still use k-means?</summary>
+      <p>Following neighbours needs a distance that counts as near, and one distance has to do for all groups. Open the example Too different for DBSCAN on the page Finding groups: what suits the narrow groups breaks the wide ones.</p>
+    </details>
+  </section>
+
+  <section id="flat">
+    <h3>Ten directions on a flat page</h3>
+    <p>A point with ten numbers cannot be drawn. <dfn>PCA</dfn> looks at the cloud from the side on which it is spread most widely. That is a straight view and bends nothing. <dfn>t-SNE</dfn> and <dfn>UMAP</dfn> only try to keep neighbours together, and may bend and tear everything else.</p>
+    <p>Such pictures are easily believed too much. The distance between two groups means little in them, and with the wrong setting they show groups that do not exist.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=dimensions">Unroll a sheet</a> The neighbours along the rolled sheet stay together.</li>
+      <li><a href="lab.html?page=dimensions">Only looked at from the side</a> PCA sees the same roll from its end.</li>
+      <li><a href="lab.html?page=dimensions">Far too few neighbours</a> Five groups are torn into crumbs.</li>
+    </ul>
+    <details>
+      <summary>How could you find out whether a group in such a picture is real?</summary>
+      <p>Change the seed and the number of neighbours. What is there every time is probably in the data. What comes and goes was made by the picture.</p>
+    </details>
+  </section>
+
+  <section id="odd">
+    <h3>The odd ones out</h3>
+    <p>Sometimes one looks for what fits no group: a broken sensor, a strange payment. An <dfn>isolation forest</dfn> cuts the plane at places drawn by lot. Who stands alone is cut off after a few cuts. Other methods ask how thin the crowd is around a point, or how far it lies from the usual cloud.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=unusual">Alone after a few cuts</a> The average over a hundred trees tells who is odd.</li>
+      <li><a href="lab.html?page=unusual">Strange beside whom?</a> One tight group and one loose one. Strange means something else beside each.</li>
+      <li><a href="lab.html?page=unusual">Inside the ring</a> In the very middle of everything, and still alone.</li>
+    </ul>
+    <details>
+      <summary>Why does the last one fool a single Gaussian?</summary>
+      <p>It believes in one cloud with the usual points in its middle. The middle of a ring is empty, but the cloud does not know that.</p>
+    </details>
+  </section>
+
+  <section id="friends">
+    <h3>Known by their friends</h3>
+    <p>Some data is a net: people and who knows whom, pages and their links. Then the ties say something too. If you know the circle of a few people, the colours can flow along the ties to all the others. A <dfn>graph network</dfn> does the same in layers and learns how to mix what friends say. <dfn>PageRank</dfn> asks another question: important is who is tied to important ones.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=ties">Six are enough</a> Two known people in each circle.</li>
+      <li><a href="lab.html?page=ties">The same without a network</a> Colours only flow, and on this net they do no worse.</li>
+      <li><a href="lab.html?page=ties">Friends everywhere</a> Most friends are from other circles now.</li>
+    </ul>
+    <details>
+      <summary>What has to be true so that friends can tell anything?</summary>
+      <p>That like is tied to like. In the last example it is not, and then neither the flow nor the network can do more than guess.</p>
+    </details>
+  </section>
+
+  <section id="views">
+    <h3>Two views of the same thing</h3>
+    <p>Here is a trick that gives answers to data without any. Take a picture, change it in two ways that do not matter, and ask the network to put both close together. In <dfn>contrastive learning</dfn> all other pictures push each other away at the same time. What is left when the unimportant is gone looks a lot like meaning.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=alike">Groups without names</a> Five kinds of digits part, and nobody has said that there are five.</li>
+      <li><a href="lab.html?page=alike">Nobody pushes</a> The cost is nearly zero, and the picture is worth nothing.</li>
+      <li><a href="lab.html?page=alike">The views say what does not matter</a> The views are never moved here, and then a digit moved by one dot is a stranger.</li>
+    </ul>
+    <details>
+      <summary>Who decides what the network calls alike?</summary>
+      <p>Whoever chooses the two changes. They say what does not matter, and this is where a person's knowledge goes in although no picture has a name.</p>
+    </details>
+  </section>
+</article>
+
+<article id="networks">
+  <h2>Neural networks</h2>
+  <p>A neuron adds up its inputs, each times a weight, and bends the sum. That is all. What makes networks strong is that many of them stand side by side and one behind the other, and that the slope can be found for all their weights at once.</p>
+
+  <section id="fold">
+    <h3>Folding the plane</h3>
+    <p>One neuron draws one straight line. Several of them in a <dfn>layer</dfn> draw several, and the next layer does not see the points any more but the answers of the first one. So every layer hands on a plane that is stretched and folded, until in the end one straight cut is enough. The bend in each neuron, its <dfn>activation</dfn>, is what makes this possible: without it ten layers can do no more than one.</p>
+    <ul class="open">
+      <li><a href="network.html">One neuron is too few</a> Four corners need two lines. Add neurons to the layer.</li>
+      <li><a href="network.html">Two spirals</a> Choose Folding above the picture and go through the layers.</li>
+      <li><a href="network.html">The right features</a> With the squares of x₁ and x₂ a single neuron closes a ring.</li>
+    </ul>
+    <details>
+      <summary>If the right feature makes one neuron enough, why build large networks?</summary>
+      <p>Because somebody has to know the right feature. For a ring that is easy. For a face or a sentence nobody could write it down, and the layers have to find it.</p>
+    </details>
+  </section>
+
+  <section id="backwards">
+    <h3>The slope goes backwards</h3>
+    <p>To walk downhill one needs the slope for every weight. It is found from the end to the beginning: how much does the cost change with the last layer, how much does that one change with the layer before it, and so on. This is <dfn>backpropagation</dfn>. It costs about as much as a few runs forwards, no matter how many weights there are.</p>
+    <p>At every layer the slope is multiplied by something. If that is always smaller than one, little arrives at the front. This is the <dfn>vanishing slope</dfn>, and it is why deep networks were so hard to train for a long time.</p>
+    <ul class="open">
+      <li><a href="network.html">Slope that vanishes</a> Six layers with sigmoid. Open the tab with the slope of every layer.</li>
+      <li><a href="network.html">Steps that are too long</a> The rate from the first chapter, on the ground of a network.</li>
+      <li><a href="network.html">Which one learns fastest?</a> The algorithms from the race, now on two moons.</li>
+    </ul>
+    <details>
+      <summary>What can be done against it?</summary>
+      <p>Choose an activation that does not flatten both ends, such as ReLU, and first weights that keep the sums at the same size from layer to layer. The first example says which ones to try.</p>
+    </details>
+  </section>
+
+  <section id="luck">
+    <h3>Luck, and what a score is worth</h3>
+    <p>A training begins with weights drawn by lot, and the points for the test are drawn by lot too. Both change the result. Somebody who trains once and reports one number has reported a throw of the dice.</p>
+    <p>It gets worse when one trains many networks and keeps the best score. The points used for choosing, the <dfn>validation set</dfn>, then make the winner look better than it is.</p>
+    <ul class="open">
+      <li><a href="network.html">A matter of luck</a> The same training from 16 beginnings.</li>
+      <li><a href="network.html">What a score is worth</a> Sixteen networks that are about equally good, and tests that say anything from 58 to 100 %.</li>
+      <li><a href="network.html">Chosen by its score</a> Compare what validation and what the test say about the winner.</li>
+      <li><a href="network.html">Learning by heart</a> Fifty points and far too many neurons.</li>
+    </ul>
+    <details>
+      <summary>What is the cheapest way to a score one can trust?</summary>
+      <p>More points in the test. In the second example take 1,000 points instead of 60, and the scores move together.</p>
+    </details>
+  </section>
+
+  <section id="digits">
+    <h3>Reading digits</h3>
+    <p>In a picture the same stroke can be anywhere. A full network has to learn it anew for every place. A <dfn>convolutional network</dfn> slides one small window over the whole picture, so what it has learned in one corner it knows in all of them, and with far fewer weights.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=digits">Windows learn to see</a> The patterns begin as noise and turn into edges.</li>
+      <li><a href="lab.html?page=digits">One picture for each digit</a> Without hidden neurons one can read the weights.</li>
+      <li><a href="lab.html?page=digits">Pushed by one dot</a> The full network has only seen digits in the middle.</li>
+    </ul>
+    <details>
+      <summary>Is the convolutional network safe from being pushed?</summary>
+      <p>Hardly. Its windows find the stroke wherever it is, but the last layer still looks at where it was found. Both read about 96 % of the usual digits and less than half of the pushed ones. Whoever wants a network to bear a push has to show it pushed digits.</p>
+    </details>
+  </section>
+
+  <section id="memory">
+    <h3>A memory for what comes in turn</h3>
+    <p>Sounds, texts and measurements arrive one after the other. A <dfn>recurrent network</dfn> keeps a state and mixes every new value into it. The plain one writes its whole state anew at each moment, so old things fade. An <dfn>LSTM</dfn> has gates that decide what goes in, what stays and what is shown.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=memory">Hold on to it</a> The stripes below are neurons that keep their value.</li>
+      <li><a href="lab.html?page=memory">The same without gates</a> Its answer drifts in between.</li>
+      <li><a href="lab.html?page=memory">Learned by heart</a> The error on new signals is no better than always saying 0.</li>
+    </ul>
+    <details>
+      <summary>Why do gates help with learning, and not only with remembering?</summary>
+      <p>The slope goes back through every moment, as it goes back through layers. Where a gate lets a value through unchanged, the slope comes through unchanged as well.</p>
+    </details>
+  </section>
+
+  <section id="attention">
+    <h3>Looking back instead of remembering</h3>
+    <p>A memory has to decide early what will matter later. <dfn>Attention</dfn> keeps everything and decides when it is needed: every place asks a question, all places before it offer an answer, and those that fit best count most. A network of such layers is a <dfn>transformer</dfn>, and the large language models are built like that.</p>
+    <p>Two layers can do what one cannot. In the example with the induction head the first layer notes what stood before each symbol, and the second one looks for that note.</p>
+    <ul class="open">
+      <li><a href="attention.html">Read it backwards</a> One head, and lines that cross like in a mirror.</li>
+      <li><a href="attention.html">An induction head</a> Turn the heads of layer 2 off one by one.</li>
+      <li><a href="attention.html">One layer is too few</a> The same task, and no head can find its place.</li>
+      <li><a href="attention.html">Without positions</a> It knows which symbols there were, not in which order.</li>
+    </ul>
+    <details>
+      <summary>How does such a network learn a language if nobody asks it questions?</summary>
+      <p>It guesses the next character or word, and the text itself holds the answer. Open the example Learn a text.</p>
+    </details>
+  </section>
+
+  <section id="words-as-places">
+    <h3>Words as places</h3>
+    <p>To calculate with words one turns each of them into a row of numbers, a place in many directions. This is called an <dfn>embedding</dfn>. The numbers are learned from company alone: words that stand between the same neighbours end up near each other. Directions get a meaning too, and the way from man to woman is about the way from king to queen.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=meaning">Man is to woman as king is to …</a> Watch the dashed lines become parallel.</li>
+      <li><a href="lab.html?page=meaning">Too little to read</a> After 100 sentences the kinds are there, and finer meaning is not.</li>
+      <li><a href="lab.html?page=meaning">Without learning</a> Counting who meets whom gets most of the riddles right.</li>
+    </ul>
+    <details>
+      <summary>Does the network understand what a king is?</summary>
+      <p>It knows how the word is used in this text and nothing else. If the text always puts kings and thieves in the same sentences, they become neighbours.</p>
+    </details>
+  </section>
+
+  <section id="pictures-kept">
+    <h3>Remembering pictures</h3>
+    <p>A <dfn>Hopfield network</dfn> has no layers. All its dots are tied to each other, and each follows the vote of the rest. An energy can only fall while they do so, and the pictures it knows are valleys of this energy. A damaged picture rolls down into the nearest one.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=patterns">Found again</a> A fifth of the heart is damaged, and dot by dot it comes back.</li>
+      <li><a href="lab.html?page=patterns">Too many pictures</a> Eight are too many, and it ends in a mixture.</li>
+      <li><a href="lab.html?page=patterns">The same eight, a newer network</a> It compares whole pictures, in the same way as attention.</li>
+    </ul>
+    <details>
+      <summary>Where have you seen this rolling into the nearest valley before?</summary>
+      <p>In the first chapter. There it was a trouble, because one wanted the lowest valley. Here the nearest one is just what is asked for.</p>
+    </details>
+  </section>
+
+  <section id="flow">
+    <h3>Layers that flow</h3>
+    <p>In a <dfn>residual network</dfn> every layer only adds a little to what comes in. With more and more layers and smaller and smaller steps this becomes a current that carries the points along. That is a <dfn>neural ODE</dfn>: a small network says for every place and time where to go.</p>
+    <p>A current can bend the plane but not tear it. So a disc cannot leave the ring around it, unless there is one more direction to go.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=flow">Two spirals come apart</a> The net is stretched and never torn.</li>
+      <li><a href="lab.html?page=flow">The disc stays caught</a> Look for the narrow blue path on the left.</li>
+      <li><a href="lab.html?page=flow">One more direction</a> The disc is lifted out.</li>
+    </ul>
+    <details>
+      <summary>What does the last example of this page, A flow in name only, warn of?</summary>
+      <p>A current that was learned with one large step has learned a jump. Follow it exactly, and it leads somewhere else. Whether something is a flow depends on the steps being small enough.</p>
+    </details>
+  </section>
+
+  <section id="practice">
+    <h3>Learning to learn</h3>
+    <p>People need few examples of something new because they have learned similar things before. <dfn>Meta-learning</dfn> gives a network the same help. It practises on many small tasks and looks for first weights from which a few steps are enough for the next one.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=quick">Five points are enough</a> Ten steps on five points of a new wave.</li>
+      <li><a href="lab.html?page=quick">Practice alone is not it</a> As many waves, but nobody asked what comes afterwards.</li>
+      <li><a href="lab.html?page=quick">A wave it has never met</a> This one is faster than all it has practised on.</li>
+    </ul>
+    <details>
+      <summary>In the last example practice makes it no better than knowing nothing. Why?</summary>
+      <p>It has learned what all its waves had in common, and one of these things was their speed. What helps with the usual is in the way with the unusual.</p>
+    </details>
+  </section>
+
+  <section id="teacher">
+    <h3>Learning from a teacher's doubts</h3>
+    <p>A label says that this is a 5. A network that can read says more: it is a 5, and it looks a little like a 3. A small network can learn from these doubts. This is <dfn>distillation</dfn>, and it is one way to get a small model that does nearly the work of a large one.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=teacher">More than a name</a> Sixty pictures, with names or with the teacher's answers.</li>
+      <li><a href="lab.html?page=teacher">It has never seen a three</a> And it reads most of them.</li>
+      <li><a href="lab.html?page=teacher">Nothing left to teach</a> With all pictures and names the teacher helps no more.</li>
+    </ul>
+    <details>
+      <summary>Where does it know the three from, if it has never seen one?</summary>
+      <p>From how much the eights, twos and fives looked like a three to the teacher.</p>
+    </details>
+  </section>
+</article>
+
+<article id="breaks">
+  <h2>When learning breaks</h2>
+  <p>A network that does well on its test can still fail in ways a person never would. These three pages show how, and how far the known remedies go.</p>
+
+  <section id="forgetting">
+    <h3>The new wipes out the old</h3>
+    <p>Teach a network one thing and then another, and the first is gone. Nothing in the walk downhill holds on to it, because the ground is now made of the new points only. This is <dfn>catastrophic forgetting</dfn>.</p>
+    <p>One can tie important weights to their old values, ask the network to go on saying what it said, or simply keep a few old examples and show them again.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=forgetting">Learned, and gone</a> Each piece is learned well, and each time the older ones are ruined.</li>
+      <li><a href="lab.html?page=forgetting">Springs on what matters</a> Important weights are held, the others are free.</li>
+      <li><a href="lab.html?page=forgetting">Five points of each piece</a> The simplest way, and often the best one.</li>
+    </ul>
+    <details>
+      <summary>Why not hold all weights as tightly as possible?</summary>
+      <p>Then nothing is lost and nothing new is learned. Open Held too tightly and move the strength: one of the two numbers always pays.</p>
+    </details>
+  </section>
+
+  <section id="fooled">
+    <h3>A small push in the worst direction</h3>
+    <p>The slope that trains a network can also be turned against it. Hold the weights still and ask how the picture has to change so that the cost goes up. The answer is a change that hardly matters to you and decides everything for the network, an <dfn>adversarial example</dfn>.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=fooled">A three that is read as an eight</a> You still see the 3.</li>
+      <li><a href="lab.html?page=fooled">The same size, by chance</a> Changes just as large, by lot. Most digits are still right.</li>
+      <li><a href="lab.html?page=fooled">Hardened</a> A network that has learned from such pictures, and what that costs.</li>
+      <li><a href="lab.html?page=fooled">Hardened against the wrong thing</a> The same network, and another kind of change.</li>
+    </ul>
+    <details>
+      <summary>Is it enough to keep the weights secret?</summary>
+      <p>No. Open It was never asked: the change was worked out with another network and fools this one too.</p>
+    </details>
+  </section>
+
+  <section id="pruning">
+    <h3>How much of it is needed</h3>
+    <p>Most connections of a trained network can go. This is <dfn>pruning</dfn>. The question is which ones. The smallest weight is not always the least important one, and what is left needs time to make up for the cut.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=pruning">Four fifths for nothing</a> The smallest go first, and the rest learns on.</li>
+      <li><a href="lab.html?page=pruning">Large and useless</a> What counts here is the harm a cut does.</li>
+      <li><a href="lab.html?page=pruning">Any connection may go</a> By pure chance it falls much sooner.</li>
+      <li><a href="lab.html?page=pruning">Another start does as well</a> Whether the lottery ticket is about the connections or their beginning.</li>
+    </ul>
+    <details>
+      <summary>Does a network with a tenth of its connections run ten times as fast?</summary>
+      <p>Usually not. A computer multiplies whole tables at once, and a table full of holes is as large as before. Time is saved when whole neurons go, and the page has a method for that.</p>
+    </details>
+  </section>
+</article>
+
+<article id="new">
+  <h2>Making something new</h2>
+  <p>Until now a model answered. Now it shall make: points, shapes or pictures that look as if they came from the same place as the given ones, without repeating them.</p>
+
+  <section id="where-from">
+    <h3>From noise to a shape</h3>
+    <p>Chance is easy to come by. So nearly every such model learns a way that leads from simple noise to the shape of the data. A <dfn>normalizing flow</dfn> bends the noise step by step, and every step can be undone. A <dfn>variational autoencoder</dfn> presses each point into a small blurred code and draws it again from that. Kernel density learns nothing and puts a small cloud on every point.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=making">Bend a net into two moons</a> Watch the net and not only the points.</li>
+      <li><a href="lab.html?page=making">A flow cannot tear</a> Thin bridges stay between the four blobs.</li>
+      <li><a href="lab.html?page=making">Neither too narrow nor too wide</a> Too narrow a cloud only repeats the points.</li>
+    </ul>
+    <details>
+      <summary>How can one tell that such a model has not simply kept the points?</summary>
+      <p>With points it has not learned from. If the model finds them as likely as the learned ones, it has learned the shape. If it finds them much less likely, it has learned the points.</p>
+    </details>
+  </section>
+
+  <section id="rivals">
+    <h3>Two rivals</h3>
+    <p>In a <dfn>GAN</dfn> two networks learn against each other. The generator makes points, and the discriminator tries to tell them from real ones. The generator never sees the data. It only feels in which direction the discriminator would believe it more.</p>
+    <p>This is no walk into a valley, because the ground of each one moves with the other. So it can run in circles, or the generator settles on a few points that work and leaves out the rest, which is called <dfn>mode collapse</dfn>.</p>
+    <ul class="open">
+      <li><a href="gan.html">A good game</a> In the end the discriminator answers about one half everywhere.</li>
+      <li><a href="gan.html">Mode collapse</a> Eight dots are real. Count those that are made.</li>
+      <li><a href="gan.html">The same dots with WGAN</a> Scores in place of a verdict, and it finds all eight.</li>
+      <li><a href="gan.html">Round in circles</a> The pale trail is the middle of the made points.</li>
+    </ul>
+    <details>
+      <summary>Would a perfect discriminator be the best teacher?</summary>
+      <p>No. Where it is quite sure its answer is flat, and a flat answer has no slope to follow. Open Too strong a discriminator.</p>
+    </details>
+  </section>
+
+  <section id="diffusion">
+    <h3>Taking the noise away</h3>
+    <p>A <dfn>diffusion model</dfn> learns something much simpler: look at a noisy point and say which part of it is noise. To make something new it begins with nothing but noise and takes a little of it away, many times. Most programs that make pictures today work like this.</p>
+    <ul class="open">
+      <li><a href="diffusion.html">Out of noise, a heart</a> Nobody tells a point where to go.</li>
+      <li><a href="diffusion.html">Paths through time</a> The same walk with time as the third direction.</li>
+      <li><a href="diffusion.html">Fresh noise in every step</a> The paths are wild, and they end on the same shape.</li>
+      <li><a href="diffusion.html">Learned by heart</a> Only twenty points to learn from.</li>
+    </ul>
+    <details>
+      <summary>Why take a hundred small steps and not one large one?</summary>
+      <p>From pure noise the network can only guess the middle of everything. After a little noise is gone it can say more, and so on. Open Ten steps instead of a hundred to see what too few of them do.</p>
+    </details>
+  </section>
+</article>
+
+<article id="acting">
+  <h2>Learning by trying</h2>
+  <p>In all chapters so far the data was there. An agent has to get its own. What it does decides what it sees next, and often it learns only much later whether something was good. This is <dfn>reinforcement learning</dfn>.</p>
+
+  <section id="bandits">
+    <h3>Try something else, or stay?</h3>
+    <p>Six machines pay by chance, and one is the best. Each try at another one may cost you, and without tries you never find out. This choice between using what you know and learning more is in every task of this chapter.</p>
+    <p>A good answer uses the doubt. <dfn>Thompson sampling</dfn> draws one value from its belief about each machine and plays the highest, so what is still unknown gets its chance and what is surely bad does not.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=bandits">Doubt that shrinks</a> Bad machines keep a wide bar.</li>
+      <li><a href="lab.html?page=bandits">Never curious</a> Many stay with the first machine that paid.</li>
+      <li><a href="lab.html?page=bandits">Curious for ever</a> Almost all find the best one, and go on paying for tries.</li>
+    </ul>
+    <details>
+      <summary>Why do the bars of the bad machines stay wide?</summary>
+      <p>Because nobody plays them any more. To know exactly how bad a machine is would cost tries and change nothing.</p>
+    </details>
+  </section>
+
+  <section id="maze">
+    <h3>What a place is worth</h3>
+    <p>In a maze the reward waits at the end. So the agent learns what every place is worth: the reward that can still be had from there. A place next to the goal is worth nearly as much as the goal, the one before it a little less, and so the value travels back to the start. <dfn>Q-learning</dfn> keeps such a number for every move at every place.</p>
+    <ul class="open">
+      <li><a href="maze.html">Backwards through a maze</a> Nothing is known until the goal is found for the first time.</li>
+      <li><a href="maze.html">No exploration gets stuck</a> It finds the small prize and never sees the large one.</li>
+      <li><a href="maze.html">Great expectations</a> The same agent expects much of everything it has not tried.</li>
+      <li><a href="maze.html">The cliff: Q-learning, SARSA</a> One learns the best way, the other the best way for somebody who stumbles.</li>
+    </ul>
+    <details>
+      <summary>Which of the two at the cliff is right?</summary>
+      <p>Both, about different questions. Q-learning asks for the way without any random move. SARSA counts the random moves it really makes, and with those the edge is a bad place to walk.</p>
+    </details>
+  </section>
+
+  <section id="actors">
+    <h3>Learning what to do, not what it is worth</h3>
+    <p>A table needs a row for every place, and most worlds have too many. Then a network takes its place. It can learn the values, or it can learn the moves directly: make what went better than usual more likely. The second way is a <dfn>policy gradient</dfn>. An <dfn>actor-critic</dfn> does both, and the critic's surprise teaches the actor after every step.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=world">Actor and critic</a> The colour is the critic, the arrows are the actor.</li>
+      <li><a href="lab.html?page=world">Many small steps, none too large</a> PPO keeps a lucky episode from turning everything over.</li>
+      <li><a href="lab.html?page=world">Dreaming saves steps</a> After every real step it goes through 30 remembered ones.</li>
+      <li><a href="lab.html?page=world">Thinking instead of learning</a> It has never been here, but it knows the rules.</li>
+    </ul>
+    <details>
+      <summary>When is thinking ahead possible, and when only learning?</summary>
+      <p>To think ahead one must know what a move leads to, as in a board game. Where nobody can say that, one has to try, or to learn a picture of the world first and dream in it.</p>
+    </details>
+  </section>
+
+  <section id="balance">
+    <h3>Keeping a pole upright</h3>
+    <p>For some tasks the laws are known. Then the slope can go back through the movement itself, and for small tilts there is even a formula for the best force, the <dfn>linear-quadratic regulator</dfn>. Learning is worth its price where the formula ends.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=balance">An hour of practice</a> The same network at four moments of its learning.</li>
+      <li><a href="lab.html?page=balance">Where the formula ends</a> The best there is for small tilts, and lost at large ones.</li>
+      <li><a href="lab.html?page=balance">Swing it up</a> Found by trying alone.</li>
+      <li><a href="lab.html?page=balance">Too much at once</a> Here the slope leads nowhere.</li>
+    </ul>
+    <details>
+      <summary>Why does the slope help from a standing pole and not from a hanging one?</summary>
+      <p>A pole that goes over the top moves quite differently after the smallest change. Then the slope at one moment says nothing about what a real change would do. Trying does not need a slope, so it does not mind.</p>
+    </details>
+  </section>
+</article>
+
+<article id="evolution">
+  <h2>Evolution and swarms</h2>
+  <p>What if there is no slope to ask for? Then one can still try many answers, keep the good ones and change them a little. This is slow where a slope exists, and it works nearly everywhere else.</p>
+
+  <section id="generations">
+    <h3>Generation by generation</h3>
+    <p>A <dfn>genetic algorithm</dfn> needs three things: parents that are chosen because they did well, children that mix and change what they got, and somebody who has to go. Sixteen kinds of evolution on this page differ mostly in one question: how large should a change be? <dfn>CMA-ES</dfn> has the best known answer. Its children come from a cloud that learns its own size and direction.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=offspring">One valley of four</a> Four equal valleys, and the whole group ends in one.</li>
+      <li><a href="lab.html?page=offspring">A cloud that lies down</a> It turns into a bent valley and walks along it.</li>
+      <li><a href="lab.html?page=offspring">Differences as steps</a> The steps are drawn from the group itself.</li>
+      <li><a href="lab.html?page=offspring">Where chance is better</a> A ground that leads all who learn the wrong way.</li>
+    </ul>
+    <details>
+      <summary>If chance wins on the last ground, is it a good method?</summary>
+      <p>Only there. With eight numbers in place of two, chance has no chance at all. Open Eight numbers at once.</p>
+    </details>
+  </section>
+
+  <section id="bits">
+    <h3>Rows of bits, and what belongs together</h3>
+    <p>Evolution was first thought of with rows of zeros and ones. To cross two rows means to take one half from each. That helps if bits that work together stand side by side, and tears them apart if not. Later methods have no parents. They learn from the good rows which bits occur together, and draw new rows from that.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=genes">A picture grows</a> Blue bits come from one parent, orange ones from the other.</li>
+      <li><a href="lab.html?page=genes">Caught in a trap</a> Every small step leads the wrong way.</li>
+      <li><a href="lab.html?page=genes">Scattered blocks</a> The same trap, and the cut now tears the blocks.</li>
+      <li><a href="lab.html?page=genes">Learning what belongs together</a> With whole groups it finds the best row.</li>
+    </ul>
+    <details>
+      <summary>Is a group needed at all?</summary>
+      <p>Not always. In the first example one row with its child is fastest of all. A group pays where one has to get out of something.</p>
+    </details>
+  </section>
+
+  <section id="swarms">
+    <h3>What a swarm tells itself</h3>
+    <p>In a <dfn>particle swarm</dfn> nobody dies and nobody has children. Everyone flies on, drawn to the best place it has seen itself and to the best one it has heard of. What decides how it ends is the news. If everybody hears everything at once, all of them land in one valley. If news travels from neighbour to neighbour, there is time to look elsewhere.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=swarms">News travels at once</a> The whole swarm lands in one of four valleys.</li>
+      <li><a href="lab.html?page=swarms">News from neighbour to neighbour</a> Slower, and more valleys are found.</li>
+      <li><a href="lab.html?page=swarms">A light for every valley</a> Everyone follows only what it can see.</li>
+      <li><a href="lab.html?page=swarms">A rumour finds the hole</a> Nobody remembers a best place here.</li>
+    </ul>
+    <details>
+      <summary>So is less news always better?</summary>
+      <p>No, it takes longer. In a bent valley, where there is only one way to go, the swarm that hears everything at once arrives more often.</p>
+    </details>
+  </section>
+
+  <section id="names">
+    <h3>New names, old ideas</h3>
+    <p>There are hundreds of searches with the name of an animal. Most are near copies of a particle swarm or an evolution, told with wolves or whales. Many share a flaw: they are drawn to the exact middle of the ground. In most test problems the lowest place lies just there, so they look excellent.</p>
+    <p>That is worth knowing beyond animals. A test that happens to suit a method says little about the method.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=zoo">Whales find the middle</a> They are there in no time.</li>
+      <li><a href="lab.html?page=zoo">The same whales, the goal moved</a> Nothing else has changed.</li>
+      <li><a href="lab.html?page=zoo">An old one that does not care</a> Harmony search finds it wherever it is.</li>
+    </ul>
+    <details>
+      <summary>How would you test a new method fairly?</summary>
+      <p>Move the goal, turn the ground, take several seeds, and let pure chance take part with as many tries. Whoever is not better than chance has learned nothing.</p>
+    </details>
+  </section>
+
+  <section id="nobody">
+    <h3>No one in charge</h3>
+    <p>This is where the ideas for the swarms come from. An ant leaves scent where it walks and prefers ways that smell. On the short way ants are back sooner, so it smells more, so more ants take it. Nobody has compared the two ways. Order that arises like this, from simple rules between neighbours, is called <dfn>self-organization</dfn>.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=together">The short way wins</a> Most of the time. Try other seeds.</li>
+      <li><a href="lab.html?page=together">The short way comes too late</a> The scent on the long one is too strong by then.</li>
+      <li><a href="lab.html?page=together">A slime mould in the maze</a> Tubes with much flow grow, the others die.</li>
+      <li><a href="lab.html?page=together">Three rules make a flock</a> The colours are directions.</li>
+    </ul>
+    <details>
+      <summary>The same feedback that finds the short way also misses it. When?</summary>
+      <p>When the first lead was gained by chance or by coming early. What strengthens itself does not ask whether it is right.</p>
+    </details>
+  </section>
+
+  <section id="ants">
+    <h3>The shortest way through all cities</h3>
+    <p>With 52 cities there are more round trips than anybody could ever try. An <dfn>ant colony</dfn> lets many ants walk, each rather to near cities and rather where it smells, and short tours leave more scent. It works. But look at what it has to beat: start anywhere, and turn a piece of the tour round wherever that makes it shorter.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=ants">The scent learns the way</a> Watch the first walk, and then the later ones.</li>
+      <li><a href="lab.html?page=ants">Settled too early</a> Everybody follows the same way, and nobody looks any more.</li>
+      <li><a href="lab.html?page=ants">What they have to beat</a> No ants and no evolution, and only 2 % too long.</li>
+      <li><a href="lab.html?page=ants">First learn, then have children</a> Both ideas together find the shortest way known on most maps.</li>
+    </ul>
+    <details>
+      <summary>Why does the last one do so much better than evolution alone?</summary>
+      <p>Mixing two tours gives a child with a few bad crossings, and undoing them is just what the simple method is good at. Each does what the other cannot.</p>
+    </details>
+  </section>
+
+  <section id="formulas">
+    <h3>Formulas that breed</h3>
+    <p>Not only numbers can evolve. In <dfn>genetic programming</dfn> every member is a formula, and a child gets a branch of another one. What comes out can be read, which is more than one can say of most networks. The page shows five ways to write a formula down so that it can be cut and changed.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=formula">Branches that wander</a> The orange branch came from another tree.</li>
+      <li><a href="lab.html?page=formula">What nobody uses</a> Most nodes do nothing, until one of them is of use.</li>
+      <li><a href="lab.html?page=formula">One number changes everything</a> Here children have little in common with their parents.</li>
+    </ul>
+    <details>
+      <summary>Why does the last way do hardly better than chance?</summary>
+      <p>Evolution lives from children that resemble their parents. If a small change turns everything over, what the parents found out is lost.</p>
+    </details>
+  </section>
+
+  <section id="growing">
+    <h3>Networks that grow</h3>
+    <p>Evolution can also find the weights of a network, or its shape. <dfn>NEAT</dfn> begins without any hidden neuron and adds links and nodes by chance. New shapes are bad at first, so they compete only within their own species for a while.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=growing">Four corners</a> It has to grow a hidden node, and the bar shows the species.</li>
+      <li><a href="lab.html?page=growing">Only the weights</a> The shape is given, and noise and selection do the rest.</li>
+      <li><a href="lab.html?page=growing">When there is a slope</a> The same network, trained the usual way.</li>
+    </ul>
+    <details>
+      <summary>What is evolution good for here, if the slope is so much faster?</summary>
+      <p>For what has no slope: the shape of a network, or a reward that only comes at the end of a game.</p>
+    </details>
+  </section>
+
+  <section id="two-goals">
+    <h3>Two goals at once</h3>
+    <p>Cheap or fast? With two goals there is no best answer. There is a border of answers that cannot get better in one goal without getting worse in the other, the <dfn>Pareto front</dfn>. A group is just right for this, because it can hold the whole border at once.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=front">A border instead of a point</a> The green answers are beaten by nobody.</li>
+      <li><a href="lab.html?page=front">Why not just add them up?</a> One sum after the other finds only the two ends.</li>
+      <li><a href="lab.html?page=front">Room for everybody</a> Who adds the least area has to go.</li>
+    </ul>
+    <details>
+      <summary>Who chooses one answer from the border?</summary>
+      <p>You do. The method shows what each choice costs. How much a goal is worth to you is nothing it could calculate.</p>
+    </details>
+  </section>
+
+  <section id="newness">
+    <h3>Looking for the new</h3>
+    <p>A goal can mislead. If the way to it first leads away, those that get nearer end up in front of a wall. <dfn>Novelty search</dfn> does not ask for the goal at all. It rewards whoever ends where nobody has been before, and so the maze is filled step by step, the goal included.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=newness">Nearer is not better</a> All of them gather in front of the wall.</li>
+      <li><a href="lab.html?page=newness">Go where nobody was</a> Nobody has told them about the goal.</li>
+      <li><a href="lab.html?page=newness">Nothing in the way</a> A maze in which none of this is needed.</li>
+    </ul>
+    <details>
+      <summary>Where have you seen this trouble before?</summary>
+      <p>In <a href="#valleys">More than one valley</a>. Being nearer to the goal is a height like any other, and this one has a wrong valley.</p>
+    </details>
+  </section>
+
+  <section id="arms">
+    <h3>An arms race</h3>
+    <p>When two sides breed against each other, the task gets harder as they get better. This is <dfn>coevolution</dfn>. It has the same trouble as <a href="#rivals">the two rivals</a>: both can run in circles, and what was learned against old opponents is forgotten. So one keeps the best ones of the past and lets them play again.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=arms">Hunters and prey</a> The table is the real test: all hunters against all prey.</li>
+      <li><a href="lab.html?page=arms">A long memory helps the hunter</a> Everyone also runs against the best of the past.</li>
+      <li><a href="lab.html?page=arms">Parasites</a> Tests that live from breaking the networks beside them.</li>
+    </ul>
+    <details>
+      <summary>Each side beats its latest opponent more and more often. Has it got better?</summary>
+      <p>Not necessarily. It may only fit this opponent. That is why the table asks everybody against everybody.</p>
+    </details>
+  </section>
+
+  <section id="rules">
+    <h3>Rules that only together know the answer</h3>
+    <p>In a <dfn>classifier system</dfn> each member is a small rule that looks after its own corner. None is the answer, all together are. What counts is what a rule is paid for. If it is paid for earning much, large rules that are often right push out the exact ones. If it is paid for knowing exactly what it is worth, the exact ones stay.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=rules">Nine squares</a> First far too many rules, then a few good ones.</li>
+      <li><a href="lab.html?page=rules">Rich is not right</a> The same idea with the wrong pay.</li>
+      <li><a href="lab.html?page=rules">Only the normal ones</a> Detectors that have never seen what they shall find.</li>
+    </ul>
+    <details>
+      <summary>What do such rules have that a network has not?</summary>
+      <p>One can read them. Every answer comes from a box with a border and a colour.</p>
+    </details>
+  </section>
+</article>
+
+<article id="time">
+  <h2>Following in time</h2>
+  <p>Here the points come one after the other, and the question is always the same: what is true now, and what comes next?</p>
+
+  <section id="tracking">
+    <h3>Better than one's eyes</h3>
+    <p>Something moves, and you only see it blurred. A <dfn>Kalman filter</dfn> has a belief about place and speed. It says where the thing should be now, looks, and settles between the two, nearer to the one it trusts more. A <dfn>particle filter</dfn> does the same with many guesses, and so its belief can have any shape.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=tracking">Better than its eyes</a> Its way is nearer to the truth than what it sees.</li>
+      <li><a href="lab.html?page=tracking">Behind a wall</a> Nothing is seen, and the doubt grows.</li>
+      <li><a href="lab.html?page=tracking">Eyes that lie</a> A fifth of the sightings is simply wrong.</li>
+    </ul>
+    <details>
+      <summary>How can it be more exact than everything it has seen?</summary>
+      <p>Because it knows how things move. Many blurred sightings, joined by a law, say more than each of them alone.</p>
+    </details>
+  </section>
+
+  <section id="forecast">
+    <h3>What comes next</h3>
+    <p>To forecast a series one has to believe in something that stays: a line, a season, an echo of the last surprises. <dfn>ARIMA</dfn> looks for the echo, exponential smoothing lets old values count less and less. The band is as important as the line. It should hold the truth 95 times in 100, and one can check whether it does.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=forecast">A year ahead</a> The band grows fast at first and then hardly any more.</li>
+      <li><a href="lab.html?page=forecast">The world changes</a> Everything jumps up, and one method follows.</li>
+      <li><a href="lab.html?page=forecast">Too sure of itself</a> A band that does not keep its word.</li>
+    </ul>
+    <details>
+      <summary>Why is it better to forget the old values?</summary>
+      <p>Only if the world changes. If one rule holds for ever, everything one has ever seen helps. Open When the rule is right.</p>
+    </details>
+  </section>
+
+  <section id="chaos">
+    <h3>Where every forecast ends</h3>
+    <p>In some systems the smallest difference grows until it is as large as everything else. This is <dfn>chaos</dfn>, and it has nothing to do with chance: the law is exactly known. Each further digit in the first measurement buys the same few moments of forecast.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=chaos">A drop of weather</a> The law is right, only the start is off a little.</li>
+      <li><a href="lab.html?page=chaos">A million times more exact</a> And not even three times as long.</li>
+      <li><a href="lab.html?page=chaos">A network learns the weather</a> It goes wrong, and still draws the right butterfly.</li>
+      <li><a href="lab.html?page=chaos">Less heat, no chaos</a> The same law, and the difference shrinks by itself.</li>
+    </ul>
+    <details>
+      <summary>If the weather cannot be foretold, how can anybody speak about the climate?</summary>
+      <p>They are two questions. Which wing comes next is lost after a while. How the butterfly looks as a whole is not, and even the network that goes wrong gets that right.</p>
+    </details>
+  </section>
+</article>
+
+<article id="laws">
+  <h2>Learning a law of nature</h2>
+  <p>Data is not the only thing one can learn from. If you know the law behind it, you can put the law into the cost: the network has to fit the measurements and must not break the law. In the other direction one can also look for a law that nobody has told.</p>
+
+  <section id="own-model">
+    <h3>Your own model, in symbols</h3>
+    <p>The playground takes any formula with weights in it, looks for its slopes and lets the algorithms of the first chapter walk. Everything on these pages is built from this. It is a good place to see that a network is nothing but a formula, and that you may write another one.</p>
+    <ul class="open">
+      <li><a href="playground.html">A neural network by hand</a> Three neurons and ten weights, in two lines.</li>
+      <li><a href="playground.html">A wave that dies away</a> Four weights with a meaning, and a ground with several valleys.</li>
+      <li><a href="playground.html">Your algorithm on your model</a> Both are typed in.</li>
+    </ul>
+    <details>
+      <summary>What does the slope need so that this works for any formula?</summary>
+      <p>Only that every small part, such as a product or a sine, knows its own slope. The rest is putting them together, from the end to the beginning.</p>
+    </details>
+  </section>
+
+  <section id="pinn">
+    <h3>A network that obeys an equation</h3>
+    <p>A <dfn>differential equation</dfn> says how something changes, and not what it is. A <dfn>physics-informed network</dfn> (PINN) looks for what it is: the cost asks at many places how badly the law is broken, and how far the beginning is off. No solution is ever shown to it.</p>
+    <p class="formula">cost = (how badly the law is broken)² + (how far the start is off)²</p>
+    <ul class="open">
+      <li><a href="playground.html?goal=solve">A spring that comes to rest</a> It only knows the law and how it begins.</li>
+      <li><a href="playground.html?goal=solve">Find the friction from measurements</a> The other way round: the numbers of the law are looked for.</li>
+      <li><a href="playground.html?goal=solve">Heat in a rod</a> Place and time together, beside a classical solution.</li>
+    </ul>
+    <details>
+      <summary>Classical methods solve such equations faster. What is the network good for?</summary>
+      <p>For what they find hard: a few measurements together with a law that is only partly known. For a known law and a simple shape, take the classical method.</p>
+    </details>
+  </section>
+
+  <section id="physics">
+    <h3>What the equation adds, and when it harms</h3>
+    <p>The page trains the same network twice, with and without your equations, and compares both at places nobody has measured. Between the measurements the two are often equally good. Where nothing was measured only the law can help. And if the law is wrong, it pulls the network away from what was measured.</p>
+    <ul class="open">
+      <li><a href="physics.html">A spring, seen for a short time</a> Look into the gap, and behind the last measurement.</li>
+      <li><a href="physics.html">The wrong equation</a> A hundred measurements know better.</li>
+      <li><a href="physics.html">Hunters and prey, only the prey is counted</a> The hunters were never seen, and the equations find them.</li>
+    </ul>
+    <details>
+      <summary>How could you notice that your equation is wrong?</summary>
+      <p>If the network with the equation fits the measurements worse than the one without, and more than their noise explains, the two contradict each other.</p>
+    </details>
+  </section>
+
+  <section id="astray">
+    <h3>When it goes wrong</h3>
+    <p>Such a network can end with a low cost and be wrong. Often nothing at all is a solution too, and it is an easy one to fall into. Or something happens between the times at which the law is asked. It helps to let the range grow piece by piece, or to ask more often where the law is broken. Neither helps always.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=astray">Stuck at zero</a> The cost is low and gives no warning.</li>
+      <li><a href="lab.html?page=astray">Free again, piece by piece</a> The same networks with as many steps.</li>
+      <li><a href="lab.html?page=astray">A push that nobody sees</a> Compare the two costs.</li>
+      <li><a href="lab.html?page=astray">The same help does harm</a> Another equation, and it is better without.</li>
+    </ul>
+    <details>
+      <summary>In the first example the law holds everywhere. What is wrong then?</summary>
+      <p>The beginning. Right after it a few times complain, and they are too few to be heard.</p>
+    </details>
+  </section>
+
+  <section id="family">
+    <h3>All settings at once</h3>
+    <p>A trained network knows one spring with one friction. If the friction is an input like the time, one training covers all of them, and a slider moves through the solutions. Outside of what it has practised on it is as lost as any other network.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=family">Move the friction</a> No step of training is taken for it.</li>
+      <li><a href="lab.html?page=family">Beyond what it knows</a> The hill of the broken law tells that it is wrong.</li>
+      <li><a href="lab.html?page=family">Four solutions are not enough</a> A network that has only seen finished solutions.</li>
+    </ul>
+    <details>
+      <summary>When is it still better to train a network for one setting alone?</summary>
+      <p>When you need only that one, and exactly. The network that knows all of them has to share its neurons.</p>
+    </details>
+  </section>
+
+  <section id="operator">
+    <h3>From a drawn curve to its answer</h3>
+    <p>One step further, the input is not a number but a whole curve, such as a push over time. A <dfn>DeepONet</dfn> learns what the law makes of any such curve. After that the answer comes at once, also for the one you draw.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=operator">Watch it learn</a> At the end draw a push of your own.</li>
+      <li><a href="lab.html?page=operator">Unlike all it knows</a> A large swing that does not happen, and no warning.</li>
+      <li><a href="lab.html?page=operator">Where a table is enough</a> For a linear law no network is needed.</li>
+    </ul>
+    <details>
+      <summary>The answer comes at once. Where has the work gone?</summary>
+      <p>Into the examples. Somebody had to calculate a thousand of them first. It pays if many answers are needed afterwards.</p>
+    </details>
+  </section>
+
+  <section id="where-to-measure">
+    <h3>Where to measure next</h3>
+    <p>A <dfn>Bayesian</dfn> network keeps all answers that fit the law and the measurements, as the Gaussian process did for curves. Where they spread, a measurement tells most. With a law two of them can be enough for the whole curve.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=doubt">Two are enough</a> After two measurements only one swing is left.</li>
+      <li><a href="lab.html?page=doubt">The same without the law</a> Every measurement helps only near its own place.</li>
+      <li><a href="lab.html?page=doubt">Sure and wrong</a> The law knows nothing of the push, and the band stays narrow.</li>
+      <li><a href="lab.html?page=doubt">A little less trust</a> The same push, and a law that may be off.</li>
+    </ul>
+    <details>
+      <summary>Twelve networks agree. May one believe them?</summary>
+      <p>Not for that reason alone. They were built alike and can all fall into the same hole. Open All agree, all wrong.</p>
+    </details>
+  </section>
+
+  <section id="finding">
+    <h3>Finding the law itself</h3>
+    <p>Now nobody knows the equation. <dfn>SINDy</dfn> writes down a list of candidates, fits all of them to the measurements and drops the weakest one after the other until the rest is needed. What is left can be read as a formula. Slopes from noisy measurements are poor, and sums over some moments do better.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=law">A law from dots</a> Twenty candidates, and three of them stay.</li>
+      <li><a href="lab.html?page=law">Noise hides the slopes</a> Wrong terms stay and right ones go.</li>
+      <li><a href="lab.html?page=law">Sums do not mind</a> The very same measurements.</li>
+      <li><a href="lab.html?page=law">Hares and lynx, really counted</a> Twenty-one rows from a trading company.</li>
+    </ul>
+    <details>
+      <summary>What does the method do if the right term is not in the list?</summary>
+      <p>It finds the best it can say with the words it has, and does not mention that one was missing. Open The right word is missing.</p>
+    </details>
+  </section>
+
+  <section id="energy">
+    <h3>A law that is built in</h3>
+    <p>One can also build something one knows into the shape of the network. A <dfn>Hamiltonian network</dfn> says a single number for every place and speed, the energy, and moves so that this number stays the same. It cannot lose energy, whatever it has learned.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=energy">It adds up</a> Slopes that are only 3 % off, and a little is lost or won in every swing.</li>
+      <li><a href="lab.html?page=energy">Along one height</a> The same measurements, and the energy stays.</li>
+      <li><a href="lab.html?page=energy">When it is wrong to be sure</a> Now there is friction.</li>
+    </ul>
+    <details>
+      <summary>What do this page and the wrong equation have in common?</summary>
+      <p>In both, what one believes beforehand helps exactly as long as it is true. The more is built in, the less data is needed, and the less the data can object.</p>
+    </details>
+  </section>
+</article>
 </main>
 </div>
 </body>
