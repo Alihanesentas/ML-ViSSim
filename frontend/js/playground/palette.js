@@ -92,7 +92,7 @@ export class Palette {
   names() {
     const { columns, weights, cost } = this.now();
     return [
-      ...(cost ? [put("p", "The prediction"), put("y", "Value of the equation: true"), key("=", "is"), ...columns.slice(0, 3).flatMap((x) => [put(`diff(p, ${x})`, `Derivative of the prediction with respect to ${x}`), put(`diff(diff(p, ${x}), ${x})`, `Second derivative with respect to ${x}`), put(`at(p, ${x}, 0)`, `Prediction at ${x} = 0`)]), put(`at(diff(p, ${columns.at(-1)}), ${columns.at(-1)}, 0)`, "Derivative at one point")] : []),
+      ...(cost ? [put("p", "The prediction"), put("y", "True value"), key("=", "is"), ...columns.slice(0, 3).flatMap((x) => [put(`diff(p, ${x})`, `Derivative of the prediction with respect to ${x}`), put(`diff(diff(p, ${x}), ${x})`, `Second derivative with respect to ${x}`), put(`at(p, ${x}, 0)`, `Prediction at ${x} = 0`)]), put(`at(diff(p, ${columns.at(-1)}), ${columns.at(-1)}, 0)`, "Derivative at one point")] : []),
       ...columns.map((name) => put(name, "Column of the data")),
       ...["a", "b", "c", "w", "v"].filter((name) => !weights.includes(name)).map((name) => put(name, "New weight")),
       ...weights.slice(0, 40).map((name) => put(name, "Weight of the model")), ...GREEK.filter((name) => !weights.includes(name)).map((name) => put(name, "New weight")),
