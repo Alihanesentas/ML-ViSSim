@@ -360,7 +360,7 @@ function showPaneSettings() {
   const set = (name, value, live, choice) => { pane.settings[name] = value; changed(); if (choice) showPaneSettings(); };
   $("pane-settings").replaceChildren(
     ...controlsOf(model, now, set),
-    element("label", { class: "row" }, "Algorithm", element("select", {
+    element("label", { class: "row", "data-name": "algorithm" }, "Algorithm", element("select", {
       onchange: (event) => { Object.assign(pane, { algorithm: event.target.value, walk: null }); changed(); },
     }, ...menuOf(usable, pane.algorithm))),
     element("div", { id: "walk-settings" }),
@@ -376,6 +376,7 @@ function showWalk() {
   $("max-steps").value = state.plan.steps;
   if (!box || !pane.walk || box.contains(document.activeElement) || box.dataset.key === key) return;
   box.dataset.key = key;
+  box.dataset.ofKind = pane.algorithm;
   const set = (name, value) => { state.plan.panes[state.chosen].walk[name] = value; changed(); };
   box.replaceChildren(...shownOnes(numbersOf(pane), (name) => pane.walk[name]).map((h) => (h.options ? choice(h, pane.walk[h.name], (value) => set(h.name, value)) : slider(h, pane.walk[h.name], (value) => set(h.name, value)))));
 }

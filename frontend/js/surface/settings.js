@@ -27,13 +27,13 @@ export const wanted = (settings, now) => settings.filter(({ only, unless }) => (
 /** Whether a value from elsewhere, such as an address, can be the value of a setting. */
 export const fits = (h, value) => (h.options ? h.options.some((o) => o.name === value) : Number.isFinite(value) && value >= h.low && value <= h.high && (!h.whole || Number.isInteger(value)));
 
-export const choice = (h, value, onset) => element("label", { class: "row" }, h.label, element("select", { "aria-label": h.label, onchange: (event) => onset(event.target.value) },
+export const choice = (h, value, onset) => element("label", { class: "row", "data-name": h.name }, h.label, element("select", { "aria-label": h.label, onchange: (event) => onset(event.target.value) },
   ...h.options.map((o) => element("option", { value: o.name, selected: o.name === value }, o.label))));
 
 /** The options of a menu with algorithms, parted by their families. */
 export function menuOf(algorithms, chosen) {
   const families = [...new Set(algorithms.map((a) => a.family))];
-  return families.map((label) => element("optgroup", { label }, ...algorithms.filter((a) => a.family === label).map((a) => element("option", { value: a.name, selected: a.name === chosen }, a.label))));
+  return families.map((label) => element("optgroup", { label }, ...algorithms.filter((a) => a.family === label).map((a) => element("option", { value: a.name, selected: a.name === chosen, "data-about": a.description }, a.label))));
 }
 
 /** The controls of a model: `now(name)` is a value, `set(name, value, live, choice)` takes a new one. */

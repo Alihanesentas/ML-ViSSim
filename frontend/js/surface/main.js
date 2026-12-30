@@ -212,7 +212,7 @@ function showWalkers() {
       Object.assign(walker, { touched: true, settings: { ...walker.settings, [h.name]: value } });
       showWalkers();
       refresh(runAll);
-    }) : element("label", { class: "row" }, h.label, element("input", {
+    }) : element("label", { class: "row", "data-name": h.name }, h.label, element("input", {
       type: "number", min: h.low, max: h.high, step: h.whole ? 1 : "any", value: walker.settings[h.name], required: true,
       onchange: (event) => {
         if (!event.target.reportValidity()) return;
@@ -224,7 +224,7 @@ function showWalkers() {
     const remove = element("button", {
       type: "button", class: "remove", "aria-label": `Remove ${kind.label}`, title: "Remove", onclick: () => leave(walker),
     }, drawing("svg", { viewBox: "0 0 24 24" }, drawing("path", { d: "M5 5l14 14M19 5 5 19" })));
-    return element("div", { class: "walker", style: `--run:var(${walker.color})` },
+    return element("div", { class: "walker", "data-of-kind": kind.name, style: `--run:var(${walker.color})` },
       element("div", { class: "top" }, element("i", { class: "dot" }), menu, ...(state.walkers.length > 1 ? [remove] : [])),
       element("p", { class: "hint" }, kind.description), own ? ruleOf(walker, changeRule) : element("p", { class: "hint formula" }, kind.formula), ...settings);
   }));
