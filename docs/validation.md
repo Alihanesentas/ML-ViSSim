@@ -82,6 +82,7 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Finding the law: which terms, and their numbers | the law the measurements were made with | `test_law_labs.py::test_the_law_behind_the_measurements_is_found` |
 | Finding the law of hares and lynx | a published Bayesian fit (case study of Stan) | `test_law_labs.py::test_hares_and_lynx_agree_with_a_published_fit` |
 | Keeping the energy: the right movement | the time of a swing as an elliptic integral, and its energy | `test_law_labs.py::test_the_right_pendulum_has_the_right_period` |
+| Layers that flow: how a small piece grows | the formula of Liouville, from the divergence along the way | `test_flow_lab.py::test_a_small_piece_grows_as_liouville_says` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |

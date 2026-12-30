@@ -7,6 +7,7 @@ from labs.digits import DIGITS
 from labs.dimensions import DIMENSIONS
 from labs.energy import ENERGY
 from labs.family import FAMILY
+from labs.flow import FLOW
 from labs.forecast import FORECAST
 from labs.law import LAW
 from labs.making import MAKING
@@ -37,6 +38,7 @@ LABS = {
     "world": WORLD,
     "ties": TIES,
     "digits": DIGITS,
+    "flow": FLOW,
     "unusual": UNUSUAL,
     "meaning": MEANING,
     "forecast": FORECAST,

@@ -74,6 +74,8 @@
   0.80 and 0.024 with an uncertainty of about 0.06, 0.004, 0.09 and 0.004. The lab finds 0.53, 0.025, 0.92 and 0.026.
 - In the lab *Keeping the energy* the right movement is calculated with Runge–Kutta in steps of 0.05. The energy of the
   pendulum stays the same to a few millionths, and the time of a swing agrees with the elliptic integral.
+- In the lab *Layers that flow* the picture and the counts of the neural ODE come from 60 steps of Runge–Kutta, whatever
+  number of steps it had in its training. Both counts are shown. Carried back from the end, every point arrives where it began.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a
