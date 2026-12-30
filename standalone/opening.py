@@ -117,7 +117,8 @@ def write_all(folder: Path) -> None:
 
 ASKS = """window.asked = []; const plain = window.fetch;
 window.fetch = (address, options) => {
-  asked.push([String(address).replace(/\\?$/, ""), options?.body ? JSON.parse(options.body) : null]);
+  // An address with a host is a file that lies beside the page.
+  if (!String(address).includes("://")) asked.push([address.replace(/\\?$/, ""), JSON.parse(options?.body ?? null)]);
   return plain(address, options);
 };"""
 
