@@ -108,8 +108,8 @@ def test_the_ten_steps_come_in_the_order_of_the_guide(guide):
 def test_the_numbers_of_the_first_chapter_are_right():
     models, data = ModelService(), DataService()
     valley = analyze(models.get("curve_regression"), data.generate("curve", 200, 0.3, 0, 1))
-    assert round(valley["condition_number"]) == 55 and "55 times" in GUIDE
-    assert 7 < valley["condition_number"] ** 0.5 < 7.6 and "about seven times" in GUIDE
+    assert round(valley["condition_number"]) == 55 and "it is 55" in GUIDE
+    assert round(valley["condition_number"] ** 0.5, 2) == 7.43 and "7.43" in GUIDE
     ground, line = models.get("styblinski_tang"), data.generate("line", 200, 0.3, 0, 1)
     settings = {"learning_rate": 0.02}
     for name, more, arrive in [("GradientDescent", {}, 36), ("Momentum", {"momentum": 0.9}, 49)]:
@@ -117,9 +117,9 @@ def test_the_numbers_of_the_first_chapter_are_right():
         assert round(try_starts(ground, algorithm, line, 300, 12)["arrived"] * 144) == arrive
         assert re.search(rf"from {arrive}\b", GUIDE)
     race = set(describe_model(models.get("himmelblau"))["algorithms"]) - {"OwnRule"}
-    assert len(race) == 34 and "lets 34 algorithms" in GUIDE
+    assert len(race) == 34 and "34 algorithms" in GUIDE
 
 
 def test_the_kinds_of_evolution_are_counted_without_pure_chance():
     assert len(set(LABS["offspring"].methods) - {"chance"}) == 15
-    assert "The fifteen kinds of evolution" in GUIDE
+    assert "The 15 variants" in GUIDE

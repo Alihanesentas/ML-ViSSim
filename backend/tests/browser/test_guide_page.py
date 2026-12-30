@@ -43,7 +43,7 @@ def test_an_example_opens_with_its_part_beside_it(visit):
     page.locator("#holes .open a").nth(1).click()
     page.wait_for_function(IDLE)
     beside = page.locator(".beside")
-    expect(beside.locator("h2")).to_have_text("Filling the holes of a table")
+    expect(beside.locator("h2")).to_have_text("Matrix factorisation")
     chosen = page.locator("#example option:checked")
     expect(chosen).to_have_text("Too many numbers", timeout=30000)
     # The other example of the same page opens without leaving it.
@@ -57,14 +57,14 @@ def test_an_example_opens_with_its_part_beside_it(visit):
     expect(mark).to_have_count(0)
     assert "guide=holes" in page.url
     beside.get_by_role("link", name="Next").click()
-    expect(page.locator(".beside h2")).to_have_text("Which answer is worth its price")
+    expect(page.locator(".beside h2")).to_have_text("Active learning")
 
 
 def test_a_page_leads_to_its_part_and_the_guide_knows_where_one_was(visit):
     page = visit("lab.html?page=chaos&guide=chaos")
     page.goto(page.url.split("lab.html")[0] + "guide.html?for=lab.html%3Fpage%3Dforecast")
     expect(page.locator("#forecast h3")).to_be_in_viewport()
-    expect(page.locator(".kept a")).to_have_text("Where every forecast ends")
+    expect(page.locator(".kept a")).to_have_text("Chaos and the limit of prediction")
 
 
 def test_on_a_phone_the_words_stand_below_the_picture(visit):
