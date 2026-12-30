@@ -164,7 +164,7 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: ro
 /* From close up the surface lies behind the controls, so the picture gets darker towards them. */
 #labels {
   position: absolute; inset: 0; pointer-events: none; overflow: hidden; font-size: 13px;
-  background: linear-gradient(var(--stage) 45%, transparent) top / 100% 58px no-repeat, linear-gradient(transparent, var(--stage) 60%) bottom / 100% 124px no-repeat;
+  background: linear-gradient(var(--stage) 55%, transparent) top / 100% var(--shade, 58px) no-repeat, linear-gradient(transparent, var(--stage) 60%) bottom / 100% 124px no-repeat;
 }
 #labels span { position: absolute; left: 0; top: 0; white-space: nowrap; color: var(--soft); font-variant-numeric: tabular-nums; }
 #labels .axis { color: var(--ink); font-weight: 600; }
@@ -193,8 +193,9 @@ input[type=checkbox] { accent-color: var(--ink); }
 #crowd .dot, #fates .dot { width: 9px; height: 9px; }
 #crowd b, #crowd em { font: inherit; }
 #places [aria-pressed=true], #stages [aria-pressed=true], #view > [aria-pressed=true] { color: var(--ink); border-color: currentColor; }
-#scale { margin: 0; color: var(--soft); font-size: 13px; }
+#scale { margin: 0; color: color-mix(in srgb, var(--ink) 80%, var(--soft)); font-size: 13px; }
 #stage > #view #scale { flex-basis: 100%; }
+@media (min-width: 641px) { #stage:has(> #view #scale:not(:empty)) { --shade: 96px; } }
 
 /* Who takes part, at the upper right of the picture. A plus brings one more, and the numbers of the step can be opened. */
 #company { position: absolute; right: 16px; top: 10px; pointer-events: none; font-size: 13px; }

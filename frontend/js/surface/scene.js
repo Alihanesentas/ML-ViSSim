@@ -306,12 +306,14 @@ export class Scene {
     // The floor below a see-through surface is its map.
     if (clear) this.marks.add(this.#lines(contours.clone().scale(1, 0, 1).translate(0, BASE, 0), "--depth-3", 0.35));
 
+    this.rounds = [];
     for (const w of this.ring ? this.minimum.places : []) {
       const points = this.ring.map(([a, b]) => {
         const [u, v] = this.#onMap(w[0] + a, w[1] + b), height = this.#ground(u, v);
         return height === null ? null : new THREE.Vector3(u, height + (clear ? 0 : 0.006), -v);
       });
       if (points.includes(null)) continue;
+      this.rounds.push(flatOf([...points, points[0]]));
       const curve = new THREE.CatmullRomCurve3(points, true);
       this.marks.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 144, clear ? 0.0025 : 0.0045, 6, true), new THREE.MeshBasicMaterial({ color: this.#color("--ink") })));
     }
@@ -532,6 +534,7 @@ export class Scene {
       const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), thinning(fading(color, age), this.thin), Math.max(matrices.length, 1));
       const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * 1.8, thick * 1.8, 1, 8, 1, true), thinning(fading(this.#color("--edge"), age, 0.55), this.thin), line.instanceMatrix.count);
       matrices.forEach((m, k) => line.setMatrixAt(k, m));
+      const middles = flatOf(matrices.map((m) => (m === nowhere ? null : new THREE.Vector3().setFromMatrixPosition(m))));
       edge.instanceMatrix = line.instanceMatrix;
       // Every calculated step has a dot, unless it would only thicken the line. From nearer, more of them stand apart.
       const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(thick * 1.75, 14, 10), thinning(veil(color, 1), this.thin, true), places.length);
@@ -567,7 +570,7 @@ export class Scene {
       this.paths.add(line, edge, dots, ball, pin, arrow, bowl.group);
       const company = run.company && new Company(run, color, 60 + 2 * order);
       if (company) this.paths.add(company.group);
-      return { run, bowl, ground, company, arrow, ways, places, costs: run.cost, color: bytes(color), until, age, lines: [line, edge], dots, part, ball, pin, steps: places.length - 1 };
+      return { run, bowl, ground, company, arrow, ways, places, costs: run.cost, color: bytes(color), until, age, lines: [line, edge], middles, dots, part, ball, pin, steps: places.length - 1 };
     });
   }
 
@@ -743,6 +746,22 @@ export class Scene {
         // What lies behind the surface steps back: a little where one can look through it, else much.
         return spot && [...spot, !flat && this.#behind(place) ? (this.clear ? 0.55 : 0.12) : 1];
       },
+      trace: (line) => {
+        const m = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
+        const chain = (list, count = list.length / 3) => {
+          for (let k = 0, x, y, before = false; k < count; k++) {
+            const a = list[3 * k], b = list[3 * k + 1], c = list[3 * k + 2], w = m[3] * a + m[7] * b + m[11] * c + m[15], seen = w > 0;
+            const toX = (((m[0] * a + m[4] * b + m[8] * c + m[12]) / w + 1) / 2) * width, toY = ((1 - (m[1] * a + m[5] * b + m[9] * c + m[13]) / w) / 2) * height;
+            if (seen) line(before ? x : toX, before ? y : toY, toX, toY);
+            [x, y, before] = [toX, toY, seen];
+          }
+        };
+        for (const { ball, arrow, middles, lines } of shown) {
+          chain(middles, lines[0].count);
+          if (arrow.visible) chain(flatOf([ball.position, place.set(0, arrow.scale.y, 0).applyQuaternion(arrow.quaternion).add(ball.position)]));
+        }
+        for (const round of this.rounds ?? []) chain(round);
+      },
     });
     if (canvas.dataset.steps !== values.steps) canvas.dataset.steps = values.steps;
     return writing;
@@ -821,6 +840,9 @@ export class Scene {
     this.labels.replaceChildren(...texts.map(({ word }) => word));
   }
 }
+
+/** Places as one list of numbers. One that does not exist is not a number, and so never on the screen. */
+const flatOf = (places) => Float32Array.from(places.flatMap((place) => (place ? [place.x, place.y, place.z] : [NaN, NaN, NaN])));
 
 /** A colour as three numbers up to 255. */
 const bytes = (color) => { const { r, g, b } = color.getRGB({}, THREE.SRGBColorSpace); return [r, g, b].map((part) => 255 * part); };

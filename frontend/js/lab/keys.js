@@ -30,7 +30,7 @@ const KEYS = {
   forgetting: [[LINE, "ink", "right"], [LINE, 0, "network"], [FIELD, 0, "learned now"], [DASH, "soft", "after each piece was learned"], [RING, 1, "kept examples"]],
   formula: [[DOT, 1, "points to hit"], [LINE, 0, "best formula"], [LINE, "soft", "others"]],
   front: [[LINE, "ink", "best possible"], [DOT, 2, "beaten by nobody"], [DOT, 0, "beaten by a few"], [DOT, "soft", "tried now"], [DASH, 3, "mixtures of the goals"], [LINE, 4, "same sum"]],
-  genes: [[FIELD, 0, "1"], [DOT, 2, "bit is right"], [DOT, 1, "bit is wrong", ["genetic", "memetic", "single", "cooling", "tabu", "vector", "margins", "compact", "chance"]]],
+  genes: [[FIELD, 0, "1"], [FIELD, 1, "1 of the other parent"], [DOT, 2, "bit is right"], [DOT, 1, "bit is wrong", ["genetic", "memetic", "single", "cooling", "tabu", "vector", "margins", "compact", "chance"]]],
   growing: [[LINE, 0, "weight above 0"], [LINE, 1, "weight below 0"], [DASH, "soft", "switched off"]],
   law: [[LINE, "ink", "right"], [DOT, 2, "measured"], [LINE, 0, "found law"], [RING, "ink", "terms of the true law"]],
   making: [[DOT, "soft", "given"], [DOT, 1, "made"], [FIELD, 0, "likely"]],
@@ -54,6 +54,8 @@ const KEYS = {
 
 /** What is to be said about a run: [{ sign, color, words }] */
 export function keyOf(name, { plan, layers }) {
-  const holds = (sign, color) => layers.some((layer) => IS[sign](layer) && (layer.kind === "cells" ? !layer.gray && !layer.tint : Array.isArray(layer.color) ? layer.color.includes(color) : layer.color === color));
+  // A table is blue above 0 and orange below it, unless it has one colour.
+  const inTable = ({ values, gray, tint }, color) => !gray && (tint !== undefined ? tint === color : values.some((v) => (color ? v < -0.05 : v > 0.05)));
+  const holds = (sign, color) => layers.some((layer) => IS[sign](layer) && (layer.kind === "cells" ? inTable(layer, color) : Array.isArray(layer.color) ? layer.color.includes(color) : layer.color === color));
   return (KEYS[name] ?? []).filter(([sign, color, , methods]) => (!methods || methods.includes(plan.method)) && holds(sign, color)).map(([sign, color, words]) => ({ sign, color, words }));
 }
