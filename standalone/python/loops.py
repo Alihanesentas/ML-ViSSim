@@ -1,6 +1,6 @@
 """Gives NumPy quicker loops inside a browser, where it comes without a fast matrix product.
 
-They are written in `loops.c`, and `loops.so` is what `clang` makes of it with the line at the top of that
+They are written in `loops.c`, and `loops.wasm` is what `clang` makes of it with the line at the top of that
 file. NumPy itself offers the way to put them in: `PyUFunc_ReplaceLoopBySignature`. From then on every
 `a @ b`, `np.exp(a)` and `np.tanh(a)` of real numbers takes them. No other file has to know about it.
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from numpy._core import _multiarray_umath as inside
 
-LOOPS = Path(__file__).with_name("loops.so")
+LOOPS = Path(__file__).with_name("loops.wasm")
 REPLACE = 30  # the place of the function in NumPy's list for other programs, which never changes
 
 

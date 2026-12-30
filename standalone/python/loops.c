@@ -3,7 +3,7 @@
 // product, exp and tanh, for numbers of 4 and of 8 bytes. All take the arguments of a loop of a NumPy "ufunc".
 // The answers are the same up to the rounding of the last digits.
 //
-// clang --target=wasm32-unknown-emscripten -O2 -msimd128 -ffreestanding -fPIC -nostdlib -shared -Wl,--experimental-pic,--no-entry,--strip-all loops.c -o loops.so
+// clang --target=wasm32-unknown-emscripten -O2 -msimd128 -ffreestanding -fPIC -nostdlib -shared -Wl,--experimental-pic,--no-entry,--strip-all loops.c -o loops.wasm
 #include <wasm_simd128.h>
 
 typedef __INTPTR_TYPE__ step_t;
