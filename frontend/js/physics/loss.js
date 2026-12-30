@@ -4,7 +4,7 @@ import { $, grouped } from "../core/page.js";
 import { plot } from "../core/plot.js";
 import { slider } from "../core/slider.js";
 
-const COLORS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6", "--depth-3", "--soft"].map((name) => `var(${name})`);
+const COLORS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6", "--violet", "--soft"].map((name) => `var(${name})`);
 export const colorOfTerm = (k) => COLORS[k % COLORS.length];
 export const SMALL = "Small weights";
 const LOUD = 100;

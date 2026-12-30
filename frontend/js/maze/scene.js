@@ -268,7 +268,7 @@ export class MazeScene {
       blocks.setMatrixAt(cell, new THREE.Matrix4().makeScale(1, high - CAP, 1).setPosition(top.x, 0, top.z));
       caps.setMatrixAt(cell, new THREE.Matrix4().makeTranslation(top.x, high - CAP, top.z));
       if (free) this.#shade(color, this.values[cell]);
-      else if (end) color.copy(this.paint.goal).lerp(this.above[0], 0.6);
+      else if (end) color.copy(this.paint.goal).lerp(this.paint.floor, 0.6);
       else color.copy(this.paint[{ [WALL]: "stone", [PIT]: "pit" }[kind] ?? "floor"]);
       blocks.setColorAt(cell, color);
       caps.setColorAt(cell, color);

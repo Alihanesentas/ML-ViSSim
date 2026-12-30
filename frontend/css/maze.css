@@ -1,38 +1,33 @@
 /* The page of the learning agent */
 :root {
-  --goal: #e6bd68;
-  --pit: #8a4a57;
-  --prize: #6fd08c;
-  --lost: #f0566f;
+  --goal: #6fd08c;
+  --pit: #5a52b8;
+  --prize: #a9dcb8;
+  --lost: #a99cff;
   --circle: #55c4e4;
   --stone: #565b66;
   --floor: #1c1e24;
-  /* A value of zero is pale. Above it the lavender grows stronger, below it turns to mauve. */
-  --value-0: #2f2d3c;
-  --value-1: #483f6b;
-  --value-2: #665890;
-  --value-3: #8b7cb6;
-  --value-4: #b7abd6;
-  --below-1: #5c4353;
-  --below-2: #94677f;
-  --arrow: #1b1530;
-  --on-arrow: #f3eefc;
+  /* The colours of the surfaces. Yellow is where it wants to go, so a high value has it here. Below zero it is slate. */
+  --value-0: var(--depth-4);
+  --value-1: var(--depth-3);
+  --value-2: var(--depth-2);
+  --value-3: var(--depth-1);
+  --value-4: var(--depth-0);
+  --below-1: #3d4a5c;
+  --below-2: #7288a3;
+  --arrow: #230a08;
+  --on-arrow: #fff1e0;
 }
 :root[data-theme=light] {
-  --goal: #c08a10;
-  --pit: #cf8b98;
-  --prize: #2f9a57;
-  --lost: #c5203f;
+  --goal: #2f9a57;
+  --pit: #6a5fc8;
+  --prize: #7cc398;
+  --lost: #5a4cc0;
   --circle: #0f7f9f;
   --stone: #8d94a0;
   --floor: #e2e5ea;
-  --value-0: #dedbe9;
-  --value-1: #c5bbe0;
-  --value-2: #a698ce;
-  --value-3: #8270b6;
-  --value-4: #5b4794;
-  --below-1: #e3c9d1;
-  --below-2: #c793a4;
+  --below-1: #8596ab;
+  --below-2: #a9b8c9;
 }
 .agent { display: flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
 .agent input { width: 16px; height: 16px; margin: 0; accent-color: var(--run); }

@@ -23,8 +23,8 @@ import { between } from "./table.js";
 import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
 
-const COLORS = ["--run-1", "--run-2", "--run-3", "--run-4"];
-const MORE = [...COLORS, "--run-5", "--run-6"].map((name) => `var(${name})`);
+const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
+const MORE = [...COLORS, "--way-5", "--way-6"].map((name) => `var(${name})`);
 const ENDS = { steps: "Still moving when the steps ran out", flat: "The ground is flat here: it has arrived", diverged: "Ran away: try a smaller learning rate" };
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
 const MADE = [

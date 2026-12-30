@@ -26,7 +26,7 @@ const CONTROLS = {
 };
 /** What makes another maze. The changes made by hand belong to the old one. */
 const SHAPE = ["kind", "size", "pits", "maze_seed"];
-const COLORS = { q: "--run-1", sarsa: "--run-2", expected: "--run-3" };
+const COLORS = { q: "--way-1", sarsa: "--way-2", expected: "--way-3" };
 const ENDS = { [FREE]: "Ran out of moves", [GOAL]: "Reached the goal", [PIT]: "Fell into a pit", [PRIZE]: "Took the small prize" };
 const MOVES = ["Up", "Right", "Down", "Left"];
 const MEAN = 20;
