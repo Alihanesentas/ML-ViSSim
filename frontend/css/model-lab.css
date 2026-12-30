@@ -1,0 +1,41 @@
+main { grid-template: "setup bench bench" auto "setup stage facts" minmax(0, 1fr) "setup record facts" 214px / 284px minmax(0, 1fr) 290px; min-height: 0 !important; height: 100% !important; }
+#bench { display: flex; align-items: center; gap: 0 28px; padding: 8px 16px; grid-template-columns: none; min-height: 52px; }
+.modes { display: flex; gap: 20px; }
+.modes span { font-size: 15px; padding: 5px 0; border-bottom: 2px solid transparent; color: var(--soft); }
+.modes .on { color: var(--ink); font-weight: 600; border-color: currentColor; }
+#small-formula { font-size: 19px; }
+#small-formula small { font: 13px "Instrument Sans", sans-serif; color: var(--soft); margin-left: auto; }
+.pages .head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; font-size: 22px; line-height: 1.15; padding: 2px 0; }
+.pages .head small { color: var(--soft); font-weight: 400; font-size: 13px; border-bottom: 1px solid var(--line); }
+.rival { display: flex; align-items: center; gap: 9px; min-height: 26px; }
+.rival i.box { flex: none; width: 14px; height: 14px; border: 1px solid var(--soft); border-radius: 2px; position: relative; }
+.rival.on i.box { background: var(--ink); border-color: var(--ink); }
+.rival.on i.box::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 7px; border: solid var(--on-press); border-width: 0 2px 2px 0; rotate: 45deg; }
+.rival small { margin-left: auto; color: var(--soft); font-size: 12px; }
+.line-of { display: flex; justify-content: space-between; align-items: center; min-height: 32px; border-bottom: 1px solid var(--line); margin-top: 4px; }
+.line-of span:first-child { color: var(--ink); } .line-of b { font-weight: 400; font-variant-numeric: tabular-nums; }
+.line-of.pick b::after { content: "▾"; color: var(--soft); margin-left: 8px; }
+.go { width: 100%; background: var(--press); color: var(--on-press); border-color: var(--press); margin-top: 14px; }
+#stage { overflow: hidden; }
+.plate { position: absolute; inset: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.plate h2 { margin: 0; font-size: 15px; } .plate .hint { margin: 0; }
+.plate > svg { flex: 1; min-height: 0; width: 100%; display: block; }
+svg.own text { fill: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; } svg.own .name { fill: var(--ink); } svg.own .strong { fill: var(--ink); font-weight: 600; }
+.verdict { margin: 0 0 14px; padding-bottom: 14px; border-bottom: 1px solid var(--grid); }
+.verdict p { margin: 4px 0 0; } .verdict .big { font-size: 20px; font-weight: 600; line-height: 1.25; margin: 0; }
+.notes { margin: 6px 0 0; padding: 0; list-style: none; } .notes li { padding: 5px 0 5px 20px; position: relative; font-size: 13px; line-height: 1.4; }
+.notes li::before { content: ""; position: absolute; left: 3px; top: 10px; width: 7px; height: 7px; border-radius: 50%; background: var(--soft); }
+.notes li.bad::before { background: var(--bad); }
+.pair-of { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding-bottom: 54px; }
+.pair-of > div { display: flex; flex-direction: column; min-height: 0; } .pair-of svg { flex: 1; min-height: 0; width: 100%; }
+.pair-of h3 { margin: 6px 0 0; font-size: 14px; display: flex; align-items: center; gap: 8px; } .pair-of h3 small { font-weight: 400; color: var(--soft); font-size: 13px; }
+.code { flex: 1; min-height: 0; overflow: hidden; margin: 8px 0 0; font: 13px/1.55 ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace; color: var(--ink); white-space: pre; }
+.code .c { color: var(--soft); } .code .n { color: var(--run-1); } .code .s { color: var(--run-3); }
+.stack-of { display: grid; grid-template-columns: 26px 170px 120px 130px 1fr auto; gap: 0 18px; align-items: center; }
+.stack-of > * { min-height: 40px; display: flex; align-items: center; border-bottom: 1px solid var(--grid); }
+.stack-of .h { min-height: 28px; color: var(--soft); font-size: 13px; }
+.stack-of .num { font-variant-numeric: tabular-nums; }
+.stack-of .f { border-bottom: 1px solid var(--line); }
+.bars { height: 8px; background: var(--soft); border-radius: 1px; }
+table td:first-child, table th:first-child { text-align: left; }
+@media (max-width: 760px) { main { display: flex !important; flex-direction: column; height: auto !important; padding: 12px; } #setup { display: none; } #stage { height: 640px; flex: none; } #record { height: 260px; flex: none; } #facts { order: 2; } #bench { flex-wrap: wrap; } #record { order: 3; } }
