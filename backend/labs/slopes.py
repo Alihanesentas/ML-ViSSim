@@ -18,26 +18,27 @@ class Value:
 
     def __init__(self, data, made_of=()):
         self.data, self.slope = np.asarray(data, dtype=float), None
-        self.made_of = made_of  # pairs of a value and how a slope goes back to it
+        # Pairs of a value and how a slope goes back to it. None: a fixed number, whose slope nobody asks for.
+        self.made_of = made_of
 
     def __add__(self, other):
-        other = value(other)
+        other = _part(other)
         return Value(self.data + other.data, ((self, _same), (other, _same)))
 
     def __mul__(self, other):
-        other = value(other)
+        other = _part(other)
         a, b = self.data, other.data
         return Value(a * b, ((self, lambda g: g * b), (other, lambda g: g * a)))
 
     def __truediv__(self, other):
-        return self * value(other) ** -1
+        return self * _part(other) ** -1
 
     def __pow__(self, power: float):
         a = self.data
         return Value(a**power, ((self, lambda g: g * power * a ** (power - 1)),))
 
     def __matmul__(self, other):
-        other = value(other)
+        other = _part(other)
         a, b = self.data, other.data
         return Value(a @ b, ((self, lambda g: g @ b.T), (other, lambda g: a.T @ g)))
 
@@ -55,10 +56,10 @@ class Value:
         return self * -1
 
     def __sub__(self, other):
-        return self + value(other) * -1
+        return self + _part(other) * -1
 
     def __rsub__(self, other):
-        return value(other) - self
+        return _part(other) - self
 
     __radd__, __rmul__ = __add__, __mul__
 
@@ -122,13 +123,19 @@ class Value:
             elif id(one) not in seen:
                 seen.add(id(one))
                 waiting.append((one, True))
-                waiting.extend((part, False) for part, _ in one.made_of if id(part) not in seen)
+                for part, _way in one.made_of:
+                    if part.made_of is not None and id(part) not in seen:
+                        waiting.append((part, False))
         for one in order:
             one.slope = None
         self.slope = np.ones_like(self.data)
         for one in reversed(order):
             for part, way in one.made_of:
-                slope = _fit(way(one.slope), part.data.shape)
+                if part.made_of is None:
+                    continue
+                slope, shape = way(one.slope), part.data.shape
+                if slope.shape != shape:
+                    slope = _fit(slope, shape)
                 part.slope = slope if part.slope is None else part.slope + slope
 
 
@@ -138,6 +145,11 @@ def _same(g):
 
 def value(x) -> Value:
     return x if isinstance(x, Value) else Value(x)
+
+
+def _part(x) -> Value:
+    """A part of a calculation. A plain number in it is fixed."""
+    return x if isinstance(x, Value) else Value(x, None)
 
 
 def joined(parts) -> Value:

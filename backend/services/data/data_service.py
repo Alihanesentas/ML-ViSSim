@@ -1,11 +1,10 @@
 """Makes, reads and keeps the datasets of the session. Everything stays in memory."""
 
-from hashlib import sha256
-
 import numpy as np
 
 from core.errors import InvalidInput, NotFound
 from core.expressions import Expression
+from core.kept import name_of
 from services.data.dataset import Dataset, Scale
 from services.data.table import LARGEST, Table
 
@@ -102,8 +101,9 @@ class DataService:
             y = y + noise * rng.normal(size=samples)
             far = rng.permutation(samples)[: round(outliers * samples)]
             y[far] += rng.choice([-1, 1], far.size) * rng.uniform(4, 8, far.size)
+        data_id = _id_of("synth", pattern, samples, noise, outliers, seed, name, formula)
         # The points of a typed-in formula must lie on that formula, so x stays as it is.
-        return self._add("synth", name or label, x, y, scale_x=pattern != "own")
+        return self._add(data_id, name or label, x, y, scale_x=pattern != "own")
 
     def load_user_data(
         self,
@@ -120,7 +120,7 @@ class DataService:
         if classes:
             y = (y == values[1]).astype(float)
         return self._add(
-            "user",
+            _id_of("user", content, name, x_column, y_column, standardize),
             name or "Imported data",
             x,
             y,
@@ -128,12 +128,9 @@ class DataService:
             scale_y=standardize and not classes,
         )
 
-    def _add(self, kind, name, x, y, scale_x=True, scale_y=False) -> Dataset:
+    def _add(self, data_id, name, x, y, scale_x=True, scale_y=False) -> Dataset:
         x, x_scale = standardized(x) if scale_x else (x, Scale())
         y, y_scale = standardized(y) if scale_y else (y, Scale())
-        # The same dataset always has the same id, also in another program.
-        parts = repr((name, x_scale, y_scale)).encode(), x.tobytes(), y.tobytes()
-        data_id = kind if kind == "default_data" else f"{kind}_{sha256(b''.join(parts)).hexdigest()[:8]}"
         data = Dataset(data_id, name, x, y, x_scale, y_scale)
         self._store.pop(data_id, None)
         while len(self._store) >= MAX_DATASETS:
@@ -141,6 +138,11 @@ class DataService:
             del self._store[oldest]
         self._store[data_id] = data
         return data
+
+
+def _id_of(kind: str, *asked) -> str:
+    """The same request always gives the same id, also in another program."""
+    return f"{kind}_{name_of(asked)[:12]}"
 
 
 def _read_csv(content: str, x_column: str, y_column: str) -> tuple[np.ndarray, np.ndarray]:
