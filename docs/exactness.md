@@ -150,6 +150,8 @@
   trainings with other first weights. After every answer the learner begins anew. With another processor single questions can come in another order.
 - In the lab *Learning without names* a network goes down to two numbers at once, so that one can see them. The published methods learn 128 numbers,
   and t-SimCNE goes to two only at the end. PCA is here fitted to the same digits.
+- In the lab *Teacher and student* the slopes are multiplied by the squared heat, as in the paper, so that the heat does not change how fast it learns.
+  Only the first pictures have a name for the student. The teacher has learned with all 1300.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

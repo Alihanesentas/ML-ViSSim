@@ -193,6 +193,10 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Learning without names: the best places on a circle | partners together and all pairs evenly spread (Wang and Isola) | `test_alike_lab.py::test_on_a_circle_the_best_is_known` |
 | Learning without names: the views | the digit moved by whole dots | `test_alike_lab.py::test_the_views_are_the_digit_moved_by_whole_dots` |
 | Learning without names: how many stand among their own kind | the same share, made again | `test_alike_lab.py::test_the_examples_say_how_many_stand_among_their_own_kind` |
+| Teacher and student: the lesson | differences of the cost | `test_teacher_lab.py::test_the_lesson_is_the_slope_of_the_cost` |
+| Teacher and student: great heat | the limit in the paper of Hinton, Vinyals and Dean | `test_teacher_lab.py::test_great_heat_compares_the_numbers_themselves` |
+| Teacher and student: the hidden digit | the same end when its pictures are changed | `test_teacher_lab.py::test_a_hidden_digit_is_never_shown` |
+| Teacher and student: how many are right | the same share, made again | `test_teacher_lab.py::test_the_examples_say_what_the_teacher_is_worth` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |

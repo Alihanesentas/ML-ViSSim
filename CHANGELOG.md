@@ -65,6 +65,8 @@
   half as many answers, and where it is sure of something wrong it never finds out. A click asks a question of your own.
 - **Learning without names:** a new lab about contrastive learning. A network sees two views of each digit and never its name, and still sorts them
   into groups. Without the push everything falls onto one spot, and what the views leave out it does not learn to overlook.
+- **Teacher and student:** a new lab. A small network learns from how sure a large one is of every answer. With few pictures that helps, and a student
+  that has never seen a three reads most of them.
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.
