@@ -1,5 +1,4 @@
-[{"name":"index","url":"index.html","over":[null,"[data-name=schedule] .info","label.row:has(#noise) .info",".walker .top .info","#look .info","#places .info",".tabs .info","fieldset:has(#start0) legend .info"]},
-{"name":"swarms","url":"lab.html?page=swarms","over":[null,"[data-name=ground] .info","[data-name=inertia] .info","#method + .info","#player .info"]},
-{"name":"diffusion","url":"diffusion.html","over":[null,"[data-name=shape] .info","[data-name=rate] .info","#pad-hint .info","#view .switch .info"]},
-{"name":"index-phone","url":"index.html","w":390,"h":844,"sharp":2,"max":780,"missing":0,"over":[null,"#look .info","[data-name=schedule] .info","label.row:has(#noise) .info","#example + .info"]},
-{"name":"swarms-phone","url":"lab.html?page=swarms","w":390,"h":844,"sharp":2,"max":780,"missing":0,"over":["[data-name=inertia] .info","[data-name=ground] .info","#player .info"]}]
+[{"name":"index","url":"index.html","over":["[data-name=schedule] .info",".walker .top .info","#places .info","label.row:has(#pattern) .info"]},
+{"name":"swarms","url":"lab.html?page=swarms","over":["[data-name=ground] .info"]},
+{"name":"diffusion","url":"diffusion.html","over":["#player .info","[data-name=shape] .info"]},
+{"name":"index-phone","url":"index.html","w":390,"h":844,"sharp":2,"max":780,"missing":0,"over":["#example + .info","[data-name=schedule] .info","#places .info"]}]

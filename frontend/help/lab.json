@@ -9,9 +9,5 @@
       "tab-progress": "One chart for each number that changes with the steps. The line marks the step that is shown.",
       "tab-all": "How every method ends on the same data, each with its usual settings. A click opens one."
     }
-  },
-  "#speed": {
-    "text": "How fast the steps are shown. The method itself is already calculated and does not change.",
-    "plain": true
   }
 }
