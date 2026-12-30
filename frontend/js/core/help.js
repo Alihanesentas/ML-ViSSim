@@ -171,7 +171,6 @@ const known = (control, about) => {
 /** Whether the words at `host` speak of a control in it: of a button only if they name it. */
 function speaksOf(control, host, about) {
   if (control === host) return true;
-  if (about.covers && control.matches(about.covers)) return true;
   if (host.matches("fieldset")) return false;
   return !control.matches("button") || !!(about.options?.[keyOf(control)] || control.title);
 }
@@ -182,6 +181,8 @@ export function missing() {
   for (const [one, about] of all) {
     const host = boxOf(one);
     for (const control of [host, ...host.querySelectorAll(CONTROLS)]) if (speaksOf(control, host, about)) covered.add(control);
+    // Its words may also be about controls that stand beside it.
+    if (about.covers) for (const control of document.querySelectorAll(about.covers)) covered.add(control);
   }
   const what = (control) => (control.id ? `#${control.id}` : control.dataset.name || control.getAttribute("aria-label") || control.name || control.outerHTML.slice(0, 80));
   return [
