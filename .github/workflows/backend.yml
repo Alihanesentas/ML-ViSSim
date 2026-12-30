@@ -11,14 +11,14 @@ permissions:
   contents: read
 
 jobs:
-  # Two computers share these tests, and four the ones in a browser: every test runs in exactly one part.
+  # Five computers share these tests, and four the ones in a browser: every test runs in exactly one part.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
+        part: [1, 2, 3, 4, 5]
     defaults:
       run:
         working-directory: backend
@@ -35,7 +35,7 @@ jobs:
       - run: ruff check ../standalone ../.github --config pyproject.toml
       - run: pytest -q
         env:
-          PART: ${{ matrix.part }}/2
+          PART: ${{ matrix.part }}/5
 
   browser:
     runs-on: ubuntu-latest
