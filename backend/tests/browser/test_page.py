@@ -6,6 +6,7 @@ pytest tests/browser
 
 import math
 import os
+import re
 import threading
 from base64 import b64decode, b64encode
 from contextlib import contextmanager
