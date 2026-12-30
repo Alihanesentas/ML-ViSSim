@@ -287,7 +287,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Thirty-four labs
+## Thirty-five labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -328,6 +328,7 @@ on the same data. The list at the upper left opens them.
 | Formulas that breed | genetic programming, Cartesian genetic programming, linear genetic programming, gene expression programming, grammatical evolution, pure chance |
 | Networks that grow | NEAT, HyperNEAT, genetic algorithm on the weights, evolution strategy as at OpenAI, evolution of shapes in which the oldest dies, the slope for comparison, pure chance |
 | Many best answers | NSGA-II, SPEA2, MOEA/D, SMS-EMOA, a particle swarm with a store, one sum after the other, pure chance |
+| Looking for the new | the nearest to the goal, novelty search, newness and goal together, novelty with local competition, MAP-Elites, pure chance |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -611,6 +612,20 @@ and 40 answers, middle of 8 seeds and the worst of them in brackets:
 | Pure chance | 23 % (13) | 0 % | 29 % (21) |
 
 On two smooth borders all five are close to each other. The five pieces separate them: each method loses a whole piece on some seeds.
+
+*Looking for the new* sends robots through a maze. How many of 5 seeds have a robot at the goal after 5000 tries, after how many tries in the
+middle, and how many of the 256 fields of the maze were reached:
+
+| | Round many corners | Out of a bowl | Nothing in the way |
+|---|---|---|---|
+| Nearest to the goal | **0**, 63 fields | **0**, 72 fields | 5, after 37 |
+| Novelty search | **5**, after 2593, 239 fields | **5**, after 2090, 248 fields | 5, after 37 |
+| Newness and goal together | 4, after 3547, 215 fields | 2, 120 fields | 5, after 37 |
+| New, and better than the neighbours | 2, 206 fields | 3, after 4069, 196 fields | 5, after 37 |
+| MAP-Elites | 1, 184 fields | 2, 158 fields | 5, after 37 |
+| Pure chance | 0, 130 fields | 1, 160 fields | 5, after 37 |
+
+Evolution that looks only for the goal sees less of the maze than chance does. Without a trap nobody needs any of this.
 
 <!-- evolution -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)

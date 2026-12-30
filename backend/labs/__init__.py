@@ -22,6 +22,7 @@ from labs.making import MAKING
 from labs.meaning import MEANING
 from labs.memory import MEMORY
 from labs.nearness import NEARNESS
+from labs.newness import NEWNESS
 from labs.offspring import OFFSPRING
 from labs.operator import OPERATOR
 from labs.patterns import PATTERNS
@@ -58,6 +59,7 @@ LABS = {
     "formula": FORMULA,
     "growing": GROWING,
     "front": FRONT,
+    "newness": NEWNESS,
     "ants": ANTS,
     "swarms": SWARMS,
     "zoo": ZOO,

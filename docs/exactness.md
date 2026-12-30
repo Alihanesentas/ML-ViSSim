@@ -128,6 +128,9 @@
 - In the lab *Many best answers* the area is measured up to 1.1 in both goals and given in percent of the area under the known border. Even
   40 perfect answers don't reach 100, since the steps between them are lost. The tests ZDT1, ZDT2 and ZDT3 are used with 2 to 30 numbers. The
   papers use 30.
+- In the lab *Looking for the new* a robot makes 80 steps, has five eyes that see at most as far as the maze is wide, and stops a little
+  before a wall. The network has four hidden nodes and is not grown, other than in the paper on novelty search, where NEAT makes it. What
+  the eyes see is worked out before, for a grid of 128 by 128 places and 128 directions.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

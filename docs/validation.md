@@ -150,6 +150,10 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Many best answers: the best area | the integrals of the known borders | `test_front_lab.py::test_the_best_areas_are_the_known_ones` |
 | Many best answers: a sum of both goals | only the two ends of a border that bulges | `test_front_lab.py::test_a_sum_never_finds_what_lies_between_the_ends` |
 | Many best answers: how much is found | the same share, made again | `test_front_lab.py::test_the_examples_say_how_much_of_the_area_is_found` |
+| Looking for the new: the eyes | where a line first crosses a wall | `test_newness_lab.py::test_the_free_way_ends_at_the_first_wall` |
+| Looking for the new: how new a place is | the mean distance to the nearest 15 | `test_newness_lab.py::test_newness_is_the_mean_distance_to_the_nearest` |
+| Looking for the new: the map | the shortest way to every field, kept by hand | `test_newness_lab.py::test_every_field_keeps_the_shortest_way` |
+| Looking for the new: who gets there | the same count, made again | `test_newness_lab.py::test_the_examples_say_how_many_seeds_get_there` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |
