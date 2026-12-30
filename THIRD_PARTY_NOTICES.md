@@ -8,7 +8,7 @@ keep their own terms.
 | Files | From | Terms |
 |---|---|---|
 | `frontend/vendor/` | [three.js](https://threejs.org) | MIT, see [`LICENSE-three`](frontend/vendor/LICENSE-three) |
-| `frontend/vendor/instrument-sans.woff2` | [Instrument Sans](https://github.com/Instrument/instrument-sans) | SIL Open Font License 1.1, see [`LICENSE-instrument-sans`](frontend/vendor/LICENSE-instrument-sans) |
+| `frontend/vendor/barlow-*.woff2` | [Barlow](https://github.com/jpt/barlow) | SIL Open Font License 1.1, see [`LICENSE-barlow`](frontend/vendor/LICENSE-barlow) |
 
 ## Data that other people collected
 

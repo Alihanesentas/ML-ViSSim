@@ -2,6 +2,9 @@
 
 ## Not released yet
 
+- **An introduction to scroll through:** a line learns from thirty points while one scrolls: a guess, its mistake, the surface of all
+  guesses, and the walk down it with different steps and algorithms. It is worked out on the page. The bare address leads there once.
+- **Another typeface:** Barlow, drawn after the signs and plates of the roads, takes the place of Instrument Sans.
 - **Height as a redshift:** the places far above the lowest cost are red, and the closer a place comes to it, the shorter the wave, over
   orange, yellow, green and blue down to violet. Every surface shows the whole scale, in the dark and in the light look.
 - **A guide to all simulations:** ten chapters lead from the first step downhill to networks, evolution and laws of nature, in an order

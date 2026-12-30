@@ -31,7 +31,7 @@ LABS = ["lab.html?page=curves", "lab.html?page=world"]
 
 @pytest.mark.parametrize(
     ("path", "steps"),
-    [("", 6), *((f"{page}.html", 5) for page in PAGES), *((page, 5) for page in LABS)],
+    [("index.html", 6), *((f"{page}.html", 5) for page in PAGES), *((page, 5) for page in LABS)],
 )
 def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps):  # noqa: F811
     page = visitor.new_page()
@@ -88,11 +88,11 @@ def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F81
 
 def test_the_tour_comes_once_and_can_be_asked_for(visitor, address):  # noqa: F811
     page = visitor.new_page()
-    page.goto(address)
+    page.goto(f"{address}index.html")
     page.get_by_role("button", name="Skip").click()
     expect(page.get_by_role("dialog")).to_have_count(0)
     page.goto("about:blank")
-    page.goto(address)
+    page.goto(f"{address}index.html")
     finished(page)
     expect(page.get_by_role("dialog")).to_have_count(0)
     page.get_by_role("button", name="Tour").click()
@@ -103,7 +103,7 @@ def test_the_tour_comes_once_and_can_be_asked_for(visitor, address):  # noqa: F8
 
 def test_a_link_to_settings_shows_them_without_a_tour(visitor, address):  # noqa: F811
     page = visitor.new_page()
-    page.goto(address)
+    page.goto(f"{address}index.html")
     page.get_by_role("button", name="Skip").click()
     link = page.url
     assert "#" in link
@@ -118,7 +118,7 @@ def test_a_link_to_settings_shows_them_without_a_tour(visitor, address):  # noqa
 def phone(browser, address):  # noqa: F811
     context = browser.new_context(**PHONE)
     page = context.new_page()
-    page.goto(address)
+    page.goto(f"{address}index.html")
     page.get_by_role("button", name="Skip").tap()
     yield page
     context.close()
@@ -176,7 +176,7 @@ def test_the_choice_of_epochs_leaves_the_tabs_free(phone):
         assert box["y"] + box["height"] <= choice["y"], tab.inner_text()
 
 
-@pytest.mark.parametrize("path", ["", "network.html"])
+@pytest.mark.parametrize("path", ["index.html", "network.html"])
 @pytest.mark.parametrize("size", [(360, 640), (390, 760), (412, 839)])
 def test_a_phone_shows_the_names_of_all_axes(browser, address, size, path):  # noqa: F811
     width, height = size

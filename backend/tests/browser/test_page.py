@@ -21,7 +21,8 @@ from werkzeug.serving import make_server
 from app import create_app
 
 # Somebody who has been here before. The tour of a first visit has its own tests.
-SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent",
+SEEN = """localStorage.setItem("intro", "seen");
+for (const page of ["two-numbers", "whole-network", "learning-agent",
     "side-by-side", "finding-groups", "diffusion", "two-rivals", "attention",
     "all-algorithms", "drawing-borders", "playground", "physics"])
     localStorage.setItem(`tour-${page}`, "seen");

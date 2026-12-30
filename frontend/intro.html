@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does a machine learn? ML-ViSSim</title>
+<meta name="description" content="Scroll, and watch a model learn: a guess, a mistake, and a walk downhill. Calculated on the page.">
+<meta name="theme-color" content="#121417">
+<link rel="icon" href="assets/icon.svg">
+<script src="js/theme-first.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/intro.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
+<script type="module" src="js/intro/main.js"></script>
+</head>
+<body>
+<header class="top"><a href="simulations.html">ML-ViSSim</a><a class="skip" href="simulations.html">Skip to the simulations</a></header>
+<div id="picture" aria-hidden="true">
+  <canvas id="surface"></canvas><div id="labels"></div>
+  <svg id="fit"></svg>
+  <ul id="who"></ul>
+</div>
+<p id="message" role="status"></p>
+<nav id="ruler" aria-label="Parts of the introduction"></nav>
+<article>
+  <section><div>
+    <h1>How does a machine learn?</h1>
+    <p>Scroll down and watch one do it.</p>
+  </div></section>
+  <section><div>
+    <h2>It starts with a guess</h2>
+    <p>The dots are data. The line is the model, and two numbers decide where it lies. At first they are only a guess, so the line is far off.</p>
+  </div></section>
+  <section><div>
+    <h2>It measures the mistake</h2>
+    <p>Each thin line is one mistake. Square them, take the mean, and you have a single number for how wrong the model is. It is called the cost.</p>
+    <p class="number"><b id="cost"></b> cost of this guess</p>
+  </div></section>
+  <section><div>
+    <h2>Every guess is a place</h2>
+    <p>Try every pair of numbers and draw the cost as a height. Red is far off. The closer to the best answer, the more the colour shifts to violet.</p>
+  </div></section>
+  <section class="long"><div>
+    <h2>Then it walks downhill</h2>
+    <p>The slope says which way is down. The model takes a step, measures again, and takes the next. Keep scrolling: the line moves with the ball.</p>
+    <p class="number"><b id="walked"></b> cost after <span id="steps"></span></p>
+  </div></section>
+  <section class="long"><div>
+    <h2>How big is a step?</h2>
+    <p>That is the learning rate. Too small, and it hardly moves. Too big, and it jumps from one wall to the other and climbs back up.</p>
+  </div></section>
+  <section class="long"><div>
+    <h2>There are many ways down</h2>
+    <p>Gradient descent follows the slope. Momentum keeps its speed. Adam gives every number a step of its own. Same start, same data, three different walks.</p>
+  </div></section>
+  <section><div>
+    <h2>A large network does the same</h2>
+    <p>It has millions of numbers instead of two. Nobody can draw that surface, but the steps are these.</p>
+  </div></section>
+  <section class="last"><div>
+    <h2>Now you</h2>
+    <p>I started this two years ago to see the algorithms I was learning. Today it is also a place to try an idea before you build it.</p>
+    <p class="actions"><a class="first" href="index.html">Open the simulation</a><a href="simulations.html">All 58 simulations</a><a href="guide.html">Guide</a></p>
+    <p class="maker">made by <a href="https://github.com/Alihanesentas">relatone</a></p>
+  </div></section>
+</article>
+</body>
+</html>

@@ -1,8 +1,7 @@
 @import url(help.css);
-@font-face {
-  font-family: "Instrument Sans"; src: url(../vendor/instrument-sans.woff2) format("woff2"); font-weight: 400 700; font-display: swap;
-  unicode-range: U+0020-024F, U+2010-2027, U+2030-205E, U+20AC, U+2122, U+2212;
-}
+@font-face { font-family: Barlow; src: url(../vendor/barlow-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Barlow; src: url(../vendor/barlow-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: Barlow; src: url(../vendor/barlow-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
 :root {
   color-scheme: dark;
   /* Dark and without a colour of its own: a colour on the page always belongs to something calculated. */
@@ -51,7 +50,7 @@
   /* Where a field of two colours says nothing */
   --none: #282c32;
   --map: #8a909a;
-  font: 14px/1.45 "Instrument Sans", "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  font: 15px/1.4 Barlow, "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
 }
 /* The light look has the same colours for the same things. They are darker here, so that they can be read. */
 :root[data-theme=light] {
