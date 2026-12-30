@@ -26,7 +26,7 @@ for (const lab of ["curves", "nearness", "dimensions", "memory", "making", "patt
     "tracking", "bandits", "world", "ties", "digits", "unusual", "meaning", "forecast",
     "astray", "family", "law", "energy", "flow", "balance", "doubt", "operator", "chaos",
     "twice", "offspring", "ants", "swarms", "zoo", "genes", "together", "formula",
-    "growing", "front", "newness", "arms", "rules"])
+    "growing", "front", "newness", "arms", "rules", "forgetting"])
     localStorage.setItem(`tour-lab-${lab}`, "seen");"""
 
 

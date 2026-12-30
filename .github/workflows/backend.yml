@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  # Eight computers share these tests, and four the ones in a browser: every test runs in exactly one part.
+  # Eight computers share these tests, and five the ones in a browser: every test runs in exactly one part.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5]
     defaults:
       run:
         working-directory: backend
@@ -60,7 +60,7 @@ jobs:
       - run: playwright install --with-deps chromium --only-shell
       - run: pytest -q tests/browser --ignore tests/browser/test_site.py
         env:
-          PART: ${{ matrix.part }}/4
+          PART: ${{ matrix.part }}/5
 
   # The version without a server, in the engines of Chrome and Safari. Fifty pages take about a quarter of an hour.
   site:

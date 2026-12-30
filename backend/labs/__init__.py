@@ -14,6 +14,7 @@ from labs.energy import ENERGY
 from labs.family import FAMILY
 from labs.flow import FLOW
 from labs.forecast import FORECAST
+from labs.forgetting import FORGETTING
 from labs.formula import FORMULA
 from labs.front import FRONT
 from labs.genes import GENES
@@ -70,6 +71,7 @@ LABS = {
     "together": TOGETHER,
     "world": WORLD,
     "ties": TIES,
+    "forgetting": FORGETTING,
     "digits": DIGITS,
     "flow": FLOW,
     "unusual": UNUSUAL,

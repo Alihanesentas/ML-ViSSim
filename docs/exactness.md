@@ -136,6 +136,8 @@
   the first one that sorts everything and are not made shorter after that.
 - In the lab *Rules that fight* XCS and ZCS follow the published formulas, with boxes in place of patterns of zeros and ones. XCS swallows
   smaller rules in both of the ways that are described. Rules that are always wrong are of use to it too, but they are not drawn.
+- In the lab *What is forgotten* the springs of EWC come from the squared slopes of the cost (Fisher), those of the table from their full products.
+  Both take the network to be straight near its weights, so they are exact only without hidden neurons. For digits the table is made from 60 examples of each pair.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a
