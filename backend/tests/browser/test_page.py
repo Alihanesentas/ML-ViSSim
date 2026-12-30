@@ -375,7 +375,8 @@ def test_an_older_link_keeps_all_its_walks(page, address):
     # Links from before the ground was yellow and red say "--run-2" where new ones say "--way-2".
     older = page.url.replace("--way-", "--run-")
     assert older != page.url
-    page.goto(f"{address}simulations.html")
+    # A place of the same site without pictures, whose loading would be broken off.
+    page.goto(f"{address}health")
     page.goto(older)
     ready(page)
     expect(page.locator(".walker")).to_have_count(3)
