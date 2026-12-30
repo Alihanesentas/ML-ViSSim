@@ -25,6 +25,7 @@ from labs.patterns import PATTERNS
 from labs.swarms import SWARMS
 from labs.tables import TABLES
 from labs.ties import TIES
+from labs.together import TOGETHER
 from labs.tracking import TRACKING
 from labs.twice import TWICE
 from labs.unusual import UNUSUAL
@@ -54,6 +55,7 @@ LABS = {
     "ants": ANTS,
     "swarms": SWARMS,
     "zoo": ZOO,
+    "together": TOGETHER,
     "world": WORLD,
     "ties": TIES,
     "digits": DIGITS,

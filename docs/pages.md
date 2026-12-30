@@ -287,7 +287,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Thirty labs
+## Thirty-one labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -324,6 +324,7 @@ on the same data. The list at the upper left opens them.
 | Swarms | particle swarm, also in a ring, ants without ways (ACO_R), artificial bee colony, Bees Algorithm, bacterial foraging, glowworms, fish school, stochastic diffusion, pure chance |
 | New names, old ideas | harmony search, fireflies, bats, cuckoos, grey wolves, whales, moths, ant lions, salps, sine cosine, Harris hawks, gravitational search, teaching and learning, biogeography, Jaya, flower pollination, black hole, invasive weeds, imperialist competition, cats, multi-verse, fireworks, brain storm, dragonflies, grasshoppers, slime mould, arithmetic optimization, equilibrium, marine predators, sparrows, butterflies, elephants, and four well-known ones beside them |
 | Bits that breed | genetic algorithm with one cut or even crossing, memetic algorithm, (1+1), simulated annealing, tabu search, PBIL, UMDA, compact genetic algorithm, ECGA, BOA, pure chance |
+| No one in charge | ants on two bridges, slime mould as a net of tubes, slime mould of particles, flock of birds (boids), birds that make mistakes (Vicsek) |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -560,6 +561,10 @@ small step leads to zeros. How many of 10 seeds find the best row of 32 bits wit
 
 Where every bit counts for itself, as in the picture, it is the other way round: one row with its child needs 720 tries, a genetic algorithm 2600,
 and BOA 7200.
+
+*No one in charge* shows where the ideas for these methods come from. Nothing here looks for a lowest place. Ants choose between two bridges
+by scent alone: with 20 seeds they end on the short one 13 times and on the long one 6 times. If the short bridge opens 500 seconds late, they stay on the
+long one every time. A net of tubes in which much flow makes wide finds the shortest way, and birds that know only their neighbours fly as one.
 
 <!-- evolution -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
