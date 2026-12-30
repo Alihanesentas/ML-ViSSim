@@ -100,6 +100,14 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
 .span input { width: 100%; padding: 0 6px; color: var(--ink); }
 #spans > button, #name-columns { width: 100%; margin-top: 8px; }
 #each h2 { margin-top: 14px; }
+#trust { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+#trust.bad { border-color: var(--bad); }
+#trust.bad #trust-says { color: var(--bad); }
+#trust-says { margin: 0; font-weight: 600; }
+#trust-why { margin: 6px 0 0; padding: 0 0 0 16px; color: var(--soft); }
+#trust-why:empty { display: none; }
+#trust-why li + li { margin-top: 4px; }
+#trust .buttons { grid-template-columns: 1fr; margin-top: 10px; }
 .sought { margin: 0; font-size: 17px; font-variant-numeric: tabular-nums; }
 .equation-now { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-bottom: 8px; font-family: "STIX Two Text", Cambria, "Times New Roman", serif; font-size: 15px; }
 .equation-now .strip { overflow-x: auto; scrollbar-width: none; }

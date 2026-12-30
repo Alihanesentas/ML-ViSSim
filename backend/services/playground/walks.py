@@ -49,6 +49,13 @@ def usable(algorithm: type[BaseAlgorithm], model: OwnModel) -> bool:
     return algorithm.any_count and algorithm.works_with(model)
 
 
+def usable_kind(name: str, model: OwnModel) -> type[BaseAlgorithm]:
+    kind = ALGORITHMS.get(name)
+    if not usable(kind, model):
+        raise InvalidInput(f"{kind.label} does not work with this model")
+    return kind
+
+
 def walk(
     model: OwnModel,
     seen: Rows,
@@ -64,11 +71,9 @@ def walk(
     With `batch` every step sees only that many rows, the same ones for every algorithm. The costs
     are always those of all rows, also while the range still grows.
     """
-    w, memory, asked = start, {}, seen
-    ends = dict(growing.ends(steps)) if growing else {}
     path, costs, fresh, slopes, parts = [], [], [], [], []
     stopped = "steps"
-    for step in range(steps + 1):
+    for w, whole in _moves(model, seen, algorithm, start, steps, batch, growing):
         if model.formulas.equations:
             cost, each = model.calculate_parts(seen, w)
         else:
@@ -87,20 +92,36 @@ def walk(
         parts.append(each)
         fresh.append(model.calculate_cost(new, w) if model.task else None)
         slopes.append(slope)
+        if slope <= FLAT * max(1.0, abs(cost)) and whole:
+            stopped = "flat"
+            break
+    found = {"path": np.array(path), "cost": costs, "new": fresh, "slope": slopes, "stop": stopped}
+    return found | _by_equation(model, seen, path, parts)
+
+
+def _moves(model, seen: Rows, algorithm, start, steps: int, batch: int, growing: Growing | None):
+    """The weights before every step and after the last one, and whether all rows are asked."""
+    w, memory, asked = start, {}, seen
+    ends = dict(growing.ends(steps)) if growing else {}
+    for step in range(steps + 1):
         if step in ends:
             asked = _up_to(seen, growing.by, ends[step])
             # What an algorithm remembers belongs to the ground before.
             memory = {}
-        if slope <= FLAT * max(1.0, abs(cost)) and asked is seen:
-            stopped = "flat"
-            break
+        yield w, asked is seen
         if step < steps:
             with np.errstate(all="ignore"):
                 w = np.asarray(
                     algorithm.step(model, _some(asked, batch, step), w, step, memory), dtype=float
                 )
-    found = {"path": np.array(path), "cost": costs, "new": fresh, "slope": slopes, "stop": stopped}
-    return found | _by_equation(model, seen, path, parts)
+
+
+def arrive(model, seen: Rows, algorithm, start, steps: int, batch: int, growing: Growing | None):
+    """The last weights of a walk alone, or None if it ran away."""
+    for w, _whole in _moves(model, seen, algorithm, start, steps, batch, growing):
+        if not np.abs(w).max() < FAR:
+            return None
+    return w if np.isfinite(model.calculate_cost(seen, w)) else None
 
 
 def _by_equation(model: OwnModel, seen: Rows, path: list, parts: list) -> dict:
@@ -153,9 +174,7 @@ def run(
         raise InvalidInput("This is too much work: use fewer steps, rows or algorithms")
     walks = []
     for name, settings in walkers:
-        kind = ALGORITHMS.get(name)
-        if not usable(kind, model):
-            raise InvalidInput(f"{kind.label} does not work with this model")
+        kind = usable_kind(name, model)
         rows = batch * in_batches(kind)
         walks.append(walk(model, seen, new, kind(settings), start, steps, rows, growing))
     return walks
@@ -207,7 +226,9 @@ def goodness(model: OwnModel, data: Rows, w: np.ndarray) -> dict | None:
     if not np.isfinite(p).all():
         return None
     if model.formulas.equations and data.clean is not None:
-        return {"kind": "off", "value": float(np.abs(p - data.clean).max())}
+        size = np.linalg.norm(data.clean)
+        part = float(np.linalg.norm(p - data.clean) / size) if size else None
+        return {"kind": "off", "value": float(np.abs(p - data.clean).max()), "part": part}
     if not model.formulas.uses_y:
         return None
     if np.isin(y, (0, 1)).all() and np.ptp(y) > 0:

@@ -5,6 +5,9 @@
 - **A long range, piece by piece:** in the playground a network that solves an equation can begin with the first piece of the time
   and get the others one after the other. Growth to a limit up to t = 5 was wrong from 6 of 6 starts and is right from all of them.
   It is a choice and not the rule, because a solution that swings is often found better all at once.
+- **Can this answer be trusted?** The playground says so when a network solves an equation: how far it is off a known solution, or, if there
+  is none, whether the law is broken at some place, a condition is missed, or four more networks say something else. On laws it was
+  not made with it found 84 % of the wrong answers and called no right one wrong.
 - **When a PINN goes wrong:** a new lab. Ten networks with other first weights learn the same equation. With growth up to a
   limit most of them get stuck at zero with a low cost, and a short push falls between the times at which the law is asked.
   Two ways help, each where it fits: letting the range grow piece by piece, and moving the times to where the law is

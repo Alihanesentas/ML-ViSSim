@@ -125,6 +125,17 @@ A place for models of your own.
 
   So it is no cure for everything. A long range with many swings needs more neurons and more steps first. It cannot be
   chosen where conditions stand at two ends or measurements hold the solution.
+- **Can this answer be trusted?** A box beside the picture says so at the end of the training. If there is a solution to compare
+  with, it has the last word. If there is none, it looks for signs:
+  - a law that is broken at its worst place by more than a fifth of its terms, which a low mean cost hides
+  - a value at the beginning or at an edge that is missed
+  - a cost that is ten times as high at new places
+  - **Ask four more networks:** they learn the same with other first weights, two of them with the other **Range**. If one
+    fulfils the law at least about as well and says something else, one of the two is wrong. Their curves appear in the picture
+
+  With limits set on other laws, this was tried on 128 trainings with 8 laws it had not seen. The first three signs found 45 % of
+  the wrong answers, and with the four networks 84 %. None of the 80 right ones was called wrong. So silence is no proof: when all networks
+  roll into the same wrong valley, nothing speaks against it.
 - Below, **Every equation** shows what each of them costs and how hard it pulls at the weights. If a condition pulls much
   harder than the law, change the number beside it. **Numbers of the law** shows how a friction is found.
 - The found solution is compared with a classical one: Runge–Kutta or collocation for one variable, differences for a time

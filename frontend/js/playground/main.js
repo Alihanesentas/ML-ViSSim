@@ -69,6 +69,7 @@ async function update(then) {
       const { plan } = state, { kind, ...data } = plan.data, body = { ...plan, through: state.through, data: kind === "table" ? { kind, content: state.table?.content ?? "", target: data.target, scaled: data.scaled, share: data.share, seed: data.seed } : { kind, ...data } };
       const result = await post("run_playground", body);
       if (again) continue;
+      state.asked = structuredClone(body);
       show(result, plan);
       say("");
     } catch (error) {
@@ -136,6 +137,7 @@ function show(result, plan) {
     return { ...run, color: COLORS[k], name: nameOf(plan.walkers[k], plan.walkers), path: Array.from({ length: steps }, (_, step) => flat.subarray(step * count, (step + 1) * count)) };
   });
   const before = state.result;
+  state.checked = null;
   state.shownFormula = plan.formula;
   state.result = { ...result, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), truth: result.truth && (result.truth.axes ? between(result.truth) : running(result.truth)), solution: result.truth?.axes ? "Calculated solution" : "Known solution", solves: reading.equations.length > 0, each: reading.equations.map(running), inside: prepareInside(result.inside), equations: plan.equations, begins: result.begins, grown: result.grown, made: plan.law && plan.constants, spans: plan.data.kind === "made" ? structuredClone(plan.data.columns) : null, used: reading.columns };
   $("time").max = Math.max(state.result.last, 1);
@@ -182,6 +184,61 @@ function show(result, plan) {
   setTime(state.playing ? state.time : state.result.last);
   showPieces();
   showHand();
+}
+
+// ---- Can the answer be trusted?
+
+const per = (part) => `${short(100 * part, 2)} %`;
+const placed = (place) => Object.entries(place).map(([name, value]) => `${name} = ${short(value, 2)}`).join(", ");
+
+/** What speaks against the end of the first algorithm. Without a solution to compare with, this is all there is. */
+function showTrust() {
+  const { result, checked } = state, [run] = result?.runs ?? [];
+  // It speaks of the end of the training, so it is only there at the end.
+  $("trust").hidden = !run?.trust || at(run) < run.cost.length - 1;
+  if (!run?.trust) return;
+  const { signs, broken, missed, place, cost, fresh } = run.trust, off = run.good?.kind === "off" ? run.good.part : null, wrong = off > 0.05;
+  const against = checked?.others.filter((one) => one.against) ?? [], best = against.reduce((low, one) => (low && low.cost <= one.cost ? low : one), null);
+  const why = [];
+  if (signs.includes("law")) why.push(`At ${placed(place)} the two sides of the law are apart by ${per(Math.min(broken, 1))} of its terms. A low mean cost hides that.`);
+  if (signs.includes("condition")) why.push(`A value at the beginning or at an edge is missed by ${per(missed)} of the largest value.`);
+  if (signs.includes("between")) why.push(`The law holds where it is asked, and is broken between those places: the cost on new rows is ${short(fresh / cost, 2)} times as high.`);
+  if (best) why.push(`${against.length} of ${checked.others.length} other networks fulfil the law at least about as well and say something else, up to ${per(Math.max(...against.map(({ far }) => far)))} away. The best of them has the cost ${short(best.cost, 2)}, this one ${short(checked.cost, 2)}.`);
+  // A solution to compare with has the last word.
+  const bad = off === null ? why.length > 0 : wrong;
+  if (checked && !against.length) {
+    const alike = checked.others.filter(({ far }) => far <= 0.05).length, rest = checked.others.length - alike;
+    why.push(`${alike} of ${checked.others.length} other networks say the same.${rest ? ` The other${rest === 1 ? "" : "s"} ended with a higher cost.` : ""}`);
+  }
+  if (off === null && !bad) why.push(checked ? "That is no proof: networks can all make the same mistake." : "The law alone finds only the coarse mistakes. Other networks find most of them.");
+  $("trust").classList.toggle("bad", bad);
+  $("trust-says").textContent = wrong ? `Do not trust this answer: it is ${per(off)} off the ${result.solution.toLowerCase()}.` : bad ? "Do not trust this answer." : off !== null ? `This answer is ${off < 1e-6 ? "less than 0.0001 %" : per(off)} off the ${result.solution.toLowerCase()}.` : checked ? "Nothing speaks against this answer." : "The law alone shows no mistake.";
+  $("trust-why").replaceChildren(...why.map((text) => element("li", {}, text)));
+  $("check").hidden = !!checked;
+  $("check").disabled = !!state.checking;
+  $("check").textContent = state.checking ? "Four more networks are learning …" : "Ask four more networks";
+  // The way that has found the better answer, if this one went another.
+  const way = best && best.cost < checked.cost && best.pieces !== state.plan.pieces ? best.pieces : null;
+  $("better").hidden = way === null;
+  $("better").textContent = way === 1 ? "Learn the range all at once" : `Learn the range in ${way} pieces`;
+  $("better").onclick = () => { state.plan.pieces = way; changed(); };
+}
+
+/** Other first weights, half of them with the other way through the range. */
+async function check() {
+  const { result, asked } = state, [run] = result.runs, last = run.path.at(-1);
+  state.checking = result;
+  showTrust();
+  try {
+    const answer = await post("check_equation", { ...asked, found: Object.fromEntries(result.learned.map((name, i) => [name, last[i]])) });
+    if (state.result === result) state.checked = answer;
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    say(error.message);
+  } finally {
+    state.checking = null;
+    redraw();
+  }
 }
 
 /** Up to where the equations are asked at a step, while the range still grows. */
@@ -251,6 +308,7 @@ function showNumbers() {
       ...(run.new[k] !== null ? [element("dl", {}, element("dt", {}, "Cost on new rows"), element("dd", {}, short(run.new[k], 6)), element("dt", {}, "Length of the slope"), element("dd", {}, short(run.slope[k], 3)))] : []),
       ...(end && run.good ? [element("p", { class: "status" }, GOOD[run.good.kind](run.good.value))] : []));
   }));
+  showTrust();
   const values = valuesOf(result.runs[0]);
   $("written").replaceChildren(...readModel(state.shownFormula).map((line) => draw(numbered(line, values))));
   $("each").hidden = !result.solves;
@@ -359,7 +417,7 @@ function showInside() {
   if (!sameWeights() || !inside) return;
   const spans = Object.fromEntries(used.map((name) => { const own = result.spans?.find((one) => one.name === name), xs = seen.columns[name]; return [name, own ? [own.low, own.high] : [Math.min(...xs), Math.max(...xs)]]; }));
   const start = { ...result.fixed, ...Object.fromEntries(result.learned.map((name, i) => [name, runs[0].path[0][i]])) };
-  drawInside({ ...result, spans, start, run, k: run ? at(run) : 0, values: run ? valuesOf(run) : state.plan.weights, sides: [$("side0").value, $("side1").value], look: state.look, onlook: redraw, end: run ? askedUpTo(at(run)) : null });
+  drawInside({ ...result, spans, start, run, k: run ? at(run) : 0, values: run ? valuesOf(run) : state.plan.weights, sides: [$("side0").value, $("side1").value], look: state.look, onlook: redraw, end: run ? askedUpTo(at(run)) : null, others: run === runs[0] ? state.checked?.others ?? [] : [] });
 }
 
 /** While a changed formula waits for its answer, its weights do not fit the picture. */
@@ -868,6 +926,7 @@ function connect() {
     state.through = Object.fromEntries(result.learned.map((name, i) => [name, run.path[at(run, time)][i]]));
     update(() => setTime(time));
   });
+  $("check").addEventListener("click", check);
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setTime(0); });
   $("time").addEventListener("input", (event) => { const time = Math.round(event.target.valueAsNumber); play(false); setTime(time); });
