@@ -15,6 +15,17 @@ LOOPS = Path(__file__).with_name("loops.wasm")
 REPLACE = 30  # the place of the function in NumPy's list for other programs, which never changes
 
 
+# The loops of `loops.c`, with how many numbers go in and out. The last ones need those of NumPy as well.
+NEW = ((np.matmul, "product", 3), (np.exp, "exponent", 2), (np.tanh, "bend", 2))
+SIGNS = (
+    (np.add, "sum", 3),
+    (np.subtract, "minus", 3),
+    (np.multiply, "times", 3),
+    (np.divide, "over", 3),
+    (np.sqrt, "root", 2),
+)
+
+
 def use_quick_loops() -> bool:
     """Whether it worked. If not, everything is as before, only slower."""
     try:
@@ -23,14 +34,28 @@ def use_quick_loops() -> bool:
         python.PyCapsule_GetPointer.argtypes = ctypes.py_object, ctypes.c_char_p
         listed = python.PyCapsule_GetPointer(inside._UFUNC_API, None)
         address = ctypes.cast(listed, ctypes.POINTER(ctypes.c_void_p))[REPLACE]
-        takes = ctypes.py_object, ctypes.c_void_p, ctypes.POINTER(ctypes.c_int), ctypes.c_void_p
+        pointer = ctypes.POINTER(ctypes.c_void_p)
+        takes = ctypes.py_object, ctypes.c_void_p, ctypes.POINTER(ctypes.c_int), pointer
         replace = ctypes.PYFUNCTYPE(ctypes.c_int, *takes)(address)
-        for ufunc, name, numbers in ((np.matmul, "product", 3), (np.exp, "exponent", 2), (np.tanh, "bend", 2)):
-            for kind in (np.float32, np.float64):
+        loops.keep.argtypes, loops.keep.restype = (ctypes.c_int, ctypes.c_int, ctypes.c_void_p), None
+
+        def put(ufunc, loop, kinds):
+            """Puts a loop in its place and gives back the one that was there."""
+            old = ctypes.c_void_p()
+            if replace(ufunc, loop, kinds, ctypes.byref(old)) or not old.value:
+                raise ValueError(f"{ufunc} has no such loop")
+            return old
+
+        for wide, kind in enumerate((np.float32, np.float64)):
+            for sign, (ufunc, name, numbers) in enumerate((*SIGNS, *NEW)):
                 kinds = (ctypes.c_int * numbers)(*[np.dtype(kind).num] * numbers)
-                loop = getattr(loops, f"{name}{8 * kind().nbytes}")
-                if replace(ufunc, ctypes.cast(loop, ctypes.c_void_p), kinds, None):
-                    return False
+                loop = ctypes.cast(getattr(loops, f"{name}{32 << wide}"), ctypes.c_void_p)
+                if sign < len(SIGNS):
+                    # NumPy adds nothing up between these two lines, so the new loop always knows the old one.
+                    old = put(ufunc, loop, kinds)
+                    loops.keep(wide, sign, old)
+                else:
+                    put(ufunc, loop, kinds)
         return _right()
     except (AttributeError, OSError, ValueError):
         return False

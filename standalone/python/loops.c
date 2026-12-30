@@ -1,12 +1,13 @@
 // Quick loops for the version without a server. NumPy comes to the browser without a fast matrix product and
 // calculates one number at a time. `loops.py` puts the loops of this file in the place of its own: the matrix
-// product, exp and tanh, for numbers of 4 and of 8 bytes. All take the arguments of a loop of a NumPy "ufunc".
+// product, exp and tanh, and sums, products and roots, for numbers of 4 and of 8 bytes. All take the arguments of a loop of a NumPy "ufunc".
 // The answers are the same up to the rounding of the last digits.
 //
 // clang --target=wasm32-unknown-emscripten -O2 -msimd128 -ffreestanding -fPIC -nostdlib -shared -Wl,--experimental-pic,--no-entry,--strip-all loops.c -o loops.wasm
 #include <wasm_simd128.h>
 
 typedef __INTPTR_TYPE__ step_t;
+typedef void loop_t(char **args, const step_t *dims, const step_t *steps, void *data);
 #define SEEN __attribute__((visibility("default")))
 
 // ---- The matrix product
@@ -178,3 +179,44 @@ EACH(exponent32, float, 4, exp32)
 EACH(exponent64, double, 2, exp64)
 EACH(bend32, float, 4, tanh32)
 EACH(bend64, double, 2, tanh64)
+
+// ---- + - * / and roots. These are exact, so their answers are those of NumPy in every digit.
+
+static loop_t *before[2][5]; // the loops of NumPy, for everything that does not lie in a row
+
+/** Keeps the loop that NumPy had for a sign: 0 to 4 for + - * / and roots, wide for numbers of 8 bytes. */
+SEEN void keep(int wide, int sign, loop_t *loop) { before[wide][sign] = loop; }
+
+#define TWO_IN_A_ROW(NAME, T, WIDE, SPLAT, WITH, PLACE) \
+SEEN void NAME(char **args, const step_t *dims, const step_t *steps, void *data) { \
+  const step_t n = dims[0], size = sizeof(T), a = steps[0], b = steps[1]; \
+  if (n < 2 * WIDE || steps[2] != size || (a && a != size) || (b && b != size) || !(a || b)) { before PLACE(args, dims, steps, data); return; } \
+  const T *x = (const T *)args[0], *y = (const T *)args[1]; T *out = (T *)args[2]; step_t i = 0; \
+  if (a && b) for (; i + WIDE <= n; i += WIDE) wasm_v128_store(out + i, WITH(wasm_v128_load(x + i), wasm_v128_load(y + i))); \
+  else if (a) { const v128_t one = SPLAT(y); for (; i + WIDE <= n; i += WIDE) wasm_v128_store(out + i, WITH(wasm_v128_load(x + i), one)); } \
+  else { const v128_t one = SPLAT(x); for (; i + WIDE <= n; i += WIDE) wasm_v128_store(out + i, WITH(one, wasm_v128_load(y + i))); } \
+  if (i < n) { \
+    char *rest[3] = {args[0] + i * a, args[1] + i * b, args[2] + i * size}; const step_t left = n - i; \
+    before PLACE(rest, &left, steps, data); \
+  } \
+}
+#define ROOTS(NAME, T, WIDE, ROOT, PLACE) \
+SEEN void NAME(char **args, const step_t *dims, const step_t *steps, void *data) { \
+  const step_t n = dims[0], size = sizeof(T); step_t i = 0; \
+  if (steps[0] == size && steps[1] == size) \
+    for (; i + WIDE <= n; i += WIDE) wasm_v128_store(args[1] + i * size, ROOT(wasm_v128_load(args[0] + i * size))); \
+  if (i < n) { \
+    char *rest[2] = {args[0] + i * steps[0], args[1] + i * steps[1]}; const step_t left = n - i; \
+    before PLACE(rest, &left, steps, data); \
+  } \
+}
+TWO_IN_A_ROW(sum32, float, 4, wasm_v128_load32_splat, wasm_f32x4_add, [0][0])
+TWO_IN_A_ROW(minus32, float, 4, wasm_v128_load32_splat, wasm_f32x4_sub, [0][1])
+TWO_IN_A_ROW(times32, float, 4, wasm_v128_load32_splat, wasm_f32x4_mul, [0][2])
+TWO_IN_A_ROW(over32, float, 4, wasm_v128_load32_splat, wasm_f32x4_div, [0][3])
+TWO_IN_A_ROW(sum64, double, 2, wasm_v128_load64_splat, wasm_f64x2_add, [1][0])
+TWO_IN_A_ROW(minus64, double, 2, wasm_v128_load64_splat, wasm_f64x2_sub, [1][1])
+TWO_IN_A_ROW(times64, double, 2, wasm_v128_load64_splat, wasm_f64x2_mul, [1][2])
+TWO_IN_A_ROW(over64, double, 2, wasm_v128_load64_splat, wasm_f64x2_div, [1][3])
+ROOTS(root32, float, 4, wasm_f32x4_sqrt, [0][4])
+ROOTS(root64, double, 2, wasm_f64x2_sqrt, [1][4])

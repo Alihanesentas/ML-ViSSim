@@ -25,6 +25,8 @@ LEAVES = ("generate_data", "configure_model", "define_function", "begin_diffusio
 # The trainings that are over in a first answer: what begins them, and what lets them go on.
 TRAINS = {"begin_diffusion": "train_diffusion", "begin_gan": "train_gan", "train_attention": "continue_attention"}
 
+ALL = {"since": 10**6, "frames": 10**6}  # nothing that was learned before has to be sent again
+
 # Many pages are calculated side by side, so each of them takes one processor.
 for library in ("OPENBLAS", "OMP", "MKL", "VECLIB_MAXIMUM"):
     os.environ.setdefault(f"{library}_NUM_THREADS", "1")
@@ -73,7 +75,7 @@ def answers(asked: list) -> list[dict]:
         if path in TRAINS:
             state = content["state"]
             while state in ("learning", "running"):
-                state = answer(TRAINS[path], {"id": content["id"]})["state"]
+                state = answer(TRAINS[path], {"id": content["id"]} | ALL)["state"]
             content = answer(path, body)
         found.append({"path": path, "body": body, "content": content} | after(path, body, content, answer))
     return found
@@ -84,7 +86,7 @@ def after(path: str, body: dict, content: dict, answer) -> dict:
     if path == "begin_diffusion":
         return {"again": [[path, body], ["take_diffusion", answer("give_diffusion", {"id": content["id"]})]]}
     if path == "train_attention":
-        return {"again": [[path, body]], "trains": [TRAINS[path], {"id": content["id"], "since": 10**6}]}
+        return {"again": [[path, body]], "trains": [TRAINS[path], {"id": content["id"]} | ALL]}
     return {"again": [[path, body]]} if path in LEAVES else {}
 
 
