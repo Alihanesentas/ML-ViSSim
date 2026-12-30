@@ -15,7 +15,7 @@ main .info, :is(#view, #places, #stages, #player) .info { position: relative; fl
 .wide > .info { top: 10px; }
 .file > .info { top: 14px; right: 8px; }
 .check > .info { margin-left: auto; }
-:is(#setup, .controls) > :is(select, input):has(+ .info), fieldset :is(select, input):has(+ .info):not(.row *, .setting *, .wide *, .range *), #setup button:has(+ .info):not(.own-feature *, .buttons *, .pair *, .switch *), #check:has(+ .info) { width: calc(100% - 26px); }
+:is(#setup, .controls) > :is(select, input):has(+ .info), fieldset :is(select, input):has(+ .info):not(label *, .setting *, .wide *, .range *), #setup button:has(+ .info):not(.own-feature *, .buttons *, .pair *, .switch *), #check:has(+ .info) { width: calc(100% - 26px); }
 #method:has(+ .info), #world:has(+ .info), #equations-part > textarea:has(+ .info) { width: calc(100% - 26px); display: inline-block; }
 :is(select, input, button) + .info { margin-left: 8px; }
 .hint > .info { margin-left: 6px; }
@@ -23,6 +23,8 @@ main .info, :is(#view, #places, #stages, #player) .info { position: relative; fl
 /* Groups whose controls fill the whole width leave a strip for the sign. */
 :is(.own-feature, #ranges, #numbers, #own > label, #spans):has(> .info) { position: relative; padding-right: 26px; }
 :is(.own-feature, #ranges, #numbers, #own > label, #spans) > .info { position: absolute; right: 0; top: 16px; translate: 0 -50%; }
+#numbers:has(> .info) .number { grid-template-columns: minmax(0, 1fr) auto 66px; gap: 6px; }
+:is(h2, figcaption) > .info { margin-left: 8px; }
 .sheet h2:has(> .info) { display: flex; align-items: center; gap: 8px; }
 .sheet h2:has(> .info) button { width: auto; }
 .term.heads .info { margin-left: 6px; }
@@ -56,7 +58,7 @@ main .info, :is(#view, #places, #stages, #player) .info { position: relative; fl
   :is(.own-feature, #ranges, #numbers, #own > label, #spans) > .info { top: 22px; }
   :is(select, input, button) + .info { margin-left: 6px; }
   .row:has(> .info) { padding-right: 34px; }
-  .setting > .info { top: 22px; }
+  .setting > .info { top: 14px; }
   .setting:has(> .info) input[type=number] { width: calc(100% - 34px); margin-right: 34px; }
   /* Here the settings are a column, in which the sign goes back up beside its menu. */
   #setup > select + .info { align-self: flex-end; margin-top: -56px; margin-right: 4px; }

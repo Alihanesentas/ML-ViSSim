@@ -82,17 +82,13 @@
   "penalty": "Large weights cost something. It keeps the border smooth and helps against learning noise by heart. Too much, and the network can say hardly anything.",
   "epochs": "How often every point is read. More fits the learned points better, but from some epoch on often not the new ones.",
   "#own-points .switch": {
-    "name": "Pointer",
-    "text": "What a click or a stroke on the board does.",
+    "name": "Your points",
+    "text": "Click into the field for one point, or draw for many. The network learns from exactly these.",
     "options": {
       "0": "Sets blue points.",
       "1": "Sets orange points.",
       "erase": "Takes points away."
-    }
-  },
-  "#board": {
-    "name": "Your points",
-    "text": "Click for one point, or draw for many. The network learns from exactly these.",
+    },
     "covers": "#board-empty"
   },
   "#own-points .file": "A table with two columns of numbers and one with two classes. It is only read by the program on your computer, and each column is scaled to the picture.",
