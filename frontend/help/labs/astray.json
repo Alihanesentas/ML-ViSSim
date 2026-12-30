@@ -1,0 +1,18 @@
+{
+  "law": { "text": "The differential equation the ten networks have to fulfil. Its solution is known here, so one can see who has found it. The networks are never shown it.", "options": {
+    "growth": "Grows from 0.1 towards 1. The line at 0 fulfils the law nearly everywhere too, and many networks get stuck on it.",
+    "push": "A slow decay with one short, hard push in the middle. Few asked times fall into the push, so it is easily missed.",
+    "spring": "A swing that dies away. The longer the time, the more swings must fit." } },
+  "far": "How long the time is over which the law has to hold. A longer time is harder: what is right must spread further from the start.",
+  "points": "At how many times each network is asked whether the law holds. Between them nothing is checked, so with few a network can look right and be wrong.",
+  "neurons": "How many neurons each of the ten networks has. More can bend more often. They do not help a network that is stuck.",
+  "steps": "How many training steps are taken in all, split into ten rounds.",
+  "algorithm": { "text": "How the weights are changed. The law and the asked times stay the same.", "options": {
+    "Gauss-Newton": "Uses how every single check reacts to the weights. Few but costly steps, very exact.",
+    "L-BFGS": "Learns the curvature from its last steps. The usual second stage for a PINN.",
+    "Adam": "Many cheap steps with the slope alone. It needs far more of them." } },
+  "start": "Which of the ten networks is drawn in bold and described in words. All ten are trained either way.",
+  "seed": "The number the first weights of the ten networks are made from. Another one gives ten new beginnings.",
+  "pieces": "In how many of the ten rounds the time grows to its full length. At 1 the whole time is asked from the start, as in the usual way.",
+  "moved": "Which part of the asked times goes to where the law is broken most. The rest stays evenly spread. Too much, and quiet places are forgotten."
+}

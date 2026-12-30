@@ -7,6 +7,8 @@
   in one line what its colours mean. Zooming is smoother, and paths keep their width on the screen.
 - **A light look as well:** the half filled circle beside **Tour** changes all pages from dark to light and back. The choice stays.
   Dark is still the usual one. Every text that was measured in the light look reaches the contrast that is asked for reading (4.5 to 1).
+- **What is this?** A small sign beside every slider, choice, switch and drawing field says in a sentence or two what it is and
+  what changes when it goes up or down. Every option of a list has its own words. It opens with the pointer, a key or a finger.
 - **In the light look heights go from yellow to dark red:** the lowest place of a surface is yellow like the bright heart of a nebula, and
   the colour goes through orange to crimson with the height. The learning agent shows its values with the same colours. The walks have
   colours there that stay apart from the ground, also for eyes that see red and green alike. The dark look keeps its purple.

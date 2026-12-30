@@ -1,0 +1,18 @@
+{
+  "data": { "text": "Which formula the points come from. The method gets only the points.", "options": {
+    "three": "A sum of three powers. A usual first test.",
+    "four": "One power more, and clearly harder.",
+    "waves": "Only a sine inside a sum gives this one.",
+    "corner": "There is no sign for the corner, so it has to be put together from others or only comes close.",
+    "own": "Nothing is given. Click into the picture to set points." } },
+  "tries": "How many formulas may be tested, all together. It is the same for every method.",
+  "seed": "The number all chance is made from. Luck is large here, so try several.",
+  "members": "How many formulas live at the same time. More begin with more variety, but get fewer generations.",
+  "crossed": "How many children are put together from two parents. The others change by themselves.",
+  "deepest": "How deep a formula may be nested. Deeper ones can say more, and grow long without getting better.",
+  "nodes": "How many nodes there are in the net. Most of them are not used, and that is meant to be so.",
+  "wires.change": "How much of the net changes in each child. Too little gets stuck, too much destroys what works.",
+  "together": "Only for the picture: how many tries are shown at once. The search does not change.",
+  "rows.flips": "How many signs of a child change by chance, on average.",
+  "grammar.flips": "How many numbers of a child change by chance, on average. One at the front can change the whole formula."
+}

@@ -1,0 +1,15 @@
+{
+  "people": "How many people there are.",
+  "circles": "In how many circles of friends they live. Each person belongs to one.",
+  "friends": "How many friends somebody has on average. With few some have no tie at all, and nothing can be said about them.",
+  "mixed": "How many of the friends belong to another circle. The more, the less a friend says about oneself.",
+  "told": "Of how many people in each circle it is known where they belong. All others have to be guessed.",
+  "data_seed": "The number the people and their ties are drawn from.",
+  "neurons": "How many numbers describe each person inside the network.",
+  "rate": "How large the training steps are.",
+  "price": "What large weights cost. It keeps the network from only learning the few known people by heart.",
+  "steps": "How long it is trained.",
+  "seed": "The number the first weights are made from.",
+  "far": "How much of a person's colour comes from the friends rather than from what was known at the start. Low stays close to the known ones, high reaches everybody.",
+  "follow": "How often one follows a tie, and otherwise jumps to anybody. At 0 all are equally important. High makes it slower to settle."
+}

@@ -1,0 +1,67 @@
+{
+  "use": [
+    "common",
+    "algorithms",
+    "models",
+    "surfaces"
+  ],
+  "#tabs": {
+    "name": "Surface to change",
+    "text": "The settings below belong to the surface chosen here. The others stay as they are.",
+    "covers": "#tabs input, #add, [title='Show its settings']",
+    "plain": true,
+    "also": {
+      "Add": "One more surface beside the others, as a copy of the chosen one. Then change one thing and compare."
+    }
+  },
+  "#remove": "Takes the chosen surface away. Two always stay.",
+  "algorithm": {
+    "text": "The rule that makes the next step on this surface. The others may use another one."
+  },
+  "samples": "How many points are drawn. All surfaces are made from the same points.",
+  "noise": "How far the points scatter around the true rule. It changes all surfaces alike.",
+  "outliers": "Which part of the points is thrown far off the rule. Compare how much each loss minds.",
+  "seed": "The number the points are drawn from. The same seed gives the same points again.",
+  "fieldset:has(#start0)": {
+    "text": "Where every walk begins, the same place on every surface. A double-click on a surface sets it as well.",
+    "covers": "#start0, #start1"
+  },
+  "#max-steps": "After how many steps a walk is stopped if it has not arrived.",
+  "#view .switch:has([name=range])": {
+    "name": "Scale",
+    "options": {
+      "shared": "The same height is the same cost everywhere, so surfaces can be compared.",
+      "own": "Every surface fills its own box, so its shape can be seen."
+    }
+  },
+  "#view .switch:has([name=height])": {
+    "name": "Height",
+    "text": "How the cost is turned into height. The walks stay the same.",
+    "options": {
+      "linear": "Twice the cost is drawn twice as high.",
+      "log": "Low places are stretched and high ones pressed together."
+    }
+  },
+  "#view .switch:has([name=view])": {
+    "name": "View",
+    "options": {
+      "3d": "The surfaces as landscapes. All turn together.",
+      "2d": "Seen from above, with lines of equal height."
+    }
+  },
+  "#view .switch:has([name=look])": {
+    "name": "Look",
+    "text": "Only how the surfaces are drawn.",
+    "options": {
+      "clear": "One can see through them.",
+      "solid": "Closed blocks, which show the shape better."
+    }
+  },
+  "#places": {
+    "name": "Camera and video",
+    "options": {
+      "whole": "Turns back to the whole surfaces.",
+      "film": "Plays all walks once and saves them as a video file on your computer."
+    }
+  }
+}

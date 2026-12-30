@@ -1,0 +1,13 @@
+{
+  "world": { "text": "What is learned piece after piece.", "options": {
+    "curve": "One curve from left to right. You can see how the older parts bend away.",
+    "digits": "Two new handwritten digits in each piece. At the end all of them have to be told apart." } },
+  "pieces": "Into how many pieces it is split. With digits there are never more than five. The first piece suffers from all that come after it.",
+  "steps": "How long each piece is learned. More fits the new piece better and forgets the old ones more.",
+  "seed": "The number the first weights and the points are made from.",
+  "strength": "How tightly the weights are held, as a power of ten: 1 means 10, -1 means 0.1. Loose forgets, tight cannot learn anything new. The scales of the methods cannot be compared with each other.",
+  "where": { "text": "At which places it writes down what it says before a new piece.", "options": {
+    "old": "Where the old pieces lie. Then their inputs must have been kept, only the answers are not needed.",
+    "new": "Only where the new piece lies. Nothing old is kept, but it says little about the old places." } },
+  "much": "How many examples of every piece, or of every digit, are written down. A few already help a lot."
+}

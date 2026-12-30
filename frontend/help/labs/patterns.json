@@ -1,0 +1,13 @@
+{
+  "count": "How many of the eight pictures are learned. The Hopfield network begins to mix them up when there are many, above all alike ones.",
+  "wanted": "Which of the learned pictures is shown damaged. If it is larger than the number of learned ones, the last one is taken.",
+  "damage": "Which part of the 64 dots is turned over. At 0.5 nothing of the picture is left to recognise.",
+  "data_seed": "Which dots are turned over.",
+  "hopfield.seed": "In which order the dots are asked. Another order may end in another picture.",
+  "sharp": "How much the most alike picture counts more than the others. Low gives a grey mixture of several, high picks one.",
+  "hidden": "How many neurons look for what the dots have in common. Too few cannot hold all pictures.",
+  "rate": "How far one step changes the ties.",
+  "rounds": "How often the machine goes back and forth between dots and neurons before it compares its dream with the picture. 1 is the usual shortcut, more is more exact and slower.",
+  "steps": "How long it learns.",
+  "boltzmann.seed": "The number the first ties and all chance are made from."
+}

@@ -1,0 +1,34 @@
+{
+  "loss": {
+    "text": "What a wrong prediction costs. The cost surface is the mean of it over all rows, so another loss gives another surface.",
+    "options": {
+      "squared": "Twice as wrong costs four times as much. One far outlier can pull the whole line towards it.",
+      "robust": "Large errors cost only in proportion, so outliers pull less."
+    }
+  },
+  "delta": "Up to about this error the robust loss is a parabola like the squared one, and beyond it nearly a straight line. A large δ behaves like the squared error.",
+  "penalty": "Adds the squared size of w0 and w1 to the cost, times λ/2. It pulls the lowest point towards 0. More λ means a simpler answer, not a better fit to these points.",
+  "penalty_l1": "Adds the absolute size of w0 and w1 to the cost, times λ. It folds the surface along the axes, so the lowest point can lie exactly at 0 for one number.",
+  "curve_regression.power": "The second term of the curve is w1 times x to this power. Odd powers bend like an S, even ones like a bowl.",
+  "logistic_regression.weight": "How much a row of class 1 counts against a row of class 0. Above 1 it is worse to miss class 1, so more places are given to it.",
+  "activation": {
+    "text": "How a neuron bends its input. Without a bend, any number of neurons would still give only a straight line.",
+    "options": {
+      "tanh": "An S from −1 to 1. Flat at both ends, where the slope nearly vanishes.",
+      "sigmoid": "An S from 0 to 1.",
+      "relu": "0 below 0, and a straight line above. It has a kink, and no slope at all on the left.",
+      "softplus": "Like ReLU, but with a soft bend instead of the kink.",
+      "sine": "A wave. It can fit repeating data, but makes many valleys."
+    }
+  },
+  "neuron.shift": "A fixed number b that moves the bend of the neuron sideways. It is set here and not learned.",
+  "neuron.offset": "A fixed number c that moves the whole prediction up or down. It is set here and not learned.",
+  "network.neurons": "How many neurons the network has. Each brings three numbers, and there is one more for all. The surface is still only a cut through all these numbers.",
+  "network.seed": "The network is trained three times, and the surface goes through the three results. Another seed gives three other beginnings, and so another cut.",
+  "rosenbrock.a": "Moves the lowest point to w0 = a and w1 = a². The valley keeps its bend.",
+  "rosenbrock.b": "How steep the walls are beside the floor of the valley. The steeper, the smaller the learning rate must be, and the slower the way along the floor.",
+  "himmelblau.a": "The first of the two numbers in the formula. It moves the valleys apart or together, and can make some of them vanish.",
+  "himmelblau.b": "The second number in the formula. It does the same as the first one, with w0 and w1 changed over.",
+  "styblinski_tang.depth": "How deep the four valleys are, and how far they lie from the middle.",
+  "styblinski_tang.tilt": "How much deeper one side is than the other. At 0 all four valleys are equally deep. The larger, the clearer the single lowest one."
+}
