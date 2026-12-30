@@ -1,5 +1,6 @@
 // The playground: a model somebody builds from symbols, with many weights, learned by up to four algorithms.
 import { ApiError, get, post } from "../core/api.js";
+import { showCompany, showNumbersIn, turnNumbers } from "../core/company.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { running } from "../core/formula.js";
@@ -280,13 +281,15 @@ function setTime(time) {
   fill($("time"));
   const end = askedUpTo(k);
   $("now").textContent = `Step ${k} of ${result.last}${end === null ? "" : `, ${result.begins} up to ${short(end, 3)}`}`;
+  // Standing still, the balls glide to their step. They follow the clock while it runs.
+  if (!$("space").hidden) scene.setTime(state.time, !state.playing);
   if (state.shown?.result === result && state.shown.k === k) return;
   state.shown = { result, k };
-  if (!$("space").hidden) scene.setTime(k);
-  else if (!$("map").hidden) showMap();
+  if (!$("map").hidden) showMap();
   else if (!$("inside").hidden) showInside();
-  else drawFit();
+  else if ($("space").hidden) drawFit();
   showNumbers();
+  showNumbersIn();
   drawCharts(k);
 }
 
@@ -851,12 +854,29 @@ function showWalkers() {
     return element("div", { class: "walker", style: `--run:var(${COLORS[i]})` },
       element("div", { class: "top" }, element("i", { class: "dot" }),
         element("select", { "aria-label": "Algorithm", onchange: (event) => { plan.walkers[i] = fresh(event.target.value); showWalkers(); update(); } }, ...menuOf(usable, walker.algorithm)),
-        ...(plan.walkers.length > 1 ? [element("button", { type: "button", class: "remove", "aria-label": `Remove ${kind.label}`, onclick: () => { plan.walkers.splice(i, 1); showWalkers(); update(); } }, "×")] : [])),
+        ...(plan.walkers.length > 1 ? [element("button", { type: "button", class: "remove", "aria-label": `Remove ${kind.label}`, onclick: () => leave(i) }, "×")] : [])),
       element("p", { class: "hint" }, kind.description), ...(own ? [ruleOf(walker, changeRule)] : []),
       ...list.map((h) => (h.options ? choice(h, now(h), (value) => { set(h.name, value); showWalkers(); })
         : element("label", { class: "row" }, h.label, element("input", { type: "number", min: h.low, max: h.high, step: h.whole ? 1 : "any", required: true, value: now(h), onchange: (event) => { if (event.target.reportValidity()) set(h.name, event.target.valueAsNumber); } })))));
   }));
   $("add").hidden = plan.walkers.length >= COLORS.length;
+  showCompany({
+    members: plan.walkers.map((walker, i) => ({ name: nameOf(walker, plan.walkers), color: COLORS[i], leave: plan.walkers.length > 1 ? () => leave(i) : null })),
+    what: "Add an algorithm", menu: plan.walkers.length < COLORS.length ? menuOf(usable) : null, join,
+    heads: ["Step", "Slope", "Cost"], numbers: () => (state.result?.runs ?? []).slice(0, plan.walkers.length).map((run) => { const k = at(run); return [String(k), short(run.slope[k], 3), short(run.cost[k])]; }),
+  });
+}
+
+function join(name) {
+  state.plan.walkers.push(fresh(name));
+  showWalkers();
+  update();
+}
+
+function leave(i) {
+  state.plan.walkers.splice(i, 1);
+  showWalkers();
+  update();
 }
 
 /** Another rule. Its parameters are whatever names stand in it. */
@@ -914,9 +934,7 @@ function connect() {
   $("scaled").addEventListener("change", (event) => { state.plan.data.scaled = event.target.checked; changed(); });
   $("add").addEventListener("click", () => {
     const { walkers } = state.plan, next = ["LBFGS", "Adam", "Momentum", "CMAES"].find((name) => !walkers.some((w) => w.algorithm === name));
-    walkers.push(fresh(next ?? "Adam"));
-    showWalkers();
-    update();
+    join(next ?? "Adam");
   });
   for (const radio of document.getElementsByName("show")) radio.addEventListener("change", () => { state.plan.show = radio.value; showView(radio.value); redraw(); remember(); });
   for (const id of ["axis0", "axis1"]) $(id).addEventListener("change", () => { state.plan.axes = [$("axis0").value, $("axis1").value]; update(); });
@@ -933,7 +951,7 @@ function connect() {
   $("save").addEventListener("click", save);
   filmButton($("film"), story, say);
   connectTabs(redraw);
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setTime(state.time + 1); }, ArrowLeft: () => { play(false); setTime(state.time - 1); }, r: () => { play(false); setTime(0); } }, () => state.result, (key, down) => (!down || !$("space").hidden) && scene.cameras.press(key, down));
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setTime(state.time + 1); }, ArrowLeft: () => { play(false); setTime(state.time - 1); }, r: () => { play(false); setTime(0); }, n: turnNumbers }, () => state.result, (key, down) => (!down || !$("space").hidden) && scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "space"]) watcher.observe($(id));
 }

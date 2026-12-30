@@ -2,13 +2,13 @@
 #surface { touch-action: auto; }
 #surface.turning { touch-action: none; cursor: grab; }
 #pad-frame { position: relative; }
-#pad { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 10px; background: var(--page); cursor: crosshair; touch-action: none; }
+#pad { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: var(--round); background: var(--page); cursor: crosshair; touch-action: none; }
 #clear { position: absolute; right: 6px; top: 6px; height: 28px; font-size: 13px; }
 #shape-controls input[type=text] { width: 100%; text-transform: uppercase; }
 #walk-controls .row { grid-template-columns: 1fr 156px; }
 #learning {
   position: absolute; left: 50%; top: 60px; translate: -50% 0; display: flex; align-items: center; gap: 12px; white-space: nowrap;
-  background: color-mix(in srgb, var(--panel) 86%, transparent); backdrop-filter: blur(14px); border-radius: 14px; box-shadow: var(--lift); padding: 6px 8px 6px 14px;
+  background: color-mix(in srgb, var(--panel) 86%, transparent); border-radius: var(--round); box-shadow: var(--lift); padding: 6px 8px 6px 14px;
   font-variant-numeric: tabular-nums;
 }
 #learned { appearance: none; width: 160px; height: 6px; border: 0; border-radius: 3px; background: var(--line); overflow: hidden; }
@@ -26,7 +26,7 @@
 #facts .keys { padding: 0; }
 #colour i { display: block; height: 6px; border-radius: 3px; margin-bottom: 6px; background: linear-gradient(to right, var(--run-1), var(--run-4), var(--run-2)); }
 #strip { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(86px, 1fr); gap: 8px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-#strip button { height: auto; padding: 0 0 5px; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; text-align: center; font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+#strip button { height: auto; padding: 0 0 5px; border-radius: var(--round); overflow: hidden; display: flex; flex-direction: column; text-align: center; font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums; }
 #strip button[aria-pressed=true] { border-color: var(--depth-2); box-shadow: 0 0 0 1px var(--depth-2); }
 #strip canvas { flex: 1; min-height: 0; width: 100%; background: var(--page); margin-bottom: 4px; }
 #strip small { color: var(--soft); font-size: 12px; }

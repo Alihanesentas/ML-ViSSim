@@ -19,31 +19,17 @@ export const blend = (a, b, part) => a.map((v, i) => v + (b[i] - v) * part);
 
 /**
  * The colours of a field, from nothing to its strongest place, as 256 times three bytes. Halfway a colour does not only
- * get darker, it also turns to a deeper one, as embers do: an orange that is only dimmed would be brown.
+ * get darker, it also turns a little: an orange that is only dimmed would be brown.
  */
 export function glowing(color, base) {
   const [red, green, blue] = color, warm = red > blue;
-  const deep = warm ? [100, 33, 48] : [30, 40, 112], middle = warm ? [red * 0.84, green * 0.68, blue * 0.62] : [red * 0.55, green * 0.62, blue * 0.86];
+  const deep = warm ? [74, 40, 38] : [28, 50, 88], middle = warm ? [red * 0.72, green * 0.62, blue * 0.78] : [red * 0.6, green * 0.72, blue * 0.78];
   const stops = [base, blend(base, deep, 0.85), middle, color], table = new Uint8ClampedArray(3 * 256);
   for (let k = 0; k < 256; k++) {
     const at = (k / 255) * (stops.length - 1), low = Math.min(Math.floor(at), stops.length - 2);
     table.set(blend(stops[low], stops[low + 1], at - low), 3 * k);
   }
   return table;
-}
-
-const halos = new Map();
-/** A round light of one colour, fading out to its edge. It is added to what lies below. */
-export function halo(color) {
-  const name = color.map(Math.round).join();
-  if (halos.has(name)) return halos.get(name);
-  const sprite = new OffscreenCanvas(64, 64), pen = sprite.getContext("2d"), light = pen.createRadialGradient(32, 32, 0, 32, 32, 32);
-  for (const [at, much] of [[0, 0.75], [0.25, 0.4], [0.55, 0.12], [1, 0]]) light.addColorStop(at, rgba(color, much));
-  pen.fillStyle = light;
-  pen.fillRect(0, 0, 64, 64);
-  if (halos.size > 200) halos.clear();
-  halos.set(name, sprite);
-  return sprite;
 }
 
 export class Paper {

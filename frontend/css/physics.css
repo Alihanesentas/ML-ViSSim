@@ -18,7 +18,7 @@ main { grid-template: "setup stage facts" minmax(340px, 1fr) "setup record recor
 #chosen { display: flex; flex-wrap: wrap; gap: 6px; }
 #chosen label { cursor: pointer; }
 #chosen input { position: absolute; opacity: 0; width: 1px; }
-#chosen span { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: 16px; background: var(--panel); color: var(--soft); white-space: nowrap; }
+#chosen span { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: var(--round); background: var(--panel); color: var(--soft); white-space: nowrap; }
 #chosen i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--run); }
 #chosen :checked + span { color: var(--ink); }
 #chosen :checked + span i { background: var(--run); }
@@ -82,7 +82,7 @@ main { grid-template: "setup stage facts" minmax(340px, 1fr) "setup record recor
   #lines, #maps { left: 4px; top: 62px; width: calc(100% - 8px); height: calc(100% - 172px); }
   #stage:has(#maps:not([hidden])) { height: 860px; }
   #chosen { flex-wrap: nowrap; }
-  #chosen span { height: 40px; border-radius: 20px; }
+  #chosen span { height: 40px; border-radius: var(--round); }
   #total { grid-template-columns: minmax(0, 1fr); }
   #total label { grid-row: auto; }
   .term { grid-template-columns: minmax(0, 1fr) 74px 44px; }

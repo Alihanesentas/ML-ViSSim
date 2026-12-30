@@ -1,8 +1,8 @@
 // Draws the layers of a lab: dots, lines, bands, tables of colours and words. It knows no method.
-import { blend, glowing, halo, readColor, rgba } from "../core/paper.js";
+import { blend, glowing, readColor, rgba } from "../core/paper.js";
 
 const NAMES = ["run-1", "run-2", "run-3", "run-4", "run-5", "run-6"];
-const EDGE = { top: 26, side: 34 };
+const EDGE = { top: 20, side: 34 };
 /** A place along something, from 0 to 1, as a colour. */
 const RAMP = [[92, 104, 255], [60, 178, 250], [70, 220, 160], [255, 214, 92], [255, 118, 72]];
 
@@ -11,8 +11,6 @@ const FEW = 60;
 /** The width at which words have their full size, and the smallest size they get. */
 const WIDE = 620, LEAST = 9;
 
-/** More dots than this shine so little that nobody would see it. */
-const SHINING = 140;
 /** Lines of equal height on a field. */
 const LEVELS = 9;
 /** How many frames a trail goes back. */
@@ -43,7 +41,7 @@ export class LabPlane {
     this.pen = canvas.getContext("2d");
     this.pen.scale(sharp, sharp);
     this.pen.lineCap = this.pen.lineJoin = "round";
-    const side = small ? 3 : EDGE.side, up = small ? 3 : EDGE.top, down = small ? 3 : document.getElementById("player").offsetHeight + 38;
+    const side = small ? 3 : EDGE.side, up = small ? 3 : EDGE.top, down = small ? 3 : document.getElementById("player").offsetHeight + 34;
     const room = [width - 2 * side, height - up - down];
     let unit = [room[0] / (right - left), room[1] / (top - bottom)];
     if (equal) unit = Array(2).fill(Math.min(...unit));
@@ -107,17 +105,6 @@ export class LabPlane {
       alpha: Array.isArray(layer.alpha) ? layer.alpha[i] : layer.alpha ?? 1,
     }));
     const round = ([x, y], radius) => { pen.beginPath(); pen.arc(x, y, radius, 0, 7); };
-    if (!small && layer.color !== "soft" && (at.length <= SHINING || layer.trail)) {
-      pen.globalCompositeOperation = "lighter";
-      for (const { at: [x, y], color, radius, alpha } of each) {
-        if (radius < 2.4) continue;
-        const wide = radius * (ring ? 4.4 : 4);
-        pen.globalAlpha = alpha * (ring ? 0.35 : 0.55);
-        pen.drawImage(halo(color), x - wide, y - wide, 2 * wide, 2 * wide);
-      }
-      pen.globalAlpha = 1;
-      pen.globalCompositeOperation = "source-over";
-    }
     for (const { at: place, color, radius, alpha } of each) {
       if (ring) {
         round(place, radius + (small ? 1.5 : 5));
@@ -139,20 +126,12 @@ export class LabPlane {
   }
 
   _lines(layer, colors) {
-    const { pen, small } = this, { width = 1.5, alpha = 1, dash } = layer, few = layer.paths.length <= 12;
+    const { pen, small } = this, { width = 1.5, alpha = 1, dash } = layer;
     pen.setLineDash(dash ? (small ? [2, 3] : [2, 6]) : []);
     layer.paths.forEach((path, i) => {
       const thick = (Array.isArray(width) ? width[i] : width) * (small ? 0.6 : 1), strong = Array.isArray(alpha) ? alpha[i] : alpha, color = this.#color(layer, i, colors);
       pen.beginPath();
       for (const place of path) pen.lineTo(...this.at(place));
-      // A line that matters shines a little.
-      if (!small && !dash && few && thick >= 2 && thick <= 6 && strong > 0.6 && layer.color !== "soft") {
-        for (const [wide, much] of [[5.5, 0.07], [3, 0.12]]) {
-          pen.lineWidth = thick * wide;
-          pen.strokeStyle = rgba(color, much);
-          pen.stroke();
-        }
-      }
       pen.lineWidth = dash && !small ? Math.max(thick, 1.6) : thick;
       pen.strokeStyle = rgba(color, strong);
       pen.stroke();
@@ -177,7 +156,7 @@ export class LabPlane {
     const { pen, small } = this, { rows, columns, box: [left, bottom, right, top], smooth } = layer;
     const [x, y] = this.at([left, top]), [a, b] = this.at([right, bottom]), wide = (a - x) / columns, high = (b - y) / rows;
     if (smooth) return this.#field(layer, colors, x, y, a - x, b - y);
-    const paint = this.#paints(layer, colors), space = small || Math.min(wide, high) < 5 ? 0 : Math.min(Math.min(wide, high) * 0.1, 2), curve = space && Math.min(Math.min(wide, high) * 0.2, 6);
+    const paint = this.#paints(layer, colors), space = small || Math.min(wide, high) < 5 ? 0 : Math.min(Math.min(wide, high) * 0.1, 2);
     if (!space || rows * columns > 9000) {
       const sheet = new OffscreenCanvas(columns, rows), ink = sheet.getContext("2d"), image = ink.createImageData(columns, rows);
       layer.values.forEach((v, i) => paint(v, image.data, 4 * i));
@@ -190,9 +169,7 @@ export class LabPlane {
       paint(v, color, 0);
       if (color[3] < 4) return;
       pen.fillStyle = rgba(color.slice(0, 3), color[3] / 255);
-      pen.beginPath();
-      pen.roundRect(x + (i % columns) * wide + space / 2, y + Math.floor(i / columns) * high + space / 2, wide - space, high - space, curve);
-      pen.fill();
+      pen.fillRect(x + (i % columns) * wide + space / 2, y + Math.floor(i / columns) * high + space / 2, wide - space, high - space);
     });
   }
 
@@ -203,7 +180,7 @@ export class LabPlane {
       const none = blend(stage, [255, 255, 255], 0.07);
       return (v, to, at) => { for (let c = 0; c < 3; c++) to[at + c] = none[c] + (250 - none[c]) * Math.max(v, 0); to[at + 3] = 255; };
     }
-    const [high, low] = tint ? [colors[tint] ?? colors.numbers[0], null] : colors.numbers, up = glowing(high, stage), down = low && glowing(low, stage), most = 0.22 + 0.72 * alpha;
+    const [high, low] = tint ? [colors[tint] ?? colors.numbers[0], null] : colors.numbers, up = glowing(high, stage), down = low && glowing(low, stage), most = low ? 0.16 + 0.6 * alpha : 0.22 + 0.72 * alpha;
     return (v, to, at) => {
       const part = Math.min(Math.abs(v), 1), table = v < 0 && down ? down : up, k = 3 * Math.round(255 * Math.min(part * most, 1));
       for (let c = 0; c < 3; c++) to[at + c] = table[k + c];
@@ -243,14 +220,9 @@ export class LabPlane {
       ink.putImageData(image, 0, 0);
       store.sheet = sheet;
     }
-    pen.save();
-    pen.beginPath();
-    pen.roundRect(x, y, wide, high, small ? 3 : 14);
-    pen.clip();
     pen.imageSmoothingEnabled = true;
     pen.imageSmoothingQuality = "high";
     pen.drawImage(store.sheet, x, y, wide, high);
-    pen.restore();
   }
 
   /** Words are kept until the rest is drawn, so that they can make room for each other. */

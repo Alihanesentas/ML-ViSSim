@@ -1,4 +1,5 @@
 // The page that shows up to four cost surfaces next to each other, with one camera and one playback.
+import { showCompany } from "../core/company.js";
 import { ApiError, get, post } from "../core/api.js";
 import { EXAMPLES } from "./examples.js";
 import { filmButton } from "../core/film.js";
@@ -147,7 +148,8 @@ function makePane(i) {
   const canvas = element("canvas", { "aria-label": `Surface ${LETTERS[i]} with its walk` }), labels = element("div", { class: "labels", "aria-hidden": "true" });
   const dot = element("i", { class: "dot" }), name = element("b"), cost = element("span"), note = element("small"), heights = element("p", { class: "heights" });
   const button = element("button", { type: "button", title: "Show its settings", onclick: () => choose(i) }, dot, name);
-  const root = element("section", { class: "pane", "aria-label": `Surface ${LETTERS[i]}`, style: `--run:var(${COLORS[i]})` }, canvas, labels, element("div", { class: "head" }, button, element("p", { class: "cost" }, cost, " ", note), heights));
+  const out = element("button", { type: "button", class: "leave", hidden: true, "aria-label": `Take surface ${LETTERS[i]} out`, title: "Take it out", onclick: () => leave(i) }, "×");
+  const root = element("section", { class: "pane", "aria-label": `Surface ${LETTERS[i]}`, style: `--run:var(${COLORS[i]})` }, canvas, labels, element("div", { class: "head" }, element("div", { class: "of" }, button, out), element("p", { class: "cost" }, cost, " ", note), heights));
   // Before the camera itself hears of it.
   for (const event of ["pointerdown", "wheel"]) root.addEventListener(event, () => { if (leader !== i) lead(i); }, { capture: true, passive: true });
   $("panes").append(root);
@@ -162,7 +164,7 @@ function makePane(i) {
     sheet.painted();
   };
   scene.setLook(document.querySelector("[name=look]:checked").value);
-  return { root, scene, labels, dot, name, cost, note, heights, texts: [cost, note, heights], button };
+  return { root, scene, labels, dot, name, cost, note, heights, texts: [cost, note, heights], button, out };
 }
 
 const sheet = new Sheet($("sheet"), { panes: () => panes.filter(({ root }) => !root.hidden), draw: () => panes[leader].scene.draw() });
@@ -284,10 +286,10 @@ function setTime(time) {
   $("time").step = state.playing ? "any" : 1;
   $("time").value = state.playing ? state.time : step;
   fill($("time"));
+  for (const { scene } of inOrder()) scene.setTime(state.time, !state.playing);
   if (step === state.moment) return;
   state.moment = step;
   $("now").textContent = `${step} of ${shown.last}`;
-  for (const { scene } of inOrder()) scene.setTime(step);
   shown.panes.forEach(({ run }, i) => {
     panes[i].cost.textContent = short(run.cost[Math.min(step, run.steps)]);
     panes[i].note.textContent = step > run.steps ? `after ${run.steps} steps` : "cost";
@@ -326,6 +328,21 @@ function choose(i) {
   showPaneSettings();
 }
 
+/** One more surface: a copy of the chosen one, with another algorithm if one is named. */
+function join(algorithm) {
+  const { panes: all } = state.plan;
+  all.push({ ...structuredClone(all[state.chosen]), ...(algorithm && { algorithm, walk: null }) });
+  state.chosen = all.length - 1;
+  showPaneSettings();
+  changed();
+}
+
+function leave(i) {
+  state.plan.panes.splice(i, 1);
+  showPaneSettings();
+  changed();
+}
+
 /** What the settings of the chosen surface are now, and the numbers that belong to all of them. */
 function showPaneSettings() {
   const { plan } = state, { panes: all } = plan, model = modelOf(plan);
@@ -335,16 +352,17 @@ function showPaneSettings() {
     element("input", { type: "radio", name: "pane", value: i, checked: i === state.chosen, "aria-label": `Surface ${LETTERS[i]}`, onchange: () => { choose(i); $("tabs").querySelector(":checked").focus(); } }),
     element("span", {}, element("i", { class: "dot", style: `--run:var(${COLORS[i]})` }), LETTERS[i]))));
   $("add").disabled = all.length >= LETTERS.length;
+  const usable = state.catalog.algorithms.filter((a) => a.name !== "OwnRule" && model.algorithms.includes(a.name));
+  showCompany({ members: [], what: "Add a surface like the chosen one, for another algorithm", menu: all.length < LETTERS.length ? menuOf(usable) : null, join });
   $("remove").disabled = all.length < 3;
-  panes.forEach(({ button }, i) => button.setAttribute("aria-pressed", i === state.chosen));
+  panes.forEach(({ button, out }, i) => { button.setAttribute("aria-pressed", i === state.chosen); out.hidden = all.length < 3; });
   const now = (name) => pane.settings[name] ?? model.settings[name];
   const set = (name, value, live, choice) => { pane.settings[name] = value; changed(); if (choice) showPaneSettings(); };
-  const algorithms = state.catalog.algorithms.filter((a) => a.name !== "OwnRule" && model.algorithms.includes(a.name));
   $("pane-settings").replaceChildren(
     ...controlsOf(model, now, set),
     element("label", { class: "row" }, "Algorithm", element("select", {
       onchange: (event) => { Object.assign(pane, { algorithm: event.target.value, walk: null }); changed(); },
-    }, ...menuOf(algorithms, pane.algorithm))),
+    }, ...menuOf(usable, pane.algorithm))),
     element("div", { id: "walk-settings" }),
   );
   showWalk();
@@ -445,13 +463,9 @@ function connect() {
     changed();
   });
   $("add").addEventListener("click", () => {
-    const { panes: all } = state.plan;
-    all.push(structuredClone(all[state.chosen]));
-    state.chosen = all.length - 1;
-    showPaneSettings();
-    changed();
+    join();
   });
-  $("remove").addEventListener("click", () => { state.plan.panes.splice(state.chosen, 1); showPaneSettings(); changed(); });
+  $("remove").addEventListener("click", () => leave(state.chosen));
   for (const id of ["start0", "start1"]) {
     $(id).addEventListener("change", () => {
       const start = [$("start0"), $("start1")];

@@ -1,15 +1,15 @@
 /* The page of all labs. What it says stands above the picture, and all numbers below it. */
-main { grid-template: "setup head head" auto "setup stage stage" minmax(0, 1fr) "setup record facts" 236px / 284px minmax(0, 1fr) 260px; }
-#head { grid-area: head; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 48px; min-height: 76px; padding: 8px 6px 2px; }
+main { grid-template: "setup head head" auto "setup stage stage" minmax(0, 1fr) "setup record facts" 214px / 284px minmax(0, 1fr) 260px; }
+#head { grid-area: head; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 48px; min-height: 66px; padding: 4px 6px 0; }
 #say { margin: 0; max-width: 62ch; font-size: 17px; line-height: 1.4; text-wrap: pretty; }
 #scores { display: flex; gap: 32px; margin: 0; flex: none; }
 #scores div { max-width: 172px; }
 #scores span { min-height: 2.7em; }
 #plane { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
-#plane:focus-visible { outline-offset: -3px; border-radius: 18px; }
+#plane:focus-visible { outline-offset: -3px; }
 #clicks { position: absolute; right: 18px; top: 12px; margin: 0; pointer-events: none; }
-#player #film { width: auto; padding: 0 10px; color: var(--soft); }
-#player #film:hover { color: var(--ink); }
+#player #film { width: auto; margin-left: 20px; border: 0; border-radius: 0; color: var(--soft); }
+#player #film:hover { color: var(--ink); background: none; }
 #setup .row { grid-template-columns: 1fr 142px; }
 #clear, #no-table { width: 100%; margin-top: 12px; }
 #method { width: 100%; }

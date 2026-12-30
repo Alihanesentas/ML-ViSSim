@@ -53,7 +53,7 @@ export function drawMaps(canvas, { size, at }, { grid, ground, runs, start, fact
     const dot = ([x, y], radius, color) => { pen.beginPath(); pen.arc(x, y, radius, 0, 7); pen.fillStyle = color; pen.fill(); };
     pen.save();
     pen.beginPath();
-    pen.roundRect(left, top, size, size, 8);
+    pen.roundRect(left, top, size, size, 2);
     pen.clip();
     pen.drawImage(ground, left, top, size, size);
     for (const [w0, w1] of facts.minimum.places) {
@@ -71,12 +71,12 @@ export function drawMaps(canvas, { size, at }, { grid, ground, runs, start, fact
     Object.assign(pen, { strokeStyle: paint(run.color), lineWidth: 1.8 });
     pen.stroke();
     dot(place(...start), 2.5, "#fff");
-    dot(place(run.w0[k], run.w1[k]).map(near), 5, "#fff");
+    dot(place(run.w0[k], run.w1[k]).map(near), 4.8, "rgba(0, 0, 0, .6)");
     dot(place(run.w0[k], run.w1[k]).map(near), 3.4, paint(run.color));
     pen.restore();
     if (i !== chosen) return;
     pen.beginPath();
-    pen.roundRect(left + 1, top + 1, size - 2, size - 2, 8);
+    pen.roundRect(left + 1, top + 1, size - 2, size - 2, 2);
     Object.assign(pen, { strokeStyle: "#fff", lineWidth: 2 });
     pen.stroke();
   });

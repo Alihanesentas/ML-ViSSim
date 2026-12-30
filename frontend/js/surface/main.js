@@ -8,9 +8,10 @@ import { filmButton } from "../core/film.js";
 import { drawing, element, short } from "../core/format.js";
 import { unpack } from "../core/neurons.js";
 import { connectOwn, defineOwn, isOwn, readOwn, showOwn } from "./own.js";
+import { showCompany, showNumbersIn, turnNumbers } from "../core/company.js";
 import { connectTabs, connectKeys, clock, say as tell } from "../core/page.js";
 import { showPages } from "../core/pages.js";
-import { showFacts, showStep } from "./readings.js";
+import { HEADS, numbersOf, showFacts, showStep } from "./readings.js";
 import { ruleOf } from "./rule.js";
 import { Scene } from "./scene.js";
 import { choice, configured, fits as fitting, keptSettings, kind, menuOf, readSettings, showSettings, wanted } from "./settings.js";
@@ -141,6 +142,7 @@ async function runAll(current) {
   const last = Math.max(...runs.map((run) => run.steps));
   $("time").max = last;
   scene.setRuns(runs.map((run) => ({ ...run, color: run.walker.color })));
+  showMembers();
   showBowlButton();
   showBatchButton();
   $("rates-for").replaceChildren(...state.walkers.filter(hasRate).map((w) => element("option", { value: w.id }, algorithm(w).label)));
@@ -219,14 +221,37 @@ function showWalkers() {
       },
     }))));
     const remove = element("button", {
-      type: "button", class: "remove", "aria-label": `Remove ${kind.label}`, title: "Remove",
-      onclick: () => { state.walkers = state.walkers.filter((w) => w !== walker); showWalkers(); refresh(runAll); },
+      type: "button", class: "remove", "aria-label": `Remove ${kind.label}`, title: "Remove", onclick: () => leave(walker),
     }, drawing("svg", { viewBox: "0 0 24 24" }, drawing("path", { d: "M5 5l14 14M19 5 5 19" })));
     return element("div", { class: "walker", style: `--run:var(${walker.color})` },
       element("div", { class: "top" }, element("i", { class: "dot" }), menu, ...(state.walkers.length > 1 ? [remove] : [])),
       element("p", { class: "hint" }, kind.description), own ? ruleOf(walker, changeRule) : element("p", { class: "hint formula" }, kind.formula), ...settings);
   }));
   $("add").hidden = state.walkers.length >= COLORS.length;
+  showMembers();
+}
+
+function join(name) {
+  addWalker(name);
+  showWalkers();
+  refresh(runAll);
+}
+
+function leave(walker) {
+  state.walkers = state.walkers.filter((w) => w !== walker);
+  showWalkers();
+  refresh(runAll);
+}
+
+/** The same algorithms once more, in the picture itself. */
+function showMembers() {
+  const { walkers, model, catalog } = state, full = walkers.length >= COLORS.length;
+  showCompany({
+    members: state.swarm ? [] : walkers.map((walker) => ({ name: nameOf(walker, walkers), color: walker.color, leave: walkers.length > 1 ? () => leave(walker) : null })),
+    what: "Add an algorithm", menu: full || state.swarm ? null : menuOf(catalog.algorithms.filter((a) => model.algorithms.includes(a.name))), join, heads: state.swarm ? [] : HEADS,
+    // A new one has no numbers before its walk is calculated.
+    numbers: () => { const step = state.shown?.step ?? 0; return walkers.map(({ id }) => { const run = state.runs.find((one) => one.walker.id === id); return run ? numbersOf(run, step) : []; }); },
+  });
 }
 
 /** Use another rule for a walker. Its parameters are whatever names stand in it. */
@@ -280,15 +305,17 @@ function setTime(time) {
   if (!state.runs.length) return;
   state.time = Math.min(Math.max(time, 0), lastStep());
   const step = Math.floor(state.time);
-  // While it plays, the handle glides. The balls and all numbers still go from step to step.
+  // While it plays, the handle and the balls glide. All numbers still go from step to step.
   $("time").step = state.playing ? "any" : 1;
   $("time").value = state.playing ? state.time : step;
   fill($("time"));
   $("now").textContent = `${step} of ${lastStep()}`;
-  scene.setTime(state.time);
+  // Standing still, the balls glide to their step. They follow the clock while it runs.
+  scene.setTime(state.time, !state.playing);
   if (step !== state.shown?.step || state.runs !== state.shown.runs) {
     state.shown = { step, runs: state.runs };
     showStep(step);
+    showNumbersIn();
     drawSlices();
     drawWorked();
     showCrowd(step);
@@ -328,6 +355,7 @@ async function startSwarm(current, which = 0) {
   const colors = result.valley.map((valley) => (valley === null ? "--soft" : VALLEYS[valley % VALLEYS.length]));
   scene.setSwarm({ places: new Float32Array(unpack(result.paths).buffer), steps: result.steps }, colors);
   $("swarm").setAttribute("aria-pressed", "true");
+  showMembers();
   showBowlButton();
   showBatchButton();
   $("swarm-for").hidden = state.walkers.length < 2;
@@ -370,6 +398,7 @@ function leaveSwarm() {
   state.swarm = state.shown = null;
   scene.setSwarm(null);
   $("swarm").setAttribute("aria-pressed", "false");
+  showMembers();
   showBowlButton();
   showBatchButton();
   $("crowd").hidden = $("swarm-for").hidden = true;
@@ -458,7 +487,7 @@ function apply(kept) {
   }
   showSource();
   if (kept.start?.length === 2 && kept.start.every(Number.isFinite)) setStart(kept.start);
-  state.walkers = kept.walkers.slice(0, 3).filter((w) => known(state.catalog.algorithms, w.algorithm) && COLORS.includes(w.color)).map((w) => {
+  state.walkers = kept.walkers.slice(0, COLORS.length).filter((w) => known(state.catalog.algorithms, w.algorithm) && COLORS.includes(w.color)).map((w) => {
     const walker = { id: nextId++, color: w.color };
     setAlgorithm(walker, w.algorithm);
     if (w.algorithm !== "OwnRule") for (const h of algorithm(walker).hyperparameters) if (fitting(h, w.settings?.[h.name])) walker.settings[h.name] = w.settings[h.name];
@@ -549,9 +578,7 @@ function connect() {
   });
   $("add").addEventListener("click", () => {
     const unused = ["Momentum", "Adam", "Newton", "GradientDescent"].find((name) => !state.walkers.some((w) => w.algorithm === name));
-    addWalker(unused);
-    showWalkers();
-    refresh(runAll);
+    join(unused);
   });
   for (const id of ["start0", "start1"]) {
     $(id).addEventListener("change", () => {
@@ -603,7 +630,7 @@ function connect() {
     if (current()) say("Saved. Open it in Jupyter, or in Google Colab with File, Upload notebook.");
   }));
 
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); }, 0: () => { followBall(false); scene.cameras.visit("whole"); }, f: () => $("follow").click() }, () => state.runs.length, (key, down) => scene.cameras.press(key, down));
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); }, 0: () => { followBall(false); scene.cameras.visit("whole"); }, f: () => $("follow").click(), n: turnNumbers }, () => state.runs.length, (key, down) => scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["record", "fit"]) watcher.observe($(id));
 }

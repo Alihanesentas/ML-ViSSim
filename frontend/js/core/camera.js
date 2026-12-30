@@ -36,6 +36,7 @@ export class Cameras {
     this.sliding.touches.ONE = THREE.TOUCH.PAN;
     this.flat = false;
     this.zoom = 0; // how much of a turn of the wheel is still to come, as a logarithm
+    this.pull = 0; // how fast it is coming, so that a zoom starts as softly as it ends
     this.held = new Set();
     this.speed = new THREE.Vector3();
     this.goal = null; // the ball that is followed
@@ -45,7 +46,7 @@ export class Cameras {
   }
 
   #controls(camera, settings) {
-    const controls = Object.assign(new OrbitControls(camera, this.canvas), { enableDamping: !calm(), dampingFactor: 0.09, screenSpacePanning: true, ...settings });
+    const controls = Object.assign(new OrbitControls(camera, this.canvas), { enableDamping: !calm(), dampingFactor: 0.07, screenSpacePanning: true, zoomToCursor: true, ...settings });
     controls.addEventListener("change", () => { if (!this.leader) this.ondraw(); });
     return controls;
   }
@@ -78,7 +79,7 @@ export class Cameras {
   /** Fly to a place: "whole", "w0", "w1", "above" or { from, to }. */
   visit(place) {
     if (!this.flat) return this.#fly(PLACES[place] ?? place);
-    this.zoom = 0;
+    this.zoom = this.pull = 0;
     this.map.position.set(0, 5, 0);
     this.sliding.target.set(0, 0, 0);
     this.map.zoom = 1;
@@ -93,7 +94,7 @@ export class Cameras {
   }
 
   #fly(place, then) {
-    this.zoom = 0;
+    this.zoom = this.pull = 0;
     this.flight?.then?.();
     if (calm()) {
       this.#put(place);
@@ -134,7 +135,7 @@ export class Cameras {
   /** Look from where other cameras look, now and from now on. Null: move by itself again. */
   imitate(leader) {
     this.leader = leader;
-    if (leader) Object.assign(this, { flight: null, zoom: 0 });
+    if (leader) Object.assign(this, { flight: null, zoom: 0, pull: 0 });
   }
 
   #copy({ space, turning, map, sliding }) {
@@ -157,8 +158,8 @@ export class Cameras {
     }
     if (this.flight) return this.#onward(ms);
     let going = this.controls.update();
-    if (Math.abs(this.zoom) > 1e-3) {
-      const now = this.zoom * (1 - left(ms, 70));
+    if (Math.abs(this.zoom) > 1e-3 || Math.abs(this.pull) > 1e-5) {
+      const now = this.#zooming(ms);
       this.zoom -= now;
       this.#closer(Math.exp(now));
       going = true;
@@ -177,6 +178,16 @@ export class Cameras {
       }
     }
     return going;
+  }
+
+  /** How much of the zoom comes in this frame: like a mass on a spring that is damped just enough not to swing. */
+  #zooming(ms) {
+    if (calm()) return this.zoom;
+    const fast = 1 / 85, fade = Math.exp(-fast * ms), rest = -this.zoom, speed = this.pull;
+    const lead = speed + fast * rest, after = (rest + lead * ms) * fade;
+    this.pull = (speed - fast * lead * ms) * fade;
+    if (Math.abs(after) < 1e-3 && Math.abs(this.pull) < 1e-5) { this.pull = 0; return this.zoom; }
+    return after - rest;
   }
 
   #onward(ms) {

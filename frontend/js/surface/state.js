@@ -3,7 +3,7 @@ import { short } from "../core/format.js";
 import { $ } from "../core/page.js";
 
 export { $ };
-export const COLORS = ["--run-1", "--run-2", "--run-3"];
+export const COLORS = ["--run-1", "--run-2", "--run-3", "--run-4"];
 export const ENDINGS = {
   minimum: "Arrived at the lowest point",
   local_minimum: "Stuck in a valley that is not the lowest",
