@@ -57,7 +57,11 @@ jobs:
       - run: pip install -r requirements-browser.txt
       # A download that hangs is given up after a moment and begun again.
       - run: echo 'Acquire::Retries "5"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-hanging
-      - run: playwright install --with-deps chromium --only-shell
+      # Some downloads neither end nor fail. After four minutes they are stopped and begun again.
+      - run: |
+          packages() { sudo env "PATH=$PATH" "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" timeout 240 playwright install-deps chromium; }
+          packages || packages || packages
+      - run: playwright install chromium --only-shell
       - run: pytest -q tests/browser --ignore tests/browser/test_site.py
         env:
           PART: ${{ matrix.part }}/5
@@ -85,7 +89,11 @@ jobs:
       - run: pip install -r requirements-browser.txt
       # A download that hangs is given up after a moment and begun again.
       - run: echo 'Acquire::Retries "5"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-hanging
-      - run: playwright install --with-deps ${{ matrix.engine }}
+      # Some downloads neither end nor fail. After four minutes they are stopped and begun again.
+      - run: |
+          packages() { sudo env "PATH=$PATH" "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" timeout 240 playwright install-deps ${{ matrix.engine }}; }
+          packages || packages || packages
+      - run: playwright install ${{ matrix.engine }}
       - run: pytest -q tests/browser/test_site.py
         env:
           SITE_BROWSER: ${{ matrix.engine }}
