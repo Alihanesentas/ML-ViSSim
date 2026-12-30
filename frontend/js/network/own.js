@@ -64,7 +64,7 @@ export class Board {
 
 /** Which columns of the table are x₁, x₂ and the class. */
 export function chooseColumns(host, { numbers, classes, chosen }, onset) {
-  const pick = (name, label, names) => element("label", { class: "row" }, label, element("select", { "aria-label": label, onchange: (event) => onset({ ...chosen, [name]: event.target.value }) },
+  const pick = (name, label, names) => element("label", { class: "row", "data-name": name }, label, element("select", { "aria-label": label, onchange: (event) => onset({ ...chosen, [name]: event.target.value }) },
     ...names.map((column) => element("option", { value: column, selected: column === chosen[name] }, column))));
   const free = numbers.filter((name) => name !== chosen.label);
   host.hidden = false;

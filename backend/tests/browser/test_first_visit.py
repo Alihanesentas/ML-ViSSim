@@ -131,7 +131,14 @@ def test_a_phone_shows_first_what_this_is(phone):
 def test_a_finger_finds_every_button(phone):
     for button in phone.locator("button:visible").all():
         box = button.bounding_box()
-        assert box["height"] >= 40 and box["width"] >= 40, button.inner_text()
+        # The small signs are drawn narrower than the place around them that takes a finger.
+        around = button.evaluate("(one) => parseFloat(getComputedStyle(one, '::before').width)")
+        wide = (
+            max(box["width"], around)
+            if button.evaluate("(one) => one.matches('.info')")
+            else box["width"]
+        )
+        assert box["height"] >= 40 and wide >= 40, button.inner_text()
 
 
 def test_nothing_covers_the_ways_to_look(phone):

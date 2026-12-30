@@ -1,0 +1,23 @@
+{
+  "kind": { "text": "Which points are to be flattened.", "options": {
+    "blobs": "Five heaps, each point with ten numbers.",
+    "roll": "A flat sheet that is rolled up in space. The good picture unrolls it.",
+    "rings": "Two rings that hang in each other like links of a chain. No flat picture can be right everywhere.",
+    "steps": "Two large groups made of three small ones each. See who keeps both levels." } },
+  "rows": "How many points there are.",
+  "noise": "How far the points are scattered away from the clean shape.",
+  "data_seed": "The number the points are drawn from.",
+  "perplexity": "About how many neighbours each point tries to keep near. Small shows fine clumps, some of which are only chance. Large looks more at the whole.",
+  "tsne.steps": "How long the points are moved. In the first quarter they pull harder, so that groups can form.",
+  "umap.neighbours": "How many nearest points each one is tied to. Few show details, many show the large shape.",
+  "least": "How tightly tied points may be packed. It changes how the picture looks, not who belongs together.",
+  "umap.steps": "How long the points are moved. The moves get smaller towards the end.",
+  "pca.seed": "The first two directions. They turn until they are the widest ones, so the end is the same for every number.",
+  "side": "How many neurons the net has on each side. More make a finer map, but then many neurons stay empty.",
+  "som.steps": "How many steps are taken. The reach of each neuron shrinks over them, so a longer run stiffens more slowly.",
+  "som.seed": "The number the net begins with, and how the points are spread around their neuron.",
+  "neurons": "How large the layers are around the two in the middle. The two stay two.",
+  "rate": "How large the training steps are. Too large jumps around, too small does not get there.",
+  "auto.steps": "How long the network is trained.",
+  "auto.seed": "The number the first weights are made from. The picture can turn out quite different."
+}

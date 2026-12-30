@@ -1,0 +1,14 @@
+{
+  "some": { "text": "Which digits are laid out. The network does not know their names.", "options": {
+    "five": "Five that look quite different from each other.",
+    "four": "Four that look alike. Hard to keep apart without names.",
+    "all": "All of them. A plane with two directions is narrow for ten groups." } },
+  "push": "How far the two views of a picture may be moved. It tells the network that the place of a digit does not matter.",
+  "noise": "How much noise is laid over each view. Some keeps it from looking at single dots, much makes different digits alike.",
+  "steps": "How long it learns.",
+  "which": "Which digit is shown twice at the side, as an example of two views. It does not change the learning.",
+  "seed": "The number the first weights and the views are made from.",
+  "straight.push": "Only changes the two example views at the side. This method does not use views.",
+  "straight.noise": "Only changes the two example views at the side. This method does not use views.",
+  "straight.steps": "This method does not learn in steps, so the number changes nothing."
+}

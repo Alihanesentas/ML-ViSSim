@@ -1,0 +1,30 @@
+{
+  "truth": { "text": "The curve the points are made from. No method sees it, it only serves to compare.", "options": {
+    "wave": "A sine. Smooth, and it repeats itself.",
+    "line": "A straight line. Anything bendy that a method finds here is noise.",
+    "bump": "Flat with one hill in the middle.",
+    "step": "A sudden jump. Smooth methods round it off, trees can cut it." } },
+  "rows": "How many points are given. The more, the less the kind of method matters.",
+  "noise": "How far the points are scattered around the true curve.",
+  "gap": "A stretch right of the middle in which no point lies. Look there to see who admits not to know.",
+  "data_seed": "The number the places and the errors of the points are drawn from.",
+  "gp.kernel": { "text": "What the method believes about curves before it sees a point.", "options": {
+    "smooth": "Close places have nearly the same value, with no kinks.",
+    "rough": "Close places are alike, but the curve may be jagged.",
+    "again": "The curve repeats itself after a fixed length. Good only if that length is right." } },
+  "length": "Over what distance a point still says something about its neighbourhood. Short makes a restless curve that quickly forgets, long makes a stiff one.",
+  "period": "After what distance the curve is expected to repeat. It counts only for the kernel that repeats itself.",
+  "height": "How far from zero the curve is expected to go where nothing is known. It sets how wide the band gets there.",
+  "believed": "How noisy the method thinks the points are. Too small, and the curve chases every point; too large, and it calls everything noise. This is its belief, not the real noise.",
+  "gp.seed": "Which five example curves are drawn from the belief. The band and the bold curve do not depend on it.",
+  "bayes.seed": "Which five example curves are drawn from the belief. The band and the bold curve do not depend on it.",
+  "degree": "The curve may use x, x², x³ and so on up to this power. Higher ones bend more and swing wildly beyond the points.",
+  "prior": "How large the weights may be before any point is seen. Small keeps the curve flat, large lets it do nearly anything.",
+  "most": "The penalty at the first step. It then falls evenly, so this only sets how stiff the show begins.",
+  "tube": "How far a point may be from the curve without costing anything. A wide tube ignores small errors, and fewer points hold the curve.",
+  "cost": "What a point outside the tube costs. High bends the curve to reach it, low lets it lie.",
+  "narrow": "How local each point is. High makes a curve that follows single points, low a broad, smooth one.",
+  "trees": "How many small trees are added up, each correcting the ones before. Too many begin to learn the noise.",
+  "depth": "How many cuts in a row one tree may make. 1 is a single step up or down.",
+  "boosting.rate": "Which part of each tree is added. Small needs more trees, but usually ends smoother."
+}

@@ -1,0 +1,12 @@
+{
+  "neurons": "How large the student is. The teacher has 64 neurons. The smaller the student, the less it can take over.",
+  "count": "From how many pictures the student learns. With few of them a teacher helps most, with all 1300 it hardly matters.",
+  "more.count": "Here the student learns from all 1300 pictures, whatever this says. The number only counts for the student without a teacher it is compared with.",
+  "hide": { "text": "Every picture of this digit is kept from the student. It can only hear of it through the small doubts of the teacher.", "options": {
+    "none": "The student sees all ten digits." }, "plain": true },
+  "lift": "Added to what the student says for the hidden digit. It has learned that this answer never comes, so it needs a push to give it. Without a hidden digit it does nothing.",
+  "which": "Which new digit is shown in the picture. It does not change the learning.",
+  "steps": "How long the student learns.",
+  "seed": "The number the first weights and the choice of pictures are made from.",
+  "heat": "How much the teacher's chances are evened out before the student learns them. At 1 it hears almost only the right name, higher it also hears what the digit resembles."
+}

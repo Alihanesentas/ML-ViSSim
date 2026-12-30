@@ -1,0 +1,13 @@
+{
+  "maze": { "text": "Which walls stand between the start and the goal.", "options": {
+    "bowl": "A box around the start, closed towards the goal. One has to go away from the goal first.",
+    "corners": "Walls from both sides, so that the way winds. Being near the goal says little about being nearly there.",
+    "open": "Hardly anything in the way. Here simply going for the goal works." } },
+  "tries": "How many robots may drive, all together.",
+  "members": "How many robots drive in one round. More of them mean fewer rounds.",
+  "seed": "The number all chance is made from. Try a few before you trust a result.",
+  "jump": "How far the numbers of a child's network are from those of its parent. Large changes make robots that drive quite differently.",
+  "kept": "How many places where robots ended are remembered in each round. They count as known from then on, so that nobody is praised twice for the same place.",
+  "goal.kept": "How many places are remembered in each round. This method only looks at the distance to the goal, so here the number changes nothing in the search.",
+  "new": "How much newness counts. 0 is only the goal, 1 only the newness."
+}

@@ -1,5 +1,6 @@
 // The simulations of the web client. A new one is one more line here.
 import { element } from "./format.js";
+import "./help.js";
 import { showWay } from "./way.js";
 import "./theme.js";
 // The address, the name, the picture in the gallery, and what is to be seen.

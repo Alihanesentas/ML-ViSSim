@@ -851,13 +851,13 @@ function showWalkers() {
     const kind = algorithm(walker), own = kind.family === "Your own", set = (name, value) => { walker.settings[name] = value; update(); };
     const list = own ? Object.keys(walker.settings).filter((name) => name !== "rule").map((name) => ({ name, label: name, low: -1e6, high: 1e6 })) : wanted(kind.hyperparameters, (name) => walker.settings[name] ?? kind.hyperparameters.find((h) => h.name === name).default);
     const now = (h) => walker.settings[h.name] ?? h.default;
-    return element("div", { class: "walker", style: `--run:var(${COLORS[i]})` },
+    return element("div", { class: "walker", "data-of-kind": kind.name, style: `--run:var(${COLORS[i]})` },
       element("div", { class: "top" }, element("i", { class: "dot" }),
         element("select", { "aria-label": "Algorithm", onchange: (event) => { plan.walkers[i] = fresh(event.target.value); showWalkers(); update(); } }, ...menuOf(usable, walker.algorithm)),
         ...(plan.walkers.length > 1 ? [element("button", { type: "button", class: "remove", "aria-label": `Remove ${kind.label}`, onclick: () => leave(i) }, "×")] : [])),
       element("p", { class: "hint" }, kind.description), ...(own ? [ruleOf(walker, changeRule)] : []),
       ...list.map((h) => (h.options ? choice(h, now(h), (value) => { set(h.name, value); showWalkers(); })
-        : element("label", { class: "row" }, h.label, element("input", { type: "number", min: h.low, max: h.high, step: h.whole ? 1 : "any", required: true, value: now(h), onchange: (event) => { if (event.target.reportValidity()) set(h.name, event.target.valueAsNumber); } })))));
+        : element("label", { class: "row", "data-name": h.name }, h.label, element("input", { type: "number", min: h.low, max: h.high, step: h.whole ? 1 : "any", required: true, value: now(h), onchange: (event) => { if (event.target.reportValidity()) set(h.name, event.target.valueAsNumber); } })))));
   }));
   $("add").hidden = plan.walkers.length >= COLORS.length;
   showCompany({
