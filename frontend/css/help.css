@@ -22,7 +22,7 @@ main .info, :is(#view, #places, #stages, #player) .info { position: relative; fl
 .switch > .info { margin-left: -6px; }
 /* Groups whose controls fill the whole width leave a strip for the sign. */
 :is(.own-feature, #ranges, #numbers, #own > label, #spans):has(> .info) { position: relative; padding-right: 26px; }
-:is(.own-feature, #ranges, #numbers, #own > label, #spans) > .info { position: absolute; right: 0; top: 8px; }
+:is(.own-feature, #ranges, #numbers, #own > label, #spans) > .info { position: absolute; right: 0; top: 16px; translate: 0 -50%; }
 .sheet h2:has(> .info) { display: flex; align-items: center; gap: 8px; }
 .sheet h2:has(> .info) button { width: auto; }
 .term.heads .info { margin-left: 6px; }
@@ -48,15 +48,17 @@ main .info, :is(#view, #places, #stages, #player) .info { position: relative; fl
 #info .on :is(dt, dd) { color: var(--ink); }
 
 @media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
-  main .info, :is(#view, #places, #stages, #player) .info { width: 20px; height: 20px; min-width: 0; }
-  .info svg, #player .info svg { width: 20px; height: 20px; }
-  .info::before { inset: -11px; }
+  /* As high as a finger needs it, without making a line higher. */
+  main .info, :is(#view, #places, #stages, #player) .info { width: 20px; height: 40px; min-width: 0; margin-top: -10px; margin-bottom: -10px; border-radius: 10px; }
+  .info svg, #player .info svg { width: 20px; height: 20px; margin: 10px 0; }
+  .info::before { inset: 0 -11px; }
+  :is(.own-feature, #ranges, #numbers, #own > label, #spans) > .info { top: 22px; }
   :is(select, input, button) + .info { margin-left: 6px; }
   .row:has(> .info) { padding-right: 34px; }
   .setting > .info { top: 22px; }
   .setting:has(> .info) input[type=number] { width: calc(100% - 34px); margin-right: 34px; }
   /* Here the settings are a column, in which the sign goes back up beside its menu. */
-  #setup > select + .info { align-self: flex-end; margin-top: -46px; margin-right: 4px; }
+  #setup > select + .info { align-self: flex-end; margin-top: -56px; margin-right: 4px; }
   #places > .info { margin-left: -8px; }
   #info { font-size: 15px; }
   #info strong { font-size: 16px; }
