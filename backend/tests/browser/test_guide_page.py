@@ -19,8 +19,6 @@ def visit(browser, address):  # noqa: F811
         page = context.new_page()
         page.add_init_script(SEEN)
         page.on("pageerror", lambda error: problems.append(str(error)))
-        # Leaving a page while they load would leave their files open in the server of the tests.
-        page.route("**/assets/gallery/*", lambda route: route.abort())
         page.goto(f"{address}{place}")
         page.wait_for_load_state("networkidle")
         return page

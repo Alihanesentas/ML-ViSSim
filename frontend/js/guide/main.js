@@ -68,5 +68,9 @@ if (kept) document.querySelector(".lead").after(element("p", { class: "kept" }, 
 // The list of pages asks for the part about a page. A link to a part has to look again, since the pictures came after it.
 const wanted = new URLSearchParams(location.search).get("for");
 const goal = wanted ? parts.find((part) => [...part.querySelectorAll(".open a")].some((link) => pageOf(link.href) === wanted)) : location.hash.length > 1 && document.getElementById(location.hash.slice(1));
-goal?.scrollIntoView?.();
-mark();
+// The typeface comes later and moves everything below it. Whoever has begun to scroll by then stays where they are.
+let moved = false;
+for (const what of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(what, () => { moved = true; }, { once: true, passive: true });
+const go = () => { if (!moved) goal?.scrollIntoView?.(); mark(); };
+go();
+Promise.all([document.fonts.ready, new Promise((done) => { if (document.readyState === "complete") done(); else addEventListener("load", done, { once: true }); })]).then(go);
