@@ -11,6 +11,12 @@ export const grouped = (count) => count.toLocaleString("en");
 /** Numbers that came as text: base64 of single bytes, or of 4-byte numbers. */
 export const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 export const floats = (text) => new Float32Array(bytes(text).buffer);
+/** The way back, for 4-byte numbers. */
+export function packed(numbers) {
+  const all = new Uint8Array(numbers.buffer, numbers.byteOffset, numbers.byteLength), parts = [];
+  for (let at = 0; at < all.length; at += 0x8000) parts.push(String.fromCharCode(...all.subarray(at, at + 0x8000)));
+  return btoa(parts.join(""));
+}
 
 let quiet;
 /** Shows a message. A bad one stays until the next, unless `ms` says how long. */

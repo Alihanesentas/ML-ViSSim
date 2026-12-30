@@ -2,6 +2,8 @@
 
 import threading
 from collections import OrderedDict
+from collections.abc import Iterator
+from itertools import islice
 
 import numpy as np
 
@@ -10,11 +12,14 @@ from core.kept import InParts, Kept
 from services.data.distance_service import Judge
 from services.diffusion.diffusion_service import (
     Exam,
+    Lesson,
     Plan,
     Walk,
     arrows,
     kept,
     levels,
+    moments,
+    prepare,
     seen_by,
     take_noise_away,
     train,
@@ -34,7 +39,8 @@ class Training(InParts):
         self.moments: list[dict] = []
         self._networks: list[np.ndarray] = []
         self._judges: dict[int, Judge] = {}
-        self._exam = Exam(plan)
+        self._exam, self._count = Exam(plan), plan.net().count
+        self._shown: tuple[int, np.ndarray, Iterator[Lesson]] | None = None
         self._steps = train(plan)
         self._take(next(self._steps))
 
@@ -46,6 +52,34 @@ class Training(InParts):
             own, new = self._exam.losses(network)
             self._networks.append(network)
             self.moments.append({"step": number, "loss_own": own, "loss_new": new})
+
+    def lessons(self, since: int, count: int) -> tuple[np.ndarray, list[Lesson]]:
+        """For a graphics card that trains instead of `go_on`: the first numbers of the network,
+        and what it is shown in the next steps. Asked in turn, nothing is drawn twice."""
+        with self._lock:
+            if self._shown is None or self._shown[0] != since:
+                begin, lessons = prepare(self.plan)
+                self._shown = since, begin, islice(lessons, since, None)
+            _since, begin, lessons = self._shown
+            some = list(islice(lessons, count))
+            self._shown = since + len(some), begin, lessons
+        return begin, some
+
+    def take_over(self, losses: np.ndarray, networks: np.ndarray) -> None:
+        """What the graphics card has learned: the loss of every step, and the network at every
+        moment after the first."""
+        steps = moments(self.plan.steps)[1:]
+        if losses.shape != (self.plan.steps,) or networks.size != len(steps) * self._count:
+            raise InvalidInput("This does not belong to the training")
+        if not (np.isfinite(losses).all() and np.isfinite(networks).all()):
+            raise InvalidInput("The numbers became too large")
+        with self._lock:
+            if self.losses:
+                return  # another window was faster
+            parts = dict(zip(steps, networks.reshape(len(steps), -1), strict=True))
+            for step, loss in enumerate(losses.tolist(), 1):
+                self._take((step, loss, parts.get(step)))
+            self.state = "done"
 
     def judge(self, points: int) -> Judge:
         if points not in self._judges:
@@ -65,7 +99,7 @@ class Training(InParts):
             "state": self.state,
             "step": step,
             "steps": self.plan.steps,
-            "numbers": self.plan.net().count,
+            "numbers": self._count,
             "lowest_loss": self._exam.lowest,
             "moments": list(self.moments),
             "since": since,
