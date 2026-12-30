@@ -1,6 +1,6 @@
 """Makes, reads and keeps the datasets of the session. Everything stays in memory."""
 
-import uuid
+from hashlib import sha256
 
 import numpy as np
 
@@ -103,7 +103,7 @@ class DataService:
             far = rng.permutation(samples)[: round(outliers * samples)]
             y[far] += rng.choice([-1, 1], far.size) * rng.uniform(4, 8, far.size)
         # The points of a typed-in formula must lie on that formula, so x stays as it is.
-        return self._add(self._new_id("synth"), name or label, x, y, scale_x=pattern != "own")
+        return self._add("synth", name or label, x, y, scale_x=pattern != "own")
 
     def load_user_data(
         self,
@@ -120,7 +120,7 @@ class DataService:
         if classes:
             y = (y == values[1]).astype(float)
         return self._add(
-            self._new_id("user"),
+            "user",
             name or "Imported data",
             x,
             y,
@@ -128,19 +128,19 @@ class DataService:
             scale_y=standardize and not classes,
         )
 
-    def _add(self, data_id, name, x, y, scale_x=True, scale_y=False) -> Dataset:
+    def _add(self, kind, name, x, y, scale_x=True, scale_y=False) -> Dataset:
         x, x_scale = standardized(x) if scale_x else (x, Scale())
         y, y_scale = standardized(y) if scale_y else (y, Scale())
+        # The same dataset always has the same id, also in another program.
+        parts = repr((name, x_scale, y_scale)).encode(), x.tobytes(), y.tobytes()
+        data_id = kind if kind == "default_data" else f"{kind}_{sha256(b''.join(parts)).hexdigest()[:8]}"
         data = Dataset(data_id, name, x, y, x_scale, y_scale)
+        self._store.pop(data_id, None)
         while len(self._store) >= MAX_DATASETS:
             oldest = next(i for i in self._store if i != "default_data")
             del self._store[oldest]
         self._store[data_id] = data
         return data
-
-    @staticmethod
-    def _new_id(kind: str) -> str:
-        return f"{kind}_{uuid.uuid4().hex[:8]}"
 
 
 def _read_csv(content: str, x_column: str, y_column: str) -> tuple[np.ndarray, np.ndarray]:

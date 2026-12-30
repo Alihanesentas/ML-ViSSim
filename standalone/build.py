@@ -18,8 +18,8 @@ NOT_NEEDED = {"tests"}
 
 
 def backend_files():
-    """Every module of the backend with its place in the archive."""
-    for file in sorted(BACKEND.rglob("*.py")):
+    """Every module of the backend, and its tables, with their places in the archive."""
+    for file in sorted([*BACKEND.rglob("*.py"), *BACKEND.rglob("*.npz")]):
         place = file.relative_to(BACKEND)
         if place.parts[0] not in NOT_NEEDED and not place.parts[0].startswith("."):
             yield file, place

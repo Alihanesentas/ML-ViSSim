@@ -58,7 +58,7 @@ with sync_playwright() as p:
     print("ROW",json.dumps(["gpu",MODE,platform.platform(),platform.machine(),b.version,pg.evaluate("""async()=>{ if(!navigator.gpu) return "no navigator.gpu"; const a=await navigator.gpu.requestAdapter(); if(!a) return "no adapter"; const i=a.info; return [i.vendor,i.architecture,i.device,i.description,a.isFallbackAdapter??i.isFallbackAdapter,navigator.hardwareConcurrency]}""")]),flush=True)
     pg.close()
     for page in pages[k::n]:
-        pg=ctx.new_page(); err=None; pg.on('console',lambda m: print('CON',m.text[:200],flush=True) if m.type=='error' or 'loops' in m.text else None)
+        pg=ctx.new_page(); err=None; pg.on('console',lambda m: print('CON',m.text[-900:],flush=True) if m.type=='error' or 'loops' in m.text else None)
         try:
             pg.goto(base+page)
             pg.wait_for_function("window.__open===0 && Object.keys(window.__t).length && !document.body.hasAttribute('aria-busy') && performance.now()-window.__last>1500",timeout=240000,polling=100)
