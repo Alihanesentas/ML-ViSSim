@@ -139,6 +139,12 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Formulas that breed: reading a row of numbers | a row that was read by hand | `test_formula_lab.py::test_numbers_choose_the_rules` |
 | Formulas that breed: nodes and steps that are not used | they change nothing | `test_formula_lab.py::test_what_is_not_used_does_not_count` |
 | Formulas that breed: how many seeds find it | the same count, made again | `test_formula_lab.py::test_the_examples_say_how_many_seeds_hit_it` |
+| Networks that grow: NEAT | the published number of networks for the four corners | `test_growing_lab.py::test_neat_solves_the_four_corners_about_as_fast_as_published` |
+| Networks that grow: a small network | the same one by hand | `test_growing_lab.py::test_a_small_network_by_hand` |
+| Networks that grow: painted weights | after the place of a link | `test_growing_lab.py::test_every_link_is_painted_after_where_it_is` |
+| Networks that grow: the slope | small steps in every weight | `test_growing_lab.py::test_the_slope_is_that_of_small_steps` |
+| Networks that grow: who dies | the oldest, even if it is the best | `test_growing_lab.py::test_the_oldest_dies_and_not_the_worst` |
+| Networks that grow: how many seeds get it right | the same count, made again | `test_growing_lab.py::test_the_examples_say_how_many_seeds_get_it_right` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |
