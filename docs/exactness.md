@@ -146,6 +146,8 @@
   exception: one of its looks takes in a whole line. The first tenth of every walk is not counted. The shares to compare with are sums over a fine net.
 - In the lab *Learning to learn* the bend that MAML needs is measured with two more slopes close to each other. It agrees with the cost after
   the step to seven digits. The published tests use waves up to a height of 5, here it is 2, and the practice is kept short so that it is quick.
+- In the lab *Which one to ask* the learner with the soft hills gets its doubt from the bend of its cost (Laplace), the network from five
+  trainings with other first weights. After every answer the learner begins anew. With another processor single questions can come in another order.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

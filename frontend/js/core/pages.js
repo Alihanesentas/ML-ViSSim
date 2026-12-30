@@ -27,6 +27,7 @@ export const PAGES = {
     ["lab.html?page=curves", "Curves and doubt", "curves", "Gaussian processes, ridge, lasso and more, with a band for what they do not know."],
     ["lab.html?page=twice", "The error that falls twice", "twice", "With as many weights as points a network is at its worst. With many more it is good again."],
     ["lab.html?page=tables", "Filling the holes", "tables", "Matrix factorization guesses the ratings nobody has given."],
+    ["lab.html?page=asking", "Which one to ask", "asking", "Answers are dear. The learner chooses itself which points it wants to know, and sometimes fools itself."],
   ],
   "Finding order": [
     ["clusters.html", "Finding groups", "clusters", "k-means, a mixture of Gaussians and DBSCAN, step by step."],

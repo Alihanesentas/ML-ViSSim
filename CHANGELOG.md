@@ -61,6 +61,8 @@
   is high. Their visits are held against the exact shares, also where a method fails and does not notice.
 - **Learning to learn:** a new lab. Networks practise on many waves, and then get five points of a new one. MAML, its short form and Reptile
   look for a good place to begin. A click chooses where the new wave is measured.
+- **Which one to ask:** a new lab about active learning. The learner sees all points but has to ask for every colour. Where it asks well it needs
+  half as many answers, and where it is sure of something wrong it never finds out. A click asks a question of your own.
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.

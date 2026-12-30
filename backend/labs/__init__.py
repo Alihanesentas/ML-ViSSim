@@ -2,6 +2,7 @@
 
 from labs.ants import ANTS
 from labs.arms import ARMS
+from labs.asking import ASKING
 from labs.astray import ASTRAY
 from labs.balance import BALANCE
 from labs.bandits import BANDITS
@@ -80,6 +81,7 @@ LABS = {
     "pruning": PRUNING,
     "sampling": SAMPLING,
     "quick": QUICK,
+    "asking": ASKING,
     "digits": DIGITS,
     "flow": FLOW,
     "unusual": UNUSUAL,

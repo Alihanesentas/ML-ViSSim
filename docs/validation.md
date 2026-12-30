@@ -184,6 +184,11 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Learning to learn: many networks at once | each network by itself | `test_quick_lab.py::test_many_networks_at_once_are_each_one_of_its_own` |
 | Learning to learn: the slope through a step | differences of the cost after the step | `test_quick_lab.py::test_the_slope_through_a_step` |
 | Learning to learn: how far it is off | the same number, made again | `test_quick_lab.py::test_the_examples_say_how_far_it_is_off` |
+| Which one to ask: the learner | the slope of its cost is 0, and its bend is that of differences | `test_asking_lab.py::test_the_learner_stands_at_the_lowest_place_and_knows_the_bend` |
+| Which one to ask: a border on a line | halving: 10 questions for 1023 places | `test_asking_lab.py::test_on_a_line_every_question_halves_what_is_left` |
+| Which one to ask: voices | cases worked out by hand | `test_asking_lab.py::test_voices_that_agree_have_nothing_to_gain` |
+| Which one to ask: never the same point twice | the list of questions | `test_asking_lab.py::test_no_point_is_asked_twice` |
+| Which one to ask: who finds the island | the same count, made again | `test_asking_lab.py::test_the_examples_say_who_finds_the_island` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |
