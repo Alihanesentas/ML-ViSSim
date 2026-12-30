@@ -7,7 +7,8 @@
   share of the height, and the scale says both the cost and the wavelength.
 - **A guide to all simulations:** ten chapters lead from the first step downhill to networks, evolution and laws of nature, in an order
   where each part needs only the ones before it. An example opens with its part of the guide beside the picture. Most parts end
-  with a question to answer before looking, and a list at the end says where each word is explained.
+  with a question to answer before looking, and a list at the end says where each word is explained. The text is short and technical, the chapters follow the order of
+  the ten steps, and the panel beside a picture marks the example that is open.
 - **A new look for all pages:** still dark, with one lit picture in the middle, a typeface of its own, sliders like rulers and
   balls with light and shadow that roll from step to step. Every picture has the same colours for the same things, and a lab says
   in one line what its colours mean. Zooming is smoother, and paths keep their width on the screen.
@@ -59,7 +60,7 @@
 - **Keeping the energy:** a new lab. An ordinary and a Hamiltonian network learn from the same measurements how a pendulum, a
   spring or a ball between two valleys moves. Left alone, the first one wins or loses energy with every swing, the second one
   keeps it. With friction, where energy is lost, the second one is wrong.
-- **Generation by generation:** a new lab on evolution, with sixteen methods from the genetic algorithm to CMA-ES. The first
+- **Generation by generation:** a new lab on evolution, with fifteen methods from the genetic algorithm to CMA-ES. The first
   generations are shown slowly: who the parents are, what the children take from them, what changes and who is dropped. Every
   method is run with 20 other seeds as well, and pure chance stands beside them.
 - **Ants find the way:** a new lab. Ants look for the shortest way through all cities, with three published rules for their scent.

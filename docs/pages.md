@@ -23,6 +23,12 @@ come. No page is left out: in the gallery every other one says after which step 
 
 A new step is one line in `frontend/js/core/way.js`, and so is the hint for a new group of pages.
 
+## The guide
+
+[`guide.html`](https://alihanesentas.github.io/ML-ViSSim/guide.html) goes through all simulations in ten chapters, in the order of the ten steps.
+An example that is opened from it has its part of the guide beside the picture, with the way to the next part. **This page in the guide**, in the
+list of pages, leads there from any simulation.
+
 ## Two numbers
 
 - Generate data from a pattern or a formula of your own, or import a CSV table, choose a model, and compare up to four algorithms. The plus at the upper
