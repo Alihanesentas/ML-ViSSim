@@ -69,6 +69,7 @@ main .info, :is(#view, #places, #stages, #player) .info { position: relative; fl
   #places > .info { margin-left: -8px; }
   /* In the line of the time, since the one with the buttons is full. */
   #player > .info { order: -1; }
+  #player > .info:has(+ button) { margin-right: 0; }
   #player:has(> .info) #time { flex-basis: calc(100% - 190px); }
   #player:has(> .info):not(:has(#speed)) #time { flex-basis: calc(100% - 32px); }
   #info { font-size: 15px; }
