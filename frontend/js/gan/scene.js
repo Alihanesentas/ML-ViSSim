@@ -2,7 +2,7 @@
 // Everything stands at the kept moment that is shown. Nothing is made up between two of them.
 import * as THREE from "three";
 import { Cameras, left } from "../core/camera.js";
-import { DOTS } from "../clusters/space.js";
+import { DOTS, RIM } from "../clusters/space.js";
 import { element } from "../core/format.js";
 import { rendererOf } from "../surface/scene.js";
 
@@ -49,7 +49,7 @@ export class RivalScene {
     const uniforms = Object.fromEntries(Object.entries({ ...this.colors, hills: 0 }).map(([name, value]) => [name, { value }]));
     const add = (thing, order) => { Object.assign(thing, { frustumCulled: false, renderOrder: order }); this.world.add(thing); return thing; };
     const lines = (color, opacity) => new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color, opacity, transparent: true, depthTest: false }));
-    const dots = (size) => new THREE.Points(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ ...DOTS, uniforms: { size: { value: size * this.renderer.getPixelRatio() } }, transparent: true, depthTest: false }));
+    const dots = (size) => new THREE.Points(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ ...DOTS, uniforms: { rim: RIM, size: { value: size * this.renderer.getPixelRatio() } }, transparent: true, depthTest: false }));
     this.ground = add(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ ...GROUND, uniforms, transparent: true, side: THREE.DoubleSide })), 0);
     this.sheet = add(lines(this.colors.pale, 0.5), 1);
     this.real = add(dots(9), 2);
@@ -58,6 +58,14 @@ export class RivalScene {
     this.arrows = add(lines(of("--ink"), 0.75), 5);
     new ResizeObserver(() => this.#resize()).observe(canvas);
     this.#resize();
+  }
+
+  /** The page has another look. The ground and the points get their colours with the next run. */
+  recolour() {
+    const style = getComputedStyle(document.documentElement);
+    for (const [name, from] of [["real", "--run-1"], ["made", "--run-2"], ["pale", "--net"], ["page", "--stage"]]) this.colors[name].set(style.getPropertyValue(from).trim());
+    this.sheet.material.color.copy(this.colors.pale);
+    this.arrows.material.color.set(style.getPropertyValue("--ink").trim());
   }
 
   /** run: { real, grid, reach, sheet_side, frames } of which more and more frames may come */

@@ -18,6 +18,22 @@
   --arrow: #1b1530;
   --on-arrow: #f3eefc;
 }
+:root[data-theme=light] {
+  --goal: #c08a10;
+  --pit: #cf8b98;
+  --prize: #2f9a57;
+  --lost: #c5203f;
+  --circle: #0f7f9f;
+  --stone: #8d94a0;
+  --floor: #e2e5ea;
+  --value-0: #dedbe9;
+  --value-1: #c5bbe0;
+  --value-2: #a698ce;
+  --value-3: #8270b6;
+  --value-4: #5b4794;
+  --below-1: #e3c9d1;
+  --below-2: #c793a4;
+}
 .agent { display: flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
 .agent input { width: 16px; height: 16px; margin: 0; accent-color: var(--run); }
 #agents { margin-bottom: 10px; }

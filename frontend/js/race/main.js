@@ -10,6 +10,7 @@ import { plot } from "../core/plot.js";
 import { fill } from "../core/slider.js";
 import { ENDINGS } from "../surface/state.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const RACE = [
   amount("rate", "Learning rate, times the usual", 0.05, 20, fine), pick("schedule", "Rate over time"),
@@ -306,6 +307,7 @@ function connect() {
   connectTabs(draw);
   const jump = (by) => { play(false); setTime(state.time + by); };
   connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); } }, () => state.race);
+  onTheme(() => { if (state.race) state.race.ground = groundOf(state.race.grid); draw(); });
   const watcher = new ResizeObserver(draw);
   for (const id of ["field", "record"]) watcher.observe($(id));
 }

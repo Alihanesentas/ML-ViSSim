@@ -1,4 +1,5 @@
 // All simulations in pictures. It needs no backend, so it is there at once.
+import "../core/theme.js";
 import { element } from "../core/format.js";
 import { PAGES } from "../core/pages.js";
 import { AFTER, WAY, reached, wayTo } from "../core/way.js";

@@ -20,6 +20,7 @@ import { fill } from "../core/slider.js";
 import { $, COLORS, algorithm, chosen, hasRate, lastStep, nameOf, state } from "./state.js";
 import { showSlices } from "./slices.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 import { saveNotebook, showWorked } from "./worked.js";
 
 let nextId = 1;
@@ -338,7 +339,7 @@ function play(on) {
 function jump(change) {
   play(false);
   // Numbers that stand at the present step go with the ball.
-  const at = Math.floor(state.time), open = scene.note.shown, along = open?.k === Math.min(at, state.runs[open.i].steps);
+  const at = Math.floor(state.time), open = scene.note.shown, along = open && open.k === Math.min(at, state.runs[open.i].steps);
   setTime(at + change);
   if (along) scene.openStep(open.i, Math.min(Math.floor(state.time), state.runs[open.i].steps));
 }
@@ -624,6 +625,7 @@ function connect() {
   connectLog(goToStep);
   $("time").addEventListener("input", (event) => { const step = Math.round(event.target.valueAsNumber); play(false); setTime(step); });
 
+  onTheme(() => { scene.recolour(); redraw(); });
   connectTabs(redraw);
   $("try").addEventListener("click", () => refresh(async (current) => { await tryRates(current); if (current()) showRates(rateChanged); }));
   $("search").addEventListener("click", () => refresh(searchSettings));

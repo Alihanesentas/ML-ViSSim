@@ -10,6 +10,7 @@ import { connectPlayer, flatScene, newest, player, showTime } from "../core/play
 import { plot } from "../core/plot.js";
 import { slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const name = new URLSearchParams(location.search).get("page") ?? "curves";
 const MOST_ADDED = 60, DRAWN = 40;  // a drawn curve is kept at 41 places
@@ -328,6 +329,7 @@ function connect() {
   $("clear").addEventListener("click", () => adopt({ ...state.plan, added: [] }, undefined));
   connectPlayer({ state, play, setFrame });
   filmButton($("film"), filmOf, say);
+  onTheme(redraw);
   connectTabs(() => { redraw(); remember(); });
   if (lab.clicks) connectPlane();
   const watcher = new ResizeObserver(redraw);

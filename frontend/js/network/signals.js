@@ -3,6 +3,7 @@
 
 import { built } from "../core/formula.js";
 import { TONES } from "../core/neurons.js";
+import { cssColor, isLight } from "../core/theme.js";
 import { PLANE, featuresOf } from "./features.js";
 
 export const BEND = {
@@ -17,7 +18,7 @@ export function addActivation(formula, { tree }) {
 const ONWARD = 520; // milliseconds from one layer to the next
 const REST = 900; // so long the answer can be read
 const MOST = 140; // lights between two layers
-const COLORS = [TONES[0].join(", "), TONES[2].join(", ")]; // against and for class 1, as everywhere on the page
+const colors = () => [TONES[0].join(", "), TONES[2].join(", ")]; // against and for class 1, as everywhere on the page
 
 /** The features of one point and what every neuron answers, layer by layer. The last one is the chance of class 1. */
 export function forward(point, { weights, shifts }, activation, features = PLANE) {
@@ -107,7 +108,7 @@ export class Signals {
   }
 
   #draw(gone, { run, layout: { at, wire, side, last } }) {
-    const pen = this.#clear(), { point, right, answers, lights } = this.trip, layers = run.sizes.length;
+    const pen = this.#clear(), COLORS = colors(), { point, right, answers, lights } = this.trip, layers = run.sizes.length;
     const here = (left, middle, size) => [left + ((point[0] + run.reach) / (2 * run.reach)) * size, middle - size / 2 + ((run.reach - point[1]) / (2 * run.reach)) * size];
     // Where the light has been, the place of the point shows in the picture of every neuron.
     for (let l = 0; l < layers; l++) {
@@ -125,7 +126,7 @@ export class Signals {
         const [a, b] = here(left, y, size), radius = end ? 4.5 : Math.max(1.6, side / 16);
         pen.beginPath();
         pen.arc(a, b, radius + 1.2, 0, 7);
-        pen.fillStyle = "rgba(0, 0, 0, .7)";
+        pen.fillStyle = `rgb(${cssColor("--rim")})`;
         pen.fill();
         pen.beginPath();
         pen.arc(a, b, radius, 0, 7);
@@ -133,7 +134,8 @@ export class Signals {
         pen.fill();
       });
     }
-    pen.globalCompositeOperation = "lighter";
+    // Light adds up in the dark. On paper it would only become white.
+    if (!isLight()) pen.globalCompositeOperation = "lighter";
     const between = Math.floor(gone / ONWARD);
     for (const { i, j, much, part } of lights[between] ?? []) {
       const picture = light(COLORS[Number(much > 0)]), size = 5 + 13 * part;

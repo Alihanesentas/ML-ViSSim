@@ -6,6 +6,11 @@
   --told: #443a63;
   --wrong: #63333a;
 }
+:root[data-theme=light] {
+  --given: #e1e5ea;
+  --told: #d5cbec;
+  --wrong: #f1c9ce;
+}
 #lines { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #tiles { position: absolute; inset: 0; pointer-events: none; }
 /* The canvas shows the symbols, so that a video has them too. These are there to be pressed. */

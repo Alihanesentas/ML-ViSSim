@@ -2,6 +2,7 @@
 // The step goes to its bottom. Gradient descent believes in a round one that is as wide as its rate
 // allows, Newton's method measures how the ground really bends.
 import * as THREE from "three";
+import { isLight } from "../core/theme.js";
 
 const ROUND = 72, RINGS = 12; // pieces of one ring, and how many rings
 const RIM = 1.12; // the ball stands at 1, the bottom is at 0
@@ -43,7 +44,7 @@ export class Bowl {
     this.group = new THREE.Group();
     this.group.add(
       new THREE.Mesh(part(faces), new THREE.MeshBasicMaterial({ ...seen, side: THREE.DoubleSide, opacity: 0.2 })),
-      new THREE.LineSegments(part(lines), new THREE.LineBasicMaterial({ ...seen, opacity: 0.6, blending: THREE.AdditiveBlending })),
+      new THREE.LineSegments(part(lines), new THREE.LineBasicMaterial({ ...seen, opacity: 0.6, blending: isLight() ? THREE.NormalBlending : THREE.AdditiveBlending })),
     );
     this.group.children.forEach((child, k) => Object.assign(child, { frustumCulled: false, renderOrder: order + k }));
   }
