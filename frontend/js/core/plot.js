@@ -5,6 +5,15 @@ const EDGE = { top: 26, right: 14, bottom: 34, left: 58 };
 /** How wide a letter is on average, to know what fits before it is drawn. */
 const LETTER = 6.4, LINE = 15;
 
+/** What stands in every chart. When its place grows or shrinks later, it is drawn again at that size. */
+const drawn = new WeakMap(), resized = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    const { spec, size } = drawn.get(target);
+    // An empty one was emptied by its page.
+    if (target.childElementCount && `${target.clientWidth} ${target.clientHeight}` !== size) plot(target, spec);
+  }
+});
+
 /** Words on as many lines as they need. */
 function folded(text, width) {
   const lines = [""];
@@ -28,6 +37,8 @@ function folded(text, width) {
  * }
  */
 export function plot(svg, spec) {
+  if (!drawn.has(svg)) resized.observe(svg);
+  drawn.set(svg, { spec, size: `${svg.clientWidth} ${svg.clientHeight}` });
   const width = svg.clientWidth, height = svg.clientHeight;
   svg.classList.add("plot");
   svg.replaceChildren();
@@ -89,13 +100,22 @@ export function plot(svg, spec) {
   inside.append(...bars.map(([at, low, high]) => drawing("line", { class: "bar", x1: x(at), x2: x(at), y1: y(low), y2: y(high) })));
   const above = dots.some((group) => group.onpick || group.above);
   if (!above) inside.append(...dotGroups);
+  // What is still to come is faint. The present step has a dot on every line.
+  const now = spec.cursor === undefined ? null : x(spec.cursor), past = `${id}-past`;
+  if (now !== null) svg.append(drawing("clipPath", { id: past }, drawing("rect", { x: 0, y: 0, width: Math.max(now, 0), height })));
   for (const { points, color, faded } of lines) {
-    inside.append(drawing("path", { d: path(points, x, y), style: `stroke:${color}`, opacity: faded === true ? 0.3 : faded }));
+    const line = { d: path(points, x, y), style: `stroke:${color}` }, much = faded === true ? 0.3 : faded ?? 1;
+    if (now === null) inside.append(drawing("path", { ...line, opacity: much }));
+    else inside.append(drawing("path", { ...line, opacity: 0.25 * much }), drawing("g", { "clip-path": `url(#${past})` }, drawing("path", { ...line, opacity: much })));
   }
   // Points to click lie on top of the lines, a cloud of data below them.
   if (above) inside.append(...dotGroups);
   if (spec.cursor !== undefined) {
     inside.append(drawing("line", { class: "cursor", x1: x(spec.cursor), x2: x(spec.cursor), y1: edge.top, y2: height - edge.bottom }));
+    for (const { points, color, faded } of lines.length <= 6 ? lines : []) {
+      const here = faded ? null : points.findLast((p) => p[0] <= spec.cursor);
+      if (here && Number.isFinite(y(here[1]))) inside.append(drawing("circle", { cx: x(here[0]), cy: y(here[1]), r: 4, style: `fill:${color};stroke:var(--page);stroke-width:2` }));
+    }
   }
   if (spec.tooltip) addTooltip(svg, spec, lines, x, y, width, height, edge);
 }

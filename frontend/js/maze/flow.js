@@ -1,6 +1,7 @@
 // A light from every place of the maze follows the best moves the agent knows. Its colour tells where
 // that ends, so one sees at once how much of the maze has a way to the goal, and how the rest gets lost.
 import * as THREE from "three";
+import { cssColor } from "../core/theme.js";
 
 const MOVE = 260, REST = 1100; // milliseconds for one move, and before all begin again
 const LONGEST = 1.6; // times the longest way, so that circles can be seen as circles
@@ -42,7 +43,7 @@ export class Flow {
     const many = (size, material, all) => new THREE.InstancedMesh(new THREE.SphereGeometry(size, 12, 8), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, ...material }), all);
     // A dark edge keeps a light apart from a bright tile. Its tail gets thinner towards the end.
     this.tails = many(radius, { opacity: 0.5 }, TAIL * count);
-    this.edges = many(radius * 1.35, { color: "#1b1530" }, count);
+    this.edges = many(radius * 1.35, { color: `rgb(${cssColor("--rim")})` }, count);
     this.balls = many(radius, {}, count);
     this.edges.instanceMatrix = this.balls.instanceMatrix;
     [this.tails, this.edges, this.balls].forEach((part, k) => Object.assign(part, { frustumCulled: false, renderOrder: 60 + k }));

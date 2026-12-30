@@ -551,7 +551,7 @@ ARMS = Lab(
     (
         Example("Hunters and prey", "Orange hunts, blue runs. Every round both get a little better against the other. The table on the right is the real test: every hunter against every prey of all rounds.", "chase", {}),
         Example("A long memory helps the hunter", "Here everyone has to run against the best ones of the past too. Over 24 seeds the last hunter then catches about 77 percent of all prey before it instead of 54. For the prey it changes little.", "past", {}),
-        Example("Parasites", "The upper square is a town of networks, the lower one the tests that live next to them. Both only meet their neighbours, and the brighter ones do better. The pink ends show where the best network still fails.", "foes", {}),
+        Example("Parasites", "The upper square is a town of networks, the lower one the tests that live next to them. Both only meet their neighbours, and those with more colour do better. The pink ends show where the best network still fails.", "foes", {}),
         Example("Ten numbers", "1024 tests are many. Asking every network about all of them takes about two times as many questions as asking about a few. But tests by chance are here as good as those that breed.", "sample", {"wires": "ten", "long": 36, "tests": 60, "budget": 20}),
         Example("Ask about everything", "With six numbers there are only 64 tests. Then the simple way is quick enough.", "all", {"wires": "six", "long": 14}),
         Example("Tests with a memory", "What broke a network once is kept, so that nobody forgets what they could do before.", "store", {"wires": "ten", "long": 36, "tests": 60, "budget": 20}),

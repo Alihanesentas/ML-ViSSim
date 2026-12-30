@@ -12,6 +12,7 @@ import { fits, row } from "../core/planform.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { plot } from "../core/plot.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const pick = (name, label, only) => ({ name, label, pick: true, only });
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
@@ -207,7 +208,7 @@ function drawCharts(k) {
     plot($("distances"), { x: { title: "Points, sorted", range: [1, run.points.length] }, y: { title: "Distance" }, lines: [{ name: "distance", color: "var(--run-1)", points: run.distances.map((d, i) => [i + 1, d]) }], references: [{ axis: "y", at: near, name: "near:" }], tooltip: true });
   }
   if (open("starts") || open("counts")) {
-    showTries(run, { onstart: (start, seed) => adopt({ start, seed }, () => play(true)), ongroups: (groups) => adopt({ groups, ...(state.plan.start === "own" && { start: "spread" }) }), onproblem: say });
+    showTries(run, { onstart: (start, seed) => adopt({ start, seed }), ongroups: (groups) => adopt({ groups, ...(state.plan.start === "own" && { start: "spread" }) }), onproblem: say });
   }
 }
 
@@ -382,11 +383,11 @@ function connectPlane() {
     held = null;
     canvas.classList.remove("dragging");
     if (!now) return;
-    if (now.g >= 0 && (now.moved || clicking() === "move")) return find(() => play(true));
+    if (now.g >= 0 && (now.moved || clicking() === "move")) return find();
     if (Math.hypot(at[0] - now.from[0], at[1] - now.from[1]) < 6 && clicking() === "add") click(...at);
   });
   canvas.addEventListener("pointercancel", () => {
-    if (held?.moved) find(() => play(true));
+    if (held?.moved) find();
     held = null;
     canvas.classList.remove("dragging");
   });
@@ -406,7 +407,7 @@ function connectPlane() {
       else {
         const g = nearestCentre(at, Infinity);
         state.plan.centres = state.run.frames[Math.floor(state.frame)].centres.map(rounded);
-        moveCentre(g, state.cross, () => play(true));
+        moveCentre(g, state.cross);
       }
     } else return;
     event.preventDefault();
@@ -475,7 +476,7 @@ function connect() {
     showControls();
     $("example-text").textContent = text;
     play(false);
-    find(() => play(true));
+    find();
   });
   $("clear").addEventListener("click", () => adopt({ added: [] }));
   connectPlayer({ state, play, setFrame, fly: (key, down) => (!down || inSpace()) && space?.cameras.press(key, down) });
@@ -491,6 +492,7 @@ function connect() {
   for (const radio of document.getElementsByName("click")) radio.addEventListener("change", () => $("plane").classList.toggle("move", radio.value === "move"));
   filmButton($("film"), filmOf, say);
   for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => space?.cameras.visit(button.dataset.place));
+  onTheme(() => { if (space?.run) space.setRun(space.run); redraw(); });
   connectTabs(() => { redraw(); remember(); });
   connectPlane();
   const watcher = new ResizeObserver(redraw);
@@ -513,6 +515,6 @@ connect();
 if (shared) recall();
 showControls();
 find(() => {
-  play(true);
+  setFrame(lastFrame());
   offerTour("finding-groups", TOUR, !shared);
 });

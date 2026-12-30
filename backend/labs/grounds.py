@@ -87,7 +87,7 @@ class Ground:
         tall = np.log10(self.heights(np.stack([x, y], axis=-1)) + 0.02)
         shade = (tall.max() - tall) / (tall.max() - tall.min())
         return [
-            cells(shade**1.5, SQUARE, smooth=True, alpha=0.85),
+            cells(shade**1.5, SQUARE, smooth=True, alpha=0.85, relief=-1),
             dots(self.lowest, 2, size=1.6, ring=True, alpha=0.9),
         ]
 

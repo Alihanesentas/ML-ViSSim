@@ -1,11 +1,12 @@
 // Hundreds of walks at once. Every ball has the colour of the valley it will come to rest in, from the
 // first step on, so the colours at the start show which valley catches which part of the surface.
 import * as THREE from "three";
+import { isLight } from "../core/theme.js";
 
 const TAIL = 12; // steps of the path that stay visible behind a ball
 const PIECE = 0.05; // a long step follows the ground in pieces of this length
 const MOST = 24; // so many pieces of a tail are drawn at most
-const BALL = 0.0085, GLOW = 0.075;
+const BALL = 0.0095, SHADOW = 0.05;
 const AWAY = 1e4; // where nobody sees it
 
 export class Swarm {
@@ -19,20 +20,20 @@ export class Swarm {
     steps.reduce((sum, own) => { this.first.push(sum); return sum + own + 1; }, 0);
 
     this.balls = new THREE.InstancedMesh(new THREE.SphereGeometry(BALL, 12, 8), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), this.count);
-    colors.forEach((color, k) => this.balls.setColorAt(k, color.clone().lerp(new THREE.Color("white"), 0.35)));
+    colors.forEach((color, k) => this.balls.setColorAt(k, color.clone().lerp(new THREE.Color("white"), 0.2)));
     // Where a ball has set out, a dot in its colour stays: a map of what every valley catches.
     this.starts = new THREE.InstancedMesh(new THREE.SphereGeometry(BALL * 1.35, 12, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false }), this.count);
     colors.forEach((color, k) => this.starts.setColorAt(k, color.clone().lerp(new THREE.Color("white"), 0.12)));
     const spots = new THREE.BufferGeometry();
     spots.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * this.count), 3));
-    spots.setAttribute("color", new THREE.Float32BufferAttribute(colors.flatMap((color) => color.toArray()), 3));
-    const shining = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true };
-    this.glow = new THREE.Points(spots, new THREE.PointsMaterial({ ...shining, map, size: GLOW, opacity: 0.4 }));
+    const shining = { transparent: true, depthWrite: false, vertexColors: true, blending: isLight() ? THREE.NormalBlending : THREE.AdditiveBlending };
+    // A soft shadow under every ball keeps it apart from the ground and from its neighbours.
+    this.shadows = new THREE.Points(spots, new THREE.PointsMaterial({ transparent: true, depthWrite: false, color: 0x000000, map, size: SHADOW, opacity: isLight() ? 0.25 : 0.6 }));
     const tails = new THREE.BufferGeometry();
-    for (const name of ["position", "color"]) tails.setAttribute(name, new THREE.BufferAttribute(new Float32Array(6 * MOST * this.count), 3));
-    this.tails = new THREE.LineSegments(tails, new THREE.LineBasicMaterial({ ...shining, opacity: 0.85 }));
-    [this.starts, this.tails, this.glow, this.balls].forEach((part, k) => Object.assign(part, { frustumCulled: false, renderOrder: 20 + k }));
-    this.group.add(this.starts, this.tails, this.glow, this.balls);
+    for (const [name, parts] of [["position", 3], ["color", 4]]) tails.setAttribute(name, new THREE.BufferAttribute(new Float32Array(2 * parts * MOST * this.count), parts));
+    this.tails = new THREE.LineSegments(tails, new THREE.LineBasicMaterial({ ...shining, opacity: 0.9 }));
+    [this.starts, this.tails, this.shadows, this.balls].forEach((part, k) => Object.assign(part, { frustumCulled: false, renderOrder: 20 + k }));
+    this.group.add(this.starts, this.tails, this.shadows, this.balls);
   }
 
   /** Lay all paths on the ground. onMap(w0, w1) gives [u, v] from -1 to 1, ground(u, v) a height or null. */
@@ -67,7 +68,7 @@ export class Swarm {
 
   setStep(step) {
     if (!this.pieces) return;
-    const { position, color } = this.tails.geometry.attributes, spot = this.glow.geometry.attributes.position, matrix = new THREE.Matrix4();
+    const { position, color } = this.tails.geometry.attributes, spot = this.shadows.geometry.attributes.position, matrix = new THREE.Matrix4();
     let drawn = 0;
     for (let walk = 0; walk < this.count; walk++) {
       const first = this.first[walk], last = first + this.steps[walk], at = Math.min(first + step, last);
@@ -80,7 +81,7 @@ export class Swarm {
         position.array.set(this.pieces.subarray(6 * piece, 6 * piece + 6), 6 * drawn);
         for (const side of [0, 1]) {
           const much = ((piece + side - begin) / (end - begin)) ** 1.5;
-          color.setXYZ(2 * drawn + side, r * much, g * much, b * much);
+          color.setXYZW(2 * drawn + side, r, g, b, much);
         }
       }
     }
@@ -90,9 +91,9 @@ export class Swarm {
 
   /** Seen from above, sizes are pixels. */
   setView(flat, scale) {
-    const { material } = this.glow;
+    const { material } = this.shadows;
     if (material.sizeAttenuation === flat) Object.assign(material, { sizeAttenuation: !flat, needsUpdate: true });
-    material.size = flat ? 22 : GLOW * scale;
+    material.size = flat ? 15 : SHADOW * scale;
     this.balls.count = this.count;
   }
 }

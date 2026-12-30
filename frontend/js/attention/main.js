@@ -4,11 +4,12 @@ import { drawLines, drawMaps, drawTiles, layout, tone } from "./arcs.js";
 import { EXAMPLES, FIRST, TASKS, USUAL } from "./examples.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element, short } from "../core/format.js";
-import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, showPlaying, calm } from "../core/page.js";
+import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, showPlaying } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { plot } from "../core/plot.js";
 import { fill, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const percent = (part, digits = 1) => `${(100 * part).toFixed(digits)}\u00a0%`;
 const NAMES = { " ": "␣" };
@@ -94,8 +95,6 @@ async function watch(mine) {
   $("learning").hidden = true;
   if (state.job.state === "diverged") say("The numbers became too large. Try a smaller learning rate.");
   document.body.removeAttribute("aria-busy");
-  // The tour shows the training itself.
-  if (!calm() && !$("card")) play("time");
 }
 
 /** Lets every network that is new write behind the sequence. `anew` forgets what the old ones wrote. */
@@ -420,7 +419,7 @@ function filmOf() {
   let over = false;
   const words = () => {
     const { step, exam } = state.reading.frames[state.frame], text = state.run.task === "text";
-    return [{ color: "--depth-2", text: `After ${grouped(step)} steps: ${percent(exam.answers ?? exam.right, 0)} of the ${text ? "characters guessed" : "answers"} right` }];
+    return [{ color: "--violet", text: `After ${grouped(step)} steps: ${percent(exam.answers ?? exam.right, 0)} of the ${text ? "characters guessed" : "answers"} right` }];
   };
   const start = () => play("time", () => play("write", () => { over = true; }));
   return { scene: film, words, play: start, over: () => over || !state.playing, gone: () => state.job.id !== job.id };
@@ -547,6 +546,7 @@ function connect() {
   $("play").addEventListener("click", () => play(state.playing === "time" ? null : "time"));
   $("write").addEventListener("click", () => play(state.playing === "write" ? null : "write"));
   $("reset").addEventListener("click", () => goTo(setFrame, 0));
+  connectSteps((by) => goTo(setFrame, state.frame + by), "moment");
   $("time").addEventListener("input", (event) => goTo(setFrame, event.target.valueAsNumber));
   $("place").addEventListener("input", (event) => goTo(setPlace, begin() + event.target.valueAsNumber));
   $("all").addEventListener("change", () => { play(null); setPlace(state.place, $("all").checked); });
@@ -577,6 +577,7 @@ function connect() {
       ArrowRight: () => goTo(setPlace, state.all ? begin() : state.place + 1), ArrowLeft: () => goTo(setPlace, state.place - 1),
       ArrowUp: () => goTo(setFrame, state.frame + 1), ArrowDown: () => goTo(setFrame, state.frame - 1), Escape: () => goTo((place) => setPlace(place, true), state.place),
     }, () => state.reading);
+  onTheme(redraw);
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record"]) watcher.observe($(id));
 }

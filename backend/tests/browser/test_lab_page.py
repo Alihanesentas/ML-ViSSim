@@ -98,6 +98,18 @@ def test_all_methods_next_to_each_other(page, address, lab):  # noqa: F811
     ready(page)
 
 
+def test_a_line_says_what_the_colours_mean(page, address):  # noqa: F811
+    open_lab(page, address, "swarms")
+    signs = page.locator("#key li")
+    expect(signs.filter(has_text="low ground")).to_be_visible()
+    open_lab(page, address, "curves")
+    expect(signs.filter(has_text="truth")).to_be_visible()
+    # Only one method of this lab draws a tube, so only then is there a word about it.
+    expect(signs.filter(has_text="tube")).to_have_count(0)
+    page.select_option("#method", "tube")
+    expect(signs.filter(has_text="tube")).not_to_have_count(0)
+
+
 def test_a_click_adds_a_point_and_another_takes_it_away(page, address):  # noqa: F811
     open_lab(page, address, "curves")
     box = page.locator("#plane").bounding_box()

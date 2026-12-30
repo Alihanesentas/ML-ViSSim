@@ -6,6 +6,7 @@ pytest tests/browser
 
 import math
 import os
+import re
 import threading
 from base64 import b64decode, b64encode
 from contextlib import contextmanager
@@ -93,17 +94,102 @@ def test_playback(page):
 
 
 def test_comparing_and_reloading(page):
-    page.click("#add")
-    ready(page)
-    expect(page.locator(".walker")).to_have_count(3)
+    for count in (3, 4):
+        page.click("#add")
+        ready(page)
+        expect(page.locator(".walker")).to_have_count(count)
     expect(page.locator("#add")).to_be_hidden()
+    expect(page.locator("#company .plus")).to_be_hidden()
     page.locator(".remove").first.click()
     ready(page)
-    expect(page.locator("#numbers .run")).to_have_count(2)
+    expect(page.locator("#numbers .run")).to_have_count(3)
     before = page.locator("#numbers").inner_text()
     page.reload()
     ready(page)
     assert page.locator("#numbers").inner_text() == before
+
+
+def test_the_plus_in_the_picture_brings_an_algorithm(page):
+    names = page.locator("#company li")
+    expect(names).to_have_count(2)
+    page.locator("#company .plus select").select_option("Adam")
+    ready(page)
+    expect(names).to_have_count(3)
+    expect(names.last).to_contain_text("Adam")
+    expect(page.locator("#numbers .run")).to_have_count(3)
+    expect(page.locator(".walker").last.locator("select").first).to_have_value("Adam")
+    names.first.get_by_role("button").click()
+    ready(page)
+    expect(page.locator(".walker")).to_have_count(2)
+    expect(names).to_have_count(2)
+
+
+def test_the_log_leads_to_every_step(page):
+    page.click("#tab-log")
+    now, here = page.locator("#now"), page.locator("#log [aria-current] td")
+    expect(here.first).to_have_text("300")
+    expect(here.first).to_be_in_viewport()
+    page.evaluate("document.querySelector('#panel-log .scroll').scrollTop = 0")
+    row = page.locator("#log tr[data-row='7']")
+    row.locator("[data-run='1']").first.click()
+    expect(now).to_have_text("7 of 300")
+    expect(here.first).to_have_text("7")
+    # The numbers in the picture are those of the row.
+    note = page.locator(".step-note.on")
+    expect(note).to_contain_text("step 7")
+    exact, shown = (
+        float(part.inner_text().replace("−", "-"))
+        for part in (row.locator("[data-run='1']").first, note.locator("b span").first)
+    )
+    assert shown == pytest.approx(exact, rel=1e-3)
+    row.locator("button").focus()
+    page.keyboard.press("ArrowDown")
+    expect(now).to_have_text("8 of 300")
+    expect(note).to_contain_text("step 8")
+    page.click("#back")
+    expect(here.first).to_have_text("7")
+    expect(note).to_contain_text("step 7")
+
+
+def on_the_way(page, part=0.0):
+    """A point of the screen where a step has its dot: the canvas says so with its hand."""
+    box = page.locator("#surface").bounding_box()
+    for row in range(int(140 + part * 200), int(box["height"]) - 130, 12):
+        for column in range(80, int(box["width"]) - 180, 12):
+            at = box["x"] + column, box["y"] + row
+            page.mouse.move(*at)
+            if page.locator("#surface.on-step").count():
+                return at
+    raise AssertionError("There is no step to click")
+
+
+def test_a_click_on_a_step_shows_its_numbers(page):
+    note = page.locator(".step-note.on .step-words")
+    page.click("#reset")
+    page.click("#step")
+    rest(page)
+    expect(note).to_have_count(0)
+    at = on_the_way(page)
+    page.mouse.click(*at)
+    expect(note).to_have_count(1)
+    assert re.match(r"step [01]\n[−\d.]+\n[−\d.]+\ncost [\d.]+$", note.inner_text())
+    # It says what the backend has calculated, as the list of the start does.
+    if note.inner_text().startswith("step 0"):
+        start = page.input_value("#start0").replace("-", "−")
+        assert note.locator("b span").first.inner_text() == start
+    page.keyboard.press("Escape")
+    expect(note).to_have_count(0)
+    page.mouse.click(*at)
+    expect(note).to_have_count(1)
+    # To turn the picture is no click. One beside every step closes the numbers.
+    page.mouse.move(at[0] + 60, at[1] + 60)
+    page.mouse.down()
+    page.mouse.move(at[0] + 90, at[1] + 70, steps=4)
+    page.mouse.up()
+    expect(note).to_have_count(1)
+    box = page.locator("#surface").bounding_box()
+    page.mouse.click(box["x"] + 20, box["y"] + box["height"] / 2)
+    expect(note).to_have_count(0)
 
 
 def test_start_on_the_surface(page):
@@ -249,6 +335,20 @@ def test_a_look_at_the_import_keeps_the_start(page):
     ready(page)
     assert page.input_value("#start0") == before
     expect(page.locator("#message")).to_have_text("")
+
+
+def test_an_older_link_keeps_all_its_walks(page, address):
+    page.select_option("#example", label="A long, narrow valley")
+    ready(page)
+    expect(page.locator(".walker")).to_have_count(3)
+    # Links from before the ground was yellow and red say "--run-2" where new ones say "--way-2".
+    older = page.url.replace("--way-", "--run-")
+    assert older != page.url
+    # A place of the same site without pictures, whose loading would be broken off.
+    page.goto(f"{address}health")
+    page.goto(older)
+    ready(page)
+    expect(page.locator(".walker")).to_have_count(3)
 
 
 @pytest.mark.parametrize(
@@ -401,8 +501,9 @@ def test_the_log_by_epoch(page):
     expect(page.locator("#log th").first).to_have_text("Epoch")
     expect(page.locator("#numbers .status").first).to_contain_text("epoch 23.1")
     page.locator("#time").evaluate("e => { e.value = 26; e.dispatchEvent(new Event('input')) }")
-    first = page.locator("#log tbody tr").nth(24).locator("td")
+    first = page.locator("#log tr[data-row='2'] td")
     expect(first.first).to_have_text("2")
+    expect(page.locator("#log [aria-current] td").first).to_have_text("2")
     shown = page.locator("#numbers .value").first.text_content().split()[0]
     expect(first.nth(3)).to_have_text(shown)
     page.select_option("#model", "himmelblau")

@@ -393,7 +393,7 @@ def _frames(way, s):
     ground, last = search.ground, len(moves) - 1
     sky, wanted, tails = ground.picture(), shown(last, 90), []
     for k, move in enumerate(moves):
-        tails = [*tails, ways(move.before, move.after, 0, width=1.3, alpha=0.5)][-3:]
+        tails = [*tails, ways(move.before, move.after, move.colors, width=1.8, alpha=0.5)][-3:]
         if k not in wanted:
             continue
         tries, best, at = history[k]

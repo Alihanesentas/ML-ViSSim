@@ -25,15 +25,21 @@ A new step is one line in `frontend/js/core/way.js`, and so is the hint for a ne
 
 ## Two numbers
 
-- Generate data from a pattern or a formula of your own, or import a CSV table, choose a model, and compare up to three algorithms.
+- Generate data from a pattern or a formula of your own, or import a CSV table, choose a model, and compare up to four algorithms. The plus at the upper
+  right of the picture brings one more, there as in the playground and on *Side by side*.
 - Type in a function of your own. Every other name in it becomes a parameter with a slider, and the
   surface, its values and the walks change with it. Or let a random surface be made up.
 - Look through the surface into a coordinate box with a cost axis, or switch to a solid block or a map.
-  A ball only ever stands at a calculated place, at its exact cost; nothing between two steps is made up.
+  At a step a ball stands at its calculated place and its exact cost. Between two steps it rolls along the straight
+  line that joins them, only so that the eye can follow it; no number is made up for it.
+- Click the dot of a step, or tap it, to read its w0, w1 and cost right beside it. A click next to it or Esc closes that again.
 - Turn the surface. Double-click it to start somewhere else, or tap it twice on a phone.
 - Take the tour: 30 seconds on what is to be seen. A first visit begins with it, and **Tour** in the
   title opens it again.
-- Play, pause and step. The cost, the slope and the fitted curve follow every step.
+- Play, pause, or go step by step with the buttons beside Play or the arrow keys. No page begins to play by itself.
+  The cost, the slope and the fitted curve follow every step.
+- Open **Log** for all steps with all numbers. A click on a row, or the arrow keys in it, lead the picture to that step
+  and open its numbers there.
 - **Save video**, on every page, plays what is shown once and hands it over as a file, with its most
   important numbers in the picture. The view can be turned meanwhile. It is MP4 or WebM, whichever the
   browser makes; one that makes neither says so.
@@ -69,7 +75,7 @@ A new step is one line in `frontend/js/core/way.js`, and so is the hint for a ne
 - Every built-in model has settings: loss, L1 and L2 penalty, power, activation, number of neurons,
   shape of the test surfaces and more. The surface moves into its new shape while a slider is dragged.
 - Move through the space with the mouse, the wheel (towards the pointer) or the keys, or let the camera
-  follow the ball. Depth colours can be switched off.
+  follow the ball. Depth colours can be switched off. In the light look they go from yellow at the lowest place to dark red.
 
 - Follow an algorithm that sends out many points, such as a particle swarm or CMA-ES. All its points stand on
   the surface at every step.

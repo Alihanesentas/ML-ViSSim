@@ -3,6 +3,7 @@ import { ApiError, post } from "../core/api.js";
 import { element, short } from "../core/format.js";
 import { showAbout } from "../core/page.js";
 import { plot } from "../core/plot.js";
+import { showLog } from "./log.js";
 import { $, ENDINGS, algorithm, lastStep, nameOf, state } from "./state.js";
 
 export function showStep(step) {
@@ -59,20 +60,6 @@ function showSizes(step) {
   const rated = state.runs.filter(({ walker }) => walker.settings.learning_rate !== undefined && walker.algorithm !== "OwnRule");
   $("rate-plan").style.display = rated.length ? "" : "none";
   if (rated.length) plot($("rate-plan"), { x, y: { title: "Learning rate" }, ...more, lines: rated.map((run) => line(run, run.cost.slice(0, -1).map((_, k) => [k + 1, run.rate ? run.rate[k] : run.walker.settings.learning_rate]))) });
-}
-
-function showLog(step) {
-  // Surfaces without data have no epochs.
-  const known = state.runs[0].epoch[0] !== null, epochs = known && document.querySelector("[name=log]:checked").value === "epoch";
-  $("log-by").hidden = !known;
-  // For every run: which step belongs to a row of the table.
-  const at = state.runs.map((run) => (epochs ? run.epoch.flatMap((e, k) => (Number.isInteger(e) && k <= step ? [k] : [])) : run.cost.slice(0, step + 1).map((_, k) => k)));
-  const last = Math.max(...at.map((steps) => steps.length)) - 1, from = Math.max(0, last - 99), rows = [];
-  for (let k = last; k >= from; k--) {
-    rows.push(element("tr", {}, element("td", {}, String(k)), ...state.runs.flatMap((run, i) => [run.w0, run.w1, run.cost, run.excess_cost, run.gradient_norm].map((list) => element("td", {}, k in at[i] ? short(list[at[i][k]], 10) : "")))));
-  }
-  const heads = state.runs.flatMap(({ walker }) => ["w0", "w1", "cost", "above lowest", "slope"].map((name) => element("th", { style: `--run:var(${walker.color})`, title: nameOf(walker) }, element("i", { class: "dot" }), name)));
-  $("log").replaceChildren(element("thead", {}, element("tr", {}, element("th", {}, epochs ? "Epoch" : "Step"), ...heads)), element("tbody", {}, ...rows));
 }
 
 let asking = false;

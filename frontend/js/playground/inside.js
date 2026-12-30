@@ -4,6 +4,7 @@ import { running } from "../core/formula.js";
 import { prepare } from "../core/neurons.js";
 import { $ } from "../core/page.js";
 import { plot } from "../core/plot.js";
+import { cssColor } from "../core/theme.js";
 import { read } from "./boxes.js";
 import { draw } from "./draw.js";
 import { colorOf, drawMaps } from "./map.js";
@@ -127,7 +128,7 @@ function drawTiles({ inside, spans, sides, values }, place) {
   pen.imageSmoothingEnabled = false;
   found.forEach((list, n) => {
     const sheet = new OffscreenCanvas(TILE, TILE), ink = sheet.getContext("2d"), image = ink.createImageData(TILE, TILE);
-    list.forEach((v, i) => image.data.set([...(Number.isFinite(v) ? colorOf((v / top + 1) / 2) : [16, 20, 21]), 255], 4 * i));
+    list.forEach((v, i) => image.data.set([...(Number.isFinite(v) ? colorOf((v / top + 1) / 2) : cssColor("--page")), 255], 4 * i));
     ink.putImageData(image, 0, 0);
     pen.drawImage(sheet, (n % columns) * (size + 6), Math.floor(n / columns) * (size + 6), size, size);
   });

@@ -5,7 +5,8 @@ import { calm } from "../core/page.js";
 import * as THREE from "three";
 import { PLANE, featuresOf } from "./features.js";
 import { TONES } from "../core/neurons.js";
-import { rendererOf, soft } from "../surface/scene.js";
+import { cssColor, isLight } from "../core/theme.js";
+import { rendererOf } from "../surface/scene.js";
 import { BEND } from "./signals.js";
 import { OrbitControls } from "../../vendor/OrbitControls.js";
 
@@ -78,8 +79,8 @@ export function stagesOf(points, sheet, frame, run) {
 }
 
 const mixed = (chance, much, into, at) => {
-  const [low, none, high] = TONES, part = chance * 2 - 1, end = part < 0 ? low : high, strength = Math.abs(part) ** 0.8 * much;
-  for (let c = 0; c < 3; c++) into[at + c] = ((none[c] + 14 + (end[c] - none[c] - 14) * strength) / 255) ** 2.2;
+  const [low, none, high] = TONES, part = chance * 2 - 1, end = part < 0 ? low : high, strength = Math.abs(part) ** 0.8 * much, off = isLight() ? -34 : 14; // so far the sheet stands out from the page
+  for (let c = 0; c < 3; c++) into[at + c] = ((none[c] + off + (end[c] - none[c] - off) * strength) / 255) ** 2.2;
 };
 
 export class Fold {
@@ -116,12 +117,12 @@ export class Fold {
     sheet.setIndex(index).setAttribute("position", this.places).setAttribute("color", this.tones);
     const net = new THREE.BufferGeometry().setIndex(lines).setAttribute("position", this.places);
     this.sheet = new THREE.Mesh(sheet, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.75, transparent: true, opacity: 0.82, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
-    this.net = new THREE.LineSegments(net, new THREE.LineBasicMaterial({ color: "white", transparent: true, opacity: 0.2, depthWrite: false }));
+    this.net = new THREE.LineSegments(net, new THREE.LineBasicMaterial({ color: `rgb(${cssColor("--strong")})`, transparent: true, opacity: 0.2, depthWrite: false }));
     this.cut = new THREE.Group();
     const wide = 2.3, plane = new THREE.PlaneGeometry(wide, wide).rotateX(-Math.PI / 2);
     this.cut.add(
-      new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ color: "white", transparent: true, side: THREE.DoubleSide, depthWrite: false })),
-      new THREE.LineSegments(new THREE.EdgesGeometry(plane), new THREE.LineBasicMaterial({ color: "white", transparent: true })),
+      new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ color: `rgb(${cssColor("--strong")})`, transparent: true, side: THREE.DoubleSide, depthWrite: false })),
+      new THREE.LineSegments(new THREE.EdgesGeometry(plane), new THREE.LineBasicMaterial({ color: `rgb(${cssColor("--strong")})`, transparent: true })),
     );
     [this.sheet, this.net, this.cut].forEach((part) => { part.frustumCulled = false; this.scene.add(part); });
     this.cut.children.forEach((part) => { part.renderOrder = 5; });
@@ -136,7 +137,7 @@ export class Fold {
     if (this.run !== run) {
       const deepest = run.sizes.length - 2, was = this.run && this.run.sizes.length - 2;
       this.goal = was === undefined || this.goal === was ? deepest : Math.min(this.goal, deepest);
-      this.at = calm() ? this.goal : Math.min(this.at, deepest);
+      this.at = calm() || was === undefined ? this.goal : Math.min(this.at, deepest);
       this.run = run;
       this.points = [...this.sheetPoints.map(([a, b]) => [a * run.reach, b * run.reach]), ...run.points.x];
       this.#balls(run.points);
@@ -154,15 +155,20 @@ export class Fold {
   }
 
   #balls({ y }) {
-    for (const part of [this.balls, this.glow]) { part?.removeFromParent(); part?.geometry.dispose(); part?.material.dispose(); }
+    this.balls?.removeFromParent(); this.balls?.geometry.dispose(); this.balls?.material.dispose();
     const size = y.length > 500 ? 0.0115 : 0.017, colors = [TONES[0], TONES[2]].map((c) => new THREE.Color(`rgb(${c})`)), light = colors.map((c) => c.clone().lerp(new THREE.Color("white"), 0.06));
     this.balls = new THREE.InstancedMesh(new THREE.SphereGeometry(size, 14, 10), new THREE.MeshBasicMaterial(), y.length);
     y.forEach((kind, k) => this.balls.setColorAt(k, light[Number(kind)]));
-    const spots = new THREE.BufferGeometry();
-    spots.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * y.length), 3));
-    spots.setAttribute("color", new THREE.Float32BufferAttribute(y.flatMap((kind) => colors[Number(kind)].toArray()), 3));
-    this.glow = new THREE.Points(spots, new THREE.PointsMaterial({ map: soft(), size: size * 7, vertexColors: true, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending }));
-    [this.balls, this.glow].forEach((part, k) => { Object.assign(part, { frustumCulled: false, renderOrder: 3 + k }); this.scene.add(part); });
+    Object.assign(this.balls, { frustumCulled: false, renderOrder: 3 });
+    this.scene.add(this.balls);
+  }
+
+  /** The page has another look. */
+  recolour(run, frame) {
+    if (!this.renderer) return;
+    for (const { material } of [this.net, ...this.cut.children]) material.color.set(`rgb(${cssColor("--strong")})`);
+    this.#balls(run.points);
+    this.set(run, frame);
   }
 
   show(on) {
@@ -224,13 +230,12 @@ export class Fold {
     camera.setViewOffset(width, height, 0, -0.05 * height, width, height);
 
     const first = Math.min(Math.floor(at), stages.length - 1), next = Math.min(first + 1, stages.length - 1), rest = REST / (ONWARD + REST), raw = Math.min(Math.max((at - first) / (1 - rest), 0), 1);
-    const part = raw * raw * (3 - 2 * raw), from = stages[first], to = stages[next], many = 3 * SIDE * SIDE, balls = this.glow.geometry.attributes.position;
+    const part = raw * raw * (3 - 2 * raw), from = stages[first], to = stages[next], many = 3 * SIDE * SIDE;
     for (let k = 0; k < many; k++) this.places.array[k] = from[k] + part * (to[k] - from[k]);
-    for (let k = many; k < from.length; k++) balls.array[k - many] = from[k] + part * (to[k] - from[k]);
-    this.places.needsUpdate = balls.needsUpdate = true;
+    this.places.needsUpdate = true;
     this.sheet.geometry.computeVertexNormals();
-    const matrix = new THREE.Matrix4();
-    for (let k = 0; k < balls.count; k++) this.balls.setMatrixAt(k, matrix.makeTranslation(balls.array[3 * k], balls.array[3 * k + 1], balls.array[3 * k + 2]));
+    const matrix = new THREE.Matrix4(), ball = (k) => from[k] + part * (to[k] - from[k]);
+    for (let k = many; k < from.length; k += 3) this.balls.setMatrixAt((k - many) / 3, matrix.makeTranslation(ball(k), ball(k + 1), ball(k + 2)));
     this.balls.instanceMatrix.needsUpdate = true;
 
     const near = Math.max(0, 1 - 2 * (stages.length - 1 - first - part));

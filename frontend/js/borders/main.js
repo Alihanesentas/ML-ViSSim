@@ -11,6 +11,7 @@ import { fits, row } from "../core/planform.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { plot } from "../core/plot.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const of = (...methods) => (p) => methods.includes(p.method), made = (p) => p.kind !== "own";
 const pick = (name, label, only) => ({ name, label, pick: true, only });
@@ -183,7 +184,7 @@ function words(run, k, now) {
 function drawCharts(k) {
   const { run } = state;
   if (!$("panel-progress").hidden) drawProgress(run, k);
-  showTrials(run, { onmethod: (method) => adopt({ method }, () => play(true)), onvalue: (name, value) => adopt({ [name]: value }), onproblem: say, labels: state.choices.method });
+  showTrials(run, { onmethod: (method) => adopt({ method }), onvalue: (name, value) => adopt({ [name]: value }), onproblem: say, labels: state.choices.method });
 }
 
 function drawProgress(run, k) {
@@ -236,7 +237,7 @@ function adopt(settings, then) {
 function set(name, value) {
   state.plan[name] = value;
   if (["kind", "method", "kernel"].includes(name)) showControls();
-  changed(name === "method" ? () => play(true) : undefined);
+  changed();
 }
 
 function showControls() {
@@ -371,11 +372,12 @@ function connect() {
     showControls();
     $("example-text").textContent = text;
     play(false);
-    learn(() => play(true));
+    learn();
   });
   $("clear").addEventListener("click", () => adopt({ added: [] }));
   connectPlayer({ state, play, setFrame });
   filmButton($("film"), filmOf, say);
+  onTheme(() => { forget(); redraw(); });
   connectTabs(() => { redraw(); remember(); });
   connectPlane();
   const watcher = new ResizeObserver(() => { forget(); redraw(); });
@@ -398,6 +400,6 @@ connect();
 if (shared) recall();
 showControls();
 learn(() => {
-  play(true);
+  setFrame(lastFrame());
   offerTour("drawing-borders", TOUR, !shared);
 });

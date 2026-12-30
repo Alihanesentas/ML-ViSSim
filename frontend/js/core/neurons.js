@@ -1,17 +1,26 @@
 // Draws the network with what every neuron answers, and the answer of the whole network.
 import { FEATURES, bytesOf } from "../network/features.js";
+import { glowing } from "./paper.js";
+import { cssColor, onTheme } from "./theme.js";
 
-/** Class 0, no opinion, class 1. The colours are those of --run-1, the panel and --run-2. */
-export const TONES = [[51, 140, 237], [25, 29, 31], [231, 102, 36]];
+/** Class 0, no opinion, class 1. The colours are those of --run-1, the stage and --run-2. Another look changes them in place. */
+export const TONES = [[], [], []];
+const FIELD = [];
+const mix = () => {
+  ["--run-1", "--stage", "--run-2"].forEach((name, k) => TONES[k].splice(0, 3, ...cssColor(name)));
+  FIELD.splice(0, 2, glowing(TONES[0], TONES[1]), glowing(TONES[2], TONES[1]));
+};
+mix();
+onTheme(mix);
 
 export const unpack = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 /** Bytes from 0 to 255 as a small picture: 128 has no colour. */
 export function picture(bytes, side, strength) {
-  const [low, none, high] = TONES, image = new ImageData(side, side);
+  const image = new ImageData(side, side);
   bytes.forEach((byte, k) => {
-    const part = (byte / 255) * 2 - 1, end = part < 0 ? low : high, much = Math.abs(part) ** 0.8 * strength;
-    for (let c = 0; c < 3; c++) image.data[4 * k + c] = none[c] + (end[c] - none[c]) * much;
+    const part = (byte / 255) * 2 - 1, table = FIELD[Number(part >= 0)], at = 3 * Math.round(255 * Math.min(Math.abs(part) ** 0.8 * strength, 1));
+    for (let c = 0; c < 3; c++) image.data[4 * k + c] = table[at + c];
     image.data[4 * k + 3] = 255;
   });
   const canvas = new OffscreenCanvas(side, side);
@@ -93,12 +102,12 @@ export function drawNet(canvas, run, k) {
   const tile = (image, x, y, size) => {
     pen.save();
     pen.beginPath();
-    pen.roundRect(x, y - size / 2, size, size, Math.min(8, size / 5));
+    pen.roundRect(x, y - size / 2, size, size, 2);
     pen.clip();
     pen.drawImage(image, x, y - size / 2, size, size);
     pen.restore();
     pen.beginPath();
-    pen.roundRect(x, y - size / 2, size, size, Math.min(8, size / 5));
+    pen.roundRect(x, y - size / 2, size, size, 2);
     pen.strokeStyle = ink;
     pen.globalAlpha = 0.35;
     pen.lineWidth = 1;

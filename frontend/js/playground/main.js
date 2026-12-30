@@ -1,13 +1,15 @@
 // The playground: a model somebody builds from symbols, with many weights, learned by up to four algorithms.
 import { ApiError, get, post } from "../core/api.js";
+import { showCompany } from "../core/company.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { running } from "../core/formula.js";
-import { $, calm, clock, connectKeys, connectTabs, floats, openTab, say } from "../core/page.js";
+import { $, clock, connectKeys, connectSteps, connectTabs, floats, openTab, say } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { plot } from "../core/plot.js";
 import { fill, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 import { ruleOf } from "../surface/rule.js";
 import { Scene } from "../surface/scene.js";
 import { choice, menuOf, wanted } from "../surface/settings.js";
@@ -21,8 +23,8 @@ import { between } from "./table.js";
 import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
 
-const COLORS = ["--run-1", "--run-2", "--run-3", "--run-4"];
-const MORE = [...COLORS, "--run-5", "--run-6"].map((name) => `var(${name})`);
+const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
+const MORE = [...COLORS, "--way-5", "--way-6"].map((name) => `var(${name})`);
 const ENDS = { steps: "Still moving when the steps ran out", flat: "The ground is flat here: it has arrived", diverged: "Ran away: try a smaller learning rate" };
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
 const MADE = [
@@ -48,7 +50,7 @@ const WAIT = 600; // milliseconds after the last change of a formula
 
 const planOf = (plan) => structuredClone({ law: null, constants: {}, equations: [], fixed: [], axes: null, steps: 300, pieces: 1, batch: 0, l1: 0, l2: 0, spread: 2, show: "space", sides: null, weights: {}, ...plan, data: { ...DATA, ...plan.data } });
 const state = { catalog: null, plan: planOf(EXAMPLES[0][2]), names: [], table: null, result: null, time: 0, playing: false, through: null, reading: null, field: null, look: {} };
-const scene = new Scene($("surface"), $("labels"), { names: ["", "", "cost"] });
+const scene = new Scene($("surface"), $("labels"), { names: ["", "", "cost"], notes: true });
 const algorithm = (walker) => state.catalog.algorithms.find((a) => a.name === walker.algorithm);
 const columns = () => (state.plan.data.kind === "table" ? (state.table?.columns ?? []).map(({ name }) => name).filter((name) => name !== state.plan.data.target)
   : state.plan.data.columns ? state.plan.data.columns.map(({ name }) => name) : state.plan.data.features === 1 ? ["x"] : Array.from({ length: state.plan.data.features }, (_, k) => `x${k + 1}`));
@@ -151,7 +153,7 @@ function show(result, plan) {
     const [a, b] = axes.map((name) => learned.indexOf(name));
     scene.setRuns(ready.map((run) => {
       const none = run.cost.map(() => 0);
-      return { color: run.color, w0: run.path.map((w) => w[a]), w1: run.path.map((w) => w[b]), cost: run.cost, slope0: none, slope1: none };
+      return { color: run.color, w0: run.path.map((w) => w[a]), w1: run.path.map((w) => w[b]), cost: run.cost, slope0: none, slope1: none, bare: true };
     }));
     for (const [k, id] of ["axis0", "axis1"].entries()) $(id).replaceChildren(...learned.map((name) => element("option", { value: name, selected: name === axes[k], disabled: name === axes[1 - k] }, name)));
     const others = learned.filter((name) => !axes.includes(name));
@@ -280,12 +282,13 @@ function setTime(time) {
   fill($("time"));
   const end = askedUpTo(k);
   $("now").textContent = `Step ${k} of ${result.last}${end === null ? "" : `, ${result.begins} up to ${short(end, 3)}`}`;
+  // Standing still, the balls glide to their step. They follow the clock while it runs.
+  if (!$("space").hidden) scene.setTime(state.time, !state.playing);
   if (state.shown?.result === result && state.shown.k === k) return;
   state.shown = { result, k };
-  if (!$("space").hidden) scene.setTime(k);
-  else if (!$("map").hidden) showMap();
+  if (!$("map").hidden) showMap();
   else if (!$("inside").hidden) showInside();
-  else drawFit();
+  else if ($("space").hidden) drawFit();
   showNumbers();
   drawCharts(k);
 }
@@ -851,12 +854,36 @@ function showWalkers() {
     return element("div", { class: "walker", style: `--run:var(${COLORS[i]})` },
       element("div", { class: "top" }, element("i", { class: "dot" }),
         element("select", { "aria-label": "Algorithm", onchange: (event) => { plan.walkers[i] = fresh(event.target.value); showWalkers(); update(); } }, ...menuOf(usable, walker.algorithm)),
-        ...(plan.walkers.length > 1 ? [element("button", { type: "button", class: "remove", "aria-label": `Remove ${kind.label}`, onclick: () => { plan.walkers.splice(i, 1); showWalkers(); update(); } }, "×")] : [])),
+        ...(plan.walkers.length > 1 ? [element("button", { type: "button", class: "remove", "aria-label": `Remove ${kind.label}`, onclick: () => leave(i) }, "×")] : [])),
       element("p", { class: "hint" }, kind.description), ...(own ? [ruleOf(walker, changeRule)] : []),
       ...list.map((h) => (h.options ? choice(h, now(h), (value) => { set(h.name, value); showWalkers(); })
         : element("label", { class: "row" }, h.label, element("input", { type: "number", min: h.low, max: h.high, step: h.whole ? 1 : "any", required: true, value: now(h), onchange: (event) => { if (event.target.reportValidity()) set(h.name, event.target.valueAsNumber); } })))));
   }));
   $("add").hidden = plan.walkers.length >= COLORS.length;
+  showCompany({
+    members: plan.walkers.map((walker, i) => ({ name: nameOf(walker, plan.walkers), color: COLORS[i], leave: plan.walkers.length > 1 ? () => leave(i) : null })),
+    what: "Add an algorithm", menu: plan.walkers.length < COLORS.length ? menuOf(usable) : null, join,
+  });
+}
+
+/** One step back or on. Numbers that stand at the present step go with the ball. */
+function jump(change) {
+  play(false);
+  const at = Math.floor(state.time), open = scene.note.shown, along = open && open.k === Math.min(at, scene.runs[open.i].cost.length - 1);
+  setTime(at + change);
+  if (along) scene.openStep(open.i, Math.min(Math.floor(state.time), scene.runs[open.i].cost.length - 1));
+}
+
+function join(name) {
+  state.plan.walkers.push(fresh(name));
+  showWalkers();
+  update();
+}
+
+function leave(i) {
+  state.plan.walkers.splice(i, 1);
+  showWalkers();
+  update();
 }
 
 /** Another rule. Its parameters are whatever names stand in it. */
@@ -882,7 +909,7 @@ function connect() {
     open(planOf(plan));
     $("example-text").textContent = text;
     play(false);
-    changed(() => { setTime(0); play(!calm()); });
+    changed(() => setTime(state.result.last));
   });
   $("losses").append(...catalog.losses.map(({ label, formula }) => element("option", { value: formula }, label)));
   connectFormulas();
@@ -914,9 +941,7 @@ function connect() {
   $("scaled").addEventListener("change", (event) => { state.plan.data.scaled = event.target.checked; changed(); });
   $("add").addEventListener("click", () => {
     const { walkers } = state.plan, next = ["LBFGS", "Adam", "Momentum", "CMAES"].find((name) => !walkers.some((w) => w.algorithm === name));
-    walkers.push(fresh(next ?? "Adam"));
-    showWalkers();
-    update();
+    join(next ?? "Adam");
   });
   for (const radio of document.getElementsByName("show")) radio.addEventListener("change", () => { state.plan.show = radio.value; showView(radio.value); redraw(); remember(); });
   for (const id of ["axis0", "axis1"]) $(id).addEventListener("change", () => { state.plan.axes = [$("axis0").value, $("axis1").value]; update(); });
@@ -929,11 +954,13 @@ function connect() {
   $("check").addEventListener("click", check);
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setTime(0); });
+  connectSteps(jump);
   $("time").addEventListener("input", (event) => { const time = Math.round(event.target.valueAsNumber); play(false); setTime(time); });
   $("save").addEventListener("click", save);
   filmButton($("film"), story, say);
+  onTheme(() => { scene.recolour(); redraw(); });
   connectTabs(redraw);
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setTime(state.time + 1); }, ArrowLeft: () => { play(false); setTime(state.time - 1); }, r: () => { play(false); setTime(0); } }, () => state.result, (key, down) => (!down || !$("space").hidden) && scene.cameras.press(key, down));
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); } }, () => state.result, (key, down) => (!down || !$("space").hidden) && scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "space"]) watcher.observe($(id));
 }
@@ -1019,7 +1046,7 @@ function recall() {
 
 const TOUR = [
   ["#bench", "Build your model from symbols", "Click into the formula and choose a sign, or type. Every name you make up is a weight that is learned. Sums, layers, cases, slopes and integrals are all there, and the building blocks bring whole models."],
-  ["#weights", "Move the weights by hand", "The white curve is yours. Drag a slider and it follows at once, with its cost. Then let the algorithms go on from there."],
+  ["#weights", "Move the weights by hand", "The curve without a colour is yours. Drag a slider and it follows at once, with its cost. Then let the algorithms go on from there."],
   ["#data-part", "On your own data", "Make rows from a rule, or open a table of your own with any number of columns. It stays on this computer."],
   ["#stage", "See what comes of it", "The ground the algorithms walk on, the curve they find, and with two columns a map of all predictions."],
   ["#example", "Or begin with an example", "A deep network, a Fourier series or a differential equation, each written out in the field on top."],
@@ -1034,6 +1061,5 @@ const first = new URLSearchParams(location.search).get("goal") === "solve" ? EXA
 open((linked && recall()) || planOf(EXAMPLES[first][2]));
 if (!linked) { $("example").value = first; $("example-text").textContent = EXAMPLES[first][1]; }
 update(() => {
-  if (!calm()) play(true);
   offerTour("playground", TOUR, !linked);
 });

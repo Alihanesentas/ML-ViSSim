@@ -629,14 +629,14 @@ CHANGE = Dial("change", "Bits that flip in a child, on average", 1, 0, 10)
 TOGETHER = Dial("together", "Tries in one picture", 60, 10, 200, whole=True)
 GENES = Lab(
     "Bits that breed",
-    "Evolution as it was thought of first: rows of zeros (dark) and ones (blue). Every line of the picture is one row, the best on top and brightest. The white row above is the one that is looked for, and green dots below say which bits the best row has right. Some methods cross rows, others learn how often each bit is a one, and the last ones learn which bits belong together.",
+    "Evolution as it was thought of first: rows of zeros (empty) and ones (blue). Every line of the picture is one row, the best on top and strongest. The row above without a colour is the one that is looked for, and green dots below say which bits the best row has right. Some methods cross rows, others learn how often each bit is a one, and the last ones learn which bits belong together.",
     {
         "genetic": Method("Genetic algorithm", "The classic one (Holland 1975). The better of two has children, the rows of two parents are cut and put together, and a few bits flip.", _method("genetic"), (_members(60), CUT, CHANGE)),
         "memetic": Method("Memetic algorithm", "The same, but every child practises before it counts: it flips some bits one after the other and keeps what is better (Moscato 1989). Practice costs tries too.", _method("memetic"), (_members(20), CUT, CHANGE, Dial("looks", "Bits a child tries out", 16, 0, 64, whole=True))),
         "single": Method("One and its child, (1+1)", "No group and no crossing. Is a group needed at all?", _method("single"), (CHANGE, TOGETHER)),
         "cooling": Method("Simulated annealing", "One row, one bit at a time. While it is warm it also goes to worse ones.", _method("cooling"), (Dial("warm", "Warmth in the beginning", 1.5, 0.1, 10), TOGETHER)),
         "tabu": Method("Tabu search", "Looks at all rows that differ in one bit and takes the best, even if it is worse. It may not go back at once.", _method("tabu"), (Dial("rest", "Rounds a changed bit has to rest", 7, 0, 20, whole=True), TOGETHER)),
-        "vector": Method("Chances that learn (PBIL)", "No parents. There is only a chance for every bit (white, above), and rows are drawn from it.", _method("vector"), (_members(60), Dial("rate", "Learning rate", 0.1, 0.01, 1))),
+        "vector": Method("Chances that learn (PBIL)", "No parents. There is only a chance for every bit (the row above), and rows are drawn from it.", _method("vector"), (_members(60), Dial("rate", "Learning rate", 0.1, 0.01, 1))),
         "margins": Method("Counting the good ones (UMDA)", "A near copy of PBIL: the chances are counted anew among the better half.", _method("margins"), (_members(100),)),
         "compact": Method("Compact genetic algorithm (cGA)", "A near copy of PBIL that keeps no group at all. Two rows are drawn, and the chances take one small step.", _method("compact"), (Dial("members", "Size of the group it stands for", 60, 10, 500, whole=True), TOGETHER)),
         "linkage": Method("Groups that stay whole (ECGA)", "It looks for groups of bits that occur together among the good rows, and draws whole groups.", _method("linkage"), (_members(1000, 50),)),

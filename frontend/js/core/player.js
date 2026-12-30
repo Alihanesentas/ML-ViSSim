@@ -1,7 +1,7 @@
 // A run that is a row of frames: asking for it, going through it, and taking a video of it.
 import { ApiError } from "./api.js";
 import { element } from "./format.js";
-import { $, clock, connectKeys, say } from "./page.js";
+import { $, clock, connectKeys, connectSteps, say } from "./page.js";
 import { fill } from "./slider.js";
 
 /**
@@ -36,7 +36,7 @@ export function newest({ state, ask, then: usual, after }) {
       document.body.removeAttribute("aria-busy");
     }
     if (again) return start(next);
-    for (const id of ["stage", "facts", "record"]) $(id).inert = false;
+    for (const part of document.querySelectorAll("#head, #stage, #facts, #record")) part.inert = false;
     if (state.run) next();
     after();
   };
@@ -78,6 +78,7 @@ export function connectPlayer({ state, play, setFrame, fly }) {
   const goTo = (frame) => { play(false); setFrame(frame); }, turn = () => play(!state.playing);
   $("play").addEventListener("click", turn);
   $("reset").addEventListener("click", () => goTo(0));
+  connectSteps((by) => goTo(state.frame + by));
   $("time").addEventListener("input", (event) => goTo(Math.round(event.target.valueAsNumber)));
   connectKeys({ " ": turn, ArrowRight: () => goTo(state.frame + 1), ArrowLeft: () => goTo(state.frame - 1), r: () => goTo(0) }, () => state.run, fly);
 }

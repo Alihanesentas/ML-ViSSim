@@ -5,7 +5,7 @@ import { FEATURES, MOST, PLANE, addFeature, bytesOf } from "./features.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { drawAnswer, drawNet, layoutOf, picture, unpack } from "../core/neurons.js";
-import { $, say, showScores, showAbout, connectTabs, calm } from "../core/page.js";
+import { $, say, showScores, showAbout, connectTabs } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
 import { connectPlayer, player } from "../core/player.js";
@@ -15,6 +15,7 @@ import { Board, chooseColumns } from "./own.js";
 import { BEND, Signals, addActivation } from "./signals.js";
 import { fill, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 import { PARTS, Split, meaning, open, percent } from "./split.js";
 import { drawWall, frameAt, networkAt } from "./wall.js";
 
@@ -188,7 +189,7 @@ function show(run, key) {
   const lowest = Math.min(...[...surface.path_cost, ...surface.cost.flat()].filter((cost) => cost !== null));
   scene.setSurface(surface, { places: [], cost: lowest }, null, true);
   const none = surface.path0.map(() => 0);
-  scene.setRuns([{ color: "--run-1", w0: surface.path0, w1: surface.path1, cost: surface.path_cost, slope0: none, slope1: none }]);
+  scene.setRuns([{ color: "--way-1", w0: surface.path0, w1: surface.path1, cost: surface.path_cost, slope0: none, slope1: none }]);
   $("slope-keys").replaceChildren(...run.history.slopes.map((_, k) => element("span", { style: `--run:${layerColor(k)}` }, element("i"), layerName(k))));
   setFrame(frames.length - 1);
 }
@@ -505,7 +506,7 @@ function connect() {
     showControls();
     $("example-text").textContent = text;
     play(false);
-    train(() => play(true));
+    train();
   });
   $("add-feature").addEventListener("click", ownFeature);
   $("add-activation").addEventListener("click", ownActivation);
@@ -554,8 +555,6 @@ function connect() {
     if (split) choose(split.seeds[(split.seeds.indexOf(seed) + 1) % split.seeds.length]);
   });
   $("lights").addEventListener("change", () => signals.set($("lights").checked));
-  // Whoever wants less movement on the screen can still switch it on.
-  $("lights").checked = !calm();
   signals.set($("lights").checked);
   $("wall").addEventListener("click", (event) => {
     const many = state[state.view];
@@ -582,13 +581,21 @@ function connect() {
   const follow = (on) => { $("follow").setAttribute("aria-pressed", on); scene.follow(on); };
   $("follow").addEventListener("click", () => follow($("follow").getAttribute("aria-pressed") !== "true"));
   document.querySelector("[data-place]").addEventListener("click", () => { follow(false); scene.cameras.visit("whole"); });
+  onTheme(() => {
+    const { run } = state;
+    showFeatures();
+    if (!run) return;
+    scene.recolour();
+    fold.recolour(run, run.frames[Math.floor(state.frame)]);
+    redraw();
+  });
   connectTabs(redraw);
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "answer-figure"]) watcher.observe($(id));
 }
 
 const TOUR = [
-  ["#stage", "Every small picture is a neuron", "Its colours show what it answers for every place of the data: blue for one class, orange for the other. A thick line is a strong connection. The lights show one point after the other on its way to the answer."],
+  ["#stage", "Every small picture is a neuron", "Its colours show what it answers for every place of the data: blue for one class, orange for the other. A thick line is a strong connection. “Signals” sends one point after the other on its way to the answer, and a click into the answer sends that one."],
   ["#player", "Watch it learn", "At first the network guesses. With every epoch, one round through the data, its neurons bend into a better answer.", () => { play(false); setFrame(0); play(true); }],
   ["#view .switch", "See it fold", "Choose Folding. Every layer bends the plane of the data a little further, until one flat cut parts the two colours."],
   ["#answer-figure", "What it has learned", "The dots are the data. The colours behind them are the answer of the whole network."],
@@ -603,6 +610,5 @@ if (location.hash.length > 1) await recall();
 showControls();
 connect();
 train(() => {
-  play(true);
   offerTour("whole-network", TOUR, !shared);
 });

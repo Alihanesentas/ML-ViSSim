@@ -2,6 +2,7 @@
 import { ApiError, get, post } from "../core/api.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
+import { keyOf } from "./keys.js";
 import { LabPlane } from "./plane.js";
 import { $, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
@@ -9,6 +10,7 @@ import { connectPlayer, flatScene, newest, player, showTime } from "../core/play
 import { plot } from "../core/plot.js";
 import { slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const name = new URLSearchParams(location.search).get("page") ?? "curves";
 const MOST_ADDED = 60, DRAWN = 40;  // a drawn curve is kept at 41 places
@@ -51,6 +53,11 @@ function remember() {
   history.replaceState(null, "", state.table ? location.pathname + location.search : `#${encodeURIComponent(JSON.stringify({ ...state.plan, tab }))}`);
 }
 
+/** What the colours of this run say. */
+function showKey(run) {
+  $("key").replaceChildren(...keyOf(name, run).map(({ sign, color, words }) => element("li", {}, element("i", { class: sign, style: `--run:var(${typeof color === "number" ? `--run-${color + 1}` : `--${color}`})` }), words)));
+}
+
 function setFrame(frame) {
   const { run } = state;
   if (!run) return;
@@ -58,6 +65,7 @@ function setFrame(frame) {
   const k = Math.floor(state.frame), now = run.frames[k];
   showTime(state, k, now.step, run.frames.at(-1).step);
   if (state.shown?.run === run && state.shown.k === k) return;
+  if (state.shown?.run !== run) showKey(run);
   state.shown = { run, k };
   plane.draw(run, k, state.cross);
   showScores(now.scores);
@@ -146,7 +154,7 @@ function filmOf() {
 
 // ---- Settings
 
-function adopt(plan, then = () => play(true)) {
+function adopt(plan, then) {
   $("example").value = "";
   $("example-text").textContent = "";
   play(false);
@@ -321,6 +329,7 @@ function connect() {
   $("clear").addEventListener("click", () => adopt({ ...state.plan, added: [] }, undefined));
   connectPlayer({ state, play, setFrame });
   filmButton($("film"), filmOf, say);
+  onTheme(redraw);
   connectTabs(() => { redraw(); remember(); });
   if (lab.clicks) connectPlane();
   const watcher = new ResizeObserver(redraw);
@@ -336,7 +345,7 @@ connect();
 if (shared) recall();
 showControls();
 run(() => {
-  play(true);
+  setFrame(lastFrame());
   offerTour(`lab-${name}`, [
     ["#stage", state.lab.title, state.lab.about],
     ["#player", "Watch every step", "Everything shown is really calculated, and nothing in between is made up.", () => { play(false); setFrame(0); play(true); }],
