@@ -14,6 +14,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+from pytorch_cases import CASES, numbers
+from pytorch_numbers import PYTORCH_NUMBERS
 
 from algorithms import ALGORITHMS
 from algorithms.along_a_line import _lowest_inside
@@ -72,15 +74,17 @@ class Check:
     # The reference in a few words, for the line on the page of the app. The same method may be
     # compared with several things: the line names the last one that has such a name.
     short: str = ""
+    part: str = ""  # what was compared, if it is not the whole method
+    rest: str = ""  # a sentence on what was not
 
 
 CHECKS: list[Check] = []
 
 
-def check(method, reference, quantity, tolerance, why, kind=ROUNDING, covers=(), short=""):
+def check(method, reference, quantity, tolerance, why, kind=ROUNDING, covers=(), **line):
     def keep(measure):
         CHECKS.append(
-            Check(method, reference, quantity, tolerance, why, kind, measure, covers, short)
+            Check(method, reference, quantity, tolerance, why, kind, measure, covers, **line)
         )
         return measure
 
@@ -471,7 +475,9 @@ def _order_only():
     1e-8,
     "ε / 1e-6, the number that keeps the table solvable, times 12 places, and a root of it",
     covers=("algorithm BayesianSearch",),
-    short="the Gaussian process of scikit-learn",
+    short="scikit-learn",
+    part="the Gaussian process",
+    rest="Where it looks next is not compared.",
 )
 def _bayesian():
     from scipy.stats import norm
@@ -501,6 +507,7 @@ def _bayesian():
     covers=tuple(
         f"optimizer {n}" for n in ("muon", "adam", "adamw", "lamb", "sam", "sgd", "momentum")
     ),
+    short="the rule of its paper, layer by layer",
 )
 def _network_steps():
     from scipy.linalg import polar
@@ -567,6 +574,8 @@ def outcomes(world, cell, action):
     1e-6,
     "HiGHS keeps every condition to 1e-7, and with a discount of 0.9 that adds up ten times",
     covers=("agent q", "agent sarsa", "agent expected"),
+    short="linear programming with SciPy",
+    part="the true values of the maze",
 )
 def _maze():
     from scipy.optimize import linprog
@@ -689,6 +698,9 @@ def _vae():
     "standard errors, from the 2,000 networks; by chance beyond it 1 time in 70,000",
     kind=CHANCE,
     covers=("lab patterns hopfield",),
+    short="the binomial distribution",
+    part="how often a learned dot turns over",
+    rest="Which picture it ends in is not compared.",
 )
 def _hopfield():
     dots, rng, worst = 64, np.random.default_rng(1), 0.0
@@ -713,6 +725,8 @@ def _hopfield():
     1e-6,
     "the energy is flat at its lowest point: ε in the height is √ε in the place, times 64 dots",
     covers=("lab patterns modern",),
+    short="SciPy",
+    part="where it ends",
 )
 def _modern():
     from scipy.optimize import minimize
@@ -746,6 +760,9 @@ def _modern():
     1e-12,
     "sums of 64 weights inside an exponential function",
     covers=("lab patterns boltzmann",),
+    short="the sum over all 256 hidden states",
+    part="energy and chances",
+    rest="How it learns is an approximation.",
 )
 def _boltzmann():
     from scipy.special import logsumexp
@@ -796,6 +813,9 @@ def _convolution():
     "ten lines of the last grid of the search, which lie 5e-5 apart, for a diagonal valley",
     kind=METHOD,
     covers=("lab dimensions umap",),
+    short="SciPy",
+    part="the curve of its ties",
+    rest="The picture is not compared.",
 )
 def _umap():
     from scipy.optimize import least_squares
@@ -829,6 +849,7 @@ def guesses(method, s):
     1e-11,
     "40 products of tables with rows that add up to 1",
     covers=("lab tracking hidden",),
+    short="the forward algorithm over all 1600 fields",
 )
 def _hidden():
     from scipy.special import logsumexp
@@ -863,6 +884,7 @@ def _hidden():
     "standard errors; 50 numbers, by chance beyond it 1 time in 1,600",
     kind=CHANCE,
     covers=("lab tracking particles",),
+    short="the exact Gaussian answer",
 )
 def _particles():
     s = settings_of("tracking", "particles", moments=25, hidden=0.2, wild=0, doubt=0)
@@ -899,6 +921,7 @@ def _particles():
     1e-12,
     "60 moments of a few sums each",
     covers=("lab forecast smoothing",),
+    short="the equations of Holt and Winters",
 )
 def _holt_winters():
     rng, season = np.random.default_rng(7), forecast.SEASON
@@ -934,6 +957,8 @@ def _holt_winters():
     1e-10,
     "ε times the squared condition of the table, about 100, times 48 rows",
     covers=("lab forecast regression",),
+    short="an exact fit with NumPy",
+    part="forecasts and their errors",
 )
 def _regression():
     kept, draw, season = [], forecast._frames, forecast.SEASON
@@ -963,6 +988,7 @@ def _regression():
     "standard errors; by chance beyond it 1 time in 16,000",
     kind=CHANCE,
     covers=("lab bandits greedy",),
+    short="the exact expected loss",
 )
 def _bandits():
     s = settings_of("bandits", "greedy", curious=1.0, hopeful=0.0, rounds=200)
@@ -1382,3 +1408,171 @@ def nist(folder: Path, name: str) -> dict:
         "cost": abs(model.calculate_cost(rows, wanted) * len(x) / squares - 1),
         "weights": [float(np.abs(end / wanted - 1).max()) for end in ends],
     }
+
+
+# ---- Networks against PyTorch. `pytorch_cases.py` has both sides, `record_pytorch.py` its numbers.
+
+NOT_THE_END = "Where a training ends is not compared."
+LAYERS = "a few rounded sums per value; both sides add up in another order"
+SMALL = "the app adds a tiny number to a root, or ends a search for a slope at a small distance"
+
+
+def _torch(name, method, quantity, covers, part, tolerance=1e-11, why=LAYERS, rest=NOT_THE_END):
+    @check(
+        method,
+        "recorded numbers of PyTorch 2.16, with its own slopes (autograd)",
+        quantity,
+        tolerance,
+        why,
+        kind=ROUNDING if why is LAYERS else METHOD,
+        covers=covers,
+        short="PyTorch 2.16",
+        part=part,
+        rest=rest,
+    )
+    def _measure():
+        return off(numbers(CASES[name]()[1]), PYTORCH_NUMBERS[name])
+
+
+def _labs(lab, *methods):
+    return tuple(f"lab {lab} {method}" for method in methods)
+
+
+NET = "the network and its slopes"
+ANSWERS = "answers, and the slope of the loss in every weight"
+_torch("rnn", "Plain network with a memory", ANSWERS, _labs("memory", "rnn"), NET)
+_torch("lstm", "LSTM", ANSWERS, _labs("memory", "lstm"), NET)
+_torch("gru", "GRU, as Cho and others wrote it", ANSWERS, _labs("memory", "gru"), NET)
+_torch(
+    "transformer",
+    "Transformer, with and without its small networks",
+    ANSWERS,
+    ("page attention",),
+    NET,
+)
+_torch(
+    "digits",
+    "Three networks for digits",
+    ANSWERS,
+    _labs("digits", "convolution", "full", "straight"),
+    NET,
+)
+_torch(
+    "flat",
+    "Networks that are cut, held, fooled, taught or asked",
+    "answers, and the slope in every weight and every input",
+    (
+        *_labs("forgetting", "plain", "same", "path", "kept", "answers", "together"),
+        *_labs("pruning", "size", "slope", "chance", "neurons", "ticket", "fresh"),
+        *_labs("asking", "unsure", "voices", "far", "mixed", "chance"),
+        *_labs("fooled", "chance"),
+    ),
+    NET,
+)
+_torch(
+    "harm",
+    "Optimal brain damage, and the table of Fisher",
+    "harm of every cut, and all bends of a softmax loss",
+    (*_labs("pruning", "harm"), *_labs("forgetting", "important", "table")),
+    "how much every weight matters",
+)
+_torch(
+    "fooled",
+    "Fooling a network",
+    "the direction that hurts the most, for 6 pictures",
+    _labs("fooled", "small", "once", "another", "dots"),
+    "the direction that fools it most",
+)
+_torch(
+    "realnvp",
+    "RealNVP",
+    "how likely 6 points are, with the determinant of all derivatives",
+    _labs("making", "flow"),
+    "how likely every point is",
+)
+_torch(
+    "vae",
+    "Variational autoencoder: training",
+    "both parts of the loss, and their slope in every weight",
+    _labs("making", "vae"),
+    NET,
+)
+_torch(
+    "denoiser",
+    "The network of the diffusion model",
+    ANSWERS,
+    ("page diffusion",),
+    NET,
+)
+_torch(
+    "rivals",
+    "GAN: classic, saturating, and WGAN with a penalty",
+    "losses of both sides, their slopes, and the slope of the penalty",
+    ("page gan",),
+    "both networks, their losses and slopes",
+    1e-7,
+    SMALL,
+)
+_torch(
+    "alike",
+    "SimCLR, t-SimCNE, VICReg",
+    "loss, and its slope in every place",
+    _labs("alike", "circle", "plane", "spread"),
+    "the loss and its slopes",
+    1e-7,
+    SMALL,
+)
+_torch(
+    "lesson",
+    "A student that learns from soft answers",
+    "slope of the divergence at a heat of 4",
+    _labs("teacher", "answers", "more", "names", "numbers"),
+    "what the student learns from",
+)
+_torch(
+    "maml",
+    "MAML, first order and with second derivatives",
+    "slope after one step of learning, and through it",
+    _labs("quick", "maml", "first", "reptile", "average", "none"),
+    "the slope through a step of learning",
+    1e-7,
+    SMALL,
+)
+_torch(
+    "words",
+    "word2vec",
+    "loss with 3 words that do not fit, and its slopes",
+    _labs("meaning", "skip", "bag"),
+    "the loss and its slopes",
+)
+_torch("ties", "Graph network", ANSWERS, _labs("ties", "convolution"), NET)
+_torch(
+    "ppo",
+    "PPO: the clipped loss",
+    "loss of 20 moves, and its slope",
+    _labs("world", "ppo"),
+    "the clipped loss and its slope",
+    rest="How well it learns is not compared.",
+)
+_torch(
+    "equations",
+    "Networks for equations",
+    "values, first and second derivatives, and slopes through all of them",
+    (
+        "page physics",
+        *_labs("astray", "at_once", "longer", "moving"),
+        *_labs("family", "together", "alone", "copied"),
+        *_labs("doubt", "bayes", "many", "free"),
+        *_labs("energy", "ordinary", "keeper"),
+    ),
+    "the network, its derivatives and its slopes",
+)
+_torch("deeponet", "DeepONet", ANSWERS, _labs("operator", "deep"), NET)
+_torch(
+    "flowing",
+    "Neural ODE and a residual network",
+    "where 5 points end, and the slope through all steps",
+    _labs("flow", "flow", "jumps"),
+    NET,
+)
+_torch("curve", "The small network of the first page", ANSWERS, (), NET)

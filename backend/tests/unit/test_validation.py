@@ -49,13 +49,17 @@ def test_the_page_is_the_one_that_would_be_written():
 
 
 def test_the_line_on_the_page_of_the_app_says_the_same():
-    """Every algorithm has a line, and it is the one that would be written from the comparisons."""
+    """Everything a person can choose has a line, the one that follows from the comparisons."""
     text = page.LINES.read_text(encoding="utf-8")
     assert text == page.lines()
-    for one in ALGORITHMS:
-        assert f'"algorithm {one.name}": ["' in text
-    for place in re.findall(r', "([a-z-]+)"\],', text):
-        assert f'<a id="{place}"></a>' in TEXT
+    wanted = {f"algorithm {a.name}" for a in ALGORITHMS} | {f"optimizer {n}" for n in OPTIMIZERS}
+    wanted |= {f"border {n}" for n in BORDERS} | {f"groups {n}" for n in GROUPS}
+    wanted |= {f"lab {lab} {method}" for lab in LABS for method in LABS[lab].methods}
+    wanted |= {f"agent {n}" for n in RULES}
+    wanted |= {"page attention", "page diffusion", "page gan", "page physics"}
+    assert set(page.said()) == wanted
+    for place in set(re.findall(r', "([a-z-]+)"\],', text)):
+        assert TEXT.count(f'<a id="{place}"></a>') == 1
 
 
 def test_a_page_that_is_wrong_is_noticed():
@@ -71,14 +75,16 @@ def test_everything_has_a_place_on_the_page():
     there |= {f"lab {lab} {method}" for lab in LABS for method in LABS[lab].methods}
     # Most optimizers of the networks are the algorithms of the first page.
     there |= {f"optimizer {name}" for name, one in OPTIMIZERS.items() if not one.algorithm}
-    named = [one.covers for one in CHECKS] + [row[-1] for row in (*page.ELSEWHERE, *page.OPEN)]
+    there |= {"page attention", "page diffusion", "page gan", "page physics"}
+    rows = (*page.ELSEWHERE, *page.INSIDE, *page.OPEN)
+    named = [one.covers for one in CHECKS] + [row[-1] for row in rows]
     told = {subject for covers in named for subject in covers}
     assert there - told == set()
     assert {one for one in told - there if not one.startswith(("score", "optimizer"))} == set()
 
 
 def test_the_tests_it_names_exist():
-    for _what, _source, test, _covers in page.ELSEWHERE:
+    for _what, _source, test, _covers in (*page.ELSEWHERE, *page.INSIDE):
         file, name = test.split("::")
         tree = ast.parse((Path(__file__).parent / file).read_text(encoding="utf-8"))
         assert name in {one.name for one in tree.body if isinstance(one, ast.FunctionDef)}, test
