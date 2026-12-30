@@ -33,6 +33,19 @@ function openExample(name) {
   list.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
+/** Marks the example that is open, as long as nobody has changed a setting. The pages empty the list then. */
+function markOpen(links) {
+  const list = document.getElementById("example"), show = () => {
+    const name = list.selectedIndex < 0 ? "" : list.options[list.selectedIndex].textContent;
+    for (const link of links) {
+      if (link.dataset.here && link.textContent === name) link.setAttribute("aria-current", "true"); else link.removeAttribute("aria-current");
+    }
+  };
+  list.addEventListener("change", () => queueMicrotask(show));
+  // A page that empties the list tells nobody, so it is looked at after everything one does.
+  for (const what of ["input", "click", "keyup"]) document.addEventListener(what, () => setTimeout(show));
+}
+
 /** Opens an example as soon as the page has shown something, unless somebody has begun to do something else. */
 function openWhenReady(name) {
   let busy = false;
@@ -69,6 +82,7 @@ export async function showGuide(pages) {
   for (const link of links) {
     const name = link.textContent, same = pageOf(link.getAttribute("href")) === here;
     link.href = beside(link, part.id);
+    if (same) link.dataset.here = "yes";
     if (same) link.addEventListener("click", (event) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
@@ -77,5 +91,6 @@ export async function showGuide(pages) {
   }
   for (const link of panel.querySelectorAll("a[href^='#']")) link.href = `guide.html${link.getAttribute("href")}`;
   pages.after(panel);
+  markOpen(links);
   if (fresh && links.some((link) => link.textContent === asked.get("open"))) openWhenReady(asked.get("open"));
 }

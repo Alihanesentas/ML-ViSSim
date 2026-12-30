@@ -56,11 +56,11 @@
 
   <section id="cost">
     <h3>How wrong, as a height</h3>
-    <p>A model is a formula with some numbers left open, its <dfn>weights</dfn>. A straight line has two of them: how high it lies and how steep it is. For any two values one can measure how far the line misses the points, and put all the misses together into one number, the <dfn>cost</dfn>. Books also call it the loss.</p>
-    <p>Now take the two weights as directions on a map and the cost as the height of the ground. Every place on this ground is one line, and the lowest place is the line that fits best. To learn is to get there.</p>
+    <p>A model is a formula with some numbers left open, its <dfn>weights</dfn>. A straight line has two of them: how high it lies and how steep it is. For any two values one can measure how far the line misses the points, and put all the misses together into one number, the <dfn>cost</dfn>. Books also call it the <dfn>loss</dfn>.</p>
+    <p>Now take the two weights as directions on a map and the cost as the height of the ground. Every place on this ground is one line, and the lowest place is the line that fits best. To learn is to get there. A <dfn>neural network</dfn> is such a formula too, only with many more weights. The chapter after the next one builds it.</p>
     <p class="formula">cost = average of (prediction − truth)² / 2</p>
     <ul class="open">
-      <li><a href="index.html">How long should a step be?</a> Look only at the ball with the rate 0.1. As it rolls, watch the line among the data turn towards the points.</li>
+      <li><a href="index.html">How long should a step be?</a> Look only at the ball with the rate 0.1. As it rolls, watch the line under <b>Data and what the models say</b> turn towards the points.</li>
     </ul>
     <details>
       <summary>Why not measure the height everywhere and take the lowest place?</summary>
@@ -70,7 +70,7 @@
 
   <section id="steps">
     <h3>How long a step should be</h3>
-    <p>From where the ball stands it can tell the <dfn>slope</dfn>: for each weight, how fast the cost would rise. Mathematicians call all of these together the gradient. The ball goes the other way, and the length of the step is the slope times a number you choose, the <dfn>learning rate</dfn>. This is <dfn>gradient descent</dfn>, and nearly every network in the world is trained by some version of it.</p>
+    <p>From where the ball stands it can tell the <dfn>slope</dfn>: for each weight, how fast the cost would rise. Mathematicians call all of these together the <dfn>gradient</dfn>. The ball goes the other way, and the length of the step is the slope times a number you choose, the <dfn>learning rate</dfn>. This is <dfn>gradient descent</dfn>, and nearly every network in the world is trained by some version of it.</p>
     <p class="formula">new weight = weight − rate · slope</p>
     <p>Near the bottom the slope gets small, so the steps get short by themselves. But the rate has a limit. A step that is too long lands on the other side of the valley, higher than it began, where the slope is steeper and the next step longer still.</p>
     <ul class="open">
@@ -85,7 +85,7 @@
 
   <section id="narrow">
     <h3>Narrow valleys, and what a step believes</h3>
-    <p>That bowl was round. Most grounds are stretched: steep in one direction, nearly flat in another. The rate has to be small enough for the steep one, and then it is far too small for the flat one. The valley in the first example bends 55 times as strongly across as along.</p>
+    <p>That bowl was round. Most grounds are stretched: steep in one direction, nearly flat in another. The rate has to be small enough for the steep one, and then it is far too small for the flat one. The valley in the first example is about seven times as long as wide, and that means that it bends 55 times as strongly across as along.</p>
     <p>There are three ways out of this, and most algorithms use one of them:</p>
     <ul>
       <li><dfn>Momentum</dfn> keeps a part of the last step. Pushes to and fro cancel each other, pushes along the valley add up.</li>
@@ -133,12 +133,12 @@
 
   <section id="race">
     <h3>Many ways down</h3>
-    <p>There are 36 algorithms on this page, and the colours put them into four families: those that go along the slope, those with a rate for every direction, those that know the bend of the ground, and those that never ask for a slope.</p>
+    <p>The page lets 34 algorithms walk down the same ground, and the colours put them into four families: those that go along the slope, those with a rate for every direction, those that know the bend of the ground, and those that never ask for a slope.</p>
     <p>The last family sends points out and compares heights. That is slow, and it is the only way when there is no slope to ask for, for example if the cost is the score of a game or comes from a machine in a factory.</p>
     <p>A step is not the same amount of work for all of them. A swarm looks at the ground dozens of times where gradient descent asks for one slope. Choose Same work above the maps for a fair race.</p>
     <ul class="open">
       <li><a href="race.html">Ten times too fast</a> Every rate is ten times too large. See who leaves the map, and who sets the length of the steps without asking you.</li>
-      <li><a href="race.html">Lost among local minima</a> The slope leads all of them into the wrong valley. Two find the right one, because they look far away.</li>
+      <li><a href="race.html">Lost among local minima</a> From here the slope leads into the wrong valley. Only two algorithms find the right one, because they look far away.</li>
     </ul>
     <p>Which algorithm is best depends on the ground. For networks Adam is where most people begin.</p>
   </section>
@@ -146,7 +146,7 @@
   <section id="ground">
     <h3>The ground is made of choices</h3>
     <p>The data alone does not say how the ground looks. The model does, and so does the way a miss is counted. If the misses are squared, one point far away, an <dfn>outlier</dfn>, weighs as much as many ordinary ones.</p>
-    <p>One can also add something to the cost that has nothing to do with the data. The usual addition is a price on large weights, a <dfn>penalty</dfn>. This is called regularization, and it comes back in the next chapter.</p>
+    <p>One can also add something to the cost that has nothing to do with the data. The usual addition is a price on large weights, a <dfn>penalty</dfn>. This is called <dfn>regularization</dfn>, and it comes back in the next chapter.</p>
     <p class="formula">cost with a penalty = cost + ½ · penalty · (w0² + w1²)</p>
     <ul class="open">
       <li><a href="compare-surfaces.html">With and without a penalty (L2)</a> The second ground is steeper, and its lowest place lies closer to zero.</li>
@@ -161,7 +161,7 @@
 
   <section id="chance">
     <h3>All good answers, and not only the best</h3>
-    <p>Sometimes the lowest place is not what you want to know. If several answers fit the data almost equally well, you want to see all of them, each as often as it is likely. That is called <dfn>sampling</dfn>, and the walkers that do it are known as Markov chain Monte Carlo.</p>
+    <p>Sometimes the lowest place is not what you want to know. If several answers fit the data almost equally well, you want to see all of them, each as often as it is likely. That is called <dfn>sampling</dfn>, and the walkers that do it are known as <dfn>Markov chain Monte Carlo</dfn>.</p>
     <p>The page turns the picture round: high is likely. A walker always goes up when it can, and sometimes goes down, by just the right chance. In the end its visits are spread like the hill itself.</p>
     <ul class="open">
       <li><a href="lab.html?page=sampling">As often as it is high</a> Compare the visits with the blue curve below the picture.</li>
@@ -225,7 +225,7 @@
 
   <section id="twice">
     <h3>Larger can be better again</h3>
-    <p>Books draw the error at new points as a valley: too small a model misses the shape, too large a one learns the noise. That is true up to the size at which the model can hit every point. There the error is worst. Beyond it something odd happens, and the error falls a second time. This is called <dfn>double descent</dfn>.</p>
+    <p>Books draw the error at new points as a valley: too small a model misses the shape, too large a one learns the noise. That is true up to the size at which the model can hit every point. There the error is worst. Beyond it something odd happens, and the error falls a second time. This is called <dfn>double descent</dfn>. The page measures the size in neurons. The next chapter says what these are. Here it is enough that each one more is one more weight to learn.</p>
     <p>With exactly as many neurons as points there is a single way to hit them all, and it is a wild one. With many more neurons there are many ways, and the calm ones can be chosen.</p>
     <ul class="open">
       <li><a href="lab.html?page=twice">Down, up, and down again</a> 12, 20 and 1000 neurons for 20 points.</li>
@@ -261,108 +261,15 @@
       <li><a href="lab.html?page=asking">Somebody who knows where it knows nothing</a> The same rule, and a learner with a better doubt.</li>
     </ul>
     <details>
-      <summary>What would help the first learner to find the island?</summary>
-      <p>A question by chance now and then. It costs a little where the learner was right, and saves it where it was wrong.</p>
-    </details>
-  </section>
-</article>
-
-<article id="order">
-  <h2>Finding order without answers</h2>
-  <p>In the last chapter somebody had coloured the points. Often nobody has. Then there is no right or wrong to learn from, and all that is left is how the points lie. What one finds depends on what one is ready to call a group.</p>
-
-  <section id="groups">
-    <h3>Groups around a centre</h3>
-    <p><dfn>k-means</dfn> repeats two steps: every point goes to the nearest centre, and every centre goes to the middle of its points. The distances can only get smaller, so it always comes to rest. Not always in the right place, though: like the ball in the first chapter, it only finds the valley it begins in.</p>
-    <p>A <dfn>mixture of Gaussians</dfn> is the soft form. Its groups can stretch and turn, and a point between two of them belongs a little to both.</p>
-    <ul class="open">
-      <li><a href="clusters.html">A bad start gets stuck</a> Two centres share one group, and a third has to serve two.</li>
-      <li><a href="clusters.html">Stretched groups, k-means</a> It only knows distances, so it cuts long groups across.</li>
-      <li><a href="clusters.html">Stretched groups, mixture</a> The same points, and ellipses that lie down along them.</li>
-      <li><a href="clusters.html">How many groups?</a> Nobody told it that there are four. Look at which charts notice.</li>
-    </ul>
-    <details>
-      <summary>Why not simply take the number of groups with the smallest distances?</summary>
-      <p>Because more groups always make the distances smaller, down to zero when every point is a group of its own. One needs a measure that also counts the price of another group.</p>
-    </details>
-  </section>
-
-  <section id="nearness">
-    <h3>Groups without a centre</h3>
-    <p>Two moons that reach around each other have no useful centre. But one can walk along each of them from neighbour to neighbour. <dfn>DBSCAN</dfn> does that and leaves lonely points out. <dfn>Hierarchical grouping</dfn> joins the two nearest groups again and again. <dfn>Spectral grouping</dfn> ties neighbours together and looks at how this net vibrates: parts that hang together move together.</p>
-    <ul class="open">
-      <li><a href="clusters.html">Two moons, DBSCAN</a> It follows any shape, and some points belong to nobody.</li>
-      <li><a href="lab.html?page=nearness">Two moons, one net</a> The second vibration is blue on one moon and orange on the other.</li>
-      <li><a href="lab.html?page=nearness">Join what is nearest</a> A long join at the end tells that two groups did not belong together.</li>
-      <li><a href="lab.html?page=nearness">Uphill to the densest place</a> The number of groups comes out by itself.</li>
-    </ul>
-    <details>
-      <summary>So why does anybody still use k-means?</summary>
-      <p>Following neighbours needs a distance that counts as near, and one distance has to do for all groups. Open the example Too different for DBSCAN on the page Finding groups: what suits the narrow groups breaks the wide ones.</p>
-    </details>
-  </section>
-
-  <section id="flat">
-    <h3>Ten directions on a flat page</h3>
-    <p>A point with ten numbers cannot be drawn. <dfn>PCA</dfn> looks at the cloud from the side on which it is spread most widely. That is a straight view and bends nothing. <dfn>t-SNE</dfn> and <dfn>UMAP</dfn> only try to keep neighbours together, and may bend and tear everything else.</p>
-    <p>Such pictures are easily believed too much. The distance between two groups means little in them, and with the wrong setting they show groups that do not exist.</p>
-    <ul class="open">
-      <li><a href="lab.html?page=dimensions">Unroll a sheet</a> The neighbours along the rolled sheet stay together.</li>
-      <li><a href="lab.html?page=dimensions">Only looked at from the side</a> PCA sees the same roll from its end.</li>
-      <li><a href="lab.html?page=dimensions">Far too few neighbours</a> Five groups are torn into crumbs.</li>
-    </ul>
-    <details>
-      <summary>How could you find out whether a group in such a picture is real?</summary>
-      <p>Change the seed and the number of neighbours. What is there every time is probably in the data. What comes and goes was made by the picture.</p>
-    </details>
-  </section>
-
-  <section id="odd">
-    <h3>The odd ones out</h3>
-    <p>Sometimes one looks for what fits no group: a broken sensor, a strange payment. An <dfn>isolation forest</dfn> cuts the plane at places drawn by lot. Who stands alone is cut off after a few cuts. Other methods ask how thin the crowd is around a point, or how far it lies from the usual cloud.</p>
-    <ul class="open">
-      <li><a href="lab.html?page=unusual">Alone after a few cuts</a> The average over a hundred trees tells who is odd.</li>
-      <li><a href="lab.html?page=unusual">Strange beside whom?</a> One tight group and one loose one. Strange means something else beside each.</li>
-      <li><a href="lab.html?page=unusual">Inside the ring</a> In the very middle of everything, and still alone.</li>
-    </ul>
-    <details>
-      <summary>Why does the last one fool a single Gaussian?</summary>
-      <p>It believes in one cloud with the usual points in its middle. The middle of a ring is empty, but the cloud does not know that.</p>
-    </details>
-  </section>
-
-  <section id="friends">
-    <h3>Known by their friends</h3>
-    <p>Some data is a net: people and who knows whom, pages and their links. Then the ties say something too. If you know the circle of a few people, the colours can flow along the ties to all the others. A <dfn>graph network</dfn> does the same in layers and learns how to mix what friends say. <dfn>PageRank</dfn> asks another question: important is who is tied to important ones.</p>
-    <ul class="open">
-      <li><a href="lab.html?page=ties">Six are enough</a> Two known people in each circle.</li>
-      <li><a href="lab.html?page=ties">The same without a network</a> Colours only flow, and on this net they do no worse.</li>
-      <li><a href="lab.html?page=ties">Friends everywhere</a> Most friends are from other circles now.</li>
-    </ul>
-    <details>
-      <summary>What has to be true so that friends can tell anything?</summary>
-      <p>That like is tied to like. In the last example it is not, and then neither the flow nor the network can do more than guess.</p>
-    </details>
-  </section>
-
-  <section id="views">
-    <h3>Two views of the same thing</h3>
-    <p>Here is a trick that gives answers to data without any. Take a picture, change it in two ways that do not matter, and ask the network to put both close together. In <dfn>contrastive learning</dfn> all other pictures push each other away at the same time. What is left when the unimportant is gone looks a lot like meaning.</p>
-    <ul class="open">
-      <li><a href="lab.html?page=alike">Groups without names</a> Five kinds of digits part, and nobody has said that there are five.</li>
-      <li><a href="lab.html?page=alike">Nobody pushes</a> The cost is nearly zero, and the picture is worth nothing.</li>
-      <li><a href="lab.html?page=alike">The views say what does not matter</a> The views are never moved here, and then a digit moved by one dot is a stranger.</li>
-    </ul>
-    <details>
-      <summary>Who decides what the network calls alike?</summary>
-      <p>Whoever chooses the two changes. They say what does not matter, and this is where a person's knowledge goes in although no picture has a name.</p>
+      <summary>What would help the learner that misses the island?</summary>
+      <p>A question by chance now and then. Choose the method Least sure, now and then by chance in that example: with 20 seeds it misses the island 6 times, and without such questions 15 times.</p>
     </details>
   </section>
 </article>
 
 <article id="networks">
   <h2>Neural networks</h2>
-  <p>A neuron adds up its inputs, each times a weight, and bends the sum. That is all. What makes networks strong is that many of them stand side by side and one behind the other, and that the slope can be found for all their weights at once.</p>
+  <p>A <dfn>neuron</dfn> adds up its inputs, each times a weight, and bends the sum. That is all. What makes networks strong is that many of them stand side by side and one behind the other, and that the slope can be found for all their weights at once.</p>
 
   <section id="fold">
     <h3>Folding the plane</h3>
@@ -411,7 +318,7 @@
 
   <section id="digits">
     <h3>Reading digits</h3>
-    <p>In a picture the same stroke can be anywhere. A full network has to learn it anew for every place. A <dfn>convolutional network</dfn> slides one small window over the whole picture, so what it has learned in one corner it knows in all of them, and with far fewer weights.</p>
+    <p>In a picture the same stroke can be anywhere. A full network has to learn it anew for every place. A <dfn>convolutional network</dfn> slides one small window over the whole picture, so what it has learned in one corner it knows in all of them. The eight windows here need only 80 weights together. Most of the 1,370 weights stand in the last layer, which reads what the windows have found.</p>
     <ul class="open">
       <li><a href="lab.html?page=digits">Windows learn to see</a> The patterns begin as noise and turn into edges.</li>
       <li><a href="lab.html?page=digits">One picture for each digit</a> Without hidden neurons one can read the weights.</li>
@@ -419,7 +326,7 @@
     </ul>
     <details>
       <summary>Is the convolutional network safe from being pushed?</summary>
-      <p>Hardly. Its windows find the stroke wherever it is, but the last layer still looks at where it was found. Both read about 96 % of the usual digits and less than half of the pushed ones. Whoever wants a network to bear a push has to show it pushed digits.</p>
+      <p>Hardly. Its windows find the stroke wherever it is, but the last layer still looks at where it was found. It reads about 97 % of the usual digits and only about half of the pushed ones, a little more than the full network. Whoever wants a network to bear a push has to show it pushed digits.</p>
     </details>
   </section>
 
@@ -575,52 +482,95 @@
   </section>
 </article>
 
-<article id="new">
-  <h2>Making something new</h2>
-  <p>Until now a model answered. Now it shall make: points, shapes or pictures that look as if they came from the same place as the given ones, without repeating them.</p>
+<article id="order">
+  <h2>Finding order without answers</h2>
+  <p>So far somebody knew the answers: this point is blue, this picture is a 5. Often nobody does. Then there is no right or wrong to learn from, and all that is left is how the points lie. What one finds depends on what one is ready to call a group.</p>
 
-  <section id="where-from">
-    <h3>From noise to a shape</h3>
-    <p>Chance is easy to come by. So nearly every such model learns a way that leads from simple noise to the shape of the data. A <dfn>normalizing flow</dfn> bends the noise step by step, and every step can be undone. A <dfn>variational autoencoder</dfn> presses each point into a small blurred code and draws it again from that. Kernel density learns nothing and puts a small cloud on every point.</p>
+  <section id="groups">
+    <h3>Groups around a centre</h3>
+    <p><dfn>k-means</dfn> repeats two steps: every point goes to the nearest centre, and every centre goes to the middle of its points. The distances can only get smaller, so it always comes to rest. Not always in the right place, though: like the ball in the first chapter, it only finds the valley it begins in.</p>
+    <p>A <dfn>mixture of Gaussians</dfn> is the soft form. Its groups can stretch and turn, and a point between two of them belongs a little to both.</p>
     <ul class="open">
-      <li><a href="lab.html?page=making">Bend a net into two moons</a> Watch the net and not only the points.</li>
-      <li><a href="lab.html?page=making">A flow cannot tear</a> Thin bridges stay between the four blobs.</li>
-      <li><a href="lab.html?page=making">Neither too narrow nor too wide</a> Too narrow a cloud only repeats the points.</li>
+      <li><a href="clusters.html">A bad start gets stuck</a> Two centres share one group, and a third has to serve two.</li>
+      <li><a href="clusters.html">Stretched groups, k-means</a> It only knows distances, so it cuts long groups across.</li>
+      <li><a href="clusters.html">Stretched groups, mixture</a> The same points, and ellipses that lie down along them.</li>
+      <li><a href="clusters.html">How many groups?</a> Nobody told it that there are four. Look at which charts notice.</li>
     </ul>
     <details>
-      <summary>How can one tell that such a model has not simply kept the points?</summary>
-      <p>With points it has not learned from. If the model finds them as likely as the learned ones, it has learned the shape. If it finds them much less likely, it has learned the points.</p>
+      <summary>Why not simply take the number of groups with the smallest distances?</summary>
+      <p>Because more groups always make the distances smaller, down to zero when every point is a group of its own. One needs a measure that also counts the price of another group.</p>
     </details>
   </section>
 
-  <section id="rivals">
-    <h3>Two rivals</h3>
-    <p>In a <dfn>GAN</dfn> two networks learn against each other. The generator makes points, and the discriminator tries to tell them from real ones. The generator never sees the data. It only feels in which direction the discriminator would believe it more.</p>
-    <p>This is no walk into a valley, because the ground of each one moves with the other. So it can run in circles, or the generator settles on a few points that work and leaves out the rest, which is called <dfn>mode collapse</dfn>.</p>
+  <section id="nearness">
+    <h3>Groups without a centre</h3>
+    <p>Two moons that reach around each other have no useful centre. But one can walk along each of them from neighbour to neighbour. <dfn>DBSCAN</dfn> does that and leaves lonely points out. <dfn>Hierarchical grouping</dfn> joins the two nearest groups again and again. <dfn>Spectral grouping</dfn> ties neighbours together and looks at how this net vibrates: parts that hang together move together.</p>
     <ul class="open">
-      <li><a href="gan.html">A good game</a> In the end the discriminator answers about one half everywhere.</li>
-      <li><a href="gan.html">Mode collapse</a> Eight dots are real. Count those that are made.</li>
-      <li><a href="gan.html">The same dots with WGAN</a> Scores in place of a verdict, and it finds all eight.</li>
-      <li><a href="gan.html">Round in circles</a> The pale trail is the middle of the made points.</li>
+      <li><a href="clusters.html">Two moons, DBSCAN</a> It follows any shape, and some points belong to nobody.</li>
+      <li><a href="lab.html?page=nearness">Two moons, one net</a> The second vibration is blue on one moon and orange on the other.</li>
+      <li><a href="lab.html?page=nearness">Join what is nearest</a> A long join at the end tells that two groups did not belong together.</li>
+      <li><a href="lab.html?page=nearness">Uphill to the densest place</a> The number of groups comes out by itself.</li>
     </ul>
     <details>
-      <summary>Would a perfect discriminator be the best teacher?</summary>
-      <p>No. Where it is quite sure its answer is flat, and a flat answer has no slope to follow. Open Too strong a discriminator.</p>
+      <summary>So why does anybody still use k-means?</summary>
+      <p>Following neighbours needs a distance that counts as near, and one distance has to do for all groups. Open the example Too different for DBSCAN on the page Finding groups: what suits the narrow groups breaks the wide ones.</p>
     </details>
   </section>
 
-  <section id="diffusion">
-    <h3>Taking the noise away</h3>
-    <p>A <dfn>diffusion model</dfn> learns something much simpler: look at a noisy point and say which part of it is noise. To make something new it begins with nothing but noise and takes a little of it away, many times. Most programs that make pictures today work like this.</p>
+  <section id="flat">
+    <h3>Ten directions on a flat page</h3>
+    <p>A point with ten numbers cannot be drawn. <dfn>PCA</dfn> looks at the cloud from the side on which it is spread most widely. That is a straight view and bends nothing. <dfn>t-SNE</dfn> and <dfn>UMAP</dfn> only try to keep neighbours together, and may bend and tear everything else.</p>
+    <p>Such pictures are easily believed too much. The distance between two groups means little in them, and with the wrong setting they show groups that do not exist.</p>
     <ul class="open">
-      <li><a href="diffusion.html">Out of noise, a heart</a> Nobody tells a point where to go.</li>
-      <li><a href="diffusion.html">Paths through time</a> The same walk with time as the third direction.</li>
-      <li><a href="diffusion.html">Fresh noise in every step</a> The paths are wild, and they end on the same shape.</li>
-      <li><a href="diffusion.html">Learned by heart</a> Only twenty points to learn from.</li>
+      <li><a href="lab.html?page=dimensions">Unroll a sheet</a> The neighbours along the rolled sheet stay together.</li>
+      <li><a href="lab.html?page=dimensions">Only looked at from the side</a> PCA sees the same roll from its end.</li>
+      <li><a href="lab.html?page=dimensions">Far too few neighbours</a> Five groups are torn into crumbs.</li>
     </ul>
     <details>
-      <summary>Why take a hundred small steps and not one large one?</summary>
-      <p>From pure noise the network can only guess the middle of everything. After a little noise is gone it can say more, and so on. Open Ten steps instead of a hundred to see what too few of them do.</p>
+      <summary>How could you find out whether a group in such a picture is real?</summary>
+      <p>Change the seed and the number of neighbours. What is there every time is probably in the data. What comes and goes was made by the picture.</p>
+    </details>
+  </section>
+
+  <section id="odd">
+    <h3>The odd ones out</h3>
+    <p>Sometimes one looks for what fits no group: a broken sensor, a strange payment. An <dfn>isolation forest</dfn> cuts the plane at places drawn by lot. Who stands alone is cut off after a few cuts. Other methods ask how thin the crowd is around a point, or how far it lies from the usual cloud.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=unusual">Alone after a few cuts</a> The average over a hundred trees tells who is odd.</li>
+      <li><a href="lab.html?page=unusual">Strange beside whom?</a> One tight group and one loose one. Strange means something else beside each.</li>
+      <li><a href="lab.html?page=unusual">Inside the ring</a> In the very middle of everything, and still alone.</li>
+    </ul>
+    <details>
+      <summary>Why does the last one fool a single Gaussian?</summary>
+      <p>It believes in one cloud with the usual points in its middle. The middle of a ring is empty, but the cloud does not know that.</p>
+    </details>
+  </section>
+
+  <section id="friends">
+    <h3>Known by their friends</h3>
+    <p>Some data is a net: people and who knows whom, pages and their links. Then the ties say something too. If you know the circle of a few people, the colours can flow along the ties to all the others. A <dfn>graph network</dfn> does the same in layers and learns how to mix what friends say. <dfn>PageRank</dfn> asks another question: important is who is tied to important ones.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=ties">Six are enough</a> Two known people in each circle.</li>
+      <li><a href="lab.html?page=ties">The same without a network</a> Colours only flow, and on this net they do no worse.</li>
+      <li><a href="lab.html?page=ties">Friends everywhere</a> Most friends are from other circles now.</li>
+    </ul>
+    <details>
+      <summary>What has to be true so that friends can tell anything?</summary>
+      <p>That like is tied to like. In the last example it is not, and then neither the flow nor the network can do more than guess.</p>
+    </details>
+  </section>
+
+  <section id="views">
+    <h3>Two views of the same thing</h3>
+    <p>Here is a trick that gives answers to data without any. Take a picture, change it in two ways that do not matter, and ask the network to put both close together. In <dfn>contrastive learning</dfn> all other pictures push each other away at the same time. What is left when the unimportant is gone looks a lot like meaning.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=alike">Groups without names</a> Five kinds of digits part, and nobody has said that there are five.</li>
+      <li><a href="lab.html?page=alike">Nobody pushes</a> The cost is nearly zero, and the picture is worth nothing.</li>
+      <li><a href="lab.html?page=alike">The views say what does not matter</a> The views are never moved here, and then a digit moved by one dot is a stranger.</li>
+    </ul>
+    <details>
+      <summary>Who decides what the network calls alike?</summary>
+      <p>Whoever chooses the two changes. They say what does not matter, and this is where a person's knowledge goes in although no picture has a name.</p>
     </details>
   </section>
 </article>
@@ -636,7 +586,7 @@
     <ul class="open">
       <li><a href="lab.html?page=bandits">Doubt that shrinks</a> Bad machines keep a wide bar.</li>
       <li><a href="lab.html?page=bandits">Never curious</a> Many stay with the first machine that paid.</li>
-      <li><a href="lab.html?page=bandits">Curious for ever</a> Almost all find the best one, and go on paying for tries.</li>
+      <li><a href="lab.html?page=bandits">Curious for ever</a> Most find the best one, and go on paying for tries.</li>
     </ul>
     <details>
       <summary>Why do the bars of the bad machines stay wide?</summary>
@@ -690,13 +640,63 @@
   </section>
 </article>
 
+<article id="new">
+  <h2>Making something new</h2>
+  <p>Until now a model gave an answer or chose a move. Now it shall make something new: points, shapes or pictures that look as if they came from the same place as the given ones, without repeating them.</p>
+
+  <section id="where-from">
+    <h3>From noise to a shape</h3>
+    <p>Chance is easy to come by. So nearly every such model learns a way that leads from simple noise to the shape of the data. A <dfn>normalizing flow</dfn> bends the noise step by step, and every step can be undone. A <dfn>variational autoencoder</dfn> presses each point into a small blurred code and draws it again from that. Kernel density learns nothing and puts a small cloud on every point.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=making">Bend a net into two moons</a> Watch the net and not only the points.</li>
+      <li><a href="lab.html?page=making">A flow cannot tear</a> Thin bridges stay between the four blobs.</li>
+      <li><a href="lab.html?page=making">Neither too narrow nor too wide</a> Too narrow a cloud only repeats the points.</li>
+    </ul>
+    <details>
+      <summary>How can one tell that such a model has not simply kept the points?</summary>
+      <p>With points it has not learned from. If the model finds them as likely as the learned ones, it has learned the shape. If it finds them much less likely, it has learned the points.</p>
+    </details>
+  </section>
+
+  <section id="rivals">
+    <h3>Two rivals</h3>
+    <p>In a <dfn>GAN</dfn> two networks learn against each other. The generator makes points, and the discriminator tries to tell them from real ones. The generator never sees the data. It only feels in which direction the discriminator would believe it more.</p>
+    <p>This is no walk into a valley, because the ground of each one moves with the other. So it can run in circles, or the generator settles on a few points that work and leaves out the rest, which is called <dfn>mode collapse</dfn>.</p>
+    <ul class="open">
+      <li><a href="gan.html">A good game</a> In the end the discriminator answers about one half everywhere.</li>
+      <li><a href="gan.html">Mode collapse</a> Eight dots are real. Count those that are made.</li>
+      <li><a href="gan.html">The same dots with WGAN</a> Scores in place of a verdict, and it finds all eight.</li>
+      <li><a href="gan.html">Round in circles</a> The pale trail is the middle of the made points.</li>
+    </ul>
+    <details>
+      <summary>Would a perfect discriminator be the best teacher?</summary>
+      <p>No. Where it is quite sure its answer is flat, and a flat answer has no slope to follow. Open Too strong a discriminator.</p>
+    </details>
+  </section>
+
+  <section id="diffusion">
+    <h3>Taking the noise away</h3>
+    <p>A <dfn>diffusion model</dfn> learns something much simpler: look at a noisy point and say which part of it is noise. To make something new it begins with nothing but noise and takes a little of it away, many times. Many programs that make pictures work like this.</p>
+    <ul class="open">
+      <li><a href="diffusion.html">Out of noise, a heart</a> Nobody tells a point where to go.</li>
+      <li><a href="diffusion.html">Paths through time</a> The same walk with time as the third direction.</li>
+      <li><a href="diffusion.html">Fresh noise in every step</a> The paths are wild, and they end on the same shape.</li>
+      <li><a href="diffusion.html">Learned by heart</a> Only twenty points to learn from.</li>
+    </ul>
+    <details>
+      <summary>Why take a hundred small steps and not one large one?</summary>
+      <p>From pure noise the network can only guess the middle of everything. After a little noise is gone it can say more, and so on. Open Ten steps instead of a hundred to see what too few of them do.</p>
+    </details>
+  </section>
+</article>
+
 <article id="evolution">
   <h2>Evolution and swarms</h2>
   <p>What if there is no slope to ask for? Then one can still try many answers, keep the good ones and change them a little. This is slow where a slope exists, and it works nearly everywhere else.</p>
 
   <section id="generations">
     <h3>Generation by generation</h3>
-    <p>A <dfn>genetic algorithm</dfn> needs three things: parents that are chosen because they did well, children that mix and change what they got, and somebody who has to go. Sixteen kinds of evolution on this page differ mostly in one question: how large should a change be? <dfn>CMA-ES</dfn> has the best known answer. Its children come from a cloud that learns its own size and direction.</p>
+    <p>A <dfn>genetic algorithm</dfn> needs three things: parents that are chosen because they did well, children that mix and change what they got, and somebody who has to go. The fifteen kinds of evolution on this page differ mostly in one question: how large should a change be? <dfn>CMA-ES</dfn> has one of the best answers. Its children come from a cloud that learns its own size and direction.</p>
     <ul class="open">
       <li><a href="lab.html?page=offspring">One valley of four</a> Four equal valleys, and the whole group ends in one.</li>
       <li><a href="lab.html?page=offspring">A cloud that lies down</a> It turns into a bent valley and walks along it.</li>
@@ -711,7 +711,7 @@
 
   <section id="bits">
     <h3>Rows of bits, and what belongs together</h3>
-    <p>Evolution was first thought of with rows of zeros and ones. To cross two rows means to take one half from each. That helps if bits that work together stand side by side, and tears them apart if not. Later methods have no parents. They learn from the good rows which bits occur together, and draw new rows from that.</p>
+    <p>Evolution was first thought of with rows of zeros and ones. To cross two rows means to cut both at the same place and to join the front of one to the end of the other. That helps if bits that work together stand side by side, and tears them apart if not. Later methods have no parents. They learn from the good rows which bits occur together, and draw new rows from that.</p>
     <ul class="open">
       <li><a href="lab.html?page=genes">A picture grows</a> Blue bits come from one parent, orange ones from the other.</li>
       <li><a href="lab.html?page=genes">Caught in a trap</a> Every small step leads the wrong way.</li>
@@ -802,7 +802,7 @@
     <h3>Networks that grow</h3>
     <p>Evolution can also find the weights of a network, or its shape. <dfn>NEAT</dfn> begins without any hidden neuron and adds links and nodes by chance. New shapes are bad at first, so they compete only within their own species for a while.</p>
     <ul class="open">
-      <li><a href="lab.html?page=growing">Four corners</a> It has to grow a hidden node, and the bar shows the species.</li>
+      <li><a href="lab.html?page=growing">Four corners</a> It has to grow a hidden node, and the bar shows the species. This seed does not quite get there, and four of five others do.</li>
       <li><a href="lab.html?page=growing">Only the weights</a> The shape is given, and noise and selection do the rest.</li>
       <li><a href="lab.html?page=growing">When there is a slope</a> The same network, trained the usual way.</li>
     </ul>
@@ -923,7 +923,7 @@
 
   <section id="own-model">
     <h3>Your own model, in symbols</h3>
-    <p>The playground takes any formula with weights in it, looks for its slopes and lets the algorithms of the first chapter walk. Everything on these pages is built from this. It is a good place to see that a network is nothing but a formula, and that you may write another one.</p>
+    <p>The playground takes any formula with weights in it, looks for its slopes and lets the algorithms of the first chapter walk. It is a good place to see that a network is nothing but a formula, and that you may write another one.</p>
     <ul class="open">
       <li><a href="playground.html">A neural network by hand</a> Three neurons and ten weights, in two lines.</li>
       <li><a href="playground.html">A wave that dies away</a> Four weights with a meaning, and a ground with several valleys.</li>
@@ -952,7 +952,7 @@
 
   <section id="physics">
     <h3>What the equation adds, and when it harms</h3>
-    <p>The page trains the same network twice, with and without your equations, and compares both at places nobody has measured. Between the measurements the two are often equally good. Where nothing was measured only the law can help. And if the law is wrong, it pulls the network away from what was measured.</p>
+    <p>The page trains the same network with your equations and without them, and compares both with the truth, also at places nobody has measured. Close to many measurements both are often good. Where nothing was measured only the law can help. And if the law is wrong, it pulls the network away from what was measured.</p>
     <ul class="open">
       <li><a href="physics.html">A spring, seen for a short time</a> Look into the gap, and behind the last measurement.</li>
       <li><a href="physics.html">The wrong equation</a> A hundred measurements know better.</li>

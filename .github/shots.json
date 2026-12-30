@@ -1,9 +1,0 @@
-[{"name":"guide-top","url":"guide.html","w":1440,"h":900,"parts":[null]},
-{"name":"guide-mid","url":"guide.html#digits","w":1440,"h":900,"parts":[null]},
-{"name":"guide-light","url":"guide.html#rivals","w":1440,"h":900,"parts":[null],"js":["document.querySelector('#theme').click()"]},
-{"name":"guide-phone","url":"guide.html","w":390,"h":844,"parts":[null],"max":390,"js":["document.querySelector('#contents summary').click()"]},
-{"name":"guide-phone-mid","url":"guide.html#attention","w":390,"h":844,"parts":[null],"max":390},
-{"name":"beside","url":"index.html?guide=narrow&open=A%20long%2C%20narrow%20valley","w":1440,"h":900,"parts":[1],"wait":6000},
-{"name":"beside-net","url":"network.html?guide=fold&open=Two%20spirals","w":1440,"h":900,"parts":[1],"wait":8000},
-{"name":"beside-phone","url":"lab.html?page=doubt&guide=where-to-measure&open=Two%20are%20enough","w":390,"h":844,"parts":[1],"wait":5000,"max":390,"full":true},
-{"name":"gallery","url":"simulations.html","w":1440,"h":900,"parts":[null]}]
