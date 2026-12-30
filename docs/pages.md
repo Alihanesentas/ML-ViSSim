@@ -287,7 +287,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Forty-three labs
+## Forty-four labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -337,6 +337,7 @@ on the same data. The list at the upper left opens them.
 | Walking a hill by chance | Metropolis, Langevin, Langevin with the question at the end (MALA), Hamiltonian Monte Carlo, Gibbs, parallel tempering, only the slope |
 | Learning to learn | MAML, the short way (FOMAML), Reptile, simply learning all of them, without practice |
 | Which one to ask | where it is least sure, where many voices differ, where it has never been, least sure and now and then by chance, by chance |
+| Learning without names | pull and push on a plane (t-SimCNE), on a circle (SimCLR), pull and keep the spread (VICReg), only pull, without learning (PCA) |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -759,6 +760,19 @@ fast as those of the practice, MAML ends 127 percent off and is no better than a
 | By chance | 94 % | 96 % | 88 % |
 
 A network is sure of itself also where it has never been. So it leaves the island out in 15 of 20 tries, and five networks together still do in 12.
+
+*Learning without names* never says which digit it is. How many new digits have mostly their own kind among their ten nearest, in the middle of 6
+networks:
+
+| | Five kinds | Moved by one dot | All ten | Moved by one dot |
+|---|---|---|---|---|
+| Pull and push, on a plane | **90 %** | **88 %** | 60 % | **56 %** |
+| Pull and push, on a circle | 80 % | 75 % | 43 % | 40 % |
+| Pull, and keep the spread | 84 % | 82 % | 55 % | 51 % |
+| Only pull | 37 % | 27 % | 21 % | 13 % |
+| Without learning (PCA) | 72 % | 35 % | **64 %** | 26 % |
+
+All ten do not fit on a plane here. What is learned shows when the digits are moved: the network was told that this does not matter.
 
 <!-- breaks -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)

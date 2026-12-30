@@ -148,6 +148,8 @@
   the step to seven digits. The published tests use waves up to a height of 5, here it is 2, and the practice is kept short so that it is quick.
 - In the lab *Which one to ask* the learner with the soft hills gets its doubt from the bend of its cost (Laplace), the network from five
   trainings with other first weights. After every answer the learner begins anew. With another processor single questions can come in another order.
+- In the lab *Learning without names* a network goes down to two numbers at once, so that one can see them. The published methods learn 128 numbers,
+  and t-SimCNE goes to two only at the end. PCA is here fitted to the same digits.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

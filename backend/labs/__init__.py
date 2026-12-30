@@ -1,5 +1,6 @@
 """All labs. A new one is one more line here and one in frontend/js/core/pages.js."""
 
+from labs.alike import ALIKE
 from labs.ants import ANTS
 from labs.arms import ARMS
 from labs.asking import ASKING
@@ -82,6 +83,7 @@ LABS = {
     "sampling": SAMPLING,
     "quick": QUICK,
     "asking": ASKING,
+    "alike": ALIKE,
     "digits": DIGITS,
     "flow": FLOW,
     "unusual": UNUSUAL,

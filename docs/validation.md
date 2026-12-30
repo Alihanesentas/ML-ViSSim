@@ -189,6 +189,10 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Which one to ask: voices | cases worked out by hand | `test_asking_lab.py::test_voices_that_agree_have_nothing_to_gain` |
 | Which one to ask: never the same point twice | the list of questions | `test_asking_lab.py::test_no_point_is_asked_twice` |
 | Which one to ask: who finds the island | the same count, made again | `test_asking_lab.py::test_the_examples_say_who_finds_the_island` |
+| Learning without names: the slopes | differences | `test_alike_lab.py::test_the_slope_is_that_of_the_cost` |
+| Learning without names: the best places on a circle | partners together and all pairs evenly spread (Wang and Isola) | `test_alike_lab.py::test_on_a_circle_the_best_is_known` |
+| Learning without names: the views | the digit moved by whole dots | `test_alike_lab.py::test_the_views_are_the_digit_moved_by_whole_dots` |
+| Learning without names: how many stand among their own kind | the same share, made again | `test_alike_lab.py::test_the_examples_say_how_many_stand_among_their_own_kind` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |
