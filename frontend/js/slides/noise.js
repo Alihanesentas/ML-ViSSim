@@ -4,7 +4,9 @@ import { Cloud } from "../diffusion/cloud.js";
 
 export default async function noise(host) {
   const { path, reach, ...walk } = await host.data("noise");
-  const cloud = new Cloud(host.canvas(), host.labels()), last = walk.levels.length - 1;
+  // The bar of the player lies on a large canvas and below a small one.
+  const cover = (width) => (width < 560 ? [12, 12] : [40, 88]);
+  const cloud = new Cloud(host.canvas(), host.labels(), cover), last = walk.levels.length - 1;
   cloud.setWalk({ ...walk, path: Float32Array.from(new Int16Array(bytes(path).buffer), (v) => (v / 32767) * reach) });
   cloud.setSpace(true);
   return {

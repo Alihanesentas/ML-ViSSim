@@ -68,8 +68,9 @@ export function colours(places, count) {
 }
 
 export class Cloud {
-  constructor(canvas, labels) {
-    Object.assign(this, { canvas, labels, frame: 0, fold: 0, goal: 0, walk: null, field: null });
+  /** `cover` gives the pixels above and below that something else covers, for a canvas of this width. */
+  constructor(canvas, labels, cover = (width) => [56, width < 560 ? 170 : 104]) {
+    Object.assign(this, { canvas, labels, cover, frame: 0, fold: 0, goal: 0, walk: null, field: null });
     this.shown = { paths: true, arrows: false, real: false };
     this.renderer = rendererOf(canvas);
     this.scene = new THREE.Scene();
@@ -232,7 +233,7 @@ export class Cloud {
     if (!width || !height) return;
     this.renderer.setSize(width, height, false);
     // The controls above and below cover a part of the picture. The points stand between them.
-    const small = width < 560, above = 56, below = small ? 170 : 104, free = Math.max(height - above - below, 120);
+    const [above, below] = this.cover(width), free = Math.max(height - above - below, 120);
     this.camera.aspect = width / height;
     this.camera.setViewOffset(width, height, 0, (below - above) / 2, width, height);
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), high = free / height;
