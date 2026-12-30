@@ -1,0 +1,12 @@
+[{"name":"index","url":"index.html","w":1440,"h":900},
+{"name":"list","url":"simulations.html","w":1440,"h":900,"parts":[null]},
+{"name":"list-full","url":"simulations.html","w":1440,"h":900,"parts":[null],"full":true,"max":900},
+{"name":"list-phone","url":"simulations.html","w":390,"h":844,"parts":[null],"max":780,"sharp":2},
+{"name":"list-category","url":"simulations.html?category=neural-networks","w":1440,"h":900,"parts":[null]},
+{"name":"list-category-phone","url":"simulations.html?category=neural-networks","w":390,"h":844,"parts":[null],"max":780,"sharp":2},
+{"name":"lab","url":"lab.html?page=swarms","w":1440,"h":900},
+{"name":"lab-phone","url":"lab.html?page=swarms","w":390,"h":844,"max":780,"sharp":2},
+{"name":"menu","url":"network.html","w":1440,"h":900,"js":["document.querySelector('.pages details').open=true"]},
+{"name":"help","url":"network.html","w":1440,"h":900},
+{"name":"playground","url":"playground.html","w":1440,"h":900},
+{"name":"index-light","url":"index.html","w":1440,"h":900,"js":["document.querySelector('#theme').click()"]}]
