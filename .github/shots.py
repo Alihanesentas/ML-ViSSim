@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 class Q(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Q, directory="frontend")); threading.Thread(target=srv.serve_forever, daemon=True).start()
-W = [("test-wave", "view=test&data=wave", 1440, 900), ("test-people-light", "view=test&data=people&light=1", 1440, 940), ("why", "view=why&data=wave&step=40&tree=13", 1440, 900), ("code", "view=code&data=wave", 1440, 900), ("layers", "view=layers", 1100, 400), ("test-wave-light", "view=test&data=wave&light=1", 1440, 900), ("test-people", "view=test&data=people", 1440, 940), ("why-light", "view=why&data=wave&step=40&tree=13&light=1", 1440, 900), ("phone", "view=test&data=wave", 390, 844)]
+W = [("test-wave", "view=test&data=wave", 1440, 920), ("test-people-light", "view=test&data=people&light=1", 1440, 960), ("why", "view=why&data=wave&step=40&tree=13", 1440, 920), ("code", "view=code&data=wave", 1440, 920), ("layers", "view=layers", 1100, 400), ("test-wave-light", "view=test&data=wave&light=1", 1440, 920), ("test-people", "view=test&data=people", 1440, 960), ("why-light", "view=why&data=wave&step=40&tree=13&light=1", 1440, 920), ("phone", "view=test&data=wave", 390, 844)]
 with sync_playwright() as p:
     b = p.chromium.launch()
     for name, url, w, h in W:

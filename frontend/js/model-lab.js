@@ -54,7 +54,7 @@ function rows(svg) {
 }
 /** Rival minus own for every split, and the interval that counts. */
 function splitsOf(svg) {
-  const W = svg.clientWidth, H = svg.clientHeight, d = chosen.errors.map((e, k) => e - own.errors[k]), a = chosen.against, all2 = [...d, a.low, a.high, 0], lo = Math.min(...all2), hi = Math.max(...all2), top = 24, bottom = 12, left = 64, y = (v) => top + ((hi - v) / (hi - lo)) * (H - top - bottom), end = phone ? 104 : 190, w = (W - left - end) / 20, pad = phone ? 1 : 4, out = [];
+  const W = svg.clientWidth, H = svg.clientHeight, d = chosen.errors.map((e, k) => e - own.errors[k]), a = chosen.against, all2 = [...d, a.low, a.high, 0], lo = Math.min(...all2), hi = Math.max(...all2), top = 24, bottom = 12, left = 64, y = (v) => top + ((hi - v) / (hi - lo)) * (H - top - bottom), end = phone ? 126 : 190, w = (W - left - end) / 20, pad = phone ? 1 : 4, out = [];
   const t = (X, Y, s, c = "", an = "start") => S("text", { x: X, y: Y, class: c, "text-anchor": an }, s);
   out.push(t(0, 14, phone ? "Its error minus yours. Above 0 yours is better." : `Error of ${chosen.label.toLowerCase()} minus yours, on the same rows. Above 0 yours is better.`, "word"));
   for (const v of [hi, 0, ...(lo < -0.15 * hi ? [lo] : [])]) out.push(t(left - 10, y(v) + 4, f(v), "", "end"));
