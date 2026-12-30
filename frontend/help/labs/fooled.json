@@ -1,0 +1,13 @@
+{
+  "digit": { "text": "Which digit is changed. The picture is one the network has not learned from.", "plain": true },
+  "which": "Which of the pictures of this digit is taken. Only those that the network reads right before the change are used.",
+  "want": { "text": "What the network shall read in the end. For Pure chance it makes no difference.", "options": {
+    "any": "Any wrong answer is enough. This needs the smallest change." }, "plain": true },
+  "net": { "text": "Which network is to be fooled.", "options": {
+    "usual": "Trained in the ordinary way.",
+    "hard": "Trained only with pictures that were changed against it. It takes larger changes to fool, but it can still be done.",
+    "straight": "The answer is a plain sum over the dots. Even this one is easy to fool, so it does not come from depth." } },
+  "seed": "The number the first weights of the network are made from.",
+  "most": "How far a single dot may move, up or down. 16 would be from black to white. Large changes fool any network, but then you see them too.",
+  "dots": "How many dots may be changed at most. Each one can go all the way to black or white."
+}

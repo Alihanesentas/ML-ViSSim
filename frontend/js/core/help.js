@@ -31,7 +31,7 @@ async function read(name) {
 
 const isName = (key) => /^[\w.*-]+$/.test(key) && !key.startsWith(".");
 /** The method or the algorithm a control belongs to, whose own words come before those for all. */
-const OWNERS = { "#method-controls": "method", "#model-controls, #pane-settings": "model" };
+const OWNERS = { "#method-controls, #data-controls": "method", "#model-controls, #pane-settings": "model" };
 const owner = (control) => control.closest("[data-of-kind]")?.dataset.ofKind ?? document.getElementById(Object.entries(OWNERS).find(([where]) => control.closest(where))?.[1])?.value;
 
 function wordsOf(control) {
@@ -90,6 +90,8 @@ function choices(one, options = {}) {
 const keyOf = (button) => button.id || button.dataset.place || button.dataset.name || button.querySelector?.("input")?.id;
 
 function fill({ one, host, about }) {
+  // Another method may have been chosen since, and with it something else may be true.
+  if (one.dataset.name) about = wordsOf(one) ?? about;
   const name = about.name ?? (one.getAttribute("aria-label")?.replace(/, slider$/, "") || nameOf(host));
   let list = [...choices(one, about.options).filter(([, words]) => words), ...Object.entries(about.also ?? {})];
   // In a long list the chosen one comes first, or nobody would find it.

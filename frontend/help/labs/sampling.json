@@ -1,0 +1,17 @@
+{
+  "hill": { "text": "Which hill they walk on.", "options": {
+    "banana": "It is easy to go along the bend and easy to fall off the side.",
+    "ridge": "Narrow across and long along. Steps that suit the one do not suit the other.",
+    "two": "Two hills far apart. Walkers may stay on one and never learn of the other. The right one should get 70 percent of the visits." } },
+  "begin": { "text": "Where the walkers stand at first.", "options": {
+    "together": "Close together at one place. You see how long it takes until they have spread.",
+    "spread": "Scattered over the whole picture." } },
+  "walkers": "How many walk side by side. They know nothing of each other, but together their visits fill the picture sooner.",
+  "looks": "How often each walker may ask for the height or the slope. This is what costs time, so methods are compared by it. Methods that ask several times for one move make fewer moves.",
+  "seed": "The number all chance is made from.",
+  "size": "How long one step is. Short ones hardly get anywhere, long ones are mostly refused.",
+  "langevin.size": "How long one step is. Nobody asks whether it may be made, so long steps give a wrong picture of the hill, or throw walkers off it.",
+  "rolling.size": "How long the small steps of a ride are. Too long, and the ride does not follow the ground and is refused.",
+  "downhill.size": "How long one step is. Whatever it is, all of them end on a top, which is not what is wanted here.",
+  "ride": "How many small steps one ride has. Long rides get far, but each of their steps uses up a look."
+}

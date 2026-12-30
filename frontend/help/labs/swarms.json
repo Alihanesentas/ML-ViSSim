@@ -1,5 +1,7 @@
 {
-  "use": ["grounds"],
+  "use": [
+    "grounds"
+  ],
   "members": "How many search at the same time. More look at more places in each round, but the tries are shared, so there are fewer rounds.",
   "inertia": "How much of its flight each one keeps. High values go on searching, low ones settle soon. Near 1 the swarm may never come to rest.",
   "own": "How strongly each one is drawn back to the best place it has found itself. At 0 it follows only the others.",
@@ -13,7 +15,6 @@
   "sites": "How many of the best places get bees sent around them. The best third of them gets more than twice as many.",
   "scouts": "How many bees look anywhere at all in each round. At 0 nobody finds new ground.",
   "wide": "How far from its middle a patch reaches at first. It shrinks by a fifth in every round without a better place.",
-  "step": "How far one goes in a single step.",
   "bacteria.step": "How far a bacterium swims in one stroke. Long strokes cross the ground quickly but cannot stop at a narrow place. The length never changes.",
   "washed": "The chance that a bacterium is thrown to a random place. It happens every 48 rounds. This is how some get out of a poor valley.",
   "sight": "No one sees further than this. Who sees many others looks less far, who sees nobody looks further, up to this value. A short sight makes more small groups.",

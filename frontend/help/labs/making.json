@@ -1,0 +1,18 @@
+{
+  "shape": { "text": "The shape the 500 given points have. A good model puts new points on it and none in the empty places.", "options": {
+    "moons": "Two half circles. The gap between them is the test.",
+    "ring": "A circle with an empty middle.",
+    "blobs": "Four separate heaps. See whether thin threads remain between them.",
+    "spiral": "One long, wound arm. The hardest of them." } },
+  "data_seed": "The number the given points are drawn from.",
+  "layers": "How many bends are done one after the other. More can form finer shapes, and every step takes longer.",
+  "neurons": "How large the small networks inside are. Larger ones can bend more sharply.",
+  "rate": "How large the training steps are. Too large, and the shape begins to jump.",
+  "steps": "How long it is trained.",
+  "flow.seed": "The number the first weights and the noise for the new points are made from.",
+  "vae.seed": "The number the first weights and the noise for the new points are made from.",
+  "kernels.seed": "Which given points the new ones are drawn around. Nothing else depends on it here.",
+  "codes": "Into how many numbers a point is squeezed. A point has two. With 1 everything has to lie on one line, more than 2 brings nothing here.",
+  "exact": "How exactly a point must come back from its code. Small makes sharp copies, but the codes drift away from pure noise. Large blurs everything into the middle.",
+  "narrowest": "How narrow the clouds are in the first picture. They grow to 1 during the run, and the best width lies somewhere between."
+}

@@ -1,0 +1,11 @@
+{
+  "begin": { "text": "How the test begins. It says nothing about how it was practised.", "options": {
+    "up": "The pole is tilted by about 17 degrees and only has to be held.",
+    "down": "The pole hangs down and has to be swung up first. That needs a practice with large tilts." } },
+  "push": "Somebody hits the tip twice in the test, once from each side. 0 is no hit. It was never practised.",
+  "tip": "How heavy the tip is in the test. It learned with 0.1 kg, so other values show what it can bear.",
+  "late": "How old the picture is that the driver acts on. Late eyes make it answer to what is long over, and it begins to swing.",
+  "rounds": "How long it learns. The four carts are the same network before, after a quarter, after half and after all of it.",
+  "far": "How far the pole may be tilted when a practice begins. It starts with small tilts and works up to this. Only what was practised can be expected.",
+  "seed": "The number the first weights and the practices are made from."
+}

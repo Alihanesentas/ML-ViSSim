@@ -124,7 +124,7 @@
       "log": "Low places are stretched and high ones pressed together, so that valleys can be seen in a steep landscape. Heights no longer compare by eye."
     }
   },
-  "#view .toggle:has(#depth)": "Colours the surface by its cost: dark is low. It adds nothing to the calculation.",
+  "#view .toggle:has(#depth)": "Colours the surface by its cost, so that heights can be compared at a glance. It adds nothing to the calculation.",
   "#swarm-for": {
     "name": "Algorithm of the swarm",
     "text": "Which of your algorithms all 256 balls use.",

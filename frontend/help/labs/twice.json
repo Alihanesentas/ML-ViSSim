@@ -1,0 +1,8 @@
+{
+  "points": "How many points are learned from. The peak in the error moves with it: it stands where there are about as many weights as points.",
+  "noise": "How far the points are off. The more noise, the higher the peak, because a network that only just fits has to bend for every error.",
+  "seed": "The number the points and the networks are made from.",
+  "much": "How much large weights cost, as a power of ten: -2 means 0.01. A fitting penalty makes the peak vanish, a large one makes every network too stiff.",
+  "long": "How many steps are taken, as a power of ten: 3 means 1000. Stopping early keeps the weights small, much like a penalty does.",
+  "steps": "How long each of the networks is trained. Here every weight learns, not only the last ones."
+}

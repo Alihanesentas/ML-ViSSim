@@ -1,0 +1,13 @@
+{
+  "seed": "The number all chance is made from. Try a few before you trust a result.",
+  "wires": { "text": "How many numbers have to be sorted. Every one more doubles the tests that a network has to pass.", "options": {
+    "eight": "256 tests. At least 19 comparators are needed.",
+    "six": "64 tests. At least 12 comparators are needed.",
+    "ten": "1024 tests. At least 29 comparators are needed." } },
+  "long": "How many comparators each network has. Below the fewest possible it can never sort everything. A few more than needed make the search easier.",
+  "budget": "When the search ends if no network sorts everything: after so many tests, in millions.",
+  "tests": "How many tests each network meets in one round. Few are cheap, but a bad network may slip through.",
+  "rounds": "How many rounds both sides breed.",
+  "members": "How many hunters there are, and as many prey.",
+  "rivals": "Against how many of the other side each one has to run. With few, luck decides more."
+}
