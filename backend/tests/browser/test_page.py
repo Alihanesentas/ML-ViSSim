@@ -641,6 +641,39 @@ def apart(page, *pictures):
     )
 
 
+def difference(page, *pictures):
+    """Where two screenshots differ, in words for somebody who cannot see them."""
+    return page.evaluate(
+        """async (pictures) => {
+            const [one, other] = await Promise.all(pictures.map(async (text) => {
+                const image = new Image();
+                image.src = `data:image/png;base64,${text}`;
+                await image.decode();
+                const { width, height } = image;
+                const pen = new OffscreenCanvas(width, height).getContext("2d");
+                pen.drawImage(image, 0, 0);
+                return { width, height, data: pen.getImageData(0, 0, width, height).data };
+            }));
+            const { width, height } = one;
+            if (width !== other.width || height !== other.height)
+                return `${width} x ${height}, before ${other.width} x ${other.height}`;
+            let points = 0, most = 0, [left, top, right, bottom] = [width, height, 0, 0];
+            for (let k = 0; k < one.data.length; k++) {
+                const far = Math.abs(one.data[k] - other.data[k]);
+                if (far <= 2) continue;
+                const x = (k >> 2) % width, y = Math.floor((k >> 2) / width);
+                points++;
+                most = Math.max(most, far);
+                [left, top] = [Math.min(left, x), Math.min(top, y)];
+                [right, bottom] = [Math.max(right, x), Math.max(bottom, y)];
+            }
+            return `${points} values, by up to ${most}, `
+                + `from ${left}, ${top} to ${right}, ${bottom} of ${width} x ${height}`;
+        }""",
+        [b64encode(picture).decode() for picture in pictures],
+    )
+
+
 def shows(canvas, picture):
     """Wait until it is the one from before. A slow machine takes its time.
 
@@ -650,7 +683,8 @@ def shows(canvas, picture):
         if apart(canvas.page, canvas.screenshot(), picture) <= 2:
             return
         canvas.page.wait_for_timeout(200)
-    raise AssertionError("The picture is another one")
+    where = difference(canvas.page, canvas.screenshot(), picture)
+    raise AssertionError(f"The picture is another one: {where}")
 
 
 def rest(page):

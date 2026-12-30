@@ -295,7 +295,8 @@ function showHeads() {
   if (playing === "time" || job.state === "running" && !state.stopped) return;
   asking = setTimeout(async () => {
     const found = await post("heads_attention", { id: job.id, moment: frame }).catch(() => null);
-    if (!found || job.id !== state.job.id) return;
+    // The same training once more has the same name, but a new list.
+    if (!found || heads !== state.heads) return;
     heads.set(frame, found.heads);
     if (state.frame === frame) writeHeads(frame);
   }, 200);
