@@ -8,9 +8,12 @@
   "#tabs": {
     "name": "Surface to change",
     "text": "The settings below belong to the surface chosen here. The others stay as they are.",
-    "covers": "#tabs input"
+    "covers": "#tabs input, #add, [title='Show its settings']",
+    "plain": true,
+    "also": {
+      "Add": "One more surface beside the others, as a copy of the chosen one. Then change one thing and compare."
+    }
   },
-  "#add": "One more surface beside the others, as a copy of the chosen one. Then change one thing and compare.",
   "#remove": "Takes the chosen surface away. Two always stay.",
   "algorithm": {
     "text": "The rule that makes the next step on this surface. The others may use another one."

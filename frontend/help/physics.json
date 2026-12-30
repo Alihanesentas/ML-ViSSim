@@ -14,7 +14,8 @@
   "#numbers": {
     "name": "Numbers in the equations",
     "text": "With look for it, the number is not told but learned together with the network, from the measurements. The field then holds the first guess.",
-    "covers": "#numbers input"
+    "covers": "#numbers input",
+    "plain": true
   },
   "#data-part .switch": {
     "name": "Where the measurements come from",
