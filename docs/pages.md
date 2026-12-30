@@ -287,7 +287,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Forty-two labs
+## Forty-three labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -336,6 +336,7 @@ on the same data. The list at the upper left opens them.
 | Cutting a network down | the smallest go, size times slope, the least harm (OBD), whole neurons, the lottery ticket, the same from another start, pure chance |
 | Walking a hill by chance | Metropolis, Langevin, Langevin with the question at the end (MALA), Hamiltonian Monte Carlo, Gibbs, parallel tempering, only the slope |
 | Learning to learn | MAML, the short way (FOMAML), Reptile, simply learning all of them, without practice |
+| Which one to ask | where it is least sure, where many voices differ, where it has never been, least sure and now and then by chance, by chance |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -741,6 +742,23 @@ the middle of 100 waves and of 5 seeds, after 1500 rounds of practice with 16 wa
 
 At the beginning practice of every kind is worth the same. The difference is what a step does. If the new wave goes up and down 1.6 times as
 fast as those of the practice, MAML ends 127 percent off and is no better than a network that knows nothing.
+
+*Which one to ask* lets the learner choose. How many new points are right after 25 questions, mean of 20 tries:
+
+| | Two moons | A small island | Fog on the right |
+|---|---|---|---|
+| **One who knows where it knows nothing** | | | |
+| Where it is least sure | **99.6 %** | **99 %** | **96 %** |
+| Where many voices differ | 99 % | 99 % | 91 % |
+| Where it has never been | 99 % | 99 % | 92 % |
+| By chance | 96 % | 98 % | 88 % |
+| **A small network** | | | |
+| Where it is least sure | **99 %** | 89 % | 83 % |
+| Where many voices differ | **99 %** | 90 % | **95 %** |
+| Where it has never been | **99 %** | **99 %** | 92 % |
+| By chance | 94 % | 96 % | 88 % |
+
+A network is sure of itself also where it has never been. So it leaves the island out in 15 of 20 tries, and five networks together still do in 12.
 
 <!-- breaks -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
