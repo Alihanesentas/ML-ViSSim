@@ -1,95 +1,77 @@
-"""All labs. A new one is one more line here and one in frontend/js/core/pages.js."""
+"""All labs. A new one is one more name here and one line in frontend/js/core/pages.js."""
 
-from labs.alike import ALIKE
-from labs.ants import ANTS
-from labs.arms import ARMS
-from labs.asking import ASKING
-from labs.astray import ASTRAY
-from labs.balance import BALANCE
-from labs.bandits import BANDITS
-from labs.chaos import CHAOS
-from labs.curves import CURVES
-from labs.digits import DIGITS
-from labs.dimensions import DIMENSIONS
-from labs.doubt import DOUBT
-from labs.energy import ENERGY
-from labs.family import FAMILY
-from labs.flow import FLOW
-from labs.fooled import FOOLED
-from labs.forecast import FORECAST
-from labs.forgetting import FORGETTING
-from labs.formula import FORMULA
-from labs.front import FRONT
-from labs.genes import GENES
-from labs.growing import GROWING
-from labs.law import LAW
-from labs.making import MAKING
-from labs.meaning import MEANING
-from labs.memory import MEMORY
-from labs.nearness import NEARNESS
-from labs.newness import NEWNESS
-from labs.offspring import OFFSPRING
-from labs.operator import OPERATOR
-from labs.patterns import PATTERNS
-from labs.pruning import PRUNING
-from labs.quick import QUICK
-from labs.rules import RULES
-from labs.sampling import SAMPLING
-from labs.swarms import SWARMS
-from labs.tables import TABLES
-from labs.teacher import TEACHER
-from labs.ties import TIES
-from labs.together import TOGETHER
-from labs.tracking import TRACKING
-from labs.twice import TWICE
-from labs.unusual import UNUSUAL
-from labs.world import WORLD
-from labs.zoo import ZOO
+from collections.abc import Iterator, Mapping
+from importlib import import_module
 
-LABS = {
-    "astray": ASTRAY,
-    "family": FAMILY,
-    "doubt": DOUBT,
-    "operator": OPERATOR,
-    "law": LAW,
-    "energy": ENERGY,
-    "curves": CURVES,
-    "twice": TWICE,
-    "nearness": NEARNESS,
-    "dimensions": DIMENSIONS,
-    "memory": MEMORY,
-    "making": MAKING,
-    "patterns": PATTERNS,
-    "tables": TABLES,
-    "tracking": TRACKING,
-    "balance": BALANCE,
-    "bandits": BANDITS,
-    "offspring": OFFSPRING,
-    "genes": GENES,
-    "formula": FORMULA,
-    "growing": GROWING,
-    "front": FRONT,
-    "newness": NEWNESS,
-    "arms": ARMS,
-    "rules": RULES,
-    "ants": ANTS,
-    "swarms": SWARMS,
-    "zoo": ZOO,
-    "together": TOGETHER,
-    "world": WORLD,
-    "ties": TIES,
-    "forgetting": FORGETTING,
-    "fooled": FOOLED,
-    "pruning": PRUNING,
-    "sampling": SAMPLING,
-    "quick": QUICK,
-    "asking": ASKING,
-    "alike": ALIKE,
-    "teacher": TEACHER,
-    "digits": DIGITS,
-    "flow": FLOW,
-    "unusual": UNUSUAL,
-    "meaning": MEANING,
-    "forecast": FORECAST,
-    "chaos": CHAOS,
-}
+from labs.lab import Lab
+
+# The file of a lab has its name, and holds the Lab under the same name in capital letters.
+NAMES = (
+    "astray",
+    "family",
+    "doubt",
+    "operator",
+    "law",
+    "energy",
+    "curves",
+    "twice",
+    "nearness",
+    "dimensions",
+    "memory",
+    "making",
+    "patterns",
+    "tables",
+    "tracking",
+    "balance",
+    "bandits",
+    "offspring",
+    "genes",
+    "formula",
+    "growing",
+    "front",
+    "newness",
+    "arms",
+    "rules",
+    "ants",
+    "swarms",
+    "zoo",
+    "together",
+    "world",
+    "ties",
+    "forgetting",
+    "fooled",
+    "pruning",
+    "sampling",
+    "quick",
+    "asking",
+    "alike",
+    "teacher",
+    "digits",
+    "flow",
+    "unusual",
+    "meaning",
+    "forecast",
+    "chaos",
+)
+
+
+class Labs(Mapping):
+    """The labs by their names. A file is read when its lab is asked for: without a server every page
+    starts Python anew, and it should not wait for the labs of all the others."""
+
+    def __getitem__(self, name: str) -> Lab:
+        if name not in NAMES:
+            raise KeyError(name)
+        return getattr(import_module(f"labs.{name}"), name.upper())
+
+    def __contains__(self, name: object) -> bool:
+        return name in NAMES
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(NAMES)
+
+    def __len__(self) -> int:
+        return len(NAMES)
+
+
+LABS = Labs()

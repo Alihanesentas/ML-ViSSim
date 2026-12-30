@@ -1,22 +1,25 @@
 """The labs: many methods that share one page."""
 
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from types import SimpleNamespace
 
-from flask import Blueprint, jsonify
+from flask import Blueprint, Response, jsonify
 
 from api import requests as read
 from core.errors import InvalidInput
+from core.kept import Kept
 from labs import LABS
 from labs.lab import Choice, Lab, pack
 from services.data.table import number_columns
 
 MOST_ADDED = 60
 MOST_ROWS = 3000
+KEPT_RUNS = 24  # the largest ones have 2 MB
 
 
 def create_labs_api() -> Blueprint:
     api = Blueprint("labs", __name__)
+    runs: Kept[Run] = Kept(KEPT_RUNS, "run")
 
     @api.get("/lab_choices/<name>")
     def lab_choices(name: str):
@@ -45,18 +48,35 @@ def create_labs_api() -> Blueprint:
 
     @api.post("/run_lab/<name>")
     def run_lab(name: str):
-        """All frames of one method. `last` asks only for how it ends."""
+        """All frames of one method. `last` asks only for how it ends.
+
+        The same settings always give the same frames. So whoever goes back to a method, or looks at
+        all of them side by side, does not wait for it again."""
         lab, body = _lab(name), read.json_body()
-        method = lab.methods[read.one_of(body, "method", next(iter(lab.methods)), lab.methods)]
-        settings = SimpleNamespace(added=_added(body, lab), table=_table(body, lab))
-        for one in (*lab.settings, *method.settings):
-            setattr(settings, one.name, _value(body, one))
-        frames = list(method.run(settings))
-        if read.flag(body, "last", False):
-            frames = frames[-1:]
-        return jsonify(pack(frames, lab))
+        method = read.one_of(body, "method", next(iter(lab.methods)), lab.methods)
+        chosen = {
+            one.name: _value(body, one) for one in (*lab.settings, *lab.methods[method].settings)
+        }
+        last, added, table = read.flag(body, "last", False), _added(body, lab), _table(body, lab)
+
+        def make(_plan) -> Run:
+            settings = SimpleNamespace(added=added, table=table, **chosen)
+            frames = list(lab.methods[method].run(settings))
+            return Run(*(jsonify(pack(some, lab)).data for some in (frames, frames[-1:])))
+
+        own = body["table"] if table else None
+        run = runs.begin((name, method, chosen, added, own), make)
+        return Response(run.end if last else run.whole, mimetype="application/json")
 
     return api
+
+
+@dataclass(frozen=True)
+class Run:
+    """The answers about one run: all frames, and only the last one."""
+
+    whole: bytes
+    end: bytes
 
 
 def _lab(name: str) -> Lab:
