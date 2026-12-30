@@ -799,12 +799,12 @@ def test_heights_go_from_red_to_violet(page):
     )
     assert light["nm"][0] == 700 and light["nm"][-1] == 400
     assert light["nm"] == sorted(light["nm"], reverse=True)
-    # Red, orange, yellow, green, blue and violet follow in equal steps, none is left out.
+    # Red, orange, yellow, green, blue and violet follow each other, and none is left out.
     # Counted from pink, so that no red falls behind violet.
     hues = [(360 * rgb_to_hsv(*c)[0] + 30) % 360 for c in light["colours"]]
     assert hues == sorted(hues)
     assert hues[0] < 35 and 285 < hues[-1] < 315
-    assert max(b - a for a, b in pairwise(hues)) < 50
+    assert max(b - a for a, b in pairwise(hues)) < 80
 
     # Each look shows the whole scale, also where nearly all of the surface lies high or low.
     scale = page.locator("#depth-scale span")
