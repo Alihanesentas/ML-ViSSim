@@ -2226,7 +2226,7 @@ def _vicsek():
 
 
 @check(
-    "Counting words",
+    "Counting and folding words",
     "a table counted word by word, and the best narrow table there is (Eckart and Young)",
     "surprise of all pairs of words, and what folding it to 16 numbers loses",
     1e-9,
