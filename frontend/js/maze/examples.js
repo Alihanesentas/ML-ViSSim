@@ -7,13 +7,13 @@ export const USUAL = {
 const PRIZES = { kind: "prizes", pits: 0, maze_seed: 1, cost: 0, explore: 0, explore_end: 0 };
 
 export const EXAMPLES = [
-  ["The cliff: Q-learning, SARSA", "Both agents move at random once in ten times. Q-learning finds the shortest way, right along the edge, and keeps falling off it while it learns. SARSA reckons with its own random moves and learns a longer way at a distance: its reward while learning is higher.",
+  ["Cliff walking: Q-learning and SARSA", "Both agents explore with ε = 0.1. Q-learning finds the shortest path along the edge and keeps falling off it during training. SARSA includes its own exploration in the values and learns a longer, safer path: its reward during training is higher.",
     { kind: "cliff", size: 12, pits: 0, goal: 0, pit: 100, cost: 1, discount: 0.999, rules: ["q", "sarsa"], explore: 0.1, explore_end: 0.1, episodes: 500 }],
-  ["No exploration gets stuck", "This agent never moves at random once it knows something. It finds the small prize close to the start, goes there for ever, and never sees the goal, which gives four times as much.", PRIZES],
-  ["Great expectations", "The same maze and again no random moves, but the agent expects 10 of every move it has not tried. Every try disappoints it a little, so it looks everywhere else first, and finds the best way to the goal.", { ...PRIZES, guess: 10 }],
-  ["Slippery floor", "One move in five slides to a side. Switch to “True”: at the start the best move is to the left, against the rim of the maze. Only the floor can take the agent away from there, and never into a pit. This agent has learned it, too.",
+  ["No exploration gets stuck", "With ε = 0 the agent finds the small reward close to the start, always returns to it, and never discovers the goal, which is worth four times as much.", PRIZES],
+  ["Optimistic initial values", "The same maze, again with ε = 0, but all values start at 10. Every action turns out worse than expected, so the agent tries all of them and finds the path to the goal.", { ...PRIZES, guess: 10 }],
+  ["Slippery floor", "One move in five slides to the side. Switch to “True”: at the start the optimal action is left, against the wall. From there only a slip can move the agent, and never into a pit. The agent has learned this too.",
     { kind: "cliff", size: 12, pits: 0, slip: 0.2, rate: 0.1, episodes: 1000, seed: 3 }],
-  ["Backwards through a maze", "Nothing is known until the goal is found for the first time. From then on every walk carries its value a little further back, until the way reaches the start. The places beside it stay almost unknown.", { kind: "maze", size: 15, pits: 0, episodes: 300 }],
-  ["Believing only the last try", "With a learning rate of 1 every move wipes out all earlier ones. On a floor that slides three times in ten, one bad slip then spoils a good place, and the learned way never settles: open “Learned way”. A rate of 0.1 comes much closer to the best one.",
+  ["Value propagation in a maze", "Nothing is learned until the goal is found for the first time. After that every episode propagates the value one step further back until it reaches the start. Cells beside the path stay almost unknown.", { kind: "maze", size: 15, pits: 0, episodes: 300 }],
+  ["Learning rate too high", "With a learning rate of 1 every update overwrites the previous value. On a floor that slips three times in ten, one bad outcome ruins a good estimate, and the policy never settles: open “Learned policy”. A rate of 0.1 comes much closer to the optimum.",
     { kind: "field", pits: 4, maze_seed: 2, slip: 0.3, rate: 1, episodes: 800 }],
 ];

@@ -26,7 +26,7 @@ function places({ clientWidth: width, clientHeight: height }, count, words) {
 const wordsOf = (many) => LINE * (many.labels ? 2 : 1) + 4;
 const countOf = (many) => (many.labels ?? many.seeds).length;
 
-export function waiting(canvas, pen, who = "Sixteen networks are learning …") {
+export function waiting(canvas, pen, who = "Training sixteen networks …") {
   const { color, fontFamily } = getComputedStyle(canvas);
   Object.assign(pen, { textAlign: "center", fillStyle: color, font: `14px ${fontFamily}`, globalAlpha: 0.7 });
   pen.fillText(who, canvas.clientWidth / 2, canvas.clientHeight / 2);
@@ -47,7 +47,7 @@ export function drawWall(canvas, many, k, chosen, who) {
   pen.textAlign = "center";
   pen.fillStyle = style.color;
   pen.font = `600 14px ${style.fontFamily}`;
-  pen.fillText(`${found(many, k)} of ${count} have found the rule`, width / 2, TOP - 18);
+  pen.fillText(`${found(many, k)} of ${count} have solved the task`, width / 2, TOP - 18);
   for (let i = 0; i < count; i++) {
     const [x, y] = at(i), rule = right[i] > FOUND;
     pen.save();
@@ -64,7 +64,7 @@ export function drawWall(canvas, many, k, chosen, who) {
     pen.stroke();
     pen.globalAlpha = rule ? 1 : 0.6;
     pen.font = `${rule ? 600 : 400} 12px ${style.fontFamily}`;
-    pen.fillText(`${(100 * right[i]).toFixed(0)} %${many.ended[i] ? ", too large" : ""}`, x + size / 2, y + size + 15 + (labels ? LINE : 0));
+    pen.fillText(`${(100 * right[i]).toFixed(0)} %${many.ended[i] ? ", diverged" : ""}`, x + size / 2, y + size + 15 + (labels ? LINE : 0));
     if (labels) pen.fillText(labels[i], x + size / 2, y + size + 15, size + GAP - 2);
     pen.globalAlpha = 1;
   }

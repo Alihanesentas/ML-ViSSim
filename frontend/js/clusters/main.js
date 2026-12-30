@@ -22,22 +22,22 @@ const blobs = { only: (p) => p.kind === "blobs" }, shapes = { only: (p) => !["bl
 const centred = { only: (p) => p.method !== "density" }, mixture = { only: (p) => p.method === "mixture" }, density = { only: (p) => p.method === "density" };
 const CONTROLS = {
   "search-controls": [
-    amount("groups", "Groups to find", 1, 8, { ...whole, ...centred }), pick("start", "First centres", centred.only),
+    amount("groups", "Number of clusters k", 1, 8, { ...whole, ...centred }), pick("start", "Initialization", centred.only),
     amount("seed", "Seed of the start", 0, 99, { ...whole, only: (p) => p.method !== "density" && p.start !== "own" }),
-    pick("shape", "Group shape", mixture.only), amount("narrowest", "Smallest width allowed", 0.01, 0.5, { ...fine, ...mixture }), amount("most", "Steps at most", 1, 200, { ...whole, ...centred }),
-    amount("near", "Near means closer than", 0.02, 1, { ...fine, ...density }), amount("enough", "Neighbours needed", 1, 30, { ...whole, ...density }),
+    pick("shape", "Covariance type", mixture.only), amount("narrowest", "Minimum width", 0.01, 0.5, { ...fine, ...mixture }), amount("most", "Maximum steps", 1, 200, { ...whole, ...centred }),
+    amount("near", "Radius ε", 0.02, 1, { ...fine, ...density }), amount("enough", "Minimum neighbours", 1, 30, { ...whole, ...density }),
   ],
   "data-controls": [
     pick("kind", "Shape"), amount("rows", "Points", 10, 600, { ...whole, ...made }), amount("noise", "Noise", 0, 1, { ...fine, ...shapes }),
-    amount("blobs", "Blobs", 1, 8, { ...whole, ...blobs }), amount("spread", "Width", 0.02, 0.6, { ...fine, ...blobs }), amount("stretch", "Stretched, times", 1, 20, { ...fine, ...blobs }),
-    amount("unlike", "Different widths", 0, 1, blobs), amount("uneven", "Different numbers", 0, 1, blobs),
-    amount("strays", "Stray points", 0, 0.5, made), amount("data_seed", "Seed of the points", 0, 99, { ...whole, ...made }),
+    amount("blobs", "Blobs", 1, 8, { ...whole, ...blobs }), amount("spread", "Cluster width", 0.02, 0.6, { ...fine, ...blobs }), amount("stretch", "Elongation factor", 1, 20, { ...fine, ...blobs }),
+    amount("unlike", "Different widths", 0, 1, blobs), amount("uneven", "Different sizes", 0, 1, blobs),
+    amount("strays", "Outliers", 0, 0.5, made), amount("data_seed", "Seed of the points", 0, 99, { ...whole, ...made }),
   ],
 };
 const METHODS = {
-  means: "Every point joins its nearest centre, every centre moves to the middle of its points, and so on until nothing changes.",
-  mixture: "Every group is a Gaussian. A point can belong to several groups in part, and each group takes the shape of its points (EM).",
-  density: "A point with enough neighbours pulls them into its group, and they pull theirs. What nobody reaches stays alone.",
+  means: "Alternates two steps until nothing changes: assign every point to its nearest centroid, then move every centroid to the mean of its points.",
+  mixture: "Each cluster is a Gaussian, and points belong to clusters with a probability. Fitted with expectation-maximization (EM).",
+  density: "Density-based: a point with enough neighbours within the radius ε expands the cluster. Points that are never reached are noise.",
 };
 
 const state = { plan: structuredClone({ ...USUAL, ...FIRST }), choices: null, run: null, frame: 0, playing: false, only: undefined, cross: null };
@@ -128,17 +128,17 @@ const place = (at) => at.map((v) => short(Number(v.toFixed(3)))).join(", ");
 
 function showFacts(run, k) {
   const frame = run.frames?.[k], { method } = run, agree = frame ? frame.agreement : run.agreements?.[k];
-  const main = { means: () => box(short(frame.score, 5), "inertia"), mixture: () => box(short(frame.score, 5), "log-likelihood per point"), density: () => box(String(groupsAt(run, k)), k === run.count - 1 ? "groups" : "groups so far"), none: () => box("–", "") }[method]();
-  $("scores").replaceChildren(main, box(agree === null || agree === undefined ? "–" : agree.toFixed(3), "agreement with the truth"));
+  const main = { means: () => box(short(frame.score, 5), "inertia"), mixture: () => box(short(frame.score, 5), "log-likelihood per point"), density: () => box(String(groupsAt(run, k)), k === run.count - 1 ? "groups" : "clusters so far"), none: () => box("–", "") }[method]();
+  $("scores").replaceChildren(main, box(agree === null || agree === undefined ? "–" : agree.toFixed(3), "agreement with the true labels"));
   $("say").textContent = verdict(run, k);
-  $("scale").textContent = { means: "Height: squared distance to the nearest centre", mixture: "Height: density of the mixture, as a square root", density: "Height: number of neighbours", none: "" }[inSpace() ? method : "none"];
+  $("scale").textContent = { means: "Height: squared distance to the nearest centroid", mixture: "Height: density of the mixture, as a square root", density: "Height: number of neighbours", none: "" }[inSpace() ? method : "none"];
   showGroups(run, k);
   const rows = {
-    means: () => [["Rounds", String(Math.ceil((run.count - 1) / 2))], ["Largest move in this step", short(frame.moved, 3)], ["Points that changed group", String(frame.changed)]],
-    mixture: () => [["Steps", String(run.count - 1)], ["Largest move in this step", short(frame.moved, 3)], ["BIC at the end", short(run.bic, 6)]],
+    means: () => [["Iterations", String(Math.ceil((run.count - 1) / 2))], ["Largest shift in this step", short(frame.moved, 3)], ["Points that changed cluster", String(frame.changed)]],
+    mixture: () => [["Steps", String(run.count - 1)], ["Largest shift in this step", short(frame.moved, 3)], ["Final BIC", short(run.bic, 6)]],
     density: () => {
       const labels = run.labelsAt(k);
-      return [["Points looked at", `${new Set(run.events.slice(0, k).map((e) => e[0])).size} of ${run.points.length}`], ["Core points", String(run.counts.filter((c) => c >= run.enough).length)], ["In no group", String(labels.filter((g) => g < 0).length)]];
+      return [["Points visited", `${new Set(run.events.slice(0, k).map((e) => e[0])).size} of ${run.points.length}`], ["Core points", String(run.counts.filter((c) => c >= run.enough).length)], ["Noise points", String(labels.filter((g) => g < 0).length)]];
     },
     none: () => [],
   }[method]();
@@ -149,21 +149,21 @@ function verdict(run, k) {
   const { method, count, settled, events, frames } = run, end = k === count - 1;
   if (method === "none") {
     const more = missing(run.plan);
-    return `Click into the plane: ${more} more ${more === 1 ? "point is" : "points are"} needed.`;
+    return `Click in the plane to add points: ${more} more ${more === 1 ? "is" : "are"} needed.`;
   }
   if (method === "density") {
-    if (!k) return "No point has been looked at yet.";
-    if (end) return run.groups ? `Done: ${run.groups} ${run.groups === 1 ? "group" : "groups"}, found without being told how many.` : "No point has enough neighbours, so there is no group.";
+    if (!k) return "No point has been visited yet.";
+    if (end) return run.groups ? `Done: ${run.groups} ${run.groups === 1 ? "cluster" : "clusters"} found. The number was not given.` : "No point has enough neighbours, so there is no cluster.";
     const [point, from, group, what] = events[k - 1];
     return {
-      first: `Point ${point + 1} has enough neighbours and begins group ${group + 1}.`, core: `Point ${point + 1} is near point ${from + 1}, and has enough neighbours to go on from.`,
-      edge: `Point ${point + 1} is near point ${from + 1}, but has too few neighbours: an edge of the group.`, stray: `Point ${point + 1} has too few neighbours. It stays alone unless a group reaches it.`,
+      first: `Point ${point + 1} is a core point and starts cluster ${group + 1}.`, core: `Point ${point + 1} is within the radius of point ${from + 1} and is a core point, so the cluster continues from there.`,
+      edge: `Point ${point + 1} is within the radius of point ${from + 1} but has too few neighbours: a border point.`, stray: `Point ${point + 1} has too few neighbours. It is noise unless a cluster reaches it.`,
     }[what];
   }
   const empty = frames[k].shares.filter((share) => share < 1e-9).length;
-  const note = empty ? ` ${empty} ${empty === 1 ? "centre has" : "centres have"} no points.` : "";
-  if (end && k) return (settled ? (method === "means" ? "Settled: another step would change nothing." : "Settled: the last step added less than a millionth.") : "Stopped at the largest number of steps, before it settled.") + note;
-  return { start: "The first centres, and what belongs to them.", join: "Every point joins its nearest centre.", move: "Every centre moves to the middle of its points.", fit: "Every group takes the place and shape of its points, each counted as far as it belongs." }[frames[k].did] + note;
+  const note = empty ? ` ${empty} ${empty === 1 ? "centroid has" : "centroids have"} no points.` : "";
+  if (end && k) return (settled ? (method === "means" ? "Converged: another step would change nothing." : "Converged: the last step improved the log-likelihood by less than a millionth.") : "Stopped at the maximum number of steps before convergence.") + note;
+  return { start: "Initial centroids and assignment.", join: "Assignment step: every point joins its nearest centroid.", move: "Update step: every centroid moves to the mean of its points.", fit: "M-step: every component takes the weighted mean and covariance of its points." }[frames[k].did] + note;
 }
 
 const MOST_LISTED = 10;
@@ -180,7 +180,7 @@ function showGroups(run, k) {
   // The rows stay, so that a group remains marked while the steps go on.
   while (list.children.length > shown.length) list.lastChild.remove();
   shown.forEach(({ share, where }, g) => {
-    const row = list.children[g]?.matches(".group") ? list.children[g] : element("div", { class: "group", onpointerenter: () => mark(g), onpointerleave: () => mark(undefined) }, element("i"), element("span", {}, `Group ${g + 1}`), element("span", { class: "where" }), element("span", { class: "share" }), element("span", { class: "bar" }));
+    const row = list.children[g]?.matches(".group") ? list.children[g] : element("div", { class: "group", onpointerenter: () => mark(g), onpointerleave: () => mark(undefined) }, element("i"), element("span", {}, `Cluster ${g + 1}`), element("span", { class: "where" }), element("span", { class: "share" }), element("span", { class: "bar" }));
     row.style.setProperty("--of", `var(--group-${(g % 8) + 1})`);
     row.style.setProperty("--part", `${100 * share}%`);
     row.children[2].textContent = where;
@@ -205,7 +205,7 @@ function drawCharts(k) {
   if (open("near") && run.distances) {
     const { near, enough } = run.plan;
     const inside = run.distances.filter((d) => d <= near).length;
-    $("near-text").textContent = `Every point with its distance to neighbour number ${enough}, itself included, from the smallest to the largest. The ${inside} below the line are core points. A good line lies where the curve turns up.`;
+    $("near-text").textContent = `Every point with the distance to its neighbour number ${enough} (itself included), sorted. The ${inside} points below the line are core points. A good radius is where the curve bends upwards.`;
     plot($("distances"), { x: { title: "Points, sorted", range: [1, run.points.length] }, y: { title: "Distance" }, lines: [{ name: "distance", color: "var(--run-1)", points: run.distances.map((d, i) => [i + 1, d]) }], references: [{ axis: "y", at: near, name: "near:" }], tooltip: true });
   }
   if (open("starts") || open("counts")) {
@@ -217,13 +217,13 @@ function drawProgress(run, k) {
   const x = { title: "Step", range: [0, Math.max(run.count - 1, 1)] };
   const line = (name, list, color = "var(--run-1)") => ({ name, color, points: list.map((value, i) => [i, value]) });
   const spec = {
-    means: () => ({ y: { title: "Inertia: the squared distances of all points to their centre" }, lines: [line("inertia", run.frames.map((f) => f.score))] }),
+    means: () => ({ y: { title: "Inertia: sum of squared distances to the centroids" }, lines: [line("inertia", run.frames.map((f) => f.score))] }),
     mixture: () => ({ y: { title: "Log-likelihood per point" }, lines: [line("log-likelihood", run.frames.map((f) => f.score))] }),
     density: () => {
       const labels = run.points.map(() => -1);
       let inside = 0;
       const list = run.events.map(([point, , group]) => { inside += group >= 0 && labels[point] < 0; labels[point] = group; return inside; });
-      return { y: { title: "Points that belong to a group" }, lines: [line("points", [0, ...list])] };
+      return { y: { title: "Points assigned to a cluster" }, lines: [line("points", [0, ...list])] };
     },
     none: () => ({ y: { title: "" }, lines: [] }),
   }[run.method]();
@@ -254,7 +254,7 @@ function filmOf() {
   setFrame(0);
   const words = () => {
     const k = Math.floor(state.frame), frame = run.frames?.[k], name = state.choices.method.find((m) => m.name === run.method).label;
-    const now = { means: () => `inertia ${short(frame.score)}`, mixture: () => `log-likelihood per point ${short(frame.score)}`, density: () => `${groupsAt(run, k)} groups` }[run.method]();
+    const now = { means: () => `inertia ${short(frame.score)}`, mixture: () => `log-likelihood per point ${short(frame.score)}`, density: () => `${groupsAt(run, k)} clusters` }[run.method]();
     return [{ color: "--run-1", text: `${name}, step ${k}: ${now}` }];
   };
   return { scene: on ? space : flat, words, play: () => play(true), over: () => !state.playing, gone: () => state.run !== run || inSpace() !== on };
@@ -423,13 +423,13 @@ function showTip([x, y]) {
   tip.hidden = i < 0;
   showTip.at = [x, y];
   if (i < 0) return;
-  const lines = [], name = (g) => [element("i", { style: `--of:var(--group-${(g % 8) + 1})` }), `Group ${g + 1}`];
+  const lines = [], name = (g) => [element("i", { style: `--of:var(--group-${(g % 8) + 1})` }), `Cluster ${g + 1}`];
   if (run.method === "mixture") {
     const parts = Array.from(partsOf(run, k, i), (part, g) => [g, part]).filter(([, part]) => part >= 0.001).sort((a, b) => b[1] - a[1]);
     lines.push(...parts.slice(0, 4).map(([g, part]) => element("span", {}, ...name(g), ` ${percent(part)}`)));
   } else {
     const g = run.labelsAt(k)[i];
-    lines.push(element("span", {}, ...(g < 0 ? ["In no group"] : name(g))));
+    lines.push(element("span", {}, ...(g < 0 ? ["Noise"] : name(g))));
     if (run.counts) lines.push(element("span", {}, `${run.counts[i]} of ${run.enough} neighbours needed`));
   }
   tip.replaceChildren(`Point ${i + 1}: ${place(run.points[i])}`, ...lines);
@@ -502,11 +502,11 @@ function connect() {
 }
 
 const TOUR = [
-  ["#stage", "Points without labels", "Nobody has told the computer which points belong together. k-means puts a few centres among them. Every point joins the nearest one, and every centre moves to the middle of its points."],
-  ["#player", "Watch it search", "Every step is really calculated, and nothing in between is made up. The thin trail shows where a centre has come from.", () => { play(false); setFrame(0); play(true); }],
-  ["#methods", "Three ways to look", "A mixture lets a point belong to several groups and a group stretch. DBSCAN walks from neighbour to neighbour and needs no number of groups."],
-  ["#view", "Change it yourself", "Choose a place on the plane to add a point there, or pull a numbered centre away to start from there. “Surface” shows the plane in space."],
-  ["#example", "Begin with an example", "A bad start gets stuck and never finds out. Two moons fool one method, and another follows them easily."],
+  ["#stage", "Clustering", "The points have no labels. k-means places k centroids, assigns every point to the nearest one, moves each centroid to the mean of its points, and repeats."],
+  ["#player", "Playback", "Every frame is a real step of the algorithm. The thin trail shows the previous positions of a centroid.", () => { play(false); setFrame(0); play(true); }],
+  ["#methods", "Three algorithms", "A Gaussian mixture has soft assignments and elongated clusters. DBSCAN follows dense regions and does not need the number of clusters."],
+  ["#view", "Interaction", "Click in the plane to add a point, or drag a numbered centroid to start from there. “Surface” shows the distance or density in 3D."],
+  ["#example", "Examples", "A bad initialization of k-means, elongated clusters, or two moons, which k-means cannot separate and DBSCAN can."],
 ];
 
 showPages();

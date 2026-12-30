@@ -14,21 +14,21 @@ import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 
 const RACE = [
-  amount("rate", "Learning rate, times the usual", 0.05, 20, fine), pick("schedule", "Rate over time"),
-  amount("steps", "Steps at most", 10, 1000, whole), amount("seed", "Seed of the luck", 0, 99, whole),
+  amount("rate", "Learning rate, relative to the default", 0.05, 20, fine), pick("schedule", "Learning rate schedule"),
+  amount("steps", "Maximum steps", 10, 1000, whole), amount("seed", "Random seed", 0, 99, whole),
 ];
 const OWN = [amount("reach", "Range shown, ±", 0.5, 20, fine)];
 const DATA = [amount("noise", "Noise of the data", 0, 1, fine)];
 const FORM = { "race-controls": RACE, "own-controls": OWN };
 const USUAL = { surface: "himmelblau", formula: "(w0² + w1²)/10 - cos(2 w0) - cos(2 w1)", reach: 5, start: [-0.5, -4], rate: 1, schedule: "constant", steps: 300, seed: 0, noise: 0.3 };
 const EXAMPLES = [
-  ["Four valleys", "Four valleys, all equally deep. The algorithms begin at the same place and do not all choose the same one. Those with a curvature arrive in a few steps.", {}],
-  ["Lost among local minima", "Only one of the four valleys is the lowest, and from here the slope leads elsewhere. Two algorithms find it all the same: differential evolution and Bayesian optimisation, which look at places far away.", { surface: "styblinski_tang", start: [0.5, 0.5] }],
-  ["A curved valley", "The way into the valley is easy, the way along its floor is slow. Newton's method follows the bend in 5 steps. Gradient descent has not arrived after 300.", { surface: "rosenbrock", start: [-1.5, 1.5] }],
-  ["Ten times too fast", "The usual learning rate times ten. Some algorithms cannot take it and leave the map. Those that set the length of their steps themselves do not mind.", { rate: 10 }],
-  ["Waves", "A bowl full of small valleys, written as a formula. Only three get to the lowest one, and all three send out many points at once. Change the formula to anything you like.", { surface: "own", start: [2, 2] }],
+  ["Four equal minima", "Four minima of equal depth. All algorithms start at the same point but do not end in the same minimum. Second-order methods converge in a few steps.", {}],
+  ["Many local minima", "Only one of the four minima is global, and the gradient at the start points elsewhere. Two algorithms still find it: differential evolution and Bayesian optimization, which also sample far from the start.", { surface: "styblinski_tang", start: [0.5, 0.5] }],
+  ["Rosenbrock valley", "Reaching the valley is easy, following its floor is slow. Newton's method follows the curve in 5 steps. Gradient descent has not converged after 300.", { surface: "rosenbrock", start: [-1.5, 1.5] }],
+  ["Learning rate ten times too high", "Ten times the default learning rate. Some algorithms diverge. Those that control their own step length are not affected.", { rate: 10 }],
+  ["Rastrigin-type function", "A bowl with many local minima, entered as a formula. Only three algorithms reach the global minimum, and all three are population methods. Replace the formula with your own.", { surface: "own", start: [2, 2] }],
 ];
-const FAMILY = { "Along the slope": "--way-1", "A rate for every direction": "--way-2", "With the curvature": "--way-3", "Without the slope": "--way-5" };
+const FAMILY = { "Gradient descent family": "--way-1", "Adaptive learning rates": "--way-2", "Second-order and line search": "--way-3", "Gradient-free": "--way-5" };
 
 const state = { plan: structuredClone(USUAL), catalog: null, race: null, time: 0, by: "steps", chosen: "GradientDescent", playing: false };
 
@@ -124,7 +124,7 @@ function setTime(time) {
   $("time").step = state.playing ? "any" : 1;
   $("time").value = state.time;
   fill($("time"));
-  $("now").textContent = state.by === "steps" ? `Step ${Math.floor(state.time)} of ${end()}` : `${short(looksAt(state.time), 3)} looks`;
+  $("now").textContent = state.by === "steps" ? `Step ${Math.floor(state.time)} of ${end()}` : `${short(looksAt(state.time), 3)} evaluations`;
   draw();
 }
 
@@ -162,10 +162,10 @@ function draw() {
     Object.assign(button.style, { left: `${x}px`, top: `${y + box.size + 1}px`, width: `${box.size}px` });
     button.className = lost ? "bad" : there ? "there" : "";
     button.setAttribute("aria-pressed", run.algorithm.name === chosen);
-    button.lastChild.textContent = lost ? "left the numbers" : there ? `there, step ${arrivalOf(run, close)}` : `${short(run.excess_cost[k], 3)} above`;
+    button.lastChild.textContent = lost ? "diverged" : there ? `converged, step ${arrivalOf(run, close)}` : `${short(run.excess_cost[k], 3)} above`;
   });
   const now = steps.map((k, i) => race.runs[i].excess_cost[k]).filter((cost) => cost !== null && cost <= close).length;
-  showScores([[`${now} of ${race.runs.length}`, "have arrived at the lowest cost"], [String(race.runs.filter((run, i) => steps[i] === run.steps && run.stopped === "diverged").length), "have left the numbers"]]);
+  showScores([[`${now} of ${race.runs.length}`, "converged to the minimum"], [String(race.runs.filter((run, i) => steps[i] === run.steps && run.stopped === "diverged").length), "diverged"]]);
   drawChosen(steps);
   drawRecord(steps);
 }
@@ -174,12 +174,12 @@ function drawChosen(steps) {
   const { race } = state, i = race.runs.findIndex((r) => r.algorithm.name === state.chosen), run = race.runs[i], k = steps[i];
   $("chosen-name").textContent = run.algorithm.label;
   showChecked({ name: run.algorithm.label, subject: `algorithm ${run.algorithm.name}` });
-  $("say").textContent = k === run.steps ? ENDINGS[run.stopped] : "On its way.";
+  $("say").textContent = k === run.steps ? ENDINGS[run.stopped] : "Still running.";
   const rate = run.settings.learning_rate;
   showAbout([
-    ["Family", run.algorithm.family], ["Step", `${k} of ${run.steps}`], ["Looks at the surface", short(run.looks[k], 4)],
-    ["Cost", short(run.cost[k], 6)], ["Above the lowest", short(run.excess_cost[k])], ["w0", short(run.w0[k], 6)], ["w1", short(run.w1[k], 6)],
-    ...(rate === undefined ? [] : [["Learning rate", short(run.rate?.[k] ?? rate)]]), ...(run.others ? [["Places at once", String(run.others.count)]] : []),
+    ["Family", run.algorithm.family], ["Step", `${k} of ${run.steps}`], ["Function evaluations", short(run.looks[k], 4)],
+    ["Cost", short(run.cost[k], 6)], ["Above the minimum", short(run.excess_cost[k])], ["w0", short(run.w0[k], 6)], ["w1", short(run.w1[k], 6)],
+    ...(rate === undefined ? [] : [["Learning rate", short(run.rate?.[k] ?? rate)]]), ...(run.others ? [["Points per step", String(run.others.count)]] : []),
   ]);
   $("open3d").href = `index.html#${encodeURIComponent(JSON.stringify(linkOf(race, run)))}`;
 }
@@ -198,9 +198,9 @@ function drawRecord(steps) {
   if (!$("panel-cost").hidden) {
     const at = (run, k) => (by === "steps" ? k : run.looks[k] + 1);
     plot($("cost"), {
-      x: { title: by === "steps" ? "Step" : "Looks at the surface, and one", log: by === "looks", ...(by === "steps" && { range: [0, end()] }) }, y: { title: "Height above the lowest cost", log: true },
+      x: { title: by === "steps" ? "Step" : "Function evaluations + 1", log: by === "looks", ...(by === "steps" && { range: [0, end()] }) }, y: { title: "Cost above the minimum", log: true },
       lines: [...race.runs].sort((a, b) => (a.algorithm.name === chosen) - (b.algorithm.name === chosen)).map((run) => ({ name: run.algorithm.label, color: `var(${run.color})`, faded: run.algorithm.name === chosen ? undefined : 0.28, points: run.excess_cost.map((cost, k) => [at(run, k), cost]) })),
-      references: [{ axis: "y", at: close, name: "counts as arrived:" }], cursor: by === "steps" ? Math.floor(state.time) : looksAt(state.time) + 1,
+      references: [{ axis: "y", at: close, name: "convergence threshold:" }], cursor: by === "steps" ? Math.floor(state.time) : looksAt(state.time) + 1,
     });
   }
   if ($("panel-ranking").hidden) return;
@@ -208,7 +208,7 @@ function drawRecord(steps) {
   const work = ({ run, arrival }) => (arrival < 0 ? Infinity : by === "steps" ? arrival : run.looks[arrival]);
   rows.sort((a, b) => work(a) - work(b) || a.run.excess_cost.at(-1) - b.run.excess_cost.at(-1));
   $("ranking").replaceChildren(
-    element("thead", {}, element("tr", {}, ...["Algorithm", "Steps to arrive", "Looks to arrive", "Above the lowest, at the end"].map((name) => element("th", {}, name)))),
+    element("thead", {}, element("tr", {}, ...["Algorithm", "Steps to converge", "Evaluations to converge", "Final cost above the minimum"].map((name) => element("th", {}, name)))),
     element("tbody", {}, ...rows.map(({ run, arrival }) => element("tr", { "aria-selected": String(run.algorithm.name === chosen) },
       element("td", {}, element("button", { type: "button", onclick: () => choose(run.algorithm.name) }, element("i", { class: "dot", style: `--run:var(${run.color});display:inline-block;margin-right:8px` }), run.algorithm.label)),
       element("td", {}, arrival < 0 ? "–" : String(arrival)), element("td", {}, arrival < 0 ? "–" : short(run.looks[arrival], 4)), element("td", {}, short(run.excess_cost.at(-1)))))),
@@ -276,7 +276,7 @@ function connect() {
   $("setup").addEventListener("submit", (event) => event.preventDefault());
   $("example").append(...EXAMPLES.map(([label], i) => element("option", { value: i }, label)));
   $("example").addEventListener("change", (event) => openExample(EXAMPLES[event.target.value]));
-  $("surface-of").append(...state.catalog.models.map((m) => element("option", { value: m.name }, m.label)), element("option", { value: "own" }, "Own function"));
+  $("surface-of").append(...state.catalog.models.map((m) => element("option", { value: m.name }, m.label)), element("option", { value: "own" }, "Custom function"));
   $("surface-of").addEventListener("change", (event) => { Object.assign(state.plan, { surface: event.target.value, start: null }); showSettings(); changed(); });
   $("formula").addEventListener("change", (event) => { state.plan.formula = event.target.value; changed(); });
   $("formula").addEventListener("keydown", (event) => { if (event.key === "Enter") event.target.blur(); });
@@ -315,11 +315,11 @@ function connect() {
 }
 
 const TOUR = [
-  ["#field", "One surface, every algorithm", "Every small map shows the same surface from above, with a cross at every lowest place. On each of them one algorithm walks down, all from the same start.", () => { play(false); setTime(0); play(true); }],
-  ["#view", "Is that fair?", "One step of a swarm asks for dozens of heights, one step of gradient descent for a single slope. “Same work” gives all of them the same number of looks."],
-  ["#names button", "Choose one", "Its numbers stand beside the maps, its line lights up in the chart, and a link opens the same walk in 3D."],
-  ["#race-controls", "Change it for all", "Make every learning rate ten times larger, or let it fall by a plan. Some algorithms cannot take it, others do not mind."],
-  ["#example", "Begin with an example", "Four valleys, a curved one, or a surface of your own. Press any place on a map to begin there."],
+  ["#field", "One surface, all optimizers", "Each map shows the same cost surface from above. Crosses mark the minima. All algorithms start at the same point.", () => { play(false); setTime(0); play(true); }],
+  ["#view", "Steps or evaluations", "One step of a population method needs dozens of function evaluations, one step of gradient descent a single gradient. “Same evaluations” gives every algorithm the same budget."],
+  ["#names button", "Details", "Click a map to see its numbers, highlight its line in the chart, and open the same run in 3D."],
+  ["#race-controls", "Settings for all", "Multiply all learning rates by ten, or apply a schedule. Some algorithms diverge, others are not affected."],
+  ["#example", "Examples", "Four equal minima, a curved valley, or your own function. Click any map to set the starting point."],
 ];
 
 showPages();

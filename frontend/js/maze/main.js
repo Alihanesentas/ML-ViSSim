@@ -20,15 +20,15 @@ const CONTROLS = {
     { name: "kind", label: "Kind", pick: true }, amount("size", "Size", 5, 20, whole), amount("pits", "Pits", 0, 20, whole),
     amount("maze_seed", "Seed of the maze", 0, 99, whole), amount("slip", "Slippery floor", 0, 1),
   ],
-  "reward-controls": [amount("goal", "Goal gives", 0, 100, fine), amount("pit", "Pit takes", 0, 100, fine), amount("cost", "Every move takes", 0, 5, fine)],
-  "habit-controls": [amount("rate", "Learning rate α", 0.01, 1), amount("discount", "Discount γ", 0, 0.999), amount("guess", "First guess", -20, 20)],
-  "explore-controls": [amount("explore", "Random moves at first", 0, 1), amount("explore_end", "Never below", 0, 1), amount("decay", "Left after an episode", 0.9, 1)],
-  "training-controls": [amount("episodes", "Episodes", 1, 1000, whole), amount("limit", "Moves at most", 10, 1000, whole), amount("seed", "Seed of the agent", 0, 99, whole)],
+  "reward-controls": [amount("goal", "Reward of the goal", 0, 100, fine), amount("pit", "Penalty of a pit", 0, 100, fine), amount("cost", "Cost per move", 0, 5, fine)],
+  "habit-controls": [amount("rate", "Learning rate α", 0.01, 1), amount("discount", "Discount γ", 0, 0.999), amount("guess", "Initial value", -20, 20)],
+  "explore-controls": [amount("explore", "Initial exploration rate ε", 0, 1), amount("explore_end", "Minimum ε", 0, 1), amount("decay", "Decay of ε per episode", 0.9, 1)],
+  "training-controls": [amount("episodes", "Episodes", 1, 1000, whole), amount("limit", "Maximum moves per episode", 10, 1000, whole), amount("seed", "Seed of the agent", 0, 99, whole)],
 };
 /** What makes another maze. The changes made by hand belong to the old one. */
 const SHAPE = ["kind", "size", "pits", "maze_seed"];
 const COLORS = { q: "--way-1", sarsa: "--way-2", expected: "--way-3" };
-const ENDS = { [FREE]: "Ran out of moves", [GOAL]: "Reached the goal", [PIT]: "Fell into a pit", [PRIZE]: "Took the small prize" };
+const ENDS = { [FREE]: "Move limit reached", [GOAL]: "Reached the goal", [PIT]: "Fell into a pit", [PRIZE]: "Took the small reward" };
 const MOVES = ["Up", "Right", "Down", "Left"];
 const MEAN = 20;
 
@@ -37,7 +37,7 @@ const scene = new MazeScene($("surface"), $("labels"), { onpick: (cell) => chang
 scene.nameOf = (cell) => {
   const { cells, reachable } = state.run.maze;
   if (cells[cell] !== FREE) return { [WALL]: "wall", [GOAL]: "goal", [PIT]: "pit", [PRIZE]: "small prize" }[cells[cell]];
-  return reachable.includes(cell) ? short(scene.values[cell]) : "out of reach";
+  return reachable.includes(cell) ? short(scene.values[cell]) : "unreachable";
 };
 
 // ---- Training
@@ -83,7 +83,7 @@ function show(run, plan) {
   $("whose").hidden = agents.length < 2;
   $("whose").replaceChildren(...agents.map((agent, k) => element("label", {}, element("input", { type: "radio", name: "whose", value: k, checked: k === state.agent, onchange: () => { state.agent = k; redraw(); } }), element("span", {}, element("i", { class: "dot", style: `--run:var(${agent.color});display:inline-block;width:9px;height:9px;margin-right:6px` }), agent.name))));
   for (const keys of document.querySelectorAll("#record .keys")) keys.replaceChildren(...agents.map((agent) => element("span", { style: `--run:var(${agent.color})` }, element("i"), agent.name)));
-  if (agents.some(({ rule }) => rule !== "q")) document.querySelector("#panel-error .keys").append(element("span", {}, "SARSA learns what its own walks bring, random moves included. As long as it moves at random, some error stays."));
+  if (agents.some(({ rule }) => rule !== "q")) document.querySelector("#panel-error .keys").append(element("span", {}, "SARSA learns the values of its own behaviour, including random moves. As long as it explores, some error remains."));
   history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify(plan))}`);
   setFrame(agents[0].frames.length - 1);
 }
@@ -192,12 +192,12 @@ function showFacts() {
   const off = maze.reachable.map((cell) => Math.abs(Math.max(...state.now.table[cell]) - top[cell]));
   const mean = Math.sqrt(off.reduce((sum, x) => sum + x * x, 0) / off.length);
   const over = done === actions.length, reward = over ? agent.history.reward[k] : places.slice(1, done + 1).reduce((sum, cell) => sum + maze.rewards[cell], 0);
-  showScores([[short(now.worth), over ? "value of the learned way" : "learned way after this walk"], [short(best), "value of the best way"]]);
+  showScores([[short(now.worth), over ? "value of the learned policy" : "learned policy after this episode"], [short(best), "value of the optimal policy"]]);
   const rows = [
-    ["This walk", over ? ENDS[agent.history.end[k]] : "On its way"], ["Moves", String(done)], [over ? "Reward" : "Reward so far", short(reward)],
-    ["Random moves", `${short(100 * now.explore, 3)} %`], ...(run.plan.slip ? [["Pushed by the floor", String(slips.filter((s) => s < done).length)]] : []),
-    ["Error over all places", short(mean)], ["Largest error", short(Math.max(...off))], ["Error at the start", short(Math.abs(Math.max(...state.now.table[maze.start]) - top[maze.start]))],
-    ["Places ever tried", `${agent.history.visited[k]} of ${maze.reachable.length}`],
+    ["This episode", over ? ENDS[agent.history.end[k]] : "Running"], ["Moves", String(done)], [over ? "Reward" : "Reward so far", short(reward)],
+    ["Random moves", `${short(100 * now.explore, 3)} %`], ...(run.plan.slip ? [["Moves changed by slipping", String(slips.filter((s) => s < done).length)]] : []),
+    ["RMS error over all cells", short(mean)], ["Largest error", short(Math.max(...off))], ["Error at the start", short(Math.abs(Math.max(...state.now.table[maze.start]) - top[maze.start]))],
+    ["Cells visited", `${agent.history.visited[k]} of ${maze.reachable.length}`],
   ];
   showAbout(rows);
   $("say").textContent = verdict(now, state.now.ways[state.agent], over);
@@ -206,31 +206,31 @@ function showFacts() {
 function verdict({ worth }, { route, end }, over) {
   const { maze, best } = state.run;
   if (maze.shortest === null) return "The goal is walled off.";
-  if (over && best - worth < 1e-9 * Math.max(1, Math.abs(best))) return "No way from the start is better than the one it has learned.";
+  if (over && best - worth < 1e-9 * Math.max(1, Math.abs(best))) return "The learned policy is optimal from the start cell.";
   // A push of the floor can be part of the plan, so the arrows alone do not tell where it ends.
-  if (state.run.plan.slip) return `On this floor, its way is worth ${short(best - worth, 3)} less than the best one.`;
-  if (end === "unknown") return "It knows no way yet.";
-  if (end === "circle") return "Its best moves lead in a circle: it knows no way yet.";
-  if (end === PIT) return "Its best moves lead into a pit.";
-  if (end === PRIZE) return "It is content with the small prize.";
-  return `It has found a way to the goal with ${route.length - 1} moves. The shortest has ${maze.shortest}.`;
+  if (state.run.plan.slip) return `On this floor its policy is worth ${short(best - worth, 3)} less than the optimal one.`;
+  if (end === "unknown") return "No path learned yet.";
+  if (end === "circle") return "Its greedy policy runs in a loop: no path learned yet.";
+  if (end === PIT) return "Its greedy policy leads into a pit.";
+  if (end === PRIZE) return "Its greedy policy ends at the small reward.";
+  return `It has learned a path to the goal with ${route.length - 1} moves. The shortest has ${maze.shortest}.`;
 }
 
 /** How many places have a way, and where the others end. */
 function showFates(count, all) {
-  const { cells } = state.run.maze, names = [[GOAL, "--goal", "reach the goal"], [PRIZE, "--prize", "take the small prize"], [PIT, "--lost", "fall into a pit"], ["circle", "--circle", "go in circles"], ["unknown", "--soft", "know no way"]];
+  const { cells } = state.run.maze, names = [[GOAL, "--goal", "reach the goal"], [PRIZE, "--prize", "end at the small reward"], [PIT, "--lost", "fall into a pit"], ["circle", "--circle", "run in a loop"], ["unknown", "--soft", "have no policy yet"]];
   const lines = names.filter(([end]) => count[end] || end === GOAL || end === "circle" || cells.includes(end));
-  $("fates").replaceChildren(element("strong", {}, `From all ${all} places`), ...lines.map(([end, color, text]) => element("span", {}, element("i", { class: "dot", style: `--run:var(${color})` }), `${count[end] ?? 0} ${text}`)));
+  $("fates").replaceChildren(element("strong", {}, `From all ${all} cells`), ...lines.map(([end, color, text]) => element("span", {}, element("i", { class: "dot", style: `--run:var(${color})` }), `${count[end] ?? 0} ${text}`)));
 }
 
 /** The four numbers the agent has for one place, next to the true ones. */
 function showPlace(cell) {
   const { run } = state;
-  if (cell === null || !run?.maze.reachable.includes(cell)) return $("place").replaceChildren(element("p", { class: "hint" }, "Point at a place to see what the agent expects of every move there."));
+  if (cell === null || !run?.maze.reachable.includes(cell)) return $("place").replaceChildren(element("p", { class: "hint" }, "Point at a cell to see its action values."));
   const { columns } = run.maze, learned = state.now.table[cell], best = bestOf(learned);
   $("place").replaceChildren(
     element("h2", {}, `Row ${Math.floor(cell / columns) + 1}, column ${(cell % columns) + 1}`),
-    element("table", {}, element("tr", {}, element("th", {}, "Move"), element("th", {}, "learned"), element("th", {}, "true")),
+    element("table", {}, element("tr", {}, element("th", {}, "Action"), element("th", {}, "learned"), element("th", {}, "true")),
       ...MOVES.map((name, way) => element("tr", { class: best.includes(way) ? "best" : false }, element("td", {}, name), element("td", {}, short(learned[way])), element("td", {}, short(run.truth[cell][way]))))),
   );
 }
@@ -245,10 +245,10 @@ function drawCharts(episode) {
     return [...(agents.length === 1 ? [{ ...line, name: "this episode", faded: 0.13 }] : []), { ...line, name: agents.length === 1 ? `mean of ${MEAN}` : `${line.name}, mean of ${MEAN}`, points: mean }];
   });
   const draw = (name, spec) => $(`panel-${name}`).hidden || plot($(name), { x, cursor: episode, tooltip: true, ...spec });
-  draw("reward", { y: { title: `Reward, mean of ${MEAN} episodes` }, lines: smooth("reward") });
-  draw("moves", { y: { title: `Moves, mean of ${MEAN} episodes` }, lines: smooth("moves"), references: maze.shortest === null ? [] : [{ axis: "y", at: maze.shortest, name: "shortest way" }] });
-  draw("error", { y: { title: "Error over all places (root mean square)" }, lines: lines("error") });
-  draw("worth", { y: { title: "What the learned way really brings on average" }, references: [{ axis: "y", at: best, name: "best possible" }],
+  draw("reward", { y: { title: `Reward (mean of ${MEAN} episodes)` }, lines: smooth("reward") });
+  draw("moves", { y: { title: `Moves (mean of ${MEAN} episodes)` }, lines: smooth("moves"), references: maze.shortest === null ? [] : [{ axis: "y", at: maze.shortest, name: "shortest way" }] });
+  draw("error", { y: { title: "RMS error over all cells" }, lines: lines("error") });
+  draw("worth", { y: { title: "True value of the learned policy" }, references: [{ axis: "y", at: best, name: "best possible" }],
     lines: agents.map((agent) => ({ name: agent.name, color: `var(${agent.color})`, points: agent.frames.map((f) => [f.episode, f.worth]) })) });
 }
 
@@ -298,7 +298,7 @@ function trainingFilm() {
   play(false);
   setFrame(0, 0);
   const { run } = state;
-  const words = () => run.agents.map(({ name, color, frames }) => ({ color, text: `${name}, episode ${frames[state.frame].episode}: its way is worth ${short(frames[state.frame].worth)}` }));
+  const words = () => run.agents.map(({ name, color, frames }) => ({ color, text: `${name}, episode ${frames[state.frame].episode}: policy value ${short(frames[state.frame].worth)}` }));
   return { scene, words, play: () => play(true), over: () => !state.playing, gone: () => state.run !== run };
 }
 
@@ -442,11 +442,11 @@ function connect() {
 }
 
 const TOUR = [
-  ["#stage", "An agent in a maze", "At first it knows nothing: not where the goal is, and not where the pits are. It tries a move, sees what that brings, and remembers it."],
-  ["#player", "Watch it learn", "Every place stands as high as the value the agent has for it. Once it has met the goal, the value comes back place by place, until it reaches the start.", () => { play(false); setFrame(0, 0); play(true); }],
-  ["#plan", "Build a maze", "Choose a place to put a wall there or take it away. The agent then learns the new maze from the start."],
-  ["#scores", "How good is its way?", "What the way it has learned is worth, next to the best way there is. Both are calculated exactly."],
-  ["#example", "Begin with an example", "An agent that never explores gets stuck. Another one learns to keep away from a cliff."],
+  ["#stage", "Reinforcement learning in a maze", "The agent does not know where the goal or the pits are. It tries actions, receives rewards, and updates its value estimates."],
+  ["#player", "Training", "The height of a cell is its learned value. Once the goal is found, the values spread backwards towards the start.", () => { play(false); setFrame(0, 0); play(true); }],
+  ["#plan", "Edit the maze", "Click a cell to add or remove a wall. The agent is then trained again from scratch."],
+  ["#scores", "Evaluation", "The value of the learned policy next to that of the optimal policy. Both are computed exactly."],
+  ["#example", "Examples", "An agent without exploration, the cliff walking problem, a slippery floor and others."],
 ];
 
 showPages();

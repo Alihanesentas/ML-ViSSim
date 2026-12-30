@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Whole network – ML-ViSSim</title>
-<meta name="description" content="Train a neural network in your browser and see what every neuron in it has learned, epoch by epoch.">
+<title>Neural network (MLP) – ML-ViSSim</title>
+<meta name="description" content="Train a multilayer perceptron in your browser and see the output of every neuron, epoch by epoch.">
 <meta name="theme-color" content="#121417">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Whole network – ML-ViSSim">
-<meta property="og:description" content="Train a neural network in your browser and see what every neuron in it has learned, epoch by epoch.">
+<meta property="og:title" content="Neural network (MLP) – ML-ViSSim">
+<meta property="og:description" content="Train a multilayer perceptron in your browser and see the output of every neuron, epoch by epoch.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/network.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
-<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta property="og:image:alt" content="Two optimizers on a cost surface">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg">
 <script src="js/theme-first.js"></script>
@@ -22,43 +22,43 @@
 <body>
 <main>
   <form id="setup" aria-label="Settings" autocomplete="off">
-    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="Short introduction to this page">Tour</button></header>
     <nav class="pages" aria-label="Pages"></nav>
     <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
     <p class="hint" id="example-text" role="status"></p>
     <fieldset><legend>Data</legend><div id="data-controls"></div>
       <div id="own-points" hidden>
-        <div class="switch" role="group" aria-label="What the pointer does">
+        <div class="switch" role="group" aria-label="Drawing tool">
           <label><input type="radio" name="brush" value="0" checked><span>Blue</span></label>
           <label><input type="radio" name="brush" value="1"><span>Orange</span></label>
           <label><input type="radio" name="brush" value="erase"><span>Erase</span></label>
         </div>
-        <canvas id="board" aria-label="Your points. Click for one point, or draw for many. A table does the same without a pointer."></canvas>
-        <div class="board-line"><span id="board-count" class="hint" role="status"></span><button type="button" id="board-empty">Take all away</button></div>
-        <label class="file">Points from a table<input id="points-file" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
-        <p class="hint" id="points-note">A CSV with two columns of numbers and one with two classes. It never leaves your computer.</p>
+        <canvas id="board" aria-label="Your own points. Click for one point, or drag for many. You can also load a table."></canvas>
+        <div class="board-line"><span id="board-count" class="hint" role="status"></span><button type="button" id="board-empty">Remove all</button></div>
+        <label class="file">Load points from a table<input id="points-file" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
+        <p class="hint" id="points-note">A CSV with two numeric columns and one column with two classes. It stays on your computer.</p>
         <div id="points-columns" hidden></div>
       </div>
     </fieldset>
     <fieldset class="in-split" hidden><legend>Split</legend><div id="split-controls"></div></fieldset>
-    <fieldset><legend>Features</legend><div id="features" role="group" aria-label="What the network is given of a point"></div>
-      <div class="own-feature"><input id="own-feature" type="text" maxlength="400" placeholder="sin(x1) * x2" aria-label="A feature of your own, made of x1 and x2" aria-describedby="feature-problem" spellcheck="false" autocapitalize="off"><button type="button" id="add-feature">Add a feature</button></div>
+    <fieldset><legend>Features</legend><div id="features" role="group" aria-label="Input features of the network"></div>
+      <div class="own-feature"><input id="own-feature" type="text" maxlength="400" placeholder="sin(x1) * x2" aria-label="Custom feature, a formula of x1 and x2" aria-describedby="feature-problem" spellcheck="false" autocapitalize="off"><button type="button" id="add-feature">Add a feature</button></div>
       <p class="problem" id="feature-problem" role="alert"></p></fieldset>
     <fieldset><legend>Hidden layers</legend><div id="layers"></div><button type="button" id="add">Add a layer</button></fieldset>
     <fieldset><legend>Network</legend><div id="network-controls"></div>
-      <div class="own-feature"><input id="own-activation" type="text" maxlength="400" placeholder="z * sigmoid(z)" aria-label="An activation of your own, made of z" aria-describedby="activation-problem" spellcheck="false" autocapitalize="off"><button type="button" id="add-activation">Use it</button></div>
+      <div class="own-feature"><input id="own-activation" type="text" maxlength="400" placeholder="z * sigmoid(z)" aria-label="Custom activation, a formula of z" aria-describedby="activation-problem" spellcheck="false" autocapitalize="off"><button type="button" id="add-activation">Apply</button></div>
       <p class="problem" id="activation-problem" role="alert"></p></fieldset>
     <fieldset><legend>Training</legend><div id="training-controls"></div></fieldset>
   </form>
 
   <section id="stage" inert aria-label="Training">
-    <canvas id="net" role="img" aria-label="The network. Every neuron shows what it answers for every place of the data."></canvas>
+    <canvas id="net" role="img" aria-label="The network. Every neuron shows its output over the input plane."></canvas>
     <canvas id="signals" aria-hidden="true"></canvas>
-    <canvas id="wall" role="img" aria-label="Many networks that differ in one thing, and what each one answers" hidden></canvas>
-    <canvas id="parts" role="img" aria-label="The points in three parts, train, validation and test, and the scores of sixteen networks on them" hidden></canvas>
-    <canvas id="folds" aria-label="The plane of the data as every layer sees it. Its colours show the answer of the network." hidden></canvas>
+    <canvas id="wall" role="img" aria-label="Several networks that differ in one setting, with their predictions" hidden></canvas>
+    <canvas id="parts" role="img" aria-label="The points split into training, validation and test set, and the scores of sixteen networks" hidden></canvas>
+    <canvas id="folds" aria-label="The data after every layer. The colours show the prediction of the network." hidden></canvas>
     <div id="space" hidden>
-      <canvas id="surface" aria-label="The loss around the way of the training"></canvas>
+      <canvas id="surface" aria-label="The loss surface around the training path"></canvas>
       <div id="labels" aria-hidden="true"></div>
     </div>
     <div id="view">
@@ -66,22 +66,22 @@
         <label><input type="radio" name="show" value="net" checked><span>Neurons</span></label>
         <label><input type="radio" name="show" value="fold"><span>Folding</span></label>
         <label><input type="radio" name="show" value="space"><span>Loss surface</span></label>
-        <label title="The same training from 16 beginnings"><input type="radio" name="show" value="many"><span>16 starts</span></label>
-        <label title="The same training with every algorithm, each at the learning rate that suits it"><input type="radio" name="show" value="algorithms"><span>Algorithms</span></label>
-        <label title="Train, validation and test, and what their scores are worth"><input type="radio" name="show" value="split"><span>Split</span></label>
+        <label title="The same training with 16 random initializations"><input type="radio" name="show" value="many"><span>16 starts</span></label>
+        <label title="The same training with every optimizer, each with a suitable learning rate"><input type="radio" name="show" value="algorithms"><span>Optimizers</span></label>
+        <label title="Training, validation and test set, and how reliable their scores are"><input type="radio" name="show" value="split"><span>Split</span></label>
       </div>
-      <label class="toggle in-net" title="Sends one point after the other through the network. Click a point in the answer to send that one."><input id="lights" type="checkbox"><i></i> Signals</label>
+      <label class="toggle in-net" title="Sends data points through the network. Click a point in the output to send that one."><input id="lights" type="checkbox"><i></i> Signals</label>
       <div class="switch in-space" hidden>
         <label><input type="radio" name="look" value="clear" checked><span>Clear</span></label>
         <label><input type="radio" name="look" value="solid"><span>Solid</span></label>
       </div>
       <label class="toggle in-space" hidden><input id="depth" type="checkbox" checked><i></i> Depth colours</label>
-      <button type="button" id="next" class="in-split" title="Another one of the sixteen. The points fly to their new part." hidden>Next split</button>
+      <button type="button" id="next" class="in-split" title="Another one of the sixteen splits" hidden>Next split</button>
       <div class="switch in-split" hidden>
-        <label title="The same points, parted in 16 ways"><input type="radio" name="vary" value="split" checked><span>16 splits</span></label>
-        <label title="One split, 16 networks that began with other numbers, and validation chooses one"><input type="radio" name="vary" value="start"><span>Best of 16</span></label>
+        <label title="The same points in 16 different splits"><input type="radio" name="vary" value="split" checked><span>16 splits</span></label>
+        <label title="One split and 16 initializations, with the best one chosen by the validation set"><input type="radio" name="vary" value="start"><span>Best of 16</span></label>
       </div>
-      <button type="button" id="film" title="Plays what is shown here once and saves it as a video.">Save video</button>
+      <button type="button" id="film" title="Plays the run once and saves it as a video.">Save video</button>
       <p id="scale"></p>
     </div>
     <p id="fold-note" class="in-fold" role="status" hidden></p>
@@ -95,12 +95,12 @@
       <button type="button" id="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
       <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Epoch">
       <output id="now"></output>
-      <button type="button" id="best" title="The epoch with the lowest loss on new points, or on validation in the view Split" style="width:auto;padding:0 10px">Best epoch</button>
+      <button type="button" id="best" title="The epoch with the lowest validation loss" style="width:auto;padding:0 10px">Best epoch</button>
     </div>
   </section>
 
   <aside id="facts" inert aria-label="Result">
-    <figure id="answer-figure"><figcaption>What the network answers</figcaption><canvas id="answer" role="img" aria-label="The answer of the network for every place, with the points it learns from"></canvas></figure>
+    <figure id="answer-figure"><figcaption>Output of the network</figcaption><canvas id="answer" role="img" aria-label="The prediction over the input plane, with the training points"></canvas></figure>
     <div class="pairs" id="scores"></div>
     <p id="say"></p>
     <dl id="about"></dl>
@@ -109,12 +109,12 @@
   <section id="record" inert aria-label="Record">
     <div role="tablist" class="tabs">
       <button type="button" role="tab" id="tab-loss" aria-controls="panel-loss" aria-selected="true">Loss</button>
-      <button type="button" role="tab" id="tab-right" aria-controls="panel-right" aria-selected="false" tabindex="-1">Right answers</button>
-      <button type="button" role="tab" id="tab-slopes" aria-controls="panel-slopes" aria-selected="false" tabindex="-1">Slope of every layer</button>
+      <button type="button" role="tab" id="tab-right" aria-controls="panel-right" aria-selected="false" tabindex="-1">Accuracy</button>
+      <button type="button" role="tab" id="tab-slopes" aria-controls="panel-slopes" aria-selected="false" tabindex="-1">Gradient per layer</button>
     </div>
     <div id="panel-loss" role="tabpanel" aria-labelledby="tab-loss"><div class="keys" data-of="scores"></div><svg id="loss" role="img" aria-label="Loss after every epoch"></svg></div>
-    <div id="panel-right" role="tabpanel" aria-labelledby="tab-right" hidden><div class="keys" data-of="scores"></div><svg id="right" role="img" aria-label="Share of right answers after every epoch"></svg></div>
-    <div id="panel-slopes" role="tabpanel" aria-labelledby="tab-slopes" hidden><div class="keys" id="slope-keys"></div><svg id="slopes" role="img" aria-label="Length of the slope of every layer after every epoch"></svg></div>
+    <div id="panel-right" role="tabpanel" aria-labelledby="tab-right" hidden><div class="keys" data-of="scores"></div><svg id="right" role="img" aria-label="Accuracy after every epoch"></svg></div>
+    <div id="panel-slopes" role="tabpanel" aria-labelledby="tab-slopes" hidden><div class="keys" id="slope-keys"></div><svg id="slopes" role="img" aria-label="Gradient norm of every layer after every epoch"></svg></div>
   </section>
 </main>
 <p id="message" role="status"></p>

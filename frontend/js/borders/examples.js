@@ -8,20 +8,20 @@ export const FIRST = { method: "street", cost: 10, narrow: 2 };
 
 /** Name, what there is to see, the settings, and maybe which tab to open. */
 export const EXAMPLES = [
-  ["A line that never rests", "The perceptron turns its line whenever a point is on the wrong side. No line can part the ring from its core, so it goes on turning and never settles.",
+  ["Perceptron on non-separable data", "The perceptron updates its line whenever a point is misclassified. No line separates the ring from the disc, so it never converges.",
     { kind: "circles", method: "perceptron" }],
-  ["The same points, a round border", "Support vectors with a round kernel close the border around the core. Only the points that glow hold it: all others could be taken away and nothing would change.",
+  ["The same data with an RBF kernel", "A support vector machine with an RBF kernel closes the boundary around the disc. Only the highlighted points, the support vectors, define it. All others could be removed without any change.",
     { kind: "circles", method: "street", cost: 10, narrow: 2 }],
-  ["Learned by heart", "One neighbour is asked, and some points carry the wrong label. Every one of them gets an island of its own: all is right on the points it has learned, and much less on the squares, which it has never seen. Below, more neighbours do better.",
+  ["Overfitting with k = 1", "With one neighbour, every mislabelled point gets its own island. The training accuracy is 100 %, the accuracy on the test points (squares) is much lower. In the chart below, a larger k does better.",
     { method: "nearest", neighbours: 1, wrong: 0.12, noise: 0.15 }, "setting"],
-  ["A tree that cuts too much", "The first few cuts find the two moons. The later ones fence in single points: the line of the learned points goes up to 100 %, and the one of the test does not follow.",
+  ["A decision tree without a depth limit", "The first few splits capture the two moons. The later ones isolate single points: the training accuracy rises to 100 %, the test accuracy does not.",
     { method: "tree", depth: 12, noise: 0.3, wrong: 0.05, rows: 300 }],
-  ["The same points, a forest", "A hundred trees, each from points drawn anew. Their mistakes differ, so the vote of all is better than that one tree.",
+  ["The same data, random forest", "A hundred trees, each trained on a bootstrap sample. Their errors differ, so the majority vote is better than the single tree.",
     { method: "forest", depth: 12, trees: 100, noise: 0.3, wrong: 0.05, rows: 300 }],
-  ["Hard points grow heavy", "Each step of AdaBoost is one straight cut. The points it gets wrong grow, and the next cut has to care for them. Together the cuts follow a curve that none of them has.",
+  ["AdaBoost with decision stumps", "Every step adds one straight split. Misclassified points get a higher weight (drawn larger), so the next split focuses on them. Together the splits approximate a curve.",
     { method: "ada", trees: 60, noise: 0.15 }],
-  ["Too naive for four corners", "Naive Bayes looks at each direction for itself. In each of them the two classes look the same here, so it is hardly better than guessing. Choose “A shape for each”, which sees how the directions go together.",
+  ["Naive Bayes on XOR", "Naive Bayes treats the two features as independent. For each feature alone the two classes look the same here, so it is hardly better than guessing. QDA (“A shape for each”) also models the covariance.",
     { kind: "squares", noise: 0.08, method: "naive" }],
-  ["All ten on two spirals", "The same points for every method. Those with a straight line or one simple shape have no chance, and the others differ in what their border is made of. Choose a picture to watch that method learn.",
+  ["All ten on two spirals", "The same data for every method. Linear and Gaussian models cannot fit it, and the others differ in the shape of their decision boundary. Click a picture to open that method.",
     { kind: "spirals", noise: 0.06, rows: 400, method: "nearest", neighbours: 3 }, "all"],
 ];
