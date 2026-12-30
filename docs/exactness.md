@@ -131,6 +131,9 @@
 - In the lab *Looking for the new* a robot makes 80 steps, has five eyes that see at most as far as the maze is wide, and stops a little
   before a wall. The network has four hidden nodes and is not grown, other than in the paper on novelty search, where NEAT makes it. What
   the eyes see is worked out before, for a grid of 128 by 128 places and 128 directions.
+- In the lab *An arms race* a chase takes at most 90 moves and always begins at the same two places. Small differences between two computers grow
+  in it, so the percentages for hunters and prey can differ by some points from one computer to another. The sorting networks stop at
+  the first one that sorts everything and are not made shorter after that.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

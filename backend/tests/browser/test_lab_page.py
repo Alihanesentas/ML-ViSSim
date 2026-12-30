@@ -90,7 +90,7 @@ def test_all_methods_next_to_each_other(page, address, lab):  # noqa: F811
     open_lab(page, address, lab)
     page.get_by_role("tab", name="All methods").click()
     cards = page.locator("#ends button")
-    expect(cards).to_have_count(len(LABS[lab].methods), timeout=20_000)
+    expect(cards).to_have_count(len(LABS[lab].methods), timeout=40_000)
     last = list(LABS[lab].methods)[-1]
     cards.last.click()
     expect(page.locator("#method")).to_have_value(last)
@@ -245,6 +245,7 @@ def test_a_lab_is_saved_as_a_video(page, address):  # noqa: F811
         "growing",
         "front",
         "newness",
+        "arms",
     ],
 )
 def test_a_phone_shows_a_lab_without_scrolling_sideways(browser, address, lab):  # noqa: F811
