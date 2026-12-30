@@ -1,0 +1,32 @@
+{
+  "use": ["common"],
+  "task": { "text": "What the transformer has to write behind a sequence. It is only shown right examples, never the rule.", "options": {
+    "reverse": "The symbols from the last to the first. It has to look at another place for each one.",
+    "copy": "The same symbols again. It looks back by the same distance every time.",
+    "sort": "The digits from small to large. Here the values count, not the places.",
+    "repeat": "The last symbol was there before. It has to find it and go on as it did then.",
+    "brackets": "How many brackets are still open. It has to count.",
+    "text": "Guess the next character of a text you give it. There is no single right answer." } },
+  "length": "How many symbols are given, or with a text how many characters it can look back. Longer ones are harder to learn.",
+  "symbols": "How many different symbols there are. More symbols mean more sequences, so fewer of them can be known by heart.",
+  "layers": "How often the symbols look at each other, one after the other. Some tasks need two: the first finds something the second uses.",
+  "heads": "How many places each symbol can look at in different ways at the same time. Each head has its own colour.",
+  "width": "How many numbers stand for a symbol inside. The heads share them, so many heads need more width.",
+  "network": "Adds a small network behind the attention of each layer. Attention only fetches, the network can work with what was fetched.",
+  "positions": "Tells the transformer where each symbol stands. Without it, it sees only a heap of symbols and hardly knows their order.",
+  "rate": "How large the training steps are. It rises at first and fades out at the end, and this is its highest value.",
+  "steps": "How many training steps are taken. Each looks at 64 sequences.",
+  "seed": "The number the first weights and the examples are made from.",
+  "#text-field": "It learns only from this, 200 to 6000 characters. The last fifth is kept back to test it. The text stays on your computer.",
+  "fieldset:has(#sequence)": { "name": "Your sequence", "text": "What the trained transformer has to answer. You can type your own, and it answers at once without learning anew. Another gives one it has never seen.", "covers": "#sequence, #another" },
+  "#view .switch:has([name=look])": { "name": "Look", "options": { "lines": "A line from each symbol to those it looks at. Strong lines are strong looks.", "maps": "The same as a table: one row for each symbol, bright where it looks." } },
+  "#all-toggle": "Shows where all symbols look at the same time. Switched off, only the one you point at.",
+  "#film": "Plays the training and then the answer, and saves both as a video file on your computer.",
+  "#player": { "name": "Playback", "text": "The upper line goes through the training, the lower one through the answer. Both are already calculated.", "options": { "write": "Writes the answer symbol by symbol, as the trained transformer does it." }, "covers": "#place, #speed" },
+  "#heads": { "name": "Heads", "text": "Switch one off, and everything is calculated again without it. How much the result drops shows what the head was good for.", "covers": "#heads input" },
+  "[role=tablist]": { "name": "Below the picture", "options": {
+    "tab-right": "How often the answer is right on sequences it has never seen.",
+    "tab-loss": "How surprised it is by the right answer. It moves before the answers get right.",
+    "tab-weights": "The numbers behind the lines, to check them.",
+    "tab-space": "The symbols as points inside the transformer. Near ones are used alike." } }
+}

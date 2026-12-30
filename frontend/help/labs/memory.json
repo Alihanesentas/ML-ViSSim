@@ -1,0 +1,12 @@
+{
+  "task": { "text": "What the network has to say at every moment. It hears one number at a time and never sees the past again.", "options": {
+    "hold": "Now and then a pulse up or down comes in. It has to keep saying the last one until the next comes.",
+    "echo": "Pulses up and down come in at every moment. It has to say each of them again some moments later, so many must be held at once.",
+    "wave": "A wave comes in. It has to say how it will be some moments ahead." } },
+  "gap": "How far apart the thing heard and the right answer are. For the pulses it is the usual pause between two, for the wave how far ahead to look. The larger, the harder.",
+  "data_seed": "The number the signals are drawn from. It is tested with signals it has not learned from.",
+  "neurons": "How many numbers the network can carry from one moment to the next. That is all its memory.",
+  "rate": "How large the training steps are. Networks with a memory react strongly, so a large rate can make the error jump.",
+  "steps": "How many training steps are taken. Each looks at all 24 signals.",
+  "seed": "The number the first weights are made from."
+}

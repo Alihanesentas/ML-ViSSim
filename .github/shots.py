@@ -42,6 +42,24 @@ with sync_playwright() as p:
                     found |= {f"{value}/{x}" for x in page.evaluate("import('/js/core/help.js').then((m) => m.missing())")}
                 print("CHECK MISSING", one["name"], json.dumps(sorted(found), ensure_ascii=False)[:6000])
                 if options: page.select_option("#method", options[0]); page.wait_for_timeout(300)
+            tell, seen = "import('/js/core/help.js').then((m) => m.missing())", {}
+            def look(where):
+                page.wait_for_timeout(250)
+                for x in page.evaluate(tell): seen.setdefault(x, where)
+            if one.get("examples"):
+                for value in page.eval_on_selector_all("#example option", "(all) => all.filter((o) => !o.disabled).map((o) => o.value)"):
+                    try:
+                        page.select_option("#example", value, timeout=5000); page.wait_for_timeout(500)
+                        page.wait_for_function("!document.body.hasAttribute('aria-busy')", timeout=25000)
+                    except Exception as e: print("CHECK SLOW", one["name"], value)
+                    page.evaluate("document.querySelectorAll('details').forEach((d) => { d.open = true; })")
+                    look(f"example {value}")
+            for js in one.get("states", []):
+                page.evaluate(js); page.wait_for_timeout(700)
+                try: page.wait_for_function("!document.body.hasAttribute('aria-busy')", timeout=25000)
+                except Exception: print("CHECK SLOW", one["name"], js[:60])
+                look(js[:70])
+            if seen: print("CHECK MISSING STATES", one["name"], json.dumps(seen, ensure_ascii=False)[:6000])
             for k, over in enumerate(one.get("over", [])):
                 if over:
                     sign = page.locator(over).first

@@ -26,12 +26,12 @@ export class Swarm {
     colors.forEach((color, k) => this.starts.setColorAt(k, color.clone().lerp(new THREE.Color("white"), 0.12)));
     const spots = new THREE.BufferGeometry();
     spots.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * this.count), 3));
-    const shining = { transparent: true, depthWrite: false, blending: isLight() ? THREE.NormalBlending : THREE.AdditiveBlending, vertexColors: true };
+    const shining = { transparent: true, depthWrite: false, vertexColors: true };
     // A soft shadow under every ball keeps it apart from the ground and from its neighbours.
     this.shadows = new THREE.Points(spots, new THREE.PointsMaterial({ transparent: true, depthWrite: false, color: 0x000000, map, size: SHADOW, opacity: isLight() ? 0.25 : 0.6 }));
     const tails = new THREE.BufferGeometry();
-    for (const name of ["position", "color"]) tails.setAttribute(name, new THREE.BufferAttribute(new Float32Array(6 * MOST * this.count), 3));
-    this.tails = new THREE.LineSegments(tails, new THREE.LineBasicMaterial({ ...shining, opacity: isLight() ? 0.4 : 0.85 }));
+    for (const [name, parts] of [["position", 3], ["color", 4]]) tails.setAttribute(name, new THREE.BufferAttribute(new Float32Array(2 * parts * MOST * this.count), parts));
+    this.tails = new THREE.LineSegments(tails, new THREE.LineBasicMaterial({ ...shining, opacity: 0.9 }));
     [this.starts, this.tails, this.shadows, this.balls].forEach((part, k) => Object.assign(part, { frustumCulled: false, renderOrder: 20 + k }));
     this.group.add(this.starts, this.tails, this.shadows, this.balls);
   }
@@ -69,8 +69,6 @@ export class Swarm {
   setStep(step) {
     if (!this.pieces) return;
     const { position, color } = this.tails.geometry.attributes, spot = this.shadows.geometry.attributes.position, matrix = new THREE.Matrix4();
-    // Light fades out by growing dark. On paper that would leave black lines.
-    const paper = isLight();
     let drawn = 0;
     for (let walk = 0; walk < this.count; walk++) {
       const first = this.first[walk], last = first + this.steps[walk], at = Math.min(first + step, last);
@@ -82,8 +80,8 @@ export class Swarm {
       for (let piece = begin; piece < end; piece++, drawn++) {
         position.array.set(this.pieces.subarray(6 * piece, 6 * piece + 6), 6 * drawn);
         for (const side of [0, 1]) {
-          const much = paper ? 1 : ((piece + side - begin) / (end - begin)) ** 1.5;
-          color.setXYZ(2 * drawn + side, r * much, g * much, b * much);
+          const much = ((piece + side - begin) / (end - begin)) ** 1.5;
+          color.setXYZW(2 * drawn + side, r, g, b, much);
         }
       }
     }

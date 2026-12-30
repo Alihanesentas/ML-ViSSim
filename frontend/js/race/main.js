@@ -27,7 +27,7 @@ const EXAMPLES = [
   ["Ten times too fast", "The usual learning rate times ten. Some algorithms cannot take it and leave the map. Those that set the length of their steps themselves do not mind.", { rate: 10 }],
   ["Waves", "A bowl full of small valleys, written as a formula. Only three get to the lowest one, and all three send out many points at once. Change the formula to anything you like.", { surface: "own", start: [2, 2] }],
 ];
-const FAMILY = { "Along the slope": "--run-1", "A rate for every direction": "--run-2", "With the curvature": "--run-3", "Without the slope": "--run-5" };
+const FAMILY = { "Along the slope": "--way-1", "A rate for every direction": "--way-2", "With the curvature": "--way-3", "Without the slope": "--way-4" };
 
 const state = { plan: structuredClone(USUAL), catalog: null, race: null, time: 0, by: "steps", chosen: "GradientDescent", playing: false };
 
@@ -187,7 +187,7 @@ function linkOf({ plan, model, start }, run) {
   const own = plan.surface === "own" ? { formula: plan.formula, loss: OWN_LOSS, parameters: {}, window: { w0: [-plan.reach, plan.reach], w1: [-plan.reach, plan.reach] } } : undefined;
   return {
     fields: { pattern: patternOf(model), "data-formula": "", samples: "200", noise: String(plan.noise), outliers: "0", seed: "1", "max-steps": String(plan.steps) },
-    model: own ? "own" : model.name, own, start, walkers: [{ color: "--run-1", algorithm: run.algorithm.name, settings: run.settings, touched: true }],
+    model: own ? "own" : model.name, own, start, walkers: [{ color: "--way-1", algorithm: run.algorithm.name, settings: run.settings, touched: true }],
   };
 }
 
@@ -313,7 +313,7 @@ function connect() {
 }
 
 const TOUR = [
-  ["#field", "One surface, every algorithm", "Every small map shows the same surface from above: dark is low. On each of them one algorithm walks down, all from the same start.", () => { play(false); setTime(0); play(true); }],
+  ["#field", "One surface, every algorithm", "Every small map shows the same surface from above: yellow is low, dark red is high. On each of them one algorithm walks down, all from the same start.", () => { play(false); setTime(0); play(true); }],
   ["#view", "Is that fair?", "One step of a swarm asks for dozens of heights, one step of gradient descent for a single slope. “Same work” gives all of them the same number of looks."],
   ["#names button", "Choose one", "Its numbers stand beside the maps, its line lights up in the chart, and a link opens the same walk in 3D."],
   ["#race-controls", "Change it for all", "Make every learning rate ten times larger, or let it fall by a plan. Some algorithms cannot take it, others do not mind."],

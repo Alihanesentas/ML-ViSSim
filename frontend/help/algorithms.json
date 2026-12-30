@@ -1,22 +1,8 @@
 {
+  "use": [
+    "schedule"
+  ],
   "learning_rate": "How long a step is: the slope is multiplied by it. Too small, and the walk hardly moves. Too large, and it jumps over the valley and climbs out of it. It is not how much is learned, only how far each step goes.",
-  "schedule": {
-    "text": "Whether the learning rate stays the same or changes while the walk goes on. The chosen learning rate is the highest one that a plan uses.",
-    "options": {
-      "constant": "The same rate at every step.",
-      "steps": "The rate is cut in half four times, after each quarter of the plan.",
-      "linear": "Falls evenly to a hundredth of the rate.",
-      "exponential": "Shrinks by the same factor at every step, down to a hundredth.",
-      "inverse": "Falls quickly at first and then ever more slowly, to a tenth at the end of the plan.",
-      "cosine": "Stays high at first, falls fastest in the middle and ends gently at a hundredth.",
-      "restarts": "The cosine four times in a row. Each jump back up can push the walk out of a poor valley.",
-      "triangle": "Goes up from a tenth to the full rate and down again, four times.",
-      "warmup": "Climbs from almost nothing during the first tenth of the plan and then stays.",
-      "warmup_cosine": "Climbs during the first tenth and then falls like the cosine. Common for transformers.",
-      "one_cycle": "One climb during the first 30 % and one long fall after it."
-    }
-  },
-  "span": "After how many steps the plan of the learning rate is over. It does not stop the walk: later steps go on with the last rate, or begin the pattern again if the plan repeats.",
   "seed": "The number the random draws are made from. The same seed gives exactly the same walk again, another one shows what was only luck. A higher seed is not better.",
   "batch_size": "How many rows of the data one step looks at. Few rows are cheap, but the path trembles. With all rows it is plain gradient descent.",
   "begin": "How many steps are taken before the averaging starts. The first places lie far from the valley and would spoil the mean.",
@@ -29,7 +15,6 @@
   "l2": "A cost for the squared size of the numbers. It pulls them towards 0 but never quite to it.",
   "reach": "How far from the start the first points are thrown, in units of w0 and w1. Too small, and other valleys are never seen. Too large, and many tries are wasted.",
   "members": "How many points search together. More points see more of the surface, but every step then asks for more costs.",
-
   "SharpnessAware.reach": "How far uphill it looks before each step, in units of w0 and w1. At 0 it is plain gradient descent. Larger values push it out of narrower valleys, but also keep it from the exact lowest point.",
   "Adadelta.learning_rate": "Adadelta finds the length of its steps by itself. This only makes all of them longer or shorter, and 1 is the method as it was meant.",
   "Adadelta.first": "A small number that sets how long the very first steps are, before there are any earlier steps to learn from. Larger values start faster.",
@@ -72,5 +57,6 @@
   "CMAES.reach": "How wide the cloud is at the start. It finds its own width and shape after that.",
   "BayesianSearch.tries": "How many places it may try before it stops. It is made for costs that take very long, so there are few.",
   "BayesianSearch.curious": "How much must be gained before a place seems worth a try. At 0 it stays close to the best place it knows, larger values make it try unknown ground.",
-  "OwnRule.*": "A name from your rule that has no line of its own, so it is a number you choose. What it does is whatever your rule does with it."
+  "OwnRule.*": "A name from your rule that has no line of its own, so it is a number you choose. What it does is whatever your rule does with it.",
+  "span": "After how many steps the plan of the learning rate is over. It does not stop the walk: later steps go on with the last rate, or begin the pattern again if the plan repeats."
 }

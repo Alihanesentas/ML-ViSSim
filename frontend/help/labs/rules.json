@@ -1,0 +1,19 @@
+{
+  "task": { "text": "Which places are orange. Every rule is an upright box, so shapes made of boxes are easy.", "options": {
+    "squares": "Nine squares, colours crosswise. Each needs a rule of its own.",
+    "slope": "Orange above a slanted line. Boxes can only do that as a staircase.",
+    "ring": "A round band. Many small boxes are needed.",
+    "corner": "One single box. One good rule is enough." } },
+  "seed": "The number all chance is made from, and the places it learns from.",
+  "examples": "How many places it is shown, one after the other. It learns a little from each.",
+  "crowd": "How many rules may live at once. If there are too many, weak ones go. Too few cannot cover the plane.",
+  "box": "How large a rule by chance may be. Large ones cover the plane quickly but are often wrong, small ones need many.",
+  "rounds": "How often the lists have children.",
+  "chance.rounds": "How many times new lists are thrown together.",
+  "members": "How many lists there are in one round.",
+  "long": "How many rules one list has. Too few cannot describe the picture.",
+  "points": "At how many places a list is tested. With few, a list can be right there and wrong elsewhere.",
+  "normal": "How many normal examples it is shown. Only these are known to it, never one that is not normal.",
+  "near": "How much distance a detector keeps from the normal examples. Small raises false alarms between them, large misses things close by.",
+  "cover": "Which part of the free space should be covered before it stops looking for more detectors."
+}

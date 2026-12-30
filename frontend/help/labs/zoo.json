@@ -1,0 +1,7 @@
+{
+  "use": ["grounds"],
+  "goal": { "text": "Where the lowest place lies. Try the same method with both.", "options": {
+    "aside": "Somewhere beside the middle. This is the fair test.",
+    "middle": "Exactly at zero. Methods that are drawn to zero look brilliant here without searching." } },
+  "members": "How many searchers there are. More search more widely, but the allowed places are used up in fewer rounds."
+}
