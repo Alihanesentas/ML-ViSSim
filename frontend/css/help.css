@@ -67,6 +67,10 @@ main .info, :is(#view, #places, #stages, #player) .info { position: relative; fl
   /* Here the settings are a column, in which the sign goes back up beside its menu. */
   #setup > select + .info { align-self: flex-end; margin-top: -56px; margin-right: 4px; }
   #places > .info { margin-left: -8px; }
+  /* In the line of the time, since the one with the buttons is full. */
+  #player > .info { order: -1; }
+  #player:has(> .info) #time { flex-basis: calc(100% - 190px); }
+  #player:has(> .info):not(:has(#speed)) #time { flex-basis: calc(100% - 32px); }
   #info { font-size: 15px; }
   #info strong { font-size: 16px; }
 }

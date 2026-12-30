@@ -34,10 +34,8 @@
   "until": "Nothing is measured after this. What the networks say there is a forecast, and there the equations help most.",
   "share": "Which part of the rows of your table is held back to test the networks.",
   "data_seed": "The number the places and errors of the measurements are drawn from.",
-  "label:has(#with-gap)": "Leaves out all measurements in a stretch in the middle. Look there to see who only connects the points on both sides.",
-  "#gap-controls input": {
-    "name": "Gap",
-    "text": "Where the stretch without measurements begins and ends.",
+  "label:has(#with-gap)": {
+    "text": "Leaves out all measurements in a stretch in the middle. Look there to see who only connects the points on both sides. Below you say where it begins and ends.",
     "covers": "#gap-controls input"
   },
   "neurons": "How many neurons each layer has. More can bend more often, and also follow the noise more closely.",
