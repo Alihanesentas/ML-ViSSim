@@ -287,7 +287,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Forty-one labs
+## Forty-two labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -335,6 +335,7 @@ on the same data. The list at the upper left opens them.
 | Fooling a network | many small steps (PGD), one step (FGSM), over the nearest border (DeepFool), only a few dots, made for another network, pure chance |
 | Cutting a network down | the smallest go, size times slope, the least harm (OBD), whole neurons, the lottery ticket, the same from another start, pure chance |
 | Walking a hill by chance | Metropolis, Langevin, Langevin with the question at the end (MALA), Hamiltonian Monte Carlo, Gibbs, parallel tempering, only the slope |
+| Learning to learn | MAML, the short way (FOMAML), Reptile, simply learning all of them, without practice |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -726,6 +727,20 @@ about 21 percent downwards. Here they do not: from another start the same connec
 
 Metropolis crosses only with steps so long that 9 of 10 are refused, and Gibbs only because these two hills overlap a little when seen from
 the side. The slope is of no use there: it leads back up the hill the walker is on.
+
+*Learning to learn* gives a network five points of a wave it has never seen. How far it is off after some steps of gradient descent on them, in
+the middle of 100 waves and of 5 seeds, after 1500 rounds of practice with 16 waves each:
+
+| Steps on the new points | 0 | 1 | 3 | 10 |
+|---|---|---|---|---|
+| The best place to begin (MAML) | 79 % | **32 %** | **22 %** | **18 %** |
+| The same, the short way (FOMAML) | 81 % | 37 % | 28 % | 23 % |
+| Towards where it ends (Reptile) | 80 % | 38 % | 26 % | 20 % |
+| Simply learn all of them | 81 % | 84 % | 80 % | 71 % |
+| Without practice | 127 % | 116 % | 112 % | 107 % |
+
+At the beginning practice of every kind is worth the same. The difference is what a step does. If the new wave goes up and down 1.6 times as
+fast as those of the practice, MAML ends 127 percent off and is no better than a network that knows nothing.
 
 <!-- breaks -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)

@@ -59,6 +59,8 @@
   do, neuron by neuron or by chance. The lottery ticket is tried as well, and against another start it wins nothing here.
 - **Walking a hill by chance:** a new lab about Markov chain Monte Carlo, next to gradient descent. Walkers visit each place of a hill as often as it
   is high. Their visits are held against the exact shares, also where a method fails and does not notice.
+- **Learning to learn:** a new lab. Networks practise on many waves, and then get five points of a new one. MAML, its short form and Reptile
+  look for a good place to begin. A click chooses where the new wave is measured.
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.

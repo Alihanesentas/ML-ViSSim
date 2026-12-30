@@ -30,6 +30,7 @@ from labs.offspring import OFFSPRING
 from labs.operator import OPERATOR
 from labs.patterns import PATTERNS
 from labs.pruning import PRUNING
+from labs.quick import QUICK
 from labs.rules import RULES
 from labs.sampling import SAMPLING
 from labs.swarms import SWARMS
@@ -78,6 +79,7 @@ LABS = {
     "fooled": FOOLED,
     "pruning": PRUNING,
     "sampling": SAMPLING,
+    "quick": QUICK,
     "digits": DIGITS,
     "flow": FLOW,
     "unusual": UNUSUAL,
