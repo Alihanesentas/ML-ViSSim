@@ -642,10 +642,14 @@ def apart(page, *pictures):
     )
 
 
+# Of 255. Under a half transparent panel the browser may round a colour differently, by up to 3.
+SAME = 4
+
+
 def difference(page, *pictures):
     """Where two screenshots differ, in words for somebody who cannot see them."""
     return page.evaluate(
-        """async (pictures) => {
+        """async ([pictures, same]) => {
             const [one, other] = await Promise.all(pictures.map(async (text) => {
                 const image = new Image();
                 image.src = `data:image/png;base64,${text}`;
@@ -661,7 +665,7 @@ def difference(page, *pictures):
             let points = 0, most = 0, [left, top, right, bottom] = [width, height, 0, 0];
             for (let k = 0; k < one.data.length; k++) {
                 const far = Math.abs(one.data[k] - other.data[k]);
-                if (far <= 2) continue;
+                if (far <= same) continue;
                 const x = (k >> 2) % width, y = Math.floor((k >> 2) / width);
                 points++;
                 most = Math.max(most, far);
@@ -671,17 +675,14 @@ def difference(page, *pictures):
             return `${points} values, by up to ${most}, `
                 + `from ${left}, ${top} to ${right}, ${bottom} of ${width} x ${height}`;
         }""",
-        [b64encode(picture).decode() for picture in pictures],
+        [[b64encode(picture).decode() for picture in pictures], SAME],
     )
 
 
 def shows(canvas, picture):
-    """Wait until it is the one from before. A slow machine takes its time.
-
-    Under a half transparent panel the browser may round a colour differently.
-    """
+    """Wait until it is the one from before. A slow machine takes its time."""
     for _ in range(50):
-        if apart(canvas.page, canvas.screenshot(), picture) <= 2:
+        if apart(canvas.page, canvas.screenshot(), picture) <= SAME:
             return
         canvas.page.wait_for_timeout(200)
     where = difference(canvas.page, canvas.screenshot(), picture)
