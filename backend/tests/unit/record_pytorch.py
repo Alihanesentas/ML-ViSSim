@@ -382,6 +382,24 @@ def curve(given):
     return answers
 
 
+def adafactor(given):
+    """The step of PyTorch is a part of the length of a layer. A least length far above it makes
+    that part 0.1 everywhere."""
+    shapes, begin, slopes = given
+    sizes = [int(np.prod(shape)) for shape in shapes]
+    parts = [
+        free(one.reshape(shape))
+        for one, shape in zip(plain(begin).split(sizes), shapes, strict=True)
+    ]
+    rule, way = torch.optim.Adafactor(parts, lr=1e-3, eps=(None, 100.0), weight_decay=0), []
+    for slope in slopes:
+        for part, one in zip(parts, plain(slope).split(sizes), strict=True):
+            part.grad = one.reshape(part.shape)
+        rule.step()
+        way.append(torch.cat([part.detach().flatten() for part in parts]))
+    return way
+
+
 if __name__ == "__main__":
     torch.set_default_dtype(torch.float64)
     ways = {**globals(), "rnn": reader("rnn"), "lstm": reader("lstm")}

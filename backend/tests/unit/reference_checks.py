@@ -1576,3 +1576,11 @@ _torch(
     NET,
 )
 _torch("curve", "The small network of the first page", ANSWERS, (), NET)
+_torch(
+    "adafactor",
+    "Adafactor for networks",
+    "12 steps",
+    ("optimizer adafactor",),
+    "the steps. The published rate also grows with the length of a layer, which is left out here",
+    rest="",
+)
