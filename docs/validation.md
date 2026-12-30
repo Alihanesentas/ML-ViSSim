@@ -79,6 +79,8 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Differential equations | solutions known as a formula, and the order of the error | `test_reference.py::test_the_error_shrinks_as_the_theory_says` |
 | Networks that go wrong with an equation: the solutions they are measured against | Runge–Kutta | `test_law_labs.py::test_the_solutions_are_those_of_runge_kutta` |
 | One network for every setting: the solutions it is measured against | Runge–Kutta | `test_law_labs.py::test_the_solutions_for_every_k_are_those_of_runge_kutta` |
+| Finding the law: which terms, and their numbers | the law the measurements were made with | `test_law_labs.py::test_the_law_behind_the_measurements_is_found` |
+| Finding the law of hares and lynx | a published Bayesian fit (case study of Stan) | `test_law_labs.py::test_hares_and_lynx_agree_with_a_published_fit` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |

@@ -9,6 +9,9 @@
 - **One network for every setting:** a new lab. A network takes a number of the equation, such as a friction, as an input and
   learns the law for all its values at once. Then a slider changes the solution without a step of training. Beside it stand a
   network that is trained anew for each value, and one that copies finished solutions instead of learning the law.
+- **Finding the law:** a new lab. From measurements over time it writes down the equation behind them (SINDy): of all candidate
+  terms one after the other goes, until the rest is needed. It works from slopes or, better with noise, from sums over some
+  moments (the weak form), with six made laws, with the furs of hares and lynx from 1900 to 1920, and with a table of your own.
 - **What physics adds:** a new page on which the same network learns from measurements alone and from measurements and typed-in
   equations, from the same first weights, on the same rows and with the same number of steps. The loss is a list of any
   length: each term has a name, an equation, a weight and points of its own. The errors are measured where there were

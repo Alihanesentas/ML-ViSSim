@@ -12,7 +12,7 @@ import { offerTour } from "../core/tour.js";
 const name = new URLSearchParams(location.search).get("page") ?? "curves";
 const MOST_ADDED = 60;
 const plane = new LabPlane($("plane"));
-const state = { lab: null, plan: null, run: null, frame: 0, playing: false, cross: null };
+const state = { lab: null, plan: null, table: null, run: null, frame: 0, playing: false, cross: null };
 
 const method = () => state.lab.methods.find((m) => m.name === state.plan.method);
 const usual = (settings) => Object.fromEntries(settings.map((one) => [one.name, one.options ? Object.keys(one.options)[0] : one.value]));
@@ -22,6 +22,9 @@ function planOf(wanted, other = {}) {
   const { lab } = state, own = lab.methods.find((m) => m.name === wanted).settings;
   return { method: wanted, added: [], ...usual(lab.settings), ...usual(own), ...other };
 }
+
+/** What a request carries besides the settings: a table of one's own. It never gets into the address. */
+const given = () => (state.table ? { table: state.table.content } : {});
 
 // ---- One run
 
@@ -36,7 +39,7 @@ async function run(then = () => setFrame(state.run.frames.length - 1)) {
   try {
     while (again) {
       again = false;
-      const plan = structuredClone(state.plan), answer = await post(`run_lab/${name}`, plan);
+      const plan = structuredClone(state.plan), answer = await post(`run_lab/${name}`, { ...plan, ...given() });
       if (!again) state.run = { ...answer, plan };
     }
     say("");
@@ -58,7 +61,7 @@ async function run(then = () => setFrame(state.run.frames.length - 1)) {
 
 function remember() {
   const tab = $("panel-all").hidden ? undefined : "all";
-  history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify({ ...state.plan, tab }))}`);
+  history.replaceState(null, "", state.table ? location.pathname + location.search : `#${encodeURIComponent(JSON.stringify({ ...state.plan, tab }))}`);
 }
 
 function setFrame(frame) {
@@ -112,7 +115,7 @@ const all = { key: null, runs: [], working: false };
 
 async function showAll(run) {
   const { lab } = state, shared = Object.fromEntries([...lab.settings.map((one) => one.name), "added"].map((one) => [one, run.plan[one]]));
-  const key = JSON.stringify(shared), list = $("ends");
+  const key = JSON.stringify([shared, state.table?.at]), list = $("ends");
   if (all.key !== key) {
     Object.assign(all, { key, shared, runs: [], drawn: null });
     list.replaceChildren();
@@ -123,7 +126,7 @@ async function showAll(run) {
   try {
     while (all.runs.length < lab.methods.length) {
       const asked = all.key, one = lab.methods[all.runs.length];
-      const answer = await post(`run_lab/${name}`, { ...planOf(one.name, all.shared), last: true });
+      const answer = await post(`run_lab/${name}`, { ...planOf(one.name, all.shared), ...given(), last: true });
       if (asked !== all.key) continue;
       all.runs.push(answer);
       const canvas = element("canvas", { "aria-hidden": "true" }), [value, what] = answer.frames[0].scores[0];
@@ -207,6 +210,25 @@ function showControls() {
   $("clear").textContent = `Remove my ${plan.added.length === 1 ? "point" : `${plan.added.length} points`}`;
 }
 
+// ---- A table of a person
+
+function showTable() {
+  $("file-note").textContent = state.table?.name ?? state.lab.table;
+  $("no-table").hidden = !state.table;
+}
+
+function takeTable(table) {
+  state.table = table;
+  showTable();
+  adopt({ ...state.plan });
+}
+
+async function readFile() {
+  const [file] = $("file").files;
+  if (file) takeTable({ name: file.name, content: await file.text(), at: Date.now() });
+  $("file").value = "";
+}
+
 // ---- Points of a person
 
 function click(at) {
@@ -275,12 +297,19 @@ function connect() {
   $("example").append(...lab.examples.map(({ label }, i) => element("option", { value: i }, label)));
   $("example").addEventListener("change", (event) => {
     const { text, method, settings } = lab.examples[event.target.value], { value } = event.target;
+    // An example speaks of its own data.
+    state.table = null;
+    showTable();
     adopt(planOf(method, settings));
     event.target.value = value;
     $("example-text").textContent = text;
   });
   $("clicks").textContent = lab.clicks;
   $("clicks").hidden = !lab.clicks;
+  $("own-table").hidden = !lab.table;
+  showTable();
+  $("file").addEventListener("change", readFile);
+  $("no-table").addEventListener("click", () => takeTable(null));
   $("clear").addEventListener("click", () => adopt({ ...state.plan, added: [] }, undefined));
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setFrame(0); });

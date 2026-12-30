@@ -3,7 +3,7 @@
 #plane:focus-visible { outline-offset: -3px; border-radius: 14px; }
 #clicks { margin: 0; align-self: center; }
 #setup .row { grid-template-columns: 1fr 142px; }
-#clear { width: 100%; margin-top: 12px; }
+#clear, #no-table { width: 100%; margin-top: 12px; }
 #method { width: 100%; }
 #charts { flex: 1; min-height: 0; display: flex; gap: 14px; }
 #charts svg { flex: 1; min-width: 0; height: 100%; display: block; }

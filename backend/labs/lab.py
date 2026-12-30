@@ -59,6 +59,7 @@ class Lab:
     settings: tuple[Dial | Choice, ...]  # of the data, the same for all methods
     examples: tuple[Example, ...]
     clicks: str = ""  # what a click into the picture adds, if it adds something
+    table: str = ""  # what a table of one's own has to hold, if the lab takes one
     equal: bool = True  # whether both directions of the picture have the same scale
     rules: bool = True  # whether numbers stand at its edges
 

@@ -1,18 +1,20 @@
 """The labs that learn a law of nature, against solutions that are known without them."""
 
+import re
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from labs import LABS, astray, family
+from core.errors import InvalidInput
+from labs import LABS, astray, family, law
 
 
 def settings(lab, method, **other):
     one = LABS[lab]
     every = (*one.settings, *one.methods[method].settings)
     usual = {s.name: next(iter(s.options)) if hasattr(s, "options") else s.value for s in every}
-    return SimpleNamespace(**{"added": [], **usual, **other})
+    return SimpleNamespace(**{"added": [], "table": None, **usual, **other})
 
 
 def example(lab, label):
@@ -177,3 +179,111 @@ def test_the_broken_law_is_that_of_differences():
     )
     off = (after - 2 * u + before) / h**2 + k * (after - before) / (2 * h) + 4 * u
     assert task.broken(task.theta, k) == pytest.approx(off.ravel(), abs=1e-4)
+
+
+# ---- Finding the law
+
+
+def found(method, **other):
+    """The numbers of the last step by the names of their terms, for every variable."""
+    s = settings("law", method, **other)
+    data = law.Data(s)
+    terms = [name for name, _term in law.candidates(data.names, s.power, s.waves == "waves")]
+    rows = {"slopes": law.from_slopes, "weak": law.from_sums}[method]
+    left, right = rows(data, law.candidates(data.names, s.power, s.waves == "waves"), s.window)
+    laws = []
+    for one in right.T:
+        some = law.Sum(left, one)
+        while some.on and some.rise.min() < s.keep:
+            some.drop(int(some.rise.argmin()))
+        laws.append({name: v for name, v in zip(terms, some.numbers(), strict=True) if v})
+    return laws
+
+
+FITTING = {"butterfly": {"power": 2, "moments": 250}, "pendulum": {"waves": "waves"}}
+
+
+@pytest.mark.parametrize("method", ["slopes", "weak"])
+@pytest.mark.parametrize("name", law.LAWS)
+def test_the_law_behind_the_measurements_is_found(name, method):
+    truth = law.LAWS[name][3]
+    for noise, close in ((0, 0.02), (0.01, 0.08)):
+        ours = found(method, law=name, noise=noise, **FITTING.get(name, {}))
+        assert [set(one) for one in ours] == [set(one) for one in truth]
+        for one, right in zip(ours, truth, strict=True):
+            assert one == pytest.approx(right, rel=close if name != "butterfly" else 0.15)
+
+
+@pytest.mark.parametrize("name", law.LAWS)
+def test_the_terms_are_those_of_the_slopes(name):
+    """What a law is said to be is what the measurements are made with."""
+    slope, starts, _far, truth = law.LAWS[name]
+    u = np.random.default_rng(0).uniform(*np.array(starts, float).T[:, :, None], (len(starts), 9))
+    terms = dict(law.candidates("xyz"[: len(starts)], 3, True))
+    for ours, theirs in zip(slope(u), truth, strict=True):
+        assert ours == pytest.approx(sum(v * terms[n](u) for n, v in theirs.items()))
+
+
+def test_sums_find_the_law_where_slopes_fail():
+    """Measured: 18 of 20 and 9 of 20."""
+    right = [{"x", "x y"}, {"x y", "y"}]
+    many = {
+        method: sum(
+            [set(one) for one in found(method, law="hunters", noise=0.1, data_seed=k)] == right
+            for k in range(10)
+        )
+        for method in ("slopes", "weak")
+    }
+    assert many["weak"] >= 7 > many["slopes"]
+
+
+def test_what_a_term_is_worth_is_what_is_lost_without_it():
+    rng = np.random.default_rng(0)
+    left, right = rng.normal(size=(40, 6)), rng.normal(size=40)
+    one = law.Sum(left, right)
+    whole = np.linalg.lstsq(left, right, rcond=None)[1][0]
+    for k in range(6):
+        less = np.linalg.lstsq(np.delete(left, k, axis=1), right, rcond=None)[1][0]
+        assert one.rise[k] == pytest.approx(np.sqrt((less - whole) / (right @ right)))
+
+
+def test_hares_and_lynx_agree_with_a_published_fit():
+    """B. Carpenter, Predator-Prey Population Dynamics (Stan, 2018): means and their spreads."""
+    s, frames = example("law", "Hares and lynx, really counted")
+    hare, lynx = found("weak", law="furs", power=s.power, window=s.window, keep=s.keep)
+    assert set(hare) == {"Hare", "Hare Lynx"} and set(lynx) == {"Lynx", "Hare Lynx"}
+    ours = hare["Hare"], -hare["Hare Lynx"], -lynx["Lynx"], lynx["Hare Lynx"]
+    theirs = (0.55, 0.06), (0.028, 0.004), (0.80, 0.09), (0.024, 0.004)
+    for value, (mean, spread) in zip(ours, theirs, strict=True):
+        assert abs(value - mean) < 2 * spread
+    assert frames[-1].facts["Hare′"] == "0.529 Hare − 0.0251 Hare Lynx"
+
+
+def test_a_missing_word_is_replaced_by_the_beginning_of_its_series():
+    turn = found("weak", law="pendulum")[1]
+    assert set(turn) == {"x", "x³"}
+    assert turn["x"] == pytest.approx(-4, abs=0.15) and 0.45 < turn["x³"] < 0.67
+
+
+def test_a_table_of_ones_own(client):
+    """Two runs in one table, with a column of words, a gap and a comma for the point."""
+    t = np.arange(0, 6, 0.1)
+    rows = [f"{a:.1f};{b * np.exp(-0.7 * a):.6f};x" for b in (3, 1) for a in t]
+    rows[5] = "0.5;;x"
+    content = "\n".join(["time;heat;note", *rows]).replace(".", ",")
+    for method in ("slopes", "weak"):
+        body = {"method": method, "table": content, "power": 2}
+        answer = client.post("/run_lab/law", json=body).get_json()
+        said = answer["frames"][-1]["say"]
+        rate = re.fullmatch(r"No other term can go. The law is heat′ = −([\d.]+) heat\.", said)
+        assert float(rate[1]) == pytest.approx(0.7, abs=0.01)
+    for wrong in ("time;heat\n1;2", "a;b\n" + "\n".join(f"{k};1" for k in range(20))):
+        answer = client.post("/run_lab/law", json={"table": wrong})
+        assert answer.status_code == 400 and answer.get_json()["error"]
+
+
+@pytest.mark.parametrize("times", [np.zeros(20), np.arange(8.0)])
+def test_tables_that_say_too_little_are_refused(times):
+    own = (("t", times), ("x", np.arange(len(times)) ** 2.0))
+    with pytest.raises(InvalidInput):
+        law.Data(settings("law", "weak", table=own))
