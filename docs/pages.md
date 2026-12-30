@@ -25,11 +25,14 @@ A new step is one line in `frontend/js/core/way.js`, and so is the hint for a ne
 
 ## Two numbers
 
-- Generate data from a pattern or a formula of your own, or import a CSV table, choose a model, and compare up to three algorithms.
+- Generate data from a pattern or a formula of your own, or import a CSV table, choose a model, and compare up to four algorithms. The plus at the upper
+  right of the picture brings one more, there as in the playground and on *Side by side*.
 - Type in a function of your own. Every other name in it becomes a parameter with a slider, and the
   surface, its values and the walks change with it. Or let a random surface be made up.
 - Look through the surface into a coordinate box with a cost axis, or switch to a solid block or a map.
-  A ball only ever stands at a calculated place, at its exact cost; nothing between two steps is made up.
+  At a step a ball stands at its calculated place and its exact cost. Between two steps it rolls along the straight
+  line that joins them, only so that the eye can follow it; no number is made up for it.
+- Click the dot of a step, or tap it, to read its w0, w1 and cost right beside it. A click next to it or Esc closes that again.
 - Turn the surface. Double-click it to start somewhere else, or tap it twice on a phone.
 - Take the tour: 30 seconds on what is to be seen. A first visit begins with it, and **Tour** in the
   title opens it again.

@@ -93,17 +93,75 @@ def test_playback(page):
 
 
 def test_comparing_and_reloading(page):
-    page.click("#add")
-    ready(page)
-    expect(page.locator(".walker")).to_have_count(3)
+    for count in (3, 4):
+        page.click("#add")
+        ready(page)
+        expect(page.locator(".walker")).to_have_count(count)
     expect(page.locator("#add")).to_be_hidden()
+    expect(page.locator("#company .plus")).to_be_hidden()
     page.locator(".remove").first.click()
     ready(page)
-    expect(page.locator("#numbers .run")).to_have_count(2)
+    expect(page.locator("#numbers .run")).to_have_count(3)
     before = page.locator("#numbers").inner_text()
     page.reload()
     ready(page)
     assert page.locator("#numbers").inner_text() == before
+
+
+def test_the_plus_in_the_picture_brings_an_algorithm(page):
+    names = page.locator("#company li")
+    expect(names).to_have_count(2)
+    page.locator("#company .plus select").select_option("Adam")
+    ready(page)
+    expect(names).to_have_count(3)
+    expect(names.last).to_contain_text("Adam")
+    expect(page.locator("#numbers .run")).to_have_count(3)
+    expect(page.locator(".walker select").last).to_have_value("Adam")
+    names.first.get_by_role("button").click()
+    ready(page)
+    expect(page.locator(".walker")).to_have_count(2)
+    expect(names).to_have_count(2)
+
+
+def on_the_way(page, part=0.0):
+    """A point of the screen where a step has its dot: the canvas says so with its hand."""
+    box = page.locator("#surface").bounding_box()
+    for row in range(int(140 + part * 200), int(box["height"]) - 130, 12):
+        for column in range(80, int(box["width"]) - 180, 12):
+            at = box["x"] + column, box["y"] + row
+            page.mouse.move(*at)
+            if page.locator("#surface.on-step").count():
+                return at
+    raise AssertionError("There is no step to click")
+
+
+def test_a_click_on_a_step_shows_its_numbers(page):
+    note = page.locator(".step-note.on .step-words")
+    page.click("#reset")
+    page.click("#step")
+    rest(page)
+    expect(note).to_have_count(0)
+    at = on_the_way(page)
+    page.mouse.click(*at)
+    expect(note).to_have_count(1)
+    assert re.match(r"step [01]\n[−\d.]+\n[−\d.]+\ncost [\d.]+$", note.inner_text())
+    # It says what the backend has calculated, as the list of the start does.
+    if note.inner_text().startswith("step 0"):
+        start = page.input_value("#start0").replace("-", "−")
+        assert note.locator("b span").first.inner_text() == start
+    page.keyboard.press("Escape")
+    expect(note).to_have_count(0)
+    page.mouse.click(*at)
+    expect(note).to_have_count(1)
+    # To turn the picture is no click. One beside every step closes the numbers.
+    page.mouse.move(at[0] + 60, at[1] + 60)
+    page.mouse.down()
+    page.mouse.move(at[0] + 90, at[1] + 70, steps=4)
+    page.mouse.up()
+    expect(note).to_have_count(1)
+    box = page.locator("#surface").bounding_box()
+    page.mouse.click(box["x"] + 20, box["y"] + box["height"] / 2)
+    expect(note).to_have_count(0)
 
 
 def test_start_on_the_surface(page):

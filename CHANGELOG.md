@@ -2,6 +2,12 @@
 
 ## Not released yet
 
+- **A new look for all pages:** still dark, with one lit picture in the middle, a typeface of its own, sliders like rulers and
+  balls with light and shadow that roll from step to step. Every picture has the same colours for the same things, and a lab says
+  in one line what its colours mean. Zooming is smoother, and paths keep their width on the screen.
+- **Numbers beside a step:** click the dot of a step, and its w0, w1 and cost stand beside it.
+- **A plus in the picture** brings one more algorithm, model or surface in *Two numbers*, *The playground* and *Side by side*. Two
+  numbers can now compare four.
 - **Less to wait for:** a page reads only the lab it shows and no longer all 45 of them, which matters most without a server,
   where every page starts Python anew. A lab keeps its last runs, so going back to a method or an example takes no time.
 - **A long range, piece by piece:** in the playground a network that solves an equation can begin with the first piece of the time

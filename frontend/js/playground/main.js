@@ -1,6 +1,6 @@
 // The playground: a model somebody builds from symbols, with many weights, learned by up to four algorithms.
 import { ApiError, get, post } from "../core/api.js";
-import { numbers, showCompany, turnNumbers } from "../core/company.js";
+import { showCompany } from "../core/company.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { running } from "../core/formula.js";
@@ -49,8 +49,7 @@ const WAIT = 600; // milliseconds after the last change of a formula
 
 const planOf = (plan) => structuredClone({ law: null, constants: {}, equations: [], fixed: [], axes: null, steps: 300, pieces: 1, batch: 0, l1: 0, l2: 0, spread: 2, show: "space", sides: null, weights: {}, ...plan, data: { ...DATA, ...plan.data } });
 const state = { catalog: null, plan: planOf(EXAMPLES[0][2]), names: [], table: null, result: null, time: 0, playing: false, through: null, reading: null, field: null, look: {} };
-const scene = new Scene($("surface"), $("labels"), { names: ["", "", "cost"], values: true });
-scene.values.on = numbers.on;
+const scene = new Scene($("surface"), $("labels"), { names: ["", "", "cost"], notes: true });
 const algorithm = (walker) => state.catalog.algorithms.find((a) => a.name === walker.algorithm);
 const columns = () => (state.plan.data.kind === "table" ? (state.table?.columns ?? []).map(({ name }) => name).filter((name) => name !== state.plan.data.target)
   : state.plan.data.columns ? state.plan.data.columns.map(({ name }) => name) : state.plan.data.features === 1 ? ["x"] : Array.from({ length: state.plan.data.features }, (_, k) => `x${k + 1}`));
@@ -863,14 +862,7 @@ function showWalkers() {
   showCompany({
     members: plan.walkers.map((walker, i) => ({ name: nameOf(walker, plan.walkers), color: COLORS[i], leave: plan.walkers.length > 1 ? () => leave(i) : null })),
     what: "Add an algorithm", menu: plan.walkers.length < COLORS.length ? menuOf(usable) : null, join,
-    turn: setNumbers,
   });
-}
-
-/** Whether the numbers of the steps stand in the picture. */
-function setNumbers(on) {
-  scene.values.on = on;
-  scene.draw();
 }
 
 function join(name) {
@@ -957,7 +949,7 @@ function connect() {
   $("save").addEventListener("click", save);
   filmButton($("film"), story, say);
   connectTabs(redraw);
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setTime(state.time + 1); }, ArrowLeft: () => { play(false); setTime(state.time - 1); }, r: () => { play(false); setTime(0); }, n: () => turnNumbers(setNumbers) }, () => state.result, (key, down) => (!down || !$("space").hidden) && scene.cameras.press(key, down));
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setTime(state.time + 1); }, ArrowLeft: () => { play(false); setTime(state.time - 1); }, r: () => { play(false); setTime(0); } }, () => state.result, (key, down) => (!down || !$("space").hidden) && scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "space"]) watcher.observe($(id));
 }

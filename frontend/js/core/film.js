@@ -53,6 +53,16 @@ export function film({ scene, words, play, over, gone = () => false }, done) {
       }
       write(label.textContent, x + (mark ? 6 : 0), y + at.height / 2, label.className ? ink : soft, { bold: label.className === "axis" });
     }
+    // The numbers of a step that was clicked, with their brackets and the ring around its dot.
+    for (const part of scene.note?.host.querySelectorAll(".step-note.on :is(span, b, .step-dot)") ?? []) {
+      const at = part.getBoundingClientRect(), x = at.left - box.left, y = at.top - box.top, own = getComputedStyle(part);
+      if (part.localName === "span") { write(part.textContent, x, y + at.height / 2, own.color, { size: parseFloat(own.fontSize) }); continue; }
+      Object.assign(pen, { strokeStyle: own.color, lineWidth: scale });
+      pen.beginPath();
+      if (part.localName === "i") pen.arc((x + at.width / 2) * scale, (y + at.height / 2) * scale, (at.width / 2) * scale, 0, 7);
+      else for (const [edge, way] of [[x, 1], [x + at.width, -1]]) [[edge + 4 * way, y], [edge, y], [edge, y + at.height], [edge + 4 * way, y + at.height]].forEach(([a, b], k) => pen[k ? "lineTo" : "moveTo"](a * scale, b * scale));
+      pen.stroke();
+    }
     lines.forEach(({ color, text }, k) => {
       const y = 24 + 22 * k;
       pen.fillStyle = colorOf(color);

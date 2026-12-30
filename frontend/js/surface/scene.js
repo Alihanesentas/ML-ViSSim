@@ -7,8 +7,8 @@ import { Company } from "./company.js";
 import { clearOf, coversOf, roomOf } from "../core/cover.js";
 import { element, short } from "../core/format.js";
 import { Ground } from "./ground.js";
+import { Note } from "./note.js";
 import { Swarm } from "./swarm.js";
-import { Values } from "./values.js";
 import { calm } from "../core/page.js";
 
 const TALL = 0.95;
@@ -46,11 +46,11 @@ export function rendererOf(canvas) {
 }
 
 export class Scene {
-  constructor(canvas, labels, { onpick = () => {}, names = ["w0", "w1", "cost"], bold = 1, values = false } = {}) {
+  constructor(canvas, labels, { onpick = () => {}, names = ["w0", "w1", "cost"], bold = 1, notes = false } = {}) {
     // bold: how much thicker the paths and larger the balls are, for a small picture
-    // values: whether the numbers of the steps can be written beside them
+    // notes: whether a click on a step shows its numbers
     Object.assign(this, { names, bold });
-    this.values = values ? new Values(getComputedStyle(canvas).fontFamily, () => this.draw()) : null;
+    this.note = notes ? new Note(labels) : null;
     this.canvas = canvas;
     this.labels = labels;
     this.renderer = rendererOf(canvas);
@@ -90,10 +90,32 @@ export class Scene {
         tap = null;
       } else tap = event;
     });
+    if (this.note) this.#connectNote(() => down);
     // What lies over the picture takes room from it, so it counts too.
     const watcher = new ResizeObserver(() => this.#resize());
     for (const part of [canvas, ...(canvas.closest("#stage")?.querySelectorAll("#view, #places, #company, #depth-scale") ?? [])]) watcher.observe(part);
     this.#resize();
+  }
+
+  /** A click on a dot opens the numbers of its step, one beside it closes them. To turn the picture is no click. */
+  #connectNote(begun) {
+    const { canvas, note } = this;
+    canvas.addEventListener("pointerup", (event) => {
+      const down = begun();
+      if (!event.isPrimary || event.button || !down || Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) > 6 || event.timeStamp - down.timeStamp > 600) return;
+      const step = this.#stepAt(event);
+      if (step) note.open(this.runs[step.i], step.i, step.k, this.runs[step.i].color);
+      else note.close();
+      note.point(null);
+      this.draw();
+    });
+    const look = (event) => {
+      const step = event.type === "pointermove" && event.pointerType !== "touch" && !event.buttons ? this.#stepAt(event) : null;
+      canvas.classList.toggle("on-step", !!step);
+      note.point(step?.at ?? null);
+    };
+    for (const kind of ["pointermove", "pointerleave", "pointerdown", "wheel"]) canvas.addEventListener(kind, look, { passive: true });
+    document.addEventListener("keydown", ({ key }) => { if (key === "Escape") note.close(); });
   }
 
   get camera() { return this.cameras.camera; }
@@ -183,7 +205,8 @@ export class Scene {
    */
   setRuns(runs) {
     this.runs = runs;
-    this.values?.forget();
+    this.note?.close();
+    this.note?.point(null);
     this.#buildRuns();
     this.setTime(this.time);
   }
@@ -722,32 +745,50 @@ export class Scene {
     this.renderer.render(this.scene, this.camera);
     this.#dispose();
     this.#drawLabels();
-    const writing = this.#writeValues(ms);
+    const writing = this.#writeNote(ms);
     this.ondrawn?.(ms);
     return morphing || moving || rolling || swinging || writing;
   }
 
-  /** The numbers of the steps, beside the dots where they are. All of them are steps the backend has calculated. */
-  #writeValues(ms) {
-    const { values, walkers = [], canvas } = this, { clientWidth: width, clientHeight: height } = canvas;
-    if (!values || !width || !this.grid || (!values.on && !values.kept.size)) return false;
-    const { camera } = this, flat = this.view === "2d", shown = this.swarm ? [] : walkers, at = new THREE.Vector3();
-    const onScreen = (place) => { at.copy(place).project(camera); return at.z > 1 ? null : [((at.x + 1) / 2) * width, ((1 - at.y) / 2) * height]; };
-    const place = new THREE.Vector3();
-    this.inks ??= { stage: bytes(this.#color("--stage")), soft: bytes(this.#color("--ink")) };
-    const writing = values.draw(this.renderer, {
-      width, height, ms, ...this.inks, covers: [...(this.covers ?? []), ...(this.said ?? [])],
-      near: flat ? 1 / camera.zoom : camera.position.distanceTo(this.cameras.turning.target) / FAR,
-      walks: shown.map(({ run, ball, steps, color }) => ({ run, color, step: Math.min(Math.floor(this.time), steps), ball: ball.visible ? onScreen(ball.position) : null })),
-      placeOf: (i, k) => {
-        const { places, costs } = walkers[i], [u, v] = places[k];
-        if (!(Math.abs(u) <= 1 && Math.abs(v) <= 1)) return null;
-        const spot = onScreen(place.set(u, this.#lying(places[k], costs[k]), -v));
-        // What lies behind the surface steps back: a little where one can look through it, else much.
-        return spot && [...spot, !flat && this.#behind(place) ? (this.clear ? 0.55 : 0.12) : 1];
-      },
+  /** Where a place is on the screen, or null behind the viewer. */
+  #onScreen(place) {
+    const at = place.clone().project(this.camera), { clientWidth: width, clientHeight: height } = this.canvas;
+    return at.z > 1 ? null : [((at.x + 1) / 2) * width, ((1 - at.y) / 2) * height];
+  }
+
+  #standing({ places, costs }, k) { return new THREE.Vector3(places[k][0], this.#lying(places[k], costs[k]), -places[k][1]); }
+
+  /** Where a step is on the screen, or null as long as it is not to be seen. */
+  #stepOnScreen(walker, k) {
+    const [u, v] = walker.places[k];
+    if (k > this.time || !(Math.abs(u) <= 1 && Math.abs(v) <= 1)) return null;
+    const place = this.#standing(walker, k);
+    // On a solid surface, what lies behind a hill is hidden.
+    return this.view === "3d" && !this.clear && this.#behind(place) ? null : this.#onScreen(place);
+  }
+
+  /** The step whose dot is nearest to the pointer: { i, k, at }, or null if none is near enough. */
+  #stepAt({ clientX, clientY, pointerType }) {
+    if (!this.note || this.swarm || !this.grid) return null;
+    const box = this.canvas.getBoundingClientRect(), x = clientX - box.left, y = clientY - box.top;
+    let best = null, near = pointerType === "touch" ? 26 : 15;
+    (this.walkers ?? []).forEach((walker, i) => walker.places.forEach((_, k) => {
+      const at = k <= this.time && this.#onScreen(this.#standing(walker, k)), far = at ? Math.hypot(at[0] - x, at[1] - y) : Infinity;
+      if (far < near && this.#stepOnScreen(walker, k)) [best, near] = [{ i, k, at }, far];
+    }));
+    return best;
+  }
+
+  /** The numbers of the step that was clicked, beside its dot. */
+  #writeNote(ms) {
+    const { note, walkers = [], canvas } = this, { clientWidth: width, clientHeight: height } = canvas;
+    if (!note?.shown || !width || !this.grid) return false;
+    const walker = this.swarm ? null : walkers[note.shown.i], shown = this.swarm ? [] : walkers;
+    const balls = shown.flatMap(({ ball }) => { const at = ball.visible && this.#onScreen(ball.position); return at ? [{ left: at[0] - 11, right: at[0] + 11, top: at[1] - 11, bottom: at[1] + 11 }] : []; });
+    return note.place(walker ? this.#stepOnScreen(walker, note.shown.k) : null, {
+      width, height, ms, covers: [...(this.covers ?? []), ...(this.said ?? []), ...balls],
       trace: (line) => {
-        const m = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
+        const { camera } = this, m = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
         const chain = (list, count = list.length / 3) => {
           for (let k = 0, x, y, before = false; k < count; k++) {
             const a = list[3 * k], b = list[3 * k + 1], c = list[3 * k + 2], w = m[3] * a + m[7] * b + m[11] * c + m[15], seen = w > 0;
@@ -758,13 +799,11 @@ export class Scene {
         };
         for (const { ball, arrow, middles, lines } of shown) {
           chain(middles, lines[0].count);
-          if (arrow.visible) chain(flatOf([ball.position, place.set(0, arrow.scale.y, 0).applyQuaternion(arrow.quaternion).add(ball.position)]));
+          if (arrow.visible) chain(flatOf([ball.position, new THREE.Vector3(0, arrow.scale.y, 0).applyQuaternion(arrow.quaternion).add(ball.position)]));
         }
         for (const round of this.rounds ?? []) chain(round);
       },
     });
-    if (canvas.dataset.steps !== values.steps) canvas.dataset.steps = values.steps;
-    return writing;
   }
 
   /** Whether the surface stands between a place on it and the viewer. */

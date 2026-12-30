@@ -8,7 +8,7 @@ import { filmButton } from "../core/film.js";
 import { drawing, element, short } from "../core/format.js";
 import { unpack } from "../core/neurons.js";
 import { connectOwn, defineOwn, isOwn, readOwn, showOwn } from "./own.js";
-import { numbers, showCompany, turnNumbers } from "../core/company.js";
+import { showCompany } from "../core/company.js";
 import { connectTabs, connectKeys, clock, say as tell } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { showFacts, showStep } from "./readings.js";
@@ -23,8 +23,7 @@ import { saveNotebook, showWorked } from "./worked.js";
 
 let nextId = 1;
 
-const scene = new Scene($("surface"), $("labels"), { onpick: (w) => startAt(w), values: true });
-scene.values.on = numbers.on;
+const scene = new Scene($("surface"), $("labels"), { onpick: (w) => startAt(w), notes: true });
 
 // ---- Talking to the backend. A newer request makes an older one worthless.
 
@@ -244,18 +243,12 @@ function leave(walker) {
   refresh(runAll);
 }
 
-/** Whether the numbers of the steps stand in the picture. */
-function setNumbers(on) {
-  scene.values.on = on;
-  scene.draw();
-}
-
 /** The same algorithms once more, in the picture itself. */
 function showMembers() {
   const { walkers, model, catalog } = state, full = walkers.length >= COLORS.length;
   showCompany({
     members: state.swarm ? [] : walkers.map((walker) => ({ name: nameOf(walker, walkers), color: walker.color, leave: walkers.length > 1 ? () => leave(walker) : null })),
-    what: "Add an algorithm", menu: full || state.swarm ? null : menuOf(catalog.algorithms.filter((a) => model.algorithms.includes(a.name))), join, turn: state.swarm ? null : setNumbers,
+    what: "Add an algorithm", menu: full || state.swarm ? null : menuOf(catalog.algorithms.filter((a) => model.algorithms.includes(a.name))), join,
   });
 }
 
@@ -634,7 +627,7 @@ function connect() {
     if (current()) say("Saved. Open it in Jupyter, or in Google Colab with File, Upload notebook.");
   }));
 
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); }, 0: () => { followBall(false); scene.cameras.visit("whole"); }, f: () => $("follow").click(), n: () => turnNumbers(setNumbers) }, () => state.runs.length, (key, down) => scene.cameras.press(key, down));
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); }, 0: () => { followBall(false); scene.cameras.visit("whole"); }, f: () => $("follow").click() }, () => state.runs.length, (key, down) => scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["record", "fit"]) watcher.observe($(id));
 }

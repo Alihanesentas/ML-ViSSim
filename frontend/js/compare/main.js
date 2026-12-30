@@ -153,7 +153,7 @@ function makePane(i) {
   // Before the camera itself hears of it.
   for (const event of ["pointerdown", "wheel"]) root.addEventListener(event, () => { if (leader !== i) lead(i); }, { capture: true, passive: true });
   $("panes").append(root);
-  const scene = new Scene(canvas, labels, { onpick: (w) => { state.plan.start = w.map((value) => Number(value.toPrecision(4))); changed(); } });
+  const scene = new Scene(canvas, labels, { onpick: (w) => { state.plan.start = w.map((value) => Number(value.toPrecision(4))); changed(); }, notes: true });
   // All others are drawn in the same frame as the one that leads.
   scene.ondrawn = (ms) => {
     if (i !== leader) return;
