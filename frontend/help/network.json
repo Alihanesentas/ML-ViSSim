@@ -14,7 +14,7 @@
       "own": "Points you draw or read from a table. It starts with the current ones."
     }
   },
-  "rows": "The number of training points. Test points from the same distribution are not counted here.",
+  "rows": "The number of training points. The validation points are generated in addition.",
   "noise": "How far the points are moved at random. With much noise the classes overlap, and no model can classify every point correctly.",
   "wrong": "The fraction of training points with the wrong label. A large network may memorize them.",
   "data_seed": "Seed of the data. The same seed gives the same points again.",
@@ -80,7 +80,7 @@
   "rate": "The step size. If it is too small, the network hardly learns. If it is too large, training oscillates or diverges. The best value depends on the optimizer. With a schedule it is the highest rate.",
   "batch": "Points per step. Small batches give many cheap, noisy steps per epoch, large ones few accurate steps.",
   "penalty": "L2 penalty on the weights. It gives a smoother boundary and reduces overfitting. If it is too large, the network underfits.",
-  "epochs": "How many times all points are used. More epochs fit the training points better, but from some epoch on often not the test points.",
+  "epochs": "How many times all points are used. More epochs fit the training points better, but from some epoch on often not the validation points.",
   "#own-points .switch": {
     "name": "Own points",
     "text": "Click into the field to add a point, or drag to add many. The network is trained on exactly these.",
@@ -146,7 +146,7 @@
     "name": "Playback",
     "text": "Moves through the epochs, which are already computed. Space plays, ← and → move one step, R returns to the start.",
     "options": {
-      "best": "Goes to the epoch with the lowest test loss, or validation loss in the view Split. Stopping there is called early stopping."
+      "best": "Goes to the epoch with the lowest validation loss. Stopping there is called early stopping."
     },
     "covers": "#speed"
   },

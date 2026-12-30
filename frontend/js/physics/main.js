@@ -172,7 +172,7 @@ function drawPicture(at) {
     plot($("lines"), {
       x: { title: name, range: [values[0], values.at(-1)] }, y: { title: shown, range: [low - room, high + room] }, references: borders,
       lines: [...(truth ? [{ name: "True solution", color: "var(--ink)", faded: 0.55, points: line(truth) }] : []), ...chosen().map((method) => ({ name: LABELS[method.name], color: COLORS[method.name], points: line(method.guesses[at]) }))],
-      dots: [...(truth || !held[shown] ? [] : [{ color: "var(--soft)", radius: 2.5, points: held[shown][name].map((x, i) => [x, held[shown].value[i], "held back", true]) }]), ...(rows ? [{ above: true, color: "var(--ink)", radius: 3.5, points: rows[name].map((x, i) => [x, rows.value[i], `${name} = ${short(x)}, measured ${short(rows.value[i])}`]) }] : [])],
+      dots: [...(truth || !held[shown] ? [] : [{ color: "var(--soft)", radius: 2.5, points: held[shown][name].map((x, i) => [x, held[shown].value[i], "held out", true]) }]), ...(rows ? [{ above: true, color: "var(--ink)", radius: 3.5, points: rows[name].map((x, i) => [x, rows.value[i], `${name} = ${short(x)}, measured ${short(rows.value[i])}`]) }] : [])],
     });
     return;
   }
@@ -208,10 +208,10 @@ function showErrors(at) {
 /** One sentence on who is right where, from the numbers in the table above it. */
 function sayWhatItMeans(off, there) {
   const parts = [], { physics } = off, others = ["plain", "regular", "simple"].filter((name) => off[name]);
-  if (physics && others.length) REGIONS.forEach((region, k) => {
+  if (physics && others.length) REGIONS.forEach((_, k) => {
     if (!there[k] || physics[k] === null) return;
     const best = Math.min(...others.map((name) => off[name][k] ?? Infinity)), times = best / physics[k];
-    if (Number.isFinite(times)) parts.push(`${times > 1.15 ? `${short(times, 2)}× smaller` : times < 0.87 ? `${short(1 / times, 2)}× larger` : "about the same"} ${region.toLowerCase()}`);
+    if (Number.isFinite(times)) parts.push(`${times > 1.15 ? `${short(times, 2)}× smaller` : times < 0.87 ? `${short(1 / times, 2)}× larger` : "about the same"} ${["between the measurements", "in the gap", "in the extrapolation"][k]}`);
   });
   $("say").textContent = parts.length ? `Compared with the best network without equations, the error with them is ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]}. This is a single run. “Repeated runs” gives statistics.` : "";
 }

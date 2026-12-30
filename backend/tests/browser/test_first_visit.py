@@ -63,7 +63,7 @@ def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F81
     page.goto(f"{address}simulations.html")
     expect(page.locator("#way li")).to_have_count(10)
     page.wait_for_load_state("networkidle")  # the server does not like half a picture
-    page.get_by_role("link", name="Start from nothing").click()
+    page.get_by_role("link", name="Introduction in ten steps").click()
     way, wide = page.locator(".way"), page.viewport_size["width"]
     # Every example is opened once by somebody with a large window, the first three also on a phone.
     last = 10 if wide > 640 else 3
@@ -80,7 +80,7 @@ def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F81
         expect(way).to_contain_text("Step 4 of 10")
         page.goto(f"{address}simulations.html")
         expect(page.locator("#way .seen")).to_have_count(4)
-        expect(page.locator("#go-on")).to_have_text("Go on with step 5")
+        expect(page.locator("#go-on")).to_have_text("Continue with step 5")
     else:
         expect(page.locator("#simulations .card").first).to_be_in_viewport()
     page.wait_for_load_state("networkidle")
@@ -168,7 +168,7 @@ def test_two_taps_put_the_start_there(phone):
 
 
 def test_the_choice_of_epochs_leaves_the_tabs_free(phone):
-    phone.select_option("#example", label="Learning from a few rows")
+    phone.select_option("#example", label="Batch size 1, 16 and 200")
     expect(phone.locator("#cost-by")).to_be_visible(timeout=30000)
     choice = phone.locator("#cost-by").bounding_box()
     for tab in phone.get_by_role("tab").all():
@@ -209,7 +209,7 @@ def test_old_curves_say_that_they_are_old(phone):
     expect(problem).to_have_text("")
     phone.route("**/predict", lambda route: route.fulfill(status=500, json={"error": "No."}))
     phone.locator("#back").tap()
-    expect(problem).to_have_text("These curves are not up to date. No.")
+    expect(problem).to_have_text("These curves are out of date. No.")
     phone.unroute("**/predict")
     phone.locator("#back").tap()
     expect(problem).to_have_text("")

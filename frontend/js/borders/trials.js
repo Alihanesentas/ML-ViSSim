@@ -90,7 +90,7 @@ function showAll(mine, run, on) {
 function showSetting(mine, run, on) {
   const { name, label, log } = SETTINGS[run.plan.method], { answers, plans } = mine, good = answers.filter((a) => !a.problem);
   const line = (key, title, color) => ({ name: title, color, points: good.filter((a) => a[key] !== null).map((a) => [a.plan[name], 100 * a[key]]) });
-  const lines = [line("train", "learned points", "var(--run-5)"), line("test", "test", "var(--run-3)")].filter((l) => l.points.length);
+  const lines = [line("train", "training points", "var(--run-5)"), line("test", "test", "var(--run-3)")].filter((l) => l.points.length);
   const tested = good.filter((a) => a.test !== null), best = tested.length ? Math.max(...tested.map((a) => a.test)) : null;
   const where = tested.filter((a) => a.test === best).map((a) => short(a.plan[name]));
   $("setting-text").textContent = answers.length < plans.length ? `${label}: ${answers.length} of ${plans.length} values tested …`

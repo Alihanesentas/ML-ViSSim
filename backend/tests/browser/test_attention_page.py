@@ -71,7 +71,7 @@ def test_the_page_shows_the_numbers_of_the_backend(page, address):  # noqa: F811
     expect(page.locator("#now")).to_have_text("after 60 steps")
     moved(page, "#time", 0)
     expect(page.locator("#now")).to_have_text("after 0 steps")
-    expect(page.locator("#say")).to_contain_text("learned nothing yet")
+    expect(page.locator("#say")).to_contain_text("Untrained")
 
 
 def test_writing_step_by_step(page, address):  # noqa: F811
@@ -111,7 +111,7 @@ def test_the_picture_and_the_maps(page, address):  # noqa: F811
     assert page.evaluate(drawn) > 20_000
     box = page.locator("#lines").bounding_box()
     page.mouse.move(box["x"] + box["width"] / 4, box["y"] + box["height"] * 0.45)
-    expect(page.locator("#hover")).to_contain_text("looks at")
+    expect(page.locator("#hover")).to_contain_text("attends to")
     page.click("#tab-space")
     expect(page.locator("#symbols circle")).to_have_count(6)
     expect(page.locator("#places-map circle")).to_have_count(8)
@@ -120,10 +120,10 @@ def test_the_picture_and_the_maps(page, address):  # noqa: F811
 
 def test_an_induction_head_can_be_turned_off(page, address):  # noqa: F811
     opened(page, address, **SMALL)
-    page.get_by_label("Examples").select_option(label="An induction head")
+    page.get_by_label("Examples").select_option(label="Induction head")
     page.wait_for_function("document.querySelectorAll('.head').length === 4", timeout=60_000)
     ready(page)
-    expect(page.locator("#say")).to_contain_text("It has found the rule")
+    expect(page.locator("#say")).to_contain_text("Solved")
     page.wait_for_function(
         "document.querySelector('#heads').dataset.frame === document.querySelector('#time').value"
     )
@@ -134,10 +134,10 @@ def test_an_induction_head_can_be_turned_off(page, address):  # noqa: F811
     expect(page.locator("#say")).to_contain_text("With all heads")
     # Really calculated again: the same share that the backend found for this head before.
     assert percent(page.locator("#scores strong").first.inner_text()) == left[worker]
-    expect(page.locator("#right-keys")).to_contain_text("with 1 head off")
+    expect(page.locator("#right-keys")).to_contain_text("1 head")
     assert page.locator("#tiles .wrong").count() > 0
     page.locator(".head .toggle").nth(worker).click()
-    expect(page.locator("#say")).to_contain_text("It has found the rule")
+    expect(page.locator("#say")).to_contain_text("Solved")
 
 
 def test_late_numbers_of_the_heads_do_no_harm(page, address):  # noqa: F811
@@ -180,8 +180,8 @@ def test_an_own_sequence(page, address):  # noqa: F811
     page.click("#another")
     expect(page.locator("#sequence-problem")).to_be_empty()
     # Longer sequences: the old one does not fit any more, so the page takes a new one.
-    page.get_by_label("Symbols in a sequence", exact=True).fill("6")
-    page.get_by_label("Symbols in a sequence", exact=True).press("Tab")
+    page.get_by_label("Sequence length", exact=True).fill("6")
+    page.get_by_label("Sequence length", exact=True).press("Tab")
     expect(page.locator("#tiles button")).to_have_count(13, timeout=60_000)
     ready(page)
     assert len(field.input_value()) == 6 and plan_of(page)["length"] == 6
@@ -191,7 +191,7 @@ def test_a_text_of_your_own(page, address):  # noqa: F811
     text = "one two three four five six seven eight nine ten " * 6
     opened(page, address, task="text", length=12, steps=40, width=16, text=text, sequence="one t")
     assert "".join(tiles(page))[:5] == "one␣t"
-    expect(page.locator("#scores")).to_contain_text("characters guessed right")
+    expect(page.locator("#scores")).to_contain_text("characters predicted correctly")
     page.locator("#text").fill("too short")
     page.locator("#text").blur()
     expect(page.locator("#text-problem")).to_contain_text("must have 200 to")
@@ -213,7 +213,7 @@ def test_every_task_can_be_chosen(page, address, task):  # noqa: F811
     page.get_by_label("Task", exact=True).select_option(task)
     page.wait_for_function("(t) => document.querySelector('#tiles').dataset.task === t", arg=task)
     ready(page)
-    expect(page.locator("#say")).to_contain_text("It has found the rule")
+    expect(page.locator("#say")).to_contain_text("Solved")
     expect(page.locator("#message")).to_be_empty()
 
 

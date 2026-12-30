@@ -11,12 +11,12 @@ from test_film import LISTEN, saved
 from test_page import SEEN, address, browser  # noqa: F401
 
 EXAMPLES = [
-    "With and without a penalty (L2)",
+    "With and without an L2 penalty",
     "Two learning rates",
-    "Four activations of one neuron",
-    "Squared or robust loss",
-    "Four ways down a bent valley",
-    "Ten rows or all rows per step",
+    "Activation functions of one neuron",
+    "Squared and robust loss",
+    "Four optimizers on Rosenbrock",
+    "Batch size 10 and 200",
 ]
 
 
@@ -110,7 +110,7 @@ def test_the_table_holds_the_numbers_of_the_backend(page, address, example):  # 
         assert int(row["Steps"]) == run["steps"]
         end = run["w0"][-1], run["w1"][-1]
         away = min(math.dist(end, place) for place in places)
-        assert number(row["To the lowest point"]) == pytest.approx(away, rel=1e-2)
+        assert number(row["Distance to minimum"]) == pytest.approx(away, rel=1e-2)
 
 
 def test_the_examples_say_what_happens(page, address):  # noqa: F811
@@ -119,7 +119,7 @@ def test_the_examples_say_what_happens(page, address):  # noqa: F811
         open_example(page, example)
         runs[example] = calculated(page, address, plan_of(page))
 
-    plain, bowl = runs["With and without a penalty (L2)"]
+    plain, bowl = runs["With and without an L2 penalty"]
     assert bowl["run"]["steps"] < plain["run"]["steps"]
     lowest = [math.hypot(*one["facts"]["minimum"]["places"][0]) for one in (plain, bowl)]
     assert lowest[1] < lowest[0]
@@ -135,19 +135,19 @@ def test_the_examples_say_what_happens(page, address):  # noqa: F811
             assert abs(after[1]) == pytest.approx(0.9 * abs(then), rel=1e-6)
             assert (wild[w][k] - center) * after[1] < 0, "every step crosses the valley"
 
-    lows = [one["facts"]["minimum"]["cost"] for one in runs["Four activations of one neuron"]]
+    lows = [one["facts"]["minimum"]["cost"] for one in runs["Activation functions of one neuron"]]
     assert max(lows) > 3 * min(lows)
 
-    squared, robust = runs["Squared or robust loss"]
+    squared, robust = runs["Squared and robust loss"]
     highest = [max(map(max, one["grid"]["cost"])) for one in (squared, robust)]
     assert highest[0] > 2 * highest[1]
 
-    down, momentum, adam, newton = (one["run"] for one in runs["Four ways down a bent valley"])
+    down, momentum, adam, newton = (one["run"] for one in runs["Four optimizers on Rosenbrock"])
     assert down["stopped"] == adam["stopped"] == "step_limit"
     assert momentum["stopped"] == newton["stopped"] == "minimum"
     assert newton["steps"] < 10 and 100 < momentum["steps"] < 1000
 
-    few, whole = (one["run"] for one in runs["Ten rows or all rows per step"])
+    few, whole = (one["run"] for one in runs["Batch size 10 and 200"])
     after_two = few["excess_cost"][few["epoch"].index(2)]
     assert whole["excess_cost"][36] > after_two > whole["excess_cost"][46]
     assert few["stopped"] == "step_limit" and whole["stopped"] == "minimum"
@@ -164,7 +164,7 @@ def test_one_scale_covers_all_surfaces_and_own_scales_say_so(page, address):  # 
     ]
     for end in ends:
         expect(end).to_have_count(1)
-    page.locator("label", has_text="Own scales").click()
+    page.locator("label", has_text="Separate scales").click()
     expect(page.locator("#scale")).to_contain_text("cannot be compared")
     for i, top in enumerate(tops, 1):
         expect(page.locator(f".pane:nth-of-type({i}) .heights")).to_contain_text(f"to {top:.3g}")

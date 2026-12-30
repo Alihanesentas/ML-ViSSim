@@ -183,7 +183,7 @@ function drawCharts() {
     plot($("loss"), { x, y: { title: "Loss" }, lines, references: same, cursor, tooltip: true });
   }
   if (!$("panel-distance").hidden) {
-    plot($("distance"), { x, y: { title: "Sliced Wasserstein distance", log: true }, lines: [{ name: "made points", color: "var(--run-2)", points: run.frames.map(({ step, distance }) => [step, distance]) }], references: [{ axis: "y", at: run.floor, name: "real points" }], cursor, tooltip: true });
+    plot($("distance"), { x, y: { title: "Sliced Wasserstein distance", log: true }, lines: [{ name: "generated points", color: "var(--run-2)", points: run.frames.map(({ step, distance }) => [step, distance]) }], references: [{ axis: "y", at: run.floor, name: "real points" }], cursor, tooltip: true });
   }
   if (!$("panel-shares").hidden) {
     plot($("covered"), { x, y: { title: run.dots ? "Modes covered" : "Parts covered", range: [0, run.parts] }, lines: [{ name: "covered", color: "var(--run-2)", points: run.frames.map(({ step, covered }) => [step, covered]) }], cursor, tooltip: true });

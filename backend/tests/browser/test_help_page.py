@@ -70,7 +70,7 @@ def test_the_words_come_with_pointer_and_keys_beside_the_control(browser, addres
         sign = row.locator(".info")
         expect(box).to_be_hidden()
         sign.hover()
-        expect(box).to_contain_text("lowest place")
+        expect(box).to_contain_text("function to be minimized")
         expect(box.locator(".on dt")).to_have_text(row.locator("option:checked").inner_text())
         a, b = box.bounding_box(), row.bounding_box()
         assert (
@@ -89,7 +89,7 @@ def test_the_words_come_with_pointer_and_keys_beside_the_control(browser, addres
         page.keyboard.press("Escape")
         expect(box).to_be_hidden()
         # The sign is no part of the name of the control.
-        assert row.locator("select").get_attribute("aria-label") == "Ground"
+        assert row.locator("select").get_attribute("aria-label") == "Cost function"
 
 
 def test_a_tap_opens_the_words_on_a_phone(browser, address):  # noqa: F811

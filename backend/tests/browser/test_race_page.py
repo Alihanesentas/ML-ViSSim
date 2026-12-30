@@ -86,7 +86,7 @@ def test_every_algorithm_has_a_map_with_its_real_walk(page, address):  # noqa: F
 
 def test_the_same_work_is_another_race_than_the_same_steps(page):
     by_steps = list(arrived(page))
-    page.locator("label", has_text="Same work").click()
+    page.locator("label", has_text="Same evaluations").click()
     at_the_end(page)
     by_work = list(arrived(page))
     assert set(by_steps) == set(by_work) and by_steps != by_work
@@ -112,18 +112,20 @@ def test_a_press_on_a_map_moves_the_start_of_all(page):
 
 
 EXAMPLES = {
-    "Four valleys": lambda found: (
+    "Four equal minima": lambda found: (
         len(found) >= 30
         and max(found["Newton's method"], found["BFGS"], found["Trust region"]) < 12
     ),
-    "Lost among local minima": lambda found: (
-        set(found) == {"Differential evolution", "Bayesian optimisation"}
+    "Many local minima": lambda found: (
+        set(found) == {"Differential evolution", "Bayesian optimization"}
     ),
-    "A curved valley": lambda found: (
+    "Rosenbrock valley": lambda found: (
         found["Newton's method"] == 5 and "Gradient descent" not in found
     ),
-    "Ten times too fast": lambda found: "Rprop" in found and "Gradient descent" not in found,
-    "Waves": lambda found: (
+    "Learning rate ten times too high": lambda found: (
+        "Rprop" in found and "Gradient descent" not in found
+    ),
+    "Rastrigin-type function": lambda found: (
         set(found) == {"Particle swarm", "Differential evolution", "Genetic algorithm"}
     ),
 }

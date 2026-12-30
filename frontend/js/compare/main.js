@@ -254,7 +254,7 @@ function showResults() {
     element("thead", {}, element("tr", {}, ...heads.map((text) => element("th", { scope: "col", title: text === "Distance to minimum" ? "Distance in w0 and w1 between the final point and the nearest minimum" : null }, text)))),
     element("tbody", {}, ...all.map((pane, i) => {
       const { run } = pane, away = run.stopped === "step_limit" && run.cost.at(-1) > run.cost[0], bad = away || run.stopped === "diverged";
-      const end = away ? "running away" : { minimum: "arrived", local_minimum: "other valley", saddle: "at a saddle point", diverged: "diverged", step_limit: "still moving", finished: "finished" }[run.stopped] ?? run.stopped;
+      const end = away ? "diverging" : { minimum: "arrived", local_minimum: "other minimum", saddle: "at a saddle point", diverged: "diverged", step_limit: "still moving", finished: "finished" }[run.stopped] ?? run.stopped;
       const cell = (text, more) => element("td", more, text);
       return element("tr", {}, element("td", { title: pane.name }, dot(i), LETTERS[i], element("span", {}, ` ${pane.name}`)), cell(short(run.cost.at(-1), 6)), cell(run.steps), cell(short(distance(pane), 3)),
         cell(end, { class: bad ? "bad" : null, title: ENDINGS[run.stopped] }), cell(short(run.excess_cost.at(-1), 3)), ...(epochs ? [cell(short(run.epoch.at(-1), 4))] : []));

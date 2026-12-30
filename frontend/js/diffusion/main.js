@@ -229,7 +229,7 @@ function drawCharts() {
   if (!job || !walk) return;
   if (!$("panel-loss").hidden) {
     const at = (name, color, key) => ({ name, color, points: job.moments.map((m) => [m.step, m[key]]) });
-    const lines = [at("own points", "var(--run-1)", "loss_own"), at("new points", "var(--run-2)", "loss_new")];
+    const lines = [at("training points", "var(--run-1)", "loss_own"), at("test points", "var(--run-2)", "loss_new")];
     plot($("loss"), {
       x: { title: "Training step", range: [0, job.steps] }, y: { title: "MSE of the predicted noise", log: true },
       lines: [{ name: "this step", color: "var(--soft)", points: loss.map((value, k) => [k + 1, value]), faded: true }, ...lines],

@@ -200,7 +200,7 @@ def test_start_on_the_surface(page):
     page.mouse.dblclick(box["x"] + box["width"] / 2, box["y"] + box["height"] * 0.3)
     page.wait_for_function("old => document.getElementById('start0').value !== old", arg=before)
     ready(page)
-    for tab in ("2D map", "True height"):
+    for tab in ("2D map", "Linear"):
         page.click(f"text={tab}")
 
 
@@ -218,7 +218,7 @@ def test_learning_rates(page):
 def test_model_follows_the_data(page):
     page.select_option("#pattern", "classes")
     expect(page.locator("#model")).to_have_value("logistic_regression")
-    expect(page.locator("#message")).to_contain_text("cannot learn from this data")
+    expect(page.locator("#message")).to_contain_text("cannot be trained on this data")
     ready(page)
 
 
@@ -278,7 +278,7 @@ def test_walking_from_many_starts(page):
 def test_models_without_a_surface(page):
     page.click("#tab-others")
     page.click("#search")
-    expect(page.locator("#others-note")).to_contain_text("best on unseen rows")
+    expect(page.locator("#others-note")).to_contain_text("lowest validation error")
     ready(page)
     title = page.locator("#other-fit .title").last
     before = title.text_content()
@@ -304,7 +304,7 @@ def test_the_next_step_against_the_steepest_way_down(page):
     turns = page.locator("#numbers dd:nth-of-type(3)").all_text_contents()
     assert turns[0] == "0.0°"
     assert float(turns[1].rstrip("°")) > 1
-    expect(page.locator(".walker .formula").first).to_have_text("w ← w − rate · slope")
+    expect(page.locator(".walker .formula").first).to_have_text("w ← w − η · g")
 
 
 def test_one_line_says_what_each_method_was_checked_against(page):
@@ -371,7 +371,7 @@ def test_a_look_at_the_import_keeps_the_start(page):
 
 
 def test_an_older_link_keeps_all_its_walks(page, address):
-    page.select_option("#example", label="A long, narrow valley")
+    page.select_option("#example", label="Ill-conditioned valley")
     ready(page)
     expect(page.locator(".walker")).to_have_count(3)
     # Links from before the ground was yellow and red say "--run-2" where new ones say "--way-2".
@@ -387,17 +387,17 @@ def test_an_older_link_keeps_all_its_walks(page, address):
 @pytest.mark.parametrize(
     ("example", "endings"),
     [
-        ("How long should a step be?", ["Still moving", "Still moving", "Still moving"]),
+        ("Three learning rates", ["Not converged", "Not converged", "Not converged"]),
         (
-            "A long, narrow valley",
-            ["Still moving", "Arrived", "Arrived at the lowest point, step 1"],
+            "Ill-conditioned valley",
+            ["Not converged", "Converged", "Converged to the global minimum, step 1"],
         ),
-        ("What a step believes", ["Still moving", "Arrived at the lowest point, step 6"]),
-        ("Stuck in the wrong valley", ["Stuck", "Arrived", "Stuck"]),
-        ("Leaving a saddle", ["Still moving", "Arrived"]),
-        ("Learning from a few rows", ["Still moving", "Still moving", "Arrived"]),
-        ("A bent valley", ["Still moving", "Arrived", "Arrived"]),
-        ("One network, trained three times", ["Still moving", "Arrived", "Arrived"]),
+        ("Local model of a step", ["Not converged", "Converged to the global minimum, step 6"]),
+        ("Stuck in a local minimum", ["Stuck", "Converged", "Stuck"]),
+        ("Escaping a saddle point", ["Not converged", "Converged"]),
+        ("Batch size 1, 16 and 200", ["Not converged", "Not converged", "Converged"]),
+        ("Rosenbrock valley", ["Not converged", "Converged", "Converged"]),
+        ("Loss surface of a small network", ["Not converged", "Converged", "Converged"]),
     ],
 )
 def test_an_example_shows_what_its_text_says(page, example, endings):
@@ -465,7 +465,7 @@ def test_an_own_function(page):
 def test_an_own_function_that_learns_from_data(page):
     page.select_option("#model", "own")
     ready(page)
-    page.select_option("#own-begin", label="Wave")
+    page.select_option("#own-begin", label="Sine wave")
     expect(page.locator("#own-loss-part")).to_be_visible()
     ready(page)
     expect(page.locator("#fit-figure")).to_be_visible()
@@ -553,7 +553,7 @@ def test_data_from_an_own_formula(page):
     ready(page)
     page.select_option("#model", "own")
     ready(page)
-    page.select_option("#own-begin", label="Wave")
+    page.select_option("#own-begin", label="Sine wave")
     ready(page)
     # The surface knows the rule behind the data: w1 sin(w0 x) with w0 = 3 and w1 = 2.
     lowest = page.locator("#about dd").nth(1).text_content().replace("−", "-").split(", ")
@@ -591,8 +591,8 @@ def test_an_own_rule(page):
     read = page.locator(".walker .read")
     page.fill("[aria-label=Rule]", "theta -= lr * grad")
     expect(read).to_contain_text("w = w − lr·g")
-    expect(read).to_contain_text("the slope there (your grad)")
-    expect(read).to_contain_text("It walks downhill.")
+    expect(read).to_contain_text("(your grad)")
+    expect(read).to_contain_text("It moves downhill.")
     page.fill("[aria-label=Rule]", "w = w - 0.1 ")
     page.click(".walker .words summary")
     page.locator(".walker .words button", has_text="sign").click()
@@ -611,7 +611,7 @@ def test_an_own_rule(page):
     assert page.locator("#numbers").inner_text() == before
     page.fill("[aria-label=Rule]", "v = g")
     page.press("[aria-label=Rule]", "Tab")
-    expect(page.locator("#message")).to_contain_text("begins with w =")
+    expect(page.locator("#message")).to_contain_text("starts with w =")
 
 
 def box_of(page, text):
@@ -708,11 +708,11 @@ def test_settings_of_a_model_change_the_surface(page):
     about = page.locator("#about")
     before, address = about.inner_text(), page.url
     expect(page.locator("#model-defaults")).to_be_disabled()
-    expect(page.get_by_label("Robust beyond δ", exact=True)).to_have_count(0)
+    expect(page.get_by_label("Threshold δ", exact=True)).to_have_count(0)
     page.get_by_label("Loss", exact=True).select_option("robust")
     ready(page)
-    page.get_by_label("Robust beyond δ", exact=True).fill("0.2")
-    page.get_by_label("Robust beyond δ", exact=True).press("Tab")
+    page.get_by_label("Threshold δ", exact=True).fill("0.2")
+    page.get_by_label("Threshold δ", exact=True).press("Tab")
     ready(page)
     page.get_by_label("Penalty λ (L2), slider").fill("0.5")
     ready(page)
@@ -731,8 +731,8 @@ def test_settings_of_a_model_change_the_surface(page):
 
 def test_every_model_shows_its_settings(page):
     for model, setting, value in (
-        ("neuron", "Shift b", "1.5"),
-        ("rosenbrock", "Steepness of the walls", "60"),
+        ("neuron", "Bias b", "1.5"),
+        ("rosenbrock", "Steepness of the walls b", "60"),
         ("network", "Neurons", "3"),
     ):
         page.select_option("#model", model)
@@ -744,7 +744,7 @@ def test_every_model_shows_its_settings(page):
         assert page.locator("#formula").inner_text() != before
     page.select_option("#model", "neuron")
     ready(page)
-    assert page.get_by_label("Shift b", exact=True).input_value() == "1.5"
+    assert page.get_by_label("Bias b", exact=True).input_value() == "1.5"
 
 
 def test_the_start_follows_its_sliders(page):
@@ -847,28 +847,28 @@ def test_a_browser_without_3d_pictures_says_so(browser, address, path):
         };"""
     )
     page.goto(f"{address}{path}")
-    expect(page.locator("#message")).to_contain_text("no 3D pictures")
+    expect(page.locator("#message")).to_contain_text("3D is not available")
     page.close()
 
 
 def test_a_plan_for_the_learning_rate_and_its_steps(page):
     walker = page.locator(".walker").first
-    expect(walker.get_by_label("Steps of this plan")).to_have_count(0)
+    expect(walker.get_by_label("Length of the schedule in steps")).to_have_count(0)
     # An answer to the settings before this one may still be on its way.
     with page.expect_response(
         lambda answer: "cosine" in (answer.request.post_data or "")
     ) as answer:
-        walker.get_by_label("Rate over time").select_option("cosine")
+        walker.get_by_label("Learning rate schedule").select_option("cosine")
     ready(page)
     run = answer.value.json()
     assert run["rate"][0] > run["rate"][150] > run["rate"][-1]
-    expect(walker.get_by_label("Steps of this plan")).to_have_count(1)
+    expect(walker.get_by_label("Length of the schedule in steps")).to_have_count(1)
     page.click("#tab-sizes")
     expect(page.locator("#lengths path").first).to_be_visible()
     expect(page.locator("#rate-plan path").first).to_be_visible()
     page.reload()
     ready(page)
-    expect(walker.get_by_label("Rate over time")).to_have_value("cosine")
+    expect(walker.get_by_label("Learning rate schedule")).to_have_value("cosine")
 
 
 def test_a_swarm_of_birds_is_drawn_at_its_real_places(page):

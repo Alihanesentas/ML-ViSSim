@@ -51,7 +51,7 @@ def colours(page, canvas):
 def test_the_page_shows_the_numbers_of_the_training(page, address):  # noqa: F811
     plan = json.loads(unquote(page.url.split("#")[1]))
     result = page.request.post(f"{address}train_network", data=plan).json()
-    assert float(fact(page, "Loss, own points")) == pytest.approx(
+    assert float(fact(page, "Training loss")) == pytest.approx(
         result["history"]["loss_seen"][-1], rel=1e-5
     )
     expect(page.locator("#now")).to_have_text("Epoch 200 of 200")
@@ -61,11 +61,11 @@ def test_the_page_shows_the_numbers_of_the_training(page, address):  # noqa: F81
 
 
 def test_layers_can_be_added_and_removed(page):
-    before = int(fact(page, "Numbers learned"))
+    before = int(fact(page, "Parameters"))
     page.get_by_role("button", name="Add a layer").click()
     page.wait_for_function(f"!document.querySelector('#about').innerText.includes('{before}\\n')")
     trained(page)
-    assert int(fact(page, "Numbers learned")) == before + 6 * 6 + 6
+    assert int(fact(page, "Parameters")) == before + 6 * 6 + 6
     page.reload()
     trained(page)
     expect(page.locator(".layer")).to_have_count(3)
@@ -76,11 +76,11 @@ def test_layers_can_be_added_and_removed(page):
 @pytest.mark.parametrize(
     ("example", "says"),
     [
-        ("Two spirals", "It has found the rule"),
-        ("Learning by heart", "Learning by heart since"),
-        ("Slope that vanishes", "Hardly better than guessing"),
-        ("One neuron is too few", ""),
-        ("Steps that are too long", ""),
+        ("Two spirals", "Converged"),
+        ("Overfitting", "Overfitting since"),
+        ("Vanishing gradients", "Hardly better than chance"),
+        ("XOR needs hidden neurons", ""),
+        ("Learning rate too high", ""),
     ],
 )
 def test_the_examples_show_what_they_say(page, example, says):
@@ -89,7 +89,7 @@ def test_the_examples_show_what_they_say(page, example, says):
     page.wait_for_function("(old) => location.href !== old", arg=before)
     trained(page)
     expect(page.locator("#say")).to_contain_text(says)
-    page.get_by_role("tab", name="Slope of every layer").click()
+    page.get_by_role("tab", name="Gradient per layer").click()
     assert page.locator("#slopes path").count() >= page.locator(".layer").count() + 1
     page.locator("label", has_text="Loss surface").click()
     expect(page.locator("#labels")).to_contain_text("main direction")
@@ -98,10 +98,10 @@ def test_the_examples_show_what_they_say(page, example, says):
 
 def test_the_two_pages_link_to_each_other(page):
     page.locator(".pages > details > summary").click()
-    page.get_by_role("link", name="Two numbers").click()
+    page.get_by_role("link", name="Optimizers on a cost surface").click()
     page.wait_for_selector("#numbers .run")
     page.locator(".pages > details > summary").click()
-    page.get_by_role("link", name="Whole network").click()
+    page.get_by_role("link", name="Neural network (MLP)").click()
     trained(page)
 
 

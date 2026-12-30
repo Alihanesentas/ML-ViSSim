@@ -36,7 +36,7 @@ const state = { plan: structuredClone(USUAL), choices: null, run: null, frame: 0
 const scene = new MazeScene($("surface"), $("labels"), { onpick: (cell) => change(cell), onhover: (cell) => showPlace(cell) });
 scene.nameOf = (cell) => {
   const { cells, reachable } = state.run.maze;
-  if (cells[cell] !== FREE) return { [WALL]: "wall", [GOAL]: "goal", [PIT]: "pit", [PRIZE]: "small prize" }[cells[cell]];
+  if (cells[cell] !== FREE) return { [WALL]: "wall", [GOAL]: "goal", [PIT]: "pit", [PRIZE]: "small reward" }[cells[cell]];
   return reachable.includes(cell) ? short(scene.values[cell]) : "unreachable";
 };
 
@@ -246,9 +246,9 @@ function drawCharts(episode) {
   });
   const draw = (name, spec) => $(`panel-${name}`).hidden || plot($(name), { x, cursor: episode, tooltip: true, ...spec });
   draw("reward", { y: { title: `Reward (mean of ${MEAN} episodes)` }, lines: smooth("reward") });
-  draw("moves", { y: { title: `Moves (mean of ${MEAN} episodes)` }, lines: smooth("moves"), references: maze.shortest === null ? [] : [{ axis: "y", at: maze.shortest, name: "shortest way" }] });
+  draw("moves", { y: { title: `Moves (mean of ${MEAN} episodes)` }, lines: smooth("moves"), references: maze.shortest === null ? [] : [{ axis: "y", at: maze.shortest, name: "shortest path" }] });
   draw("error", { y: { title: "RMS error over all cells" }, lines: lines("error") });
-  draw("worth", { y: { title: "True value of the learned policy" }, references: [{ axis: "y", at: best, name: "best possible" }],
+  draw("worth", { y: { title: "True value of the learned policy" }, references: [{ axis: "y", at: best, name: "optimal" }],
     lines: agents.map((agent) => ({ name: agent.name, color: `var(${agent.color})`, points: agent.frames.map((f) => [f.episode, f.worth]) })) });
 }
 
@@ -331,7 +331,7 @@ function showUndo() {
 /** The maze from above, as buttons that the keyboard reaches as well. */
 function drawPlan() {
   const { cells, columns, start } = state.run.maze, focus = $("plan").contains(document.activeElement);
-  const names = { [FREE]: "free", [WALL]: "wall", [GOAL]: "goal", [PIT]: "pit", [PRIZE]: "small prize" }, css = { [WALL]: "wall", [GOAL]: "goal", [PRIZE]: "goal", [PIT]: "pit" };
+  const names = { [FREE]: "free", [WALL]: "wall", [GOAL]: "goal", [PIT]: "pit", [PRIZE]: "small reward" }, css = { [WALL]: "wall", [GOAL]: "goal", [PRIZE]: "goal", [PIT]: "pit" };
   const current = Math.min(drawPlan.current ?? start, cells.length - 1);
   $("plan").style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
   $("plan").replaceChildren(...cells.map((kind, cell) => {

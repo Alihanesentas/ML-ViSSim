@@ -102,7 +102,7 @@ export function showFacts() {
     [facts.minimum.is_bottom ? "Minimum" : "Minimum in view", short(facts.minimum.cost, 6)],
     ...facts.minimum.places.map((w) => ["at w0, w1", w.map((value) => short(value)).join(", ")]),
     ...(facts.uncertainty ? [["95 % interval of w0", `± ${short(1.96 * facts.uncertainty.standard_error[0], 2)}`], ["95 % interval of w1", `± ${short(1.96 * facts.uncertainty.standard_error[1], 2)}`]] : []),
-    ["Valley, length to width", facts.condition_number ? `${short(Math.sqrt(facts.condition_number), 3)} : 1` : facts.minimum.is_bottom ? "flat floor" : "–"],
+    ["Valley, length to width", facts.condition_number ? `${short(Math.sqrt(facts.condition_number), 3)} : 1` : facts.minimum.is_bottom ? "flat" : "–"],
     ["Largest stable learning rate", short(facts.learning_rate.largest_stable)],
     ["Error of the drawn surface", grid.accuracy.max_error === null ? "–" : `≤ ${short(grid.accuracy.max_error, 2)}`],
     ["Error of the gradient", `≤ ${short(facts.gradient_error, 2)}`],

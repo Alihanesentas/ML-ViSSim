@@ -15,7 +15,7 @@ def open_step(page, step):  # noqa: F811
 
 def test_a_step_is_written_out_with_its_numbers(page):  # noqa: F811
     open_step(page, 3)
-    expect(page.locator("#worked-note")).to_have_text("Step 3: how the ball came here.")
+    expect(page.locator("#worked-note")).to_have_text("Step 3: how the ball got here.")
     last = page.locator("#worked li").last
     expect(last).to_contain_text("w = w − rate · g")
     # The line ends where the ball stands.
@@ -29,7 +29,7 @@ def test_the_lines_follow_the_ball_and_the_algorithm(page):  # noqa: F811
     expect(page.locator("#worked-note")).to_have_text("Step 1, which comes next.")
     page.locator("#step").click()
     page.locator("#step").click()
-    expect(page.locator("#worked-note")).to_have_text("Step 2: how the ball came here.")
+    expect(page.locator("#worked-note")).to_have_text("Step 2: how the ball got here.")
     page.locator("#worked-for label").nth(1).click()
     expect(page.locator("#worked li").nth(1)).to_contain_text("momentum · v − rate · g")
 
@@ -38,7 +38,7 @@ def test_many_places_at_once_are_not_written_out(page):  # noqa: F811
     page.locator("#walkers select[aria-label=Algorithm]").first.select_option("CMAES")
     ready(page)
     page.locator("#tab-worked").click()
-    expect(page.locator("#worked-note")).to_contain_text("compares many places in every step")
+    expect(page.locator("#worked-note")).to_contain_text("evaluates many points per step")
     expect(page.locator("#worked li")).to_have_count(0)
 
 

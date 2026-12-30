@@ -110,7 +110,7 @@ def test_every_example_works(page, example):
     settle(page)
     assert page.locator("#message").inner_text() == ""
     assert page.locator("#example-text").inner_text()
-    assert "Ran away" not in page.locator("#numbers").inner_text()
+    assert "Diverged" not in page.locator("#numbers").inner_text()
 
 
 def test_a_table_brings_its_columns(page):
@@ -134,21 +134,21 @@ def test_another_cut_shows_the_place_of_that_step(page):
     page.locator("#time").evaluate("t => { t.value = 3; t.dispatchEvent(new Event('input')); }")
     page.click("#cut")
     settle(page)
-    expect(page.locator("#about-cut")).to_contain_text("where Adam stood")
+    expect(page.locator("#about-cut")).to_contain_text("current values of Adam")
     expect(page.locator("#now")).to_contain_text("Step 3 of")
 
 
 def test_a_weight_can_be_kept_and_a_link_brings_everything_back(page):
-    page.get_by_label("w0 at the start").fill("0.75")
-    page.get_by_label("Learn w0").uncheck()
+    page.get_by_label("Initial value of w0").fill("0.75")
+    page.get_by_label("Train w0").uncheck()
     settle(page)
     page.click("#tab-values")
     expect(page.locator("#values .still")).to_contain_text("0.75")
     page.wait_for_function("location.hash.includes('0.75')")
     page.reload()
     settle(page)
-    expect(page.get_by_label("Learn w0")).not_to_be_checked()
-    assert page.get_by_label("w0 at the start").input_value() == "0.75"
+    expect(page.get_by_label("Train w0")).not_to_be_checked()
+    assert page.get_by_label("Initial value of w0").input_value() == "0.75"
 
 
 def test_algorithms_can_be_added_changed_and_removed(page):
@@ -357,18 +357,18 @@ def test_more_settings_change_the_data_and_the_cost_and_come_back_with_the_link(
     page.locator("summary", has_text="More about the data").click()
     page.locator("summary", has_text="More about the training").click()
     with page.expect_response("**/run_playground") as answer:
-        page.get_by_label("Where the x lie").select_option("even")
+        page.get_by_label("Distribution of x").select_option("even")
     assert answer.value.json()["seen"]["columns"]["x"]
     settle(page)
     cost = page.locator("#by-hand").inner_text()
-    page.get_by_label("Penalty on squared weights (L2)", exact=True).fill("0.5")
+    page.get_by_label("L2 penalty", exact=True).fill("0.5")
     page.keyboard.press("Enter")
     settled(page)
     assert page.locator("#by-hand").inner_text() != cost
     page.wait_for_function("decodeURIComponent(location.hash).includes('\"l2\":0.5')")
     page.reload()
     settle(page)
-    assert page.get_by_label("Where the x lie").input_value() == "even"
+    assert page.get_by_label("Distribution of x").input_value() == "even"
     assert page.locator("#message").inner_text() == ""
 
 
@@ -406,8 +406,8 @@ def test_any_equation_makes_its_network_and_its_conditions(page):
     page.locator("[name=show][value=map]").evaluate("radio => radio.click()")
     assert page.locator("#map").is_visible() and page.locator("#inside").is_hidden()
     # Another range moves the condition at its end.
-    page.get_by_label("End of x").fill("2")
-    page.get_by_label("End of x").blur()
+    page.get_by_label("To x").fill("2")
+    page.get_by_label("To x").blur()
     settle(page)
     assert "at(u, x, 2) = 0" in page.locator("#equation-list").evaluate(
         "list => [...list.querySelectorAll('input.as-text')].map(i => i.value)"
@@ -473,11 +473,13 @@ def test_what_was_made_can_be_changed_by_hand(page):
 
 def test_the_list_of_pages_leads_to_the_equations(page):
     page.locator(".pages > details > summary").click()
-    page.get_by_role("link", name="Solve an equation (PINN)").click()
+    page.get_by_role("link", name="PINN equation solver").click()
     page.wait_for_url("**goal=solve*")
     settle(page)
     assert page.locator("#law").is_visible() and page.locator("#law").input_value()
-    assert page.locator(".pages > details > summary").inner_text().startswith("Solve an equation (PINN)")
+    assert (
+        page.locator(".pages > details > summary").inner_text().startswith("PINN equation solver")
+    )
     assert page.locator("#message").inner_text() == ""
 
 
@@ -498,7 +500,7 @@ def test_an_equation_and_a_table_together_find_the_numbers_of_the_law(page, tmp_
     k = re.search(r"k = ([\d.]+)", page.locator(".sought").inner_text())
     assert float(k[1]) == pytest.approx(0.7, abs=0.03)
     type_law(page, "u_x = -u")
-    assert "no column with this name" in page.locator("#problem").inner_text()
+    assert "no such column" in page.locator("#problem").inner_text()
 
 
 def at_step(page, step):
@@ -522,7 +524,7 @@ def test_the_training_of_an_equation_can_be_seen_from_inside(page):
     assert "t = 2.4" in card(page, 1) and "Condition 2 ×10" in card(page, 3)
     at_step(page, 40)
     assert page.locator("#assembled").inner_html() != start
-    assert "L-BFGS moves the weights" in card(page, 4) and "→" in card(page, 4)
+    assert "L-BFGS updates the weights" in card(page, 4) and "→" in card(page, 4)
     before = card(page, 1)
     page.get_by_label("Look at t").fill("1.2")
     assert "t = 1.2" in card(page, 1) and card(page, 1) != before
@@ -545,17 +547,17 @@ def test_the_training_of_an_equation_can_be_seen_from_inside(page):
 def test_a_long_range_can_grow_piece_by_piece(page):
     page.select_option("#example", "14")
     settle(page)
-    page.get_by_label("End of t").fill("5")
-    page.get_by_label("End of t").press("Tab")
+    page.get_by_label("To t").fill("5")
+    page.get_by_label("To t").press("Tab")
     settle(page)
     to_the_end(page)
-    assert "by up to 1" in page.locator("#numbers").inner_text()
+    assert "up to 1" in page.locator("#numbers").inner_text()
     page.select_option("#pieces", "5")
     settle(page)
     assert "stuck" in page.locator("#about-pieces").inner_text()
     at_step(page, 70)
     assert page.locator("#now").inner_text().endswith("t up to 2")
-    assert "asked up to 2" in page.locator("#broken").text_content()
+    assert "collocation points up to 2" in page.locator("#broken").text_content()
     to_the_end(page)
     assert "up to" not in page.locator("#now").inner_text()
     assert re.search(r"by up to (0\.00|.*10⁻)", page.locator("#numbers").inner_text())
@@ -571,13 +573,13 @@ def test_other_networks_say_whether_an_answer_can_be_trusted(page):
     settle(page)
     to_the_end(page)
     trust = page.locator("#trust")
-    assert "off the calculated solution" in trust.inner_text()
+    assert "error against the numerical solution" in trust.inner_text()
     assert "bad" not in (trust.get_attribute("class") or "")
-    page.get_by_label("End of t").fill("5")
-    page.get_by_label("End of t").press("Tab")
+    page.get_by_label("To t").fill("5")
+    page.get_by_label("To t").press("Tab")
     settle(page)
     to_the_end(page)
-    assert "Do not trust" in trust.inner_text() and "of its terms" in trust.inner_text()
+    assert "Not reliable" in trust.inner_text() and "of the terms" in trust.inner_text()
     lines = page.locator("#assembled path").count()
     page.click("#check")
     page.wait_for_selector("#check", state="hidden", timeout=60000)
@@ -604,7 +606,7 @@ def test_the_numbers_of_a_law_can_be_followed(page):
     page.click("#tab-found")
     # What is to come is drawn faintly, and what has been once more on top of it.
     assert page.locator("#found [clip-path*=past] path").count() == 2
-    assert "real k = 0.6" in page.locator("#found").text_content()
+    assert "true k = 0.6" in page.locator("#found").text_content()
     to_the_end(page)
     assert re.search(r"k = 0\.[56]", page.locator("#found-keys").inner_text())
 
@@ -619,9 +621,9 @@ def test_two_variables_show_maps_and_a_system_lets_one_choose_the_law(page):
     at_step(page, 5)
     assert page.locator("#inside-maps").evaluate(picture) != end
     type_law(page, "u_t = v_x\nv_t = u_x")
-    assert page.locator("#which-law option").all_inner_texts() == ["Law 1", "Law 2"]
+    assert page.locator("#which-law option").all_inner_texts() == ["Equation 1", "Equation 2"]
     first = page.locator("#inside-maps").evaluate(picture)
-    page.select_option("#which-law", label="Law 2")
+    page.select_option("#which-law", label="Equation 2")
     assert page.locator("#inside-maps").evaluate(picture) != first
 
 

@@ -220,7 +220,7 @@ function setFrame(frame) {
   else if (state.view === "algorithms") drawWall($("wall"), state.algorithms, state.algorithms && frameAt(state.algorithms, epoch), state.algorithms?.algorithms.indexOf(state.plan.optimizer), "Training the same network with every optimizer …");
   else if (state.view === "fold") fold.set(run, run.frames[k]);
   else scene.setTime(k);
-  showShares([["seen", "training accuracy"], ["unseen", "new points"]].map(([name, text]) => [past[`right_${name}`][epoch], `accuracy on ${text}`]));
+  showShares([["seen", "training"], ["unseen", "validation"]].map(([name, text]) => [past[`right_${name}`][epoch], `${text} accuracy`]));
   const slopes = past.slopes.map((list) => list[epoch]);
   const rows = [
     ["Training loss", short(past.loss_seen[epoch], 6)], ["Validation loss", short(past.loss_unseen[epoch], 6)],
@@ -281,8 +281,8 @@ function drawSlopes(epoch) {
 
 function drawCharts(epoch) {
   const { history: past, frames } = state.run, x = { title: "Epoch", range: [0, frames.at(-1).epoch] };
-  const pair = (name) => [line("own points", "var(--run-1)", past[`${name}_seen`]), line("new points", "var(--run-2)", past[`${name}_unseen`])];
-  keys([["--run-1", "training points"], ["--run-2", state.plan.points ? `${state.run.new} held-out points` : "1,000 new points"]]);
+  const pair = (name) => [line("training", "var(--run-1)", past[`${name}_seen`]), line("validation", "var(--run-2)", past[`${name}_unseen`])];
+  keys([["--run-1", "training points"], ["--run-2", state.plan.points ? `${state.run.new} held-out points` : "1,000 validation points"]]);
   if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: pair("loss"), references: [{ axis: "x", at: past.best_epoch, name: "lowest validation loss: epoch" }], cursor: epoch, tooltip: true });
   if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Accuracy" }, lines: pair("right"), cursor: epoch, tooltip: true });
   drawSlopes(epoch);

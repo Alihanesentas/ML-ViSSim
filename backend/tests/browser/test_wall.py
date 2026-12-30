@@ -43,7 +43,7 @@ def test_sixteen_networks_are_shown_and_one_can_be_chosen(page, address):  # noq
 
 
 def test_the_example_opens_the_wall(page):  # noqa: F811
-    page.select_option("#example", label="A matter of luck")
+    page.select_option("#example", label="16 random initializations")
     expect(page.locator("#example-text")).not_to_have_text("")
     settled(page)
     expect(page.locator("#wall")).to_be_visible()
