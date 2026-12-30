@@ -5,6 +5,7 @@ from labs.bandits import BANDITS
 from labs.curves import CURVES
 from labs.digits import DIGITS
 from labs.dimensions import DIMENSIONS
+from labs.energy import ENERGY
 from labs.family import FAMILY
 from labs.forecast import FORECAST
 from labs.law import LAW
@@ -23,6 +24,7 @@ LABS = {
     "astray": ASTRAY,
     "family": FAMILY,
     "law": LAW,
+    "energy": ENERGY,
     "curves": CURVES,
     "nearness": NEARNESS,
     "dimensions": DIMENSIONS,

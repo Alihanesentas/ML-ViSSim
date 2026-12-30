@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Eighteen labs
+## Nineteen labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -249,6 +249,7 @@ on the same data. The list at the upper left opens them.
 | When a PINN goes wrong | all at once, longer piece by piece, asking where the law is broken |
 | One network for every setting | the law for every k, a new network for each k, copies of finished solutions |
 | Finding the law | sparse identification (SINDy) from slopes and in its weak form |
+| Keeping the energy | ordinary network, Hamiltonian network |
 | Curves and doubt | Gaussian process, Bayesian regression, ridge, lasso, support vector regression, gradient boosting |
 | Filling the holes | matrix factorization with alternating least squares and stochastic gradient descent |
 | Groups by nearness | hierarchical grouping, mean shift, spectral grouping |
@@ -306,6 +307,18 @@ were left, in 20 collections of noise, from slopes and in the weak form:
 
 A law can only be found if its terms are among the candidates. The page also takes a table of your own (CSV): the time, and up
 to three columns that change with it. It stays on your computer.
+
+In *Keeping the energy* two networks learn from the same 100 noisy places how something moves, and then go on alone for a
+time of 60, about 15 swings. How far the energy was off at most, with 20 seeds:
+
+| | Ordinary network | Hamiltonian network |
+|---|---|---|
+| Slopes of a pendulum, off in the middle | 3.0 % | 2.4 % |
+| A pendulum: energy off, in the middle | 34 % | **2 %** |
+| A spring | 54 % | **3 %** |
+| Two valleys | 100 % | **14 %** |
+
+With friction it is the other way round: the Hamiltonian network cannot lose energy, so it is wrong, and the page shows that.
 
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
 
