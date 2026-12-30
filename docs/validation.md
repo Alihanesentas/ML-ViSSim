@@ -181,6 +181,9 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Walking a hill by chance: walkers that are already right | the spread of the hill, 20,000 walkers | `test_sampling_lab.py::test_who_is_already_right_stays_right` |
 | Walking a hill by chance: the error of Langevin's steps | the formula for a bell-shaped hill | `test_sampling_lab.py::test_without_the_question_the_hill_gets_too_wide` |
 | Walking a hill by chance: the slopes | differences | `test_sampling_lab.py::test_the_slope_is_that_of_the_hill` |
+| Learning to learn: many networks at once | each network by itself | `test_quick_lab.py::test_many_networks_at_once_are_each_one_of_its_own` |
+| Learning to learn: the slope through a step | differences of the cost after the step | `test_quick_lab.py::test_the_slope_through_a_step` |
+| Learning to learn: how far it is off | the same number, made again | `test_quick_lab.py::test_the_examples_say_how_far_it_is_off` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |

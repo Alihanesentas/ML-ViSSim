@@ -43,6 +43,7 @@ export const PAGES = {
     ["lab.html?page=meaning", "Words as places", "meaning", "word2vec reads a text until man is to woman as king is to queen."],
     ["lab.html?page=patterns", "Remembering pictures", "patterns", "Hopfield networks repair a damaged picture dot by dot."],
     ["lab.html?page=flow", "Layers that flow", "flow", "A neural ODE carries points like a river. A residual network lets them jump."],
+    ["lab.html?page=quick", "Learning to learn", "quick", "After practice on many waves a network needs only five points of a new one."],
   ],
   "When learning breaks": [
     ["lab.html?page=forgetting", "What is forgotten", "forgetting", "One thing is learned after the other, and the first is gone. Seven ways to hold on to it."],
