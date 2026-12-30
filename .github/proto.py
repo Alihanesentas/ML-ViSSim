@@ -13,14 +13,14 @@ LOSS = "(p - y)^2 / 2"
 out = {}
 r = lambda a, n=5: json.loads(json.dumps(np.round(np.asarray(a, dtype=float), n).tolist()))
 # ---- a wave that dies away
-seen, _ = make("2 exp(-0.3 x) sin(2 x + 0.5)", 1, 120, 0.25, 0, 3, 3, Shape(columns=(("x", 0.0, 8.0),)))
+seen, _ = make("2 exp(-0.3 x) sin(2 x + 0.5)", 1, 80, 0.12, 0, 3, 3, Shape(columns=(("x", 0.0, 8.0),)))
 wave = Own("Your model", "a * exp(-b * x) * sin(c * x + d)", LOSS, {"a": 1, "b": 0.1, "c": 1.7, "d": 0}, ("x",), "LBFGS", {}, 100, 3)
 for tune in [t for t, n in ((False, "wave"), (True, "wave_tuned")) if n == PART]:
     t = time.time(); f = fair_test(seen, [wave], ["guess", "linear", "poly", "near", "tree", "forest", "boost", "vector", "network"], scale=False, tune=tune)
     out["wave_tuned" if tune else "wave"] = f; print("NOTE wave", tune, round(time.time() - t, 1), [(l, round(np.mean(e), 4), round(np.std(e), 4), a and [round(a["low"], 3), round(a["high"], 3)]) for l, e, a in zip(f["labels"], f["errors"], f["against"])])
 if PART == "why":
     starts = [wave.fit(seen, wave.begin(k)) for k in range(41)]
-    out["starts"] = {"cost": r([wave.model.calculate_cost(seen, w) for w in starts]), "w": r(starts)}
+    out["starts"] = {"rmse": r([np.sqrt(2 * wave.model.calculate_cost(seen, w)) for w in starts]), "cost": r([wave.model.calculate_cost(seen, w) for w in starts]), "w": r(starts)}
     print("NOTE starts", sorted(out["starts"]["cost"]))
     line = np.linspace(0, 8, 321); LINE = Rows({"x": line}, np.zeros(321))
     w, memory, path, alg = wave.start, {}, [], ALGORITHMS.get("Adam")({"learning_rate": 0.05})
@@ -31,7 +31,7 @@ if PART == "why":
     b = GradientBoostingRegressor(random_state=0).fit(seen.columns["x"][:, None], seen.y)
     stage = np.array(list(b.staged_predict(line[:, None])))
     out["why"] = {"x": r(seen.columns["x"]), "y": r(seen.y), "line": r(line), "clean": r(2 * np.exp(-0.3 * line) * np.sin(2 * line + 0.5)),
-      "own": {str(k): r(wave.model.predict(LINE, path[k])) for k in (0, 5, 10, 20, 40, 80, 150, 300)}, "weights": {str(k): r(path[k]) for k in (0, 5, 10, 20, 40, 80, 150, 300)}, "boost": {str(k): r(stage[k - 1]) for k in (1, 3, 10, 20, 40, 100)}, "best": r(starts[int(np.argmin(out["starts"]["cost"]))])}
+      "own": {str(k): r(wave.model.predict(LINE, path[k])) for k in range(0, 301, 5)}, "weights": {str(k): r(path[k]) for k in range(0, 301, 5)}, "boost": {str(k): r(stage[k - 1]) for k in range(1, 101)}, "best": r(starts[int(np.argmin(out["starts"]["cost"]))])}
     out["why"]["trainown"] = float(np.sqrt(np.mean((wave.model.predict(seen, path[-1]) - seen.y) ** 2))); out["why"]["trainboost"] = float(np.sqrt(np.mean((b.predict(seen.columns["x"][:, None]) - seen.y) ** 2)))
 # ---- a table of 442 people
 from sklearn.datasets import load_diabetes
