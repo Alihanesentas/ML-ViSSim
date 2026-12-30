@@ -16,7 +16,7 @@ export const WAY = [
 // After which step the pages of a group are easy to follow. A group without a number gets no hint.
 export const AFTER = {
   "Going downhill": 3, "Learning from examples": 4, "Neural networks": 6, "Finding order": 7, "Learning by trying": 8,
-  "Making something new": 9, "Following in time": 4, "Your own ideas": 10, "Learning a law of nature": 10,
+  "Making something new": 9, "Following in time": 4, "Evolution and swarms": 3, "Your own ideas": 10, "Learning a law of nature": 10,
 };
 
 /** The address of a step, counted from 1. */
