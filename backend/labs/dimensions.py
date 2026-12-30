@@ -306,8 +306,18 @@ def net_of_neurons(s):
             )
         if k == s.steps:
             return
-        pull = np.exp(-far[winner] / (2 * wide**2))
-        neurons = pull.T @ x / np.maximum(pull.sum(axis=0), 1e-12)[:, None]
+        neurons = pulled(neurons, x, far[winner], wide)
+
+
+def pulled(neurons, x, far, wide):
+    """The net after one step: each neuron at the mean of the points, the near ones count more.
+
+    `far` holds the squared distance in the net from the neuron of each point to every neuron.
+    """
+    pull = np.exp(-far / (2 * wide**2))
+    total = pull.sum(axis=0)
+    heard = total > 0  # a neuron that hears of no point at all stays where it is
+    return np.where(heard[:, None], pull.T @ x / np.where(heard, total, 1)[:, None], neurons)
 
 
 def through_two(s):

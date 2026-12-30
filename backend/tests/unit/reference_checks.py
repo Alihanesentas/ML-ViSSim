@@ -24,7 +24,7 @@ from labs import LABS, bandits, dimensions, forecast, memory, tracking
 from labs.digits import Convolution
 from labs.lab import Dial
 from labs.making import Coder
-from labs.patterns import Machine
+from labs.patterns import KNOWN, Machine, shares_of, tied
 from models import MODELS
 from models.activations import ACTIVATIONS
 from services.agents.agent_service import World, best_values
@@ -652,6 +652,64 @@ def _vae():
             epsabs=1e-11, epsrel=1e-10, limit=200, points=[middle],
         )[0]  # fmt: skip
     return off([apart], [total / 4])
+
+
+@check(
+    "Hopfield network",
+    "coins: the other pictures push a dot (p − 1)(n − 1) times by chance, a binomial distribution",
+    "how often a dot of a learned random picture wants to turn over, in 2 × 2,000 networks",
+    4.5,
+    "standard errors, from the 2,000 networks; by chance beyond it 1 time in 70,000",
+    kind=CHANCE,
+    covers=("lab patterns hopfield",),
+)
+def _hopfield():
+    dots, rng, worst = 64, np.random.default_rng(1), 0.0
+    for count in (8, 12):
+        pushes = (count - 1) * (dots - 1)
+        # Its own picture holds a dot with n − 1 votes, so the pushes must add up to −n or less.
+        most = (pushes - dots) // 2
+        against = sum(math.comb(pushes, k) for k in range(most + 1))
+        wrong = []
+        for _ in range(2000):
+            signs = rng.choice([-1.0, 1.0], size=(count, dots))
+            wrong.append((signs * (signs @ tied(signs)) < 0).mean())
+        error = np.std(wrong, ddof=1) / math.sqrt(len(wrong))
+        worst = max(worst, abs(np.mean(wrong) - against / 2**pushes) / error)
+    return float(worst)
+
+
+@check(
+    "Modern Hopfield network",
+    "the published energy (Ramsauer and others, arXiv:2008.02217) and scipy.optimize.minimize",
+    "where it ends from a damaged picture, for 4 numbers of pictures and sharpnesses",
+    1e-6,
+    "the energy is flat at its lowest point: ε in the height is √ε in the place, times 64 dots",
+    covers=("lab patterns modern",),
+)
+def _modern():
+    from scipy.optimize import minimize
+    from scipy.special import logsumexp
+
+    worst, dots = 0.0, KNOWN.shape[1]
+    for count, sharp in ((3, 12), (8, 30), (8, 12), (5, 4)):
+        signs = 2 * KNOWN[:count] - 1
+        start = signs[0].copy()
+        start[::5] *= -1
+
+        def energy(state, signs=signs, sharp=sharp):
+            return state @ state / 2 - dots / sharp * logsumexp(sharp * signs @ state / dots)
+
+        def slope(state, signs=signs, sharp=sharp):
+            powers = sharp * signs @ state / dots
+            return state - np.exp(powers - logsumexp(powers)) @ signs
+
+        there = minimize(energy, start, jac=slope, method="BFGS", options={"gtol": 1e-12}).x
+        state = start
+        for _ in range(2000):
+            state = shares_of(signs, state, sharp) @ signs
+        worst = max(worst, off(state, there))
+    return worst
 
 
 @check(

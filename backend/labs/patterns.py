@@ -61,12 +61,18 @@ def _nearest(known, size, found):
     )
 
 
+def tied(signs):
+    """Hebb's rule: how often two dots agree in the pictures. No dot is tied to itself."""
+    ties = signs.T @ signs / signs.shape[1]
+    np.fill_diagonal(ties, 0)
+    return ties
+
+
 def hopfield(s):
     """Every pair of dots is tied by how often they agree. Each dot then follows its ties."""
     known, which, seen = _damaged(s)
     signs, state = 2 * known - 1, 2 * seen - 1
-    ties = signs.T @ signs / state.size
-    np.fill_diagonal(ties, 0)
+    ties = tied(signs)
     still, size = _still(known, seen)
     order, rng = [], np.random.default_rng(s.seed)
     turned, step, frames = 0, 0, []
@@ -131,15 +137,20 @@ def hopfield(s):
     yield from (one for k, one in enumerate(frames) if k in keep)
 
 
+def shares_of(signs, state, sharp):
+    """How much of every known picture goes into the mixture. They add up to 1."""
+    likes = sharp * signs @ state / state.size
+    chances = np.exp(likes - likes.max())
+    return chances / chances.sum()
+
+
 def modern(s):
     """All dots at once: a mixture of the known pictures, the more alike the stronger."""
     known, which, seen = _damaged(s)
     signs, state = 2 * known - 1, 2 * seen - 1
     still, size = _still(known, seen)
     for step in range(31):
-        likes = s.sharp * signs @ state / state.size
-        chances = np.exp(likes - likes.max())
-        chances /= chances.sum()
+        chances = shares_of(signs, state, s.sharp)
         following = chances @ signs
         moved = float(np.abs(following - state).max())
         mark, _ = _nearest(known, size, (state + 1) / 2)
