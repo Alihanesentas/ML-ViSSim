@@ -17,9 +17,9 @@ const NET = 26;
 const ARROW = 0.2;
 const BALL = 0.0145;
 // The white ring around a ball, as a part of its size, and the soft light around both.
-const RING = 1.45, GLOW = 7;
+const RING = 1.4, GLOW = 9;
 // How much of the colour is left at the oldest end of a path.
-const OLDEST = 0.5;
+const OLDEST = 0.28;
 // How far from the center the camera is at first. The ball keeps the size it has from there.
 const FAR = 5.7;
 // A changed surface moves into its new shape. After this many milliseconds a third of the way is left.
@@ -47,10 +47,7 @@ export class Scene {
     this.labels = labels;
     this.renderer = rendererOf(canvas);
     this.scene = new THREE.Scene();
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9499, 1.9));
-    const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-    sun.position.set(-2, 3, 1.2);
-    this.scene.add(sun);
+    lit(this.scene);
     this.world = new THREE.Group();
     this.scene.add(this.world);
 
@@ -165,7 +162,7 @@ export class Scene {
   #veil() {
     if (!this.ground || !this.clear) return;
     const under = (this.walkers ?? []).some(({ ground }) => ground?.group.visible);
-    this.ground.material.opacity = (this.depth ? 0.62 : 0.3) * (under ? UNDER : 1);
+    this.ground.material.opacity = (this.depth ? 0.86 : 0.42) * (under ? UNDER : 1);
   }
 
   /**
@@ -246,7 +243,7 @@ export class Scene {
     top.setAttribute("color", new THREE.Float32BufferAttribute(color, 3));
     top.setIndex(index);
     const { clear } = this;
-    this.ground = new THREE.Mesh(top, new THREE.MeshStandardMaterial({ ...PAINT, vertexColors: true, ...(clear && { transparent: true, depthWrite: false }) }));
+    this.ground = new THREE.Mesh(top, rimmed(new THREE.MeshStandardMaterial({ ...PAINT, vertexColors: true, ...(clear && { transparent: true, depthWrite: false }) })));
     this.#veil();
     this.ground.frustumCulled = false;
     this.surface.add(this.ground);
@@ -293,9 +290,9 @@ export class Scene {
     if (!clear) this.#buildWalls(place);
     const contours = new THREE.BufferGeometry();
     contours.setAttribute("position", new THREE.Float32BufferAttribute(this.#contours(place), 3));
-    // On a see-through surface they would hide what is behind them. They lie on the floor instead.
-    if (clear) contours.scale(1, 0, 1).translate(0, BASE, 0);
-    this.marks.add(this.#lines(contours, "--contour", clear ? 0.22 : 0.35));
+    this.marks.add(this.#lines(contours, "--contour", clear ? 0.2 : 0.3));
+    // The floor below a see-through surface is its map.
+    if (clear) this.marks.add(this.#lines(contours.clone().scale(1, 0, 1).translate(0, BASE, 0), "--depth-3", 0.35));
 
     for (const w of this.ring ? this.minimum.places : []) {
       const points = this.ring.map(([a, b]) => {
@@ -363,7 +360,7 @@ export class Scene {
     }
     const net = new THREE.BufferGeometry();
     net.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * corners.length), 3));
-    this.net = { corners, lines: this.#lines(net, "--net", this.depth ? 0.2 : 0.35) };
+    this.net = { corners, lines: this.#lines(net, "--net", this.depth ? 0.07 : 0.16) };
     this.net.lines.frustumCulled = false;
     this.surface.add(this.net.lines);
   }
@@ -392,18 +389,18 @@ export class Scene {
     for (const x of [-1, 1]) {
       for (const z of [-1, 1]) {
         const marks = this.costTicks.flatMap(({ height }) => [x, height, z, x * 1.03, height, z * 1.03]);
-        this.walls.push({ lines: add([x, BASE, z, x, TALL, z, ...marks], 0.9), axis: [x, z] });
+        this.walls.push({ lines: add([x, BASE, z, x, TALL, z, ...marks], 0.6), axis: [x, z] });
       }
     }
     if (!clear) return;
     const across = ticks(this.grid.w0).map((t) => t.part), along = ticks(this.grid.w1).map((t) => -t.part);
-    add([-1, 1].flatMap((s) => [s, BASE, -1, s, BASE, 1, -1, BASE, s, 1, BASE, s]), 0.6);
-    add([...across.flatMap((u) => [u, BASE, -1, u, BASE, 1]), ...along.flatMap((v) => [-1, BASE, v, 1, BASE, v])], 0.22);
+    add([-1, 1].flatMap((s) => [s, BASE, -1, s, BASE, 1, -1, BASE, s, 1, BASE, s]), 0.4);
+    add([...across.flatMap((u) => [u, BASE, -1, u, BASE, 1]), ...along.flatMap((v) => [-1, BASE, v, 1, BASE, v])], 0.1);
     for (const side of [-1, 1]) {
       const heights = this.costTicks.map((t) => t.height);
       const x = [...heights.flatMap((h) => [side, h, -1, side, h, 1]), ...along.flatMap((v) => [side, BASE, v, side, TALL, v])];
       const z = [...heights.flatMap((h) => [-1, h, side, 1, h, side]), ...across.flatMap((u) => [u, BASE, side, u, TALL, side])];
-      this.walls.push({ lines: add(x, 0.22), x: side }, { lines: add(z, 0.22), z: side });
+      this.walls.push({ lines: add(x, 0.12), x: side }, { lines: add(z, 0.12), z: side });
     }
   }
 
@@ -523,7 +520,7 @@ export class Scene {
       const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), fading(color, age), Math.max(matrices.length, 1));
       const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * 1.8, thick * 1.8, 1, 8, 1, true), fading(this.#color("--edge"), age, 0.55), line.instanceMatrix.count);
       // Two faint, wider layers of the same colour let the line shine in the dark.
-      const shine = [3, 6].map((wide) => new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * wide, thick * wide, 1, 10, 1, true), Object.assign(fading(color, age, 0.1), { blending: THREE.AdditiveBlending }), line.instanceMatrix.count));
+      const shine = [3, 7].map((wide) => new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * wide, thick * wide, 1, 10, 1, true), Object.assign(fading(color, age, 0.16), { blending: THREE.AdditiveBlending }), line.instanceMatrix.count));
       matrices.forEach((m, k) => line.setMatrixAt(k, m));
       for (const mesh of [edge, ...shine]) mesh.instanceMatrix = line.instanceMatrix;
       // Every calculated step has a dot, unless it would only thicken the line.
@@ -535,7 +532,7 @@ export class Scene {
         dots.setMatrixAt(k, apart ? new THREE.Matrix4().makeTranslation(p[0], this.#lying(p, run.cost[k]) + lift, -p[1]) : nowhere);
       });
       // A white ring sets the ball off from its path, and a pin shows where it stands on the map.
-      const ball = new THREE.Group(), glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color, opacity: 0.5, depthWrite: false }));
+      const ball = new THREE.Group(), glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
       glow.scale.setScalar(BALL * GLOW);
       const ring = new THREE.Mesh(new THREE.SphereGeometry(BALL * RING, 32, 20), veil(new THREE.Color("white"), 1)), core = new THREE.Mesh(new THREE.SphereGeometry(BALL, 32, 20), veil(color, 1));
       ball.add(glow, ring, core);
@@ -722,7 +719,25 @@ export class Scene {
   }
 }
 
-const PAINT = { roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
+/** The light over a surface: warm from one side, cool from behind, and little of it from everywhere, so that slopes are seen. */
+export function lit(scene) {
+  scene.add(new THREE.HemisphereLight(0xe6e8ff, 0x4a4470, 1.25));
+  for (const [color, strength, place] of [[0xffffff, 2.6, [-2, 3, 1.2]], [0x8fa8ff, 1.1, [2.4, 0.8, -2.4]]]) {
+    const sun = new THREE.DirectionalLight(color, strength);
+    sun.position.set(...place);
+    scene.add(sun);
+  }
+}
+
+/** A surface seen at a flat angle catches light along its edge, which parts one fold from the next. */
+export function rimmed(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `float rim = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);\noutgoingLight += diffuseColor.rgb * rim * 0.9;\n#include <opaque_fragment>`);
+  };
+  return material;
+}
+
+const PAINT = { roughness: 0.62, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
 
 /** A plain colour that is painted over the surface, but still hidden by what is solid in front of it. */
 export const veil = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false });

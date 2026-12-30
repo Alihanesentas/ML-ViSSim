@@ -36,7 +36,7 @@ export function newest({ state, ask, then: usual, after }) {
       document.body.removeAttribute("aria-busy");
     }
     if (again) return start(next);
-    for (const id of ["stage", "facts", "record"]) $(id).inert = false;
+    for (const part of document.querySelectorAll("#head, #stage, #facts, #record")) part.inert = false;
     if (state.run) next();
     after();
   };

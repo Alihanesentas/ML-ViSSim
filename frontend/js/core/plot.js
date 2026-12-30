@@ -89,13 +89,22 @@ export function plot(svg, spec) {
   inside.append(...bars.map(([at, low, high]) => drawing("line", { class: "bar", x1: x(at), x2: x(at), y1: y(low), y2: y(high) })));
   const above = dots.some((group) => group.onpick || group.above);
   if (!above) inside.append(...dotGroups);
+  // What is still to come is faint. The present step has a dot on every line.
+  const now = spec.cursor === undefined ? null : x(spec.cursor), past = `${id}-past`;
+  if (now !== null) svg.append(drawing("clipPath", { id: past }, drawing("rect", { x: 0, y: 0, width: Math.max(now, 0), height })));
   for (const { points, color, faded } of lines) {
-    inside.append(drawing("path", { d: path(points, x, y), style: `stroke:${color}`, opacity: faded === true ? 0.3 : faded }));
+    const line = { d: path(points, x, y), style: `stroke:${color}` }, much = faded === true ? 0.3 : faded ?? 1;
+    if (now === null) inside.append(drawing("path", { ...line, opacity: much }));
+    else inside.append(drawing("path", { ...line, opacity: 0.25 * much }), drawing("g", { "clip-path": `url(#${past})` }, drawing("path", { ...line, opacity: much })));
   }
   // Points to click lie on top of the lines, a cloud of data below them.
   if (above) inside.append(...dotGroups);
   if (spec.cursor !== undefined) {
     inside.append(drawing("line", { class: "cursor", x1: x(spec.cursor), x2: x(spec.cursor), y1: edge.top, y2: height - edge.bottom }));
+    for (const { points, color, faded } of lines.length <= 6 ? lines : []) {
+      const here = faded ? null : points.findLast((p) => p[0] <= spec.cursor);
+      if (here && Number.isFinite(y(here[1]))) inside.append(drawing("circle", { cx: x(here[0]), cy: y(here[1]), r: 4, style: `fill:${color};stroke:var(--page);stroke-width:2` }));
+    }
   }
   if (spec.tooltip) addTooltip(svg, spec, lines, x, y, width, height, edge);
 }

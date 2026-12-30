@@ -799,7 +799,7 @@ def _frames(name, s):
     for k, move in enumerate(moves):
         if lines_ or name in ("flock", "differential"):
             before = getattr(move, "before", getattr(move, "group", None))
-            tails = [*tails, ways(before, move.after, 0, width=1.3, alpha=0.5)][-3:]
+            tails = [*tails, ways(before, move.after, move.colors, width=1.8, alpha=0.5)][-3:]
         if k not in wanted:
             continue
         tries, best, at = history[k]

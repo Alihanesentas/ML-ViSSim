@@ -9,7 +9,7 @@ const FLIGHT = 700; // milliseconds
 const SPEED = 1.1; // of a flight by keys, in half widths of the surface per second
 const CENTER = [0, 0.36, 0];
 const PLACES = {
-  whole: { from: [2.3, 4.2, 3.62], to: CENTER },
+  whole: { from: [2.42, 4.42, 3.81], to: CENTER },
   w0: { from: [0, 0.75, 5.6], to: CENTER },
   w1: { from: [5.6, 0.75, 0], to: CENTER },
   above: { from: [0, 5.7, 0.004], to: [0, 0, 0] },

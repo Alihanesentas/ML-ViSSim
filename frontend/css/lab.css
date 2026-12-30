@@ -1,22 +1,40 @@
-/* The page of all labs */
+/* The page of all labs. What it says stands above the picture, and all numbers below it. */
+main { grid-template: "setup head head" auto "setup stage stage" minmax(0, 1fr) "setup record facts" 236px / 284px minmax(0, 1fr) 260px; }
+#head { grid-area: head; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 48px; min-height: 76px; padding: 8px 6px 2px; }
+#say { margin: 0; max-width: 62ch; font-size: 17px; line-height: 1.4; text-wrap: pretty; }
+#scores { display: flex; gap: 32px; margin: 0; flex: none; }
+#scores div { max-width: 172px; }
+#scores span { min-height: 2.7em; }
 #plane { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
-#plane:focus-visible { outline-offset: -3px; border-radius: 14px; }
-#clicks { margin: 0; align-self: center; }
+#plane:focus-visible { outline-offset: -3px; border-radius: 18px; }
+#clicks { position: absolute; right: 18px; top: 12px; margin: 0; pointer-events: none; }
+#player #film { width: auto; padding: 0 10px; color: var(--soft); }
+#player #film:hover { color: var(--ink); }
 #setup .row { grid-template-columns: 1fr 142px; }
 #clear, #no-table { width: 100%; margin-top: 12px; }
 #method { width: 100%; }
-#charts { flex: 1; min-height: 0; display: flex; gap: 14px; }
+#charts { flex: 1; min-height: 0; display: flex; gap: 28px; }
 #charts svg { flex: 1; min-width: 0; height: 100%; display: block; }
 #ends button { width: 164px; }
+#facts { padding: 36px 2px 0; }
 
-@media (max-width: 1100px) { #record { min-height: 300px; } }
+@media (max-width: 1100px) {
+  main { grid-template: "head head" auto "stage stage" min(62vh, 560px) "record record" 300px "setup facts" auto / minmax(0, 1fr) minmax(0, 1fr); }
+  #facts { padding: 8px 2px; }
+}
 /* As in style.css: a phone, upright or on its side */
 @media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
   /* As high as the picture needs. --shape is its width as a part of its height. */
-  #stage { height: clamp(300px, calc(100vw / var(--shape, 0.8) + 176px), min(66vh, 520px)); }
-  #record { height: auto; min-height: 340px; }
+  #stage { height: clamp(300px, calc(100vw / var(--shape, 0.8) + 150px), min(66vh, 520px)); }
+  #head { order: 1; flex-direction: column; align-items: stretch; min-height: 0; padding: 0; }
+  #say { font-size: 16px; }
+  #scores { display: grid; }
+  #scores div { max-width: none; }
+  #scores span { min-height: 0; }
+  #record { height: auto; min-height: 0; }
   #charts { flex-direction: column; }
   #charts svg { flex: none; height: 230px; }
   #ends { flex: none; height: 210px; }
   #now { margin: 0 auto; }
+  #clicks { top: 6px; right: 14px; }
 }

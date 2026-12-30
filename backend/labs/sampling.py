@@ -249,7 +249,7 @@ def _ground(name):
     high = np.exp(HILLS[name].height(np.stack(np.meshgrid(x, y), axis=-1)))
     wanted = right(name)[0]
     tall = _strip(wanted, name)
-    marks = [cells(np.sqrt(high / high.max()), [*LOW, *HIGH], smooth=True, alpha=0.55)]
+    marks = [cells(np.sqrt(high / high.max()), [*LOW, *HIGH], smooth=True, alpha=0.55, relief=1)]
     return [
         *marks,
         lines([[(-3, FOOT), (3, FOOT)]], "soft", width=1, alpha=0.5),
