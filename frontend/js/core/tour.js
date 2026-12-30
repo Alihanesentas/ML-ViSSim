@@ -1,5 +1,6 @@
 // A short tour of a page: one card after the other, each next to the part it speaks of.
 import { element } from "./format.js";
+import { onTheWay } from "./way.js";
 
 /** Whether somebody has seen the tour of a page. A browser may refuse to remember that. */
 const seen = (name) => { try { return localStorage.getItem(`tour-${name}`) !== null; } catch { return true; } };
@@ -8,10 +9,11 @@ const remember = (name) => { try { localStorage.setItem(`tour-${name}`, "seen");
 /**
  * steps: [selector, title, text, what to do when it is shown]
  * unasked: whether a first visit begins with the tour. The button in the title opens it at any time.
+ * Who comes along the way is told one thing already, so there it waits to be asked.
  */
 export function offerTour(name, steps, unasked) {
   document.getElementById("tour").addEventListener("click", () => show(name, steps));
-  if (unasked && !seen(name)) show(name, steps);
+  if (unasked && !onTheWay() && !seen(name)) show(name, steps);
 }
 
 let close = () => {};

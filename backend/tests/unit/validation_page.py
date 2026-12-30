@@ -27,6 +27,13 @@ ELSEWHERE = [
      "recorded paths of PyTorch 2.16", "test_more_algorithms.py::test_the_same_path_as_pytorch",
      tuple(f"algorithm {n}" for n in ("AdaGrad", "RMSProp", "Adadelta", "RProp", "Adam", "AdamW",
                                       "Nadam", "AMSGrad", "Adamax", "RAdam"))),
+    ("CMA-ES: 30 steps in three directions",
+     "recorded steps of `purecma`, by the author of the method, with the width by the formula of his tutorial",
+     "test_outside.py::test_cma_es_walks_like_the_program_of_its_author", ("algorithm CMAES",)),
+    ("Particle swarm: 30 steps of 12 points", "recorded steps of scikit-opt 0.6.6",
+     "test_outside.py::test_the_swarm_flies_like_that_of_scikit_opt", ("algorithm ParticleSwarm",)),
+    ("Self-organizing map: 8 steps of the net", "recorded batch steps of SuSi 1.4.3",
+     "test_outside.py::test_the_net_of_neurons_moves_like_that_of_susi", ("lab dimensions som",)),
     ("Conjugate gradient", "two steps are enough on a parabola",
      "test_more_algorithms.py::test_conjugate_directions_need_two_steps_on_a_bowl",
      ("algorithm ConjugateGradient",)),
@@ -457,7 +464,7 @@ OPEN = [
     ("Brute force, random search, own rule",
      "simple enough to be tested by their promises: it never climbs, a typed rule walks like the built-in one",
      tuple(f"algorithm {n}" for n in ("BruteForce", "RandomSearch", "OwnRule"))),
-    ("The step rules of CMA-ES, differential evolution, the genetic algorithm and particle swarm",
+    ("The step rules of differential evolution and the genetic algorithm",
      "above only that they use nothing but the order of costs. Their steps are not compared with another "
      "program, only with a second version of our own", ()),
     ("Bayesian optimisation: which place is chosen",
@@ -468,9 +475,11 @@ OPEN = [
     ("The moves of t-SNE and UMAP on the plane",
      "the chances, the ties and the curve are checked, the picture is not. UMAP pushes every pair instead of a few "
      "that are drawn, so it differs from the published program on purpose", ()),
-    ("Self-organizing map", "no reference", ("lab dimensions som",)),
-    ("Hopfield networks", "the energy only falls; the modern one is only tested by its examples",
-     ("lab patterns hopfield", "lab patterns modern")),
+    ("How a self-organizing map begins and how fast it draws in",
+     "each step is checked, but the plan from half a side to 0.4 ties is our own", ()),
+    ("Which picture a Hopfield network ends in",
+     "the ties are checked and the energy only falls, but the known pictures are drawn and not random, so no formula "
+     "says how many fit", ()),
     ("Learning of the Boltzmann machine",
      "contrastive divergence is no exact slope. Energy and chances are checked, not the way it learns", ()),
     ("Matrix factorization one by one", "only by its examples", ("lab tables one_by_one",)),
@@ -501,6 +510,7 @@ CONVENTIONS = [
     "Forecast bands take 1.96 standard errors, also for short series, where Student's t would be wider.",
     "The particle filter uses the first sighting twice: to place its guesses, and to weigh them.",
     "A nonlinear boundary value problem may have several solutions. The one reached from 0 is shown.",
+    "CMA-ES takes the constants of Hansen's tutorial. His newer programs learn the shape and the width with slightly others.",
     "SAM, AdaBelief and LAMB add their tiny number, 1e-8, at the place where Adam does.",
 ]
 

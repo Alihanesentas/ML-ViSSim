@@ -265,6 +265,16 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 .pages a:hover { background: var(--line); }
 .pages [aria-current] { background: color-mix(in srgb, var(--run-1) 24%, transparent); font-weight: 600; }
 
+/* A step of the way from nothing, below the list of pages */
+.way { margin-bottom: 14px; padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--run-1) 14%, transparent); }
+.way small { color: var(--soft); font-size: 13px; }
+.way h2 { margin: 0 0 4px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.way p { margin: 0 0 10px; font-size: 14px; }
+.way button { width: 100%; height: auto; min-height: 36px; padding: 6px 10px; }
+.way .steps { display: flex; gap: 16px; margin: 10px 0 0; }
+.way .steps a { padding: 4px 0; color: var(--soft); }
+.way .steps .next { margin-left: auto; color: var(--ink); font-weight: 600; }
+
 /* Small pictures of how every method ends */
 #ends { flex: 1; min-height: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding: 2px; }
 #ends button { flex: none; width: 124px; height: 100%; max-height: 186px; padding: 6px; display: flex; flex-direction: column; text-align: left; line-height: 1.3; font-size: 13px; border-radius: 12px; }
@@ -327,7 +337,7 @@ main * { scroll-margin-top: 8px; }
 @media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
   main { display: flex; flex-direction: column; }
   #setup { display: contents; }
-  header, .pages, #example-text { margin: 0; }
+  header, .pages, .way, #example-text { margin: 0; }
   header { padding: 2px 4px 0; }
   #example-text:empty { display: none; }
   #example-text { padding: 0 4px; }
@@ -341,6 +351,8 @@ main * { scroll-margin-top: 8px; }
   .switch span { padding: 11px 10px; }
   .pages summary { background: var(--panel); }
   .pages a { padding: 11px 12px; }
+  .way button { min-height: 44px; }
+  .way .steps a { padding: 10px 0; }
   .remove { width: 44px; }
   .layer { grid-template-columns: 1fr 64px 44px; }
   .parameter { grid-template-columns: minmax(20px, auto) 1fr 88px; }

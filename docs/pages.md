@@ -2,6 +2,27 @@
 
 [Back to the start](../README.md). All of them in pictures: [the gallery](https://alihanesentas.github.io/ML-ViSSim/simulations.html).
 
+## The way from nothing
+
+The gallery begins with ten steps for somebody who has never seen any of this. Each one is an idea, a page, an example to open there and
+one thing to look for:
+
+1. Learning means walking downhill (*Two numbers*)
+2. The nearest valley is not always the lowest (*Two numbers*)
+3. There are many ways down (*All algorithms*)
+4. Learning is not learning by heart (*Drawing borders*)
+5. One neuron draws one line (*Whole network*)
+6. A network finds out what to look for (*Reading digits*)
+7. There is order without any answers (*Finding groups*)
+8. Some things are learned by trying (*Learning agent*)
+9. What takes noise away can make something new (*Diffusion*)
+10. Now one of your own (*Playground*)
+
+Who comes along the way sees the step above the settings, with a button that opens its example. The browser remembers how far one has
+come. No page is left out: in the gallery every other one says after which step it is easy to follow.
+
+A new step is one line in `frontend/js/core/way.js`, and so is the hint for a new group of pages.
+
 ## Two numbers
 
 - Generate data from a pattern or a formula of your own, or import a CSV table, choose a model, and compare up to three algorithms.
@@ -109,6 +130,33 @@ A place for models of your own.
   - the left side of the law minus the right one, at every place. Where it is 0 the law holds
   - one step in numbers, at a place you choose: the answer of the network and its slopes, the same put into the
     equations, what that costs, and the weights that move the most
+- **Range** lets the training begin with the first piece of the time and add the others in the first half of the steps. All
+  at once, a network can fall down to a wrong solution that fulfils the law as well, such as 0 for ever. Six starts each, a start
+  counts as right with an error below 5 %:
+
+  | Law, up to | All at once | In 5 pieces |
+  |---|---|---|
+  | growth to a limit, t = 5 | 0 of 6 | **6 of 6** |
+  | growth to a limit, t = 10 | 1 of 6 | **6 of 6** |
+  | two resting places, u' = u − u³, t = 8 | 3 of 6 | **6 of 6** |
+  | an illness that spreads, t = 20 | 2 of 6 | **5 of 6** |
+  | a push that swings, u' = −u + sin(2t), t = 10 | **5 of 6** | 3 of 6 |
+  | a spring, t = 6 | **6 of 6** | 5 of 6 |
+  | a spring t = 12, an oscillator of van der Pol t = 10, hunters and prey t = 12 | 0 of 6 | 0 of 6 |
+
+  So it is no cure for everything. A long range with many swings needs more neurons and more steps first. It cannot be
+  chosen where conditions stand at two ends or measurements hold the solution.
+- **Can this answer be trusted?** A box beside the picture says so at the end of the training. If there is a solution to compare
+  with, it has the last word. If there is none, it looks for signs:
+  - a law that is broken at its worst place by more than a fifth of its terms, which a low mean cost hides
+  - a value at the beginning or at an edge that is missed
+  - a cost that is ten times as high at new places
+  - **Ask four more networks:** they learn the same with other first weights, two of them with the other **Range**. If one
+    fulfils the law at least about as well and says something else, one of the two is wrong. Their curves appear in the picture
+
+  With limits set on other laws, this was tried on 128 trainings with 8 laws it had not seen. The first three signs found 45 % of
+  the wrong answers, and with the four networks 84 %. None of the 80 right ones was called wrong. So silence is no proof: when all networks
+  roll into the same wrong valley, nothing speaks against it.
 - Below, **Every equation** shows what each of them costs and how hard it pulls at the weights. If a condition pulls much
   harder than the law, change the number beside it. **Numbers of the law** shows how a friction is found.
 - The found solution is compared with a classical one: Runge–Kutta or collocation for one variable, differences for a time

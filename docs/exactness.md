@@ -24,6 +24,10 @@
   the page says that there is nothing to compare with. It is tested with 20 exact solutions
   (`tests/unit/test_playground.py`, `tests/unit/test_script.py`, `tests/unit/test_equations.py`,
   `tests/unit/test_reference.py`).
+- Without a solution to compare with, that page looks for signs against an answer (`services/playground/trust.py`). The limits
+  were set on 336 trainings with 24 laws and ranges, where they found 93 % of the wrong answers (more than 5 % off) and called no
+  right one (less than 2 % off) wrong. On 128 trainings with 8 other laws they found 84 %, and again no right one was called wrong.
+  Every answer was asked against four others, drawn four times. Three signs without other networks found 39 % and 45 %.
 - A run says where it ended: `minimum`, `local_minimum`, `saddle`, `diverged`, `step_limit`,
   `finished` (a search has tried everything) or `outside` (a valley beyond the range of an own function).
 - Every step returns a `state` text to send back with the next one. It holds the exact position and
@@ -35,7 +39,9 @@
   errors there (`tests/unit/test_exact.py`).
 - Every algorithm is written twice: in `algorithms/` for the app and in `recipes/` as a short function that needs nothing
   of it. Both walk the same path to seven digits, on several surfaces (`tests/unit/test_recipes.py`). Eleven of them are also compared
-  with recorded paths of PyTorch, to nine digits (`tests/unit/test_more_algorithms.py`).
+  with recorded paths of PyTorch, to nine digits (`tests/unit/test_more_algorithms.py`). CMA-ES walks like the program of its author, the
+  particle swarm like scikit-opt, and the net of a self-organizing map like SuSi, all with the same draws of chance
+  (`tests/unit/test_outside.py`).
 - An epoch is one round through the data. Stochastic gradient descent shuffles the rows for every
   epoch and reads each of them once; all other algorithms read all rows in every step. The cost shown
   is always that of all rows, never of the few that were just read.

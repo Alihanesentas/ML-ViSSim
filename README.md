@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html"><b>▶ All 50 simulations</b></a>
   &nbsp;·&nbsp;
-  <a href="https://alihanesentas.github.io/ML-ViSSim/"><b>Start with two numbers</b></a>
+  <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html#way"><b>New here? Ten steps, one after the other</b></a>
   <br>They run in your browser. There is nothing to install.
 </p>
 

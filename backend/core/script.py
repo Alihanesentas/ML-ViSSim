@@ -198,6 +198,21 @@ class Script:
         finally:
             self._functions = before
 
+    def terms(self, text: str, names: dict[str, int]) -> list[int]:
+        """The parts that such a formula adds up, as somebody wrote it, each on its own."""
+        before, self._functions = self._functions, {*self._functions, "p"}
+        try:
+            found, waiting = [], [self._read(text, "terms")]
+            while waiting:
+                node = waiting.pop()
+                if node[0] in ("+", "-") and len(node) == 3:
+                    waiting += node[1:]
+                else:
+                    found.append(self.write(node, names))
+            return found
+        finally:
+            self._functions = before
+
     # ---- Writing out
 
     def write(self, node: tuple, now: dict[str, int]) -> int:

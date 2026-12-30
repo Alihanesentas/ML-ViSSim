@@ -541,6 +541,62 @@ def test_the_training_of_an_equation_can_be_seen_from_inside(page):
     assert page.locator("#message").inner_text() == ""
 
 
+def test_a_long_range_can_grow_piece_by_piece(page):
+    page.select_option("#example", "14")
+    settle(page)
+    page.get_by_label("End of t").fill("5")
+    page.get_by_label("End of t").press("Tab")
+    settle(page)
+    to_the_end(page)
+    assert "by up to 1" in page.locator("#numbers").inner_text()
+    page.select_option("#pieces", "5")
+    settle(page)
+    assert "stuck" in page.locator("#about-pieces").inner_text()
+    at_step(page, 70)
+    assert page.locator("#now").inner_text().endswith("t up to 2")
+    assert "asked up to 2" in page.locator("#broken").text_content()
+    to_the_end(page)
+    assert "up to" not in page.locator("#now").inner_text()
+    assert re.search(r"by up to (0\.00|.*10⁻)", page.locator("#numbers").inner_text())
+    page.reload()
+    settle(page)
+    assert page.locator("#pieces").input_value() == "5"
+    type_law(page, "u'' = -1\nu(0) = 0\nu(1) = 0")
+    assert page.locator("#pieces").is_disabled()
+
+
+def test_other_networks_say_whether_an_answer_can_be_trusted(page):
+    page.select_option("#example", "14")
+    settle(page)
+    to_the_end(page)
+    trust = page.locator("#trust")
+    assert "off the calculated solution" in trust.inner_text()
+    assert "bad" not in (trust.get_attribute("class") or "")
+    page.get_by_label("End of t").fill("5")
+    page.get_by_label("End of t").press("Tab")
+    settle(page)
+    to_the_end(page)
+    assert "Do not trust" in trust.inner_text() and "of its terms" in trust.inner_text()
+    lines = page.locator("#assembled path").count()
+    page.click("#check")
+    page.wait_for_selector("#check", state="hidden", timeout=60000)
+    assert "4 other networks" in trust.inner_text()
+    # Four curves, and one without points for their name.
+    assert page.locator("#assembled path").count() == lines + 5
+    page.click("#better")
+    settle(page)
+    to_the_end(page)
+    assert page.locator("#pieces").input_value() == "5"
+    assert "bad" not in (trust.get_attribute("class") or "")
+    # It speaks of the end, so it is gone before it.
+    at_step(page, 10)
+    assert trust.is_hidden()
+    choose_goal(page, "learn")
+    settle(page)
+    to_the_end(page)
+    assert trust.is_hidden() and page.locator("#message").inner_text() == ""
+
+
 def test_the_numbers_of_a_law_can_be_followed(page):
     page.select_option("#example", "12")
     settle(page)

@@ -1,7 +1,18 @@
 // All simulations in pictures. It needs no backend, so it is there at once.
 import { element } from "../core/format.js";
 import { PAGES } from "../core/pages.js";
+import { AFTER, WAY, reached, wayTo } from "../core/way.js";
 
 document.querySelector("#simulations").replaceChildren(...Object.entries(PAGES).flatMap(([group, pages]) => pages.map(([href, name, picture, text]) => element("a", { class: "card", href },
   element("img", { src: `assets/gallery/${picture}.webp`, alt: "", width: 640, height: 400, loading: "lazy" }),
-  element("div", {}, element("small", {}, group), element("h2", {}, name), element("p", {}, text))))));
+  element("div", {}, element("small", {}, AFTER[group] ? `${group} · easy after step ${AFTER[group]}` : group), element("h2", {}, name), element("p", {}, text))))));
+
+const names = Object.fromEntries(Object.values(PAGES).flat().map(([href, name]) => [href, name])), seen = reached(), on = document.querySelector("#go-on");
+document.querySelector("#way ol").replaceChildren(...WAY.map(([href, , idea], i) => element("li", {},
+  element("a", { href: wayTo(i + 1), class: i < seen ? "seen" : "" }, element("b", {}, idea), element("small", {}, i < seen ? `${names[href]} · opened` : names[href])))));
+if (seen > 0 && seen < WAY.length) {
+  on.href = wayTo(seen + 1);
+  on.textContent = `Go on with step ${seen + 1}`;
+}
+// The cards came after the page, so a link to a part of it has to look again.
+if (location.hash === "#simulations") document.querySelector("#simulations").scrollIntoView();
