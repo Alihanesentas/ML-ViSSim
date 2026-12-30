@@ -26,7 +26,7 @@ export class Swarm {
     colors.forEach((color, k) => this.starts.setColorAt(k, color.clone().lerp(new THREE.Color("white"), 0.12)));
     const spots = new THREE.BufferGeometry();
     spots.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * this.count), 3));
-    const shining = { transparent: true, depthWrite: false, vertexColors: true };
+    const shining = { transparent: true, depthWrite: false, vertexColors: true, blending: isLight() ? THREE.NormalBlending : THREE.AdditiveBlending };
     // A soft shadow under every ball keeps it apart from the ground and from its neighbours.
     this.shadows = new THREE.Points(spots, new THREE.PointsMaterial({ transparent: true, depthWrite: false, color: 0x000000, map, size: SHADOW, opacity: isLight() ? 0.25 : 0.6 }));
     const tails = new THREE.BufferGeometry();
