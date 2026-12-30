@@ -22,6 +22,7 @@ from labs.patterns import PATTERNS
 from labs.tables import TABLES
 from labs.ties import TIES
 from labs.tracking import TRACKING
+from labs.twice import TWICE
 from labs.unusual import UNUSUAL
 from labs.world import WORLD
 
@@ -33,6 +34,7 @@ LABS = {
     "law": LAW,
     "energy": ENERGY,
     "curves": CURVES,
+    "twice": TWICE,
     "nearness": NEARNESS,
     "dimensions": DIMENSIONS,
     "memory": MEMORY,

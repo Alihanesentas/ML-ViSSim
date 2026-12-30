@@ -94,6 +94,18 @@ def curve(x, y, color="ink", **more) -> dict:
     return lines([np.column_stack([x, y])], color, **more)
 
 
+def within(x, paths, low, high) -> list:
+    """The parts of some curves over `x` that lie between two heights, for `lines`."""
+    parts = []
+    for path in paths:
+        fits = (path > low) & (path < high)
+        cuts = np.flatnonzero(np.diff(fits.astype(int))) + 1
+        for some in np.split(np.arange(len(x)), cuts):
+            if fits[some[0]]:
+                parts.append(np.column_stack([x[some], path[some]]))
+    return parts
+
+
 def band(x, low, high, color=0, **more) -> dict:
     x, low, high = _short(x), _short(low), _short(high)
     return {"kind": "band", "x": x, "low": low, "high": high, "color": color, **more}
