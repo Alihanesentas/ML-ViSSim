@@ -62,10 +62,10 @@ jobs:
         env:
           PART: ${{ matrix.part }}/4
 
-  # The version without a server, in the engines of Chrome and Safari.
+  # The version without a server, in the engines of Chrome and Safari. Fifty pages take about a quarter of an hour.
   site:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:

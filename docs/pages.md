@@ -287,7 +287,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Thirty-six labs
+## Thirty-seven labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -330,6 +330,7 @@ on the same data. The list at the upper left opens them.
 | Many best answers | NSGA-II, SPEA2, MOEA/D, SMS-EMOA, a particle swarm with a store, one sum after the other, pure chance |
 | Looking for the new | the nearest to the goal, novelty search, newness and goal together, novelty with local competition, MAP-Elites, pure chance |
 | An arms race | networks against tests that breed, the same with a memory, tests by chance, all tests, pure chance, hunters and prey, hunters and prey with a memory |
+| Rules that fight | XCS, ZCS, whole lists of rules that breed, detectors by negative selection, lists by pure chance |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -641,6 +642,21 @@ seeds, all of which get there unless a number stands in brackets:
 
 Hillis found that parasites help. Here they save questions against asking everything, but tests by chance are about as good. Hunters that
 have to win against old prey too catch about 77 percent of all prey before them, and without a memory 54 (24 seeds). For the prey it changes little.
+
+*Rules that fight* learns with boxes that can be read. How much of the plane is right, middle of 3 seeds. The last row is what the same answer
+everywhere would get:
+
+| | Nine squares | A slanted line | A ring | One box |
+|---|---|---|---|---|
+| Crowd of accurate rules (XCS) | 95 % | 93 % | 89 % | **99 %** |
+| Crowd of rich rules (ZCS) | 68 % | 93 % | 70 % | 80 % |
+| Whole lists breed | **97 %** | **96 %** | **90 %** | 98 % |
+| Detectors, only normal examples | 87 % | 95 % | 89 % | 93 % |
+| Lists by pure chance | 71 % | 87 % | 74 % | 95 % |
+| The same answer everywhere | 55 % | 51 % | 62 % | 80 % |
+
+Whole lists are ahead on tasks as small as these, but they see the same 300 examples again and again. A crowd sees every example once. For
+ZCS wide rules that are mostly right push out the exact ones.
 
 <!-- evolution -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)

@@ -49,6 +49,8 @@
   stuck in front of a wall. Novelty search asks only for new places and arrives. MAP-Elites and two mixtures are there too.
 - **An arms race:** a new lab in which two sides breed at the same time. Sorting networks are up against tests that try to break them, as with
   Hillis in 1990, and hunters are up against prey. A table shows every hunter against every prey of all rounds.
+- **Rules that fight:** a new lab for learning with rules that can be read. In XCS and ZCS every rule is a box, and they compete for the places.
+  In another method whole lists breed. Detectors as in the immune system learn from normal examples only.
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.
