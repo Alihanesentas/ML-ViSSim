@@ -93,7 +93,7 @@ Errors are parts of the largest right value. For methods with chance they are co
 | <a id="lab-offspring-jade"></a>JADE | the published formula, over all it can draw | the average place of 12 children, and its square, 60,000 draws | 2.4 | 4.8 | standard errors; the largest of 48 is above 4.8 once in 13,000 times | chance |
 | <a id="lab-zoo-chance"></a>New places, anywhere | the share of the ground that is lower, counted on a fine grid | how often 300 tries get below a height, 4,000 runs | 1.6 | 4.5 | standard errors; the largest of 5 is above 4.5 once in 30,000 times | chance |
 | <a id="lab-together-noisy"></a>Order and noise (Vicsek) | the mean of a cosine over the noise, as a formula | order of 200,000 birds that all see each other | 2.4e-03 | 5.0e-03 | the noise of 200 groups of 1000 birds | chance |
-| <a id="lab-meaning-counting"></a>Counting words | a table counted word by word, and the best narrow table there is (Eckart and Young) | surprise of all pairs of words, and what folding it to 16 numbers loses | 2.9e-15 | 1.0e-09 | a table of a few dozen words, folded | last digits |
+| <a id="lab-meaning-counting"></a>Counting and folding words | a table counted word by word, and the best narrow table there is (Eckart and Young) | surprise of all pairs of words, and what folding it to 16 numbers loses | 2.9e-15 | 1.0e-09 | a table of a few dozen words, folded | last digits |
 | <a id="lab-front-sums"></a>A sum of both goals | the lowest place of every sum, as a formula | the sum that each of its searches reaches, as a part of the lowest one | 2.8e-12 | 0.02 | each search has only its share of the tries | approximation |
 
 *Last digits*: the error depends on the processor, so the page may be off by a factor of 100. *Approximation* and
@@ -291,7 +291,7 @@ Counts by hand, promises that must hold, and the same calculation done a second 
 | Teacher and student: the hidden digit | the same end when its pictures are changed | `test_teacher_lab.py::test_a_hidden_digit_is_never_shown` |
 | Teacher and student: how many are right | the same share, made again | `test_teacher_lab.py::test_the_examples_say_what_the_teacher_is_worth` |
 | Flow | it can be undone, and its density adds up to 1 | `test_lab_models.py::test_a_flow_can_be_undone_and_its_chances_add_up_to_one` |
-| <a id="lab-meaning-counting"></a>Counting words | a small table by hand | `test_new_labs.py::test_pairs_and_surprise_are_what_counting_by_hand_gives` |
+| Counting words | a small table by hand | `test_new_labs.py::test_pairs_and_surprise_are_what_counting_by_hand_gives` |
 
 ## Not checked from outside
 
