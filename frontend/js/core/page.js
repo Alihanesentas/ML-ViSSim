@@ -1,5 +1,5 @@
 // What every page needs: its messages, its tabs, its keys, its playback and the numbers beside the picture.
-import { element } from "./format.js";
+import { drawing, element } from "./format.js";
 
 export const $ = (id) => document.getElementById(id);
 export const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -11,6 +11,12 @@ export const grouped = (count) => count.toLocaleString("en");
 /** Numbers that came as text: base64 of single bytes, or of 4-byte numbers. */
 export const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 export const floats = (text) => new Float32Array(bytes(text).buffer);
+/** The way back, for 4-byte numbers. */
+export function packed(numbers) {
+  const all = new Uint8Array(numbers.buffer, numbers.byteOffset, numbers.byteLength), parts = [];
+  for (let at = 0; at < all.length; at += 0x8000) parts.push(String.fromCharCode(...all.subarray(at, at + 0x8000)));
+  return btoa(parts.join(""));
+}
 
 let quiet;
 /** Shows a message. A bad one stays until the next, unless `ms` says how long. */
@@ -52,6 +58,13 @@ export function connectTabs(onopen) {
       next.focus();
     });
   }
+}
+
+/** The buttons for one step back and one step on, at both sides of the one that plays. `go` gets -1 or 1. */
+export function connectSteps(go, what = "step") {
+  const button = (id, by, words, key, d) => element("button", { type: "button", id, title: `${words} (${key})`, "aria-label": words, onclick: () => go(by) }, drawing("svg", { viewBox: "0 0 24 24" }, drawing("path", { d })));
+  $("play").before(button("back", -1, `One ${what} back`, "←", "m15 5-9 7 9 7"));
+  $("play").after(button("step", 1, `One ${what}`, "→", "m9 5 9 7-9 7"));
 }
 
 /**

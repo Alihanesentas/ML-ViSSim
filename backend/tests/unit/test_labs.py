@@ -42,8 +42,8 @@ def test_a_method_shows_steps_that_can_be_drawn(client, lab, method):
                 assert len(layer[name]) == count
         if layer["kind"] == "cells":
             assert len(layer["values"]) == layer["rows"] * layer["columns"]
-    # The same settings give the same numbers, and the end alone is the end of the whole.
-    assert run(client, lab, method=method).data == answer.data
+    # The same settings give the same numbers, also for a backend that has kept nothing yet.
+    assert run(create_app().test_client(), lab, method=method).data == answer.data
     end = run(client, lab, method=method, last=True).get_json()["frames"]
     assert len(end) == 1 and end[0]["scores"] == frames[-1]["scores"]
 

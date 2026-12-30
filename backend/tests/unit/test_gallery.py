@@ -22,11 +22,16 @@ LINES = re.findall(
 
 
 def test_every_page_is_in_the_list_and_has_a_picture():
-    pages = {page.name for page in WEB_CLIENT.glob("*.html")} - {"lab.html", "simulations.html"}
+    pages = {page.name for page in WEB_CLIENT.glob("*.html")} - {
+        "lab.html",
+        "simulations.html",
+        "guide.html",
+    }
     assert {href for href, _ in LINES} == pages | {"playground.html?goal=solve"} | {
         f"lab.html?page={name}" for name in LABS
     }
-    assert {f"{picture}.webp" for _, picture in LINES} == {
+    # Once for the dark look, and once for the light one.
+    assert {f"{picture}{look}.webp" for _, picture in LINES for look in ("", "-light")} == {
         file.name for file in (WEB_CLIENT / "assets" / "gallery").iterdir()
     }
     for file in (WEB_CLIENT / "assets" / "gallery").iterdir():
@@ -34,9 +39,28 @@ def test_every_page_is_in_the_list_and_has_a_picture():
 
 
 def test_the_numbers_on_the_page_are_right():
-    assert len(LINES) == 28 and PAGE.count("28 ") >= 2
+    assert len(LINES) == 58 and PAGE.count("58 ") >= 2
     assert len(RECIPES) == len(list(ALGORITHMS)) - 1 == 36 and "Each of the 36 algorithms" in PAGE
     assert len(TORCH) == 12 and "twelve algorithms" in PAGE
+
+
+def test_every_step_of_the_way_leads_to_an_example_that_is_there():
+    way = (WEB_CLIENT / "js" / "core" / "way.js").read_text("utf-8")
+    steps = re.findall(r'^  \["([^"]+)", "([^"]+)", "[^"]+", "[^"]+"\],$', way, re.M)
+    assert len(steps) == 10 and "Ten ideas" in PAGE
+    folders = {"index": "surface"}
+    for href, example in steps:
+        assert href in {line[0] for line in LINES}
+        if href.startswith("lab.html"):
+            assert example in [one.label for one in LABS[href.split("=")[1]].examples]
+        else:
+            name = href.split(".")[0]
+            folder = WEB_CLIENT / "js" / folders.get(name, name)
+            assert any(f'"{example}"' in file.read_text("utf-8") for file in folder.glob("*.js"))
+    pages = (WEB_CLIENT / "js" / "core" / "pages.js").read_text("utf-8")
+    groups = re.findall(r'^  "([^"]+)": \[$', pages, re.M)
+    hints = dict(re.findall(r'"([^"]+)": (\d+),', way))
+    assert set(hints) <= set(groups) and all(1 <= int(step) <= 10 for step in hints.values())
 
 
 def test_the_line_of_adam_is_a_real_one():

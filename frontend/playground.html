@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Playground – ML-ViSSim</title>
 <meta name="description" content="Build a model from symbols, with sums, layers, integrals and slopes, move its weights by hand, and watch 34 algorithms learn it from your data.">
-<meta name="theme-color" content="#101415">
+<meta name="theme-color" content="#121417">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Playground – ML-ViSSim">
 <meta property="og:description" content="Build a model from symbols, with sums, layers, integrals and slopes, move its weights by hand, and watch 34 algorithms learn it from your data.">
@@ -14,6 +14,7 @@
 <meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg">
+<script src="js/theme-first.js"></script>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/playground.css">
 <script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
@@ -90,9 +91,11 @@
         <div class="law-more">
           <label>Neurons <input id="neurons" type="number" min="1" max="40" value="8" required></label>
           <label>Layers <select id="layers"><option value="1">1</option><option value="2">2</option></select></label>
+          <label>Range <select id="pieces"><option value="1">all at once</option><option value="3">in 3 pieces</option><option value="5">in 5 pieces</option><option value="10">in 10 pieces</option></select></label>
           <label id="shown-part" hidden>Shown <select id="shown"></select></label>
         </div>
         <p class="hint">Write u'', u_t, u_xx or du/dt. Several lines make a system. k = 2 sets a number, and u = y compares with measurements.</p>
+        <p class="hint" id="about-pieces"></p>
         <p class="hint" id="law-notes" role="status"></p>
         <button type="button" id="made-of" aria-expanded="false" title="Show the network and the conditions, to change them"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span></span></button>
       </div>
@@ -146,6 +149,7 @@
       <button type="button" id="cut" class="in-space" title="All other weights stay where the first algorithm has them at the step shown">Cut here</button>
       <button type="button" id="film" class="in-space" title="Plays what is shown here once and saves it as a video.">Save video</button>
     </div>
+    <div id="company"></div>
     <p id="about-cut" class="in-space"></p>
     <div id="player" role="group" aria-label="Playback">
       <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
@@ -157,6 +161,7 @@
 
   <aside id="facts" inert aria-label="Result">
     <div id="numbers"></div>
+    <section id="trust" hidden aria-label="Can this answer be trusted?"><p id="trust-says" role="status"></p><ul id="trust-why"></ul><div class="buttons"><button type="button" id="check"></button><button type="button" id="better" hidden></button></div></section>
     <h2>The model with its numbers</h2>
     <div id="written"></div>
     <div id="each" hidden></div>

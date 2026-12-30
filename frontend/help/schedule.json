@@ -1,0 +1,18 @@
+{
+  "schedule": {
+    "text": "Whether the learning rate stays the same or changes while the walk goes on. The chosen learning rate is the highest one that a plan uses.",
+    "options": {
+      "constant": "The same rate at every step.",
+      "steps": "The rate is cut in half four times, after each quarter of the plan.",
+      "linear": "Falls evenly to a hundredth of the rate.",
+      "exponential": "Shrinks by the same factor at every step, down to a hundredth.",
+      "inverse": "Falls quickly at first and then ever more slowly, to a tenth at the end of the plan.",
+      "cosine": "Stays high at first, falls fastest in the middle and ends gently at a hundredth.",
+      "restarts": "The cosine four times in a row. Each jump back up can push the walk out of a poor valley.",
+      "triangle": "Goes up from a tenth to the full rate and down again, four times.",
+      "warmup": "Climbs from almost nothing during the first tenth of the plan and then stays.",
+      "warmup_cosine": "Climbs during the first tenth and then falls like the cosine. Common for transformers.",
+      "one_cycle": "One climb during the first 30 % and one long fall after it."
+    }
+  }
+}

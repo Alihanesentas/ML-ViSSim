@@ -4,7 +4,8 @@ import * as THREE from "three";
 import { Cameras } from "../core/camera.js";
 import { Flow, waysOf } from "./flow.js";
 import { element } from "../core/format.js";
-import { fading, rendererOf, soft, veil } from "../surface/scene.js";
+import { fading, polished, rendererOf, soft, veil } from "../surface/scene.js";
+import { isLight } from "../core/theme.js";
 
 const REACH = 1.1;
 const TALL = 0.62;
@@ -220,8 +221,8 @@ export class MazeScene {
         return Object.assign(mesh, { age });
       };
       const ages = [{ value: 1 }, { value: 1 }], most = BENDS * cells.length;
-      const edge = line(size * 0.042, fading(this.paint.edge, ages[0], 0.6, 0.6), most, ages[0], 0);
-      const route = line(size * 0.022, fading(color, ages[0], 0.95, 0.45), most, ages[0], 1);
+      const edge = line(size * 0.042, fading(this.paint.edge, ages[0], isLight() ? 0.9 : 0.6, isLight() ? 0.8 : 0.6), most, ages[0], 0);
+      const route = line(size * 0.022, fading(color, ages[0], 0.95, isLight() ? 0.7 : 0.45), most, ages[0], 1);
       const trail = line(size * 0.016, fading(color, ages[1], 0.75, 0), BENDS * TRAIL, ages[1], 2);
       edge.instanceMatrix = route.instanceMatrix;
       const ball = this.#marker(color, size * BALL, at + 5);
@@ -235,11 +236,11 @@ export class MazeScene {
     this.#update();
   }
 
-  /** A flat round marker with a white ring and a faint light around it. */
+  /** A smooth round marker with a dark rim and a shadow around it. */
   #marker(color, radius, order) {
-    const marker = new THREE.Group(), glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color, opacity: 0.45, depthWrite: false }));
-    glow.scale.setScalar(radius * 6);
-    marker.add(glow, new THREE.Mesh(new THREE.SphereGeometry(radius * 1.4, 32, 20), veil(new THREE.Color("white"), 1)), new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 20), veil(color, 1)));
+    const marker = new THREE.Group(), shadow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color: 0x000000, opacity: 0.5, depthWrite: false }));
+    shadow.scale.setScalar(radius * 4.6);
+    marker.add(shadow, new THREE.Mesh(new THREE.SphereGeometry(radius * 1.2, 32, 20), veil(this.#color("--rim"), 1)), new THREE.Mesh(new THREE.SphereGeometry(radius * 1.05, 32, 20), polished(color)));
     marker.children.forEach((part, k) => { part.renderOrder = order + k; });
     return marker;
   }
@@ -268,7 +269,7 @@ export class MazeScene {
       blocks.setMatrixAt(cell, new THREE.Matrix4().makeScale(1, high - CAP, 1).setPosition(top.x, 0, top.z));
       caps.setMatrixAt(cell, new THREE.Matrix4().makeTranslation(top.x, high - CAP, top.z));
       if (free) this.#shade(color, this.values[cell]);
-      else if (end) color.copy(this.paint.goal).lerp(this.above[0], 0.6);
+      else if (end) color.copy(this.paint.goal).lerp(this.paint.floor, 0.6);
       else color.copy(this.paint[{ [WALL]: "stone", [PIT]: "pit" }[kind] ?? "floor"]);
       blocks.setColorAt(cell, color);
       caps.setColorAt(cell, color);

@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ML-ViSSim: all simulations</title>
-<meta name="description" content="28 interactive simulations of how machines learn, from gradient descent to a transformer. Every number is really calculated, in your browser.">
-<meta name="theme-color" content="#101415">
+<meta name="description" content="58 interactive simulations of how machines learn, from gradient descent to a transformer. Every number is really calculated, in your browser.">
+<meta name="theme-color" content="#121417">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ML-ViSSim: all simulations">
-<meta property="og:description" content="28 interactive simulations of how machines learn, from gradient descent to a transformer. Every number is really calculated, in your browser.">
+<meta property="og:description" content="58 interactive simulations of how machines learn, from gradient descent to a transformer. Every number is really calculated, in your browser.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/simulations.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
 <meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg">
+<script src="js/theme-first.js"></script>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/simulations.css">
 <script type="module" src="js/gallery/main.js"></script>
@@ -21,13 +22,21 @@
 <body>
 <header class="top">
   <h1>See how a machine learns</h1>
-  <p class="lead">28 simulations that run in your browser. Change any number, play every step, and check the calculation yourself.</p>
+  <p class="lead">58 simulations that run in your browser. Change any number, play every step, and check the calculation yourself.</p>
   <p class="actions">
-    <a class="first" href="index.html">Start with two numbers</a>
+    <a class="first" id="go-on" href="index.html?way=1">Start from nothing</a>
+    <a href="guide.html">Read the guide</a>
     <a href="https://github.com/Alihanesentas/ML-ViSSim">Code on GitHub</a>
   </p>
 </header>
 
+<section id="way" aria-labelledby="way-title">
+  <h2 id="way-title">New here? One step after the other</h2>
+  <p>Ten ideas, each on a page of its own, with one thing to try. You need no mathematics to begin. Every other page looks more closely at one of them.</p>
+  <ol></ol>
+</section>
+
+<h2 id="all">All simulations</h2>
 <div id="simulations"></div>
 
 <section class="open" aria-labelledby="open-title">

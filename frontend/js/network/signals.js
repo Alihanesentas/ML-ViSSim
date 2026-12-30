@@ -2,6 +2,8 @@
 // point: what a neuron answers, times the weight of the connection it runs along.
 
 import { built } from "../core/formula.js";
+import { TONES } from "../core/neurons.js";
+import { cssColor, isLight } from "../core/theme.js";
 import { PLANE, featuresOf } from "./features.js";
 
 export const BEND = {
@@ -16,7 +18,7 @@ export function addActivation(formula, { tree }) {
 const ONWARD = 520; // milliseconds from one layer to the next
 const REST = 900; // so long the answer can be read
 const MOST = 140; // lights between two layers
-const COLORS = ["51, 140, 237", "231, 102, 36"]; // against and for class 1, as everywhere on the page
+const colors = () => [TONES[0].join(", "), TONES[2].join(", ")]; // against and for class 1, as everywhere on the page
 
 /** The features of one point and what every neuron answers, layer by layer. The last one is the chance of class 1. */
 export function forward(point, { weights, shifts }, activation, features = PLANE) {
@@ -33,7 +35,7 @@ const spot = {};
 function light(color) {
   if (spot[color]) return spot[color];
   const canvas = new OffscreenCanvas(48, 48), pen = canvas.getContext("2d"), fade = pen.createRadialGradient(24, 24, 1, 24, 24, 24);
-  for (const [at, much] of [[0, 1], [0.18, 0.75], [0.45, 0.2], [1, 0]]) fade.addColorStop(at, `rgba(${color}, ${much})`);
+  for (const [at, much] of [[0, 1], [0.3, 0.9], [0.42, 0.25], [0.7, 0]]) fade.addColorStop(at, `rgba(${color}, ${much})`);
   pen.fillStyle = fade;
   pen.fillRect(0, 0, 48, 48);
   return (spot[color] = canvas);
@@ -47,15 +49,22 @@ export class Signals {
 
   set(on) {
     this.on = on;
-    cancelAnimationFrame(this.waiting);
+    this.once = false;
     this.#empty();
-    if (on) this.waiting = requestAnimationFrame((time) => this.#tick(time));
+    this.#start();
   }
 
-  /** Send a certain point next. */
+  /** Send a certain point next. When no others are on their way, this one goes alone. */
   send(index) {
     this.next = index;
     this.trip = null;
+    this.once = !this.on;
+    this.#start();
+  }
+
+  #start() {
+    cancelAnimationFrame(this.waiting);
+    if (this.on || this.once) this.waiting = requestAnimationFrame((time) => this.#tick(time));
   }
 
   /** The way of one point: the lights between the layers, with the strongest ones only. */
@@ -71,11 +80,14 @@ export class Signals {
   }
 
   #tick(time) {
-    if (!this.on) return;
+    if (!this.on && !this.once) return;
     this.waiting = requestAnimationFrame((next) => this.#tick(next));
     const now = this.now();
     if (!now) return this.trip && this.#empty();
-    if (!this.trip || this.trip.run !== now.run || time - this.trip.begun > now.run.sizes.length * ONWARD + REST) this.#begin(time, now);
+    if (!this.trip || this.trip.run !== now.run || time - this.trip.begun > now.run.sizes.length * ONWARD + REST) {
+      if (this.once && this.trip) return this.set(false);
+      this.#begin(time, now);
+    }
     this.#draw(time - this.trip.begun, now);
   }
 
@@ -96,7 +108,7 @@ export class Signals {
   }
 
   #draw(gone, { run, layout: { at, wire, side, last } }) {
-    const pen = this.#clear(), { point, right, answers, lights } = this.trip, layers = run.sizes.length;
+    const pen = this.#clear(), COLORS = colors(), { point, right, answers, lights } = this.trip, layers = run.sizes.length;
     const here = (left, middle, size) => [left + ((point[0] + run.reach) / (2 * run.reach)) * size, middle - size / 2 + ((run.reach - point[1]) / (2 * run.reach)) * size];
     // Where the light has been, the place of the point shows in the picture of every neuron.
     for (let l = 0; l < layers; l++) {
@@ -109,12 +121,12 @@ export class Signals {
         pen.strokeStyle = `rgba(${color}, ${0.25 + 0.75 * strength * Math.max(flash, 0.35)})`;
         pen.lineWidth = 1 + 2.2 * strength * Math.max(flash, 0.3);
         pen.beginPath();
-        pen.roundRect(left - 1, y - size / 2 - 1, size + 2, size + 2, Math.min(9, size / 5 + 1));
+        pen.roundRect(left - 1, y - size / 2 - 1, size + 2, size + 2, 3);
         pen.stroke();
         const [a, b] = here(left, y, size), radius = end ? 4.5 : Math.max(1.6, side / 16);
         pen.beginPath();
         pen.arc(a, b, radius + 1.2, 0, 7);
-        pen.fillStyle = "#fff";
+        pen.fillStyle = `rgb(${cssColor("--rim")})`;
         pen.fill();
         pen.beginPath();
         pen.arc(a, b, radius, 0, 7);
@@ -122,7 +134,8 @@ export class Signals {
         pen.fill();
       });
     }
-    pen.globalCompositeOperation = "lighter";
+    // Light adds up in the dark. On paper it would only become white.
+    if (!isLight()) pen.globalCompositeOperation = "lighter";
     const between = Math.floor(gone / ONWARD);
     for (const { i, j, much, part } of lights[between] ?? []) {
       const picture = light(COLORS[Number(much > 0)]), size = 5 + 13 * part;

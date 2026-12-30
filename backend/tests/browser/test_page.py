@@ -6,9 +6,12 @@ pytest tests/browser
 
 import math
 import os
+import re
 import threading
 from base64 import b64decode, b64encode
+from colorsys import rgb_to_hsv
 from contextlib import contextmanager
+from itertools import pairwise
 
 import numpy as np
 import pytest
@@ -23,7 +26,11 @@ SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent",
     "all-algorithms", "drawing-borders", "playground", "physics"])
     localStorage.setItem(`tour-${page}`, "seen");
 for (const lab of ["curves", "nearness", "dimensions", "memory", "making", "patterns", "tables",
-    "tracking", "bandits", "world", "ties", "digits", "unusual", "meaning", "forecast"])
+    "tracking", "bandits", "world", "ties", "digits", "unusual", "meaning", "forecast",
+    "astray", "family", "law", "energy", "flow", "balance", "doubt", "operator", "chaos",
+    "twice", "offspring", "ants", "swarms", "zoo", "genes", "together", "formula",
+    "growing", "front", "newness", "arms", "rules", "forgetting", "fooled", "pruning",
+    "sampling", "quick", "asking", "alike", "teacher"])
     localStorage.setItem(`tour-lab-${lab}`, "seen");"""
 
 
@@ -89,17 +96,102 @@ def test_playback(page):
 
 
 def test_comparing_and_reloading(page):
-    page.click("#add")
-    ready(page)
-    expect(page.locator(".walker")).to_have_count(3)
+    for count in (3, 4):
+        page.click("#add")
+        ready(page)
+        expect(page.locator(".walker")).to_have_count(count)
     expect(page.locator("#add")).to_be_hidden()
+    expect(page.locator("#company .plus")).to_be_hidden()
     page.locator(".remove").first.click()
     ready(page)
-    expect(page.locator("#numbers .run")).to_have_count(2)
+    expect(page.locator("#numbers .run")).to_have_count(3)
     before = page.locator("#numbers").inner_text()
     page.reload()
     ready(page)
     assert page.locator("#numbers").inner_text() == before
+
+
+def test_the_plus_in_the_picture_brings_an_algorithm(page):
+    names = page.locator("#company li")
+    expect(names).to_have_count(2)
+    page.locator("#company .plus select").select_option("Adam")
+    ready(page)
+    expect(names).to_have_count(3)
+    expect(names.last).to_contain_text("Adam")
+    expect(page.locator("#numbers .run")).to_have_count(3)
+    expect(page.locator(".walker").last.locator("select").first).to_have_value("Adam")
+    names.first.get_by_role("button").click()
+    ready(page)
+    expect(page.locator(".walker")).to_have_count(2)
+    expect(names).to_have_count(2)
+
+
+def test_the_log_leads_to_every_step(page):
+    page.click("#tab-log")
+    now, here = page.locator("#now"), page.locator("#log [aria-current] td")
+    expect(here.first).to_have_text("300")
+    expect(here.first).to_be_in_viewport()
+    page.evaluate("document.querySelector('#panel-log .scroll').scrollTop = 0")
+    row = page.locator("#log tr[data-row='7']")
+    row.locator("[data-run='1']").first.click()
+    expect(now).to_have_text("7 of 300")
+    expect(here.first).to_have_text("7")
+    # The numbers in the picture are those of the row.
+    note = page.locator(".step-note.on")
+    expect(note).to_contain_text("step 7")
+    exact, shown = (
+        float(part.inner_text().replace("−", "-"))
+        for part in (row.locator("[data-run='1']").first, note.locator("b span").first)
+    )
+    assert shown == pytest.approx(exact, rel=1e-3)
+    row.locator("button").focus()
+    page.keyboard.press("ArrowDown")
+    expect(now).to_have_text("8 of 300")
+    expect(note).to_contain_text("step 8")
+    page.click("#back")
+    expect(here.first).to_have_text("7")
+    expect(note).to_contain_text("step 7")
+
+
+def on_the_way(page, part=0.0):
+    """A point of the screen where a step has its dot: the canvas says so with its hand."""
+    box = page.locator("#surface").bounding_box()
+    for row in range(int(140 + part * 200), int(box["height"]) - 130, 12):
+        for column in range(80, int(box["width"]) - 180, 12):
+            at = box["x"] + column, box["y"] + row
+            page.mouse.move(*at)
+            if page.locator("#surface.on-step").count():
+                return at
+    raise AssertionError("There is no step to click")
+
+
+def test_a_click_on_a_step_shows_its_numbers(page):
+    note = page.locator(".step-note.on .step-words")
+    page.click("#reset")
+    page.click("#step")
+    rest(page)
+    expect(note).to_have_count(0)
+    at = on_the_way(page)
+    page.mouse.click(*at)
+    expect(note).to_have_count(1)
+    assert re.match(r"step [01]\n[−\d.]+\n[−\d.]+\ncost [\d.]+$", note.inner_text())
+    # It says what the backend has calculated, as the list of the start does.
+    if note.inner_text().startswith("step 0"):
+        start = page.input_value("#start0").replace("-", "−")
+        assert note.locator("b span").first.inner_text() == start
+    page.keyboard.press("Escape")
+    expect(note).to_have_count(0)
+    page.mouse.click(*at)
+    expect(note).to_have_count(1)
+    # To turn the picture is no click. One beside every step closes the numbers.
+    page.mouse.move(at[0] + 60, at[1] + 60)
+    page.mouse.down()
+    page.mouse.move(at[0] + 90, at[1] + 70, steps=4)
+    page.mouse.up()
+    expect(note).to_have_count(1)
+    box = page.locator("#surface").bounding_box()
+    page.mouse.click(box["x"] + 20, box["y"] + box["height"] / 2)
+    expect(note).to_have_count(0)
 
 
 def test_start_on_the_surface(page):
@@ -215,6 +307,37 @@ def test_the_next_step_against_the_steepest_way_down(page):
     expect(page.locator(".walker .formula").first).to_have_text("w ← w − rate · slope")
 
 
+def test_one_line_says_what_each_method_was_checked_against(page):
+    line = page.locator("#checked")
+    page.locator("#walkers .remove").last.click()
+    page.locator("#walkers select").first.select_option("Adam")
+    expect(line).to_have_text("Adam: checked against PyTorch 2.16, to 9 digits.")
+    link = line.locator("a").get_attribute("href")
+    assert "/docs/validation.md#algorithm-" in link
+    page.locator("#walkers select").first.select_option("RandomSearch")
+    expect(line).to_contain_text("Random search: not checked against anything outside the app.")
+
+
+@pytest.mark.parametrize(
+    "place, words",
+    [
+        ("lab.html?page=memory", "PyTorch"),
+        ("lab.html?page=swarms", "Clerc and Kennedy"),
+        ("lab.html?page=bandits", "checked against"),
+        ("clusters.html", "scikit-learn"),
+        ("borders.html", "libsvm"),
+        ("diffusion.html", "PyTorch"),
+        ("race.html", "exact fractions"),
+        ("maze.html", "linear programming"),
+    ],
+)
+def test_the_other_pages_say_it_too(page, address, place, words):
+    page.goto(address + place)
+    line = page.locator("#checked")
+    expect(line).to_contain_text(words, ignore_case=True, timeout=60_000)
+    assert "/docs/validation.md#" in line.locator("a").first.get_attribute("href")
+
+
 def test_a_removed_algorithm_while_the_backend_is_slow(page):
     """The numbers belong to the walkers they were made with, not to the present ones."""
     page.route("**/run_simulation", lambda route: None)
@@ -245,6 +368,20 @@ def test_a_look_at_the_import_keeps_the_start(page):
     ready(page)
     assert page.input_value("#start0") == before
     expect(page.locator("#message")).to_have_text("")
+
+
+def test_an_older_link_keeps_all_its_walks(page, address):
+    page.select_option("#example", label="A long, narrow valley")
+    ready(page)
+    expect(page.locator(".walker")).to_have_count(3)
+    # Links from before the ground was yellow and red say "--run-2" where new ones say "--way-2".
+    older = page.url.replace("--way-", "--run-")
+    assert older != page.url
+    # A place of the same site without pictures, whose loading would be broken off.
+    page.goto(f"{address}health")
+    page.goto(older)
+    ready(page)
+    expect(page.locator(".walker")).to_have_count(3)
 
 
 @pytest.mark.parametrize(
@@ -397,8 +534,9 @@ def test_the_log_by_epoch(page):
     expect(page.locator("#log th").first).to_have_text("Epoch")
     expect(page.locator("#numbers .status").first).to_contain_text("epoch 23.1")
     page.locator("#time").evaluate("e => { e.value = 26; e.dispatchEvent(new Event('input')) }")
-    first = page.locator("#log tbody tr").nth(24).locator("td")
+    first = page.locator("#log tr[data-row='2'] td")
     expect(first.first).to_have_text("2")
+    expect(page.locator("#log [aria-current] td").first).to_have_text("2")
     shown = page.locator("#numbers .value").first.text_content().split()[0]
     expect(first.nth(3)).to_have_text(shown)
     page.select_option("#model", "himmelblau")
@@ -504,16 +642,51 @@ def apart(page, *pictures):
     )
 
 
-def shows(canvas, picture):
-    """Wait until it is the one from before. A slow machine takes its time.
+# Of 255. Under a half transparent panel the browser may round a colour differently, by up to 3.
+SAME = 4
 
-    Under a half transparent panel the browser may round a colour differently.
-    """
+
+def difference(page, *pictures):
+    """Where two screenshots differ, in words for somebody who cannot see them."""
+    return page.evaluate(
+        """async ([pictures, same]) => {
+            const [one, other] = await Promise.all(pictures.map(async (text) => {
+                const image = new Image();
+                image.src = `data:image/png;base64,${text}`;
+                await image.decode();
+                const { width, height } = image;
+                const pen = new OffscreenCanvas(width, height).getContext("2d");
+                pen.drawImage(image, 0, 0);
+                return { width, height, data: pen.getImageData(0, 0, width, height).data };
+            }));
+            const { width, height } = one;
+            if (width !== other.width || height !== other.height)
+                return `${width} x ${height}, before ${other.width} x ${other.height}`;
+            let points = 0, most = 0, [left, top, right, bottom] = [width, height, 0, 0];
+            for (let k = 0; k < one.data.length; k++) {
+                const far = Math.abs(one.data[k] - other.data[k]);
+                if (far <= same) continue;
+                const x = (k >> 2) % width, y = Math.floor((k >> 2) / width);
+                points++;
+                most = Math.max(most, far);
+                [left, top] = [Math.min(left, x), Math.min(top, y)];
+                [right, bottom] = [Math.max(right, x), Math.max(bottom, y)];
+            }
+            return `${points} values, by up to ${most}, `
+                + `from ${left}, ${top} to ${right}, ${bottom} of ${width} x ${height}`;
+        }""",
+        [[b64encode(picture).decode() for picture in pictures], SAME],
+    )
+
+
+def shows(canvas, picture):
+    """Wait until it is the one from before. A slow machine takes its time."""
     for _ in range(50):
-        if apart(canvas.page, canvas.screenshot(), picture) <= 2:
+        if apart(canvas.page, canvas.screenshot(), picture) <= SAME:
             return
         canvas.page.wait_for_timeout(200)
-    raise AssertionError("The picture is another one")
+    where = difference(canvas.page, canvas.screenshot(), picture)
+    raise AssertionError(f"The picture is another one: {where}")
 
 
 def rest(page):
@@ -611,6 +784,43 @@ def test_moving_through_the_space(page):
     expect(page.locator("#follow")).to_have_attribute("aria-pressed", "false")
     rest(page)
     assert box_of(page, "lowest")["x"] == pytest.approx(home["x"], abs=2)
+
+
+def test_depth_can_be_the_colour_of_falling_light(page):
+    light = page.evaluate(
+        """async () => {
+          const { cssLight, wavelengthAt } = await import("/js/core/spectrum.js");
+          const depths = Array.from({ length: 13 }, (_, k) => k / 12);
+          return {
+            nm: depths.map(wavelengthAt),
+            colours: depths.map((depth) => cssLight(depth).match(/\\d+/g).map(Number)),
+          };
+        }"""
+    )
+    assert light["nm"][0] == 700 and light["nm"][-1] == 400
+    assert light["nm"] == sorted(light["nm"], reverse=True)
+    # Red, orange, yellow, green, blue and violet follow in equal steps, none is left out.
+    hues = [360 * rgb_to_hsv(*c)[0] for c in light["colours"]]
+    assert hues == sorted(hues)
+    assert hues[0] == pytest.approx(0, abs=5) and hues[-1] == pytest.approx(277, abs=5)
+    assert max(b - a for a, b in pairwise(hues)) < 50
+
+    rest(page)
+    scale, switch = page.locator("#depth-scale"), page.locator("label:has(#redshift)")
+    canvas = page.locator("#surface")
+    before = canvas.screenshot()
+    expect(scale).not_to_contain_text("nm")
+    switch.click()
+    expect(scale.locator("span").first).to_contain_text("700 nm")
+    expect(scale.locator("span").last).to_contain_text("400 nm")
+    rest(page)
+    assert apart(page, canvas.screenshot(), before) > 50
+    # Without any depth colours there is no redshift either.
+    page.locator("label:has(#depth)").click()
+    expect(page.locator("#redshift")).not_to_be_checked()
+    page.locator("label:has(#depth)").click()
+    expect(scale).not_to_contain_text("nm")
+    shows(canvas, before)
 
 
 def test_depth_colours_can_be_switched_off(page):

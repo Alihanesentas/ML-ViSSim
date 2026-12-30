@@ -93,6 +93,14 @@ class Value:
         out = np.exp(self.data)
         return Value(out, ((self, lambda g: g * out),))
 
+    def sin(self):
+        a = self.data
+        return Value(np.sin(a), ((self, lambda g: g * np.cos(a)),))
+
+    def cos(self):
+        a = self.data
+        return Value(np.cos(a), ((self, lambda g: g * -np.sin(a)),))
+
     def log(self):
         a = self.data
         return Value(np.log(a), ((self, lambda g: g / a),))

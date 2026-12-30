@@ -46,6 +46,7 @@ files can serve it.
 | `POST /set_up_equation` | from the `text` of a differential equation: the model, its first weights, the equations and conditions, and the columns |
 | `POST /read_table` | the columns with numbers in the `content` of a CSV |
 | `POST /run_playground` | up to four `walkers` learn the weights of a model of one's own, with a surface over two `axes`. With `equations` (a `text` and a `weight` each) they solve these instead of learning from a `loss`. The answer then has the `parts` of the cost and the `pulls` of each equation, and `inside` the formulas of the neurons, the slopes and the equations |
+| `POST /check_equation` | the same request, with the weights that were `found`. Trains four more networks for the equations and says which of them speak `against` the answer, and at which `place` a law is `broken` most |
 | `POST /read_equations` | the unknowns, variables and numbers in the `text` of equations with functions of one's own |
 | `POST /set_up_physics` | from the `text` of equations: the unknowns, the numbers, and a loss as a list of `terms` with suggested weights. `data` says where the measurements come from, `world` which equations really hold if it is not the same ones |
 | `POST /compare_physics` | the same network trained with and without the equations: predictions, every term, every pull and the errors in each region at up to 48 steps |
@@ -100,7 +101,8 @@ backend/              Python and NumPy, behind a small HTTP interface
   app.py              starts it
   api/                one file of addresses for every page
   core/               what everything builds on: errors, settings, packed numbers, typed-in formulas
-                      (`script.py` is the language of the playground, `graph.py` its slopes)
+                      (`script.py` is the language of the playground, `graph.py` its slopes, `kept.py` holds
+                      trainings between two requests)
   algorithms/         the ways down a surface
   models/             the models and their slopes
   services/           the calculations of the pages, one folder for each kind
@@ -118,9 +120,11 @@ backend/              Python and NumPy, behind a small HTTP interface
 frontend/             plain HTML, CSS and JavaScript, no build step
   *.html              one file for each page
   css/                style.css for all pages, and one file for a page that needs more
-  js/core/            what the pages share: requests, playback, sliders, charts, camera, tour, video
+  js/core/            what the pages share: requests, playback (`player.js`), settings (`planform.js`), sliders,
+                      the field to draw in (`pad.js`), charts, camera, tour, video
   js/surface/         the first page: the surface, the balls, own functions and rules
   js/network/ ...     one folder for every other page. main.js connects its settings and its pictures
+  help/               what the small sign beside every control says, one file for each page. `js/core/help.js` shows it
   assets/             icon and pictures
   vendor/             three.js
 
@@ -135,8 +139,14 @@ standalone/           what it takes to run both without a server
 - **An algorithm:** one class in `backend/algorithms/`, registered in its `__init__.py`, and the same as a short
   function in `backend/recipes/`. The page finds it by itself.
 - **A model:** one class in `backend/models/`, registered in its `__init__.py`.
-- **A lab:** one file in `backend/labs/`, one line in its `__init__.py` and one in `frontend/js/core/pages.js`. It
-  returns its settings, layers, curves and tables; `js/lab/` draws them and knows no method.
+- **A lab:** one file in `backend/labs/`, its name in `__init__.py` and one line in `frontend/js/core/pages.js`.
+  The file holds a `Lab` under its own name in capital letters, and is read only when somebody opens it. It returns its
+  settings, layers, curves and tables; `js/lab/` draws them and knows no method. With `clicks` a lab takes points, with
+  `draws` a curve drawn by hand.
+- **A setting:** a sentence or two in `frontend/help/`, under its name. `method.name` is for the setting of one method alone,
+  and options have words of their own. A test fails for every control and option that has none.
+- **A part of the guide:** a `<section>` in `frontend/guide.html`. Its links carry the exact names of examples, and `<dfn>` marks where
+  a word is explained. `js/core/guide.js` shows the part beside its simulation. A test fails for a page without a part.
 - **An example:** one entry in the `examples.js` of its page.
 
 Slopes are never estimated. `backend/labs/slopes.py` finds them for any calculation, and `backend/core/expressions.py` for

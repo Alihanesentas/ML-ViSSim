@@ -9,7 +9,7 @@ from flask import Blueprint, jsonify
 from api import requests as read
 from core.errors import InvalidInput
 from core.packing import packed
-from services.data.table import Table
+from services.data.table import number_columns
 from services.equations.reference import NoReference
 from services.equations.set_up import marks_of
 from services.physics import comparing, measuring
@@ -26,8 +26,6 @@ MOST_ROWS = 5000
 # Measured on a laptop (M1): 1e8 to 4e8 in a second, so this is 15 to 60 seconds. Without a server
 # the browser needs about twice as long.
 MOST_WORK = 6e9
-# What programs write into a cell without a value.
-EMPTY = {"nan", "na", "n/a", "null", "none", "-"}
 AXES = ("count", "noise", "weight", "number")
 
 
@@ -55,30 +53,6 @@ def _spans(body: dict) -> tuple:
     )
 
 
-@lru_cache(maxsize=4)
-def _table(content: str) -> tuple[tuple[str, np.ndarray], ...]:
-    """Every column with numbers, by its own name. An empty cell is no number."""
-    table = Table(content)
-    width = max((len(row) for row in table.rows), default=0)
-    rows = [[*row, *[""] * (width - len(row))] for row in table.rows]
-    if not 5 <= len(rows) <= MOST_ROWS:
-        raise InvalidInput(f"The table has {len(rows)} rows. It needs 5 to {MOST_ROWS}.")
-    found = []
-    for k in range(width):
-        cells = ["" if row[k].strip().lower() in EMPTY else row[k].strip() for row in rows]
-        numbers = [table.number(cell) for cell in cells]
-        # A word in a column makes it a column of words.
-        if any(n is None and cell for n, cell in zip(numbers, cells, strict=True)):
-            continue
-        values = np.array([np.nan if n is None else n for n in numbers], dtype=float)
-        if np.isfinite(values).any():
-            named = table.named and k < len(table.header) and table.header[k].strip()
-            found.append((named or f"Column {k + 1}", values))
-    if len(found) < 2:
-        raise InvalidInput("The table needs at least two columns with numbers")
-    return tuple(found)
-
-
 class Asked:
     """One request, read once: the equations, the data and what the networks are told."""
 
@@ -88,7 +62,7 @@ class Asked:
         self.table = read.one_of(self.data, "kind", "made", ("made", "table")) == "table"
         self.columns, self.roles, spans = {}, {}, _spans(body)
         if self.table:
-            self.columns = dict(_table(read.text(self.data, "content")))
+            self.columns = dict(number_columns(read.text(self.data, "content"), MOST_ROWS))
             self.roles = {
                 name: column
                 for name, column in read.table(self.data, "roles").items()
@@ -314,7 +288,7 @@ def create_physics_api() -> Blueprint:
     @api.post("/read_physics_table")
     def read_physics_table():
         """The columns of a table that have numbers, with their ranges."""
-        columns = _table(read.text(read.json_body(), "content"))
+        columns = number_columns(read.text(read.json_body(), "content"), MOST_ROWS)
         return jsonify(
             {
                 "columns": [

@@ -1,0 +1,527 @@
+"""No one in charge: ants on two bridges, slime mould, birds and particles. Simple rules for each one, and
+an order that nobody has planned. The swarm methods have their ideas from here."""
+
+import numpy as np
+
+from labs.lab import SQUARE, Dial, Example, Frame, Lab, Method, cells, dots, lines, percent
+
+START = 200  # in so many seconds all ants have set out
+OTHERS = 20  # so many other seeds show whether it is chance
+SEED = Dial("seed", "Seed", 1, 0, 99, whole=True)
+
+
+# ---- Ants on two bridges
+
+
+def smells(short, long, base=20.0, power=2.0):
+    """The chance that an ant takes the short way, as Deneubourg and others measured it."""
+    return (base + short) ** power / ((base + short) ** power + (base + long) ** power)
+
+
+class Bridges:
+    """Goss and others 1989. Every ant leaves scent at both ends of the way it has taken."""
+
+    def __init__(self, s, seed):
+        self.rng, self.s = np.random.default_rng(seed), s
+        self.time, self.took = 0, np.zeros((0, 2), dtype=int)
+        self.scent = np.zeros((2, 2))  # at the nest and at the food, on the short and the long way
+        self.place = -self.rng.random(s.ants) * START  # below zero: still in the nest
+        self.way, self.back = np.zeros(s.ants, dtype=int), np.zeros(s.ants, dtype=bool)
+        self.out = np.zeros(s.ants, dtype=bool)
+
+    def choose(self, k, end):
+        """Ant k stands at one end and takes one of the two ways."""
+        open_ = self.time >= self.s.late
+        chance = smells(*self.scent[end], self.s.base, self.s.power) if open_ else 0.0
+        self.way[k] = int(self.rng.random() >= chance)
+        self.scent[end, self.way[k]] += 1
+        self.took = np.vstack([self.took, [self.time, self.way[k]]])
+
+    def step(self):
+        long = np.where(self.way == 0, 1.0, self.s.ratio)
+        # Twenty seconds for the short way.
+        self.place = self.place + np.where(self.out, 1 / (20 * long), 1)
+        for k in np.flatnonzero(~self.out & (self.place >= 0)):
+            self.out[k], self.place[k] = True, 0
+            self.choose(k, 0)
+        for k in np.flatnonzero(self.out & (self.place >= 1)):
+            end = 0 if self.back[k] else 1
+            self.scent[end, self.way[k]] += 1
+            self.back[k] = not self.back[k]
+            self.place[k] = 0
+            self.choose(k, end)
+        self.scent *= 1 - self.s.fades
+        self.time += 1
+
+    def share(self, last=200):
+        """How many of the last choices were the short way."""
+        late = self.took[self.took[:, 0] >= self.time - last]
+        return float((late[:, 1] == 0).mean()) if len(late) else 0.5
+
+
+def _arc(ratio):
+    """Two ways with the wanted lengths: a flat arc above, a long one below."""
+    turn = np.linspace(np.pi, 0, 201)
+
+    def bow(tall):
+        path = np.column_stack([1.3 * np.cos(turn), tall * np.sin(turn)])
+        return path, np.linalg.norm(np.diff(path, axis=0), axis=1).sum()
+
+    short, length = bow(0.45)
+    low, high = 0.0, 9.0
+    for _ in range(40):
+        middle = (low + high) / 2
+        low, high = (middle, high) if bow(middle)[1] < ratio * length else (low, middle)
+    long, _ = bow(low)
+    return [short, long * [1, -1]]
+
+
+def _along(path, place):
+    far = np.concatenate([[0], np.linalg.norm(np.diff(path, axis=0), axis=1).cumsum()])
+    at = place * far[-1]
+    return np.column_stack([np.interp(at, far, path[:, 0]), np.interp(at, far, path[:, 1])])
+
+
+def bridges(s):
+    paths = _arc(s.ratio)
+    low = min(paths[1][:, 1].min(), -0.45)
+    box = (-2, low - 0.25, 2, 0.8)
+    run = Bridges(s, s.seed)
+    # With the same length there is no short one.
+    short, long = ("short", "long") if s.ratio > 1 else ("upper", "lower")
+    others = []
+    for k in range(OTHERS):
+        one = Bridges(s, 1000 + s.seed + k)
+        while one.time < s.time:
+            one.step()
+        others.append(one.share())
+    others = np.array(others)
+    every = max(s.time // 110, 1)
+    ends = [dots([(-1.3, 0)], "ink", size=2.6), dots([(1.3, 0)], 4, size=2.6)]
+    while True:
+        both = run.scent.sum(axis=0)
+        part = both / max(both.sum(), 1)
+        out = run.out
+        spots = [
+            _along(paths[w], np.where(run.back, 1 - run.place, run.place)[out & (run.way == w)])
+            for w in (0, 1)
+        ]
+        shut = run.time < s.late
+        yield Frame(
+            run.time,
+            _bridge_say(run, s, shut),
+            [
+                lines([paths[1]], 4, width=2 + 16 * part[1], alpha=0.35),
+                lines([paths[0]], "bad" if shut else 4, width=2 if shut else 2 + 16 * part[0], alpha=0.35, dash=shut),
+                *ends,
+                dots(np.concatenate(spots), "ink", size=0.8),
+            ],
+            [(percent(run.share()), f"take the {short} way"), (f"{run.time} s", f"{len(run.took)} choices")],
+            {
+                f"take the {short} way, in %": 100 * run.share(),
+                "scent": {f"{short} way": float(both[0]), f"{long} way": float(both[1])},
+            },
+            {
+                f"Of {OTHERS} other seeds": f"{(others > 0.8).sum()} end on the {short} way",
+                f"On the {long} way": str((others < 0.2).sum()),
+                "Undecided": str(((others >= 0.2) & (others <= 0.8)).sum()),
+            },
+            box,
+        )  # fmt: skip
+        if run.time >= s.time:
+            return
+        for _ in range(min(every, s.time - run.time)):
+            run.step()
+
+
+def _bridge_say(run, s, shut):
+    if shut:
+        return "The short way is still closed, so all go the long way and leave their scent there."
+    if run.time < s.time:
+        return "Every ant looks for scent where the ways part. Who took the short way is back first, and so there is scent sooner."
+    if s.ratio == 1 and not 0.2 <= run.share() <= 0.8:
+        return "Nearly all take the same way, though the other one is just as short."
+    if run.share() > 0.8:
+        return "Nearly all take the short way. No ant has compared the two."
+    if run.share() < 0.2:
+        return "They stay on the long way. The scent there is too strong for the short one to win."
+    return "They have not agreed on one way."
+
+
+# ---- Slime mould
+
+
+class Tubes:
+    """Tero, Kobayashi and Nakagaki 2007: a net of tubes, and what flows through them."""
+
+    def __init__(self, s, seed):
+        self.rng, self.s = np.random.default_rng(seed), s
+        side = s.side
+        x, y = np.meshgrid(np.linspace(-1.8, 1.8, side), np.linspace(-1.8, 1.8, side))
+        inner = 1.1 / (side - 1)
+        self.at = np.column_stack([x.ravel(), y.ravel()]) + self.rng.uniform(
+            -inner, inner, (side**2, 2)
+        )
+        links = []
+        for k in range(side**2):
+            row, column = divmod(k, side)
+            if column < side - 1:
+                links.append((k, k + 1))
+            if row < side - 1:
+                links.append((k, k + side))
+                # One of the two diagonals of every field.
+                if column < side - 1:
+                    links.append(
+                        (k, k + side + 1) if self.rng.random() < 0.5 else (k + 1, k + side)
+                    )
+        self.links = np.array(links)
+        a, b = self.links.T
+        self.long = np.linalg.norm(self.at[a] - self.at[b], axis=1)
+        self.wide = self.rng.uniform(0.5, 1, len(links))
+        corners = [0, side**2 - 1, side - 1, side**2 - side]
+        rest = self.rng.permutation([k for k in range(side**2) if k not in corners])
+        self.food = np.array([*corners, *rest])[: s.food]
+        self.flow = np.zeros(len(links))
+
+    def step(self):
+        """One source and one end, drawn anew each time if there are more than two places with food."""
+        start, end = (
+            self.food[:2] if len(self.food) == 2 else self.rng.choice(self.food, 2, replace=False)
+        )
+        a, b = self.links.T
+        ease, count = self.wide / self.long, len(self.at)
+        net = np.zeros((count, count))
+        np.add.at(net, (a, b), -ease)
+        np.add.at(net, (b, a), -ease)
+        net[np.arange(count), np.arange(count)] = -net.sum(axis=1)
+        push = np.zeros(count)
+        push[start] = self.s.stream
+        # The pressure at the end is zero.
+        keep = np.arange(count) != end
+        press = np.zeros(count)
+        press[keep] = np.linalg.solve(
+            net[np.ix_(keep, keep)] + 1e-12 * np.eye(count - 1), push[keep]
+        )
+        self.flow = ease * (press[a] - press[b])
+        much = np.abs(self.flow)
+        # With two places all of the published paper: a tube grows as fast as its flow. With more of them
+        # the growth has a limit, as in the later paper on railways.
+        grows = much**self.s.power
+        if len(self.food) > 2:
+            grows = grows / (1 + grows)
+        self.wide = np.maximum(self.wide + 0.5 * (grows - self.wide), 1e-9)
+
+
+def shortest(at, links, long, start, end):
+    """Dijkstra, or the length of the shortest way between two places."""
+    far = np.full(len(at), np.inf)
+    far[start] = 0
+    a, b = links.T
+    for _ in range(len(at)):
+        new = far.copy()
+        np.minimum.at(new, b, far[a] + long)
+        np.minimum.at(new, a, far[b] + long)
+        if (new == far).all():
+            break
+        far = new
+    return float(far[end])
+
+
+def slime(s):
+    run = Tubes(s, s.seed)
+    two = len(run.food) == 2
+    best = shortest(run.at, run.links, run.long, *run.food[:2]) if two else None
+    a, b = run.links.T
+    paths = np.stack([run.at[a], run.at[b]], axis=1)
+    tree = _tree(run)
+    steps = s.time
+    for k in range(steps + 1):
+        # Its length is that of all ways that what flows takes, on average.
+        way = float((np.abs(run.flow) * run.long).sum() / s.stream) if k else float("nan")
+        alive = run.wide > 0.02 * run.wide.max()
+        whole = float(run.long[alive].sum())
+        if k in _some(steps):
+            show = run.wide > 0.004 * run.wide.max()
+            size = np.sqrt(run.wide[show] / max(run.wide.max(), 1e-12))
+            scores = (
+                [
+                    (
+                        "–" if k == 0 else percent(max(way / best - 1, 0)),
+                        "longer than the shortest way",
+                    ),
+                    (str(int(alive.sum())), f"of {len(alive)} tubes are left"),
+                ]
+                if two
+                else [
+                    (f"{whole / tree:.2f} ×", "as long as the shortest net"),
+                    (str(int(alive.sum())), f"of {len(alive)} tubes are left"),
+                ]
+            )
+            yield Frame(
+                k,
+                _slime_say(k, steps, two, way, best),
+                [
+                    lines(paths, "soft", width=0.7, alpha=0.18),
+                    lines(paths[show], 4, width=(0.6 + 7 * size).round(2).tolist(), alpha=0.75),
+                    dots(run.at[run.food], 1, size=2.6),
+                ],
+                scores,
+                {"tubes that are left": float(alive.sum()), "length of all of them": whole},
+                {"Length of the shortest way": f"{best:.2f}", "Length of its way": "–" if k == 0 else f"{way:.2f}"}
+                if two
+                else {"Length of all tubes": f"{whole:.2f}", "Shortest net without detours": f"{tree:.2f}"},
+            )  # fmt: skip
+        if k < steps:
+            run.step()
+
+
+def _tree(run):
+    """The length of the shortest net that joins all places with food along the links, one place after
+    the other. It may be a little longer than the very shortest one."""
+    food, joined, total = list(run.food), [run.food[0]], 0.0
+    table = {
+        (i, j): shortest(run.at, run.links, run.long, i, j) for i in food for j in food if i < j
+    }
+    while len(joined) < len(food):
+        far, new = min(
+            (table[min(i, j), max(i, j)], j) for i in joined for j in food if j not in joined
+        )
+        total += far
+        joined.append(new)
+    return total
+
+
+def _some(steps):
+    return {round(one) for one in np.linspace(0, steps, min(steps, 90) + 1)}
+
+
+def _slime_say(k, steps, two, way, best):
+    if k == 0:
+        return (
+            "A net of tubes, all about as wide. Something flows from one orange place to the other."
+        )
+    if k < steps:
+        return "Tubes with much flow get wider, the others get thin and disappear."
+    if not two:
+        return "A net is left that joins all places, with a few detours in case a tube breaks."
+    return (
+        "Only the shortest way is left."
+        if way < best * 1.005
+        else "One way is left, and it is not the shortest."
+        if way < best * 1.2
+        else "Several ways are still open."
+    )
+
+
+class Trail:
+    """Jones 2010: particles that smell in three directions, turn to the strongest and leave a trace."""
+
+    def __init__(self, s, seed, side=64):
+        self.rng, self.s, self.side = np.random.default_rng(seed), s, side
+        count = round(s.crowd * side**2)
+        self.at, self.turn = self.rng.random((count, 2)) * side, self.rng.random(count) * 2 * np.pi
+        self.trace = np.zeros((side, side))
+
+    def smell(self, turn):
+        ahead = self.at + self.s.sees * np.column_stack([np.cos(turn), np.sin(turn)])
+        x, y = (np.floor(ahead).astype(int) % self.side).T
+        return self.trace[y, x]
+
+    def step(self):
+        angle = np.radians(self.s.angle)
+        left, front, right = (self.smell(self.turn + one) for one in (angle, 0, -angle))
+        coin = np.where(self.rng.random(len(self.turn)) < 0.5, 1, -1)
+        goes = np.where(
+            (front >= left) & (front >= right),
+            0,
+            np.where((front < left) & (front < right), coin, np.sign(left - right)),
+        )
+        self.turn = self.turn + goes * angle
+        self.at = (self.at + np.column_stack([np.cos(self.turn), np.sin(self.turn)])) % self.side
+        x, y = np.floor(self.at).astype(int).T
+        np.add.at(self.trace, (y % self.side, x % self.side), 5)
+        # The trace spreads to the neighbours and fades.
+        spread = (
+            sum(np.roll(self.trace, (i, j), (0, 1)) for i in (-1, 0, 1) for j in (-1, 0, 1)) / 9
+        )
+        self.trace = 0.9 * spread
+
+
+def trails(s):
+    run = Trail(s, s.seed)
+    wanted = sorted({round(one) for one in np.geomspace(1, s.time + 1, 55) - 1})
+    for k in range(s.time + 1):
+        if k in wanted:
+            tall = run.trace / max(np.quantile(run.trace, 0.99), 1e-9)
+            here = run.trace > run.trace.mean()
+            yield Frame(
+                k,
+                "Particles anywhere, without a trace." if k == 0
+                else "Everyone turns to where it smells strongest, one step ahead, and leaves a trace itself." if k < s.time
+                else "Thin paths have joined to thicker ones. No particle has seen more than a few steps.",
+                [
+                    cells(np.clip(tall, 0, 1)[::-1].round(2) * 0.95, SQUARE, smooth=True, alpha=0.85),
+                    dots(run.at[:300] * 4 / run.side - 2, 4, size=0.55, alpha=0.8),
+                ],
+                [(percent(float(here.mean())), "of the ground is on a path"), (str(len(run.at)), "particles")],
+                {"part of the ground on a path, in %": 100 * float(here.mean())},
+            )  # fmt: skip
+        run.step()
+
+
+# ---- Birds
+
+
+def _gaps(at, wide):
+    """From everybody to everybody, the short way around the edge."""
+    gap = at[None] - at[:, None]
+    return gap - wide * np.round(gap / wide)
+
+
+def flock_step(at, speed, s, wide=4.0):
+    """Reynolds 1987: keep apart, fly as the others do, stay with them."""
+    gap = _gaps(at, wide)
+    far = np.linalg.norm(gap, axis=2) + 1e-12
+    near = (far < s.sight) & (far > 1e-9)
+    many = np.maximum(near.sum(axis=1, keepdims=True), 1)
+    close = near & (far < s.sight / 3)
+    apart = -(gap / far[..., None] ** 2 * close[..., None]).sum(axis=1) * s.sight / 3
+    alike = (speed[None] * near[..., None]).sum(axis=1) / many - speed * near.any(axis=1)[:, None]
+    middle = (gap * near[..., None]).sum(axis=1) / many / s.sight * 0.05
+    speed = speed + 0.05 * s.apart * apart * 0.3 + 0.15 * s.alike * alike + 0.15 * s.middle * middle
+    size = np.linalg.norm(speed, axis=1, keepdims=True)
+    speed = speed / np.maximum(size, 1e-12) * np.clip(size, 0.025, 0.05)
+    return (at + speed + wide / 2) % wide - wide / 2, speed
+
+
+def order(speed):
+    """1 if all fly the same way, near 0 if everybody flies its own."""
+    return float(
+        np.linalg.norm((speed / np.linalg.norm(speed, axis=1, keepdims=True)).mean(axis=0))
+    )
+
+
+def groups(at, reach, wide=4.0):
+    """How many flocks there are: who is within reach of somebody belongs to it."""
+    near = np.linalg.norm(_gaps(at, wide), axis=2) < reach
+    name = np.arange(len(at))
+    while True:
+        new = np.where(near, name[None], len(at)).min(axis=1)
+        if (new == name).all():
+            return name
+        name = new
+
+
+def boids(s):
+    rng = np.random.default_rng(s.seed)
+    at, turn = rng.uniform(-2, 2, (s.birds, 2)), rng.random(s.birds) * 2 * np.pi
+    speed = 0.035 * np.column_stack([np.cos(turn), np.sin(turn)])
+    for k in range(s.time + 1):
+        if k in _some(s.time):
+            name = groups(at, s.sight / 2)
+            many = len(np.unique(name))
+            yield Frame(
+                k,
+                "Everybody flies its own way." if k == 0 else "Keep apart, fly as your neighbours do, stay close to them. That is all a bird knows." if k < s.time else _flock_say(order(speed)),
+                _birds(at, speed),
+                [(f"{order(speed):.2f}", "order, 1 is all the same way"), (str(many), "flock" if many == 1 else "flocks, single birds too")],
+                {"order": order(speed), "flocks": float(many)},
+            )  # fmt: skip
+        at, speed = flock_step(at, speed, s)
+
+
+def _birds(at, speed):
+    ahead = speed / np.linalg.norm(speed, axis=1, keepdims=True)
+    turn = np.arctan2(ahead[:, 1], ahead[:, 0]) / (2 * np.pi) % 1
+    kinds = np.floor(turn * 6).astype(int) % 6
+    return [
+        lines([[p - 0.09 * d, p] for p, d in zip(at, ahead, strict=True)], kinds, width=2.2, alpha=0.9),
+        dots(at, kinds, size=0.7),
+    ]  # fmt: skip
+
+
+def _flock_say(value):
+    if value > 0.9:
+        return "All fly the same way, and nobody has told them where."
+    if value > 0.5:
+        return "Most fly the same way, but not all."
+    return "They have not agreed on a way."
+
+
+def noisy_step(rng, at, turn, s, wide=4.0, go=0.03):
+    """Vicsek and others 1995: fly as those around you do on average, and a little wrong."""
+    near = np.linalg.norm(_gaps(at, wide), axis=2) < s.sight
+    turn = np.arctan2(near @ np.sin(turn), near @ np.cos(turn))
+    turn = turn + s.noise * 2 * np.pi * (rng.random(len(at)) - 0.5)
+    at = at + go * np.column_stack([np.cos(turn), np.sin(turn)])
+    return (at + wide / 2) % wide - wide / 2, turn
+
+
+def noisy(s):
+    rng = np.random.default_rng(s.seed)
+    at, turn = rng.uniform(-2, 2, (s.birds, 2)), rng.random(s.birds) * 2 * np.pi
+    late = []
+    for k in range(s.time + 1):
+        heading = np.column_stack([np.cos(turn), np.sin(turn)])
+        late.append(order(heading))
+        if k in _some(s.time):
+            half = float(np.mean(late[len(late) // 2 :]))
+            yield Frame(
+                k,
+                "Everybody flies its own way." if k == 0 else "Fly as those around you do on average, and a little wrong. There is no other rule." if k < s.time else _flock_say(half),
+                _birds(at, heading),
+                [(f"{late[-1]:.2f}", "order, 1 is all the same way"), (f"{half:.2f}", "over the second half")],
+                {"order": late[-1]},
+            )  # fmt: skip
+        at, turn = noisy_step(rng, at, turn, s)
+
+
+SIGHT = Dial("sight", "How far a bird sees", 0.6, 0.1, 2)
+TOGETHER = Lab(
+    "No one in charge",
+    "Where the ideas for the swarm methods come from. Nobody here looks for a lowest place, and nobody knows the plan, because there is none. Ants and slime mould find the short way all the same, and birds fly as one.",
+    {
+        "bridges": Method(
+            "Ants on two bridges",
+            "An experiment with real ants (Goss and others 1989). An ant chooses by the scent where the ways part, with the measured chance. Line width is scent.",
+            bridges,
+            (Dial("ratio", "Long way, times the short one", 2, 1, 3), Dial("ants", "Ants", 60, 5, 150, whole=True), Dial("late", "Seconds until the short way opens", 0, 0, 1000, whole=True), Dial("fades", "Share of the scent that fades each second", 0, 0, 0.05), Dial("base", "Scent that is not noticed", 20, 1, 100), Dial("power", "How strictly they follow the stronger one", 2, 0, 4), Dial("time", "Seconds", 1000, 100, 2000, whole=True)),
+        ),
+        "slime": Method(
+            "Slime mould",
+            "A slime mould is a net of tubes without a brain. A tube with much flow grows, one with little dies (Tero and others 2007). It finds the shortest way.",
+            slime,
+            (Dial("food", "Places with food", 2, 2, 8, whole=True), Dial("side", "Size of the net", 9, 4, 13, whole=True), Dial("power", "How much wide tubes are favoured", 1, 0.5, 2.5), Dial("stream", "Strength of the flow", 1, 0.2, 5), Dial("time", "Steps", 200, 20, 400, whole=True)),
+        ),
+        "trails": Method(
+            "Particles with noses",
+            "A slime mould made of particles (Jones 2010). Each one smells in three directions, turns to the strongest and leaves a trace itself. Up to 300 of them are drawn.",
+            trails,
+            (Dial("crowd", "Particles for each field", 0.15, 0.02, 0.5), Dial("angle", "Angle between its noses", 45, 5, 120), Dial("sees", "How far ahead they are", 5, 1, 12), Dial("time", "Steps", 150, 50, 600, whole=True)),
+        ),
+        "boids": Method(
+            "Flock of birds",
+            "Three rules for each bird (Reynolds 1987). The particle swarm began as a flock like this. The color is the direction.",
+            boids,
+            (Dial("birds", "Birds", 120, 10, 200, whole=True), SIGHT, Dial("apart", "Keep apart", 1, 0, 3), Dial("alike", "Fly as they do", 1, 0, 3), Dial("middle", "Stay with them", 1, 0, 3), Dial("time", "Steps", 400, 50, 800, whole=True)),
+        ),
+        "noisy": Method(
+            "Birds that make mistakes",
+            "Only one rule, and a mistake each time (Vicsek and others 1995). Below a certain noise order appears all by itself, like ice below zero.",
+            noisy,
+            (Dial("birds", "Birds", 200, 10, 300, whole=True), SIGHT, Dial("noise", "Mistake, 1 is any direction", 0.15, 0, 1), Dial("time", "Steps", 300, 50, 600, whole=True)),
+        ),
+    },
+    (SEED,),
+    (
+        Example("The short way wins", "Both ways are free at first, and every ant takes one by chance. Ants on the short way are back sooner, so more scent is there early, and more ants follow. In the end nearly all take it. It does not always go well: of 20 other seeds 13 end on the short way and 6 on the long one.", "bridges", {}),
+        Example("The short way comes too late", "For the first 500 seconds only the long way is open. When the short one opens, the scent on the long one is so strong that hardly any ant tries it. Real ants had the same trouble in the experiment.", "bridges", {"late": 500}),
+        Example("Two ways of the same length", "Nothing makes one better than the other. Still they do not share evenly: a small lead by chance grows, and nearly every group ends on one side: with 9 of 20 other seeds on one, with 9 on the other.", "bridges", {"ratio": 1}),
+        Example("A slime mould in the maze", "All tubes begin about equally wide. What flows takes all ways at once, and the shorter ones get more of it. They grow, and in the end only the shortest way is left.", "slime", {}),
+        Example("A net for seven places", "Food at seven places, and each time something flows between two of them. A net is left, not a single way. With such a net a slime mould has been compared with the railways around Tokyo.", "slime", {"food": 7, "stream": 3, "power": 1.4, "side": 11}),
+        Example("A net of paths", "Particles that smell only a few steps ahead. First they run anywhere, then a net of paths appears. The paths join, and after a while a few thick ones are left.", "trails", {}),
+        Example("Three rules make a flock", "Colors are directions. In the beginning there are all of them, and in the end the birds nearly have one.", "boids", {}),
+        Example("Too much noise", "The same birds, but each one is off by up to a third of a turn to either side. No order lasts.", "noisy", {"noise": 0.7}),
+    ),
+    rules=False,
+)  # fmt: skip

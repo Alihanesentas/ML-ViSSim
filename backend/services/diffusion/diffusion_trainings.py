@@ -1,49 +1,47 @@
-"""Trainings of diffusion models that go on in short parts, one part per request.
-
-Nothing runs in the background: the page asks for the next part as long as it wants to go on. So it
-works the same way inside a browser, where no thread can be started, and stopping needs no request.
-"""
+"""Trainings of diffusion models that go on in short parts, one part per request."""
 
 import threading
-import time
 from collections import OrderedDict
-from hashlib import sha256
+from collections.abc import Iterator
+from itertools import islice
 
 import numpy as np
 
-from core.errors import InvalidInput, NotFound
+from core.errors import InvalidInput
+from core.kept import InParts, Kept
 from services.data.distance_service import Judge
 from services.diffusion.diffusion_service import (
     Exam,
+    Lesson,
     Plan,
     Walk,
     arrows,
     kept,
     levels,
+    moments,
+    prepare,
     seen_by,
     take_noise_away,
     train,
 )
 
 MOST_WORK = 4e11  # half a minute on a laptop
-PART = 0.25  # seconds of training in one request
 KEPT_TRAININGS = 8
 KEPT_WALKS = 30
 
 
-class Training:
+class Training(InParts):
     """One network, as far as it has learned until now."""
 
     def __init__(self, plan: Plan):
-        self.plan, self.id = plan, name_of(plan)
-        self.state = "learning"
+        super().__init__(plan)
         self.losses: list[float] = []
         self.moments: list[dict] = []
         self._networks: list[np.ndarray] = []
         self._judges: dict[int, Judge] = {}
-        self._exam = Exam(plan)
+        self._exam, self._count = Exam(plan), plan.net().count
+        self._shown: tuple[int, np.ndarray, Iterator[Lesson]] | None = None
         self._steps = train(plan)
-        self._lock = threading.Lock()
         self._take(next(self._steps))
 
     def _take(self, step: tuple) -> None:
@@ -55,20 +53,33 @@ class Training:
             self._networks.append(network)
             self.moments.append({"step": number, "loss_own": own, "loss_new": new})
 
-    def go_on(self, seconds: float = PART) -> None:
-        """Learn for a while. How the steps are cut into parts does not change a number."""
-        end = time.monotonic() + seconds
+    def lessons(self, since: int, count: int) -> tuple[np.ndarray, list[Lesson]]:
+        """For a graphics card that trains instead of `go_on`: the first numbers of the network,
+        and what it is shown in the next steps. Asked in turn, nothing is drawn twice."""
         with self._lock:
-            while self.state == "learning":
-                step = next(self._steps, None)
-                if step:
-                    self._take(step)
-                if len(self.losses) == self.plan.steps:
-                    self.state = "done"
-                elif not step:
-                    self.state = "diverged"
-                elif time.monotonic() >= end:
-                    break
+            if self._shown is None or self._shown[0] != since:
+                begin, lessons = prepare(self.plan)
+                self._shown = since, begin, islice(lessons, since, None)
+            _since, begin, lessons = self._shown
+            some = list(islice(lessons, count))
+            self._shown = since + len(some), begin, lessons
+        return begin, some
+
+    def take_over(self, losses: np.ndarray, networks: np.ndarray) -> None:
+        """What the graphics card has learned: the loss of every step, and the network at every
+        moment after the first."""
+        steps = moments(self.plan.steps)[1:]
+        if losses.shape != (self.plan.steps,) or networks.size != len(steps) * self._count:
+            raise InvalidInput("This does not belong to the training")
+        if not (np.isfinite(losses).all() and np.isfinite(networks).all()):
+            raise InvalidInput("The numbers became too large")
+        with self._lock:
+            if self.losses:
+                return  # another window was faster
+            parts = dict(zip(steps, networks.reshape(len(steps), -1), strict=True))
+            for step, loss in enumerate(losses.tolist(), 1):
+                self._take((step, loss, parts.get(step)))
+            self.state = "done"
 
     def judge(self, points: int) -> Judge:
         if points not in self._judges:
@@ -88,7 +99,7 @@ class Training:
             "state": self.state,
             "step": step,
             "steps": self.plan.steps,
-            "numbers": self.plan.net().count,
+            "numbers": self._count,
             "lowest_loss": self._exam.lowest,
             "moments": list(self.moments),
             "since": since,
@@ -98,27 +109,15 @@ class Training:
 
 class DiffusionTrainings:
     def __init__(self):
-        self._trainings: OrderedDict[str, Training] = OrderedDict()
+        self._trainings: Kept[Training] = Kept(KEPT_TRAININGS, "training")
+        self.get = self._trainings.get
         self._walks: OrderedDict[tuple, dict] = OrderedDict()
         self._lock = threading.Lock()
 
     def begin(self, plan: Plan) -> Training:
-        """The training of this plan, as far as it is. An earlier one goes on where it stopped."""
         if plan.work > MOST_WORK:
             raise InvalidInput("This training is too long: use fewer steps, points or neurons")
-        with self._lock:
-            training = self._trainings.get(name_of(plan)) or Training(plan)
-            self._trainings[training.id] = training
-            self._trainings.move_to_end(training.id)
-            while len(self._trainings) > KEPT_TRAININGS:
-                self._trainings.popitem(last=False)
-        return training
-
-    def get(self, name: str) -> Training:
-        training = self._trainings.get(name)
-        if not training:
-            raise NotFound("This training is not known, or not kept any more: start it again")
-        return training
+        return self._trainings.begin(plan, Training)
 
     def walk(self, training: Training, moment: int, walk: Walk) -> dict:
         """Points on their way from noise to the shape, led by the network of one moment."""
@@ -152,7 +151,3 @@ class DiffusionTrainings:
     def arrows(self, training: Training, moment: int, steps: int) -> np.ndarray:
         stands = levels(training.plan.noise_steps, steps)
         return arrows(training.plan, training.network(moment), stands)
-
-
-def name_of(plan: Plan) -> str:
-    return sha256(repr(plan).encode()).hexdigest()[:16]

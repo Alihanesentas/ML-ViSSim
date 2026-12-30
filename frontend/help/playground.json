@@ -1,0 +1,208 @@
+{
+  "use": [
+    "common",
+    "algorithms"
+  ],
+  "fieldset:has(> #weights)": {
+    "text": "The numbers of your model that are learned. Drag one to see what it does. Every algorithm begins with these values. Without its tick, a weight keeps its value.",
+    "also": {
+      "Another start": "Draws new first weights. If the end is another one too, the ground has several valleys.",
+      "Go on from here": "Makes the weights that the first algorithm has at the step shown the new start for all."
+    },
+    "plain": true,
+    "covers": "#weights input, #shuffle, #take"
+  },
+  "spread": "When you press Another start, each weight is drawn from about this far around 0. Far starts can end in other valleys.",
+  "#data-part .switch": {
+    "name": "Data",
+    "options": {
+      "made": "Rows are made from a rule you write, with noise. So the right answer is known.",
+      "table": "Your own file with any number of columns."
+    }
+  },
+  "#made > .wide": {
+    "name": "The true y",
+    "text": "The rule the rows are made from. The model never sees it. If it can become the same as your model, the fit can be perfect, apart from the noise.",
+    "covers": "#rule"
+  },
+  "#spans": {
+    "name": "Columns",
+    "text": "The name of each column and from where to where its values go. The names can be used in the model.",
+    "covers": "#spans input, #spans button"
+  },
+  "#name-columns": "Gives the columns names and ranges of your own in place of x1, x2 and so on.",
+  "features": "How many columns the data have. The model may use only some of them.",
+  "rows": "How many rows the model learns from. 500 new ones test it and are not counted here.",
+  "noise": "How far y is off the rule by chance. No model can foretell this part.",
+  "reach": "How wide the range of the columns is. Outside of it nothing was learned.",
+  "seed": "The number the rows are drawn from. With a table, it decides which rows are held back.",
+  "noise_kind": {
+    "text": "How the errors are spread. All three are equally wide on average.",
+    "options": {
+      "normal": "Mostly small, rarely large. The usual assumption.",
+      "uniform": "Every error up to a limit is equally likely, and none beyond it.",
+      "heavy": "Mostly small, now and then huge. The squared error suffers from it."
+    }
+  },
+  "growth": "At 0 the noise is the same everywhere. At 1 there is none in the middle of the first column and twice as much at its ends.",
+  "outliers": "Which part of the rows is thrown far off the rule. The new rows have none.",
+  "spacing": {
+    "text": "Where the values of the columns lie.",
+    "options": {
+      "uniform": "Anywhere, all places equally likely.",
+      "normal": "Crowded in the middle, few at the ends.",
+      "even": "At equal distances."
+    }
+  },
+  "gap": "Which part around the middle has no rows to learn from. The new rows lie there too, so you see what a model says where it has never been.",
+  "related": "At 0 the columns have nothing to do with each other. Near 1 they say almost the same, and then the weights cannot be told apart.",
+  "#table .file": "A CSV file with any number of columns. It is only read by the program on your computer.",
+  "#target": {
+    "text": "The column the model has to foretell. All others can be used in the formula.",
+    "plain": true
+  },
+  "label:has(#scaled)": "Moves every column to mean 0 and the same spread. Without it, one with large numbers makes a long, narrow valley.",
+  "share": "Which part of the table is held back to test the model.",
+  "fieldset:has(#walkers)": {
+    "text": "Up to four algorithms learn the same model from the same start. They do not know of each other.",
+    "covers": "#add"
+  },
+  "steps": "How long all of them learn.",
+  "batch": "How many rows each step reads. Few are quick and tremble. It only counts for algorithms with a learning rate and no such setting of their own.",
+  "l2": "Large weights cost something, by their square. It keeps the model calm.",
+  "l1": "Large weights cost something, by their size. It pushes weights that hardly help to exactly 0.",
+  "#writing": {
+    "name": "Way of writing",
+    "text": "The same model, written in two ways.",
+    "options": {
+      "symbols": "With fractions, sums and integrals as in a book.",
+      "text": "As plain text, quicker to type and to copy."
+    }
+  },
+  ".sheet > .top > h2": {
+    "name": "Your model",
+    "text": "A formula. Names that are no column are weights to be learned, a name with an = in a line of its own is a step on the way, and p or the last line is the prediction.",
+    "covers": "#formula, #formula-field, #undo, #redo, #fold",
+    "plain": true
+  },
+  "#goals": {
+    "name": "Goal",
+    "options": {
+      "learn": "Finds the weights with which the model fits the data best.",
+      "solve": "Finds a function that fulfils a differential equation. The model is the function, and data are not needed.",
+      "lowest": "No data: the formula itself is the height, and its lowest place is looked for."
+    }
+  },
+  "#losses": {
+    "name": "Cost of one row",
+    "text": "What a prediction p costs when the truth is y. Choose one, or write your own below.",
+    "options": {
+      "Squared error": "Large errors count much more than small ones.",
+      "Absolute error": "Every error counts in proportion. It has a kink at 0.",
+      "Robust error": "Like the squared one for small errors, like the absolute one for large errors.",
+      "Log loss for classes": "For data with two classes: y is 0 or 1."
+    },
+    "covers": "#loss, #loss-field"
+  },
+  "#own-law > .law": {
+    "name": "Your equation",
+    "text": "The law the function has to fulfil, and below it what is known at the start or at an edge. Without conditions there are many solutions.",
+    "covers": "#law"
+  },
+  ".law-more label:has(#neurons)": "How many neurons each layer of the network has. More can bend more often, and take longer.",
+  ".law-more label:has(#layers)": {
+    "text": "How many hidden layers the network has.",
+    "options": {
+      "1": "Enough for most laws, and easier to train.",
+      "2": "For solutions with sharp bends."
+    }
+  },
+  ".law-more label:has(#pieces)": {
+    "text": "Whether the law is asked over the whole range from the start.",
+    "options": {
+      "1": "Everywhere at once.",
+      "3": "First near the beginning, then further out in 3 steps.",
+      "5": "The same in 5 steps. It can free a network that is stuck at a wrong solution.",
+      "10": "The same in 10 steps, for long ranges."
+    }
+  },
+  "#shown-part": {
+    "text": "Which of the unknown functions is drawn.",
+    "plain": true
+  },
+  "#made-of": "Opens the network and the conditions that were made out of your equation, so that you can change them.",
+  "#equations > h3": {
+    "name": "What the network has to fulfil",
+    "text": "Each equation is checked at many places, and what is missing is squared. The weight says how much one counts against the others.",
+    "covers": "#equation-list *"
+  },
+  "#add-equation": "One more law or condition, with a weight of its own.",
+  ".palette > .hint": {
+    "name": "Symbols",
+    "text": "A click puts the sign where the cursor is in the formula. Boxes that are still empty wait for something.",
+    "covers": "#palette *, #palette-tabs *, .palette button"
+  },
+  "#shows": {
+    "name": "View",
+    "options": {
+      "space": "The cost over two of the weights, and the walks on it.",
+      "fit": "What the models predict, next to the data.",
+      "inside": "What single neurons add, and where the law does not hold yet.",
+      "map": "The prediction over two columns, as colours."
+    }
+  },
+  "#axes": {
+    "name": "Weights shown",
+    "text": "Over which two weights the surface is drawn, to the right and to the back. All others stay still where the cut was made.",
+    "covers": "#axes select"
+  },
+  "#sides": {
+    "name": "Columns shown",
+    "text": "Which two columns the map shows. The others stay at their middle.",
+    "covers": "#sides select"
+  },
+  "#view > #whose": {
+    "text": "Which model is shown.",
+    "plain": true
+  },
+  "#which-law": {
+    "text": "Which of the laws is looked at.",
+    "plain": true
+  },
+  "#cut": "With more than two weights the surface is a cut. This makes it anew through the place where the first algorithm stands now.",
+  "#film": "Plays what is shown here once and saves it as a video file on your computer.",
+  "#check": {
+    "text": "Trains four more networks for the same law, two in the same way and two in another. If they say something else and fulfil the law as well, the answer cannot be trusted.",
+    "covers": "#better"
+  },
+  ".walker select[aria-label=Algorithm]": {
+    "name": "Algorithm",
+    "text": "The rule that makes the next step. All of them learn the same model from the same start."
+  },
+  "[role=tablist]": {
+    "name": "Below the picture",
+    "options": {
+      "tab-cost": "The cost after every step, on learned and on new rows.",
+      "tab-shares": "What each equation adds to the cost, and how hard it pulls.",
+      "tab-found": "The numbers of the law that were looked for.",
+      "tab-paths": "How each weight moves.",
+      "tab-slope": "How steep the ground is. Near 0 the walk has arrived somewhere flat.",
+      "tab-values": "All weights as a table. It can be saved as a file with every step."
+    },
+    "covers": "#save"
+  },
+  "#look-at": {
+    "name": "Place",
+    "text": "The place that is followed through the network, step by step, in the numbers below. It changes nothing in the learning.",
+    "covers": "#look-at input"
+  },
+  ".walker select[aria-label='Begin with a rule']": {
+    "name": "Begin with",
+    "text": "Puts a finished rule into the field below, to use or to change.",
+    "plain": true
+  },
+  ".walker .wide:has(textarea)": {
+    "name": "Rule",
+    "text": "One step, line by line. w is the position, g the slope there and t the number of the step. A name with a line of its own is remembered for the next step."
+  }
+}

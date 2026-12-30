@@ -1,14 +1,17 @@
 // The page on which agents learn to cross a maze. Every value and every move is one of the training.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { EXAMPLES, USUAL } from "./examples.js";
 import { FREE, GOAL, MazeScene, PIT, PRIZE, WALL, WAYS } from "./scene.js";
-import { $, say, showScores, showAbout, connectTabs, connectKeys, clock } from "../core/page.js";
-import { plot } from "../core/plot.js";
+import { $, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, clock } from "../core/page.js";
 import { showPages } from "../core/pages.js";
-import { fill, slider } from "../core/slider.js";
+import { fits, row } from "../core/planform.js";
+import { plot } from "../core/plot.js";
+import { fill } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
 const whole = { whole: true }, fine = { fine: true };
@@ -24,7 +27,7 @@ const CONTROLS = {
 };
 /** What makes another maze. The changes made by hand belong to the old one. */
 const SHAPE = ["kind", "size", "pits", "maze_seed"];
-const COLORS = { q: "--run-1", sarsa: "--run-2", expected: "--run-3" };
+const COLORS = { q: "--way-1", sarsa: "--way-2", expected: "--way-3" };
 const ENDS = { [FREE]: "Ran out of moves", [GOAL]: "Reached the goal", [PIT]: "Fell into a pit", [PRIZE]: "Took the small prize" };
 const MOVES = ["Up", "Right", "Down", "Left"];
 const MEAN = 20;
@@ -342,15 +345,13 @@ function showControls() {
   const { plan, choices } = state;
   for (const [id, controls] of Object.entries(CONTROLS)) {
     $(id).replaceChildren(...controls.map((control) => {
-      const { name, label } = control, set = (value) => {
+      const { name } = control, set = (value) => {
         plan[name] = value;
         if (SHAPE.includes(name)) plan.changed = [];
         showUndo();
         changed();
       };
-      if (!control.pick) return slider(control, plan[name], set);
-      return element("label", { class: "row" }, label, element("select", { "aria-label": label, onchange: (event) => set(event.target.value) },
-        ...choices[name].map((c) => element("option", { value: c.name, selected: c.name === plan[name] }, c.label))));
+      return row(control, plan[name], choices[name], set);
     }));
   }
   $("agents").replaceChildren(...choices.rules.map(({ name, label }) => element("label", { class: "agent", style: `--run:var(${COLORS[name]})` },
@@ -359,6 +360,7 @@ function showControls() {
       if (!chosen.length) event.target.checked = true;
       else { plan.rules = chosen; changed(); }
     } }), element("i", { class: "dot" }), label)));
+  showChecked({ subject: `agent ${plan.rules[0]}` });
   showUndo();
 }
 
@@ -367,8 +369,7 @@ function recall() {
     const kept = JSON.parse(decodeURIComponent(location.hash.slice(1)));
     for (const control of Object.values(CONTROLS).flat()) {
       const value = kept[control.name];
-      const fits = control.pick ? state.choices[control.name].some((c) => c.name === value) : Number.isFinite(value) && value >= control.low && value <= control.high && (!control.whole || Number.isInteger(value));
-      if (fits) state.plan[control.name] = value;
+      if (fits(control, value, state.choices[control.name])) state.plan[control.name] = value;
     }
     const rules = state.choices.rules.map((r) => r.name).filter((name) => kept.rules?.includes?.(name));
     if (rules.length) state.plan.rules = rules;
@@ -387,12 +388,13 @@ function connect() {
     showControls();
     $("example-text").textContent = text;
     play(false);
-    train(() => play(true));
+    train();
   });
   $("another").addEventListener("click", () => { Object.assign(state.plan, { maze_seed: (state.plan.maze_seed + 1) % 100, changed: [] }); showControls(); changed(); });
   $("undo").addEventListener("click", () => { state.plan.changed = []; showUndo(); changed(); });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setFrame(0, 0); });
+  connectSteps((by) => { play(false); move(by); }, "move");
   $("time").addEventListener("input", (event) => { const frame = event.target.valueAsNumber; play(false); setFrame(frame); });
   for (const radio of document.getElementsByName("view")) radio.addEventListener("change", () => { $("stage").classList.toggle("flat", radio.value === "2d"); scene.setView(radio.value); });
   for (const radio of document.getElementsByName("show")) radio.addEventListener("change", () => { state.show = radio.value; redraw(); });
@@ -428,6 +430,11 @@ function connect() {
     next.focus();
   });
 
+  onTheme(() => {
+    if (!state.run) return;
+    scene.setMaze(state.run.maze, state.run.agents.map((agent) => agent.color));
+    redraw();
+  });
   connectTabs(redraw);
   connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); move(1); }, ArrowLeft: () => { play(false); move(-1); }, r: () => { play(false); setFrame(0, 0); },
       f: () => $("follow").click(), 0: () => document.querySelector("[data-place]").click() }, () => state.run, (key, down) => scene.cameras.press(key, down));
@@ -451,6 +458,5 @@ showControls();
 showPlace(null);
 connect();
 train(() => {
-  play(true);
   offerTour("learning-agent", TOUR, !shared);
 });

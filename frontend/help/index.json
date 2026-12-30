@@ -1,0 +1,174 @@
+{
+  "use": [
+    "common",
+    "algorithms",
+    "models",
+    "surfaces"
+  ],
+  "#source": {
+    "name": "Data",
+    "text": "What the model learns from: points made here, or a table of your own.",
+    "options": {
+      "generate": "Draws random points around a rule that you choose.",
+      "import": "Reads two columns of a CSV file. The file stays on this computer."
+    }
+  },
+  "#data-formula": "The rule the points are drawn around, as a formula of x. The noise comes on top of it.",
+  "#samples": "How many points are drawn. More points make the lowest place more certain. They do not make the noise smaller.",
+  "#noise": "How far the points scatter around the true rule. At 0 they lie exactly on it. With two classes, more noise mixes them more.",
+  "#outliers": "How many of 100 points are thrown far off the rule, by 4 to 8. With squared error a few of them can move the whole valley. Two classes have none.",
+  "#seed": "The number the random points are made from. The same seed gives the same points again. A higher seed is not better.",
+  "#import .file": "A CSV file with one row for each point. It is read in your browser and by the backend on this computer, and is sent nowhere else.",
+  "#x-column": {
+    "text": "The column the model predicts from.",
+    "plain": true
+  },
+  "#y-column": {
+    "text": "The column it should predict. If it holds only two different values, they become two classes.",
+    "plain": true
+  },
+  "#standardize": "Moves both columns to mean 0 and stretches them to the same spread. Without it, a column with large numbers gives a long, narrow valley that is hard to walk.",
+  "#model-defaults": "Sets all numbers of this model back to what they were at the beginning. Data and algorithms stay.",
+  "#own-begin": {
+    "text": "Puts a finished function into the field below, to use or to change.",
+    "plain": true
+  },
+  "#own-random": "Makes up a hilly surface by chance. It is there to be explored and has no meaning.",
+  "#own-formula": "With an x in it, the formula predicts y, and the loss below turns that into a cost. Without an x it is the height of the surface itself.",
+  "#own-loss-part > .wide": {
+    "name": "Cost of one point",
+    "text": "What a prediction p costs when the truth is y. The height of the surface is the mean over all points. Choose one or type your own."
+  },
+  "#own-losses": {
+    "options": {
+      "Squared error": "Large errors count much more than small ones.",
+      "Absolute error": "Every error counts in proportion. It has a kink at 0.",
+      "Robust error": "Like the squared one for small errors, like the absolute one for large errors.",
+      "Log loss for classes": "For data with two classes: y is 0 or 1."
+    }
+  },
+  "#own .range:not(.range + .range)": {
+    "name": "Range shown",
+    "text": "The part of the surface that is drawn and searched for the lowest place, here for w0. Walks may leave it, and valleys outside are not looked for."
+  },
+  "#own .range + .range": {
+    "name": "Range shown",
+    "text": "The part of the surface that is drawn and searched for the lowest place, here for w1."
+  },
+  "#own-parameters > .parameter": "A name from your formula that is neither learned nor data, so you set it. Drag it, and the surface follows.",
+  ".walker select[aria-label=Algorithm]": {
+    "name": "Algorithm",
+    "text": "The rule that makes the next step out of what it knows about the ground. All of them walk on the same surface, so they can be compared."
+  },
+  ".walker select[aria-label='Begin with a rule']": {
+    "name": "Begin with",
+    "text": "Puts a finished rule into the field below, to use or to change.",
+    "plain": true
+  },
+  ".walker .wide:has(textarea)": {
+    "name": "Rule",
+    "text": "One step, line by line. w is the position, g the slope there and t the number of the step. A name with a line of its own is remembered for the next step."
+  },
+  "#max-steps": "After how many steps a walk is stopped if it has not arrived. More steps do not change the ones before. Many algorithms arrive much earlier.",
+  "fieldset:has(#walkers)": {
+    "text": "Up to four walks on the same surface, each from the same start and with its own colour. They do not know of each other. The button below adds one more.",
+    "covers": "#add"
+  },
+  "fieldset:has(#start0)": {
+    "text": "Where every walk begins: a value for w0 and one for w1. It decides which valley is found, so one start alone proves little. Random picks any place in view.",
+    "covers": "#start0, #start1, #slide0, #slide1, #random"
+  },
+  "#view .switch:has([name=view])": {
+    "name": "View",
+    "options": {
+      "3d": "The surface as a landscape. Height is the cost.",
+      "2d": "The same surface seen from above, with lines of equal height. Good for reading exact places."
+    }
+  },
+  "#look": {
+    "name": "Look",
+    "text": "Only how the surface is drawn. No number changes.",
+    "options": {
+      "clear": "One can see through the surface, so nothing hides a path.",
+      "solid": "A closed block, which shows the shape better but can hide what lies behind."
+    }
+  },
+  "#view .switch:has([name=height])": {
+    "name": "Height",
+    "text": "How the cost is turned into height. The walks stay the same.",
+    "options": {
+      "linear": "Twice the cost is drawn twice as high.",
+      "log": "Low places are stretched and high ones pressed together, so that valleys can be seen in a steep landscape. Heights no longer compare by eye."
+    }
+  },
+  "#view .toggle:has(#depth)": "Colours the surface by its cost, so that heights can be compared at a glance. It adds nothing to the calculation.",
+  "#view .toggle:has(#redshift)": "Depth as the colour of light that falls in and gains energy: from red at the top to violet at the lowest place. Every colour has the same share of the height.",
+  "#swarm-for": {
+    "name": "Algorithm of the swarm",
+    "text": "Which of your algorithms all 256 balls use.",
+    "plain": true
+  },
+  "#places": {
+    "name": "Camera and extras",
+    "options": {
+      "whole": "Turns back to the whole surface.",
+      "w0": "Looks along w1, so that w0 goes from left to right.",
+      "w1": "Looks along w0, so that w1 goes from left to right.",
+      "follow": "Keeps the ball in the middle of the picture while it moves.",
+      "bowl": "Shows what the next step takes the ground for: a bowl with the same slope. The step goes to its bottom. Where the bowl does not fit the ground, the step goes wrong.",
+      "batch": "Shows the ground as the few rows of the next step see it. The step knows nothing else.",
+      "swarm": "Lets 256 balls start all over the surface at once. Their colour is the valley they will arrive in.",
+      "film": "Plays the walk once and saves it as a video file on your computer."
+    }
+  },
+  "[role=tablist]": {
+    "name": "Below the surface",
+    "options": {
+      "tab-cost": "How high every ball stands above the lowest cost, step by step.",
+      "tab-worked": "The formula of the step shown, with its real numbers, to check with a calculator.",
+      "tab-slices": "The surface cut along w0 and along w1 at every ball, and what single rows cost there.",
+      "tab-sizes": "How long every step was, and which learning rate it used.",
+      "tab-log": "A table of all steps. A click on a row goes to that step.",
+      "tab-rates": "Tries 25 learning rates for one algorithm and shows how far down each gets.",
+      "tab-starts": "Walks from 144 starts and shows from where each algorithm arrives.",
+      "tab-others": "Models without such a surface, tried with every value of their one setting."
+    }
+  },
+  "#cost-by": {
+    "name": "Per step or per epoch",
+    "options": {
+      "step": "One point for every step.",
+      "epoch": "One epoch has read every row once. This compares fairly when one algorithm reads few rows per step and another all of them."
+    }
+  },
+  "#worked-for": {
+    "name": "Algorithm",
+    "text": "Whose step is written out.",
+    "plain": true
+  },
+  "#notebook": "Saves the data, the surface and the algorithms as plain Python. It opens in Jupyter, or in Google Colab with File, Upload notebook. Nothing is sent anywhere.",
+  "#log-by": {
+    "name": "Rows of the table",
+    "options": {
+      "step": "One row for every step.",
+      "epoch": "One row each time all data has been read once."
+    }
+  },
+  "#save": "A table of every step with all its digits, for a spreadsheet or a program of your own.",
+  "#rates-for": {
+    "text": "For which of your algorithms the learning rates are tried. Only those with a learning rate are in the list.",
+    "plain": true
+  },
+  "#try": "Takes the same walk with 25 learning rates, up to 300 steps each. A click on a point then uses its rate.",
+  "#walk-all": "Walks from a grid of 12 by 12 starts with every algorithm. One start can be luck, this shows how often each one arrives.",
+  "#other": {
+    "name": "Model",
+    "text": "Models that have no surface to walk on. They have one setting, and trying all its values is the way to choose it.",
+    "options": {
+      "knn": "Answers with the average of the nearest points. Few neighbours follow every point, many smooth it out.",
+      "decision_tree": "Cuts x into pieces and gives each one answer. Deeper trees make more pieces.",
+      "random_forest": "The average of 30 trees, each grown on a random part of the data."
+    }
+  },
+  "#search": "Tries every value in turn. Each is judged on rows it has not learned from: the data is cut into five parts, and each part is predicted from the other four."
+}

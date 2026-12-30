@@ -1,18 +1,22 @@
 // The page of all labs. What there is to set, to see and to say comes from the backend: backend/labs.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
+import { keyOf } from "./keys.js";
 import { LabPlane } from "./plane.js";
-import { $, clock, connectKeys, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
+import { $, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
+import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { plot } from "../core/plot.js";
-import { fill, slider } from "../core/slider.js";
+import { slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const name = new URLSearchParams(location.search).get("page") ?? "curves";
-const MOST_ADDED = 60;
+const MOST_ADDED = 60, DRAWN = 40;  // a drawn curve is kept at 41 places
 const plane = new LabPlane($("plane"));
-const state = { lab: null, plan: null, run: null, frame: 0, playing: false, cross: null };
+const state = { lab: null, plan: null, table: null, run: null, frame: 0, playing: false, cross: null };
 
 const method = () => state.lab.methods.find((m) => m.name === state.plan.method);
 const usual = (settings) => Object.fromEntries(settings.map((one) => [one.name, one.options ? Object.keys(one.options)[0] : one.value]));
@@ -23,42 +27,36 @@ function planOf(wanted, other = {}) {
   return { method: wanted, added: [], ...usual(lab.settings), ...usual(own), ...other };
 }
 
+/** What a request carries besides the settings: a table of one's own. It never gets into the address. */
+const given = () => (state.table ? { table: state.table.content } : {});
+
 // ---- One run
 
-let working = false, again = false;
-
-async function run(then = () => setFrame(state.run.frames.length - 1)) {
-  again = true;
-  run.then = then;
-  if (working) return;
-  working = true;
-  document.body.setAttribute("aria-busy", "true");
-  try {
-    while (again) {
-      again = false;
-      const plan = structuredClone(state.plan), answer = await post(`run_lab/${name}`, plan);
-      if (!again) state.run = { ...answer, plan };
-    }
-    say("");
-  } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-    say(error.message);
-  } finally {
-    working = false;
-    document.body.removeAttribute("aria-busy");
-  }
-  if (again) return run(run.then);
-  for (const id of ["stage", "facts", "record"]) $(id).inert = false;
-  if (state.run) {
-    $("time").max = Math.max(state.run.frames.length - 1, 1);
-    run.then();
-  }
-  remember();
-}
+const run = newest({
+  state,
+  ask: async (plan) => {
+    const answer = await post(`run_lab/${name}`, { ...plan, ...given() });
+    return () => {
+      state.run = { ...answer, plan };
+      $("time").max = Math.max(answer.frames.length - 1, 1);
+      const [left, bottom, right, top] = answer.frames.at(-1).box;
+      if (answer.equal) $("stage").style.setProperty("--shape", (right - left) / (top - bottom));
+      else $("stage").style.removeProperty("--shape");
+    };
+  },
+  then: () => setFrame(lastFrame()),
+  after: remember,
+});
+const lastFrame = () => state.run.frames.length - 1;
 
 function remember() {
   const tab = $("panel-all").hidden ? undefined : "all";
-  history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify({ ...state.plan, tab }))}`);
+  history.replaceState(null, "", state.table ? location.pathname + location.search : `#${encodeURIComponent(JSON.stringify({ ...state.plan, tab }))}`);
+}
+
+/** What the colours of this run say. */
+function showKey(run) {
+  $("key").replaceChildren(...keyOf(name, run).map(({ sign, color, words }) => element("li", {}, element("i", { class: sign, style: `--run:var(${typeof color === "number" ? `--run-${color + 1}` : `--${color}`})` }), words)));
 }
 
 function setFrame(frame) {
@@ -66,12 +64,9 @@ function setFrame(frame) {
   if (!run) return;
   state.frame = Math.min(Math.max(frame, 0), run.frames.length - 1);
   const k = Math.floor(state.frame), now = run.frames[k];
-  $("time").step = state.playing ? "any" : 1;
-  $("time").value = state.playing ? state.frame : k;
-  $("time").setAttribute("aria-valuetext", `Step ${now.step}`);
-  fill($("time"));
-  $("now").textContent = `Step ${now.step} of ${run.frames.at(-1).step}`;
+  showTime(state, k, now.step, run.frames.at(-1).step);
   if (state.shown?.run === run && state.shown.k === k) return;
+  if (state.shown?.run !== run) showKey(run);
   state.shown = { run, k };
   plane.draw(run, k, state.cross);
   showScores(now.scores);
@@ -112,7 +107,7 @@ const all = { key: null, runs: [], working: false };
 
 async function showAll(run) {
   const { lab } = state, shared = Object.fromEntries([...lab.settings.map((one) => one.name), "added"].map((one) => [one, run.plan[one]]));
-  const key = JSON.stringify(shared), list = $("ends");
+  const key = JSON.stringify([shared, state.table?.at]), list = $("ends");
   if (all.key !== key) {
     Object.assign(all, { key, shared, runs: [], drawn: null });
     list.replaceChildren();
@@ -123,7 +118,7 @@ async function showAll(run) {
   try {
     while (all.runs.length < lab.methods.length) {
       const asked = all.key, one = lab.methods[all.runs.length];
-      const answer = await post(`run_lab/${name}`, { ...planOf(one.name, all.shared), last: true });
+      const answer = await post(`run_lab/${name}`, { ...planOf(one.name, all.shared), ...given(), last: true });
       if (asked !== all.key) continue;
       all.runs.push(answer);
       const canvas = element("canvas", { "aria-hidden": "true" }), [value, what] = answer.frames[0].scores[0];
@@ -141,25 +136,10 @@ async function showAll(run) {
 
 // ---- Playback
 
-const moving = clock((passed) => {
-  // A few frames are shown slowly, many of them in about twelve seconds.
-  setFrame(state.frame + (passed * Number($("speed").value)) / Math.min(900, 12000 / state.run.frames.length));
-  if (state.frame >= state.run.frames.length - 1) play(false);
-  return state.playing;
-});
+// A few frames are shown slowly, many of them in about twelve seconds.
+const play = player({ state, setFrame, last: lastFrame, pace: () => Math.min(900, 12000 / state.run.frames.length) / Number($("speed").value) });
 
-function play(on) {
-  state.playing = on;
-  if (!on || !state.run) {
-    moving(false);
-    return setFrame(Math.floor(state.frame));
-  }
-  if (state.frame >= state.run.frames.length - 1) setFrame(0);
-  moving(true);
-}
-
-const flat = { canvas: $("plane"), labels: element("div", { hidden: true }), draw() { this.ondrawn?.(); } };
-$("stage").append(flat.labels);
+const flat = flatScene($("plane"));
 
 function filmOf() {
   const { run } = state;
@@ -175,7 +155,7 @@ function filmOf() {
 
 // ---- Settings
 
-function adopt(plan, then = () => play(true)) {
+function adopt(plan, then) {
   $("example").value = "";
   $("example-text").textContent = "";
   play(false);
@@ -193,7 +173,7 @@ function control(one) {
     run();
   };
   if (!one.options) return slider(one, plan[one.name], set);
-  return element("label", { class: "row" }, one.label, element("select", { "aria-label": one.label, onchange: (event) => set(event.target.value) },
+  return element("label", { class: "row", "data-name": one.name }, one.label, element("select", { "aria-label": one.label, onchange: (event) => set(event.target.value) },
     ...Object.entries(one.options).map(([value, label]) => element("option", { value, selected: value === plan[one.name] }, label))));
 }
 
@@ -201,10 +181,30 @@ function showControls() {
   const { plan, lab } = state;
   $("method").value = plan.method;
   $("method-text").textContent = method().about;
+  showChecked({ subject: `lab ${name} ${plan.method}` });
   $("method-controls").replaceChildren(...method().settings.map(control));
   $("data-controls").replaceChildren(...lab.settings.map(control));
   $("clear").hidden = !plan.added.length;
-  $("clear").textContent = `Remove my ${plan.added.length === 1 ? "point" : `${plan.added.length} points`}`;
+  $("clear").textContent = lab.draws ? "Remove what I drew" : `Remove my ${plan.added.length === 1 ? "point" : `${plan.added.length} points`}`;
+}
+
+// ---- A table of a person
+
+function showTable() {
+  $("file-note").textContent = state.table?.name ?? state.lab.table;
+  $("no-table").hidden = !state.table;
+}
+
+function takeTable(table) {
+  state.table = table;
+  showTable();
+  adopt({ ...state.plan });
+}
+
+async function readFile() {
+  const [file] = $("file").files;
+  if (file) takeTable({ name: file.name, content: await file.text(), at: Date.now() });
+  $("file").value = "";
 }
 
 // ---- Points of a person
@@ -221,13 +221,53 @@ function click(at) {
   adopt(plan, undefined);
 }
 
-function connectPlane() {
-  const canvas = $("plane");
-  canvas.style.cursor = "crosshair";
-  canvas.addEventListener("click", (event) => {
-    const box = canvas.getBoundingClientRect();
-    if (state.run) click(plane.place(event.clientX - box.left, event.clientY - box.top));
+/** A curve drawn by hand replaces what was there before, at the places it goes over. */
+function bend(path) {
+  const { plan } = state, [left, , right] = state.run.frames.at(-1).box, [low, high] = state.lab.draws;
+  const wide = (right - left) / DRAWN, spot = ([x]) => Math.min(Math.max(Math.round((x - left) / wide), 0), DRAWN);
+  const kept = new Map(plan.added.map((one) => [spot(one), one[1]]));
+  let before = null;
+  for (const one of path) {
+    const now = spot(one), y = Math.min(Math.max(one[1], low), high);
+    // A quick hand leaves gaps, which are filled with a straight line.
+    const [from, height] = before ?? [now, y];
+    for (let k = 0; k <= Math.abs(now - from); k++) kept.set(from + Math.sign(now - from) * k, height + ((y - height) * k) / Math.max(Math.abs(now - from), 1));
+    before = [now, y];
+  }
+  plan.added = [...kept].sort(([a], [b]) => a - b).map(([k, y]) => [left + k * wide, y].map((v) => Number(v.toFixed(3))));
+  adopt(plan, undefined);
+}
+
+function connectDrawing(canvas, here) {
+  let path = null;
+  canvas.style.touchAction = "none";
+  canvas.addEventListener("pointerdown", (event) => {
+    if (!state.run || event.button) return;
+    canvas.setPointerCapture(event.pointerId);
+    play(false);
+    path = [here(event)];
   });
+  canvas.addEventListener("pointermove", (event) => {
+    if (!path) return;
+    path.push(here(event));
+    redraw();
+    plane.trace(path);
+  });
+  canvas.addEventListener("pointerup", () => {
+    if (path) bend(path);
+    path = null;
+  });
+  canvas.addEventListener("pointercancel", () => { path = null; redraw(); });
+}
+
+function connectPlane() {
+  const canvas = $("plane"), here = (event) => {
+    const box = canvas.getBoundingClientRect();
+    return plane.place(event.clientX - box.left, event.clientY - box.top);
+  };
+  canvas.style.cursor = "crosshair";
+  if (state.lab.draws) connectDrawing(canvas, here);
+  else canvas.addEventListener("click", (event) => { if (state.run) click(here(event)); });
   const move = (cross) => { state.cross = cross; redraw(); };
   canvas.addEventListener("blur", () => move(null));
   canvas.addEventListener("keydown", (event) => {
@@ -235,7 +275,7 @@ function connectPlane() {
     if (step) {
       const [left, bottom, right, top] = state.run.frames.at(-1).box, sides = [[left, right], [bottom, top]], from = state.cross ?? [(left + right) / 2, (bottom + top) / 2];
       move(from.map((v, i) => Math.min(Math.max(v + (step[i] * (sides[i][1] - sides[i][0])) / (event.shiftKey ? 400 : 80), sides[i][0]), sides[i][1])));
-    } else if (event.key === "Enter" && state.cross) click(state.cross);
+    } else if (event.key === "Enter" && state.cross) state.lab.draws ? bend([state.cross]) : click(state.cross);
     else return;
     event.preventDefault();
     event.stopPropagation();
@@ -267,7 +307,7 @@ function connect() {
   const { lab } = state;
   document.title = `${lab.title} – ML-ViSSim`;
   $("setup").addEventListener("submit", (event) => event.preventDefault());
-  $("method").append(...lab.methods.map(({ name, label }) => element("option", { value: name }, label)));
+  $("method").append(...lab.methods.map(({ name, label, about }) => element("option", { value: name, "data-about": about }, label)));
   $("method").addEventListener("change", (event) => {
     const shared = Object.fromEntries([...lab.settings.map((one) => one.name), "added"].map((one) => [one, state.plan[one]]));
     adopt(planOf(event.target.value, shared));
@@ -275,19 +315,24 @@ function connect() {
   $("example").append(...lab.examples.map(({ label }, i) => element("option", { value: i }, label)));
   $("example").addEventListener("change", (event) => {
     const { text, method, settings } = lab.examples[event.target.value], { value } = event.target;
+    // An example speaks of its own data.
+    state.table = null;
+    showTable();
     adopt(planOf(method, settings));
     event.target.value = value;
     $("example-text").textContent = text;
   });
   $("clicks").textContent = lab.clicks;
   $("clicks").hidden = !lab.clicks;
+  $("own-table").hidden = !lab.table;
+  showTable();
+  $("file").addEventListener("change", readFile);
+  $("no-table").addEventListener("click", () => takeTable(null));
   $("clear").addEventListener("click", () => adopt({ ...state.plan, added: [] }, undefined));
-  $("play").addEventListener("click", () => play(!state.playing));
-  $("reset").addEventListener("click", () => { play(false); setFrame(0); });
-  $("time").addEventListener("input", (event) => { const frame = Math.round(event.target.valueAsNumber); play(false); setFrame(frame); });
+  connectPlayer({ state, play, setFrame });
   filmButton($("film"), filmOf, say);
+  onTheme(redraw);
   connectTabs(() => { redraw(); remember(); });
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setFrame(state.frame + 1); }, ArrowLeft: () => { play(false); setFrame(state.frame - 1); }, r: () => { play(false); setFrame(0); } }, () => state.run);
   if (lab.clicks) connectPlane();
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record"]) watcher.observe($(id));
@@ -302,12 +347,12 @@ connect();
 if (shared) recall();
 showControls();
 run(() => {
-  play(true);
+  setFrame(lastFrame());
   offerTour(`lab-${name}`, [
     ["#stage", state.lab.title, state.lab.about],
     ["#player", "Watch every step", "Everything shown is really calculated, and nothing in between is made up.", () => { play(false); setFrame(0); play(true); }],
     ["#method", "Other methods", `${state.lab.methods.length} of them work on the same data. Each has settings of its own.`],
     ["#record", "Numbers and pictures", "The charts follow every step. “All methods” shows how each of them ends."],
-    ["#example", "Begin with an example", state.lab.clicks ? "Or click into the picture to add points of your own." : "Each one says what there is to see."],
+    ["#example", "Begin with an example", state.lab.draws ? "Or draw into the picture yourself." : state.lab.clicks ? "Or click into the picture to add points of your own." : "Each one says what there is to see."],
   ], !shared);
 });

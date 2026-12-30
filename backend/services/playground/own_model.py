@@ -8,6 +8,7 @@ from core.errors import InvalidInput
 from core.expressions import near_miss
 from core.graph import Program
 from core.script import Script
+from services.equations.flat import Flat
 from services.equations.notation import sides_of, slope, spelled, understood
 
 MOST_WEIGHTS = 120
@@ -51,6 +52,7 @@ class Formulas:
             there = ", ".join(columns) or "none"
             raise InvalidInput(f"There is no column {missing[0]} in the data. There is: {there}")
         end, self.equations, self.counts, squares, self._inside = model, (), (), [], None
+        self._promises = None
         if self.learns:
             given = {name: model for name in ("p", "ŷ", "pred", "prediction")}
             given |= {name: graph.name("y") for name in ("target", "truth")}
@@ -108,6 +110,46 @@ class Formulas:
             "doubts": doubts,
         }
 
+    def promises(self) -> list[tuple[str, Program, list[Program]]]:
+        """What an answer has to keep: its kind, left minus right side, and the terms of both.
+
+        These are all laws, and the conditions for a value. One for a slope has another unit than
+        the answer, so nobody can say from it alone how large a mistake is.
+        """
+        if self._promises is None and self._inside:
+            script, equations, sides, given = self._inside
+            unknowns, self._promises = (*script.plain, "p"), []
+            for (text, _much), side in zip(equations, sides, strict=True):
+                text = spelled(text, unknowns, script.columns)
+                told = _told(text, unknowns)
+                kind = _kind(told)
+                if kind == "measured" or (kind == "condition" and any(by for _, by in told.slopes)):
+                    continue
+                terms = [term for one in sides_of(text) for term in script.terms(one, given)]
+                programs = [Program(script.graph, at) for at in terms]
+                self._promises.append((kind, Program(script.graph, side), programs))
+        return self._promises or []
+
+    def begins(self, spans) -> str | None:
+        """The variable in which the solution is known at the beginning and goes on from there.
+
+        Only then the range can grow piece by piece. Between two ends there is nothing to begin
+        with, and measurements hold the solution everywhere.
+        """
+        if not self._inside or self.uses_y:
+            return None
+        script, equations, *_ = self._inside
+        unknowns = (*script.plain, "p")
+        told = [
+            _told(spelled(text, unknowns, script.columns), unknowns) for text, _much in equations
+        ]
+        lows = {name: low for name, low, _high in spans}
+        by = "t" if "t" in lows else next(iter(lows), "")
+        if None in told or not lows or (by != "t" and len(lows) > 1):
+            return None
+        places = [one.places[by] for one in told if by in one.places and not one.free]
+        return by if places and all(_value(at) == lows[by] for at in places) else None
+
     def inside(self) -> dict | None:
         """What a network that solves equations is made of, for the page to show how it learns.
 
@@ -146,6 +188,14 @@ def _told(text: str, unknowns):
         return understood(text, unknowns)
     except InvalidInput:
         # It uses a function of somebody's own, which only the script knows.
+        return None
+
+
+def _value(tree) -> float | None:
+    """The number that a tree without names is."""
+    try:
+        return float(Flat((), ()).program(tree)({}))
+    except (InvalidInput, KeyError):
         return None
 
 
@@ -209,6 +259,16 @@ class OwnModel:
         return float(np.mean(cost)), [
             None if one is None else float(much * np.mean(one)) for much, one in parts
         ]
+
+    def breaks(self, data, w) -> list[tuple[str, np.ndarray, np.ndarray]]:
+        """For every promise how far its sides are apart at every row, and how large its terms."""
+        values, found = self._values(data, w), []
+        with np.errstate(all="ignore"):
+            for kind, side, terms in self.formulas.promises():
+                off = np.abs(np.broadcast_to(side(values), data.size))
+                each = [np.abs(np.broadcast_to(one(values), data.size)) for one in terms]
+                found.append((kind, off, np.sum(each, axis=0)))
+        return found
 
     def pulls(self, data, w) -> list[float]:
         """For every equation the length of the slope that it alone has in all weights."""

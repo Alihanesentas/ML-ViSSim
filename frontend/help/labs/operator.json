@@ -1,0 +1,15 @@
+{
+  "push": { "text": "The push that the answer is wanted for. Drawing one yourself replaces it.", "options": {
+    "smooth": "A smooth one like those it has learned from, but new.",
+    "knock": "One short hit near the beginning.",
+    "wave": "An even wave.",
+    "block": "Switched on and off. Its sharp edges are not like anything it has learned.",
+    "shaking": "Goes up and down so fast that it is far from what it knows." } },
+  "strong": "Makes the chosen push stronger or weaker. The spring gets stiffer when it is pushed far, so twice the push is not twice the answer. It does not change a push you drew.",
+  "task": { "text": "What answers to the push.", "options": {
+    "spring": "A weight on a spring that gets stiffer the further it is pulled. No straight rule fits this.",
+    "rod": "A rod that is warmed and cooled along its length. This law is linear, so a table of numbers can solve it." } },
+  "rows": "How many pairs of a push and its answer it may learn from. All of them are smooth random pushes.",
+  "seed": "The number the examples and the first weights are made from.",
+  "steps": "How long the DeepONet is trained. After that any push is answered at once."
+}

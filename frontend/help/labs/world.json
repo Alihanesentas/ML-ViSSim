@@ -1,0 +1,21 @@
+{
+  "slip": "How often a step goes in a direction by chance. Then it is wise to keep away from the pit, even if that takes longer.",
+  "cost": "What each step costs. At 0 nothing hurries the agent, and a high price makes it take risks.",
+  "episodes": "How many times it plays, each until the goal, the pit or 60 steps.",
+  "actor_critic.rate": "How strongly a surprise changes what the agent does.",
+  "reinforce.rate": "How strongly a good or bad episode changes what the agent does.",
+  "critic": "How quickly the idea of what a field is worth changes.",
+  "together": "How many episodes are collected before the networks learn from them.",
+  "rounds": "How often it learns from the same episodes before they are thrown away.",
+  "clip": "How far the chance of a move may change in one go. Small is safe and slow, large can spoil what was learned.",
+  "neurons": "How large the network is that stands in place of the table.",
+  "rate": "How far each new experience moves what is known. High learns quickly and forgets quickly.",
+  "ppo.rate": "How large the training steps of the networks are.",
+  "deep_q.rate": "How large the training steps of the network are.",
+  "monte_carlo.rate": "How much a new episode counts at least. At 0 it is the plain mean of all episodes, higher values forget the early, clumsy ones.",
+  "curious": "How often it moves by lot instead of doing what looks best. At 0 it may never find the goal.",
+  "dreams": "How many remembered steps it goes through again after each real one. At 0 it is ordinary Q-learning.",
+  "thoughts": "How many times it plays on in its head before each move. More makes better moves and takes longer.",
+  "bold": "How much it looks at moves it has thought about little. At 0 it only follows the first good impression.",
+  "seed": "The number all chance is made from."
+}

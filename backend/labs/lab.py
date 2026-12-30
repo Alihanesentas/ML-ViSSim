@@ -59,6 +59,10 @@ class Lab:
     settings: tuple[Dial | Choice, ...]  # of the data, the same for all methods
     examples: tuple[Example, ...]
     clicks: str = ""  # what a click into the picture adds, if it adds something
+    draws: tuple[float, float] | None = (
+        None  # how low and high a curve may be drawn, if it takes one
+    )
+    table: str = ""  # what a table of one's own has to hold, if the lab takes one
     equal: bool = True  # whether both directions of the picture have the same scale
     rules: bool = True  # whether numbers stand at its edges
 
@@ -88,6 +92,18 @@ def lines(paths, color="ink", **more) -> dict:
 
 def curve(x, y, color="ink", **more) -> dict:
     return lines([np.column_stack([x, y])], color, **more)
+
+
+def within(x, paths, low, high) -> list:
+    """The parts of some curves over `x` that lie between two heights, for `lines`."""
+    parts = []
+    for path in paths:
+        fits = (path > low) & (path < high)
+        cuts = np.flatnonzero(np.diff(fits.astype(int))) + 1
+        for some in np.split(np.arange(len(x)), cuts):
+            if fits[some[0]]:
+                parts.append(np.column_stack([x[some], path[some]]))
+    return parts
 
 
 def band(x, low, high, color=0, **more) -> dict:

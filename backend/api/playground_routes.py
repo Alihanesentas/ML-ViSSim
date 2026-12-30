@@ -7,13 +7,14 @@ from api import requests as read
 from core.errors import InvalidInput
 from services.equations.reference import NoReference, solve
 from services.equations.set_up import set_up
-from services.playground import own_data, walks
+from services.playground import own_data, trust, walks
 from services.playground.own_model import Formulas, OwnModel
 
 MOST_WALKERS = 4
 MOST_STEPS = 2000
 SHOWN_ROWS = 600
 MOST_EQUATIONS = 16
+MOST_PIECES = 10
 
 
 def _objects(body: dict, key: str, most: int) -> list[dict]:
@@ -131,6 +132,17 @@ def _model(body: dict, columns: tuple[str, ...]) -> tuple[OwnModel, np.ndarray]:
     return OwnModel(formulas, learned, fixed), np.array([first[name] for name in learned])
 
 
+def _growing(body: dict, model: OwnModel) -> tuple[str | None, walks.Growing | None]:
+    """The variable in which the range can grow, and how it does if somebody wants it to."""
+    pieces = read.whole_number(body, "pieces", 1, 1, MOST_PIECES)
+    spans = _columns(read.table(body, "data"))
+    by = model.formulas.begins(spans)
+    if not by or pieces == 1:
+        return by, None
+    low, high = next((low, high) for name, low, high in spans if name == by)
+    return by, walks.Growing(by, low, high, pieces)
+
+
 def _axes(body: dict, learned: tuple[str, ...]) -> tuple[int, int] | None:
     """The two weights that the surface shows. One weight alone has none."""
     if len(learned) < 2:
@@ -183,6 +195,40 @@ def create_playground_api() -> Blueprint:
             raise InvalidInput("columns must be a list of names")
         return jsonify(_formulas(body, tuple(columns)).explain())
 
+    @api.post("/check_equation")
+    def check_equation():
+        """Trains more networks for the same equations, to see whether they say the same.
+
+        It takes what `run_playground` does, and as `found` the weights that are to be checked.
+        """
+        body = read.json_body()
+        seen, new = _data(body)
+        model, start = _model(body, tuple(seen.columns))
+        if not model.formulas.equations:
+            raise InvalidInput("Only a network that solves equations can be checked")
+        if model.formulas.uses_y and (known := _reference(body, model)[0]):
+            seen, new = _data(body, known)
+        given = read.table(body, "found")
+        found = np.array([read.number(given, n, 0, -1e13, 1e13) for n in model.learned])
+        first = _objects(body, "walkers", MOST_WALKERS)[:1]
+        if not first:
+            raise InvalidInput("walkers must begin with the algorithm to check")
+        kind = walks.usable_kind(read.text(first[0], "algorithm"), model)
+        settings = read.table(first[0], "settings")
+        steps = read.whole_number(body, "steps", 300, 1, MOST_STEPS)
+        batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS)
+        begins, growing = _growing(body, model)
+        other = None
+        if begins and not growing:
+            _begins, other = _growing(body | {"pieces": trust.PIECES}, model)
+        ways = [growing] * trust.SAME + [other if begins else growing] * trust.OTHER
+        starts = _other_starts(body, model, start, len(ways))
+        rows = batch * walks.in_batches(kind)
+        checked = trust.others(
+            model, seen, new, lambda: kind(settings), found, starts, steps, rows, ways
+        )
+        return jsonify(checked | trust.signs(model, seen, new, found) | {"begins": begins})
+
     @api.post("/run_playground")
     def run_playground():
         """Up to four algorithms on the same model: every weight after every step."""
@@ -204,7 +250,8 @@ def create_playground_api() -> Blueprint:
         chosen = [(read.text(one, "algorithm"), read.table(one, "settings")) for one in walkers]
         steps = read.whole_number(body, "steps", 300, 1, MOST_STEPS)
         batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS)
-        found = walks.run(model, seen, new, chosen, start, steps, batch)
+        begins, growing = _growing(body, model)
+        found = walks.run(model, seen, new, chosen, start, steps, batch, growing)
         axes, paths = _axes(body, model.learned), [one["path"] for one in found]
         # A walk that has run away ends far from everything worth a picture.
         calm = next((k for k, one in enumerate(found) if one["stop"] != "diverged"), None)
@@ -214,6 +261,8 @@ def create_playground_api() -> Blueprint:
         near = [one["path"] for one in found if one["stop"] != "diverged"] or [paths[0][:2]]
         surface = walks.cut(model, seen, through, axes, near) if axes else None
         ends = [walks.goodness(model, new, path[-1]) for path in paths]
+        solves = bool(model.formulas.equations)
+        signs = [trust.signs(model, seen, new, path[-1]) if solves else None for path in paths]
         explained = model.formulas.explain()
         return jsonify(
             {
@@ -221,7 +270,12 @@ def create_playground_api() -> Blueprint:
                 "fixed": model.fixed,
                 "reading": explained,
                 "inside": model.formulas.inside(),
-                "runs": [one | {"good": g} for one, g in zip(walks.told(found), ends, strict=True)],
+                "begins": begins,
+                "grown": growing.ends(steps) if growing else None,
+                "runs": [
+                    one | {"good": g, "trust": s}
+                    for one, g, s in zip(walks.told(found), ends, signs, strict=True)
+                ],
                 "rows": seen.size,
                 "seen": _shown(seen) if model.task else None,
                 "new": _shown(new) if model.task else None,
@@ -235,6 +289,25 @@ def create_playground_api() -> Blueprint:
         )
 
     return api
+
+
+def _other_starts(body: dict, model: OwnModel, start: np.ndarray, count: int) -> list[np.ndarray]:
+    """First weights as the equation gives them with other seeds."""
+    law, spans = read.table(body, "law"), _columns(read.table(body, "data"))
+    found = []
+    for seed in range(1, count + 1):
+        made = {}
+        if read.optional_text(law, "text"):
+            made = set_up(
+                read.text(law, "text"),
+                spans,
+                read.whole_number(law, "neurons", 8, 1, 40),
+                read.whole_number(law, "layers", 1, 1, 2),
+                read.table(body, "data").get("kind") == "table",
+                seed,
+            )["weights"]
+        found.append(trust.other_start(start, model.learned, made, seed))
+    return found
 
 
 def _through(body: dict, learned: tuple[str, ...], end: np.ndarray) -> np.ndarray:

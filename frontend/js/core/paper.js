@@ -1,5 +1,6 @@
 // The plane as a sheet with rules: where a place is on the picture, and what several pages draw on it.
 import { element, short } from "./format.js";
+import { isLight } from "./theme.js";
 
 const EDGE = { top: 60, side: 18 };
 
@@ -13,6 +14,26 @@ export function readColor(host, name) {
 }
 
 export const rgba = (color, alpha = 1) => `rgba(${color.map(Math.round)}, ${alpha})`;
+
+/** Between two colours. */
+export const blend = (a, b, part) => a.map((v, i) => v + (b[i] - v) * part);
+
+/**
+ * The colours of a field, from nothing to its strongest place, as 256 times three bytes. Halfway a colour does not only
+ * get darker, it also turns a little: an orange that is only dimmed would be brown.
+ */
+export function glowing(color, base) {
+  // On paper a colour does not glow. It is put on ever thicker.
+  if (isLight()) return Uint8ClampedArray.from({ length: 3 * 256 }, (_, i) => base[i % 3] + (color[i % 3] - base[i % 3]) * (Math.floor(i / 3) / 255) ** 1.15);
+  const [red, green, blue] = color, warm = red > blue;
+  const deep = warm ? [74, 40, 38] : [28, 50, 88], middle = warm ? [red * 0.72, green * 0.62, blue * 0.78] : [red * 0.6, green * 0.72, blue * 0.78];
+  const stops = [base, blend(base, deep, 0.85), middle, color], table = new Uint8ClampedArray(3 * 256);
+  for (let k = 0; k < 256; k++) {
+    const at = (k / 255) * (stops.length - 1), low = Math.min(Math.floor(at), stops.length - 2);
+    table.set(blend(stops[low], stops[low + 1], at - low), 3 * k);
+  }
+  return table;
+}
 
 export class Paper {
   constructor(canvas) {
@@ -50,7 +71,7 @@ export class Paper {
     for (let v = Math.ceil(low); v <= high; v++) {
       const [x] = this.at([v, 0]);
       line(x, 0, x, height);
-      if (x > 16 && x < width - 16) pen.fillText(short(v), x, height - this.bottom + 8);
+      if (x > 16 && x < width - 16) pen.fillText(short(v), x, height - this.bottom + 1);
     }
     pen.textAlign = "left";
     for (let v = Math.ceil(this.place(0, height)[1]); v <= this.place(0, 0)[1]; v++) {

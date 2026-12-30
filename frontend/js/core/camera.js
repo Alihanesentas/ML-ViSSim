@@ -9,7 +9,7 @@ const FLIGHT = 700; // milliseconds
 const SPEED = 1.1; // of a flight by keys, in half widths of the surface per second
 const CENTER = [0, 0.36, 0];
 const PLACES = {
-  whole: { from: [2.3, 4.2, 3.62], to: CENTER },
+  whole: { from: [2.42, 4.42, 3.81], to: CENTER },
   w0: { from: [0, 0.75, 5.6], to: CENTER },
   w1: { from: [5.6, 0.75, 0], to: CENTER },
   above: { from: [0, 5.7, 0.004], to: [0, 0, 0] },
@@ -19,6 +19,8 @@ const KEYS = { d: [1, 0, 0], a: [-1, 0, 0], e: [0, 1, 0], q: [0, -1, 0], w: [0, 
 
 /** How much of the way is left after `ms`, when `pace` ms bring it down to a third. */
 export const left = (ms, pace) => (calm() ? 0 : Math.exp(-ms / pace));
+
+const MOST_SMALLER = 1.4; // times that a picture may shrink to fit between the controls
 
 export class Cameras {
   /** `ondraw` asks for a new picture, `under` tells where a point of the screen meets the surface. */
@@ -36,6 +38,7 @@ export class Cameras {
     this.sliding.touches.ONE = THREE.TOUCH.PAN;
     this.flat = false;
     this.zoom = 0; // how much of a turn of the wheel is still to come, as a logarithm
+    this.pull = 0; // how fast it is coming, so that a zoom starts as softly as it ends
     this.held = new Set();
     this.speed = new THREE.Vector3();
     this.goal = null; // the ball that is followed
@@ -45,7 +48,7 @@ export class Cameras {
   }
 
   #controls(camera, settings) {
-    const controls = Object.assign(new OrbitControls(camera, this.canvas), { enableDamping: !calm(), dampingFactor: 0.09, screenSpacePanning: true, ...settings });
+    const controls = Object.assign(new OrbitControls(camera, this.canvas), { enableDamping: !calm(), dampingFactor: 0.07, screenSpacePanning: true, zoomToCursor: true, ...settings });
     controls.addEventListener("change", () => { if (!this.leader) this.ondraw(); });
     return controls;
   }
@@ -78,7 +81,7 @@ export class Cameras {
   /** Fly to a place: "whole", "w0", "w1", "above" or { from, to }. */
   visit(place) {
     if (!this.flat) return this.#fly(PLACES[place] ?? place);
-    this.zoom = 0;
+    this.zoom = this.pull = 0;
     this.map.position.set(0, 5, 0);
     this.sliding.target.set(0, 0, 0);
     this.map.zoom = 1;
@@ -93,7 +96,7 @@ export class Cameras {
   }
 
   #fly(place, then) {
-    this.zoom = 0;
+    this.zoom = this.pull = 0;
     this.flight?.then?.();
     if (calm()) {
       this.#put(place);
@@ -134,7 +137,7 @@ export class Cameras {
   /** Look from where other cameras look, now and from now on. Null: move by itself again. */
   imitate(leader) {
     this.leader = leader;
-    if (leader) Object.assign(this, { flight: null, zoom: 0 });
+    if (leader) Object.assign(this, { flight: null, zoom: 0, pull: 0 });
   }
 
   #copy({ space, turning, map, sliding }) {
@@ -157,8 +160,8 @@ export class Cameras {
     }
     if (this.flight) return this.#onward(ms);
     let going = this.controls.update();
-    if (Math.abs(this.zoom) > 1e-3) {
-      const now = this.zoom * (1 - left(ms, 70));
+    if (Math.abs(this.zoom) > 1e-3 || Math.abs(this.pull) > 1e-5) {
+      const now = this.#zooming(ms);
       this.zoom -= now;
       this.#closer(Math.exp(now));
       going = true;
@@ -177,6 +180,16 @@ export class Cameras {
       }
     }
     return going;
+  }
+
+  /** How much of the zoom comes in this frame: like a mass on a spring that is damped just enough not to swing. */
+  #zooming(ms) {
+    if (calm()) return this.zoom;
+    const fast = 1 / 85, fade = Math.exp(-fast * ms), rest = -this.zoom, speed = this.pull;
+    const lead = speed + fast * rest, after = (rest + lead * ms) * fade;
+    this.pull = (speed - fast * lead * ms) * fade;
+    if (Math.abs(after) < 1e-3 && Math.abs(this.pull) < 1e-5) { this.pull = 0; return this.zoom; }
+    return after - rest;
   }
 
   #onward(ms) {
@@ -238,15 +251,27 @@ export class Cameras {
     this.space.position.add(target.clone().sub(before));
   }
 
-  /** raised: so many pixels the picture stands above the middle, where more is covered below than above. */
-  resize(width, height, raised = 0) {
-    for (const camera of [this.space, this.map]) camera.setViewOffset(width, height, 0, raised, width, height);
+  /**
+   * raised: so many pixels the picture stands above the middle, where more is covered below than above
+   * room: { top, bottom } of the free part, if known. Then the picture gets as small as it must, and stands in its middle.
+   */
+  resize(width, height, raised = 0, room = null) {
     this.space.aspect = width / height;
     // A narrow window sees less to the sides, so the camera opens up.
     this.space.fov = Math.min(32 * Math.max(1, 1.3 / this.space.aspect), 70);
+    const half = (degrees) => Math.tan((degrees * Math.PI) / 360);
+    // How many pixels the whole box with its numbers takes, and how far below the middle it hangs.
+    const frame = (camera, tall, hangs) => {
+      const small = room ? Math.min(Math.max(tall / Math.max(room.bottom - room.top, 1), 1), MOST_SMALLER) : 1;
+      const up = room ? height / 2 + hangs / small - (room.top + room.bottom) / 2 : raised;
+      camera.setViewOffset(width, height, ((1 - small) / 2) * width, ((1 - small) / 2) * height + up * small, small * width, small * height);
+    };
+    const share = height * (half(32) / half(this.space.fov));
+    frame(this.space, 0.71 * share, 0.063 * share);
+    frame(this.map, 1.07 * (height - 130), 0);
     this.space.updateProjectionMatrix();
-    const room = Math.min(width / 2.6, (height - 130) / 2.2);
-    Object.assign(this.map, { left: -width / 2 / room, right: width / 2 / room, top: height / 2 / room, bottom: -height / 2 / room });
+    const unit = Math.min(width / 2.6, (height - 130) / 2.2);
+    Object.assign(this.map, { left: -width / 2 / unit, right: width / 2 / unit, top: height / 2 / unit, bottom: -height / 2 / unit });
     this.map.updateProjectionMatrix();
   }
 }

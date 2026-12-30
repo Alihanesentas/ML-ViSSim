@@ -80,7 +80,7 @@ function label(pen, font, text, x, y, colour) {
  * row: [{ text, told, wrong, later, reading, next, right }]
  */
 export function drawTiles(canvas, at, row) {
-  const pen = canvas.getContext("2d"), side = at.tile, round = side * 0.28, mono = "ui-monospace, Menlo, Consolas, monospace";
+  const pen = canvas.getContext("2d"), side = at.tile, round = 2, mono = "ui-monospace, Menlo, Consolas, monospace";
   const [given, told, wrong, ink, bad, net, fine] = ["--given", "--told", "--wrong", "--ink", "--bad", "--net", "--run-3"].map((name) => tone(canvas, name));
   pen.textAlign = "center";
   pen.textBaseline = "middle";
@@ -128,7 +128,7 @@ export function drawMaps(canvas, top, low, view, signs) {
       pen.globalAlpha = on[layer][head] ? 1 : 0.25;
       pen.fillStyle = paper;
       pen.beginPath();
-      pen.roundRect(x - 2, y - 2, side + 4, side + 4, 5);
+      pen.roundRect(x - 2, y - 2, side + 4, side + 4, 2);
       pen.fill();
       pen.fillStyle = colours[head];
       const shown = pen.globalAlpha, gap = cell > 9 ? 1 : 0;
@@ -143,7 +143,7 @@ export function drawMaps(canvas, top, low, view, signs) {
         pen.strokeStyle = net;
         pen.lineWidth = 1.5;
         pen.beginPath();
-        pen.roundRect(x - 2, y + place * cell - 1.5, side + 4, cell + 2, 3);
+        pen.roundRect(x - 2, y + place * cell - 1.5, side + 4, cell + 2, 1);
         pen.stroke();
       }
       label(pen, font, `${across > 170 ? "Layer" : "L"} ${layer + 1} · ${across > 170 ? "head" : "h"} ${head + 1}`, x - 2, y - (written ? 20 : 9), ink);

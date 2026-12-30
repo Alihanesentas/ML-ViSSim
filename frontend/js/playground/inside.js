@@ -4,6 +4,7 @@ import { running } from "../core/formula.js";
 import { prepare } from "../core/neurons.js";
 import { $ } from "../core/page.js";
 import { plot } from "../core/plot.js";
+import { cssColor } from "../core/theme.js";
 import { read } from "./boxes.js";
 import { draw } from "./draw.js";
 import { colorOf, drawMaps } from "./map.js";
@@ -51,7 +52,7 @@ function placeOf(all, spans, look, onlook) {
 }
 
 /**
- * all: { inside, equations, predict, truth, solution, seen, spans, used, values, start, run, k, look, onlook }
+ * all: { inside, equations, predict, truth, solution, seen, spans, used, values, start, run, k, look, onlook, end, others }
  * values are the weights at the step k, and start those before the first one. run is missing for weights by hand.
  */
 export function drawInside(all) {
@@ -73,11 +74,14 @@ const laws = ({ inside }) => inside.kinds.flatMap((kind, k) => (kind === "law" ?
 function drawLine(all, place) {
   const { inside, predict, truth, solution, seen, spans, used, values, start, equations } = all, [name] = used, [low, high] = spans[name];
   const line = Float64Array.from({ length: LINE }, (_, i) => low + ((high - low) * i) / (LINE - 1)), given = { ...values, [name]: line };
-  const points = (list) => Array.from(line, (x, i) => [x, list[i]]), here = [{ axis: "x", at: place[name], name: `${name} =` }];
+  const asked = all.end === null ? [] : [{ axis: "x", at: all.end, name: "asked up to", top: true }];
+  const points = (list) => Array.from(line, (x, i) => [x, list[i]]), here = [{ axis: "x", at: place[name], name: `${name} =` }, ...asked];
   const measured = inside.kinds.indexOf("measured");
+  // Other networks for the same law, once somebody has asked them.
+  const others = all.others.map(({ weights }) => ({ color: "var(--run-6)", name: "", faded: 0.75, points: points(predict({ ...values, ...weights, [name]: line }, LINE)) }));
   plot($("assembled"), {
     x: { title: name }, y: { title: "Pale: every neuron" }, legend: true, references: here,
-    lines: [...inside.parts.map((part) => ({ color: "var(--ink)", name: "", faded: 0.32, points: points(part(given, LINE)) })), { name: "network", color: "var(--run-1)", points: points(predict(given, LINE)) }, ...(truth ? [{ name: solution.toLowerCase(), color: "var(--run-5)", points: [] }] : [])],
+    lines: [...inside.parts.map((part) => ({ color: "var(--ink)", name: "", faded: 0.32, points: points(part(given, LINE)) })), ...others, ...(others.length ? [{ name: "others", color: "var(--run-6)", points: [] }] : []), { name: "network", color: "var(--run-1)", points: points(predict(given, LINE)) }, ...(truth ? [{ name: solution.toLowerCase(), color: "var(--run-5)", points: [] }] : [])],
     dots: [
       ...(measured < 0 ? [] : [{ points: Array.from(seen.columns[name], (x, i) => [x, seen.y[i]]), color: "var(--soft)", radius: 2, opacity: 0.6 }]),
       ...(truth ? [{ above: true, color: "var(--run-5)", radius: 2.2, points: points(truth({ [name]: line }, LINE)).filter((_, i) => i % 5 === 0) }] : []),
@@ -124,7 +128,7 @@ function drawTiles({ inside, spans, sides, values }, place) {
   pen.imageSmoothingEnabled = false;
   found.forEach((list, n) => {
     const sheet = new OffscreenCanvas(TILE, TILE), ink = sheet.getContext("2d"), image = ink.createImageData(TILE, TILE);
-    list.forEach((v, i) => image.data.set([...(Number.isFinite(v) ? colorOf((v / top + 1) / 2) : [16, 20, 21]), 255], 4 * i));
+    list.forEach((v, i) => image.data.set([...(Number.isFinite(v) ? colorOf((v / top + 1) / 2) : cssColor("--page")), 255], 4 * i));
     ink.putImageData(image, 0, 0);
     pen.drawImage(sheet, (n % columns) * (size + 6), Math.floor(n / columns) * (size + 6), size, size);
   });

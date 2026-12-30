@@ -47,7 +47,7 @@ export class Sheet {
       const { x, y, width, height } = placeOf(pane.root);
       pen.fillStyle = getComputedStyle(pane.root).backgroundColor;
       pen.beginPath();
-      pen.roundRect(x, y, width, height, 14);
+      pen.roundRect(x, y, width, height, 3);
       pen.fill();
       pen.drawImage(pane.scene.canvas, x, y, width, height);
       const dot = placeOf(pane.dot);

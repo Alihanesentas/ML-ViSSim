@@ -1,0 +1,28 @@
+{
+  "use": ["grounds"],
+  "members": "How many points a generation has. More search more widely, but the allowed places are used up in fewer generations.",
+  "lshade.members": "How many points it begins with. The group shrinks to four towards the end.",
+  "clones.members": "How many points live on from one generation to the next. Each of them is copied several times.",
+  "how": { "text": "How a child is made of the numbers of its two parents.", "options": {
+    "sbx": "Most children lie near one of the parents, a few further away.",
+    "blend": "Each number lies somewhere between the parents, or up to half their distance beyond.",
+    "swap": "Each number is taken unchanged from one or the other. New values only come from the small changes." } },
+  "mixing": "How often a child has two parents. The others are copies of one, with a small change.",
+  "genetic.change": "How far the small changes go. They never shrink here, so large ones keep it from settling.",
+  "change": "How far the small changes of a child go.",
+  "radius": "Up to which distance two points count as neighbours. They share what their place is worth and only have children with each other. It should be smaller than the distance of two valleys.",
+  "width": "How far the first steps go. Afterwards the method sets them itself.",
+  "parents": "How many are kept in each generation. They are chosen from the children only, so even the best place can be forgotten.",
+  "adapting.each": "How many children there are for each parent. More makes the choice stricter.",
+  "force": "How much of the difference of two others is added. Large jumps far, small lets the group close in too early.",
+  "mix": "Which part of its numbers a child takes from the new place. The rest it keeps. High is good where the numbers depend on each other.",
+  "memory": "How many earlier good settings it remembers and draws from. One of them is replaced in each generation.",
+  "throws": "How many points are thrown in each generation. More make the cloud learn its shape more safely, but slowly.",
+  "kept": "How much of the old cloud stays in the new one. More keeps it from getting narrow too early.",
+  "islands": "How many groups live apart.",
+  "islands.each": "How many points live on each island.",
+  "boat": "After how many generations the best of each island goes to the next one. 0 means never. Often makes all islands alike.",
+  "clones.each": "How many copies each point gets.",
+  "calm": "How much smaller the changes of good points are than those of bad ones. At 0 all copies jump equally far.",
+  "fresh": "How many of the worst are replaced by points from anywhere in each generation. It keeps the group from being all alike."
+}

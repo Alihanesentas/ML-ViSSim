@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Labs – ML-ViSSim</title>
 <meta name="description" content="Watch many more methods of machine learning work, step by step, in your browser.">
-<meta name="theme-color" content="#101415">
+<meta name="theme-color" content="#121417">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Labs – ML-ViSSim">
 <meta property="og:description" content="Watch many more methods of machine learning work, step by step, in your browser.">
@@ -14,6 +14,7 @@
 <meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg">
+<script src="js/theme-first.js"></script>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/lab.css">
 <script type="module" src="js/lab/main.js"></script>
@@ -35,29 +36,34 @@
       <legend>Data</legend>
       <div id="data-controls"></div>
       <button type="button" id="clear" hidden></button>
+      <div id="own-table" hidden>
+        <label class="file">Own table (CSV)<input id="file" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
+        <p class="hint" id="file-note"></p>
+        <button type="button" id="no-table" hidden>Back to the list</button>
+      </div>
     </fieldset>
   </form>
 
+  <section id="head" inert aria-label="Result">
+    <div>
+      <p id="say"></p>
+      <ul id="key" aria-label="What the colours say"></ul>
+    </div>
+    <div class="pairs" id="scores"></div>
+  </section>
+
   <section id="stage" inert aria-label="Picture">
     <canvas id="plane" tabindex="0" role="application" aria-label="The picture of the method. Where points can be added, arrow keys move a cross and Enter adds one."></canvas>
-    <div id="view">
-      <span class="hint" id="clicks" hidden></span>
-      <button type="button" id="film" title="Plays what is shown here once and saves it as a video.">Save video</button>
-    </div>
+    <span class="hint" id="clicks" hidden></span>
     <div id="player" role="group" aria-label="Playback">
       <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
       <button type="button" id="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
       <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Step">
       <output id="now"></output>
       <select id="speed" aria-label="Speed"><option value="0.3">Slow</option><option value="1" selected>Normal</option><option value="3">Fast</option></select>
+      <button type="button" id="film" title="Plays what is shown here once and saves it as a video.">Save video</button>
     </div>
   </section>
-
-  <aside id="facts" inert aria-label="Result">
-    <div class="pairs" id="scores"></div>
-    <p id="say"></p>
-    <dl id="about"></dl>
-  </aside>
 
   <section id="record" inert aria-label="Record">
     <div role="tablist" class="tabs">
@@ -69,6 +75,10 @@
       <div id="ends" role="group" aria-label="All methods on the same data"></div>
     </div>
   </section>
+
+  <aside id="facts" inert aria-label="More numbers">
+    <dl id="about"></dl>
+  </aside>
 </main>
 <p id="message" role="status"></p>
 </body>

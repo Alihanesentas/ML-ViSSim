@@ -1,0 +1,23 @@
+{
+  "moments": "How long the series is. The first part is only watched, then the forecasts begin.",
+  "ahead": "How many moments the forecast covers. The band gets wider with the distance.",
+  "trend": "How much the series rises from one season to the next. Negative falls.",
+  "season": "How strongly it goes up and down every 12 moments. At 0 there is no season.",
+  "noise": "How large the push by chance is at every moment. Nobody can foretell this part.",
+  "echo": "How long a push by chance lingers. At 0 it is gone at once, near 1 the series wanders off for a long time.",
+  "jump": "How far the series suddenly leaps after three quarters. It shows who notices quickly that the old rule is over.",
+  "data_seed": "The number the pushes are drawn from.",
+  "p": "How many of the last values the next one may depend on.",
+  "d": "How often each value is replaced by its change from the one before. 1 takes away a rise. More than needed only adds noise.",
+  "q": "How many of the last mistakes of the forecast are taken into account.",
+  "seasonal": { "text": "Whether each value is first compared with the one a season earlier.", "options": {
+    "yes": "Takes a season away. The forecast repeats the last season with corrections.",
+    "no": "A season then has to be explained by the last few values, which hardly works." } },
+  "weights": { "text": "Who sets the three weights below.", "options": {
+    "found": "Those that would have foretold the past best. The three numbers below are not used.",
+    "set": "The three numbers below." } },
+  "level": "How much the newest value moves the level. High follows every movement, low stays calm and is late. It counts only if the weights are as set.",
+  "slope": "How quickly the slope follows, as a part of the weight for the level. It counts only if the weights are as set.",
+  "again": "How quickly the shape of the season changes, as a part of what the level leaves. It counts only if the weights are as set.",
+  "waves": "How many waves together make up the season. 0 has none, 2 are enough for this series, and more start to learn the noise."
+}

@@ -1,18 +1,22 @@
 // The page on which a whole network is trained, with all its numbers.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { Fold } from "./fold.js";
 import { FEATURES, MOST, PLANE, addFeature, bytesOf } from "./features.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { drawAnswer, drawNet, layoutOf, picture, unpack } from "../core/neurons.js";
-import { $, say, showScores, showAbout, connectTabs, connectKeys, clock, calm } from "../core/page.js";
-import { plot } from "../core/plot.js";
+import { $, say, showScores, showAbout, connectTabs } from "../core/page.js";
 import { showPages } from "../core/pages.js";
+import { fits, row } from "../core/planform.js";
+import { connectPlayer, player } from "../core/player.js";
+import { plot } from "../core/plot.js";
 import { Scene } from "../surface/scene.js";
 import { Board, chooseColumns } from "./own.js";
 import { BEND, Signals, addActivation } from "./signals.js";
 import { fill, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 import { PARTS, Split, meaning, open, percent } from "./split.js";
 import { drawWall, frameAt, networkAt } from "./wall.js";
 
@@ -186,7 +190,7 @@ function show(run, key) {
   const lowest = Math.min(...[...surface.path_cost, ...surface.cost.flat()].filter((cost) => cost !== null));
   scene.setSurface(surface, { places: [], cost: lowest }, null, true);
   const none = surface.path0.map(() => 0);
-  scene.setRuns([{ color: "--run-1", w0: surface.path0, w1: surface.path1, cost: surface.path_cost, slope0: none, slope1: none }]);
+  scene.setRuns([{ color: "--way-1", w0: surface.path0, w1: surface.path1, cost: surface.path_cost, slope0: none, slope1: none }]);
   $("slope-keys").replaceChildren(...run.history.slopes.map((_, k) => element("span", { style: `--run:${layerColor(k)}` }, element("i"), layerName(k))));
   setFrame(frames.length - 1);
 }
@@ -289,20 +293,7 @@ function redraw() {
   setFrame(state.frame);
 }
 
-const moving = clock((passed) => {
-  setFrame(state.frame + passed / 80);
-  if (state.frame >= state.run.frames.length - 1) play(false);
-  return state.playing;
-});
-function play(on) {
-  state.playing = on;
-  if (!on || !state.run) {
-    moving(false);
-    return setFrame(Math.floor(state.frame));
-  }
-  if (state.frame >= state.run.frames.length - 1) setFrame(0);
-  moving(true);
-}
+const play = player({ state, setFrame, last: () => state.run.frames.length - 1, pace: () => 80 });
 
 // The neurons and the lights lie on two canvases, and the wall on one. They draw themselves.
 const wall = { canvas: $("wall"), labels: bare, draw() { this.ondrawn?.(); } };
@@ -341,15 +332,14 @@ function changed() {
 
 function showControls() {
   const { plan, choices } = state;
+  showChecked({ subject: `optimizer ${plan.optimizer}` });
   for (const [id, controls] of Object.entries(CONTROLS)) {
     // An algorithm that needs all points at every step leaves nothing to choose there.
     const used = controls.filter(({ name }) => (name === "batch" ? !optimizerOf(plan.optimizer).whole : !plan.points || !["rows", "noise", "wrong"].includes(name)));
     $(id).replaceChildren(...used.map((given) => {
       const control = plan.points && given.name === "data_seed" ? { ...given, label: "Seed of those kept aside" } : given;
-      const { name, label } = control, set = (value) => { if (name === "optimizer") return setOptimizer(value); if (name === "shape") return setShape(value); plan[name] = value; changed(); };
-      if (!control.pick) return slider(control, plan[name], set);
-      return element("label", { class: "row" }, label, element("select", { "aria-label": label, onchange: (event) => set(event.target.value) },
-        ...choices[name].map((c) => element("option", { value: c.name, selected: c.name === plan[name] }, c.label))));
+      const { name } = control, set = (value) => { if (name === "optimizer") return setOptimizer(value); if (name === "shape") return setShape(value); plan[name] = value; changed(); };
+      return row(control, plan[name], choices[name], set);
     }));
   }
   $("own-points").hidden = !plan.points;
@@ -492,8 +482,7 @@ async function recall() {
     if (kept.shape === "own") state.plan.points = state.mine = { x, y };
     for (const control of Object.values(CONTROLS).flat()) {
       const value = kept[control.name];
-      const fits = control.pick ? state.choices[control.name].some((c) => c.name === value) : Number.isFinite(value) && value >= control.low && value <= control.high && (!control.whole || Number.isInteger(value));
-      if (fits) state.plan[control.name] = value;
+      if (fits(control, value, state.choices[control.name])) state.plan[control.name] = value;
     }
     const wanted = Array.isArray(kept.features) ? kept.features.filter((name) => typeof name === "string").slice(0, MOST) : [];
     // A formula that cannot be read is left out.
@@ -519,7 +508,7 @@ function connect() {
     showControls();
     $("example-text").textContent = text;
     play(false);
-    train(() => play(true));
+    train();
   });
   $("add-feature").addEventListener("click", ownFeature);
   $("add-activation").addEventListener("click", ownActivation);
@@ -533,14 +522,12 @@ function connect() {
   });
   $("own-feature").addEventListener("keydown", (event) => { if (event.key === "Enter") ownFeature(); });
   $("add").addEventListener("click", () => { state.plan.layers.push(state.plan.layers.at(-1)); showLayers(); changed(); });
-  $("play").addEventListener("click", () => play(!state.playing));
-  $("reset").addEventListener("click", () => { play(false); setFrame(0); });
   $("best").addEventListener("click", () => {
     const { split, view, run } = state, best = view === "split" && split ? split.epochs[split.best[parts.i]] : run.history.best_epoch;
     play(false);
     setFrame(run.frames.findLastIndex((f) => f.epoch <= best));
   });
-  $("time").addEventListener("input", (event) => { const frame = Math.round(event.target.valueAsNumber); play(false); setFrame(frame); });
+  connectPlayer({ state, play, setFrame, fly: (key, down) => (!down || state.view === "space") && scene.cameras.press(key, down) });
   for (const radio of document.getElementsByName("show")) {
     radio.addEventListener("change", () => {
       const view = (state.view = radio.value), bar = $("view");
@@ -570,8 +557,6 @@ function connect() {
     if (split) choose(split.seeds[(split.seeds.indexOf(seed) + 1) % split.seeds.length]);
   });
   $("lights").addEventListener("change", () => signals.set($("lights").checked));
-  // Whoever wants less movement on the screen can still switch it on.
-  $("lights").checked = !calm();
   signals.set($("lights").checked);
   $("wall").addEventListener("click", (event) => {
     const many = state[state.view];
@@ -598,14 +583,21 @@ function connect() {
   const follow = (on) => { $("follow").setAttribute("aria-pressed", on); scene.follow(on); };
   $("follow").addEventListener("click", () => follow($("follow").getAttribute("aria-pressed") !== "true"));
   document.querySelector("[data-place]").addEventListener("click", () => { follow(false); scene.cameras.visit("whole"); });
+  onTheme(() => {
+    const { run } = state;
+    showFeatures();
+    if (!run) return;
+    scene.recolour();
+    fold.recolour(run, run.frames[Math.floor(state.frame)]);
+    redraw();
+  });
   connectTabs(redraw);
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setFrame(state.frame + 1); }, ArrowLeft: () => { play(false); setFrame(state.frame - 1); }, r: () => { play(false); setFrame(0); } }, () => state.run, (key, down) => (!down || state.view === "space") && scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "answer-figure"]) watcher.observe($(id));
 }
 
 const TOUR = [
-  ["#stage", "Every small picture is a neuron", "Its colours show what it answers for every place of the data: blue for one class, orange for the other. A thick line is a strong connection. The lights show one point after the other on its way to the answer."],
+  ["#stage", "Every small picture is a neuron", "Its colours show what it answers for every place of the data: blue for one class, orange for the other. A thick line is a strong connection. “Signals” sends one point after the other on its way to the answer, and a click into the answer sends that one."],
   ["#player", "Watch it learn", "At first the network guesses. With every epoch, one round through the data, its neurons bend into a better answer.", () => { play(false); setFrame(0); play(true); }],
   ["#view .switch", "See it fold", "Choose Folding. Every layer bends the plane of the data a little further, until one flat cut parts the two colours."],
   ["#answer-figure", "What it has learned", "The dots are the data. The colours behind them are the answer of the whole network."],
@@ -620,6 +612,5 @@ if (location.hash.length > 1) await recall();
 showControls();
 connect();
 train(() => {
-  play(true);
   offerTour("whole-network", TOUR, !shared);
 });

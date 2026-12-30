@@ -91,15 +91,15 @@ export class Split {
 
     pen.textAlign = "left";
     PARTS.slice(0, 3).forEach(({ name, label, color: tone }, p) => {
-      const [x, y] = places.square(p), corner = Math.min(10, size / 7);
+      const [x, y] = places.square(p);
       pen.save();
       pen.beginPath();
-      pen.roundRect(x, y, size, size, corner);
+      pen.roundRect(x, y, size, size, 2);
       pen.clip();
       pen.drawImage(answer, x, y, size, size);
       pen.restore();
       pen.beginPath();
-      pen.roundRect(x, y, size, size, corner);
+      pen.roundRect(x, y, size, size, 2);
       Object.assign(pen, { strokeStyle: color(tone), lineWidth: 1.5 });
       pen.stroke();
       Object.assign(pen, { fillStyle: color(tone), font: font(600, small ? 12 : 13) });
@@ -119,7 +119,7 @@ export class Split {
       const good = (hits[n >> 3] >> (7 - (n & 7))) & 1, own = points.y[n] ? high : low;
       pen.beginPath();
       pen.arc(x, y, good ? radius : radius * 1.35, 0, 7);
-      Object.assign(pen, { fillStyle: good ? own : none, strokeStyle: good ? none : "#fff", lineWidth: good ? 0.8 : 1.4 });
+      Object.assign(pen, { fillStyle: good ? own : none, strokeStyle: good ? none : color("--ink"), lineWidth: good ? 0.8 : 1.4 });
       pen.fill();
       pen.stroke();
       if (good) continue;

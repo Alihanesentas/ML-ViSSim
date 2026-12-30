@@ -2,22 +2,29 @@
 import * as THREE from "three";
 import { Cameras } from "../core/camera.js";
 import { mixed, palette, pointColors } from "./plane.js";
+import { clearOf, coversOf } from "../core/cover.js";
 import { element, short } from "../core/format.js";
+import { cssColor, onTheme } from "../core/theme.js";
 import { rendererOf } from "../surface/scene.js";
 
 const TALL = 0.85;
 const RULES = 4; // every fourth line of places is drawn
 
-/** Round points with a thin white ring and a faint glow, as large from near as from far. */
+/** The rim of the points: dark in the dark, white on paper. */
+export const RIM = { value: new THREE.Color() };
+const paint = () => RIM.value.set(`rgb(${cssColor("--rim")})`);
+paint();
+onTheme(paint);
+
+/** Round points with a thin rim, as large from near as from far. */
 export const DOTS = {
   vertexShader: `attribute vec4 tone; uniform float size; varying vec4 shade;
     void main() { shade = tone; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = size; }`,
-  fragmentShader: `varying vec4 shade;
+  fragmentShader: `uniform vec3 rim; varying vec4 shade;
     void main() {
       float r = length(gl_PointCoord - 0.5) * 2.0, soft = fwidth(r);
       float disc = 1.0 - smoothstep(0.42 - soft, 0.42, r), ring = 1.0 - smoothstep(0.54 - soft, 0.54, r);
-      float glow = 0.3 * pow(max(1.0 - r, 0.0), 1.5);
-      gl_FragColor = vec4(mix(shade.rgb, vec3(1.0), ring * (1.0 - disc)), max(ring * shade.a, glow * shade.a));
+      gl_FragColor = vec4(mix(shade.rgb, rim, 0.85 * ring * (1.0 - disc)), ring * shade.a);
       if (gl_FragColor.a < 0.01) discard;
       #include <colorspace_fragment>
     }`,
@@ -98,7 +105,7 @@ export class ClusterSpace {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * count), 3));
     geometry.setAttribute("tone", new THREE.BufferAttribute(new Float32Array(4 * count), 4));
-    return new THREE.Points(geometry, new THREE.ShaderMaterial({ ...DOTS, uniforms: { size: { value: size * this.renderer.getPixelRatio() } }, transparent: true, depthWrite: false }));
+    return new THREE.Points(geometry, new THREE.ShaderMaterial({ ...DOTS, uniforms: { rim: RIM, size: { value: size * this.renderer.getPixelRatio() } }, transparent: true, depthWrite: false }));
   }
 
   /** Densities differ by many times, so their heights are drawn as square roots. */
@@ -182,6 +189,7 @@ export class ClusterSpace {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     if (!width || !height) return;
     this.renderer.setSize(width, height, false);
+    this.covers = coversOf(this.canvas);
     this.cameras.resize(width, height, parseFloat(getComputedStyle(this.canvas).getPropertyValue("--raised")) || 0);
     this.#fit();
     this.draw();
@@ -204,7 +212,8 @@ export class ClusterSpace {
     const { run } = this, { clientWidth: width, clientHeight: height } = this.canvas, { camera } = this.cameras, reach = run.field_reach, texts = [];
     const add = (text, x, y, z, kind = "", above = 0) => {
       const at = this.world.localToWorld(new THREE.Vector3(x, y, z)).project(camera);
-      if (at.z < 1) texts.push(element("span", { class: kind, style: `transform:translate(${((at.x + 1) / 2) * width}px,${((1 - at.y) / 2) * height - above}px) translate(-50%,-50%)` }, text));
+      const left = ((at.x + 1) / 2) * width, top = ((1 - at.y) / 2) * height - above;
+      if (at.z < 1) texts.push(element("span", { class: kind, style: `transform:translate(${left}px,${top}px) translate(-50%,-50%);opacity:${clearOf(this.covers ?? [], left, top)}` }, text));
     };
     const front = camera.position.z >= 0 ? 1 : -1, right = camera.position.x >= 0 ? 1 : -1;
     for (let v = Math.ceil(-reach); v <= reach; v++) {

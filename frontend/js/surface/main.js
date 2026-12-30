@@ -1,5 +1,6 @@
 // Connects the settings, the backend and the pictures.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { addGrounds, readsBatches } from "./batch.js";
 import { searchSettings, showMaps, showRates, showSearch, tryRates, walkAll, walkFrom } from "./compare.js";
 import { EXAMPLES } from "./examples.js";
@@ -8,8 +9,10 @@ import { filmButton } from "../core/film.js";
 import { drawing, element, short } from "../core/format.js";
 import { unpack } from "../core/neurons.js";
 import { connectOwn, defineOwn, isOwn, readOwn, showOwn } from "./own.js";
-import { connectTabs, connectKeys, clock, say as tell } from "../core/page.js";
+import { showCompany } from "../core/company.js";
+import { connectTabs, connectKeys, connectSteps, clock, say as tell } from "../core/page.js";
 import { showPages } from "../core/pages.js";
+import { connectLog } from "./log.js";
 import { showFacts, showStep } from "./readings.js";
 import { ruleOf } from "./rule.js";
 import { Scene } from "./scene.js";
@@ -17,12 +20,14 @@ import { choice, configured, fits as fitting, keptSettings, kind, menuOf, readSe
 import { fill } from "../core/slider.js";
 import { $, COLORS, algorithm, chosen, hasRate, lastStep, nameOf, state } from "./state.js";
 import { showSlices } from "./slices.js";
+import { cssLight, wavelengthAt } from "../core/spectrum.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 import { saveNotebook, showWorked } from "./worked.js";
 
 let nextId = 1;
 
-const scene = new Scene($("surface"), $("labels"), { onpick: (w) => startAt(w) });
+const scene = new Scene($("surface"), $("labels"), { onpick: (w) => startAt(w), notes: true });
 
 // ---- Talking to the backend. A newer request makes an older one worthless.
 
@@ -141,6 +146,7 @@ async function runAll(current) {
   const last = Math.max(...runs.map((run) => run.steps));
   $("time").max = last;
   scene.setRuns(runs.map((run) => ({ ...run, color: run.walker.color })));
+  showMembers();
   showBowlButton();
   showBatchButton();
   $("rates-for").replaceChildren(...state.walkers.filter(hasRate).map((w) => element("option", { value: w.id }, algorithm(w).label)));
@@ -209,7 +215,7 @@ function showWalkers() {
       Object.assign(walker, { touched: true, settings: { ...walker.settings, [h.name]: value } });
       showWalkers();
       refresh(runAll);
-    }) : element("label", { class: "row" }, h.label, element("input", {
+    }) : element("label", { class: "row", "data-name": h.name }, h.label, element("input", {
       type: "number", min: h.low, max: h.high, step: h.whole ? 1 : "any", value: walker.settings[h.name], required: true,
       onchange: (event) => {
         if (!event.target.reportValidity()) return;
@@ -219,14 +225,36 @@ function showWalkers() {
       },
     }))));
     const remove = element("button", {
-      type: "button", class: "remove", "aria-label": `Remove ${kind.label}`, title: "Remove",
-      onclick: () => { state.walkers = state.walkers.filter((w) => w !== walker); showWalkers(); refresh(runAll); },
+      type: "button", class: "remove", "aria-label": `Remove ${kind.label}`, title: "Remove", onclick: () => leave(walker),
     }, drawing("svg", { viewBox: "0 0 24 24" }, drawing("path", { d: "M5 5l14 14M19 5 5 19" })));
-    return element("div", { class: "walker", style: `--run:var(${walker.color})` },
+    return element("div", { class: "walker", "data-of-kind": kind.name, style: `--run:var(${walker.color})` },
       element("div", { class: "top" }, element("i", { class: "dot" }), menu, ...(state.walkers.length > 1 ? [remove] : [])),
       element("p", { class: "hint" }, kind.description), own ? ruleOf(walker, changeRule) : element("p", { class: "hint formula" }, kind.formula), ...settings);
   }));
   $("add").hidden = state.walkers.length >= COLORS.length;
+  showChecked(...state.walkers.map((walker) => ({ name: algorithm(walker).label, subject: `algorithm ${walker.algorithm}` })));
+  showMembers();
+}
+
+function join(name) {
+  addWalker(name);
+  showWalkers();
+  refresh(runAll);
+}
+
+function leave(walker) {
+  state.walkers = state.walkers.filter((w) => w !== walker);
+  showWalkers();
+  refresh(runAll);
+}
+
+/** The same algorithms once more, in the picture itself. */
+function showMembers() {
+  const { walkers, model, catalog } = state, full = walkers.length >= COLORS.length;
+  showCompany({
+    members: state.swarm ? [] : walkers.map((walker) => ({ name: nameOf(walker, walkers), color: walker.color, leave: walkers.length > 1 ? () => leave(walker) : null })),
+    what: "Add an algorithm", menu: full || state.swarm ? null : menuOf(catalog.algorithms.filter((a) => model.algorithms.includes(a.name))), join,
+  });
 }
 
 /** Use another rule for a walker. Its parameters are whatever names stand in it. */
@@ -280,12 +308,13 @@ function setTime(time) {
   if (!state.runs.length) return;
   state.time = Math.min(Math.max(time, 0), lastStep());
   const step = Math.floor(state.time);
-  // While it plays, the handle glides. The balls and all numbers still go from step to step.
+  // While it plays, the handle and the balls glide. All numbers still go from step to step.
   $("time").step = state.playing ? "any" : 1;
   $("time").value = state.playing ? state.time : step;
   fill($("time"));
   $("now").textContent = `${step} of ${lastStep()}`;
-  scene.setTime(state.time);
+  // Standing still, the balls glide to their step. They follow the clock while it runs.
+  scene.setTime(state.time, !state.playing);
   if (step !== state.shown?.step || state.runs !== state.shown.runs) {
     state.shown = { step, runs: state.runs };
     showStep(step);
@@ -312,13 +341,23 @@ function play(on) {
 
 function jump(change) {
   play(false);
-  setTime(Math.floor(state.time) + change);
+  // Numbers that stand at the present step go with the ball.
+  const at = Math.floor(state.time), open = scene.note.shown, along = open && open.k === Math.min(at, state.runs[open.i].steps);
+  setTime(at + change);
+  if (along) scene.openStep(open.i, Math.min(Math.floor(state.time), state.runs[open.i].steps));
+}
+
+/** From the table: the picture shows this step, with its numbers at the ball. */
+function goToStep(step, i) {
+  play(false);
+  setTime(step);
+  scene.openStep(i, step);
 }
 
 // ---- The swarm: one algorithm from many starts at once
 
 const SIDE = 16;
-const VALLEYS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6"];
+const VALLEYS = ["--way-1", "--way-2", "--way-3", "--way-4", "--way-5", "--way-6"];
 
 async function startSwarm(current, which = 0) {
   play(false);
@@ -328,6 +367,7 @@ async function startSwarm(current, which = 0) {
   const colors = result.valley.map((valley) => (valley === null ? "--soft" : VALLEYS[valley % VALLEYS.length]));
   scene.setSwarm({ places: new Float32Array(unpack(result.paths).buffer), steps: result.steps }, colors);
   $("swarm").setAttribute("aria-pressed", "true");
+  showMembers();
   showBowlButton();
   showBatchButton();
   $("swarm-for").hidden = state.walkers.length < 2;
@@ -336,7 +376,6 @@ async function startSwarm(current, which = 0) {
   $("time").max = Math.max(...result.steps);
   state.shown = null;
   setTime(0);
-  play(true);
 }
 
 /** The bowl whose bottom the next step goes to. At the end of a walk there is none, so it begins again. */
@@ -370,6 +409,7 @@ function leaveSwarm() {
   state.swarm = state.shown = null;
   scene.setSwarm(null);
   $("swarm").setAttribute("aria-pressed", "false");
+  showMembers();
   showBowlButton();
   showBatchButton();
   $("crowd").hidden = $("swarm-for").hidden = true;
@@ -413,7 +453,10 @@ const startAt = (w) => { setStart(w); refresh(runAll); };
 const rateChanged = () => { showWalkers(); refresh(runAll); };
 
 function showScale() {
-  [0, 0.5, 1].forEach((part, i) => { $("depth-scale").children[i + 1].textContent = short(scene.costAt(1 - part), 3); });
+  // Compressed heights have compressed colours, or nearly all of the ground would have one colour.
+  const { redshift } = scene;
+  [0, 0.5, 1].forEach((part, i) => { $("depth-scale").children[i + 1].textContent = `${short(scene.costAt(1 - part), 3)}${redshift ? ` · ${Math.round(wavelengthAt(part))} nm` : ""}`; });
+  $("depth-scale").querySelector("b").style.background = redshift ? `linear-gradient(to top, ${Array.from({ length: 33 }, (_, k) => cssLight(1 - k / 32)).join(", ")})` : "";
   $("scale").textContent = `Height: cost ${short(scene.costAt(0), 3)} to ${short(scene.costAt(1), 3)}${scene.log ? `, half way up ${short(scene.costAt(0.5), 3)}` : ""}`;
 }
 
@@ -458,8 +501,10 @@ function apply(kept) {
   }
   showSource();
   if (kept.start?.length === 2 && kept.start.every(Number.isFinite)) setStart(kept.start);
-  state.walkers = kept.walkers.slice(0, 3).filter((w) => known(state.catalog.algorithms, w.algorithm) && COLORS.includes(w.color)).map((w) => {
-    const walker = { id: nextId++, color: w.color };
+  // Links from before call the colours by another name.
+  const colorOf = (w) => String(w.color).replace("--run-", "--way-");
+  state.walkers = kept.walkers.slice(0, COLORS.length).filter((w) => known(state.catalog.algorithms, w.algorithm) && COLORS.includes(colorOf(w))).map((w) => {
+    const walker = { id: nextId++, color: colorOf(w) };
     setAlgorithm(walker, w.algorithm);
     if (w.algorithm !== "OwnRule") for (const h of algorithm(walker).hyperparameters) if (fitting(h, w.settings?.[h.name])) walker.settings[h.name] = w.settings[h.name];
     if (w.algorithm === "OwnRule" && typeof w.settings?.rule === "string") {
@@ -485,9 +530,8 @@ async function openExample(current) {
   setBowls(!!example.bowl);
   setBatches(!!example.batch);
   if (example.swarm) await startSwarm(current);
-  // A bowl or a batch belongs to one step, so it is for the reader to go on.
-  else if (example.bowl || example.batch) setTime(0);
-  else play(true);
+  // A bowl or a batch belongs to one step, so there it is for the reader to go on.
+  else setTime(example.bowl || example.batch ? 0 : lastStep());
 }
 
 function showExample(example) {
@@ -549,9 +593,7 @@ function connect() {
   });
   $("add").addEventListener("click", () => {
     const unused = ["Momentum", "Adam", "Newton", "GradientDescent"].find((name) => !state.walkers.some((w) => w.algorithm === name));
-    addWalker(unused);
-    showWalkers();
-    refresh(runAll);
+    join(unused);
   });
   for (const id of ["start0", "start1"]) {
     $(id).addEventListener("change", () => {
@@ -570,8 +612,13 @@ function connect() {
   for (const radio of document.getElementsByName("height")) {
     radio.addEventListener("change", () => { state.heightChosen = radio.value; scene.setHeight(radio.value === "log"); showScale(); });
   }
-  const showDepth = () => { scene.setDepth($("depth").checked); $("depth-scale").hidden = !$("depth").checked; };
+  const showDepth = () => { scene.setDepth($("depth").checked); $("depth-scale").hidden = !$("depth").checked; if (!$("depth").checked && $("redshift").checked) $("redshift").click(); };
   $("depth").addEventListener("change", showDepth);
+  $("redshift").addEventListener("change", () => {
+    if ($("redshift").checked && !$("depth").checked) $("depth").click();
+    scene.setRedshift($("redshift").checked);
+    showScale();
+  });
   for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => { followBall(false); scene.cameras.visit(button.dataset.place); });
   $("follow").addEventListener("click", () => followBall($("follow").getAttribute("aria-pressed") !== "true"));
   filmButton($("film"), walkFilm, say);
@@ -587,10 +634,11 @@ function connect() {
   });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setTime(0); });
-  $("back").addEventListener("click", () => jump(-1));
-  $("step").addEventListener("click", () => jump(1));
+  connectSteps(jump);
+  connectLog(goToStep);
   $("time").addEventListener("input", (event) => { const step = Math.round(event.target.valueAsNumber); play(false); setTime(step); });
 
+  onTheme(() => { scene.recolour(); redraw(); });
   connectTabs(redraw);
   $("try").addEventListener("click", () => refresh(async (current) => { await tryRates(current); if (current()) showRates(rateChanged); }));
   $("search").addEventListener("click", () => refresh(searchSettings));

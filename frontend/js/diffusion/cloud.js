@@ -7,6 +7,7 @@
 import { calm } from "../core/page.js";
 import * as THREE from "three";
 import { element } from "../core/format.js";
+import { cssColor } from "../core/theme.js";
 import { rendererOf } from "../surface/scene.js";
 import { OrbitControls } from "../../vendor/OrbitControls.js";
 
@@ -25,15 +26,14 @@ void main() {
   gl_PointSize = max(size * room / -at.z, 3.0);
 }`;
 const POINT_FRAGMENT = `
-uniform float strength; uniform float glow; uniform float ring; varying vec3 vColor;
+uniform float strength; uniform float ring; uniform vec3 rim; varying vec3 vColor;
 void main() {
-  // A flat disc, a thin white ring around it and a faint light around both.
+  // A flat disc and a thin dark rim around it.
   float r = length(gl_PointCoord - 0.5) * 2.0;
   float core = 1.0 - smoothstep(0.30, 0.38, r);
   float body = 1.0 - smoothstep(0.42, 0.52, r);
-  float halo = glow * pow(max(1.0 - r, 0.0), 1.5);
-  vec3 paint = mix(mix(vColor, vec3(1.0), ring), vColor, core);
-  gl_FragColor = vec4(mix(vColor, paint, body), strength * max(body * max(core, ring), halo));
+  vec3 paint = mix(mix(vColor, rim, ring), vColor, core);
+  gl_FragColor = vec4(mix(vColor, paint, body), strength * body * max(core, ring));
 }`;
 // "now" is a whole step: what lies after it is not drawn, what lies long before it fades.
 const PATH_VERTEX = `
@@ -52,8 +52,7 @@ void main() {
 
 /** A colour of the page as red, green and blue from 0 to 1. */
 function colour(name) {
-  const [, digits] = getComputedStyle(document.documentElement).getPropertyValue(name).match(/#(\w{6})/);
-  return [0, 2, 4].map((k) => parseInt(digits.slice(k, k + 2), 16) / 255);
+  return cssColor(name).map((part) => part / 255);
 }
 
 /** The colours of all points by their order from left to right, as red, green and blue from 0 to 1. */
@@ -86,10 +85,10 @@ export class Cloud {
     const uniforms = (more) => Object.fromEntries(Object.entries(more).map(([name, value]) => [name, { value }]));
     const material = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: uniforms(more), transparent: true, depthTest: false, depthWrite: false });
     const add = (thing) => { thing.frustumCulled = false; this.world.add(thing); return thing; };
-    this.real = add(new THREE.Points(new THREE.BufferGeometry(), material(POINT_VERTEX, POINT_FRAGMENT, { size: 0.05, room: 1, strength: 0.55, glow: 0, ring: 0 })));
+    this.real = add(new THREE.Points(new THREE.BufferGeometry(), material(POINT_VERTEX, POINT_FRAGMENT, { size: 0.05, room: 1, strength: 0.55, ring: 0, rim: new THREE.Color(...colour("--rim")) })));
     this.lines = add(new THREE.LineSegments(new THREE.BufferGeometry(), material(PATH_VERTEX, PATH_FRAGMENT, { now: 0, fresh: 0.5, old: 0, tail: 4, whole: 1 })));
     this.arrows = add(new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: paint("--ink"), transparent: true, opacity: 0.6, depthTest: false })));
-    this.points = add(new THREE.Points(new THREE.BufferGeometry(), material(POINT_VERTEX, POINT_FRAGMENT, { size: 0.1, room: 1, strength: 1, glow: 0.3, ring: 0.8 })));
+    this.points = add(new THREE.Points(new THREE.BufferGeometry(), material(POINT_VERTEX, POINT_FRAGMENT, { size: 0.1, room: 1, strength: 1, ring: 0.8, rim: new THREE.Color(...colour("--rim")) })));
     const square = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([0, -EDGE, -EDGE, 0, EDGE, -EDGE, 0, EDGE, EDGE, 0, -EDGE, EDGE], 3));
     this.frames = [-LONG / 2, LONG / 2, 0].map((x) => {
       const frame = add(new THREE.LineLoop(square, new THREE.LineBasicMaterial({ color: paint("--net"), transparent: true, depthTest: false })));
@@ -100,6 +99,14 @@ export class Cloud {
 
     new ResizeObserver(() => this.#resize()).observe(canvas);
     this.#resize();
+  }
+
+  /** The page has another look. The points get their colours with the next walk. */
+  recolour() {
+    const paint = (thing, name) => thing.material.color.setRGB(...colour(name), THREE.SRGBColorSpace);
+    paint(this.arrows, "--ink");
+    for (const frame of this.frames) paint(frame, "--net");
+    for (const { material } of [this.real, this.points]) material.uniforms.rim.value.setRGB(...colour("--rim"));
   }
 
   // ---- What is shown

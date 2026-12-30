@@ -14,17 +14,20 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+from pytorch_cases import CASES, numbers
+from pytorch_numbers import PYTORCH_NUMBERS
 
 from algorithms import ALGORITHMS
+from algorithms.along_a_line import _lowest_inside
 from algorithms.populations import _below, _guess
 from core.expressions import FUNCTIONS
 from core.graph import Program
 from core.script import Script
-from labs import LABS, bandits, dimensions, forecast, memory, tracking
+from labs import LABS, bandits, dimensions, forecast, memory, tables, tracking, world
 from labs.digits import Convolution
 from labs.lab import Dial
 from labs.making import Coder
-from labs.patterns import Machine
+from labs.patterns import KNOWN, Machine, shares_of, tied
 from models import MODELS
 from models.activations import ACTIVATIONS
 from services.agents.agent_service import World, best_values
@@ -42,6 +45,22 @@ METHOD = "method"  # an approximation that the app makes on purpose
 CHANCE = "chance"  # fixed seeds; the error is counted in standard errors
 
 
+# Where PyTorch 2.16 is after 40 steps on Himmelblau's surface from (-1, 2), in double precision.
+PYTORCH = {
+    "AdaGrad": ({"learning_rate": 0.1}, [-2.1723053227473574, 2.913569397809963]),
+    "RMSProp": ({}, [-2.7979665486890712, 3.131068181500881]),
+    "Adadelta": ({}, [-2.7217569442193206, 3.062917012455063]),
+    "RProp": ({}, [-2.8054012557885444, 3.1313246960025602]),
+    "Adam": ({"learning_rate": 0.05}, [-2.8658563067020055, 3.237592490835307]),
+    "AdamW": ({"learning_rate": 0.05}, [-2.841027434598849, 3.226737177286225]),
+    "Nadam": ({"learning_rate": 0.05}, [-2.7011108102300962, 3.148452539616573]),
+    "AMSGrad": ({"learning_rate": 0.05}, [-2.8657535779422147, 3.237554002627107]),
+    "Adamax": ({"learning_rate": 0.05}, [-2.7482860236559237, 3.1883037555897134]),
+    "RAdam": ({"learning_rate": 0.0005}, [-1.0625287445406055, 2.120418137381921]),
+    "Momentum": ({"learning_rate": 0.0005}, [-2.683794485779202, 3.0711089774006304]),
+}
+
+
 @dataclass(frozen=True)
 class Check:
     method: str
@@ -52,14 +71,22 @@ class Check:
     kind: str
     measure: Callable[[], float]
     covers: tuple[str, ...]
+    # The reference in a few words, for the line on the page of the app. The same method may be
+    # compared with several things: the line names the last one that has such a name.
+    short: str = ""
+    how: str = ""  # how well they agree, if digits do not say it
+    part: str = ""  # what was compared, if it is not the whole method
+    rest: str = ""  # a sentence on what was not
 
 
 CHECKS: list[Check] = []
 
 
-def check(method, reference, quantity, tolerance, why, kind=ROUNDING, covers=()):
+def check(method, reference, quantity, tolerance, why, kind=ROUNDING, covers=(), **line):
     def keep(measure):
-        CHECKS.append(Check(method, reference, quantity, tolerance, why, kind, measure, covers))
+        CHECKS.append(
+            Check(method, reference, quantity, tolerance, why, kind, measure, covers, **line)
+        )
         return measure
 
     return keep
@@ -244,6 +271,7 @@ def exact_slope(w):
     1e-13,
     "40 steps of a few roundings each, and the bowl damps them",
     covers=("algorithm GradientDescent", "algorithm Momentum", "algorithm Nesterov"),
+    short="its rule in exact fractions",
 )
 def _momentum():
     rate, worst = Fraction(1, 16), 0.0
@@ -268,7 +296,8 @@ def _momentum():
     1e-6,
     "LAMB: the paper adds 1e-6, the app 1e-8, to slopes of about 1",
     kind=METHOD,
-    covers=tuple(f"algorithm {n}" for n in ("SharpnessAware", "AdaBelief", "Lion", "LAMB")),
+    covers=("algorithm LAMB",),
+    short="the rule of its paper, written a second time",
 )
 def _papers():
     table, line = np.array(TABLE), np.array(LINE)
@@ -324,7 +353,6 @@ def _papers():
     "25 steps, 3 settings",
     1e-12,
     "25 steps of sums and roots",
-    covers=("algorithm FTRL",),
 )
 def _ftrl():
     worst = 0.0
@@ -355,6 +383,7 @@ def _ftrl():
     1e-10,
     "ε times the condition of the curvature, 100, times the 36 numbers of the table",
     covers=("algorithm BFGS", "algorithm LBFGS"),
+    short="the secant equation that every step has to fulfil",
 )
 def _secant():
     rng, worst = np.random.default_rng(0), 0.0
@@ -378,6 +407,7 @@ def _secant():
     1e-13,
     "the same sums in the same order",
     covers=("algorithm NelderMead",),
+    short="SciPy",
 )
 def _nelder_mead():
     from scipy.optimize import minimize
@@ -404,6 +434,7 @@ def _nelder_mead():
     "standard errors, from the means of 40 parts; by chance beyond it 1 time in 15,000",
     kind=CHANCE,
     covers=("algorithm SimulatedAnnealing",),
+    short="Boltzmann's distribution",
 )
 def _annealing():
     algorithm, known = ALGORITHMS.get("SimulatedAnnealing")({"cooling": 1, "heat": 0.6}), {}
@@ -445,6 +476,9 @@ def _order_only():
     1e-8,
     "ε / 1e-6, the number that keeps the table solvable, times 12 places, and a root of it",
     covers=("algorithm BayesianSearch",),
+    short="scikit-learn",
+    part="the Gaussian process",
+    rest="Where it looks next is not compared.",
 )
 def _bayesian():
     from scipy.stats import norm
@@ -474,6 +508,7 @@ def _bayesian():
     covers=tuple(
         f"optimizer {n}" for n in ("muon", "adam", "adamw", "lamb", "sam", "sgd", "momentum")
     ),
+    short="the rule of its paper, layer by layer",
 )
 def _network_steps():
     from scipy.linalg import polar
@@ -540,6 +575,8 @@ def outcomes(world, cell, action):
     1e-6,
     "HiGHS keeps every condition to 1e-7, and with a discount of 0.9 that adds up ten times",
     covers=("agent q", "agent sarsa", "agent expected"),
+    short="linear programming with SciPy",
+    part="the true values of the maze",
 )
 def _maze():
     from scipy.optimize import linprog
@@ -655,12 +692,78 @@ def _vae():
 
 
 @check(
+    "Hopfield network",
+    "coins: the other pictures push a dot (p − 1)(n − 1) times by chance, a binomial distribution",
+    "how often a dot of a learned random picture wants to turn over, in 2 × 2,000 networks",
+    4.5,
+    "standard errors, from the 2,000 networks; by chance beyond it 1 time in 70,000",
+    kind=CHANCE,
+    covers=("lab patterns hopfield",),
+    short="the binomial distribution",
+    part="how often a learned dot turns over",
+    rest="Which picture it ends in is not compared.",
+)
+def _hopfield():
+    dots, rng, worst = 64, np.random.default_rng(1), 0.0
+    for count in (8, 12):
+        pushes = (count - 1) * (dots - 1)
+        # Its own picture holds a dot with n − 1 votes, so the pushes must add up to −n or less.
+        most = (pushes - dots) // 2
+        against = sum(math.comb(pushes, k) for k in range(most + 1))
+        wrong = []
+        for _ in range(2000):
+            signs = rng.choice([-1.0, 1.0], size=(count, dots))
+            wrong.append((signs * (signs @ tied(signs)) < 0).mean())
+        error = np.std(wrong, ddof=1) / math.sqrt(len(wrong))
+        worst = max(worst, abs(np.mean(wrong) - against / 2**pushes) / error)
+    return float(worst)
+
+
+@check(
+    "Modern Hopfield network",
+    "the published energy (Ramsauer and others, arXiv:2008.02217) and scipy.optimize.minimize",
+    "where it ends from a damaged picture, for 4 numbers of pictures and sharpnesses",
+    1e-6,
+    "the energy is flat at its lowest point: ε in the height is √ε in the place, times 64 dots",
+    covers=("lab patterns modern",),
+    short="SciPy",
+    part="where it ends",
+)
+def _modern():
+    from scipy.optimize import minimize
+    from scipy.special import logsumexp
+
+    worst, dots = 0.0, KNOWN.shape[1]
+    for count, sharp in ((3, 12), (8, 30), (8, 12), (5, 4)):
+        signs = 2 * KNOWN[:count] - 1
+        start = signs[0].copy()
+        start[::5] *= -1
+
+        def energy(state, signs=signs, sharp=sharp):
+            return state @ state / 2 - dots / sharp * logsumexp(sharp * signs @ state / dots)
+
+        def slope(state, signs=signs, sharp=sharp):
+            powers = sharp * signs @ state / dots
+            return state - np.exp(powers - logsumexp(powers)) @ signs
+
+        there = minimize(energy, start, jac=slope, method="BFGS", options={"gtol": 1e-12}).x
+        state = start
+        for _ in range(2000):
+            state = shares_of(signs, state, sharp) @ signs
+        worst = max(worst, off(state, there))
+    return worst
+
+
+@check(
     "Restricted Boltzmann machine",
     "the sum over all 2⁸ states of the hidden neurons",
     "free energy, and the chance of every hidden neuron",
     1e-12,
     "sums of 64 weights inside an exponential function",
     covers=("lab patterns boltzmann",),
+    short="the sum over all 256 hidden states",
+    part="energy and chances",
+    rest="How it learns is an approximation.",
 )
 def _boltzmann():
     from scipy.special import logsumexp
@@ -711,6 +814,9 @@ def _convolution():
     "ten lines of the last grid of the search, which lie 5e-5 apart, for a diagonal valley",
     kind=METHOD,
     covers=("lab dimensions umap",),
+    short="SciPy",
+    part="the curve of its ties",
+    rest="The picture is not compared.",
 )
 def _umap():
     from scipy.optimize import least_squares
@@ -744,6 +850,7 @@ def guesses(method, s):
     1e-11,
     "40 products of tables with rows that add up to 1",
     covers=("lab tracking hidden",),
+    short="the forward algorithm over all 1600 fields",
 )
 def _hidden():
     from scipy.special import logsumexp
@@ -778,6 +885,7 @@ def _hidden():
     "standard errors; 50 numbers, by chance beyond it 1 time in 1,600",
     kind=CHANCE,
     covers=("lab tracking particles",),
+    short="the exact Gaussian answer",
 )
 def _particles():
     s = settings_of("tracking", "particles", moments=25, hidden=0.2, wild=0, doubt=0)
@@ -814,6 +922,7 @@ def _particles():
     1e-12,
     "60 moments of a few sums each",
     covers=("lab forecast smoothing",),
+    short="the equations of Holt and Winters",
 )
 def _holt_winters():
     rng, season = np.random.default_rng(7), forecast.SEASON
@@ -849,6 +958,8 @@ def _holt_winters():
     1e-10,
     "ε times the squared condition of the table, about 100, times 48 rows",
     covers=("lab forecast regression",),
+    short="an exact fit with NumPy",
+    part="forecasts and their errors",
 )
 def _regression():
     kept, draw, season = [], forecast._frames, forecast.SEASON
@@ -878,6 +989,7 @@ def _regression():
     "standard errors; by chance beyond it 1 time in 16,000",
     kind=CHANCE,
     covers=("lab bandits greedy",),
+    short="the exact expected loss",
 )
 def _bandits():
     s = settings_of("bandits", "greedy", curious=1.0, hopeful=0.0, rounds=200)
@@ -929,6 +1041,7 @@ def _distance():
     1e-12,
     "a running mean instead of one sum: ε for each of 300 steps",
     covers=("algorithm AveragedSGD",),
+    short="the mean of all places of the plain walk",
 )
 def _averaged():
     from services import DataService
@@ -944,6 +1057,309 @@ def _averaged():
     plain = np.array(places["StochasticGradientDescent"])
     wanted = [plain[t] if t < 20 else plain[20 : t + 1].mean(axis=0) for t in range(300)]
     return off(places["AveragedSGD"], wanted)
+
+
+def himmelblau(x, y):
+    return (x * x + y - 11) ** 2 + (x + y * y - 7) ** 2
+
+
+@check(
+    "AdaGrad, RMSProp, Adadelta, Rprop, Adam, AdamW, Nadam, AMSGrad, Adamax, RAdam, momentum",
+    "recorded walks of PyTorch 2.16, in double precision",
+    "the place after 40 steps on Himmelblau",
+    1e-9,
+    "Adamax and RAdam add their tiny number, 1e-8, at another place than PyTorch",
+    kind=METHOD,
+    covers=tuple(f"algorithm {n}" for n in PYTORCH),
+    short="PyTorch 2.16",
+)
+def _pytorch():
+    model = MODELS.get("himmelblau")
+    return max(
+        off(path(name, 40, model, [-1, 2], **settings)[-1], there)
+        for name, (settings, there) in PYTORCH.items()
+    )
+
+
+# The same for rules that PyTorch does not have. `record_references.py` writes them.
+OPTIMIZERS = {
+    "AdaBelief": ({"learning_rate": 0.05}, [-2.8636066760607886, 3.099774374492724]),
+    "Lion": (
+        {"learning_rate": 0.03, "weight_decay": 0.1},
+        [-2.0191556309323535, 2.9059161163843066],
+    ),
+    "SharpnessAware": (
+        {"learning_rate": 0.005, "reach": 0.1},
+        [-2.803540357621499, 3.148946636212824],
+    ),
+    "FTRL": (
+        {"learning_rate": 0.5, "steady": 1.0, "l1": 0.1, "l2": 0.1},
+        [-2.8051180869202894, 3.1313125182476758],
+    ),
+}
+
+
+@check(
+    "AdaBelief, Lion, SAM, FTRL",
+    "recorded walks of pytorch-optimizer 4.1.2, in double precision",
+    "the place after 40 steps on Himmelblau",
+    1e-8,
+    "AdaBelief adds its tiny number at another place; SAM divides by the length plus 1e-12",
+    kind=METHOD,
+    covers=tuple(f"algorithm {n}" for n in OPTIMIZERS),
+    short="pytorch-optimizer 4.1",
+)
+def _optimizers():
+    model = MODELS.get("himmelblau")
+    return max(
+        off(path(name, 40, model, [-1, 2], **settings)[-1], there)
+        for name, (settings, there) in OPTIMIZERS.items()
+    )
+
+
+@check(
+    "Steepest descent, coordinate descent",
+    "on a parabola the best length of a step is a fraction, and one number after the other is the "
+    "method of Gauss and Seidel",
+    "12 steps",
+    1e-13,
+    "on a parabola the slope along a line is straight, so the search ends in its lowest point",
+    covers=("algorithm SteepestDescent", "algorithm CoordinateDescent"),
+    short="exact steps on a parabola",
+)
+def _along():
+    w, steep = [Fraction(v) for v in START], [START]
+    for _ in range(12):
+        g = exact_slope(w)
+        bent = sum(
+            a * Fraction(t) * b
+            for a, row in zip(g, TABLE, strict=True)
+            for t, b in zip(row, g, strict=True)
+        )
+        much = sum(v * v for v in g) / bent
+        w = [a - much * v for a, v in zip(w, g, strict=True)]
+        steep.append([float(v) for v in w])
+    w, turns = [Fraction(v) for v in START], [START]
+    for k in range(12):
+        one = k % 2
+        w[one] -= exact_slope(w)[one] / Fraction(TABLE[one][one])
+        turns.append([float(v) for v in w])
+    return max(off(path("SteepestDescent", 12), steep), off(path("CoordinateDescent", 12), turns))
+
+
+@check(
+    "Conjugate gradient",
+    "the lowest point of a parabola from numpy.linalg.solve: it has to be "
+    "reached after as many steps as weights",
+    "2 weights after 2 steps, both kinds",
+    1e-13,
+    "on a parabola the slope along a line is straight, so the search ends in its lowest point",
+    covers=("algorithm ConjugateGradient",),
+    short="the exact end after two steps on a parabola",
+)
+def _conjugate():
+    there = np.linalg.solve(TABLE, LINE)
+    return max(
+        off(path("ConjugateGradient", 2, kind=kind)[-1], there) for kind in ("polak", "fletcher")
+    )
+
+
+@check(
+    "Newton's method",
+    "Newton's rule on Himmelblau in exact fractions",
+    "5 steps from (3.5, 2.5)",
+    1e-13,
+    "each step halves the wrong digits of the one before, so only the last rounding stays",
+    covers=("algorithm Newton",),
+    short="its rule in exact fractions",
+)
+def _newton():
+    w, wanted = [Fraction(7, 2), Fraction(5, 2)], [[3.5, 2.5]]
+    for _ in range(5):
+        x, y = w
+        a, b = x * x + y - 11, x + y * y - 7
+        g = [4 * x * a + 2 * b, 2 * a + 4 * y * b]
+        h = [[12 * x * x + 4 * y - 42, 4 * x + 4 * y], [4 * x + 4 * y, 4 * x + 12 * y * y - 26]]
+        size = h[0][0] * h[1][1] - h[0][1] * h[1][0]
+        w = [
+            x - (h[1][1] * g[0] - h[0][1] * g[1]) / size,
+            y - (h[0][0] * g[1] - h[1][0] * g[0]) / size,
+        ]
+        # 40 digits are enough, and keep the fractions short.
+        w = [Fraction(round(v * 10**40), 10**40) for v in w]
+        wanted.append([float(v) for v in w])
+    return off(path("Newton", 5, MODELS.get("himmelblau"), [3.5, 2.5]), wanted)
+
+
+@check(
+    "Trust region: the step",
+    "the bend that puts the step on the edge of the circle (Moré and Sorensen), from "
+    "scipy.optimize.brentq",
+    "200 parabolas, a third of them bowls",
+    1e-9,
+    "brentq is asked for 1e-14, which is divided by how fast the length changes with the bend",
+    covers=("algorithm TrustRegion",),
+    short="the exact step, found with SciPy",
+)
+def _trust():
+    from scipy.optimize import brentq
+
+    rng, worst = np.random.default_rng(5), 0.0
+    for k in range(200):
+        half, slope, radius = rng.normal(size=(3, 3)), rng.normal(size=3), rng.uniform(0.2, 2)
+        table = half @ half.T if k % 3 == 0 else half + half.T
+        least = np.linalg.eigvalsh(table)[0]
+
+        def long(bend, table=table, slope=slope):
+            return np.linalg.norm(np.linalg.solve(table + bend * np.eye(3), slope))
+
+        inside = least > 0 and long(0) <= radius
+        low = max(-least, 0)
+        bend = 0 if inside else brentq(
+            lambda b, r=radius: 1 / r - 1 / long(b), low + 1e-9, low + 1e6, xtol=1e-14, rtol=1e-14
+        )  # fmt: skip
+        wanted = -np.linalg.solve(table + bend * np.eye(3), slope)
+        worst = max(worst, off(_lowest_inside(slope, table, radius), wanted))
+    return worst
+
+
+@check(
+    "Stochastic gradient descent",
+    "its rule in exact fractions, on the rows that a step says it reads; every epoch reads each "
+    "row once",
+    "39 steps, 3 epochs of 200 rows",
+    1e-12,
+    "a mean over 16 rows in every step, and the bowl damps the errors",
+    covers=("algorithm StochasticGradientDescent",),
+    short="its rule in exact fractions on the same rows",
+)
+def _stochastic():
+    from services import DataService
+
+    data = DataService().generate("line", seed=2, samples=200)
+    model, algorithm = (
+        MODELS.get("linear_regression"),
+        ALGORITHMS.get("StochasticGradientDescent")({"learning_rate": 0.0625}),
+    )
+    x, y = ([Fraction(float(v)) for v in side] for side in (data.x, data.y))
+    w, exact, wanted, found, read = np.array(START), [Fraction(v) for v in START], [], [], []
+    for step in range(39):
+        rows = algorithm.rows(data, step)
+        read += rows.tolist()
+        miss = [exact[0] + exact[1] * x[i] - y[i] for i in rows]
+        slope = [
+            sum(miss) / len(rows),
+            sum(m * x[i] for m, i in zip(miss, rows, strict=True)) / len(rows),
+        ]
+        exact = [Fraction(float(v - s / 16)) for v, s in zip(exact, slope, strict=True)]
+        w = algorithm.step(model, data, w, step, {})
+        found.append(w)
+        wanted.append([float(v) for v in exact])
+    epochs = np.sort(np.reshape(read, (3, 200)), axis=1)
+    assert (epochs == np.arange(200)).all()
+    return off(found, wanted)
+
+
+class Hill:
+    def __init__(self, height):
+        self.height = height
+
+    def costs_at(self, _data, places):
+        return self.height(*np.asarray(places).T)
+
+
+@check(
+    "CMA-ES",
+    "recorded steps of `purecma` (pycma 4.6.0), by the author of the method, with the width by the "
+    "formula of his tutorial",
+    "middle, width and shape of the cloud after 30 steps in three directions, with the same draws",
+    1e-9,
+    "30 steps of a few roundings, each of them made larger by the steep valley",
+    covers=("algorithm CMAES",),
+    short="the program of its author (pycma 4.6)",
+)
+def _hansen():
+    from test_outside import HANSEN, cloud_of_hansen
+
+    found = cloud_of_hansen()
+    return max(off(found[name], np.atleast_1d(HANSEN[name])) for name in HANSEN)
+
+
+@check(
+    "Particle swarm",
+    "recorded steps of scikit-opt 0.6.6",
+    "best place and middle of 12 points after 10 and 30 steps, with the same draws",
+    1e-11,
+    "30 steps of a few roundings each",
+    covers=("algorithm ParticleSwarm",),
+    short="scikit-opt 0.6",
+)
+def _swarm():
+    from test_outside import SWARM, flight
+
+    found = flight()
+    return max(off(found[step], SWARM[step]) for step in SWARM)
+
+
+def heights_after(name, steps, seeds, **settings):
+    """The logarithm of the lowest cost that a group has found, for many seeds."""
+    algorithm, hill, found = ALGORITHMS.get(name), Hill(himmelblau), []
+    for seed in range(seeds):
+        one, known, w = algorithm({"seed": seed, **settings}), {}, np.zeros(2)
+        for step in range(steps):
+            w = one.step(hill, None, w, step, known)
+        found.append(math.log(himmelblau(*w)))
+    return np.array(found)
+
+
+def apart(one, mean, error):
+    return abs(one.mean() - mean) / math.hypot(one.std(ddof=1) / math.sqrt(len(one)), error)
+
+
+@check(
+    "Differential evolution",
+    "differential_evolution of SciPy (rand1bin), with the same settings and first groups",
+    "mean logarithm of the lowest cost after 12 generations on Himmelblau, 400 runs each",
+    4.5,
+    "standard errors; by chance beyond it 1 time in 150,000",
+    kind=CHANCE,
+    covers=("algorithm DifferentialEvolution",),
+    short="SciPy over 400 runs",
+)
+def _differential():
+    from scipy.optimize import differential_evolution
+
+    theirs = []
+    for seed in range(400):
+        rng = np.random.default_rng([9, seed])
+        first = 2 * rng.uniform(-1, 1, (12, 2))
+        first[0] = 0
+        end = differential_evolution(
+            lambda w: himmelblau(*w), [(-50, 50)] * 2, strategy="rand1bin", maxiter=12, tol=0,
+            atol=-1, mutation=0.7, recombination=0.9, init=first, polish=False,
+            updating="deferred", rng=rng,
+        )  # fmt: skip
+        theirs.append(math.log(end.fun))
+    ours = heights_after("DifferentialEvolution", 12, 400)
+    return apart(ours, np.mean(theirs), np.std(theirs, ddof=1) / 20)
+
+
+@check(
+    "Genetic algorithm",
+    "recorded runs of DEAP 1.4.4 with the same parts: the lower of two, a blend, a Gaussian "
+    "change, "
+    "and the best one stays",
+    "mean logarithm of the lowest cost after 20 generations on Himmelblau, 1500 runs",
+    4.5,
+    "standard errors; by chance beyond it 1 time in 150,000",
+    kind=CHANCE,
+    covers=("algorithm GeneticAlgorithm",),
+    short="DEAP 1.4 over 1500 runs",
+)
+def _genetic():
+    from test_outside import BREEDING
+
+    return apart(heights_after("GeneticAlgorithm", 20, 1500), *BREEDING)
 
 
 # ---- NIST, with files that are not a part of this repository
@@ -993,3 +1409,476 @@ def nist(folder: Path, name: str) -> dict:
         "cost": abs(model.calculate_cost(rows, wanted) * len(x) / squares - 1),
         "weights": [float(np.abs(end / wanted - 1).max()) for end in ends],
     }
+
+
+# ---- Networks against PyTorch. `pytorch_cases.py` has both sides, `record_pytorch.py` its numbers.
+
+NOT_THE_END = "Where a training ends is not compared."
+LAYERS = "a few rounded sums per value; both sides add up in another order"
+SMALL = "the app adds a tiny number to a root, or ends a search for a slope at a small distance"
+
+
+def _torch(name, method, quantity, covers, part, tolerance=1e-11, why=LAYERS, rest=NOT_THE_END):
+    @check(
+        method,
+        "recorded numbers of PyTorch 2.16, with its own slopes (autograd)",
+        quantity,
+        tolerance,
+        why,
+        kind=ROUNDING if why is LAYERS else METHOD,
+        covers=covers,
+        short="PyTorch 2.16",
+        part=part,
+        rest=rest,
+    )
+    def _measure():
+        return off(numbers(CASES[name]()[1]), PYTORCH_NUMBERS[name])
+
+
+def _labs(lab, *methods):
+    return tuple(f"lab {lab} {method}" for method in methods)
+
+
+NET = "the network and its slopes"
+ANSWERS = "answers, and the slope of the loss in every weight"
+_torch("rnn", "Plain network with a memory", ANSWERS, _labs("memory", "rnn"), NET)
+_torch("lstm", "LSTM", ANSWERS, _labs("memory", "lstm"), NET)
+_torch("gru", "GRU, as Cho and others wrote it", ANSWERS, _labs("memory", "gru"), NET)
+_torch(
+    "transformer",
+    "Transformer, with and without its small networks",
+    ANSWERS,
+    ("page attention",),
+    NET,
+)
+_torch(
+    "digits",
+    "Three networks for digits",
+    ANSWERS,
+    _labs("digits", "convolution", "full", "straight"),
+    NET,
+)
+_torch(
+    "flat",
+    "Networks that are cut, held, fooled, taught or asked",
+    "answers, and the slope in every weight and every input",
+    (
+        *_labs("forgetting", "plain", "same", "path", "kept", "answers", "together"),
+        *_labs("pruning", "size", "slope", "chance", "neurons", "ticket", "fresh"),
+        *_labs("asking", "unsure", "voices", "far", "mixed", "chance"),
+        *_labs("fooled", "chance"),
+    ),
+    NET,
+)
+_torch(
+    "harm",
+    "Optimal brain damage, and the table of Fisher",
+    "harm of every cut, and all bends of a softmax loss",
+    (*_labs("pruning", "harm"), *_labs("forgetting", "important", "table")),
+    "how much every weight matters",
+)
+_torch(
+    "fooled",
+    "Fooling a network",
+    "the direction that hurts the most, for 6 pictures",
+    _labs("fooled", "small", "once", "another", "dots"),
+    "the direction that fools it most",
+)
+_torch(
+    "realnvp",
+    "RealNVP",
+    "how likely 6 points are, with the determinant of all derivatives",
+    _labs("making", "flow"),
+    "how likely every point is",
+)
+_torch(
+    "vae",
+    "Variational autoencoder: training",
+    "both parts of the loss, and their slope in every weight",
+    _labs("making", "vae"),
+    NET,
+)
+_torch(
+    "denoiser",
+    "The network of the diffusion model",
+    ANSWERS,
+    ("page diffusion",),
+    NET,
+)
+_torch(
+    "rivals",
+    "GAN: classic, saturating, and WGAN with a penalty",
+    "losses of both sides, their slopes, and the slope of the penalty",
+    ("page gan",),
+    "both networks, their losses and slopes",
+    1e-7,
+    SMALL,
+)
+_torch(
+    "alike",
+    "SimCLR, t-SimCNE, VICReg",
+    "loss, and its slope in every place",
+    _labs("alike", "circle", "plane", "spread"),
+    "the loss and its slopes",
+    1e-7,
+    SMALL,
+)
+_torch(
+    "lesson",
+    "A student that learns from soft answers",
+    "slope of the divergence at a heat of 4",
+    _labs("teacher", "answers", "more", "names", "numbers"),
+    "what the student learns from",
+)
+_torch(
+    "maml",
+    "MAML, first order and with second derivatives",
+    "slope after one step of learning, and through it",
+    _labs("quick", "maml", "first", "reptile", "average", "none"),
+    "the slope through a step of learning",
+    1e-7,
+    SMALL,
+)
+_torch(
+    "words",
+    "word2vec",
+    "loss with 3 words that do not fit, and its slopes",
+    _labs("meaning", "skip", "bag"),
+    "the loss and its slopes",
+)
+_torch("ties", "Graph network", ANSWERS, _labs("ties", "convolution"), NET)
+_torch(
+    "ppo",
+    "PPO: the clipped loss",
+    "loss of 20 moves, and its slope",
+    _labs("world", "ppo"),
+    "the clipped loss and its slope",
+    rest="How well it learns is not compared.",
+)
+_torch(
+    "equations",
+    "Networks for equations",
+    "values, first and second derivatives, and slopes through all of them",
+    (
+        "page physics",
+        *_labs("astray", "at_once", "longer", "moving"),
+        *_labs("family", "together", "alone", "copied"),
+        *_labs("doubt", "bayes", "many", "free"),
+        *_labs("energy", "ordinary", "keeper"),
+    ),
+    "the network, its derivatives and its slopes",
+)
+_torch("deeponet", "DeepONet", ANSWERS, _labs("operator", "deep"), NET)
+_torch(
+    "flowing",
+    "Neural ODE and a residual network",
+    "where 5 points end, and the slope through all steps",
+    _labs("flow", "flow", "jumps"),
+    NET,
+)
+_torch("curve", "The small network of the first page", ANSWERS, (), NET)
+_torch(
+    "adafactor",
+    "Adafactor for networks",
+    "12 steps",
+    ("optimizer adafactor",),
+    "the steps. The published rate also grows with the length of a layer, which is left out here",
+    rest="",
+)
+
+
+# ---- Agents of the lab world, and machines that pay by chance
+
+
+def rules_of_the_world(slip, cost):
+    """The chances and the mean rewards, read once more from the map as it is written."""
+    places = world.CELLS
+    chances, rows, columns = np.zeros((places, 4, places)), world.ROWS, world.COLUMNS
+    for place in range(places):
+        row, column = divmod(place, columns)
+        ways = [(row - 1, column), (row, column + 1), (row + 1, column), (row, column - 1)]
+        for move, way in product(range(4), range(4)):
+            r, c = ways[way]
+            free = 0 <= r < rows and 0 <= c < columns and world.MAP[r][c] != "#"
+            share = slip / 4 + (1 - slip) * (way == move)
+            chances[place, move, r * columns + c if free else place] += share
+    gain = [{"G": 1.0, "X": -0.5}.get(what, 0.0) - cost for what in "".join(world.MAP)]
+    return chances, chances @ np.array(gain)
+
+
+def learned(learner, name, seeds, begin=None, **changes):
+    """What an agent knows after 1500 episodes in which it moves by lot, for some seeds."""
+    usual = {"slip": 0.2, "cost": 0.02, "curious": 1.0, "rate": 0.0, "critic": 0.0}
+    found = []
+    for seed in range(seeds):
+        s = SimpleNamespace(**(usual | {"episodes": 1500, "seed": seed} | changes))
+        agent = learner(s, world.World(s), np.random.default_rng(seed))
+        next(agent)
+        known = agent.gi_frame.f_locals  # its tables, which it changes in place
+        if begin is not None:
+            known["values"][:] = begin
+        table = known[name]
+        for _ in agent:
+            pass
+        found.append(table[..., ~(world.WALLS | world.ENDS), :].copy())
+    return np.array(found)
+
+
+def errors_off(found, wanted):
+    """The largest distance of a mean over the seeds, in its own standard errors."""
+    wide = found.std(axis=0, ddof=1) / np.sqrt(len(found))
+    return float((np.abs(found.mean(axis=0) - wanted) / wide).max())
+
+
+def by_lot():
+    """All that is exact about an agent that moves by lot: how often it stands where, and what
+    comes after a move if the episode ends after so many more steps."""
+    free = ~(world.WALLS | world.ENDS)
+    chances, reward = rules_of_the_world(0.2, 0.02)
+    after, there = [np.zeros_like(reward)], [free / free.sum()]
+    for _ in range(world.LONGEST):
+        after.append(reward + world.LATER * chances @ (after[-1].mean(axis=1) * free))
+        there.append(np.einsum("p,pmn->n", there[-1] * free, chances) / 4)
+    return free, chances, reward, after, there[: world.LONGEST]
+
+
+def pulled(there, worth):
+    """The slope of the expected reward in the likes for every move (policy gradient theorem)."""
+    return there[:, None] * (worth - worth.mean(axis=1, keepdims=True)) / 4
+
+
+BY_CHANCE = "standard errors over 10 seeds; the largest of 68 numbers is above 6 once in 80 times"
+
+
+@check(
+    "Monte Carlo",
+    "the exact expected reward after every move, from the chances of the map",
+    "its table after 1500 episodes by lot, 10 seeds",
+    6.0,
+    BY_CHANCE,
+    kind=CHANCE,
+    covers=("lab world monte_carlo",),
+    short="the exact expected reward after every move",
+)
+def _monte_carlo():
+    free, _, _, after, there = by_lot()
+    longest = world.LONGEST
+    wanted = sum(share[:, None] * after[longest - t] for t, share in enumerate(there))
+    wanted = wanted[free] / sum(there)[free, None]
+    return errors_off(learned(world.monte_carlo, "q", 10), wanted)
+
+
+@check(
+    "REINFORCE and the actor of the actor-critic",
+    "the exact slope of the expected reward (policy gradient theorem), from the chances of the map",
+    "the push on every like, 1500 episodes, 10 seeds",
+    6.0,
+    BY_CHANCE,
+    kind=CHANCE,
+    covers=("lab world reinforce", "lab world actor_critic"),
+    short="the exact slope of the expected reward",
+    part="the way it pushes",
+    rest="How well it learns is not compared.",
+)
+def _policy_gradient():
+    free, chances, reward, after, there = by_lot()
+    rate = 1e-6  # so small that it goes on moving by lot
+    longest = world.LONGEST
+    wanted = sum(pulled(share, after[longest - t]) for t, share in enumerate(there))[free]
+    found = learned(world.reinforce, "likes", 10, rate=rate) / rate / 1500
+    first = errors_off(found, wanted)
+
+    moves = chances.mean(axis=1) * free
+    worth = np.linalg.solve(np.eye(len(free)) - world.LATER * moves, reward.mean(axis=1)) * free
+    wanted = pulled(sum(there), reward + world.LATER * chances @ worth)[free]
+    found = learned(world.actor_critic, "likes", 10, begin=worth, rate=rate) / rate / 1500
+    return max(first, errors_off(found, wanted))
+
+
+def true_worth():
+    """The best worth of every field and of every move, where the ground does not slip."""
+    from scipy.optimize import linprog
+
+    free = ~(world.WALLS | world.ENDS)
+    chances, reward = rules_of_the_world(0, 0.02)
+    # The smallest values that no move can beat.
+    least = np.eye(len(free))[:, None] - world.LATER * chances * free
+    limits = [(None, None) if one else (0, 0) for one in free]
+    answer = linprog(
+        np.ones(len(free)), -least[free].reshape(-1, len(free)), -reward[free].ravel(),
+        bounds=limits,
+    )  # fmt: skip
+    return answer.x[free], (reward + world.LATER * chances @ answer.x)[free]
+
+
+@check(
+    "Double Q-learning and Dyna-Q",
+    "linear programming (SciPy), with the rules read from the map once more",
+    "both tables, where the ground does not slip",
+    1e-6,
+    "every visit halves the error; 3000 episodes",
+    covers=("lab world double_q", "lab world dyna"),
+    short="linear programming with SciPy",
+    part="the true values of the world",
+)
+def _double_and_dyna():
+    _, wanted = true_worth()
+    how = {"slip": 0.0, "rate": 0.5}
+    (double,) = learned(world.double_q, "tables", 1, episodes=3000, **how)
+    (dreamt,) = learned(world.dyna, "q", 1, episodes=300, dreams=5, **how)
+    return max(off(table, wanted) for table in (*double, dreamt))
+
+
+@check(
+    "Deep Q-network",
+    "linear programming (SciPy), with the rules read from the map once more",
+    "what it expects of every field after 200 episodes, mean of 3 seeds",
+    0.05,
+    "a network with 32 neurons in a layer comes near the table, but is none",
+    kind=METHOD,
+    covers=("lab world deep_q",),
+    short="linear programming with SciPy",
+    how="to within 0.05",
+    part="what it expects of every field",
+)
+def _deep_q():
+    (wanted, _), wrong = true_worth(), []
+    for seed in range(3):
+        s = settings_of("world", "deep_q", slip=0.0, curious=0.5, seed=seed)
+        *_, last = world.deep_q(s, world.World(s), np.random.default_rng(seed))
+        wrong.append(np.abs(last[1][~(world.WALLS | world.ENDS)] - wanted).mean())
+    return float(np.mean(wrong))
+
+
+def player(method, **changes):
+    """How a rule of the lab chooses and learns, without the playing."""
+    kept, usual = {}, bandits._run
+
+    def keep(s, choose, learn=None, belief=None):
+        kept.update(choose=choose, learn=learn)
+        yield
+
+    bandits._run = keep
+    try:
+        s = settings_of("bandits", method, **changes)
+        next(getattr(bandits, method)(s))
+    finally:
+        bandits._run = usual
+    return s, kept["choose"], kept["learn"]
+
+
+@check(
+    "Thompson sampling",
+    "Bayes' rule and the chance to be the best one, by numerical integration",
+    "how often each of 5 machines is chosen, 200,000 draws",
+    4.5,
+    "standard errors; the largest of 5 is above 4.5 once in 30,000 times",
+    kind=CHANCE,
+    covers=("lab bandits thompson",),
+    short="Bayes' rule, integrated numerically",
+)
+def _thompson():
+    count, mean = np.array([0, 1, 3, 8, 20]), np.array([0, 0.4, 0.7, 0.5, 0.45])
+    s, choose, _ = player("thompson", machines=5, prior=0.8, noise=0.5)
+    many = 200_000
+    table = SimpleNamespace(
+        count=np.tile(count, (many, 1)), mean=np.tile(mean, (many, 1)), noise=s.noise,
+        rng=np.random.default_rng(4),
+    )  # fmt: skip
+    found = np.bincount(choose(table, 0), minlength=5) / many
+    at = np.linspace(-6, 6, 24_001)[:, None]
+    told = np.exp(-(at**2) / 2 / 0.8**2 - count * (at - mean) ** 2 / 2 / 0.5**2)
+    told /= told.sum(axis=0)
+    below = told.cumsum(axis=0) - told / 2
+    wanted = np.array([(told[:, k] * np.delete(below, k, 1).prod(axis=1)).sum() for k in range(5)])
+    return float((np.abs(found - wanted) / np.sqrt(wanted * (1 - wanted) / many)).max())
+
+
+@check(
+    "Gradient bandit",
+    "the exact slope of the expected win",
+    "the mean push on every like",
+    1e-12,
+    "a few sums; what is usual must cancel",
+    covers=("lab bandits gradient",),
+    short="the exact slope of the expected win",
+)
+def _gradient_bandit():
+    s, _, learn = player("gradient", machines=5, rate=0.3)
+    inside = dict(zip(learn.__code__.co_freevars, learn.__closure__, strict=True))
+    likes, usual = inside["likes"].cell_contents, inside["average"].cell_contents
+    rng = np.random.default_rng(6)
+    begin, pays, push = rng.normal(size=5), rng.normal(size=5), np.zeros(5)
+    chances = np.exp(begin) / np.exp(begin).sum()
+    for machine, chance in enumerate(chances):
+        likes[:], usual[:] = begin, 0.7
+        learn(None, np.full(len(likes), machine), np.full(len(likes), pays[machine]), 3)
+        push += chance * (likes[0] - begin)
+    return off(push, 0.3 * chances * (pays - chances @ pays))
+
+
+@check(
+    "Upper bounds (UCB)",
+    "the loss that Auer, Cesa-Bianchi and Fischer (2002) promise at most",
+    "loss of 200 players after 2000 rounds, as a share of it",
+    1.0,
+    "a promise and no value: it only has to stay below",
+    kind=METHOD,
+    covers=("lab bandits bounds",),
+    short="the loss that its inventors promise at most",
+    how="never above it",
+    rest="That is a wide limit.",
+)
+def _upper_bounds():
+    worst = 0.0
+    for seed in range(3):
+        # Their bonus is that of numbers between 0 and 1, as wide as a bell of 0.5 and a size of 2.
+        s = settings_of("bandits", "bounds", bold=2.0, noise=0.5, rounds=2000, data_seed=seed)
+        lost = list(bandits.bounds(s))[-1].marks["lost by not knowing"]
+        less = bandits._pays(s).max() - bandits._pays(s)
+        less = less[less > 0]
+        most = 8 * np.log(2000) * (1 / less).sum() + (1 + np.pi**2 / 3) * less.sum()
+        worst = max(worst, float(lost / most))
+    return worst
+
+
+@check(
+    "Filling a table one place at a time",
+    "least squares for each row and each column (`numpy.linalg.lstsq`)",
+    "what a pass changes there, as a part of what it changes at the beginning",
+    1e-3,
+    "the numbers of a row move on while the pass goes on; that grows with the rate, 1e-5",
+    kind=METHOD,
+    covers=("lab tables one_by_one",),
+    short="least squares with NumPy",
+    part="where it comes to rest",
+)
+def _one_by_one():
+    """Where every row and column is the best one for the others, a pass must change nothing."""
+    s = settings_of("tables", "one_by_one", rate=1e-5, epochs=1, price=0.4)
+    rng, passes = np.random.default_rng(3), []
+    seen, known = rng.normal(size=(tables.ROWS, tables.COLUMNS)), None
+    known = rng.random(seen.shape) < 0.6
+
+    def fitted(other, mine, right):
+        table = np.vstack([other[mine], np.sqrt(s.price) * np.eye(s.numbers)])
+        return np.linalg.lstsq(table, np.append(right[mine], np.zeros(s.numbers)))[0]
+
+    begin = rows, columns = tables._begin(s)
+    for _ in range(1000):
+        rows = np.array([fitted(columns, a, b) for a, b in zip(known, seen, strict=True)])
+        columns = np.array([fitted(rows, a, b) for a, b in zip(known.T, seen.T, strict=True)])
+
+    usual = tables._begin, tables._frames
+    try:
+        tables._frames = lambda s, steps: iter([passes.append([*steps(known, seen)])])
+        for place in (begin, (rows, columns)):
+            tables._begin = lambda s, place=place: tuple(part.copy() for part in place)
+            next(tables.one_by_one(s))
+    finally:
+        tables._begin, tables._frames = usual
+    first, last = (
+        np.sqrt(sum(((a - b) ** 2).sum() for a, b in zip(end[2:], start[2:], strict=True)))
+        for start, *_, end in passes
+    )
+    return float(last / first)

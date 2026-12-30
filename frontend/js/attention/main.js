@@ -1,14 +1,16 @@
 // The page on which a small transformer learns a task, with everything it looks at.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { drawLines, drawMaps, drawTiles, layout, tone } from "./arcs.js";
 import { EXAMPLES, FIRST, TASKS, USUAL } from "./examples.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element, short } from "../core/format.js";
-import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, showPlaying, calm } from "../core/page.js";
+import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, showPlaying } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { plot } from "../core/plot.js";
 import { fill, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const percent = (part, digits = 1) => `${(100 * part).toFixed(digits)}\u00a0%`;
 const NAMES = { " ": "␣" };
@@ -94,8 +96,6 @@ async function watch(mine) {
   $("learning").hidden = true;
   if (state.job.state === "diverged") say("The numbers became too large. Try a smaller learning rate.");
   document.body.removeAttribute("aria-busy");
-  // The tour shows the training itself.
-  if (!calm() && !$("card")) play("time");
 }
 
 /** Lets every network that is new write behind the sequence. `anew` forgets what the old ones wrote. */
@@ -295,7 +295,8 @@ function showHeads() {
   if (playing === "time" || job.state === "running" && !state.stopped) return;
   asking = setTimeout(async () => {
     const found = await post("heads_attention", { id: job.id, moment: frame }).catch(() => null);
-    if (!found || job.id !== state.job.id) return;
+    // The same training once more has the same name, but a new list.
+    if (!found || heads !== state.heads) return;
     heads.set(frame, found.heads);
     if (state.frame === frame) writeHeads(frame);
   }, 200);
@@ -420,7 +421,7 @@ function filmOf() {
   let over = false;
   const words = () => {
     const { step, exam } = state.reading.frames[state.frame], text = state.run.task === "text";
-    return [{ color: "--depth-2", text: `After ${grouped(step)} steps: ${percent(exam.answers ?? exam.right, 0)} of the ${text ? "characters guessed" : "answers"} right` }];
+    return [{ color: "--violet", text: `After ${grouped(step)} steps: ${percent(exam.answers ?? exam.right, 0)} of the ${text ? "characters guessed" : "answers"} right` }];
   };
   const start = () => play("time", () => play("write", () => { over = true; }));
   return { scene: film, words, play: start, over: () => over || !state.playing, gone: () => state.job.id !== job.id };
@@ -454,11 +455,11 @@ function showControls() {
   for (const [id, list] of Object.entries(controls())) {
     $(id).replaceChildren(...list.map((control) => {
       const { name } = control, set = (value, live) => { plan[name] = value; fit(name); changed(live ? 350 : 0); };
-      if (control.flag) return element("label", { class: "toggle flag" }, control.label, element("input", { type: "checkbox", checked: plan[name], onchange: (event) => set(event.target.checked) }), element("i"));
+      if (control.flag) return element("label", { class: "toggle flag", "data-name": name }, control.label, element("input", { type: "checkbox", checked: plan[name], onchange: (event) => set(event.target.checked) }), element("i"));
       return slider(control, plan[name], set);
     }));
   }
-  $("task-controls").prepend(element("select", { "aria-label": "Task", onchange: (event) => { chooseTask(event.target.value); showControls(); changed(); } },
+  $("task-controls").prepend(element("select", { "aria-label": "Task", "data-name": "task", onchange: (event) => { chooseTask(event.target.value); showControls(); changed(); } },
     ...choices.task.map((task) => element("option", { value: task.name, selected: task.name === plan.task }, task.label))));
   $("task-hint").textContent = hint;
   $("text-field").hidden = plan.task !== "text";
@@ -547,6 +548,7 @@ function connect() {
   $("play").addEventListener("click", () => play(state.playing === "time" ? null : "time"));
   $("write").addEventListener("click", () => play(state.playing === "write" ? null : "write"));
   $("reset").addEventListener("click", () => goTo(setFrame, 0));
+  connectSteps((by) => goTo(setFrame, state.frame + by), "moment");
   $("time").addEventListener("input", (event) => goTo(setFrame, event.target.valueAsNumber));
   $("place").addEventListener("input", (event) => goTo(setPlace, begin() + event.target.valueAsNumber));
   $("all").addEventListener("change", () => { play(null); setPlace(state.place, $("all").checked); });
@@ -577,6 +579,7 @@ function connect() {
       ArrowRight: () => goTo(setPlace, state.all ? begin() : state.place + 1), ArrowLeft: () => goTo(setPlace, state.place - 1),
       ArrowUp: () => goTo(setFrame, state.frame + 1), ArrowDown: () => goTo(setFrame, state.frame - 1), Escape: () => goTo((place) => setPlace(place, true), state.place),
     }, () => state.reading);
+  onTheme(redraw);
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record"]) watcher.observe($(id));
 }
@@ -596,6 +599,7 @@ function welcome() {
 }
 
 showPages();
+showChecked({ subject: "page attention" });
 // A link to certain settings is there to show them, not the tour.
 const shared = location.hash.length > 1;
 state.choices = await get("attention_choices").catch((error) => { say(error.message); throw error; });

@@ -169,6 +169,113 @@ def run_law(client, text, steps=60, **more):
     return client.post("/run_playground", json=body).get_json()
 
 
+GROWTH = "u' = 2u(1 - u)\nu(0) = 0.1"
+
+
+def grown(pieces, client):
+    """How far a small network ends from the solution up to t = 5, and the answer."""
+    made = client.post("/set_up_equation", json={"text": GROWTH, "neurons": 6}).get_json()
+    answer = run_law(client, GROWTH, 500, pieces=pieces, **made)
+    return answer["runs"][0]["good"]["value"], answer
+
+
+def test_a_range_that_grows_frees_a_network_that_is_stuck(client):
+    stuck, answer = grown(1, client)
+    assert stuck > 0.9 and answer["begins"] == "t" and answer["grown"] is None
+    free, answer = grown(5, client)
+    assert free < 0.01
+    assert [end for _step, end in answer["grown"]] == [1, 2, 3, 4, 5]
+    assert [step for step, _end in answer["grown"]] == [0, 62, 125, 188, 250]
+
+
+@pytest.mark.parametrize(
+    "text, begins",
+    [
+        ("u'' + u = 0", "t"),
+        ("u_t = u_xx", "t"),
+        ("u' = -a u; a = 2", "t"),
+        # Between two ends nothing is known at a beginning alone.
+        ("u'' = -1; u(0) = 0; u(1) = 0", None),
+        ("u_xx + u_zz = -2", None),
+        # Measurements hold the solution everywhere.
+        ("u' = -u; u = y", None),
+    ],
+)
+def test_a_range_can_grow_from_a_beginning_alone(client, text, begins):
+    answer = run_law(client, text, 4, pieces=3)
+    assert answer["begins"] == begins and (answer["grown"] is None) == (begins is None)
+
+
+def signs(client, formula, text, start):
+    """What the law says about a formula that somebody types in as its solution."""
+    data = {"formula": "", "rows": 60, "columns": [{"name": "t", "low": 0, "high": 3}]}
+    walkers = [{"algorithm": "GradientDescent", "settings": {"learning_rate": 1e-9}}]
+    body = {"formula": formula, "equations": [{"text": text, "weight": 1}], "weights": start}
+    body |= {"data": data, "walkers": walkers, "steps": 1}
+    return client.post("/run_playground", json=body).get_json()["runs"][0]["trust"]
+
+
+def test_a_law_says_by_how_much_it_is_broken(client):
+    growth = "diff(p, t) = 2 p (1 - p)"
+    right = signs(client, "1 / (1 + 9 exp(-w t))", growth, {"w": 2})
+    assert right["broken"] < 1e-12 and right["signs"] == []
+    # cos(3 t) in u'' + 4 u: the terms are 9 and 4 times as large as it, and 5 of it are left.
+    wrong = signs(client, "cos(w t)", "diff(diff(p, t), t) + 4 p = 0", {"w": 3})
+    assert wrong["broken"] == pytest.approx(5 / 13) and wrong["signs"] == ["law"]
+    assert 0 <= wrong["place"]["t"] <= 3
+    # Half of the wanted value at the beginning: 0.5 is missing, and the terms are 0.5 and 1.
+    late = signs(client, "w cos(2 t)", "at(p, t, 0) = 1", {"w": 0.5})
+    assert late["missed"] == pytest.approx(1 / 3) and late["signs"] == ["condition"]
+    # Where it stands still says nothing about the size of a mistake.
+    assert signs(client, "cos(w t)", "at(diff(p, t), t, 0) = 1", {"w": 2})["missed"] == 0
+
+
+def checked(client, pieces):
+    made = client.post("/set_up_equation", json={"text": GROWTH, "neurons": 6}).get_json()
+    data = {"formula": "", "rows": 150, "noise": 0, "columns": made["columns"]}
+    walkers = [{"algorithm": "LBFGS", "settings": {"memory": 20}}]
+    body = made | {"data": data, "walkers": walkers, "steps": 500, "pieces": pieces}
+    body["law"] = {"text": GROWTH, "neurons": 6, "layers": 1}
+    answer = client.post("/run_playground", json=body).get_json()
+    path = np.frombuffer(b64decode(answer["runs"][0]["path"]), "<f4")
+    end = path.reshape(-1, len(answer["learned"]))[-1].tolist()
+    body["found"] = dict(zip(answer["learned"], end, strict=True))
+    return answer, client.post("/check_equation", json=body)
+
+
+def test_other_networks_speak_against_one_that_is_stuck(client):
+    answer, check = checked(client, 1)
+    run, check = answer["runs"][0], check.get_json()
+    assert run["good"]["part"] > 0.9 and run["trust"]["signs"] == ["law"]
+    assert [one["pieces"] for one in check["others"]] == [1, 1, 5, 5]
+    free = [one for one in check["others"] if one["pieces"] == 5]
+    assert all(one["against"] and one["cost"] < 1e-6 < check["cost"] for one in free)
+
+
+def test_nothing_speaks_against_the_right_answer(client):
+    answer, check = checked(client, 5)
+    run, check = answer["runs"][0], check.get_json()
+    assert run["good"]["part"] < 0.01 and run["trust"]["signs"] == []
+    # Those that learn it all at once get stuck, but the law does not hold as well for them.
+    assert not any(one["against"] for one in check["others"])
+    assert max(one["far"] for one in check["others"]) > 0.9
+
+
+def test_only_a_network_with_equations_can_be_checked(client):
+    body = {"formula": "a x", "loss": "(p - y)^2", "data": {"formula": "x"}, "found": {"a": 1}}
+    answer = client.post("/check_equation", json=body)
+    assert answer.status_code == 400 and "equations" in answer.get_json()["error"]
+
+
+def test_pieces_are_a_whole_number_up_to_ten(client):
+    made = client.post("/set_up_equation", json={"text": GROWTH}).get_json()
+    data = {"formula": "", "rows": 60, "columns": made["columns"]}
+    walkers = [{"algorithm": "LBFGS", "settings": {}}]
+    for wrong in (0, 11, 2.5, "3"):
+        body = made | {"data": data, "walkers": walkers, "steps": 3, "pieces": wrong}
+        assert client.post("/run_playground", json=body).status_code == 400
+
+
 def value(steps, values):
     """A list of steps, calculated as the page does it."""
     graph = Graph()

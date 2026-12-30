@@ -1,15 +1,17 @@
 // The page on which every algorithm walks down the same surface, from the same start.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { drawMaps, groundOf, layOut, placeAt } from "./maps.js";
-import { $, clock, connectKeys, connectTabs, floats, say, showAbout, showScores } from "../core/page.js";
+import { $, clock, connectKeys, connectSteps, connectTabs, floats, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
-import { amount, fine, pick, showForm, whole } from "../core/planform.js";
+import { amount, fine, fits, pick, showForm, whole } from "../core/planform.js";
 import { plot } from "../core/plot.js";
 import { fill } from "../core/slider.js";
 import { ENDINGS } from "../surface/state.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const RACE = [
   amount("rate", "Learning rate, times the usual", 0.05, 20, fine), pick("schedule", "Rate over time"),
@@ -26,7 +28,7 @@ const EXAMPLES = [
   ["Ten times too fast", "The usual learning rate times ten. Some algorithms cannot take it and leave the map. Those that set the length of their steps themselves do not mind.", { rate: 10 }],
   ["Waves", "A bowl full of small valleys, written as a formula. Only three get to the lowest one, and all three send out many points at once. Change the formula to anything you like.", { surface: "own", start: [2, 2] }],
 ];
-const FAMILY = { "Along the slope": "--run-1", "A rate for every direction": "--run-2", "With the curvature": "--run-3", "Without the slope": "--run-5" };
+const FAMILY = { "Along the slope": "--way-1", "A rate for every direction": "--way-2", "With the curvature": "--way-3", "Without the slope": "--way-5" };
 
 const state = { plan: structuredClone(USUAL), catalog: null, race: null, time: 0, by: "steps", chosen: "GradientDescent", playing: false };
 
@@ -171,6 +173,7 @@ function draw() {
 function drawChosen(steps) {
   const { race } = state, i = race.runs.findIndex((r) => r.algorithm.name === state.chosen), run = race.runs[i], k = steps[i];
   $("chosen-name").textContent = run.algorithm.label;
+  showChecked({ name: run.algorithm.label, subject: `algorithm ${run.algorithm.name}` });
   $("say").textContent = k === run.steps ? ENDINGS[run.stopped] : "On its way.";
   const rate = run.settings.learning_rate;
   showAbout([
@@ -186,7 +189,7 @@ function linkOf({ plan, model, start }, run) {
   const own = plan.surface === "own" ? { formula: plan.formula, loss: OWN_LOSS, parameters: {}, window: { w0: [-plan.reach, plan.reach], w1: [-plan.reach, plan.reach] } } : undefined;
   return {
     fields: { pattern: patternOf(model), "data-formula": "", samples: "200", noise: String(plan.noise), outliers: "0", seed: "1", "max-steps": String(plan.steps) },
-    model: own ? "own" : model.name, own, start, walkers: [{ color: "--run-1", algorithm: run.algorithm.name, settings: run.settings, touched: true }],
+    model: own ? "own" : model.name, own, start, walkers: [{ color: "--way-1", algorithm: run.algorithm.name, settings: run.settings, touched: true }],
   };
 }
 
@@ -239,7 +242,7 @@ function openExample([, text, plan]) {
   showSettings();
   $("example-text").textContent = text;
   play(false);
-  run(() => { setTime(0); play(true); });
+  run();
 }
 
 function recall() {
@@ -252,7 +255,7 @@ function recall() {
   const { plan } = state;
   for (const control of [...RACE, ...OWN, ...DATA]) {
     const value = kept?.[control.name];
-    if (control.pick ? state.choices[control.name].some((c) => c.name === value) : Number.isFinite(value) && value >= control.low && value <= control.high && (!control.whole || Number.isInteger(value))) plan[control.name] = value;
+    if (fits(control, value, state.choices[control.name])) plan[control.name] = value;
   }
   if (kept?.surface === "own" || state.catalog.models.some((m) => m.name === kept?.surface)) plan.surface = kept.surface;
   if (typeof kept?.formula === "string") plan.formula = kept.formula.slice(0, 400);
@@ -290,7 +293,6 @@ function connect() {
     if (!place) return;
     state.plan.start = place.map((w) => Number(w.toPrecision(4)));
     changed();
-    then = () => { setTime(0); play(true); };
   });
   for (const radio of document.getElementsByName("by")) {
     radio.addEventListener("change", () => {
@@ -301,17 +303,19 @@ function connect() {
   }
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setTime(0); });
+  connectSteps((by) => jump(by));
   $("time").addEventListener("input", (event) => { const time = Math.round(event.target.valueAsNumber); play(false); setTime(time); });
   filmButton($("film"), raceFilm, say);
   connectTabs(draw);
   const jump = (by) => { play(false); setTime(state.time + by); };
   connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); } }, () => state.race);
+  onTheme(() => { if (state.race) state.race.ground = groundOf(state.race.grid); draw(); });
   const watcher = new ResizeObserver(draw);
   for (const id of ["field", "record"]) watcher.observe($(id));
 }
 
 const TOUR = [
-  ["#field", "One surface, every algorithm", "Every small map shows the same surface from above: dark is low. On each of them one algorithm walks down, all from the same start.", () => { play(false); setTime(0); play(true); }],
+  ["#field", "One surface, every algorithm", "Every small map shows the same surface from above, with a cross at every lowest place. On each of them one algorithm walks down, all from the same start.", () => { play(false); setTime(0); play(true); }],
   ["#view", "Is that fair?", "One step of a swarm asks for dozens of heights, one step of gradient descent for a single slope. “Same work” gives all of them the same number of looks."],
   ["#names button", "Choose one", "Its numbers stand beside the maps, its line lights up in the chart, and a link opens the same walk in 3D."],
   ["#race-controls", "Change it for all", "Make every learning rate ten times larger, or let it fall by a plan. Some algorithms cannot take it, others do not mind."],

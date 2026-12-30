@@ -24,6 +24,10 @@
   the page says that there is nothing to compare with. It is tested with 20 exact solutions
   (`tests/unit/test_playground.py`, `tests/unit/test_script.py`, `tests/unit/test_equations.py`,
   `tests/unit/test_reference.py`).
+- Without a solution to compare with, that page looks for signs against an answer (`services/playground/trust.py`). The limits
+  were set on 336 trainings with 24 laws and ranges, where they found 93 % of the wrong answers (more than 5 % off) and called no
+  right one (less than 2 % off) wrong. On 128 trainings with 8 other laws they found 84 %, and again no right one was called wrong.
+  Every answer was asked against four others, drawn four times. Three signs without other networks found 39 % and 45 %.
 - A run says where it ended: `minimum`, `local_minimum`, `saddle`, `diverged`, `step_limit`,
   `finished` (a search has tried everything) or `outside` (a valley beyond the range of an own function).
 - Every step returns a `state` text to send back with the next one. It holds the exact position and
@@ -35,7 +39,9 @@
   errors there (`tests/unit/test_exact.py`).
 - Every algorithm is written twice: in `algorithms/` for the app and in `recipes/` as a short function that needs nothing
   of it. Both walk the same path to seven digits, on several surfaces (`tests/unit/test_recipes.py`). Eleven of them are also compared
-  with recorded paths of PyTorch, to nine digits (`tests/unit/test_more_algorithms.py`).
+  with recorded paths of PyTorch, to nine digits (`tests/unit/test_more_algorithms.py`). CMA-ES walks like the program of its author, the
+  particle swarm like scikit-opt, and the net of a self-organizing map like SuSi, all with the same draws of chance
+  (`tests/unit/test_outside.py`).
 - An epoch is one round through the data. Stochastic gradient descent shuffles the rows for every
   epoch and reads each of them once; all other algorithms read all rows in every step. The cost shown
   is always that of all rows, never of the few that were just read.
@@ -66,6 +72,86 @@
   (`tests/unit/test_lab_methods.py`, `tests/unit/test_lab_models.py`). The outlier factor and the isolation forest are
   compared with scikit-learn, ARIMA with a search by SciPy, and the bands of the forecasts with 20,000 futures of the
   same model (`tests/unit/test_new_labs.py`).
+- The labs *When a PINN goes wrong* and *One network for every setting* measure every network against the solution as a
+  formula. The formulas are compared with Runge–Kutta, and what the examples say about how many networks succeed is counted again in every run of the tests
+  (`tests/unit/test_law_labs.py`).
+- The lab *Finding the law* knows the law its measurements were made with and shows it. For the counted hares and lynx nobody
+  knows it. There the numbers are compared with the published ones of a Bayesian fit by the authors of Stan: 0.55, 0.028,
+  0.80 and 0.024 with an uncertainty of about 0.06, 0.004, 0.09 and 0.004. The lab finds 0.53, 0.025, 0.92 and 0.026.
+- In the lab *Keeping the energy* the right movement is calculated with Runge–Kutta in steps of 0.05. The energy of the
+  pendulum stays the same to a few millionths, and the time of a swing agrees with the elliptic integral.
+- In the lab *Layers that flow* the picture and the counts of the neural ODE come from 60 steps of Runge–Kutta, whatever
+  number of steps it had in its training. Both counts are shown. Carried back from the end, every point arrives where it began.
+- In the lab *Keeping it upright* cart and pole move in steps of 0.04 s with the midpoint rule, and in every step
+  the motor gets a new order. Without a force the energy stays the same to 0.05 of 10 in ten seconds. The pole is a
+  weight at the end of a rod of 1 m without weight, nothing rubs, and at the end of the rail the test is over. "Hours of practice"
+  are the simulated time of all movements that a training used, not the time you wait for it.
+- In the lab *Where to measure next* the band of the Bayesian PINN is exact for its network: 200 neurons that stay as they began,
+  and a last layer whose chances are calculated. The band is twice the standard deviation to both sides. With a law that holds,
+  the truth lay in it nearly every time, so it is a little too careful. The swing and the greenhouse are made up, not measured.
+- In the lab *Draw it, solved at once* the spring is calculated with Runge–Kutta in steps of 0.025, and the rod with its formula.
+  Equations as small as these are solved just as fast without a network. The gain comes where one calculation takes hours. How
+  unusual a push is, is its distance from the examples, measured in the bends that they are made of.
+- In the lab *How far ahead* the weather of Lorenz is calculated with Runge–Kutta in steps of 0.01. A forecast counts as lost when it
+  is off by 40 % of the size of the butterfly. Numbers in a computer have about 16 digits, so after some 35 units of time even the
+  line called right is only one possible weather. The forecasts are compared with each other in the same arithmetic.
+- In the lab *The error that falls twice* the last weights are calculated, not trained, and ten billion steps of gradient descent
+  are one formula. Only the method *All weights trained* walks every step. How high the peak is, changes much with the points, so
+  the pale line shows the middle of 20 collections.
+- In the lab *Generation by generation* every place asked for its height counts as one try, also those of the first group, and a
+  generation that has begun is finished. "Arrived" means closer than 0.05 to a lowest place, on a square from −2 to 2. With
+  several pairs of numbers every pair has to be that close. The 20 other seeds are really run, for every setting.
+- In the lab *Ants find the way* "the shortest way known" comes from a long search of its own: untie, cut into four pieces, untie
+  again, from three starts. With 11 cities it is always the exact one, and for the 52 places in Berlin it is the published one. With 60 cities
+  it may be a few thousandths too long. If a method finds a shorter way, that one counts. The nearest city and 2-opt stand
+  beside the ants because they need no learning and only a moment.
+- In the lab *Swarms* the constants are those of the papers, for a ground from −2 to 2. Particles may fly over the edge, and out
+  there nothing is tried. The bees of the *Bees Algorithm* search a patch that shrinks, which its authors added a few years later.
+  Bacteria do not call each other: that part of the paper is left out. Stochastic diffusion was made for finding
+  a pattern. Here everyone judges one pair of its numbers against somebody else.
+- The rules in the lab *New names, old ideas* are those of the papers. Lengths that a paper gives as a number of its own are
+  scaled to a ground from −2 to 2. Whom each one is close to is what the critical papers say for harmony search, fireflies, bats,
+  cuckoos, grey wolves, whales, moths, ant lions, gravitational search and biogeography. For the others it is our own reading of the rule.
+- Which of them are drawn to the middle agrees with the list of Kudela (2023) for 25 of the 29 that are in it. Salps, dragonflies
+  and Jaya are on his list, and here the difference is small. The fireworks are not on it, and here they are drawn to the middle, as others
+  have found.
+- In the lab *Bits that breed* the best row is always known: the one for the bag is calculated over all choices (dynamic programming). The groups of ECGA
+  have at most six bits, and a bit of BOA depends on at most three others. Of large groups sixty rows are drawn, evenly from the best to the worst.
+- In the lab *No one in charge* the ants use the chance that was measured in the experiment, but they do not turn back half way, as real ones sometimes do.
+  With two places the tubes of the slime mould grow as fast as their flow, and it is proven that only the shortest way is left then. It takes
+  forever, so a way within half a percent counts as the shortest. With more places the growth has a limit.
+- In the lab *Formulas that breed* a formula has found the points when it is closer than 0.01 to every one of them, the usual limit for these tests.
+  Whatever is divided by nothing is one, as Koza had it. The numbers 1 and 2 are given, all others have to be built from them.
+- In the lab *Networks that grow* one look means that one network answers for all points once. A step along the slope is one look too, though
+  it takes about three times as long. "Right" is strict: every point has to be on its side. HyperNEAT was made for networks with
+  thousands of links. The one that it paints here has 48, so what it is good at cannot be seen.
+- In the lab *Many best answers* the area is measured up to 1.1 in both goals and given in percent of the area under the known border. Even
+  40 perfect answers don't reach 100, since the steps between them are lost. The tests ZDT1, ZDT2 and ZDT3 are used with 2 to 30 numbers. The
+  papers use 30.
+- In the lab *Looking for the new* a robot makes 80 steps, has five eyes that see at most as far as the maze is wide, and stops a little
+  before a wall. The network has four hidden nodes and is not grown, other than in the paper on novelty search, where NEAT makes it. What
+  the eyes see is worked out before, for a grid of 128 by 128 places and 128 directions.
+- In the lab *An arms race* a chase takes at most 90 moves and always begins at the same two places. Small differences between two computers grow
+  in it, so the percentages for hunters and prey can differ by some points from one computer to another. The sorting networks stop at
+  the first one that sorts everything and are not made shorter after that.
+- In the lab *Rules that fight* XCS and ZCS follow the published formulas, with boxes in place of patterns of zeros and ones. XCS swallows
+  smaller rules in both of the ways that are described. Rules that are always wrong are of use to it too, but they are not drawn.
+- In the lab *What is forgotten* the springs of EWC come from the squared slopes of the cost (Fisher), those of the table from their full products.
+  Both take the network to be straight near its weights, so they are exact only without hidden neurons. For digits the table is made from 60 examples of each pair.
+- In the lab *Fooling a network* the pictures have only 8 by 8 dots, so the changes can be seen. The well-known pictures in which nobody sees a
+  difference have thousands of dots. DeepFool measures by the dot that changes most, and may go a little beyond the smallest change.
+- In the lab *Cutting a network down* the harm of a cut is taken from the squared slopes (Fisher), which is the bend of the cost only without
+  hidden neurons or where the network has learned well. All connections compete with each other, not layer by layer as with the lottery ticket of Frankle and Carbin.
+- In the lab *Walking a hill by chance* all methods get the same number of looks at the hill, whether for its height or its slope. Gibbs is the
+  exception: one of its looks takes in a whole line. The first tenth of every walk is not counted. The shares to compare with are sums over a fine net.
+- In the lab *Learning to learn* the bend that MAML needs is measured with two more slopes close to each other. It agrees with the cost after
+  the step to seven digits. The published tests use waves up to a height of 5, here it is 2, and the practice is kept short so that it is quick.
+- In the lab *Which one to ask* the learner with the soft hills gets its doubt from the bend of its cost (Laplace), the network from five
+  trainings with other first weights. After every answer the learner begins anew. With another processor single questions can come in another order.
+- In the lab *Learning without names* a network goes down to two numbers at once, so that one can see them. The published methods learn 128 numbers,
+  and t-SimCNE goes to two only at the end. PCA is here fitted to the same digits.
+- In the lab *Teacher and student* the slopes are multiplied by the squared heat, as in the paper, so that the heat does not change how fast it learns.
+  Only the first pictures have a name for the student. The teacher has learned with all 1300.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

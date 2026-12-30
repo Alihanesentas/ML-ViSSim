@@ -1,16 +1,21 @@
 // The page on which a diffusion model learns a shape and makes new points of it out of noise.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
+import { WITHIN } from "../core/transport.js";
 import { Cloud, colours } from "./cloud.js";
 import { EXAMPLES, USUAL } from "./examples.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
-import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, showPlaying, calm } from "../core/page.js";
+import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, showPlaying } from "../core/page.js";
 import { plot } from "../core/plot.js";
+import { connectPad } from "../core/pad.js";
 import { showPages } from "../core/pages.js";
+import { trainOnCard } from "./card.js";
 import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "../core/planform.js";
-import { Sketch, drawPoints } from "../core/sketch.js";
+import { drawPoints } from "../core/sketch.js";
 import { fill } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const CONTROLS = {
   "shape-controls": [
@@ -32,7 +37,7 @@ const WALK = CONTROLS["walk-controls"].map((control) => control.name);
 const state = { plan: structuredClone(USUAL), drawing: [], choices: null, job: null, loss: [], moment: 0, walk: null, noise: null, playing: false, way: "back" };
 const walks = new Map();
 const cloud = new Cloud($("surface"), $("labels"));
-const sketch = new Sketch($("pad"), { onbegin: beginDrawing, onstroke: () => changed({ wait: 900 }) });
+const pad = connectPad({ state, drop, play, showControls, changed, begins: "training" }), { sketch } = pad;
 
 // ---- Training. Every change begins a new turn; what an older turn still gets is thrown away.
 
@@ -77,6 +82,17 @@ async function learn({ wait = 0, then, same = false } = {}) {
 /** Trains one part after the other and shows what the network can do so far. */
 async function goOn(mine) {
   let seen = -1;
+  if (WITHIN && state.job.state === "learning" && !state.job.step && !state.stopped) {
+    const showStep = (step) => {
+      $("learning").hidden = false;
+      $("learned").value = step / state.job.steps;
+      $("learning-text").textContent = `Step ${grouped(step)} of ${grouped(state.job.steps)} on the graphics card`;
+    };
+    const taken = await trainOnCard(state.job, showStep, () => mine !== turn || state.stopped).catch((error) => { console.warn(error); });
+    if (mine !== turn) return false;
+    // Without a card, or if it fails, Python trains as before.
+    if (taken) Object.assign(state, { job: taken, loss: taken.loss });
+  }
   while (state.job.state === "learning" && !state.stopped) {
     const { job } = state, newest = job.moments.length - 1;
     $("learning").hidden = false;
@@ -103,7 +119,6 @@ async function finish(mine) {
   const { then } = learn;
   learn.then = null;
   then?.();
-  if (!calm()) play(true);
   $("strip").setAttribute("aria-busy", "true");
   for (let moment = 0; moment <= last; moment++) {
     await walkOf(moment).catch(() => {});
@@ -142,7 +157,7 @@ async function showMoment(moment, mine = turn, atEnd = false) {
     setFrame(end ? walk.levels.length - 1 : state.frame);
   } else if (cloud.walk !== state.noise) {
     cloud.setWalk(state.noise);
-    setFrame(0);
+    setFrame(state.noise.levels.length - 1);
   }
   drawStrip();
   drawCharts();
@@ -300,37 +315,9 @@ function changed({ wait = 250, name } = {}) {
   learn({ wait: name === "text" ? 600 : wait, same: WALK.includes(name) });
 }
 
-function beginDrawing() {
-  drop();
-  play(false);
-  if (state.plan.shape !== "drawing") {
-    state.plan.shape = "drawing";
-    state.drawing.length = 0;
-    showControls();
-  }
-  sketch.strokes = state.drawing;
-}
-
 function showControls() {
-  showForm(CONTROLS, state.plan, state.choices, (name) => (name === "shape" ? chooseShape() : changed({ name })));
-  const own = state.plan.shape === "drawing";
-  $("clear").hidden = !own;
-  $("pad-hint").textContent = own ? "Every stroke adds to the shape and begins a new training." : "Draw here to use a shape of your own.";
-}
-
-function chooseShape() {
-  showControls();
-  if (state.plan.shape === "drawing" && !state.drawing.length) return emptyPad();
-  changed({ wait: 0 });
-}
-
-function emptyPad() {
-  drop();
-  play(false);
-  document.body.removeAttribute("aria-busy");
-  state.drawing.length = 0;
-  sketch.strokes = state.drawing;
-  sketch.setPlaces([]);
+  showForm(CONTROLS, state.plan, state.choices, (name) => (name === "shape" ? pad.choose() : changed({ name })));
+  pad.showHint();
 }
 
 function setLook(name) {
@@ -345,7 +332,7 @@ function setWay(name) {
   if (!state.walk) return;
   play(false);
   cloud.setWalk(played());
-  setFrame(0);
+  setFrame(played().levels.length - 1);
   loadArrows();
   drawCharts();
 }
@@ -362,19 +349,30 @@ function connect() {
     setWay("back");
     learn({ then: () => setLook(look) });
   });
-  $("clear").addEventListener("click", emptyPad);
   $("cancel").addEventListener("click", () => { state.stopped = true; $("learning").hidden = true; });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => goTo(0));
+  connectSteps((by) => goTo(state.frame + by));
   $("time").addEventListener("input", (event) => goTo(event.target.valueAsNumber));
   $("moment").addEventListener("input", (event) => { fill($("moment")); play(false); turnless(event.target.valueAsNumber); });
-  for (const radio of document.getElementsByName("way")) radio.addEventListener("change", () => { setWay(radio.value); play(true); });
+  for (const radio of document.getElementsByName("way")) radio.addEventListener("change", () => setWay(radio.value));
   for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => setLook(radio.value));
   for (const name of ["paths", "real"]) $(name).addEventListener("change", () => cloud.show({ [name]: $(name).checked }));
   $("arrows").addEventListener("change", loadArrows);
   filmButton($("film"), walkFilm, say);
   connectTabs(() => { if (state.job) drawStrip(); drawCharts(); });
   connectKeys({ " ": () => play(!state.playing), ArrowRight: () => goTo(state.frame + 1), ArrowLeft: () => goTo(state.frame - 1), r: () => goTo(0) }, played);
+  onTheme(() => {
+    cloud.recolour();
+    if (!state.noise) return;
+    for (const walk of walks.values()) walk.colour = colours(walk.path, walk.count);
+    cloud.setReal(state.noise.path.subarray(0, 2 * state.noise.count));
+    const { walk, field } = cloud;
+    if (walk) cloud.setWalk(walk);
+    if (field) cloud.setField(field);
+    sketch.draw();
+    redraw();
+  });
   const watcher = new ResizeObserver(redraw);
   for (const id of ["record", "mix"]) watcher.observe($(id));
 }
@@ -401,6 +399,7 @@ const TOUR = [
 ];
 
 showPages();
+showChecked({ subject: "page diffusion" });
 state.choices = await get("diffusion_choices").catch((error) => { say(error.message); throw error; });
 // A link to certain settings is there to show them, not the tour.
 const shared = location.hash.length > 1;

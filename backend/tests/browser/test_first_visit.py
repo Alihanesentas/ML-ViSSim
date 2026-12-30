@@ -40,10 +40,15 @@ def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps): 
     for step in range(1, steps + 1):
         expect(card).to_contain_text(f"{step} of {steps}", timeout=30_000)
         page.wait_for_timeout(400)
-        # A slow computer moves the page once more after that.
-        page.wait_for_function("document.querySelector('#ring').getBoundingClientRect().top >= -1")
-        room = page.viewport_size
-        box, ring = card.bounding_box(), page.locator("#ring").bounding_box()
+        # A slow computer moves the page once more after that. Both places are read in one moment.
+        found = page.wait_for_function(
+            """() => {
+                const [card, ring] = ["card", "ring"].map((id) =>
+                    document.getElementById(id).getBoundingClientRect().toJSON());
+                return ring.top >= -1 && ring.top < innerHeight - 40 && [card, ring];
+            }"""
+        )
+        room, (box, ring) = page.viewport_size, found.json_value()
         assert box["x"] >= 0 and box["x"] + box["width"] <= room["width"]
         assert box["y"] >= 0 and box["y"] + box["height"] <= room["height"]
         # The upper end of the part is in sight and not under the card.
@@ -51,6 +56,34 @@ def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps): 
         assert ring["y"] + 40 <= box["y"] or ring["y"] >= box["y"] - 1 or room["width"] > 640
         card.get_by_role("button", name="Done" if step == steps else "Next").click()
     expect(card).to_have_count(0)
+
+
+def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F811
+    page = visitor.new_page()
+    page.goto(f"{address}simulations.html")
+    expect(page.locator("#way li")).to_have_count(10)
+    page.wait_for_load_state("networkidle")  # the server does not like half a picture
+    page.get_by_role("link", name="Start from nothing").click()
+    way, wide = page.locator(".way"), page.viewport_size["width"]
+    # Every example is opened once by somebody with a large window, the first three also on a phone.
+    last = 10 if wide > 640 else 3
+    for step in range(1, last + 1):
+        expect(way).to_contain_text(f"Step {step} of 10")
+        finished(page)
+        expect(page.get_by_role("dialog")).to_have_count(0)
+        way.get_by_role("button").click()
+        expect(page.locator("#example-text")).not_to_be_empty()
+        finished(page)
+        assert page.evaluate("document.documentElement.scrollWidth") <= wide
+        way.locator(".next").click()
+    if last < 10:
+        expect(way).to_contain_text("Step 4 of 10")
+        page.goto(f"{address}simulations.html")
+        expect(page.locator("#way .seen")).to_have_count(4)
+        expect(page.locator("#go-on")).to_have_text("Go on with step 5")
+    else:
+        expect(page.locator("#simulations .card").first).to_be_in_viewport()
+    page.wait_for_load_state("networkidle")
 
 
 def test_the_tour_comes_once_and_can_be_asked_for(visitor, address):  # noqa: F811
@@ -103,7 +136,14 @@ def test_a_phone_shows_first_what_this_is(phone):
 def test_a_finger_finds_every_button(phone):
     for button in phone.locator("button:visible").all():
         box = button.bounding_box()
-        assert box["height"] >= 40 and box["width"] >= 40, button.inner_text()
+        # The small signs are drawn narrower than the place around them that takes a finger.
+        around = button.evaluate("(one) => parseFloat(getComputedStyle(one, '::before').width)")
+        wide = (
+            max(box["width"], around)
+            if button.evaluate("(one) => one.matches('.info')")
+            else box["width"]
+        )
+        assert box["height"] >= 40 and wide >= 40, button.inner_text()
 
 
 def test_nothing_covers_the_ways_to_look(phone):
