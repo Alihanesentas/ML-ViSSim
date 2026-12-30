@@ -9,6 +9,8 @@ keep their own terms.
 |---|---|---|
 | `frontend/vendor/` | [three.js](https://threejs.org) | MIT, see [`LICENSE-three`](frontend/vendor/LICENSE-three) |
 | `frontend/vendor/instrument-sans.woff2` | [Instrument Sans](https://github.com/Instrument/instrument-sans) | SIL Open Font License 1.1, see [`LICENSE-instrument-sans`](frontend/vendor/LICENSE-instrument-sans) |
+| `backend/services/data/digits.npz` | [Optical Recognition of Handwritten Digits](https://doi.org/10.24432/C50P49) by E. Alpaydin and C. Kaynak (UCI), the 1797 test digits | CC BY 4.0. Only the file format is another one |
+| `exp` and `tanh` in `standalone/python/loops.c` | the numbers of the formulas in the [Cephes](https://www.netlib.org/cephes/) library by Stephen L. Moshier | free to use, as its author says |
 
 ## Loaded, but not in this repository
 
