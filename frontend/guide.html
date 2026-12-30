@@ -43,7 +43,7 @@
     <li>Nothing plays by itself. Press play, use the arrow keys for single steps, or drag the slider.</li>
     <li>Every picture is computed for the current settings. Change a setting and it is computed again.</li>
     <li>All randomness comes from a <dfn>seed</dfn>. The same seed gives the same result. Try other seeds to see how much depends on chance.</li>
-    <li>The numbers quoted here belong to the example next to them.</li>
+    <li>The numbers quoted here belong to the example next to them. Where a median over several seeds is given, a single run can differ.</li>
   </ul>
   <p>Most sections end with a question. Try to answer it before opening it.</p>
   <p>Short on time? <a href="simulations.html#way">The ten steps</a> cover the main ideas in the same order.</p>
@@ -423,7 +423,7 @@
     <p>In <dfn>distillation</dfn> a small network is trained on the output probabilities of a large one instead of the labels. The probabilities contain more information than a label, for example that this 5 also resembles a 3. A temperature softens them so that small probabilities count.</p>
     <p class="formula">softmax(z / T)</p>
     <ul class="open">
-      <li><a href="lab.html?page=teacher">More than a name</a> 60 images: 81 % with labels, 87 % with the teacher.</li>
+      <li><a href="lab.html?page=teacher">More than a name</a> 60 images: 81 % with labels, 87 % with the teacher (median of 12 students).</li>
       <li><a href="lab.html?page=teacher">It has never seen a three</a> No 3 in the training data, and most of them are still recognised.</li>
       <li><a href="lab.html?page=teacher">Nothing left to teach</a> With all 1,300 labelled images the teacher no longer helps.</li>
     </ul>
@@ -443,7 +443,7 @@
     <p>A network trained on task A and then on task B loses A, because the loss for B says nothing about A. This is <dfn>catastrophic forgetting</dfn>. Remedies penalise changes to important weights (EWC), keep the old outputs as targets (LwF) or replay stored examples.</p>
     <ul class="open">
       <li><a href="lab.html?page=forgetting">Learned, and gone</a> No protection: 83 % error at the end (median of 20 seeds).</li>
-      <li><a href="lab.html?page=forgetting">Springs on what matters</a> EWC: 21 %.</li>
+      <li><a href="lab.html?page=forgetting">Springs on what matters</a> EWC: 21 % (median).</li>
       <li><a href="lab.html?page=forgetting">Five points of each piece</a> Replay of five examples per task: 10 %.</li>
     </ul>
     <details>
@@ -472,8 +472,8 @@
     <h3>Pruning</h3>
     <p><dfn>Pruning</dfn> removes weights from a trained network and trains the rest a little further. The usual criterion is magnitude. A better but more expensive one estimates how much the loss would rise.</p>
     <ul class="open">
-      <li><a href="lab.html?page=pruning">Four fifths for nothing</a> Magnitude pruning: 96 % accuracy with a fifth of the weights.</li>
-      <li><a href="lab.html?page=pruning">Large and useless</a> Second-order criterion: 96 % with a tenth of them.</li>
+      <li><a href="lab.html?page=pruning">Four fifths for nothing</a> Magnitude pruning: 96 % accuracy with a fifth of the weights. Below that it drops.</li>
+      <li><a href="lab.html?page=pruning">Large and useless</a> Second-order criterion: 96 % with a tenth of them, magnitude 89 %.</li>
       <li><a href="lab.html?page=pruning">Any connection may go</a> Random pruning as the baseline.</li>
       <li><a href="lab.html?page=pruning">Another start does as well</a> A test of the lottery ticket hypothesis.</li>
     </ul>
@@ -847,7 +847,7 @@
     <p>In <dfn>coevolution</dfn> two populations are scored against each other, so the difficulty rises with their skill. The dynamics resemble a <a href="#rivals">GAN</a>: they can cycle, and skills against old opponents get lost. An archive of past opponents, a hall of fame, reduces this.</p>
     <ul class="open">
       <li><a href="lab.html?page=arms">Hunters and prey</a> The table plays every hunter against every prey.</li>
-      <li><a href="lab.html?page=arms">A long memory helps the hunter</a> With an archive the last hunter catches 77 % of all earlier prey instead of 54 %.</li>
+      <li><a href="lab.html?page=arms">A long memory helps the hunter</a> With an archive the last hunter catches 77 % of all earlier prey instead of 54 % (over 24 seeds).</li>
       <li><a href="lab.html?page=arms">Parasites</a> Sorting networks against tests that try to break them.</li>
     </ul>
     <details>
@@ -908,7 +908,7 @@
     <p>In a <dfn>chaotic</dfn> system small errors grow exponentially, even though the equations are exact. In the Lorenz system on this page an error grows tenfold in about 2.5 time units, so each extra correct digit in the initial state adds the same 2.5 units of forecast.</p>
     <ul class="open">
       <li><a href="lab.html?page=chaos">A drop of weather</a> 300 nearby starts spread over the whole attractor.</li>
-      <li><a href="lab.html?page=chaos">A million times more exact</a> Six more digits: 24 time units instead of 9.</li>
+      <li><a href="lab.html?page=chaos">A million times more exact</a> Six more digits: 24 time units instead of 9 (20 seeds).</li>
       <li><a href="lab.html?page=chaos">A network learns the weather</a> An echo state network. The forecast fails, the shape of the attractor stays right.</li>
       <li><a href="lab.html?page=chaos">Less heat, no chaos</a> Below a critical parameter the errors shrink.</li>
     </ul>
