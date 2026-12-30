@@ -46,6 +46,7 @@ export const PAGES = {
   "When learning breaks": [
     ["lab.html?page=forgetting", "What is forgotten", "forgetting", "One thing is learned after the other, and the first is gone. Seven ways to hold on to it."],
     ["lab.html?page=fooled", "Fooling a network", "fooled", "A small change that hardly matters to you, and the network reads a 3 as an 8."],
+    ["lab.html?page=pruning", "Cutting a network down", "pruning", "Most connections of a network can be cut away, if the right ones go. Watch when it breaks."],
   ],
   "Making something new": [
     ["diffusion.html", "Diffusion", "diffusion", "Noise turns into a shape, a word or your own drawing."],
