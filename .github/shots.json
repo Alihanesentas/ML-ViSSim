@@ -1,7 +1,7 @@
 [{"name":"index","url":"index.html","over":["[data-name=schedule] .info",".walker .top .info"]},
 {"name":"swarms","url":"lab.html?page=swarms","over":["[data-name=ground] .info"]},
 {"name":"diffusion","url":"diffusion.html","over":["#player .info","[data-name=shape] .info","#pad-hint .info"]},
-{"name":"diffusion-light","url":"diffusion.html","js":"document.querySelector('#theme').click()","missing":0,"over":["[data-name=shape] .info"]},
-{"name":"index-light","url":"index.html","js":"document.querySelector('#theme').click()","missing":0,"over":[".walker .top .info"]},
+{"name":"diffusion-light","url":"diffusion.html","js":["document.querySelector('#theme').click()"],"missing":0,"over":["[data-name=shape] .info"]},
+{"name":"index-light","url":"index.html","js":["document.querySelector('#theme').click()"],"missing":0,"over":[".walker .top .info"]},
 {"name":"law","url":"lab.html?page=law","over":["[data-name=law] .info"]},
 {"name":"index-phone","url":"index.html","w":390,"h":844,"sharp":2,"max":780,"missing":0,"over":["#example + .info","[data-name=schedule] .info","#places .info"]}]
