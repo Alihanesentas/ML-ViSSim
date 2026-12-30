@@ -5,8 +5,8 @@ jobs:
   proto:
     runs-on: ubuntu-latest
     timeout-minutes: 8
-    strategy: {fail-fast: false, matrix: {part: [wave, wave_tuned, why]}}
-    env: {PART: "${{ matrix.part }}"}
+    strategy: {fail-fast: false, matrix: {part: [wave_tuned], rows: [150, 200, 300]}}
+    env: {PART: "${{ matrix.part }}", ROWS: "${{ matrix.rows }}"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
