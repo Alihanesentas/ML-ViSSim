@@ -287,7 +287,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Forty labs
+## Forty-one labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -334,6 +334,7 @@ on the same data. The list at the upper left opens them.
 | What is forgotten | just going on, holding all weights, EWC, SI, a whole table of springs (Laplace), asking the old self (LwF), keeping a few examples, everything again |
 | Fooling a network | many small steps (PGD), one step (FGSM), over the nearest border (DeepFool), only a few dots, made for another network, pure chance |
 | Cutting a network down | the smallest go, size times slope, the least harm (OBD), whole neurons, the lottery ticket, the same from another start, pure chance |
+| Walking a hill by chance | Metropolis, Langevin, Langevin with the question at the end (MALA), Hamiltonian Monte Carlo, Gibbs, parallel tempering, only the slope |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -710,6 +711,21 @@ has practised with small changes of all dots, not with large ones of a few.
 
 The ticket is ahead because it learns 500 steps after every cut and the others 120. Frankle and Carbin found that its first values matter from
 about 21 percent downwards. Here they do not: from another start the same connections do as well.
+
+*Walking a hill by chance* does not look for the best place. How many of the visits are at the wrong place after 600 looks at the hill for each of
+100 walkers, with the best of three or four lengths of a step, mean of 3 seeds:
+
+| | A long ridge | A bent hill | Two hills, all begin on one |
+|---|---|---|---|
+| Metropolis | 3 % | 3 % | **3 %** |
+| Slope and chance (Langevin) | 2 % | 12 % | 69 % |
+| The same, then ask (MALA) | 3 % | 5 % | 70 % |
+| Let it roll (HMC) | 3 % | 4 % | 70 % |
+| One direction at a time (Gibbs) | **2 %** | **2 %** | **3 %** |
+| Hot and cold change places | 5 % | 3 % | 4 % |
+
+Metropolis crosses only with steps so long that 9 of 10 are refused, and Gibbs only because these two hills overlap a little when seen from
+the side. The slope is of no use there: it leads back up the hill the walker is on.
 
 <!-- breaks -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)

@@ -31,6 +31,7 @@ from labs.operator import OPERATOR
 from labs.patterns import PATTERNS
 from labs.pruning import PRUNING
 from labs.rules import RULES
+from labs.sampling import SAMPLING
 from labs.swarms import SWARMS
 from labs.tables import TABLES
 from labs.ties import TIES
@@ -76,6 +77,7 @@ LABS = {
     "forgetting": FORGETTING,
     "fooled": FOOLED,
     "pruning": PRUNING,
+    "sampling": SAMPLING,
     "digits": DIGITS,
     "flow": FLOW,
     "unusual": UNUSUAL,

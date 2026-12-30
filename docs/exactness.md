@@ -142,6 +142,8 @@
   difference have thousands of dots. DeepFool measures by the dot that changes most, and may go a little beyond the smallest change.
 - In the lab *Cutting a network down* the harm of a cut is taken from the squared slopes (Fisher), which is the bend of the cost only without
   hidden neurons or where the network has learned well. All connections compete with each other, not layer by layer as with the lottery ticket of Frankle and Carbin.
+- In the lab *Walking a hill by chance* all methods get the same number of looks at the hill, whether for its height or its slope. Gibbs is the
+  exception: one of its looks takes in a whole line. The first tenth of every walk is not counted. The shares to compare with are sums over a fine net.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

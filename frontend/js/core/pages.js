@@ -7,6 +7,7 @@ export const PAGES = {
     ["index.html", "Two numbers", "index", "Balls walk down a cost surface in 3D. 36 algorithms, or a rule you type in."],
     ["race.html", "All algorithms", "race", "All of them on the same surface at once, with a ranking by steps or by work."],
     ["compare-surfaces.html", "Side by side", "side", "Up to four surfaces with other settings, turned and played together."],
+    ["lab.html?page=sampling", "Walking a hill by chance", "sampling", "Walkers that come to every place as often as it is high: Metropolis, Langevin, Hamilton and others."],
   ],
   "Your own ideas": [
     ["playground.html", "Playground", "playground", "Build any model from symbols, move its weights by hand, bring your own table, and see it learn."],
