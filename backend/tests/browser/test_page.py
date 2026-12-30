@@ -25,7 +25,7 @@ SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent",
 for (const lab of ["curves", "nearness", "dimensions", "memory", "making", "patterns", "tables",
     "tracking", "bandits", "world", "ties", "digits", "unusual", "meaning", "forecast",
     "astray", "family", "law", "energy", "flow", "balance", "doubt", "operator", "chaos",
-    "twice", "offspring", "ants", "swarms", "zoo"])
+    "twice", "offspring", "ants", "swarms", "zoo", "genes"])
     localStorage.setItem(`tour-lab-${lab}`, "seen");"""
 
 

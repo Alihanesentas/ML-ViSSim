@@ -115,6 +115,8 @@
 - Which of them are drawn to the middle agrees with the list of Kudela (2023) for 25 of the 29 that are in it. Salps, dragonflies
   and Jaya are on his list, and here the difference is small. The fireworks are not on it, and here they are drawn to the middle, as others
   have found.
+- In the lab *Bits that breed* the best row is always known: the one for the bag is calculated over all choices (dynamic programming). The groups of ECGA
+  have at most six bits, and a bit of BOA depends on at most three others. Of large groups sixty rows are drawn, evenly from the best to the worst.
 - UMAP calculates the push between all pairs, where the usual program draws some of them by lot. The pictures are
   therefore alike, not equal. The digits are the 1797 test digits of the UCI set that comes with scikit-learn.
 - The diffusion model is measured against the best possible answer, which is known as a formula for a

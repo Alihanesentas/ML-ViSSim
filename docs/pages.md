@@ -287,7 +287,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Twenty-nine labs
+## Thirty labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -323,6 +323,7 @@ on the same data. The list at the upper left opens them.
 | Ants find the way | ant system, ant colony system, max-min ant system, genetic algorithm with order crossover, memetic algorithm, simulated annealing, 2-opt, random tours |
 | Swarms | particle swarm, also in a ring, ants without ways (ACO_R), artificial bee colony, Bees Algorithm, bacterial foraging, glowworms, fish school, stochastic diffusion, pure chance |
 | New names, old ideas | harmony search, fireflies, bats, cuckoos, grey wolves, whales, moths, ant lions, salps, sine cosine, Harris hawks, gravitational search, teaching and learning, biogeography, Jaya, flower pollination, black hole, invasive weeds, imperialist competition, cats, multi-verse, fireworks, brain storm, dragonflies, grasshoppers, slime mould, arithmetic optimization, equilibrium, marine predators, sparrows, butterflies, elephants, and four well-known ones beside them |
+| Bits that breed | genetic algorithm with one cut or even crossing, memetic algorithm, (1+1), simulated annealing, tabu search, PBIL, UMDA, compact genetic algorithm, ECGA, BOA, pure chance |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -541,6 +542,24 @@ How many of 20 seeds arrive with 1500 tries, when the lowest place is exactly in
 
 Most test problems of the papers have their lowest place in the middle. A method that is drawn there looks excellent, and is lost when the
 goal moves. [Kudela (2023)](https://arxiv.org/abs/2301.01984) found it in 47 of 90 methods. There are hundreds more of these names.
+
+*Bits that breed* shows evolution on rows of zeros and ones. In the trap every block of four bits is best when all are ones, but every
+small step leads to zeros. How many of 10 seeds find the best row of 32 bits with 10 000 tries, and how good they end in the middle:
+
+| | Bits of a block side by side | Scattered |
+|---|---|---|
+| Genetic algorithm, one cut | 1 of 10, 94 % | 0, 89 % |
+| Memetic algorithm | 0, 88 % | 0, 84 % |
+| One and its child, (1+1) | 0, 78 % | 0, 78 % |
+| PBIL | 0, 88 % | 0, 84 % |
+| UMDA | 0, 75 % | 0, 75 % |
+| ECGA, learns groups of bits | **10 of 10** | **10 of 10** |
+| BOA, learns a network of bits | **10 of 10** | **10 of 10** |
+| Tabu search | **10 of 10** | 9 of 10 |
+| Pure chance | 0, 75 % | 0, 72 % |
+
+Where every bit counts for itself, as in the picture, it is the other way round: one row with its child needs 720 tries, a genetic algorithm 2600,
+and BOA 7200.
 
 <!-- evolution -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
