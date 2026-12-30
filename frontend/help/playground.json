@@ -102,7 +102,7 @@
       "Robust error": "Like the squared one for small errors, like the absolute one for large errors.",
       "Log loss for classes": "For data with two classes: y is 0 or 1."
     },
-    "covers": "#loss"
+    "covers": "#loss, #loss-field"
   },
   "#own-law > .law": {
     "name": "Your equation",

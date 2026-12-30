@@ -146,8 +146,11 @@ function close() {
 const leave = () => { clearTimeout(closing); if (!held) closing = setTimeout(close, SOON); };
 
 function connect(sign, place) {
-  sign.addEventListener("pointerenter", ({ pointerType }) => { if (pointerType !== "touch") open(sign, place); });
-  sign.addEventListener("pointerleave", ({ pointerType }) => { if (pointerType !== "touch") leave(); });
+  // Only a pointer that moves asks. The page can also change under one that rests.
+  let entered = false;
+  sign.addEventListener("pointerenter", ({ pointerType }) => { entered = pointerType !== "touch"; if (shown === sign) clearTimeout(closing); });
+  sign.addEventListener("pointermove", () => { if (entered) open(sign, place); entered = false; });
+  sign.addEventListener("pointerleave", ({ pointerType }) => { entered = false; if (pointerType !== "touch") leave(); });
   sign.addEventListener("focus", () => { if (sign.matches(":focus-visible")) open(sign, place); });
   sign.addEventListener("blur", close);
   sign.addEventListener("click", (event) => {

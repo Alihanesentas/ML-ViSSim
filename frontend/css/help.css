@@ -25,6 +25,10 @@ main .info, :is(#view, #places, #stages, #player) .info { position: relative; fl
 :is(.own-feature, #ranges, #numbers, #own > label, #spans) > .info { position: absolute; right: 0; top: 16px; translate: 0 -50%; }
 #numbers:has(> .info) .number { grid-template-columns: minmax(0, 1fr) auto 66px; gap: 6px; }
 :is(h2, figcaption) > .info { margin-left: 8px; }
+.flag:has(> .info) i { margin-left: auto; }
+.flag > .info { margin-left: 2px; }
+#spans:not(:has(input)) > .info { display: none; }
+#name-columns { height: auto; padding-block: 6px; line-height: 1.35; white-space: normal; }
 .sheet h2:has(> .info) { display: flex; align-items: center; gap: 8px; }
 .sheet h2:has(> .info) button { width: auto; }
 .term.heads .info { margin-left: 6px; }
@@ -63,6 +67,10 @@ main .info, :is(#view, #places, #stages, #player) .info { position: relative; fl
   /* Here the settings are a column, in which the sign goes back up beside its menu. */
   #setup > select + .info { align-self: flex-end; margin-top: -56px; margin-right: 4px; }
   #places > .info { margin-left: -8px; }
+  /* In the line of the time, since the one with the buttons is full. */
+  #player > .info { order: -1; }
+  #player:has(> .info) #time { flex-basis: calc(100% - 190px); }
+  #player:has(> .info):not(:has(#speed)) #time { flex-basis: calc(100% - 32px); }
   #info { font-size: 15px; }
   #info strong { font-size: 16px; }
 }
