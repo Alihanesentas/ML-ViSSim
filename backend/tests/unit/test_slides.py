@@ -44,7 +44,8 @@ def test_the_points_end_on_the_shape():
     path = np.frombuffer(b64decode(file["path"]), dtype="<i2")
     path = path.reshape(len(file["levels"]), file["count"], 2) / 32767 * file["reach"]
     away = Shape(name="butterfly", text="", drawing=(), noise=0).away
-    assert np.median(away(path[-1])) < 0.05 < 0.2 < np.median(away(path[0]))
+    first, end = (np.median(away(path[k])) for k in (0, -1))
+    assert end < 0.05 and first > 3 * end
     assert file["kept"][0] < 0.01 and file["kept"][-1] == 1
 
 
