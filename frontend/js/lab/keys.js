@@ -42,7 +42,7 @@ const KEYS = {
   quick: [[LINE, "ink", "right"], [DOT, "ink", "known points"], [DASH, 1, "where it begins"], [LINE, 0, "after a few steps"]],
   rules: [[FIELD, 0, "says blue"], [FIELD, 1, "says orange"], [LINE, 0, "rules"]],
   sampling: [[FIELD, 0, "high"], [DOT, "ink", "visited"], [DOT, 1, "walkers now"], [LINE, "ink", "share of the visits"], [LINE, 0, "how it should be"]],
-  swarms: [low, lowest, [DOT, 4, "best place each has seen", ["flock", "ring"]], [DOT, "ink", "swarm"], [DOT, 1, "swarm", ["archive", "patches"]], [LINE, "bad", "given up"]],
+  swarms: [low, lowest, [DOT, 4, "best place each has seen", ["flock", "ring"]], [DOT, "ink", "swarm"], [DOT, 1, "swarm", ["archive", "patches"]], [DOT, 1, "has not heard of the best", ["ring"]], [DOT, 2, "knows of the best", ["flock", "ring"]], [DOT, 1, "looks on", ["rumour"]], [DOT, 2, "content", ["rumour"]], [DOT, 2, "swarm", ["lights"]], [DOT, "soft", "scouts", ["patches"]], [LINE, "bad", "given up"]],
   tables: [[FIELD, 0, "above the average"], [FIELD, 1, "below the average"]],
   ties: [[RING, "ink", "known from the start"]],
   tracking: [[DASH, "soft", "truth"], [DOT, 1, "seen, blurred"], [LINE, 0, "where the method says it is"], [RING, "ink", "where it is"]],
