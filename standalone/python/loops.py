@@ -14,8 +14,8 @@ from numpy._core import _multiarray_umath as inside
 
 LOOPS = Path(__file__).with_name("loops.wasm")
 REPLACE = 30  # the place of the function in NumPy's list for other programs, which never changes
-# The loops of `loops.c`, with how many numbers go in and out. Those of the signs also need the loops
-# that NumPy had.
+# The loops of `loops.c`, with how many numbers go in and out. Those of the signs also need the
+# loops that NumPy had.
 NEW = ((np.matmul, "product", 3), (np.exp, "exponent", 2), (np.tanh, "bend", 2))
 SIGNS = (
     (np.add, "sum", 3),
