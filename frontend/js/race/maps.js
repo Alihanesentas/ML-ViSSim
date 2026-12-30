@@ -32,7 +32,7 @@ export function groundOf({ cost }) {
     const place = Math.min(part, 1) * (colors.length - 1), k = Math.min(Math.floor(place), colors.length - 2);
     const level = Math.floor(part * LEVELS), edge = level !== Math.floor((row[j + 1] ?? part) * LEVELS) || level !== Math.floor((ranks[i + 1]?.[j] ?? part) * LEVELS);
     // The ways have to stand out, so the ground steps back towards the page.
-    const rgb = colors[k].map((from, c) => { const full = from + (place - k) * (colors[k + 1][c] - from); return isLight() ? 255 - (255 - full) * (edge ? 1.05 : 0.8) : full * (edge ? 0.56 : 0.78); });
+    const rgb = colors[k].map((from, c) => { const full = from + (place - k) * (colors[k + 1][c] - from); return isLight() ? 255 - (255 - full) * (edge ? 1.05 : 0.8) : full * (edge ? 0.42 : 0.62); });
     image.data.set([...rgb, 255], 4 * ((n - 1 - i) * n + j));
   }));
   pen.putImageData(image, 0, 0);

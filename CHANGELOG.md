@@ -7,9 +7,9 @@
   in one line what its colours mean. Zooming is smoother, and paths keep their width on the screen.
 - **A light look as well:** the half filled circle beside **Tour** changes all pages from dark to light and back. The choice stays.
   Dark is still the usual one. Every text that was measured in the light look reaches the contrast that is asked for reading (4.5 to 1).
-- **Heights from yellow to dark red:** the lowest place of a surface is yellow like the bright heart of a nebula, and the colour goes
-  through orange to crimson with the height, equally in both looks. The learning agent shows its values with the same colours. The
-  walks have new colours for that, which stay apart from the ground also for eyes that see red and green alike.
+- **In the light look heights go from yellow to dark red:** the lowest place of a surface is yellow like the bright heart of a nebula, and
+  the colour goes through orange to crimson with the height. The learning agent shows its values with the same colours. The walks have
+  colours there that stay apart from the ground, also for eyes that see red and green alike. The dark look keeps its purple.
 - **Numbers beside a step:** click the dot of a step, and its w0, w1 and cost stand beside it.
 - **Step by step:** every page with steps has buttons for one step back and one on, and no page begins to play by itself any more.
   In **Log** a click on a row leads the picture to that step. Long walks can now be seen there as a whole.

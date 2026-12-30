@@ -354,7 +354,7 @@ function goToStep(step, i) {
 // ---- The swarm: one algorithm from many starts at once
 
 const SIDE = 16;
-const VALLEYS = ["--way-1", "--way-5", "--way-3", "--way-4", "--way-2", "--way-6"];
+const VALLEYS = ["--way-1", "--way-2", "--way-3", "--way-4", "--way-5", "--way-6"];
 
 async function startSwarm(current, which = 0) {
   play(false);

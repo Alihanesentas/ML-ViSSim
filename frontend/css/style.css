@@ -22,30 +22,30 @@
   --run-4: #ff7cc0;
   --run-5: #ffcf57;
   --run-6: #5cdcf0;
-  /* The walks over such a ground. None of these is a colour of the ground, also for those who see red and green alike. */
-  --way-1: #3f8dff;
-  --way-2: #b4f5e8;
-  --way-3: #d9a6ff;
-  --way-4: #ffffff;
-  --way-5: #2fa386;
-  --way-6: #93a4b5;
+  /* The walks over a surface. The light look has its own, because its ground is yellow and red. */
+  --way-1: var(--run-1);
+  --way-2: var(--run-2);
+  --way-3: var(--run-3);
+  --way-4: var(--run-4);
+  --way-5: var(--run-5);
+  --way-6: var(--run-6);
   --low: #2c3138;
   --high: #c6ccd4;
-  --wall: #2a1a1d;
-  --net: #dddee3;
+  --wall: #26223a;
+  --net: #ddd9ea;
   /* The dark edge of a path on the surface */
-  --edge: #14100f;
-  --contour: #3c0c08;
-  --contour-high: #ffc98f;
+  --edge: #15121d;
+  --contour: #f0eef6;
+  --contour-high: #f0eef6;
   --contour-plain: #f0eef6;
   /* What is lent a colour of its own beside the runs */
   --violet: #8272b0;
-  /* From the lowest place to the highest: yellow, orange, crimson, like the bright heart of a nebula. Its lightness falls evenly. */
-  --depth-0: #f8de73;
-  --depth-1: #ed990e;
-  --depth-2: #d25202;
-  --depth-3: #9c1a20;
-  --depth-4: #58081b;
+  /* From the lowest place to the highest. In the dark deep places are dark, in one hue that none of the paths has. */
+  --depth-0: #1d1737;
+  --depth-1: #382c63;
+  --depth-2: #5a4a8c;
+  --depth-3: #8272b0;
+  --depth-4: #aea1ce;
   --lift: 0 0 0 1px var(--line);
   --round: 3px;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -55,7 +55,7 @@
   --strong: #ffffff;
   /* Where a field of two colours says nothing */
   --none: #282c32;
-  --map: #a8452f;
+  --map: var(--depth-3);
   font: 14px/1.45 "Instrument Sans", "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
 }
 /* The light look has the same colours for the same things. They are darker here, so that they can be read. */
@@ -77,12 +77,13 @@
   --run-4: #b32673;
   --run-5: #856000;
   --run-6: #0a7086;
+  /* None of these is a colour of that ground, also for those who see red and green alike. */
   --way-1: #1a66d8;
   --way-2: #0b6b5e;
   --way-3: #a63ccb;
   --way-4: #15181c;
-  --way-5: #2c6e1f;
-  --way-6: #5b6675;
+  --way-5: #5b6675;
+  --way-6: #2c6e1f;
   --low: #cfd4db;
   --high: #f4f5f7;
   --wall: #e8dcd6;
@@ -92,6 +93,7 @@
   --contour-high: #ffd9b0;
   --contour-plain: #2f3238;
   --violet: #7566b0;
+  /* Yellow, orange, crimson, like the bright heart of a nebula. The lightness falls evenly with the height. */
   --depth-0: #fbe176;
   --depth-1: #f7a623;
   --depth-2: #e66003;
