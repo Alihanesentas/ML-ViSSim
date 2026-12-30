@@ -36,6 +36,9 @@ const run = newest({
     return () => {
       state.run = { ...answer, plan };
       $("time").max = Math.max(answer.frames.length - 1, 1);
+      const [left, bottom, right, top] = answer.frames.at(-1).box;
+      if (answer.equal) $("stage").style.setProperty("--shape", (right - left) / (top - bottom));
+      else $("stage").style.removeProperty("--shape");
     };
   },
   then: () => setFrame(lastFrame()),

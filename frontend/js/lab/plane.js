@@ -6,6 +6,11 @@ const EDGE = { top: 60, side: 26 };
 /** A place along something, from 0 to 1, as a colour. */
 const RAMP = [[51, 90, 220], [40, 170, 200], [90, 200, 110], [235, 200, 70], [231, 90, 50]];
 
+/** Up to so many words of a frame give way to each other. More of them are marks, such as digits as points. */
+const FEW = 60;
+/** The width at which words have their full size, and the smallest size they get. */
+const WIDE = 620, LEAST = 9;
+
 const blend = (a, b, part) => a.map((v, i) => v + (b[i] - v) * part);
 function ramp(part) {
   const at = Math.min(Math.max(part, 0), 1) * (RAMP.length - 1), low = Math.min(Math.floor(at), RAMP.length - 2);
@@ -44,8 +49,10 @@ export class LabPlane {
     const frame = run.frames[k];
     if (!this.#prepare(frame.box, run.equal)) return;
     const colors = palette(this.canvas.parentElement);
+    this.told = [];
     if (!this.small && run.rules) this.#rules(colors);
     for (const at of frame.layers) this[`_${run.layers[at].kind}`](run.layers[at], colors);
+    this.#write();
     if (cross) this.#cross(cross, colors);
   }
 
@@ -114,18 +121,54 @@ export class LabPlane {
     pen.drawImage(sheet, x, y, a - x, b - y);
   }
 
+  /** Words are kept until the rest is drawn, so that they can make room for each other. */
   _words(layer, colors) {
-    const { pen, small } = this, { at, texts, size = 13 } = layer;
+    const { pen, small, width } = this, { at, texts, size = 13 } = layer;
     if (small && size < 20) return;
-    pen.font = `${small ? size / 3 : size}px ${getComputedStyle(this.canvas).fontFamily}`;
+    const font = getComputedStyle(this.canvas).fontFamily, places = at.map((place) => this.at(place));
+    let points = small ? size / 3 : Math.max(size * Math.min(width / WIDE, 1), Math.min(size, 10));
+    const measured = () => { pen.font = `${points}px ${font}`; return texts.map((text) => pen.measureText(text).width); };
+    let wide = measured();
+    // Names along a row get smaller until they fit beside each other.
+    const crowded = () => places.length <= FEW && places.some(([x, y], i) => places.slice(0, i).some(([a, b], j) => Math.abs(y - b) < 1 && Math.abs(x - a) > 8 && Math.abs(x - a) < (wide[i] + wide[j]) / 2 + 3));
+    while (!small && points > LEAST && crowded()) {
+      points -= 0.5;
+      wide = measured();
+    }
+    places.forEach(([x, y], i) => this.told.push({ text: texts[i], x, y, points, wide: wide[i], color: rgba(this.#color({ color: "ink", ...layer }, i, colors)), layer }));
+  }
+
+  #write() {
+    const { pen, told, width } = this, font = getComputedStyle(this.canvas).fontFamily;
+    if (!this.small) for (const one of told) one.x = Math.min(Math.max(one.x, one.wide / 2 + 2), width - one.wide / 2 - 2);
+    if (!this.small && told.length <= FEW) this.#part(told);
     pen.textAlign = "center";
     pen.textBaseline = "middle";
-    at.forEach((place, i) => {
-      pen.fillStyle = rgba(this.#color({ color: "ink", ...layer }, i, colors));
-      pen.fillText(texts[i], ...this.at(place));
-    });
+    for (const { text, x, y, points, color } of told) {
+      pen.font = `${points}px ${font}`;
+      pen.fillStyle = color;
+      pen.fillText(text, x, y);
+    }
     pen.textAlign = "left";
     pen.textBaseline = "alphabetic";
+  }
+
+  /** Words that lie over each other move apart, up or down, but never far from where they belong. */
+  #part(told) {
+    for (const one of told) one.home = one.y;
+    const move = (one, way) => { one.y = Math.min(Math.max(one.y + way, one.home - 1.3 * one.points), one.home + 1.3 * one.points); };
+    for (let round = 0; round < 20; round++) {
+      let moved = false;
+      told.forEach((one, i) => told.slice(0, i).forEach((other) => {
+        const across = (one.wide + other.wide) / 2 + 2 - Math.abs(one.x - other.x), down = 0.55 * (one.points + other.points) - Math.abs(one.y - other.y);
+        if (across <= 0 || down <= 0.5 || (one.layer === other.layer && one.home === other.home)) return;
+        const way = (one.y < other.y ? -down : down) / 2;
+        move(one, way);
+        move(other, -way);
+        moved = true;
+      }));
+      if (!moved) return;
+    }
   }
 
   #rules({ soft }) {
