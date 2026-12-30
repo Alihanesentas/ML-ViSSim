@@ -7,7 +7,7 @@
   share of the height, and the scale says both the cost and the wavelength.
 - **A guide to all simulations:** ten chapters lead from the first step downhill to networks, evolution and laws of nature, in an order
   where each part needs only the ones before it. An example opens with its part of the guide beside the picture. Most parts end
-  with a question to answer before looking, and a list at the end says where each word is explained. The chapters follow the order of
+  with a question to answer before looking, and a list at the end says where each word is explained. The text is short and technical, the chapters follow the order of
   the ten steps, and the panel beside a picture marks the example that is open.
 - **A new look for all pages:** still dark, with one lit picture in the middle, a typeface of its own, sliders like rulers and
   balls with light and shadow that roll from step to step. Every picture has the same colours for the same things, and a lab says
