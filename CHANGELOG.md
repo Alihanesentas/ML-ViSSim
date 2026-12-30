@@ -34,6 +34,8 @@
 - **Three methods calculated wrongly, and do no more:** *Adafactor* counted its first slope twice and then went up to seven times too
   slowly for a while. *Tree search* counted a field it came back to again and again, so where nothing slips it ran into the wall for
   ever. Filling a table *one place at a time* asked a lower price for large numbers than the other method on the page did.
+- **Where the data come from:** the digits, the places in Berlin and the furs are named with their collectors and their terms, and
+  the page with all simulations says which version it is.
 - **More methods checked from outside:** CMA-ES, the particle swarm, the self-organizing map and both Hopfield networks are now
   compared with other programs, a published energy or an exact chance. All of them agree. One thing came out: a neuron of the
   self-organizing map that hears of no point went to the middle, and now it stays where it is.
