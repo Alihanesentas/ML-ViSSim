@@ -34,7 +34,7 @@
     "name": "Look",
     "options": {
       "lines": "A line from each symbol to those it looks at. Strong lines are strong looks.",
-      "maps": "The same as a table: one row for each symbol. A stronger color means a closer look."
+      "maps": "The same as a table: one row for each symbol. A stronger colour means a closer look."
     }
   },
   "#all-toggle": "Shows where all symbols look at the same time. Switched off, only the one you point at.",
