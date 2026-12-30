@@ -92,14 +92,18 @@ def sharp(error):
 
 def wider(rules, k):
     """The rules that say the same as k and hold its whole box, if they are old and accurate."""
-    return np.flatnonzero(
-        (rules.says == rules.says[k])
+    left, low, right, high, says = rules.table[: rules.many, :5].T
+    fits = (
+        (says == says[k])
         & (rules.age > OLD)
         & (rules.error < ERROR)
-        & (rules.low <= rules.low[k]).all(axis=1)
-        & (rules.high >= rules.high[k]).all(axis=1)
-        & (np.arange(rules.many) != k)
+        & (left <= left[k])
+        & (low <= low[k])
+        & (right >= right[k])
+        & (high >= high[k])
     )
+    fits[k] = False
+    return np.flatnonzero(fits)
 
 
 class XCS:
