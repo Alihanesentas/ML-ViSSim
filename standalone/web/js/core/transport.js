@@ -1,5 +1,6 @@
 // The way to the backend when there is no server: Python runs in a worker of this page.
 export const SILENT = "Python could not be loaded. Check the internet connection and reload the page.";
+export const WITHIN = true;
 
 // A download can get stuck without an error. After so many milliseconds without news, Python is
 // loaded from the beginning. Each further try gets twice the time, for the slowest of phones.

@@ -72,27 +72,41 @@ def kept(schedule: str, steps: int) -> np.ndarray:
     return np.concatenate([[1.0], np.cumprod(1 - np.minimum(lost, 0.999))])
 
 
+Lesson = tuple[np.ndarray, np.ndarray, np.ndarray]
+
+
+def prepare(plan: Plan) -> tuple[np.ndarray, Iterator[Lesson]]:
+    """The first numbers of the network, and what it is shown in every step: noisy points, their
+    time from 0 to 1, and the noise in them. All chance of a training is in here."""
+    rng = np.random.default_rng([plan.seed, 1])
+    begin = plan.net().begin(rng)
+
+    def lessons():
+        data = plan.points().astype(np.float32)
+        left = kept(plan.schedule, plan.noise_steps)
+        clean, noisy = (np.sqrt(part).astype(np.float32)[:, None] for part in (left, 1 - left))
+        for _ in range(plan.steps):
+            x = data[rng.integers(0, len(data), plan.batch)]
+            t = rng.integers(1, plan.noise_steps + 1, plan.batch)
+            noise = rng.standard_normal(x.shape, dtype=np.float32)
+            yield clean[t] * x + noisy[t] * noise, t / plan.noise_steps, noise
+
+    return begin, lessons()
+
+
 def train(plan: Plan) -> Iterator[tuple[int, float | None, np.ndarray | None]]:
     """Trains the network, step by step: yields the step, its loss and sometimes the network.
 
     The network is a copy of the averaged one. It is given before the first step and after some of
     the others. A training whose numbers become too large ends before its last step.
     """
-    net, data = plan.net(), plan.points().astype(np.float32)
-    rng = np.random.default_rng([plan.seed, 1])
-    left = kept(plan.schedule, plan.noise_steps)
-    clean, noisy = (np.sqrt(part).astype(np.float32)[:, None] for part in (left, 1 - left))
-    adam = Adam(net.begin(rng))
-    wanted = moments(plan.steps)
+    net, wanted = plan.net(), moments(plan.steps)
+    begin, lessons = prepare(plan)
+    adam = Adam(begin)
     yield 0, None, adam.mean.copy()
-    for step in range(1, plan.steps + 1):
-        x = data[rng.integers(0, len(data), plan.batch)]
-        t = rng.integers(1, plan.noise_steps + 1, plan.batch)
-        noise = rng.standard_normal(x.shape, dtype=np.float32)
+    for step, (x, time, noise) in enumerate(lessons, 1):
         with np.errstate(over="ignore", invalid="ignore"):
-            loss, slope = net.slope(
-                adam.numbers, clean[t] * x + noisy[t] * noise, t / plan.noise_steps, noise
-            )
+            loss, slope = net.slope(adam.numbers, x, time, noise)
             if not np.isfinite(loss) or loss > 1e6:
                 return
             # The steps become shorter evenly, down to a twentieth at the end.
