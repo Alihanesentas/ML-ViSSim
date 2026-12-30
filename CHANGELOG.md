@@ -2,6 +2,8 @@
 
 ## Not released yet
 
+- **Less to wait for:** a page reads only the lab it shows and no longer all 45 of them, which matters most without a server,
+  where every page starts Python anew. A lab keeps its last runs, so going back to a method or an example takes no time.
 - **A long range, piece by piece:** in the playground a network that solves an equation can begin with the first piece of the time
   and get the others one after the other. Growth to a limit up to t = 5 was wrong from 6 of 6 starts and is right from all of them.
   It is a choice and not the rule, because a solution that swings is often found better all at once.

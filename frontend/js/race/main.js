@@ -5,7 +5,7 @@ import { element, short } from "../core/format.js";
 import { drawMaps, groundOf, layOut, placeAt } from "./maps.js";
 import { $, clock, connectKeys, connectTabs, floats, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
-import { amount, fine, pick, showForm, whole } from "../core/planform.js";
+import { amount, fine, fits, pick, showForm, whole } from "../core/planform.js";
 import { plot } from "../core/plot.js";
 import { fill } from "../core/slider.js";
 import { ENDINGS } from "../surface/state.js";
@@ -252,7 +252,7 @@ function recall() {
   const { plan } = state;
   for (const control of [...RACE, ...OWN, ...DATA]) {
     const value = kept?.[control.name];
-    if (control.pick ? state.choices[control.name].some((c) => c.name === value) : Number.isFinite(value) && value >= control.low && value <= control.high && (!control.whole || Number.isInteger(value))) plan[control.name] = value;
+    if (fits(control, value, state.choices[control.name])) plan[control.name] = value;
   }
   if (kept?.surface === "own" || state.catalog.models.some((m) => m.name === kept?.surface)) plan.surface = kept.surface;
   if (typeof kept?.formula === "string") plan.formula = kept.formula.slice(0, 400);

@@ -3,10 +3,11 @@ import { ApiError, get, post } from "../core/api.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
 import { LabPlane } from "./plane.js";
-import { $, clock, connectKeys, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
+import { $, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
+import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { plot } from "../core/plot.js";
-import { fill, slider } from "../core/slider.js";
+import { slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 
 const name = new URLSearchParams(location.search).get("page") ?? "curves";
@@ -28,36 +29,19 @@ const given = () => (state.table ? { table: state.table.content } : {});
 
 // ---- One run
 
-let working = false, again = false;
-
-async function run(then = () => setFrame(state.run.frames.length - 1)) {
-  again = true;
-  run.then = then;
-  if (working) return;
-  working = true;
-  document.body.setAttribute("aria-busy", "true");
-  try {
-    while (again) {
-      again = false;
-      const plan = structuredClone(state.plan), answer = await post(`run_lab/${name}`, { ...plan, ...given() });
-      if (!again) state.run = { ...answer, plan };
-    }
-    say("");
-  } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-    say(error.message);
-  } finally {
-    working = false;
-    document.body.removeAttribute("aria-busy");
-  }
-  if (again) return run(run.then);
-  for (const id of ["stage", "facts", "record"]) $(id).inert = false;
-  if (state.run) {
-    $("time").max = Math.max(state.run.frames.length - 1, 1);
-    run.then();
-  }
-  remember();
-}
+const run = newest({
+  state,
+  ask: async (plan) => {
+    const answer = await post(`run_lab/${name}`, { ...plan, ...given() });
+    return () => {
+      state.run = { ...answer, plan };
+      $("time").max = Math.max(answer.frames.length - 1, 1);
+    };
+  },
+  then: () => setFrame(lastFrame()),
+  after: remember,
+});
+const lastFrame = () => state.run.frames.length - 1;
 
 function remember() {
   const tab = $("panel-all").hidden ? undefined : "all";
@@ -69,11 +53,7 @@ function setFrame(frame) {
   if (!run) return;
   state.frame = Math.min(Math.max(frame, 0), run.frames.length - 1);
   const k = Math.floor(state.frame), now = run.frames[k];
-  $("time").step = state.playing ? "any" : 1;
-  $("time").value = state.playing ? state.frame : k;
-  $("time").setAttribute("aria-valuetext", `Step ${now.step}`);
-  fill($("time"));
-  $("now").textContent = `Step ${now.step} of ${run.frames.at(-1).step}`;
+  showTime(state, k, now.step, run.frames.at(-1).step);
   if (state.shown?.run === run && state.shown.k === k) return;
   state.shown = { run, k };
   plane.draw(run, k, state.cross);
@@ -144,25 +124,10 @@ async function showAll(run) {
 
 // ---- Playback
 
-const moving = clock((passed) => {
-  // A few frames are shown slowly, many of them in about twelve seconds.
-  setFrame(state.frame + (passed * Number($("speed").value)) / Math.min(900, 12000 / state.run.frames.length));
-  if (state.frame >= state.run.frames.length - 1) play(false);
-  return state.playing;
-});
+// A few frames are shown slowly, many of them in about twelve seconds.
+const play = player({ state, setFrame, last: lastFrame, pace: () => Math.min(900, 12000 / state.run.frames.length) / Number($("speed").value) });
 
-function play(on) {
-  state.playing = on;
-  if (!on || !state.run) {
-    moving(false);
-    return setFrame(Math.floor(state.frame));
-  }
-  if (state.frame >= state.run.frames.length - 1) setFrame(0);
-  moving(true);
-}
-
-const flat = { canvas: $("plane"), labels: element("div", { hidden: true }), draw() { this.ondrawn?.(); } };
-$("stage").append(flat.labels);
+const flat = flatScene($("plane"));
 
 function filmOf() {
   const { run } = state;
@@ -351,12 +316,9 @@ function connect() {
   $("file").addEventListener("change", readFile);
   $("no-table").addEventListener("click", () => takeTable(null));
   $("clear").addEventListener("click", () => adopt({ ...state.plan, added: [] }, undefined));
-  $("play").addEventListener("click", () => play(!state.playing));
-  $("reset").addEventListener("click", () => { play(false); setFrame(0); });
-  $("time").addEventListener("input", (event) => { const frame = Math.round(event.target.valueAsNumber); play(false); setFrame(frame); });
+  connectPlayer({ state, play, setFrame });
   filmButton($("film"), filmOf, say);
   connectTabs(() => { redraw(); remember(); });
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setFrame(state.frame + 1); }, ArrowLeft: () => { play(false); setFrame(state.frame - 1); }, r: () => { play(false); setFrame(0); } }, () => state.run);
   if (lab.clicks) connectPlane();
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record"]) watcher.observe($(id));

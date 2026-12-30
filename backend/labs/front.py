@@ -72,8 +72,12 @@ class Task:
 
 def beats(goals):
     """Whether row i is nowhere worse than row j and somewhere better."""
-    a, b = goals[:, None], goals[None]
-    return (a <= b).all(axis=2) & (a < b).any(axis=2)
+    never_worse, better = True, False
+    # One goal after the other: that is several times faster than `all` and `any` over so few of them.
+    for one in goals.T:
+        a, b = one[:, None], one[None]
+        never_worse, better = never_worse & (a <= b), better | (a < b)
+    return never_worse & better
 
 
 def _free(goals):

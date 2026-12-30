@@ -1,14 +1,15 @@
 // The page on which ten methods learn a border between two classes of points.
-import { ApiError, get, post } from "../core/api.js";
+import { get, post } from "../core/api.js";
 import { EXAMPLES, FIRST, USUAL } from "./examples.js";
 import { BorderPlane } from "./plane.js";
 import { forget, showTrials } from "./trials.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
-import { $, bytes, clock, connectKeys, connectTabs, floats, openTab, say, showAbout, showScores } from "../core/page.js";
+import { $, bytes, connectTabs, floats, openTab, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
+import { fits, row } from "../core/planform.js";
+import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { plot } from "../core/plot.js";
-import { fill, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 
 const of = (...methods) => (p) => methods.includes(p.method), made = (p) => p.kind !== "own";
@@ -53,34 +54,17 @@ const plane = new BorderPlane($("plane"));
 
 // ---- One training
 
-let working = false, again = false;
-
-/** Ask the backend for all steps with the present settings, then show them. */
-async function learn(then = () => setFrame(state.run.count - 1)) {
-  again = true;
-  learn.then = then;
-  if (working) return;
-  working = true;
-  document.body.setAttribute("aria-busy", "true");
-  try {
-    while (again) {
-      again = false;
-      const plan = structuredClone(state.plan), run = missing(plan) ? null : await post("learn_border", plan);
-      if (!again) take(run, plan);
-    }
-    say("");
-  } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-    say(error.message);
-  } finally {
-    working = false;
-    document.body.removeAttribute("aria-busy");
-  }
-  if (again) return learn(learn.then);
-  for (const id of ["stage", "facts", "record"]) $(id).inert = false;
-  if (state.run) learn.then();
-  remember();
-}
+/** Asks the backend for all steps with the present settings, then shows them. */
+const learn = newest({
+  state,
+  ask: async (plan) => {
+    const run = missing(plan) ? null : await post("learn_border", plan);
+    return () => take(run, plan);
+  },
+  then: () => setFrame(lastFrame()),
+  after: remember,
+});
+const lastFrame = () => state.run.count - 1;
 
 /** Whether one of the classes has too few points of a person to learn from. */
 const NEED = { naive: 2, linear: 3, square: 3 };
@@ -123,11 +107,7 @@ function setFrame(frame) {
   if (!run) return;
   state.frame = Math.min(Math.max(frame, 0), run.count - 1);
   const k = Math.floor(state.frame), now = run.frames?.[k];
-  $("time").step = state.playing ? "any" : 1;
-  $("time").value = state.playing ? state.frame : k;
-  $("time").setAttribute("aria-valuetext", `Step ${now?.step ?? 0}`);
-  fill($("time"));
-  $("now").textContent = `Step ${now?.step ?? 0} of ${run.steps ?? 0}`;
+  showTime(state, k, now?.step ?? 0, run.steps ?? 0);
   if (state.shown?.run === run && state.shown.k === k) return;
   state.shown = { run, k };
   draw(k);
@@ -219,24 +199,10 @@ function redraw() {
 
 // ---- Playback
 
-const moving = clock((passed) => {
-  // A few steps are shown slowly, many of them in about ten seconds.
-  setFrame(state.frame + (passed * Number($("speed").value)) / Math.min(600, 10000 / state.run.count));
-  if (state.frame >= state.run.count - 1) play(false);
-  return state.playing;
-});
-function play(on) {
-  state.playing = on;
-  if (!on || !state.run) {
-    moving(false);
-    return setFrame(Math.floor(state.frame));
-  }
-  if (state.frame >= state.run.count - 1) setFrame(0);
-  moving(true);
-}
+// A few steps are shown slowly, many of them in about ten seconds.
+const play = player({ state, setFrame, last: lastFrame, pace: () => Math.min(600, 10000 / state.run.count) / Number($("speed").value) });
 
-const flat = { canvas: $("plane"), labels: element("div", { hidden: true }), draw() { this.ondrawn?.(); } };
-$("stage").append(flat.labels);
+const flat = flatScene($("plane"));
 
 /** The steps once, from the first to the last. */
 function filmOf() {
@@ -277,10 +243,8 @@ function showControls() {
   const { plan, choices } = state;
   for (const [id, controls] of Object.entries(CONTROLS)) {
     $(id).replaceChildren(...controls.filter(({ only }) => !only || only(plan)).map((control) => {
-      const { name, label } = control;
-      if (!control.pick) return slider(control, plan[name], (value) => set(name, value));
-      return element("label", { class: "row" }, label, element("select", { "aria-label": label, onchange: (event) => set(name, event.target.value) },
-        ...choices[name].map((c) => element("option", { value: c.name, selected: c.name === plan[name] }, c.label))));
+      const { name } = control;
+      return row(control, plan[name], choices[name], (value) => set(name, value));
     }));
   }
   $("method").value = plan.method;
@@ -385,8 +349,7 @@ function recall() {
     const kept = JSON.parse(decodeURIComponent(location.hash.slice(1))), { plan, choices } = state;
     for (const control of [...Object.values(CONTROLS).flat(), pick("method")]) {
       const value = kept[control.name];
-      const fits = control.pick ? choices[control.name].some((c) => c.name === value) : Number.isFinite(value) && value >= control.low && value <= control.high && (!control.whole || Number.isInteger(value));
-      if (fits) plan[control.name] = value;
+      if (fits(control, value, choices[control.name])) plan[control.name] = value;
     }
     const good = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite) && inside(p.slice(0, 2)) && [0, 1].includes(p[2]);
     if (Array.isArray(kept.added) && kept.added.length <= 200 && kept.added.every(good)) plan.added = kept.added;
@@ -411,12 +374,9 @@ function connect() {
     learn(() => play(true));
   });
   $("clear").addEventListener("click", () => adopt({ added: [] }));
-  $("play").addEventListener("click", () => play(!state.playing));
-  $("reset").addEventListener("click", () => { play(false); setFrame(0); });
-  $("time").addEventListener("input", (event) => { const frame = Math.round(event.target.valueAsNumber); play(false); setFrame(frame); });
+  connectPlayer({ state, play, setFrame });
   filmButton($("film"), filmOf, say);
   connectTabs(() => { redraw(); remember(); });
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setFrame(state.frame + 1); }, ArrowLeft: () => { play(false); setFrame(state.frame - 1); }, r: () => { play(false); setFrame(0); } }, () => state.run);
   connectPlane();
   const watcher = new ResizeObserver(() => { forget(); redraw(); });
   for (const id of ["stage", "record"]) watcher.observe($(id));

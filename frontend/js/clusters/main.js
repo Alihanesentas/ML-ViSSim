@@ -1,15 +1,16 @@
 // The page that finds groups in points without labels.
-import { ApiError, get, post } from "../core/api.js";
+import { get, post } from "../core/api.js";
 import { showTries } from "./tries.js";
 import { EXAMPLES, FIRST, USUAL } from "./examples.js";
 import { Plane } from "./plane.js";
 import { ClusterSpace } from "./space.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
-import { $, bytes, floats, say, box, showAbout, openTab, connectTabs, connectKeys, clock } from "../core/page.js";
-import { plot } from "../core/plot.js";
+import { $, bytes, floats, say, box, showAbout, openTab, connectTabs } from "../core/page.js";
 import { showPages } from "../core/pages.js";
-import { fill, slider } from "../core/slider.js";
+import { fits, row } from "../core/planform.js";
+import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
+import { plot } from "../core/plot.js";
 import { offerTour } from "../core/tour.js";
 
 const pick = (name, label, only) => ({ name, label, pick: true, only });
@@ -44,34 +45,17 @@ let space = null;
 // ---- One search
 
 const inSpace = () => !$("space").hidden;
-let working = false, again = false;
-
-/** Ask the backend for all steps with the present settings, then show them. */
-async function find(then = () => setFrame(state.run.count - 1)) {
-  again = true;
-  find.then = then;
-  if (working) return;
-  working = true;
-  document.body.setAttribute("aria-busy", "true");
-  try {
-    while (again) {
-      again = false;
-      const plan = structuredClone(state.plan), run = missing(plan) ? { points: plan.added } : await post("find_groups", { ...plan, surface: inSpace() });
-      if (!again) take(run, plan);
-    }
-    say("");
-  } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-    say(error.message);
-  } finally {
-    working = false;
-    document.body.removeAttribute("aria-busy");
-  }
-  if (again) return find(find.then);
-  for (const id of ["stage", "facts", "record"]) $(id).inert = false;
-  if (state.run) find.then();
-  remember();
-}
+/** Asks the backend for all steps with the present settings, then shows them. */
+const find = newest({
+  state,
+  ask: async (plan) => {
+    const run = missing(plan) ? { points: plan.added } : await post("find_groups", { ...plan, surface: inSpace() });
+    return () => take(run, plan);
+  },
+  then: () => setFrame(lastFrame()),
+  after: remember,
+});
+const lastFrame = () => state.run.count - 1;
 
 /** How many points a person still has to add before there is anything to calculate. */
 const missing = (plan) => (plan.kind === "own" ? Math.max((plan.method === "density" ? 1 : plan.groups) - plan.added.length, 0) : 0);
@@ -115,12 +99,8 @@ function setFrame(frame) {
   const { run } = state;
   if (!run) return;
   state.frame = Math.min(Math.max(frame, 0), run.count - 1);
-  const k = Math.floor(state.frame), last = run.count - 1;
-  $("time").step = state.playing ? "any" : 1;
-  $("time").value = state.playing ? state.frame : k;
-  $("time").setAttribute("aria-valuetext", `Step ${k}`);
-  fill($("time"));
-  $("now").textContent = `Step ${k} of ${last}`;
+  const k = Math.floor(state.frame);
+  showTime(state, k, k, run.count - 1);
   if (state.shown?.run === run && state.shown.k === k) return;
   state.shown = { run, k };
   draw(k);
@@ -257,27 +237,12 @@ function redraw() {
 
 // ---- Playback
 
-const moving = clock((passed) => {
-  // A few steps are shown slowly, many of them in about ten seconds.
-  const pace = Math.min(600, 10000 / state.run.count) / Number($("speed").value);
-  setFrame(state.frame + passed / pace);
-  if (state.frame >= state.run.count - 1) play(false);
-  return state.playing;
-});
-function play(on) {
-  state.playing = on;
-  if (!on || !state.run) {
-    moving(false);
-    return setFrame(Math.floor(state.frame));
-  }
-  if (state.frame >= state.run.count - 1) setFrame(0);
-  moving(true);
-}
+// A few steps are shown slowly, many of them in about ten seconds.
+const play = player({ state, setFrame, last: lastFrame, pace: () => Math.min(600, 10000 / state.run.count) / Number($("speed").value) });
 
 // ---- The video
 
-const flat = { canvas: $("plane"), labels: element("div", { hidden: true }), draw() { this.ondrawn?.(); } };
-$("stage").append(flat.labels);
+const flat = flatScene($("plane"));
 
 /** The steps once, from the first to the last, as a plane or as a surface. */
 function filmOf() {
@@ -330,10 +295,8 @@ function showControls(from) {
     // A slider that is being dragged must stay the same element.
     if (from === "groups" && plan.start !== "own" && $("search-controls").querySelector("[aria-label='First centres']")?.value === plan.start) break;
     $(id).replaceChildren(...controls.filter(({ only }) => !only || only(plan)).map((control) => {
-      const { name, label } = control;
-      if (!control.pick) return slider(control, plan[name], (value) => set(name, value));
-      return element("label", { class: "row" }, label, element("select", { "aria-label": label, onchange: (event) => set(name, event.target.value) },
-        ...choices[name].map((c) => element("option", { value: c.name, selected: c.name === plan[name] }, c.label))));
+      const { name } = control;
+      return row(control, plan[name], choices[name], (value) => set(name, value));
     }));
   }
   for (const radio of document.getElementsByName("method")) radio.checked = radio.value === plan.method;
@@ -489,8 +452,7 @@ function recall() {
     const places = (list, most) => Array.isArray(list) && list.length <= most && list.every((at) => Array.isArray(at) && at.length === 2 && at.every(Number.isFinite) && inside(at));
     for (const control of [...Object.values(CONTROLS).flat(), pick("method")]) {
       const value = kept[control.name];
-      const fits = control.pick ? choices[control.name].some((c) => c.name === value) : Number.isFinite(value) && value >= control.low && value <= control.high && (!control.whole || Number.isInteger(value));
-      if (fits) plan[control.name] = value;
+      if (fits(control, value, choices[control.name])) plan[control.name] = value;
     }
     if (places(kept.added, 200)) plan.added = kept.added;
     if (places(kept.centres, 8)) plan.centres = kept.centres;
@@ -516,9 +478,7 @@ function connect() {
     find(() => play(true));
   });
   $("clear").addEventListener("click", () => adopt({ added: [] }));
-  $("play").addEventListener("click", () => play(!state.playing));
-  $("reset").addEventListener("click", () => { play(false); setFrame(0); });
-  $("time").addEventListener("input", (event) => { const frame = Math.round(event.target.valueAsNumber); play(false); setFrame(frame); });
+  connectPlayer({ state, play, setFrame, fly: (key, down) => (!down || inSpace()) && space?.cameras.press(key, down) });
   for (const radio of document.getElementsByName("show")) {
     radio.addEventListener("change", () => {
       openView(radio.value);
@@ -532,7 +492,6 @@ function connect() {
   filmButton($("film"), filmOf, say);
   for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => space?.cameras.visit(button.dataset.place));
   connectTabs(() => { redraw(); remember(); });
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setFrame(state.frame + 1); }, ArrowLeft: () => { play(false); setFrame(state.frame - 1); }, r: () => { play(false); setFrame(0); } }, () => state.run, (key, down) => (!down || inSpace()) && space?.cameras.press(key, down));
   connectPlane();
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record"]) watcher.observe($(id));
