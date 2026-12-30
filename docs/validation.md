@@ -168,6 +168,10 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | What is forgotten: springs | learning everything at once, for a model without hidden neurons | `test_forgetting_lab.py::test_without_hidden_neurons_the_whole_table_forgets_nothing` |
 | What is forgotten: ten digits in pairs | the finding of van de Ven and Tolias (2019) that only what is shown again helps | `test_forgetting_lab.py::test_springs_do_not_help_to_tell_all_digits_apart` |
 | What is forgotten: how much is lost | the same share, made again | `test_forgetting_lab.py::test_the_examples_say_how_much_is_lost` |
+| Fooling a network: the smallest change | a formula, for a network without hidden neurons | `test_fooled_lab.py::test_without_hidden_neurons_the_smallest_change_is_known` |
+| Fooling a network: the limits | never further than allowed, never beyond black and white | `test_fooled_lab.py::test_no_attack_goes_further_than_allowed` |
+| Fooling a network: the dot that hurts the most | every picture with one changed dot | `test_fooled_lab.py::test_the_dot_that_hurts_the_most` |
+| Fooling a network: how many are left | the same share, made again | `test_fooled_lab.py::test_the_examples_say_how_many_are_left` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |
