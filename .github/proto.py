@@ -13,7 +13,7 @@ LOSS = "(p - y)^2 / 2"
 out = {}
 r = lambda a, n=5: json.loads(json.dumps(np.round(np.asarray(a, dtype=float), n).tolist()))
 # ---- a wave that dies away
-seen, _ = make("2 exp(-0.3 x) sin(2 x + 0.5)", 1, int(os.environ.get("ROWS", 200)), 0.12, 0, 3, 3, Shape(columns=(("x", 0.0, 8.0),)))
+seen, _ = make("2 exp(-0.3 x) sin(2 x + 0.5)", 1, int(os.environ.get("ROWS", 300)), 0.12, 0, 3, 3, Shape(columns=(("x", 0.0, 8.0),)))
 wave = Own("Your model", "a * exp(-b * x) * sin(c * x + d)", LOSS, {"a": 1, "b": 0.1, "c": 1.7, "d": 0}, ("x",), "LBFGS", {}, 100, 3)
 for tune in [t for t, n in ((False, "wave"), (True, "wave_tuned")) if n == PART]:
     t = time.time(); f = fair_test(seen, [wave], ["guess", "linear", "poly", "near", "tree", "forest", "boost", "vector", "network"], scale=False, tune=tune)
