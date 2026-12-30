@@ -9,6 +9,7 @@ import os
 import re
 import threading
 from base64 import b64decode, b64encode
+from colorsys import rgb_to_hsv
 from contextlib import contextmanager
 from itertools import pairwise
 
@@ -788,20 +789,20 @@ def test_depth_can_be_the_colour_of_falling_light(page):
     light = page.evaluate(
         """async () => {
           const { cssLight, wavelengthAt } = await import("/js/core/spectrum.js");
+          const depths = Array.from({ length: 13 }, (_, k) => k / 12);
           return {
-            nm: [0, 0.25, 0.5, 0.75, 1].map(wavelengthAt),
-            colours: [700, 580, 540, 470, 400].map((nm) => cssLight(nm).match(/\\d+/g).map(Number)),
+            nm: depths.map(wavelengthAt),
+            colours: depths.map((depth) => cssLight(depth).match(/\\d+/g).map(Number)),
           };
         }"""
     )
-    assert light["nm"][0] == pytest.approx(700) and light["nm"][-1] == pytest.approx(400)
-    # Equal steps down are equal steps of the frequency.
-    steps = [1 / b - 1 / a for a, b in pairwise(light["nm"])]
-    assert steps == pytest.approx([steps[0]] * 4)
-    red, yellow, green, blue, violet = light["colours"]
-    assert red == [255, 0, 0] and green[1] == blue[2] == violet[2] == 255
-    assert yellow[0] == 255 and yellow[1] > 150 > yellow[2]
-    assert violet[0] > 80 > violet[1] and blue[0] == 0
+    assert light["nm"][0] == 700 and light["nm"][-1] == 400
+    assert light["nm"] == sorted(light["nm"], reverse=True)
+    # Red, orange, yellow, green, blue and violet follow in equal steps, none is left out.
+    hues = [360 * rgb_to_hsv(*c)[0] for c in light["colours"]]
+    assert hues == sorted(hues)
+    assert hues[0] == pytest.approx(0, abs=5) and hues[-1] == pytest.approx(277, abs=5)
+    assert max(b - a for a, b in pairwise(hues)) < 50
 
     rest(page)
     scale, switch = page.locator("#depth-scale"), page.locator("label:has(#redshift)")

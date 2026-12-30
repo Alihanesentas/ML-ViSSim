@@ -1,31 +1,39 @@
-// Depth as the colour of light. Light that falls into a valley gains energy, and its frequency grows in proportion to
-// the depth: f = f0 (1 + depth). Light that is red at the highest place is violet at the lowest. Climbing out again it
-// loses the same energy, which is the red shift. All colours are those of real light of that wavelength.
+// Depth as the colour of light. Light that falls into a valley gains energy: red at the highest place, it is violet at
+// the lowest. Climbing out again it loses the same energy, which is the red shift.
+//
+// An eye sees hardly any change between 700 and 640 nm or below 440 nm, and nearly all of it in between. With equal
+// steps of the frequency most of a surface had one colour. So every colour of the spectrum has the same share of the
+// depth here, and the wavelengths beside the scale are those of the colours.
+const SPECTRUM = [
+  [700, 0xe8, 0x10, 0x10], // red
+  [610, 0xff, 0x7a, 0x00], // orange
+  [580, 0xff, 0xe0, 0x00], // yellow
+  [535, 0x1e, 0xc8, 0x28], // green
+  [490, 0x00, 0xc4, 0xdc], // between green and blue
+  [460, 0x1c, 0x50, 0xff], // blue
+  [400, 0x96, 0x14, 0xe6], // violet
+];
 
-/** The wavelengths in nm at the highest and at the lowest place: the two ends of what an eye sees well. */
-export const RED = 700, VIOLET = 400;
+const linear = (part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4);
+const encoded = (part) => (part <= 0.0031308 ? 12.92 * part : 1.055 * part ** (1 / 2.4) - 0.055);
 
-/** The wavelength in nm at a depth between 0 (highest) and 1 (lowest). Equal depths are equal steps of the frequency. */
-export const wavelengthAt = (depth) => 1 / (1 / RED + depth * (1 / VIOLET - 1 / RED));
+// OKLab: here a colour halfway between two others also looks halfway between them.
+const mixed = (rows, [a, b, c]) => rows.map(([x, y, z]) => x * a + y * b + z * c);
+const seen = (rgb) => mixed([[0.2104542553, 0.793617785, -0.0040720468], [1.9779984951, -2.428592205, 0.4505937099], [0.0259040371, 0.7827717662, -0.808675766]],
+  mixed([[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]], rgb).map(Math.cbrt));
+const shown = (lab) => mixed([[4.0767416621, -3.3077115913, 0.2309699292], [-1.2684380046, 2.6097574011, -0.3413193965], [-0.0041960863, -0.7034186147, 1.7076147010]],
+  mixed([[1, 0.3963377774, 0.2158037573], [1, -0.1055613458, -0.0638541728], [1, -0.0894841775, -1.291485548]], lab).map((part) => part ** 3)).map((part) => Math.min(Math.max(part, 0), 1));
 
-// How strongly light from 400 to 700 nm, in steps of 10, speaks to the three senses of the eye (CIE 1931, 2 degrees).
-const X = [0.01431, 0.04351, 0.13438, 0.2839, 0.34828, 0.3362, 0.2908, 0.19536, 0.09564, 0.03201, 0.0049, 0.0093, 0.06327, 0.1655, 0.2904, 0.43345, 0.5945, 0.7621, 0.9163, 1.0263, 1.0622, 1.0026, 0.85445, 0.6424, 0.4479, 0.2835, 0.1649, 0.0874, 0.04677, 0.0227, 0.01136];
-const Y = [0.0004, 0.00121, 0.004, 0.0116, 0.023, 0.038, 0.06, 0.09098, 0.13902, 0.20802, 0.323, 0.503, 0.71, 0.862, 0.954, 0.99495, 0.995, 0.952, 0.87, 0.757, 0.631, 0.503, 0.381, 0.265, 0.175, 0.107, 0.061, 0.032, 0.017, 0.00821, 0.0041];
-const Z = [0.06785, 0.2074, 0.6456, 1.3856, 1.74706, 1.77211, 1.6692, 1.28764, 0.81295, 0.46518, 0.272, 0.1582, 0.07825, 0.04216, 0.0203, 0.00875, 0.0039, 0.0021, 0.00165, 0.0011, 0.0008, 0.00034, 0.00019, 0.00005, 0.00002, 0, 0, 0, 0, 0, 0];
-const read = (table, nm) => {
-  const at = Math.min(Math.max((nm - 400) / 10, 0), 30), k = Math.min(Math.floor(at), 29);
-  return table[k] + (at - k) * (table[k + 1] - table[k]);
+const STOPS = SPECTRUM.map(([nm, ...rgb]) => ({ nm, lab: seen(rgb.map((part) => linear(part / 255))) }));
+const between = (depth, read) => {
+  const at = Math.min(Math.max(depth, 0), 1) * (STOPS.length - 1), k = Math.min(Math.floor(at), STOPS.length - 2);
+  return read(STOPS[k], STOPS[k + 1], at - k);
 };
 
-/** The colour of light of one wavelength as [red, green, blue] in linear light, each up to 1. No screen can show pure
- * light, so this is the nearest it has: what would be less than nothing is left out. The eye hardly sees both ends of the
- * spectrum. Every colour is as bright as the screen allows, or the highest and the lowest places would be black. */
-export function lightOf(nm) {
-  const [x, y, z] = [X, Y, Z].map((table) => read(table, nm));
-  const raw = [3.2406 * x - 1.5372 * y - 0.4986 * z, -0.9689 * x + 1.8758 * y + 0.0415 * z, 0.0557 * x - 0.204 * y + 1.057 * z];
-  const most = Math.max(...raw);
-  return raw.map((part) => Math.max(part, 0) / most);
-}
+/** The wavelength in nm of the colour at a depth between 0 (highest) and 1 (lowest). */
+export const wavelengthAt = (depth) => between(depth, (a, b, part) => a.nm + part * (b.nm - a.nm));
 
-const encoded = (part) => Math.round(255 * (part <= 0.0031308 ? 12.92 * part : 1.055 * part ** (1 / 2.4) - 0.055));
-export const cssLight = (nm) => `rgb(${lightOf(nm).map(encoded).join(" ")})`;
+/** The colour at a depth, as [red, green, blue] in linear light. */
+export const lightAt = (depth) => between(depth, (a, b, part) => shown(a.lab.map((value, k) => value + part * (b.lab[k] - value))));
+
+export const cssLight = (depth) => `rgb(${lightAt(depth).map((part) => Math.round(255 * encoded(part))).join(" ")})`;

@@ -453,10 +453,10 @@ const startAt = (w) => { setStart(w); refresh(runAll); };
 const rateChanged = () => { showWalkers(); refresh(runAll); };
 
 function showScale() {
-  // Compressed heights have compressed colours, or nearly all of the ground would be violet.
-  const light = (part) => wavelengthAt(1 - part), { redshift } = scene;
-  [0, 0.5, 1].forEach((part, i) => { $("depth-scale").children[i + 1].textContent = `${short(scene.costAt(1 - part), 3)}${redshift ? ` · ${Math.round(light(1 - part))} nm` : ""}`; });
-  $("depth-scale").querySelector("b").style.background = redshift ? `linear-gradient(to top, ${Array.from({ length: 33 }, (_, k) => cssLight(light(k / 32))).join(", ")})` : "";
+  // Compressed heights have compressed colours, or nearly all of the ground would have one colour.
+  const { redshift } = scene;
+  [0, 0.5, 1].forEach((part, i) => { $("depth-scale").children[i + 1].textContent = `${short(scene.costAt(1 - part), 3)}${redshift ? ` · ${Math.round(wavelengthAt(part))} nm` : ""}`; });
+  $("depth-scale").querySelector("b").style.background = redshift ? `linear-gradient(to top, ${Array.from({ length: 33 }, (_, k) => cssLight(1 - k / 32)).join(", ")})` : "";
   $("scale").textContent = `Height: cost ${short(scene.costAt(0), 3)} to ${short(scene.costAt(1), 3)}${scene.log ? `, half way up ${short(scene.costAt(0.5), 3)}` : ""}`;
 }
 

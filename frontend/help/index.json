@@ -102,7 +102,7 @@
     }
   },
   "#view .toggle:has(#depth)": "Colours the surface by its cost, so that heights can be compared at a glance. It adds nothing to the calculation.",
-  "#view .toggle:has(#redshift)": "Depth as the colour of light that falls in. It gains energy on its way, so red at the top is violet at the lowest place. Equal depths are equal steps of the frequency. Climbing out, it would turn red again.",
+  "#view .toggle:has(#redshift)": "Depth as the colour of light that falls in and gains energy: from red at the top to violet at the lowest place. Every colour has the same share of the height.",
   "#swarm-for": {
     "name": "Algorithm of the swarm",
     "text": "Which of your algorithms all 256 balls use.",
