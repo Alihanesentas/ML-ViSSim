@@ -23,7 +23,7 @@ from algorithms.populations import _below, _guess
 from core.expressions import FUNCTIONS
 from core.graph import Program
 from core.script import Script
-from labs import LABS, bandits, dimensions, forecast, memory, tracking
+from labs import LABS, bandits, dimensions, forecast, memory, tables, tracking, world
 from labs.digits import Convolution
 from labs.lab import Dial
 from labs.making import Coder
@@ -74,6 +74,7 @@ class Check:
     # The reference in a few words, for the line on the page of the app. The same method may be
     # compared with several things: the line names the last one that has such a name.
     short: str = ""
+    how: str = ""  # how well they agree, if digits do not say it
     part: str = ""  # what was compared, if it is not the whole method
     rest: str = ""  # a sentence on what was not
 
@@ -1584,3 +1585,300 @@ _torch(
     "the steps. The published rate also grows with the length of a layer, which is left out here",
     rest="",
 )
+
+
+# ---- Agents of the lab world, and machines that pay by chance
+
+
+def rules_of_the_world(slip, cost):
+    """The chances and the mean rewards, read once more from the map as it is written."""
+    places = world.CELLS
+    chances, rows, columns = np.zeros((places, 4, places)), world.ROWS, world.COLUMNS
+    for place in range(places):
+        row, column = divmod(place, columns)
+        ways = [(row - 1, column), (row, column + 1), (row + 1, column), (row, column - 1)]
+        for move, way in product(range(4), range(4)):
+            r, c = ways[way]
+            free = 0 <= r < rows and 0 <= c < columns and world.MAP[r][c] != "#"
+            share = slip / 4 + (1 - slip) * (way == move)
+            chances[place, move, r * columns + c if free else place] += share
+    gain = [{"G": 1.0, "X": -0.5}.get(what, 0.0) - cost for what in "".join(world.MAP)]
+    return chances, chances @ np.array(gain)
+
+
+def learned(learner, name, seeds, begin=None, **changes):
+    """What an agent knows after 1500 episodes in which it moves by lot, for some seeds."""
+    usual = {"slip": 0.2, "cost": 0.02, "curious": 1.0, "rate": 0.0, "critic": 0.0}
+    found = []
+    for seed in range(seeds):
+        s = SimpleNamespace(**(usual | {"episodes": 1500, "seed": seed} | changes))
+        agent = learner(s, world.World(s), np.random.default_rng(seed))
+        next(agent)
+        known = agent.gi_frame.f_locals  # its tables, which it changes in place
+        if begin is not None:
+            known["values"][:] = begin
+        table = known[name]
+        for _ in agent:
+            pass
+        found.append(table[..., ~(world.WALLS | world.ENDS), :].copy())
+    return np.array(found)
+
+
+def errors_off(found, wanted):
+    """The largest distance of a mean over the seeds, in its own standard errors."""
+    wide = found.std(axis=0, ddof=1) / np.sqrt(len(found))
+    return float((np.abs(found.mean(axis=0) - wanted) / wide).max())
+
+
+def by_lot():
+    """All that is exact about an agent that moves by lot: how often it stands where, and what
+    comes after a move if the episode ends after so many more steps."""
+    free = ~(world.WALLS | world.ENDS)
+    chances, reward = rules_of_the_world(0.2, 0.02)
+    after, there = [np.zeros_like(reward)], [free / free.sum()]
+    for _ in range(world.LONGEST):
+        after.append(reward + world.LATER * chances @ (after[-1].mean(axis=1) * free))
+        there.append(np.einsum("p,pmn->n", there[-1] * free, chances) / 4)
+    return free, chances, reward, after, there[: world.LONGEST]
+
+
+def pulled(there, worth):
+    """The slope of the expected reward in the likes for every move (policy gradient theorem)."""
+    return there[:, None] * (worth - worth.mean(axis=1, keepdims=True)) / 4
+
+
+BY_CHANCE = "standard errors over 10 seeds; the largest of 68 numbers is above 6 once in 80 times"
+
+
+@check(
+    "Monte Carlo",
+    "the exact expected reward after every move, from the chances of the map",
+    "its table after 1500 episodes by lot, 10 seeds",
+    6.0,
+    BY_CHANCE,
+    kind=CHANCE,
+    covers=("lab world monte_carlo",),
+    short="the exact expected reward after every move",
+)
+def _monte_carlo():
+    free, _, _, after, there = by_lot()
+    longest = world.LONGEST
+    wanted = sum(share[:, None] * after[longest - t] for t, share in enumerate(there))
+    wanted = wanted[free] / sum(there)[free, None]
+    return errors_off(learned(world.monte_carlo, "q", 10), wanted)
+
+
+@check(
+    "REINFORCE and the actor of the actor-critic",
+    "the exact slope of the expected reward (policy gradient theorem), from the chances of the map",
+    "the push on every like, 1500 episodes, 10 seeds",
+    6.0,
+    BY_CHANCE,
+    kind=CHANCE,
+    covers=("lab world reinforce", "lab world actor_critic"),
+    short="the exact slope of the expected reward",
+    part="the way it pushes",
+    rest="How well it learns is not compared.",
+)
+def _policy_gradient():
+    free, chances, reward, after, there = by_lot()
+    rate = 1e-6  # so small that it goes on moving by lot
+    longest = world.LONGEST
+    wanted = sum(pulled(share, after[longest - t]) for t, share in enumerate(there))[free]
+    found = learned(world.reinforce, "likes", 10, rate=rate) / rate / 1500
+    first = errors_off(found, wanted)
+
+    moves = chances.mean(axis=1) * free
+    worth = np.linalg.solve(np.eye(len(free)) - world.LATER * moves, reward.mean(axis=1)) * free
+    wanted = pulled(sum(there), reward + world.LATER * chances @ worth)[free]
+    found = learned(world.actor_critic, "likes", 10, begin=worth, rate=rate) / rate / 1500
+    return max(first, errors_off(found, wanted))
+
+
+def true_worth():
+    """The best worth of every field and of every move, where the ground does not slip."""
+    from scipy.optimize import linprog
+
+    free = ~(world.WALLS | world.ENDS)
+    chances, reward = rules_of_the_world(0, 0.02)
+    # The smallest values that no move can beat.
+    least = np.eye(len(free))[:, None] - world.LATER * chances * free
+    limits = [(None, None) if one else (0, 0) for one in free]
+    answer = linprog(
+        np.ones(len(free)), -least[free].reshape(-1, len(free)), -reward[free].ravel(),
+        bounds=limits,
+    )  # fmt: skip
+    return answer.x[free], (reward + world.LATER * chances @ answer.x)[free]
+
+
+@check(
+    "Double Q-learning and Dyna-Q",
+    "linear programming (SciPy), with the rules read from the map once more",
+    "both tables, where the ground does not slip",
+    1e-6,
+    "every visit halves the error; 3000 episodes",
+    covers=("lab world double_q", "lab world dyna"),
+    short="linear programming with SciPy",
+    part="the true values of the world",
+)
+def _double_and_dyna():
+    _, wanted = true_worth()
+    how = {"slip": 0.0, "rate": 0.5}
+    (double,) = learned(world.double_q, "tables", 1, episodes=3000, **how)
+    (dreamt,) = learned(world.dyna, "q", 1, episodes=300, dreams=5, **how)
+    return max(off(table, wanted) for table in (*double, dreamt))
+
+
+@check(
+    "Deep Q-network",
+    "linear programming (SciPy), with the rules read from the map once more",
+    "what it expects of every field after 200 episodes, mean of 3 seeds",
+    0.05,
+    "a network with 32 neurons in a layer comes near the table, but is none",
+    kind=METHOD,
+    covers=("lab world deep_q",),
+    short="linear programming with SciPy",
+    how="to within 0.05",
+    part="what it expects of every field",
+)
+def _deep_q():
+    (wanted, _), wrong = true_worth(), []
+    for seed in range(3):
+        s = settings_of("world", "deep_q", slip=0.0, curious=0.5, seed=seed)
+        *_, last = world.deep_q(s, world.World(s), np.random.default_rng(seed))
+        wrong.append(np.abs(last[1][~(world.WALLS | world.ENDS)] - wanted).mean())
+    return float(np.mean(wrong))
+
+
+def player(method, **changes):
+    """How a rule of the lab chooses and learns, without the playing."""
+    kept, usual = {}, bandits._run
+
+    def keep(s, choose, learn=None, belief=None):
+        kept.update(choose=choose, learn=learn)
+        yield
+
+    bandits._run = keep
+    try:
+        s = settings_of("bandits", method, **changes)
+        next(getattr(bandits, method)(s))
+    finally:
+        bandits._run = usual
+    return s, kept["choose"], kept["learn"]
+
+
+@check(
+    "Thompson sampling",
+    "Bayes' rule and the chance to be the best one, by numerical integration",
+    "how often each of 5 machines is chosen, 200,000 draws",
+    4.5,
+    "standard errors; the largest of 5 is above 4.5 once in 30,000 times",
+    kind=CHANCE,
+    covers=("lab bandits thompson",),
+    short="Bayes' rule, integrated numerically",
+)
+def _thompson():
+    count, mean = np.array([0, 1, 3, 8, 20]), np.array([0, 0.4, 0.7, 0.5, 0.45])
+    s, choose, _ = player("thompson", machines=5, prior=0.8, noise=0.5)
+    many = 200_000
+    table = SimpleNamespace(
+        count=np.tile(count, (many, 1)), mean=np.tile(mean, (many, 1)), noise=s.noise,
+        rng=np.random.default_rng(4),
+    )  # fmt: skip
+    found = np.bincount(choose(table, 0), minlength=5) / many
+    at = np.linspace(-6, 6, 24_001)[:, None]
+    told = np.exp(-(at**2) / 2 / 0.8**2 - count * (at - mean) ** 2 / 2 / 0.5**2)
+    told /= told.sum(axis=0)
+    below = told.cumsum(axis=0) - told / 2
+    wanted = np.array([(told[:, k] * np.delete(below, k, 1).prod(axis=1)).sum() for k in range(5)])
+    return float((np.abs(found - wanted) / np.sqrt(wanted * (1 - wanted) / many)).max())
+
+
+@check(
+    "Gradient bandit",
+    "the exact slope of the expected win",
+    "the mean push on every like",
+    1e-12,
+    "a few sums; what is usual must cancel",
+    covers=("lab bandits gradient",),
+    short="the exact slope of the expected win",
+)
+def _gradient_bandit():
+    s, _, learn = player("gradient", machines=5, rate=0.3)
+    inside = dict(zip(learn.__code__.co_freevars, learn.__closure__, strict=True))
+    likes, usual = inside["likes"].cell_contents, inside["average"].cell_contents
+    rng = np.random.default_rng(6)
+    begin, pays, push = rng.normal(size=5), rng.normal(size=5), np.zeros(5)
+    chances = np.exp(begin) / np.exp(begin).sum()
+    for machine, chance in enumerate(chances):
+        likes[:], usual[:] = begin, 0.7
+        learn(None, np.full(len(likes), machine), np.full(len(likes), pays[machine]), 3)
+        push += chance * (likes[0] - begin)
+    return off(push, 0.3 * chances * (pays - chances @ pays))
+
+
+@check(
+    "Upper bounds (UCB)",
+    "the loss that Auer, Cesa-Bianchi and Fischer (2002) promise at most",
+    "loss of 200 players after 2000 rounds, as a share of it",
+    1.0,
+    "a promise and no value: it only has to stay below",
+    kind=METHOD,
+    covers=("lab bandits bounds",),
+    short="the loss that its inventors promise at most",
+    how="never above it",
+    rest="That is a wide limit.",
+)
+def _upper_bounds():
+    worst = 0.0
+    for seed in range(3):
+        # Their bonus is that of numbers between 0 and 1, as wide as a bell of 0.5 and a size of 2.
+        s = settings_of("bandits", "bounds", bold=2.0, noise=0.5, rounds=2000, data_seed=seed)
+        lost = list(bandits.bounds(s))[-1].marks["lost by not knowing"]
+        less = bandits._pays(s).max() - bandits._pays(s)
+        less = less[less > 0]
+        most = 8 * np.log(2000) * (1 / less).sum() + (1 + np.pi**2 / 3) * less.sum()
+        worst = max(worst, float(lost / most))
+    return worst
+
+
+@check(
+    "Filling a table one place at a time",
+    "least squares for each row and each column (`numpy.linalg.lstsq`)",
+    "what a pass changes there, as a part of what it changes at the beginning",
+    1e-3,
+    "the numbers of a row move on while the pass goes on; that grows with the rate, 1e-5",
+    kind=METHOD,
+    covers=("lab tables one_by_one",),
+    short="least squares with NumPy",
+    part="where it comes to rest",
+)
+def _one_by_one():
+    """Where every row and column is the best one for the others, a pass must change nothing."""
+    s = settings_of("tables", "one_by_one", rate=1e-5, epochs=1, price=0.4)
+    rng, passes = np.random.default_rng(3), []
+    seen, known = rng.normal(size=(tables.ROWS, tables.COLUMNS)), None
+    known = rng.random(seen.shape) < 0.6
+
+    def fitted(other, mine, right):
+        table = np.vstack([other[mine], np.sqrt(s.price) * np.eye(s.numbers)])
+        return np.linalg.lstsq(table, np.append(right[mine], np.zeros(s.numbers)))[0]
+
+    begin = rows, columns = tables._begin(s)
+    for _ in range(1000):
+        rows = np.array([fitted(columns, a, b) for a, b in zip(known, seen, strict=True)])
+        columns = np.array([fitted(rows, a, b) for a, b in zip(known.T, seen.T, strict=True)])
+
+    usual = tables._begin, tables._frames
+    try:
+        tables._frames = lambda s, steps: iter([passes.append([*steps(known, seen)])])
+        for place in (begin, (rows, columns)):
+            tables._begin = lambda s, place=place: tuple(part.copy() for part in place)
+            next(tables.one_by_one(s))
+    finally:
+        tables._begin, tables._frames = usual
+    first, last = (
+        np.sqrt(sum(((a - b) ** 2).sum() for a, b in zip(end[2:], start[2:], strict=True)))
+        for start, *_, end in passes
+    )
+    return float(last / first)
