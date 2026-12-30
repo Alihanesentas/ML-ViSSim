@@ -1,0 +1,49 @@
+{
+  "use": [
+    "common",
+    "schedule"
+  ],
+  "#surface-of": {
+    "text": "The ground all algorithms race on. Its height is a cost, and the lowest place wins.",
+    "options": {
+      "linear_regression": "A straight line. Its surface is a perfect bowl.",
+      "curve_regression": "Two powers of x. They are much alike, which makes the valley long and narrow.",
+      "logistic_regression": "The chance of belonging to one of two classes. It needs data with two classes.",
+      "neuron": "One neuron. Its surface has two valleys and a saddle between them.",
+      "network": "A small network with many numbers. The surface is a cut through three finished trainings.",
+      "rosenbrock": "No data, only a test surface: a bent, narrow valley that is easy to find and slow to follow.",
+      "himmelblau": "No data, only a test surface: four valleys of the same depth.",
+      "styblinski_tang": "No data, only a test surface: four valleys, one of them the lowest.",
+      "own": "Type in any surface."
+    }
+  },
+  "#own > label": {
+    "name": "Height of every place",
+    "text": "A formula of w0 and w1. Its value is the height at each place.",
+    "covers": "#formula"
+  },
+  "reach": "The part of the surface that is drawn and searched for the lowest place, from minus this value to plus it. An algorithm may leave it.",
+  "noise": "How far the data points behind this surface scatter. Other data give another ground.",
+  "fieldset:has(#start0)": {
+    "text": "Where all algorithms begin. It decides which valley is near, so try more than one. A press on any map sets it as well.",
+    "covers": "#start0, #start1"
+  },
+  "rate": "Multiplies the rate that usually suits each algorithm. At 1 all run as they are meant to. Those that find the length of their steps themselves do not change.",
+  "steps": "When the race is over for those that have not arrived.",
+  "seed": "The number all chance is made from. Only the algorithms that draw something by lot change with it.",
+  "#view .switch:has([name=by])": {
+    "name": "Compare by",
+    "text": "What moves all of them on together.",
+    "options": {
+      "steps": "Everyone takes one step at a time. That is unfair to those with cheap steps.",
+      "looks": "Everyone gets the same number of looks at the surface. One step of a swarm may need twenty."
+    }
+  },
+  "[role=tablist]": {
+    "name": "Below the maps",
+    "options": {
+      "tab-cost": "How high each one stands above the lowest cost.",
+      "tab-ranking": "Who arrived, and what it took."
+    }
+  }
+}

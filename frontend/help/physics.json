@@ -1,0 +1,129 @@
+{
+  "use": [
+    "common"
+  ],
+  "#equations-part > textarea": {
+    "name": "Equations",
+    "text": "What you know about the thing, one equation in each line: laws with slopes, how it starts, what holds at an edge, and numbers. The network is trained to fulfil them. What is missing is added and said below."
+  },
+  "#ranges": {
+    "name": "Range",
+    "text": "From where to where the solution is looked for. A longer range is harder to learn. Changing it makes the measurements anew.",
+    "covers": "#ranges input"
+  },
+  "#numbers": {
+    "name": "Numbers in the equations",
+    "text": "With look for it, the number is not told but learned together with the network, from the measurements. The field then holds the first guess.",
+    "covers": "#numbers input"
+  },
+  "#data-part .switch": {
+    "name": "Where the measurements come from",
+    "options": {
+      "made": "They are taken from the solution of the equations, with noise. So the true answer is known and every error can be measured.",
+      "table": "A file of yours. Then nobody knows the truth, and rows that are held back are the test."
+    }
+  },
+  "#data-part label:has(#other)": "The measurements follow other equations than those you tell the network. It shows what happens when your law is not quite right.",
+  "#world": {
+    "name": "The true equations",
+    "text": "What really happens. The networks never see this, they only get measurements of it."
+  },
+  "#table .file": "A CSV file with a column for every variable and one with measurements. It is only read by the program on your computer.",
+  "#roles select": {
+    "text": "Which column of your table holds this.",
+    "plain": true
+  },
+  "count": "How many measurements the networks learn from. With many, a network finds the curve without any equation.",
+  "noise": "How far the measurements are off, as a part of how much the truth varies.",
+  "sensors": "At how many fixed places it is measured, again and again over time. 0 measures anywhere. Real sensors stand still, and between them nothing is known.",
+  "until": "Nothing is measured after this. What the networks say there is a forecast, and there the equations help most.",
+  "share": "Which part of the rows of your table is held back to test the networks.",
+  "data_seed": "The number the places and errors of the measurements are drawn from.",
+  "label:has(#with-gap)": "Leaves out all measurements in a stretch in the middle. Look there to see who only connects the points on both sides.",
+  "#gap-controls input": {
+    "name": "Gap",
+    "text": "Where the stretch without measurements begins and ends.",
+    "covers": "#gap-controls input"
+  },
+  "neurons": "How many neurons each layer has. More can bend more often, and also follow the noise more closely.",
+  "layers": "How many hidden layers there are. One is enough for simple curves.",
+  "algorithm": {
+    "text": "How the weights are changed. It is the same for all networks here.",
+    "options": {
+      "L-BFGS": "Learns the bend of the ground from its last steps. The usual choice for such a loss.",
+      "Gauss-Newton": "Uses how every single check reacts to the weights. Few steps, each one costly, and very exact.",
+      "Adam": "Many cheap steps with the slope alone. It needs a learning rate."
+    }
+  },
+  "steps": "How long all networks are trained. The one that is trained carefully may stop earlier.",
+  "rate": "How long the steps of Adam are. Too large jumps around, too small does not get there.",
+  "seed": "The number the first weights are made from. All networks begin with the same.",
+  "#chosen": {
+    "name": "Networks",
+    "text": "Which ones are shown. All of them are trained either way, on the same measurements.",
+    "options": {
+      "plain": "Learns only from the measurements.",
+      "regular": "The same, but it stops early and punishes large weights if that helps on rows it left out. The fair rival.",
+      "conditions": "Also has to fulfil the start and the edges.",
+      "physics": "Also has to fulfil the equations. This is a PINN.",
+      "only": "Gets the equations and conditions, and no measurement at all."
+    },
+    "covers": "#chosen input"
+  },
+  "#shown": {
+    "text": "Which of the unknown functions is drawn. All are learned at once.",
+    "plain": true
+  },
+  "#total label": {
+    "name": "Loss of",
+    "text": "Whose loss is taken apart below. Each term is squared, multiplied by its weight and added up. A network only learns from the terms it has.",
+    "plain": true
+  },
+  "#terms .heads span:nth-child(2)": {
+    "name": "Its equation",
+    "text": "What this term punishes: how far the left side is from the right one. You can change it, or write one of your own.",
+    "covers": "#terms .equation, #terms .name input"
+  },
+  "#terms .heads span:nth-child(3)": {
+    "name": "Points",
+    "text": "At how many places the equation is checked in every step. These need no measurement. More places leave fewer gaps and cost more time.",
+    "covers": "#terms input.points"
+  },
+  "#terms .heads span:nth-child(4)": {
+    "name": "Weight",
+    "text": "How much this term counts against the others. Too small and nobody hears it, too large and the others are not heard. 0 turns it off.",
+    "covers": "#terms .weight input"
+  },
+  "#terms .heads span:nth-child(6)": {
+    "name": "How hard it pulls",
+    "text": "How strongly this term wants to change the weights of the network at this step. A term can be small and still pull hard."
+  },
+  "#add-term": "One more thing the network has to fulfil. It begins with a rule that forbids negative values, to be changed.",
+  "#balance": "Sets all weights so that the terms are about equally loud at the start. A good beginning, not the best weights.",
+  "#panel-curves .switch": {
+    "name": "Terms",
+    "options": {
+      "yes": "As they are added up, weight included.",
+      "no": "Without the weights, so that one sees how far off each really is."
+    }
+  },
+  "#ask": {
+    "name": "The experiment",
+    "text": "Changes one thing in several stages and trains everything again each time. The curves show from where on the equations are worth it.",
+    "covers": "#ask select",
+    "also": {
+      "Change": "What is varied: the number of measurements, the noise, the weight of the equations, or a number in them that is wrong.",
+      "Look": "Where the error is measured: among the measurements, in the gap, or after the last one.",
+      "Repeat": "How many times each stage is repeated with other chance. More repeats give a safer middle and take longer."
+    }
+  },
+  "#measure": "Starts the experiment, or stops it. It can take a while, since many networks are trained.",
+  "[role=tablist]": {
+    "name": "Below the picture",
+    "options": {
+      "tab-loss": "The terms of the loss with their weights, to be changed.",
+      "tab-curves": "How each term falls during the training, and how hard it pulls.",
+      "tab-gain": "An experiment: when are equations better than measurements alone?"
+    }
+  }
+}

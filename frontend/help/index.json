@@ -2,7 +2,8 @@
   "use": [
     "common",
     "algorithms",
-    "models"
+    "models",
+    "surfaces"
   ],
   "#source": {
     "name": "Data",
@@ -10,16 +11,6 @@
     "options": {
       "generate": "Draws random points around a rule that you choose.",
       "import": "Reads two columns of a CSV file. The file stays on this computer."
-    }
-  },
-  "#pattern": {
-    "text": "The true rule behind the points. The model never sees the rule, only the points around it.",
-    "options": {
-      "line": "A straight line.",
-      "curve": "A curve that rises and falls again on both sides.",
-      "wave": "An S-shape, flat at both ends.",
-      "classes": "Every point is 0 or 1. More noise lets the two classes overlap more.",
-      "own": "Any formula of x that you type in."
     }
   },
   "#data-formula": "The rule the points are drawn around, as a formula of x. The noise comes on top of it.",
@@ -37,20 +28,6 @@
     "plain": true
   },
   "#standardize": "Moves both columns to mean 0 and stretches them to the same spread. Without it, a column with large numbers gives a long, narrow valley that is hard to walk.",
-  "#model": {
-    "text": "What is learned: a formula with two free numbers, w0 and w1. Every place on the surface is one choice of them, and its height is the cost.",
-    "options": {
-      "linear_regression": "A straight line. Its surface is a perfect bowl.",
-      "curve_regression": "Two powers of x. They are much alike, which makes the valley long and narrow.",
-      "logistic_regression": "The chance of belonging to one of two classes. It needs data with two classes.",
-      "neuron": "One neuron. Its surface has two valleys and a saddle between them.",
-      "network": "A small network with many numbers. The surface is a cut through three finished trainings.",
-      "rosenbrock": "No data, only a test surface: a bent, narrow valley that is easy to find and slow to follow.",
-      "himmelblau": "No data, only a test surface: four valleys of the same depth.",
-      "styblinski_tang": "No data, only a test surface: four valleys, one of them the lowest.",
-      "own": "Type in any surface."
-    }
-  },
   "#model-defaults": "Sets all numbers of this model back to what they were at the beginning. Data and algorithms stay.",
   "#own-begin": {
     "text": "Puts a finished function into the field below, to use or to change.",

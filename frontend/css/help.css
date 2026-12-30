@@ -16,6 +16,7 @@ main .info, :is(#view, #places, #stages, #player) .info { position: relative; fl
 .file > .info { top: 14px; right: 8px; }
 .check > .info { margin-left: auto; }
 :is(#setup, .controls) > :is(select, input):has(+ .info), fieldset :is(select, input):has(+ .info):not(.row *, .setting *, .wide *, .range *), #setup button:has(+ .info) { width: calc(100% - 26px); }
+#method:has(+ .info), #world:has(+ .info), #equations-part > textarea:has(+ .info) { width: calc(100% - 26px); display: inline-block; }
 :is(select, input, button) + .info { margin-left: 8px; }
 .hint > .info { margin-left: 6px; }
 .switch > .info { margin-left: -6px; }
