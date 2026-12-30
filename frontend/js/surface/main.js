@@ -496,9 +496,9 @@ function apply(kept) {
   showSource();
   if (kept.start?.length === 2 && kept.start.every(Number.isFinite)) setStart(kept.start);
   // Links from before call the colours by another name.
-  const own = (w) => String(w.color).replace("--run-", "--way-");
-  state.walkers = kept.walkers.slice(0, COLORS.length).filter((w) => known(state.catalog.algorithms, w.algorithm) && COLORS.includes(own(w))).map((w) => {
-    const walker = { id: nextId++, color: own(w) };
+  const colorOf = (w) => String(w.color).replace("--run-", "--way-");
+  state.walkers = kept.walkers.slice(0, COLORS.length).filter((w) => known(state.catalog.algorithms, w.algorithm) && COLORS.includes(colorOf(w))).map((w) => {
+    const walker = { id: nextId++, color: colorOf(w) };
     setAlgorithm(walker, w.algorithm);
     if (w.algorithm !== "OwnRule") for (const h of algorithm(walker).hyperparameters) if (fitting(h, w.settings?.[h.name])) walker.settings[h.name] = w.settings[h.name];
     if (w.algorithm === "OwnRule" && typeof w.settings?.rule === "string") {
