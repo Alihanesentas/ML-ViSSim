@@ -10,7 +10,7 @@ import { Ground } from "./ground.js";
 import { Note } from "./note.js";
 import { Swarm } from "./swarm.js";
 import { calm } from "../core/page.js";
-import { lightAt } from "../core/spectrum.js";
+import { lightAt, spread } from "../core/spectrum.js";
 import { isLight } from "../core/theme.js";
 
 const TALL = 0.95;
@@ -21,19 +21,21 @@ const NET = 26;
 const ARROW = 0.2;
 const BALL = 0.021;
 // The dark rim around a ball, as a part of its size, and the shadow around both.
-const RING = 1.2, SHADE = 4.6;
+const RING = 1.12, SHADE = 4.6;
 // A ball glides to a step nobody waits for. After this many milliseconds a third of the way is left.
 const GLIDE = 55;
 // Pictures slower than this, in milliseconds, get fewer points while they move, and the full number at rest.
 const SLOW = 26, ROUGH = [1, 0.75, 0.55];
 // How much of the colour is left at the oldest end of a path.
-const OLDEST = 0.28;
+const OLDEST = 0.45;
 // How far from the center the camera is at first. The ball keeps the size it has from there.
 const FAR = 5.7;
 // A changed surface moves into its new shape. After this many milliseconds a third of the way is left.
 const MORPH = 75;
 // Colours of light are full ones. This much of them leaves room for light and shadow, and for the paths.
-const LIT = 0.78;
+const LIT = 1;
+// A way of at most so many places has its steps marked.
+const FEW = 16;
 // How much of the surface is left under the nets that some rows make.
 const UNDER = 0.4;
 
@@ -156,15 +158,9 @@ export class Scene {
     });
   }
 
-  /** Whether the height is shown in colour as well: in the dark the deeper, the darker, on paper from yellow to dark red. */
+  /** Whether the height is shown in colour as well, from red at the top to violet at the lowest place. */
   setDepth(on) {
     this.depth = on;
-    this.rebuild();
-  }
-
-  /** Whether depth is shown as the colour of light that falls into it, from red to violet. */
-  setRedshift(on) {
-    this.redshift = on;
     this.rebuild();
   }
 
@@ -219,7 +215,7 @@ export class Scene {
   #veil() {
     if (!this.ground || !this.clear) return;
     const under = (this.walkers ?? []).some(({ ground }) => ground?.group.visible);
-    this.ground.material.opacity = (this.depth ? (isLight() ? 0.94 : 0.86) : 0.42) * (under ? UNDER : 1);
+    this.ground.material.opacity = (this.depth ? 0.96 : 0.42) * (under ? UNDER : 1);
   }
 
   /**
@@ -402,8 +398,9 @@ export class Scene {
 
   /** The colours from the lowest to the highest place, as a list of red, green and blue. */
   #shades() {
-    if (this.depth && this.redshift) return Float32Array.from(Array.from({ length: 256 }, (_, k) => lightAt(1 - k / 255)).flat(), (part) => part * LIT);
-    const names = this.depth ? ["--depth-0", "--depth-1", "--depth-2", "--depth-3", "--depth-4"] : ["--low", "--high"];
+    this.toneAt = spread(this.goal.flat().map((height) => height / TALL));
+    if (this.depth) return Float32Array.from(Array.from({ length: 256 }, (_, k) => lightAt(this.toneAt(k / 255))).flat(), (part) => part * LIT);
+    const names = ["--low", "--high"];
     const colors = names.map((name) => this.#color(name)), mix = new THREE.Color(), out = new Float32Array(3 * 256);
     for (let k = 0; k < 256; k++) {
       const at = (k / 255) * (colors.length - 1), i = Math.min(Math.floor(at), colors.length - 2);
@@ -425,7 +422,7 @@ export class Scene {
     }
     const net = new THREE.BufferGeometry();
     net.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * corners.length), 3));
-    this.net = { corners, lines: this.#lines(net, "--net", this.depth ? 0.07 : 0.16) };
+    this.net = { corners, lines: this.#lines(net, "--net", this.depth ? 0.04 : 0.16) };
     this.net.lines.frustumCulled = false;
     this.surface.add(this.net.lines);
   }
@@ -564,7 +561,7 @@ export class Scene {
       const color = this.#color(run.color), age = { value: 1 };
       const matrices = [], until = [0];
       // A solid surface would swallow half of a line that lies exactly on it.
-      const lift = this.clear ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0044 : 0.0048) * this.bold, rim = isLight() ? 2.3 : 1.8, oldest = isLight() ? 0.6 : OLDEST;
+      const lift = this.clear ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0034 : 0.0038) * this.bold, rim = 1.9;
       lengths.forEach((length, k) => {
         const count = Math.ceil(length / piece);
         const point = (part) => {
@@ -581,18 +578,18 @@ export class Scene {
         }
         until.push(matrices.length);
       });
-      // An edge keeps the line apart from the surface and from itself where it crosses. On paper it is white, and wider: dark lines need it more.
-      const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), thinning(fading(color, age, 1, oldest), this.thin), Math.max(matrices.length, 1));
-      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * rim, thick * rim, 1, 8, 1, true), thinning(fading(this.#color("--edge"), age, isLight() ? 0.95 : 0.55, oldest), this.thin), line.instanceMatrix.count);
+      // An edge keeps the line apart from the surface and from itself where it crosses. On paper it is white.
+      const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), thinning(fading(color, age), this.thin), Math.max(matrices.length, 1));
+      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * rim, thick * rim, 1, 8, 1, true), thinning(fading(this.#color("--edge"), age, 0.3), this.thin), line.instanceMatrix.count);
       matrices.forEach((m, k) => line.setMatrixAt(k, m));
       const middles = flatOf(matrices.map((m) => (m === nowhere ? null : new THREE.Vector3().setFromMatrixPosition(m))));
       edge.instanceMatrix = line.instanceMatrix;
-      // Every calculated step has a dot, unless it would only thicken the line. From nearer, more of them stand apart.
-      const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(thick * 1.75, 14, 10), thinning(veil(color, 1), this.thin, true), places.length);
+      // A short way has a dot at every step. On a long one they would only be beads on the line.
+      const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(thick * 1.9, 14, 10), thinning(veil(color, 1), this.thin, true), places.length);
       const part = () => {
         let shown = null;
         places.forEach((p, k) => {
-          const apart = inside(p) && (!shown || Math.hypot(p[0] - shown[0], p[1] - shown[1]) > thick * this.fine * 14);
+          const apart = places.length <= FEW && inside(p) && (!shown || Math.hypot(p[0] - shown[0], p[1] - shown[1]) > thick * this.fine * 24);
           if (apart) shown = p;
           dots.setMatrixAt(k, apart ? new THREE.Matrix4().makeTranslation(p[0], this.#lying(p, run.cost[k]) + lift, -p[1]) : nowhere);
         });
@@ -934,7 +931,7 @@ export function rimmed(material) {
 
 const unit = ([a, b]) => { const size = Math.hypot(a, b); return size > 1e-6 ? [a / size, b / size] : null; };
 
-const PAINT = { roughness: 0.62, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
+const PAINT = { roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
 
 /** A plain colour that is painted over the surface, but still hidden by what is solid in front of it. */
 export const veil = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false });

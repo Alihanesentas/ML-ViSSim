@@ -2,9 +2,8 @@
 
 ## Not released yet
 
-- **Depth as a redshift:** a switch beside **Depth colours** shows how deep a place lies by the colour of light that falls into it, from
-  red (700 nm) at the highest cost over orange, yellow, green and blue to violet (400 nm) at the lowest. Every colour has the same
-  share of the height, and the scale says both the cost and the wavelength.
+- **Height as a redshift:** the places far above the lowest cost are red, and the closer a place comes to it, the shorter the wave, over
+  orange, yellow, green and blue down to violet. Every surface shows the whole scale, in the dark and in the light look.
 - **A guide to all simulations:** ten chapters lead from the first step downhill to networks, evolution and laws of nature, in an order
   where each part needs only the ones before it. An example opens with its part of the guide beside the picture. Most parts end
   with a question to answer before looking, and a list at the end says where each word is explained. The text is short and technical, the chapters follow the order of

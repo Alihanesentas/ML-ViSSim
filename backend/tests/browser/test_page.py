@@ -786,7 +786,7 @@ def test_moving_through_the_space(page):
     assert box_of(page, "lowest")["x"] == pytest.approx(home["x"], abs=2)
 
 
-def test_depth_can_be_the_colour_of_falling_light(page):
+def test_heights_go_from_red_to_violet(page):
     light = page.evaluate(
         """async () => {
           const { cssLight, wavelengthAt } = await import("/js/core/spectrum.js");
@@ -799,28 +799,32 @@ def test_depth_can_be_the_colour_of_falling_light(page):
     )
     assert light["nm"][0] == 700 and light["nm"][-1] == 400
     assert light["nm"] == sorted(light["nm"], reverse=True)
-    # Red, orange, yellow, green, blue and violet follow in equal steps, none is left out.
-    hues = [360 * rgb_to_hsv(*c)[0] for c in light["colours"]]
+    # Red, orange, yellow, green, blue and violet follow each other, and none is left out.
+    # Counted from pink, so that no red falls behind violet.
+    hues = [(360 * rgb_to_hsv(*c)[0] + 30) % 360 for c in light["colours"]]
     assert hues == sorted(hues)
-    assert hues[0] == pytest.approx(0, abs=5) and hues[-1] == pytest.approx(277, abs=5)
-    assert max(b - a for a, b in pairwise(hues)) < 50
+    assert hues[0] < 35 and 285 < hues[-1] < 315
+    assert max(b - a for a, b in pairwise(hues)) < 80
 
-    rest(page)
-    scale, switch = page.locator("#depth-scale"), page.locator("label:has(#redshift)")
-    canvas = page.locator("#surface")
-    before = canvas.screenshot()
-    expect(scale).not_to_contain_text("nm")
-    switch.click()
-    expect(scale.locator("span").first).to_contain_text("700 nm")
-    expect(scale.locator("span").last).to_contain_text("400 nm")
-    rest(page)
-    assert apart(page, canvas.screenshot(), before) > 50
-    # Without any depth colours there is no redshift either.
-    page.locator("label:has(#depth)").click()
-    expect(page.locator("#redshift")).not_to_be_checked()
-    page.locator("label:has(#depth)").click()
-    expect(scale).not_to_contain_text("nm")
-    shows(canvas, before)
+    # Each look shows the whole scale, also where nearly all of the surface lies high or low.
+    scale = page.locator("#depth-scale span")
+    for example in ("Stuck in the wrong valley", "A bent valley"):
+        page.select_option("#example", label=example)
+        ready(page)
+        for _ in range(2):
+            expect(scale.first).to_contain_text("700 nm")
+            expect(scale.last).to_contain_text("400 nm")
+            page.locator("#theme").click()
+    spread = page.evaluate(
+        """async () => {
+          const { spread } = await import("/js/core/spectrum.js");
+          // A narrow valley in a high plain: nine places of ten lie at the top.
+          const tone = spread(Array.from({ length: 1000 }, (_, k) => (k < 100 ? k / 100 : 1)));
+          return Array.from({ length: 21 }, (_, k) => tone(k / 20));
+        }"""
+    )
+    assert spread[0] == pytest.approx(1) and spread[-1] == pytest.approx(0)
+    assert spread == sorted(spread, reverse=True)
 
 
 def test_depth_colours_can_be_switched_off(page):
