@@ -240,9 +240,14 @@ def test_every_agent_finds_a_good_way(method):
 
 
 def test_thinking_ahead_reaches_the_goal():
-    for seed in range(4):
-        *_, last = world.tree_search(settings("world", "tree_search", seed=seed))
-        assert last.say == "It has reached the goal."
+    # Where nothing slips it once ran into the wall for ever: a thought that came back to a field
+    # counted there again and again.
+    for slip, least in ((0.1, 4), (0, 3)):
+        ends = [
+            [*world.tree_search(settings("world", "tree_search", seed=seed, slip=slip))][-1].say
+            for seed in range(4)
+        ]
+        assert ends.count("It has reached the goal.") >= least
 
 
 def test_what_the_examples_of_the_bandits_say():
