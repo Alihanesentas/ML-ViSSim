@@ -287,7 +287,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Thirty-nine labs
+## Forty labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -333,6 +333,7 @@ on the same data. The list at the upper left opens them.
 | Rules that fight | XCS, ZCS, whole lists of rules that breed, detectors by negative selection, lists by pure chance |
 | What is forgotten | just going on, holding all weights, EWC, SI, a whole table of springs (Laplace), asking the old self (LwF), keeping a few examples, everything again |
 | Fooling a network | many small steps (PGD), one step (FGSM), over the nearest border (DeepFool), only a few dots, made for another network, pure chance |
+| Cutting a network down | the smallest go, size times slope, the least harm (OBD), whole neurons, the lottery ticket, the same from another start, pure chance |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -694,6 +695,21 @@ networks, if no dot may change by more than so many of 16 shades:
 
 For half of all digits two changed dots are enough, and against the hardened network a single one. It is weaker there than the usual network: it
 has practised with small changes of all dots, not with large ones of a few.
+
+*Cutting a network down* takes connections away in four rounds. How many new digits are right after the rest has learned on, mean of 8 networks:
+
+| Connections left | 100 % | 47 % | 22 % | 11 % | 5 % |
+|---|---|---|---|---|---|
+| The smallest go | 98 % | 98 % | 97 % | 88 % | 76 % |
+| Size times slope | 98 % | 98 % | 96 % | 91 % | 80 % |
+| The least harm (OBD) | 98 % | 98 % | 97 % | **95 %** | 85 % |
+| Whole neurons | 98 % | 98 % | 95 % | 75 % | 44 % |
+| Back to the start (lottery ticket) | 98 % | 98 % | 98 % | **95 %** | **90 %** |
+| The same, from another start | 98 % | 98 % | 97 % | **96 %** | **90 %** |
+| Pure chance | 98 % | 96 % | 89 % | 69 % | 38 % |
+
+The ticket is ahead because it learns 500 steps after every cut and the others 120. Frankle and Carbin found that its first values matter from
+about 21 percent downwards. Here they do not: from another start the same connections do as well.
 
 <!-- breaks -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)

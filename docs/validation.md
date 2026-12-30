@@ -172,6 +172,11 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Fooling a network: the limits | never further than allowed, never beyond black and white | `test_fooled_lab.py::test_no_attack_goes_further_than_allowed` |
 | Fooling a network: the dot that hurts the most | every picture with one changed dot | `test_fooled_lab.py::test_the_dot_that_hurts_the_most` |
 | Fooling a network: how many are left | the same share, made again | `test_fooled_lab.py::test_the_examples_say_how_many_are_left` |
+| Cutting a network down: the harm | the bend of the cost, measured | `test_pruning_lab.py::test_the_harm_is_the_bend_of_the_cost` |
+| Cutting a network down: which cut costs more | every cut made, and the cost measured again | `test_pruning_lab.py::test_the_harm_foretells_which_cut_costs_more` |
+| Cutting a network down: what is cut stays cut | the number of connections after each round | `test_pruning_lab.py::test_what_is_cut_stays_cut` |
+| Cutting a network down: whole neurons | all 64 connections or none | `test_pruning_lab.py::test_whole_neurons_go_whole` |
+| Cutting a network down: the ticket | the first weights of the network | `test_pruning_lab.py::test_the_ticket_begins_where_it_began` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |

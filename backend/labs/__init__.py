@@ -29,6 +29,7 @@ from labs.newness import NEWNESS
 from labs.offspring import OFFSPRING
 from labs.operator import OPERATOR
 from labs.patterns import PATTERNS
+from labs.pruning import PRUNING
 from labs.rules import RULES
 from labs.swarms import SWARMS
 from labs.tables import TABLES
@@ -74,6 +75,7 @@ LABS = {
     "ties": TIES,
     "forgetting": FORGETTING,
     "fooled": FOOLED,
+    "pruning": PRUNING,
     "digits": DIGITS,
     "flow": FLOW,
     "unusual": UNUSUAL,

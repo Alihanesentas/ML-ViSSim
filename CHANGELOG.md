@@ -55,6 +55,8 @@
   a full table of springs, LwF and a few kept examples stand against that, side by side.
 - **Fooling a network:** a new lab. Small changes to a handwritten digit turn the answer of a network around, while you still see the same digit.
   Five ways to find them stand beside pure chance, and a network that was hardened against them shows what that costs and where it does not help.
+- **Cutting a network down:** a new lab. Connections of a network that reads digits are cut away until it breaks, the smallest first, by the harm they
+  do, neuron by neuron or by chance. The lottery ticket is tried as well, and against another start it wins nothing here.
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.
