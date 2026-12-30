@@ -12,6 +12,8 @@
 @media (max-width: 1100px) { #record { min-height: 300px; } }
 /* As in style.css: a phone, upright or on its side */
 @media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
+  /* As high as the picture needs. --shape is its width as a part of its height. */
+  #stage { height: clamp(300px, calc(100vw / var(--shape, 0.8) + 176px), min(66vh, 520px)); }
   #record { height: auto; min-height: 340px; }
   #charts { flex-direction: column; }
   #charts svg { flex: none; height: 230px; }

@@ -95,7 +95,7 @@ async function update(then) {
       // The start and the rates may have been filled in.
       if (!again) {
         state.plan.start ??= plan.start;
-        state.plan.panes.forEach((pane, i) => { pane.walk ??= plan.panes[i].walk; });
+        state.plan.panes.forEach((pane, i) => { pane.walk = { ...plan.panes[i].walk, ...pane.walk }; });
       }
       show(result);
       say("");

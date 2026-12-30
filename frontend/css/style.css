@@ -256,7 +256,7 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
   display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; padding: 9px 12px; cursor: pointer;
   background: var(--page); border-radius: 10px; color: var(--ink); font-weight: 600; font-size: 15px;
 }
-.pages summary small { color: var(--soft); font-weight: 400; font-size: 13px; }
+.pages summary small { flex: none; color: var(--soft); font-weight: 400; font-size: 13px; white-space: nowrap; }
 .pages summary small::after { content: "▾"; margin-left: 6px; }
 .pages [open] summary small::after { content: "▴"; }
 .pages section { padding: 10px 0 0; }
@@ -323,6 +323,8 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
   main { grid-template: "stage stage" min(62vh, 560px) "setup facts" auto "record record" 300px / minmax(0, 1fr) minmax(0, 1fr); }
   #setup, #facts { overflow: visible; }
 }
+/* The buttons below cover more of a surface than the switches above it. */
+@media (min-width: 641px) { #stage:has(> #places, > #about-cut) { --raised: 26; } }
 /* The tour: a ring around the part it speaks of, and a card with the words */
 main * { scroll-margin-top: 8px; }
 #ring { position: fixed; z-index: 7; border-radius: 14px; pointer-events: none; box-shadow: 0 0 0 3px var(--run-1), 0 0 0 100vmax rgb(0 0 0 / .34); transition: all .3s var(--ease); }

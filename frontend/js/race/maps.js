@@ -1,7 +1,7 @@
 // Many small maps of the same surface, each with the way of one algorithm.
 import { prepare } from "../core/neurons.js";
 
-const GAP = 10, WORDS = 34, LEAST = 104, LEVELS = 9;
+const GAP = 10, WORDS = 46, LEAST = 104, LEVELS = 9;
 
 /** Where the maps lie. All of them are seen at once if they do not get too small for that. */
 export function layOut(width, height, count) {

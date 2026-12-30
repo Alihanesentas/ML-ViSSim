@@ -693,22 +693,23 @@ export class Scene {
   #drawLabels() {
     if (!this.grid) return;
     const { clientWidth: width, clientHeight: height } = this.canvas, texts = [];
-    const add = (text, x, y, z, kind = "") => {
+    const add = (text, x, y, z, kind = "", up = 0) => {
       const at = new THREE.Vector3(x, y, z).project(this.camera);
       if (at.z > 1) return;
-      texts.push(element("span", { class: kind, style: `transform:translate(${((at.x + 1) / 2) * width}px,${((1 - at.y) / 2) * height}px) translate(-50%,-50%)` }, text));
+      texts.push(element("span", { class: kind, style: `transform:translate(${((at.x + 1) / 2) * width}px,${((1 - at.y) / 2) * height - up}px) translate(-50%,-50%)` }, text));
     };
     // The numbers stand along the two edges nearest to the viewer.
     const flat = this.view === "2d";
     const { front, side } = this;
-    const y = flat ? 0 : BASE;
+    // In a small picture the numbers take more of the room, so the names stand further out.
+    const y = flat ? 0 : BASE, out = 0.16 * Math.max(1, 520 / height);
     for (const { value, part } of ticks(this.grid.w0)) add(short(value), part, y, front * 1.08);
     for (const { value, part } of ticks(this.grid.w1)) add(short(value), side * (flat ? 1.09 : 1.1), y, -part);
-    add(this.names[0], 0, y, front * (flat ? 1.17 : 1.24), "axis");
-    add(this.names[1], side * (flat ? 1.2 : 1.28), y, 0, "axis");
+    add(this.names[0], 0, y, front * (flat ? 1.17 : 1.08 + out), "axis");
+    add(this.names[1], side * (flat ? 1.2 : 1.12 + out), y, 0, "axis");
     if (!flat) {
       for (const { value, height } of this.costTicks) add(short(value), -side * 1.1, height, front * 1.1);
-      add(this.names[2], -side * 1.1, TALL + 0.12 * Math.max(1, 520 / height), front * 1.1, "axis");
+      add(this.names[2], -side * 1.1, TALL, front * 1.1, "axis", 18);
     }
     for (const w of this.minimum.places) {
       const [u, v] = this.#onMap(...w), ground = this.#ground(u, v);
