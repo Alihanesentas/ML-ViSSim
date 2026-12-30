@@ -1,5 +1,6 @@
 // Connects the settings, the backend and the pictures.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { addGrounds, readsBatches } from "./batch.js";
 import { searchSettings, showMaps, showRates, showSearch, tryRates, walkAll, walkFrom } from "./compare.js";
 import { EXAMPLES } from "./examples.js";
@@ -229,6 +230,7 @@ function showWalkers() {
       element("p", { class: "hint" }, kind.description), own ? ruleOf(walker, changeRule) : element("p", { class: "hint formula" }, kind.formula), ...settings);
   }));
   $("add").hidden = state.walkers.length >= COLORS.length;
+  showChecked(...state.walkers.map((walker) => ({ name: algorithm(walker).label, subject: `algorithm ${walker.algorithm}` })));
   showMembers();
 }
 

@@ -1,5 +1,6 @@
 // The page that finds groups in points without labels.
 import { get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { showTries } from "./tries.js";
 import { EXAMPLES, FIRST, USUAL } from "./examples.js";
 import { Plane } from "./plane.js";
@@ -291,6 +292,7 @@ const rounded = (at) => at.map((v) => Number(v.toFixed(3)));
 
 function showControls(from) {
   const { plan, choices } = state;
+  showChecked({ subject: `groups ${plan.method}` });
   for (const [id, controls] of Object.entries(CONTROLS)) {
     // A slider that is being dragged must stay the same element.
     if (from === "groups" && plan.start !== "own" && $("search-controls").querySelector("[aria-label='First centres']")?.value === plan.start) break;

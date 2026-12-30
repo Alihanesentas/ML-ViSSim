@@ -1,5 +1,6 @@
 // The page on which every algorithm walks down the same surface, from the same start.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { drawMaps, groundOf, layOut, placeAt } from "./maps.js";
@@ -171,6 +172,7 @@ function draw() {
 function drawChosen(steps) {
   const { race } = state, i = race.runs.findIndex((r) => r.algorithm.name === state.chosen), run = race.runs[i], k = steps[i];
   $("chosen-name").textContent = run.algorithm.label;
+  showChecked({ name: run.algorithm.label, subject: `algorithm ${run.algorithm.name}` });
   $("say").textContent = k === run.steps ? ENDINGS[run.stopped] : "On its way.";
   const rate = run.settings.learning_rate;
   showAbout([

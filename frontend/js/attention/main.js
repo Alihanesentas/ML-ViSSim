@@ -1,5 +1,6 @@
 // The page on which a small transformer learns a task, with everything it looks at.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { drawLines, drawMaps, drawTiles, layout, tone } from "./arcs.js";
 import { EXAMPLES, FIRST, TASKS, USUAL } from "./examples.js";
 import { filmButton } from "../core/film.js";
@@ -595,6 +596,7 @@ function welcome() {
 }
 
 showPages();
+showChecked({ subject: "page attention" });
 // A link to certain settings is there to show them, not the tour.
 const shared = location.hash.length > 1;
 state.choices = await get("attention_choices").catch((error) => { say(error.message); throw error; });

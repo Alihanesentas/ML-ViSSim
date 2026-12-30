@@ -305,6 +305,37 @@ def test_the_next_step_against_the_steepest_way_down(page):
     expect(page.locator(".walker .formula").first).to_have_text("w ← w − rate · slope")
 
 
+def test_one_line_says_what_each_method_was_checked_against(page):
+    line = page.locator("#checked")
+    page.locator("#walkers .remove").last.click()
+    page.locator("#walkers select").first.select_option("Adam")
+    expect(line).to_have_text("Adam: checked against PyTorch 2.16, to 9 digits.")
+    link = line.locator("a").get_attribute("href")
+    assert "/docs/validation.md#algorithm-" in link
+    page.locator("#walkers select").first.select_option("RandomSearch")
+    expect(line).to_contain_text("Random search: not checked against anything outside the app.")
+
+
+@pytest.mark.parametrize(
+    "place, words",
+    [
+        ("lab.html?page=memory", "PyTorch"),
+        ("lab.html?page=swarms", "Clerc and Kennedy"),
+        ("lab.html?page=bandits", "checked against"),
+        ("clusters.html", "scikit-learn"),
+        ("borders.html", "libsvm"),
+        ("diffusion.html", "PyTorch"),
+        ("race.html", "exact fractions"),
+        ("maze.html", "linear programming"),
+    ],
+)
+def test_the_other_pages_say_it_too(page, address, place, words):
+    page.goto(address + place)
+    line = page.locator("#checked")
+    expect(line).to_contain_text(words, ignore_case=True, timeout=60_000)
+    assert "/docs/validation.md#" in line.locator("a").first.get_attribute("href")
+
+
 def test_a_removed_algorithm_while_the_backend_is_slow(page):
     """The numbers belong to the walkers they were made with, not to the present ones."""
     page.route("**/run_simulation", lambda route: None)
