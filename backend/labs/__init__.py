@@ -3,6 +3,7 @@
 from labs.astray import ASTRAY
 from labs.balance import BALANCE
 from labs.bandits import BANDITS
+from labs.chaos import CHAOS
 from labs.curves import CURVES
 from labs.digits import DIGITS
 from labs.dimensions import DIMENSIONS
@@ -48,4 +49,5 @@ LABS = {
     "unusual": UNUSUAL,
     "meaning": MEANING,
     "forecast": FORECAST,
+    "chaos": CHAOS,
 }

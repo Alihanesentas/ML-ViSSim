@@ -18,6 +18,8 @@
 - **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.
+- **How far ahead:** a new lab. A drop of 300 nearly equal starts is torn apart on the butterfly of Lorenz, and two methods that were
+  never told the law foretell it from its past. It shows how little a more exact start buys, and what stays right in the end.
 - **Draw it, solved at once:** a new lab. Draw a push, and a DeepONet answers at once what follows from it, without any new training.
   Beside it the best table of numbers and the most similar example, and a push that it has never seen anything like.
 - **Where to measure next:** a new lab. A physics-informed network draws how unsure it is, and chooses the place of the next

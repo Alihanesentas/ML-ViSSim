@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Twenty-three labs
+## Twenty-four labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -269,6 +269,7 @@ on the same data. The list at the upper left opens them.
 | Try or stay | Thompson sampling, UCB, epsilon-greedy, gradient bandit |
 | Following the unseen | Kalman filter, particle filter, hidden Markov model with Viterbi |
 | What comes next | ARIMA, Holt–Winters, least squares with waves |
+| How far ahead | the law with a start that is a little off, echo state network, learned products |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -375,6 +376,23 @@ at four moments of its learning. With 20 seeds:
 
 Who knows the equations learns 170 times faster, but only near the middle. Asked to practise from everywhere, it learns nothing.
 A network counts here if it does so from nearly all of 200 starts (95 % standing, 80 % hanging).
+
+In *How far ahead* a small model of the weather is foretold. In a chaotic world a tiny error grows tenfold in 2.5 units of time, so
+better measurements buy little. For how long a forecast is right, in the middle of 20 seeds:
+
+| | Right for | From, to |
+|---|---|---|
+| The law itself, 3 digits of the start are right | 8.6 | 6.5 – 11 |
+| 6 digits | 16 | 15 – 18 |
+| 9 digits | 24 | 21 – 27 |
+| 12 digits | 32 | 26 – 34 |
+| Echo state network, 300 neurons, after 80 units of the past | **9.0** | 6.6 – 12 |
+| The same after 10 units | 4.2 | 1.2 – 9.7 |
+| The same with 50 neurons | 2.9 | 0.3 – 6.1 |
+| Learned products (28 numbers), after 10 units | 7.3 | 4.5 – 12 |
+
+Each forecast goes wrong in the end, but the networks go on to draw the right butterfly: they have learned the climate, not the
+weather of a certain day. With 50 neurons only 10 of 20 do.
 
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
 
