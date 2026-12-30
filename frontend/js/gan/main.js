@@ -4,11 +4,11 @@ import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { EXAMPLES, USUAL } from "./examples.js";
 import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, clock, calm } from "../core/page.js";
+import { connectPad } from "../core/pad.js";
 import { showPages } from "../core/pages.js";
 import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "../core/planform.js";
 import { plot } from "../core/plot.js";
 import { RivalScene } from "./scene.js";
-import { Sketch } from "../core/sketch.js";
 import { fill } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 
@@ -31,7 +31,7 @@ const MEAN = 25; // steps of the smooth line of a loss
 
 const state = { plan: structuredClone(USUAL), drawing: [], choices: null, run: null, frame: 0, playing: false };
 const scene = new RivalScene($("surface"), $("labels"));
-const sketch = new Sketch($("pad"), { onbegin: beginDrawing, onstroke: () => changed({ wait: 900 }) });
+const pad = connectPad({ state, drop, play, showControls, changed, begins: "game" }), { sketch } = pad;
 const unpacked = (frame) => ({ ...frame, ...Object.fromEntries(DRAWN.map((name) => [name, floats(frame[name])])) });
 
 // ---- The game. Every change begins a new turn; what an older turn still gets is thrown away.
@@ -256,37 +256,9 @@ function changed({ wait = 250, name } = {}) {
   learn({ wait: name === "text" ? 600 : wait });
 }
 
-function beginDrawing() {
-  drop();
-  play(false);
-  if (state.plan.shape !== "drawing") {
-    state.plan.shape = "drawing";
-    state.drawing.length = 0;
-    showControls();
-  }
-  sketch.strokes = state.drawing;
-}
-
 function showControls() {
-  showForm(CONTROLS, state.plan, state.choices, (name) => (name === "shape" ? chooseShape() : changed({ name })));
-  const own = state.plan.shape === "drawing";
-  $("clear").hidden = !own;
-  $("pad-hint").textContent = own ? "Every stroke adds to the shape and begins a new game." : "Draw here to use a shape of your own.";
-}
-
-function chooseShape() {
-  showControls();
-  if (state.plan.shape === "drawing" && !state.drawing.length) return emptyPad();
-  changed({ wait: 0 });
-}
-
-function emptyPad() {
-  drop();
-  play(false);
-  document.body.removeAttribute("aria-busy");
-  state.drawing.length = 0;
-  sketch.strokes = state.drawing;
-  sketch.setPlaces([]);
+  showForm(CONTROLS, state.plan, state.choices, (name) => (name === "shape" ? pad.choose() : changed({ name })));
+  pad.showHint();
 }
 
 function setLook(name) {
@@ -314,7 +286,6 @@ function connect() {
     for (const name of SHOWN) setShown(name, name === "real" || show.includes(name));
     learn();
   });
-  $("clear").addEventListener("click", emptyPad);
   $("cancel").addEventListener("click", () => { state.run.stopped = true; $("cancel").hidden = true; });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => goTo(0));

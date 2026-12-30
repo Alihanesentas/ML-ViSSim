@@ -5,9 +5,10 @@ import { element, short } from "../core/format.js";
 import { EXAMPLES, USUAL } from "./examples.js";
 import { FREE, GOAL, MazeScene, PIT, PRIZE, WALL, WAYS } from "./scene.js";
 import { $, say, showScores, showAbout, connectTabs, connectKeys, clock } from "../core/page.js";
-import { plot } from "../core/plot.js";
 import { showPages } from "../core/pages.js";
-import { fill, slider } from "../core/slider.js";
+import { fits, row } from "../core/planform.js";
+import { plot } from "../core/plot.js";
+import { fill } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
@@ -342,15 +343,13 @@ function showControls() {
   const { plan, choices } = state;
   for (const [id, controls] of Object.entries(CONTROLS)) {
     $(id).replaceChildren(...controls.map((control) => {
-      const { name, label } = control, set = (value) => {
+      const { name } = control, set = (value) => {
         plan[name] = value;
         if (SHAPE.includes(name)) plan.changed = [];
         showUndo();
         changed();
       };
-      if (!control.pick) return slider(control, plan[name], set);
-      return element("label", { class: "row" }, label, element("select", { "aria-label": label, onchange: (event) => set(event.target.value) },
-        ...choices[name].map((c) => element("option", { value: c.name, selected: c.name === plan[name] }, c.label))));
+      return row(control, plan[name], choices[name], set);
     }));
   }
   $("agents").replaceChildren(...choices.rules.map(({ name, label }) => element("label", { class: "agent", style: `--run:var(${COLORS[name]})` },
@@ -367,8 +366,7 @@ function recall() {
     const kept = JSON.parse(decodeURIComponent(location.hash.slice(1)));
     for (const control of Object.values(CONTROLS).flat()) {
       const value = kept[control.name];
-      const fits = control.pick ? state.choices[control.name].some((c) => c.name === value) : Number.isFinite(value) && value >= control.low && value <= control.high && (!control.whole || Number.isInteger(value));
-      if (fits) state.plan[control.name] = value;
+      if (fits(control, value, state.choices[control.name])) state.plan[control.name] = value;
     }
     const rules = state.choices.rules.map((r) => r.name).filter((name) => kept.rules?.includes?.(name));
     if (rules.length) state.plan.rules = rules;

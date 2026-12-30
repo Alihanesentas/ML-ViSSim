@@ -5,9 +5,11 @@ import { FEATURES, MOST, PLANE, addFeature, bytesOf } from "./features.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { drawAnswer, drawNet, layoutOf, picture, unpack } from "../core/neurons.js";
-import { $, say, showScores, showAbout, connectTabs, connectKeys, clock, calm } from "../core/page.js";
-import { plot } from "../core/plot.js";
+import { $, say, showScores, showAbout, connectTabs, calm } from "../core/page.js";
 import { showPages } from "../core/pages.js";
+import { fits, row } from "../core/planform.js";
+import { connectPlayer, player } from "../core/player.js";
+import { plot } from "../core/plot.js";
 import { Scene } from "../surface/scene.js";
 import { Board, chooseColumns } from "./own.js";
 import { BEND, Signals, addActivation } from "./signals.js";
@@ -289,20 +291,7 @@ function redraw() {
   setFrame(state.frame);
 }
 
-const moving = clock((passed) => {
-  setFrame(state.frame + passed / 80);
-  if (state.frame >= state.run.frames.length - 1) play(false);
-  return state.playing;
-});
-function play(on) {
-  state.playing = on;
-  if (!on || !state.run) {
-    moving(false);
-    return setFrame(Math.floor(state.frame));
-  }
-  if (state.frame >= state.run.frames.length - 1) setFrame(0);
-  moving(true);
-}
+const play = player({ state, setFrame, last: () => state.run.frames.length - 1, pace: () => 80 });
 
 // The neurons and the lights lie on two canvases, and the wall on one. They draw themselves.
 const wall = { canvas: $("wall"), labels: bare, draw() { this.ondrawn?.(); } };
@@ -346,10 +335,8 @@ function showControls() {
     const used = controls.filter(({ name }) => (name === "batch" ? !optimizerOf(plan.optimizer).whole : !plan.points || !["rows", "noise", "wrong"].includes(name)));
     $(id).replaceChildren(...used.map((given) => {
       const control = plan.points && given.name === "data_seed" ? { ...given, label: "Seed of those kept aside" } : given;
-      const { name, label } = control, set = (value) => { if (name === "optimizer") return setOptimizer(value); if (name === "shape") return setShape(value); plan[name] = value; changed(); };
-      if (!control.pick) return slider(control, plan[name], set);
-      return element("label", { class: "row" }, label, element("select", { "aria-label": label, onchange: (event) => set(event.target.value) },
-        ...choices[name].map((c) => element("option", { value: c.name, selected: c.name === plan[name] }, c.label))));
+      const { name } = control, set = (value) => { if (name === "optimizer") return setOptimizer(value); if (name === "shape") return setShape(value); plan[name] = value; changed(); };
+      return row(control, plan[name], choices[name], set);
     }));
   }
   $("own-points").hidden = !plan.points;
@@ -492,8 +479,7 @@ async function recall() {
     if (kept.shape === "own") state.plan.points = state.mine = { x, y };
     for (const control of Object.values(CONTROLS).flat()) {
       const value = kept[control.name];
-      const fits = control.pick ? state.choices[control.name].some((c) => c.name === value) : Number.isFinite(value) && value >= control.low && value <= control.high && (!control.whole || Number.isInteger(value));
-      if (fits) state.plan[control.name] = value;
+      if (fits(control, value, state.choices[control.name])) state.plan[control.name] = value;
     }
     const wanted = Array.isArray(kept.features) ? kept.features.filter((name) => typeof name === "string").slice(0, MOST) : [];
     // A formula that cannot be read is left out.
@@ -533,14 +519,12 @@ function connect() {
   });
   $("own-feature").addEventListener("keydown", (event) => { if (event.key === "Enter") ownFeature(); });
   $("add").addEventListener("click", () => { state.plan.layers.push(state.plan.layers.at(-1)); showLayers(); changed(); });
-  $("play").addEventListener("click", () => play(!state.playing));
-  $("reset").addEventListener("click", () => { play(false); setFrame(0); });
   $("best").addEventListener("click", () => {
     const { split, view, run } = state, best = view === "split" && split ? split.epochs[split.best[parts.i]] : run.history.best_epoch;
     play(false);
     setFrame(run.frames.findLastIndex((f) => f.epoch <= best));
   });
-  $("time").addEventListener("input", (event) => { const frame = Math.round(event.target.valueAsNumber); play(false); setFrame(frame); });
+  connectPlayer({ state, play, setFrame, fly: (key, down) => (!down || state.view === "space") && scene.cameras.press(key, down) });
   for (const radio of document.getElementsByName("show")) {
     radio.addEventListener("change", () => {
       const view = (state.view = radio.value), bar = $("view");
@@ -599,7 +583,6 @@ function connect() {
   $("follow").addEventListener("click", () => follow($("follow").getAttribute("aria-pressed") !== "true"));
   document.querySelector("[data-place]").addEventListener("click", () => { follow(false); scene.cameras.visit("whole"); });
   connectTabs(redraw);
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setFrame(state.frame + 1); }, ArrowLeft: () => { play(false); setFrame(state.frame - 1); }, r: () => { play(false); setFrame(0); } }, () => state.run, (key, down) => (!down || state.view === "space") && scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "answer-figure"]) watcher.observe($(id));
 }
