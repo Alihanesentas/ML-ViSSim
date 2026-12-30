@@ -18,7 +18,7 @@ PAGES = {
     "maze.html": (),
     "diffusion.html": ("[data-name=shape] select",),
     "gan.html": ("[data-name=loss] select", "[data-name=shape] select"),
-    "attention.html": ("[data-name=task] select",),
+    "attention.html": ("select[data-name=task]",),
     "race.html": ("#surface-of",),
     "compare-surfaces.html": ("#model", "[data-name=algorithm] select"),
     "physics.html": ("[data-name=algorithm] select",),
@@ -49,7 +49,9 @@ def test_every_control_of_a_page_is_explained(browser, address, place):  # noqa:
             field = page.locator(menu).first
             if not field.is_visible():
                 continue
-            choices = field.locator("option:enabled").evaluate_all("(all) => all.map((o) => o.value)")
+            choices = field.locator("option:enabled").evaluate_all(
+                "(all) => all.map((o) => o.value)"
+            )
             for value in choices:
                 field.select_option(value)
                 page.wait_for_timeout(100)
@@ -62,7 +64,7 @@ def test_every_control_of_a_lab_is_explained(browser, address, lab):  # noqa: F8
         assert page.evaluate(MISSING) == []
 
 
-def test_the_words_come_with_pointer_and_keys_and_do_not_hide_the_control(browser, address):  # noqa: F811
+def test_the_words_come_with_pointer_and_keys_beside_the_control(browser, address):  # noqa: F811
     with visited(browser, f"{address}lab.html?page=swarms") as page:
         row, box = page.locator("[data-name=ground]"), page.locator("#info")
         sign = row.locator(".info")
@@ -71,7 +73,11 @@ def test_the_words_come_with_pointer_and_keys_and_do_not_hide_the_control(browse
         expect(box).to_contain_text("lowest place")
         expect(box.locator(".on dt")).to_have_text(row.locator("option:checked").inner_text())
         a, b = box.bounding_box(), row.bounding_box()
-        assert a["x"] >= b["x"] + b["width"] or a["y"] >= b["y"] + b["height"] or a["y"] + a["height"] <= b["y"]
+        assert (
+            a["x"] >= b["x"] + b["width"]
+            or a["y"] >= b["y"] + b["height"]
+            or a["y"] + a["height"] <= b["y"]
+        )
         assert a["x"] >= 0 and a["y"] >= 0 and a["y"] + a["height"] <= 900
         page.mouse.move(800, 5)
         expect(box).to_be_hidden()

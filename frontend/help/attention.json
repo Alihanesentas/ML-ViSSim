@@ -34,7 +34,7 @@
     "name": "Look",
     "options": {
       "lines": "A line from each symbol to those it looks at. Strong lines are strong looks.",
-      "maps": "The same as a table: one row for each symbol, bright where it looks."
+      "maps": "The same as a table: one row for each symbol. A stronger color means a closer look."
     }
   },
   "#all-toggle": "Shows where all symbols look at the same time. Switched off, only the one you point at.",
@@ -47,11 +47,6 @@
     },
     "covers": "#place, #speed"
   },
-  "#heads": {
-    "name": "Heads",
-    "text": "Switch one off, and everything is calculated again without it. How much the result drops shows what the head was good for.",
-    "covers": "#heads input"
-  },
   "[role=tablist]": {
     "name": "Below the picture",
     "options": {
@@ -60,5 +55,10 @@
       "tab-weights": "The numbers behind the lines, to check them.",
       "tab-space": "The symbols as points inside the transformer. Near ones are used alike."
     }
+  },
+  "#heads-part > h2": {
+    "name": "Heads",
+    "text": "Switch one off, and everything is calculated again without it. How much the result drops shows what the head was good for.",
+    "covers": "#heads input"
   }
 }

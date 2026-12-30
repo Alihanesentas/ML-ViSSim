@@ -13,7 +13,7 @@ from models import MODELS
 
 HELP = Path(__file__).parents[3] / "frontend" / "help"
 FILES = sorted(str(path.relative_to(HELP))[:-5] for path in HELP.rglob("*.json"))
-LONGEST = 300  # letters. More than that is not read beside a slider
+LONGEST = 220  # letters. More than that is not read beside a slider
 
 
 def words(name):

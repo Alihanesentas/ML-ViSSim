@@ -82,7 +82,8 @@
   ".sheet > .top > h2": {
     "name": "Your model",
     "text": "A formula. Names that are no column are weights to be learned, a name with an = in a line of its own is a step on the way, and p or the last line is the prediction.",
-    "covers": "#formula, #formula-field, #undo, #redo, #fold"
+    "covers": "#formula, #formula-field, #undo, #redo, #fold",
+    "plain": true
   },
   "#goals": {
     "name": "Goal",
@@ -100,7 +101,8 @@
       "Absolute error": "Every error counts in proportion. It has a kink at 0.",
       "Robust error": "Like the squared one for small errors, like the absolute one for large errors.",
       "Log loss for classes": "For data with two classes: y is 0 or 1."
-    }
+    },
+    "covers": "#loss"
   },
   "#own-law > .law": {
     "name": "Your equation",
@@ -129,11 +131,6 @@
     "plain": true
   },
   "#made-of": "Opens the network and the conditions that were made out of your equation, so that you can change them.",
-  "#loss-part": {
-    "name": "Cost of one row",
-    "text": "What a prediction p costs when the truth is y. The algorithms look for the lowest mean of it.",
-    "covers": "#loss"
-  },
   "#equations > h3": {
     "name": "What the network has to fulfil",
     "text": "Each equation is checked at many places, and what is missing is squared. The weight says how much one counts against the others.",
@@ -178,7 +175,6 @@
     "text": "Trains four more networks for the same law, two in the same way and two in another. If they say something else and fulfil the law as well, the answer cannot be trusted.",
     "covers": "#better"
   },
-  "#save": "Every weight after every step as a file, for a spreadsheet.",
   ".walker select[aria-label=Algorithm]": {
     "name": "Algorithm",
     "text": "The rule that makes the next step. All of them learn the same model from the same start."
@@ -191,8 +187,9 @@
       "tab-found": "The numbers of the law that were looked for.",
       "tab-paths": "How each weight moves.",
       "tab-slope": "How steep the ground is. Near 0 the walk has arrived somewhere flat.",
-      "tab-values": "All weights as a table."
-    }
+      "tab-values": "All weights as a table. It can be saved as a file with every step."
+    },
+    "covers": "#save"
   },
   "#look-at": {
     "name": "Place",

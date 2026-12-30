@@ -5,6 +5,7 @@ import { Cameras } from "../core/camera.js";
 import { Flow, waysOf } from "./flow.js";
 import { element } from "../core/format.js";
 import { fading, polished, rendererOf, soft, veil } from "../surface/scene.js";
+import { isLight } from "../core/theme.js";
 
 const REACH = 1.1;
 const TALL = 0.62;
@@ -220,8 +221,8 @@ export class MazeScene {
         return Object.assign(mesh, { age });
       };
       const ages = [{ value: 1 }, { value: 1 }], most = BENDS * cells.length;
-      const edge = line(size * 0.042, fading(this.paint.edge, ages[0], 0.6, 0.6), most, ages[0], 0);
-      const route = line(size * 0.022, fading(color, ages[0], 0.95, 0.45), most, ages[0], 1);
+      const edge = line(size * 0.042, fading(this.paint.edge, ages[0], isLight() ? 0.9 : 0.6, isLight() ? 0.8 : 0.6), most, ages[0], 0);
+      const route = line(size * 0.022, fading(color, ages[0], 0.95, isLight() ? 0.7 : 0.45), most, ages[0], 1);
       const trail = line(size * 0.016, fading(color, ages[1], 0.75, 0), BENDS * TRAIL, ages[1], 2);
       edge.instanceMatrix = route.instanceMatrix;
       const ball = this.#marker(color, size * BALL, at + 5);

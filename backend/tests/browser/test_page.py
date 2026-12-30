@@ -337,6 +337,19 @@ def test_a_look_at_the_import_keeps_the_start(page):
     expect(page.locator("#message")).to_have_text("")
 
 
+def test_an_older_link_keeps_all_its_walks(page):
+    page.select_option("#example", label="A long, narrow valley")
+    ready(page)
+    expect(page.locator(".walker")).to_have_count(3)
+    # Links from before the ground was yellow and red say "--run-2" where new ones say "--way-2".
+    older = page.url.replace("--way-", "--run-")
+    assert older != page.url
+    page.goto("about:blank")
+    page.goto(older)
+    ready(page)
+    expect(page.locator(".walker")).to_have_count(3)
+
+
 @pytest.mark.parametrize(
     ("example", "endings"),
     [

@@ -11,12 +11,6 @@
     "text": "From where to where the solution is looked for. A longer range is harder to learn. Changing it makes the measurements anew.",
     "covers": "#ranges input"
   },
-  "#numbers": {
-    "name": "Numbers in the equations",
-    "text": "With look for it, the number is not told but learned together with the network, from the measurements. The field then holds the first guess.",
-    "covers": "#numbers input",
-    "plain": true
-  },
   "#data-part .switch": {
     "name": "Where the measurements come from",
     "options": {
@@ -126,5 +120,11 @@
       "tab-curves": "How each term falls during the training, and how hard it pulls.",
       "tab-gain": "An experiment: when are equations better than measurements alone?"
     }
+  },
+  "#numbers:has(.number)": {
+    "name": "Numbers in the equations",
+    "text": "With look for it, the number is not told but learned together with the network, from the measurements. The field then holds the first guess.",
+    "covers": "#numbers input",
+    "plain": true
   }
 }

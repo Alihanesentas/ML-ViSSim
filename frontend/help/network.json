@@ -82,17 +82,13 @@
   "penalty": "Large weights cost something. It keeps the border smooth and helps against learning noise by heart. Too much, and the network can say hardly anything.",
   "epochs": "How often every point is read. More fits the learned points better, but from some epoch on often not the new ones.",
   "#own-points .switch": {
-    "name": "Pointer",
-    "text": "What a click or a stroke on the board does.",
+    "name": "Your points",
+    "text": "Click into the field for one point, or draw for many. The network learns from exactly these.",
     "options": {
       "0": "Sets blue points.",
       "1": "Sets orange points.",
       "erase": "Takes points away."
-    }
-  },
-  "#board": {
-    "name": "Your points",
-    "text": "Click for one point, or draw for many. The network learns from exactly these.",
+    },
     "covers": "#board-empty"
   },
   "#own-points .file": "A table with two columns of numbers and one with two classes. It is only read by the program on your computer, and each column is scaled to the picture.",
@@ -113,12 +109,13 @@
     "text": "All views show the same training.",
     "options": {
       "net": "Every neuron with its answer for the whole plane.",
-      "fold": "The plane as each layer sees it. Layers fold it until one straight cut parts the colours.",
+      "fold": "The plane as each layer sees it, layer by layer. They fold it until one straight cut parts the colours.",
       "space": "The loss around the path of the training, on the two directions in which it moved most.",
       "many": "The same training with 16 other first weights. It shows how much was luck.",
       "algorithms": "The same network with every algorithm, each at the rate that usually suits it.",
       "split": "The points in train, validation and test, and how much the three scores can be trusted."
-    }
+    },
+    "covers": "#stages button"
   },
   "#view .toggle:has(#lights)": "Sends points through the network one after the other, so you see what each neuron answers. A click on a point in the answer sends that one. It learns nothing from it.",
   "#view .switch:has([name=look])": {
@@ -137,11 +134,6 @@
       "split": "The same points parted in 16 ways. The spread of the scores is how far a single split can mislead.",
       "start": "One split and 16 networks with other first weights. The best on validation is chosen, and its score there is usually too good."
     }
-  },
-  "#stages": {
-    "name": "Layer",
-    "text": "Which layer the plane is shown at. Fold plays the way from the data through all layers.",
-    "covers": "#stages button"
   },
   "#places": {
     "name": "Camera",

@@ -75,7 +75,7 @@ A new step is one line in `frontend/js/core/way.js`, and so is the hint for a ne
 - Every built-in model has settings: loss, L1 and L2 penalty, power, activation, number of neurons,
   shape of the test surfaces and more. The surface moves into its new shape while a slider is dragged.
 - Move through the space with the mouse, the wheel (towards the pointer) or the keys, or let the camera
-  follow the ball. Depth colours go from yellow at the lowest place to dark red, and can be switched off.
+  follow the ball. Depth colours can be switched off. In the light look they go from yellow at the lowest place to dark red.
 
 - Follow an algorithm that sends out many points, such as a particle swarm or CMA-ES. All its points stand on
   the surface at every step.
