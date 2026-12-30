@@ -10,6 +10,7 @@ import { Ground } from "./ground.js";
 import { Note } from "./note.js";
 import { Swarm } from "./swarm.js";
 import { calm } from "../core/page.js";
+import { isLight } from "../core/theme.js";
 
 const TALL = 0.95;
 const BASE = -0.06;
@@ -25,7 +26,7 @@ const GLIDE = 55;
 // Pictures slower than this, in milliseconds, get fewer points while they move, and the full number at rest.
 const SLOW = 26, ROUGH = [1, 0.75, 0.55];
 // How much of the colour is left at the oldest end of a path.
-const OLDEST = 0.28;
+const OLDEST = 0.6;
 // How far from the center the camera is at first. The ball keeps the size it has from there.
 const FAR = 5.7;
 // A changed surface moves into its new shape. After this many milliseconds a third of the way is left.
@@ -553,7 +554,7 @@ export class Scene {
       const color = this.#color(run.color), age = { value: 1 };
       const matrices = [], until = [0];
       // A solid surface would swallow half of a line that lies exactly on it.
-      const lift = this.clear ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0042 : 0.0046) * this.bold;
+      const lift = this.clear ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0044 : 0.0048) * this.bold, rim = isLight() ? 2.3 : 1.9;
       lengths.forEach((length, k) => {
         const count = Math.ceil(length / piece);
         const point = (part) => {
@@ -570,9 +571,9 @@ export class Scene {
         }
         until.push(matrices.length);
       });
-      // A pale edge keeps the line apart from the surface and from itself where it crosses.
+      // An edge keeps the line apart from the surface and from itself where it crosses. On paper it is white, and wider: dark lines need it more.
       const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), thinning(fading(color, age), this.thin), Math.max(matrices.length, 1));
-      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * 1.8, thick * 1.8, 1, 8, 1, true), thinning(fading(this.#color("--edge"), age, 0.7), this.thin), line.instanceMatrix.count);
+      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * rim, thick * rim, 1, 8, 1, true), thinning(fading(this.#color("--edge"), age, 0.95), this.thin), line.instanceMatrix.count);
       matrices.forEach((m, k) => line.setMatrixAt(k, m));
       const middles = flatOf(matrices.map((m) => (m === nowhere ? null : new THREE.Vector3().setFromMatrixPosition(m))));
       edge.instanceMatrix = line.instanceMatrix;
