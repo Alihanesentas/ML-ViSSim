@@ -287,7 +287,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Forty-four labs
+## Forty-five labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -338,6 +338,7 @@ on the same data. The list at the upper left opens them.
 | Learning to learn | MAML, the short way (FOMAML), Reptile, simply learning all of them, without practice |
 | Which one to ask | where it is least sure, where many voices differ, where it has never been, least sure and now and then by chance, by chance |
 | Learning without names | pull and push on a plane (t-SimCNE), on a circle (SimCLR), pull and keep the spread (VICReg), only pull, without learning (PCA) |
+| Teacher and student | the teacher's answers (distillation), the teacher's numbers, pictures without a name, only the names |
 
 In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
 
@@ -773,6 +774,19 @@ networks:
 | Without learning (PCA) | 72 % | 35 % | **64 %** | 26 % |
 
 All ten do not fit on a plane here. What is learned shows when the digits are moved: the network was told that this does not matter.
+
+*Teacher and student* trains a network with 10 neurons, once with names and once with what a network with 64 neurons says about the same
+pictures. How many new digits are right, in the middle of 12 students. The teacher gets 98.6 percent:
+
+| | 60 pictures | 200 pictures | 1300 pictures | 1300 without any 3: all digits | the threes |
+|---|---|---|---|---|---|
+| Only the names | 81 % | 93 % | **97 %** | 90 % | 0 % |
+| The teacher's answers, heat 8 | **87 %** | **95 %** | 96 % | 94 % | 54 % |
+| The teacher's answers, heat 20 | | | | 95 % | 81 % |
+| The teacher's numbers | **87 %** | **95 %** | 96 % | **96 %** | **90 %** |
+
+Hinton, Vinyals and Dean, with large networks and 60,000 pictures, came to 98.6 percent of the threes after they had raised the number of the
+three. Here it is 94 percent with heat 20 and 3 added.
 
 <!-- breaks -->
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)

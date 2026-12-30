@@ -37,6 +37,7 @@ from labs.rules import RULES
 from labs.sampling import SAMPLING
 from labs.swarms import SWARMS
 from labs.tables import TABLES
+from labs.teacher import TEACHER
 from labs.ties import TIES
 from labs.together import TOGETHER
 from labs.tracking import TRACKING
@@ -84,6 +85,7 @@ LABS = {
     "quick": QUICK,
     "asking": ASKING,
     "alike": ALIKE,
+    "teacher": TEACHER,
     "digits": DIGITS,
     "flow": FLOW,
     "unusual": UNUSUAL,

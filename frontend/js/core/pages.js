@@ -46,6 +46,7 @@ export const PAGES = {
     ["lab.html?page=patterns", "Remembering pictures", "patterns", "Hopfield networks repair a damaged picture dot by dot."],
     ["lab.html?page=flow", "Layers that flow", "flow", "A neural ODE carries points like a river. A residual network lets them jump."],
     ["lab.html?page=quick", "Learning to learn", "quick", "After practice on many waves a network needs only five points of a new one."],
+    ["lab.html?page=teacher", "Teacher and student", "teacher", "A small network learns from the doubts of a large one, and reads a digit it has never seen."],
   ],
   "When learning breaks": [
     ["lab.html?page=forgetting", "What is forgotten", "forgetting", "One thing is learned after the other, and the first is gone. Seven ways to hold on to it."],
