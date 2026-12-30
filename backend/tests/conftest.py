@@ -1,4 +1,4 @@
-"""Runs a part of the browser tests, so that several computers can share them: PART=2/4."""
+"""Runs a part of the tests, so that several computers can share them: PART=2/4."""
 
 import os
 

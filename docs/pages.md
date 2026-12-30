@@ -239,7 +239,7 @@ DBSCAN, and shows every single step of the real calculation.
 - See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
 - Compare BIC, silhouette and inertia for one to eight groups.
 
-## Twenty labs
+## Twenty-one labs
 
 These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
 on the same data. The list at the upper left opens them.
@@ -263,6 +263,7 @@ on the same data. The list at the upper left opens them.
 | Remembering pictures | Hopfield network, modern Hopfield network, restricted Boltzmann machine |
 | Where points come from | normalizing flow, variational autoencoder, kernel density |
 | Eight ways to act | actor-critic, REINFORCE, PPO, deep Q-network, Dyna-Q, double Q-learning, Monte Carlo, tree search |
+| Keeping it upright | learning through the physics, learning by trying (evolution), formula (LQR) |
 | Try or stay | Thompson sampling, UCB, epsilon-greedy, gradient bandit |
 | Following the unseen | Kalman filter, particle filter, hidden Markov model with Viterbi |
 | What comes next | ARIMA, Holt–Winters, least squares with waves |
@@ -333,6 +334,18 @@ get the disc out without opening the ring. Of 4000 fresh points, with 20 seeds:
 | Neural ODE in the plane, trained with a single step | 7.4 % | 26.7 % | 0 of 20 |
 
 The last one looks fine as long as it is run with that same step (1.3 % in the middle). It has learned a jump and not a flow.
+
+In *Keeping it upright* a cart has to hold a pole that falls by itself, and somebody pushes it twice. The same network is shown
+at four moments of its learning. With 20 seeds:
+
+| | Practice | Holds a pole that nearly stands, and takes the pushes | Swings a hanging pole up | Starts in the map it can save, in the middle |
+|---|---|---|---|---|
+| Learns through the physics | 55 minutes | **17** of 20 | 0 | 11 % |
+| Learns by trying | 160 hours | 15 of 20 | **12** of 20 | **78 %** |
+| Formula (LQR) | none | yes, up to about 35° | no | 10 % |
+
+Who knows the equations learns 170 times faster, but only near the middle. Asked to practise from everywhere, it learns nothing.
+A network counts here if it does so from nearly all of 200 starts (95 % standing, 80 % hanging).
 
 ![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
 
