@@ -128,9 +128,7 @@ def test_glowworms_follow_a_brighter_one_in_sight():
 
 def test_who_is_content_stays_and_the_rumour_grows():
     search, course = moves("rumour", ground="trap", blur=0)
-    content = [
-        int(move.facts["Active (satisfied)"].split()[0]) for move in islice(course, 40)
-    ]
+    content = [int(move.facts["Active (satisfied)"].split()[0]) for move in islice(course, 40)]
     # Without blur only copies are made, and new places by chance. With the group about half
     # full of equals nobody is "lower" than a copy of itself, so not all can be content.
     assert 0 < min(content) and max(content) < 40

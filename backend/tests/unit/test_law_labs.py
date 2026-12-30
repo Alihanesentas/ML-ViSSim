@@ -91,7 +91,10 @@ def test_growth_gets_stuck_at_zero_and_a_growing_range_helps():
     assert stuck < 18
     costs = last.marks["loss (log10)"]
     # The cost is low, and as low at places nobody has asked: it does not tell.
-    assert max(costs.values()) < -2 and abs(costs["everywhere"] - costs["at the collocation points"]) < 0.3
+    assert (
+        max(costs.values()) < -2
+        and abs(costs["everywhere"] - costs["at the collocation points"]) < 0.3
+    )
     assert last.marks["error, in %"]["selected network"] > 90
     assert success("longer")[0] > 24
     assert success("moving")[0] < 20

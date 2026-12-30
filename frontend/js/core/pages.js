@@ -95,7 +95,7 @@ export function showPages() {
   const all = Object.values(PAGES).flat(), [, title] = all.find(([href]) => href === open) ?? [null, "Pages"];
   const menu = element("details", {},
     element("summary", {}, element("span", {}, title), element("small", {}, `all ${all.length}`)),
-    element("div", {}, element("a", { href: "simulations.html", class: "gallery" }, "All of them in pictures"), element("a", { href: "simulations.html#way" }, "New here? One step after the other"), element("a", { href: `guide.html?for=${encodeURIComponent(open)}` }, "This page in the guide"), ...Object.entries(PAGES).map(([name, pages]) => element("section", {}, element("h2", {}, name),
+    element("div", {}, element("a", { href: "simulations.html", class: "gallery" }, "All simulations with pictures"), element("a", { href: "simulations.html#way" }, "Introduction in ten steps"), element("a", { href: `guide.html?for=${encodeURIComponent(open)}` }, "This page in the guide"), ...Object.entries(PAGES).map(([name, pages]) => element("section", {}, element("h2", {}, name),
       ...pages.map(([href, label]) => element("a", { href, "aria-current": href === open ? "page" : false }, label))))));
   document.querySelector(".pages").replaceChildren(menu);
   showWay(document.querySelector(".pages"));

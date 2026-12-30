@@ -204,7 +204,10 @@ def test_a_table_without_noise_is_filled_exactly():
     _, all_frames = frames("tables", "alternating", noise=0, price=0, rounds=40)
     assert all_frames[-1].marks["error"]["missing entries (test)"] < 1e-3
     s, unlucky = frames("tables", "alternating", seed=0)
-    assert unlucky[-1].marks["error"]["missing entries (test)"] > unlucky[0].marks["error"]["missing entries (test)"]
+    assert (
+        unlucky[-1].marks["error"]["missing entries (test)"]
+        > unlucky[0].marks["error"]["missing entries (test)"]
+    )
     greedy = frames("tables", "alternating", numbers=8, price=0)[1][-1].marks["error"]
     assert greedy["known entries (training)"] < 0.01 < 0.1 < greedy["missing entries (test)"]
     slow = frames("tables", "one_by_one")[1][-1].marks["error"]

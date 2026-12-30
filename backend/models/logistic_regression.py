@@ -56,8 +56,8 @@ class LogisticRegression(BaseModel):
         self.penalty, self.weight = self.settings["penalty"], self.settings["weight"]
         weighted = "" if self.weight == 1 else f", class 1 counts {self.weight:g} times"
         self.cost_formula = (
-            f"cost = mean of −log(chance of the right class){weighted} "
-            f"+ {self.penalty / 2:g} (w0² + w1²)"
+            f"cost = mean of −log(probability of the correct class){weighted} + "
+            f"{self.penalty / 2:g} (w0² + w1²)"
         )
 
     def _weights(self, data: Dataset) -> np.ndarray | float:

@@ -202,7 +202,9 @@ def test_what_the_examples_of_the_dimensions_say():
     usual = frames("dimensions", "tsne")[1][-1].marks[share]
     assert crumbs[-1][share] < usual - 5
     lost = [one["reconstruction error"] for one in bent]
-    assert lost[0]["this network"] > lost[0]["PCA with two components"] > 2 * lost[-1]["this network"]
+    assert (
+        lost[0]["this network"] > lost[0]["PCA with two components"] > 2 * lost[-1]["this network"]
+    )
 
 
 def test_what_the_examples_of_the_groups_say():

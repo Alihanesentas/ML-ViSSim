@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ML-ViSSim</title>
-<meta name="description" content="See how a machine learns: gradient descent, Adam and other algorithms walk down a cost surface in 3D, step by step, in your browser.">
+<meta name="description" content="Gradient descent, Adam and 34 other optimizers on a 3D cost surface, step by step, in your browser.">
 <meta name="theme-color" content="#121417">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ML-ViSSim">
-<meta property="og:description" content="See how a machine learns: gradient descent, Adam and other algorithms walk down a cost surface in 3D, step by step, in your browser.">
+<meta property="og:description" content="Gradient descent, Adam and 34 other optimizers on a 3D cost surface, step by step, in your browser.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
-<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta property="og:image:alt" content="Two optimizers on a cost surface">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg">
 <script src="js/theme-first.js"></script>
@@ -22,7 +22,7 @@
 <body>
 <main>
   <form id="setup" aria-label="Settings" autocomplete="off">
-    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="Short introduction to this page">Tour</button></header>
     <nav class="pages" aria-label="Pages"></nav>
     <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
     <p class="hint" id="example-text" role="status"></p>
@@ -57,23 +57,23 @@
       <select id="model" aria-label="Model"></select>
       <div id="model-settings" hidden>
         <div id="model-controls"></div>
-        <button type="button" id="model-defaults">Back to the usual settings</button>
+        <button type="button" id="model-defaults">Reset to defaults</button>
       </div>
       <div id="own" hidden>
         <div class="pair two-of">
-          <select id="own-begin" aria-label="Begin with"><option value="" disabled selected>Begin with</option></select>
+          <select id="own-begin" aria-label="Start from"><option value="" disabled selected>Start from</option></select>
           <button type="button" id="own-random">Random surface</button>
         </div>
         <label class="wide">Function of w0, w1 and x <textarea id="own-formula" rows="3" required maxlength="400" spellcheck="false" autocapitalize="off"></textarea></label>
         <p class="problem" id="own-problem" role="alert"></p>
         <div id="own-loss-part">
-          <label class="wide">Cost of one point: prediction p against y
-            <select id="own-losses"><option value="" disabled>Own loss</option></select>
+          <label class="wide">Loss of one point: prediction p, target y
+            <select id="own-losses"><option value="" disabled>Custom loss</option></select>
             <input id="own-loss" type="text" aria-label="Formula of the loss" required maxlength="400" spellcheck="false" autocapitalize="off">
           </label>
         </div>
         <div class="read" id="own-read" role="status"></div>
-        <details class="words"><summary>Words to use</summary>
+        <details class="words"><summary>Available functions</summary>
           <div id="own-words"></div>
           <p class="hint">+ − * / ^ and brackets, and also tan, atan, pi and e. Any other name becomes a parameter with a slider. The loss uses p, the prediction, and y.</p>
         </details>
@@ -87,7 +87,7 @@
     <fieldset>
       <legend>Algorithms</legend>
       <div id="walkers"></div>
-      <button type="button" id="add">Add one to compare</button>
+      <button type="button" id="add">Add an algorithm</button>
     </fieldset>
 
     <fieldset>
@@ -99,8 +99,8 @@
       </div>
       <input id="slide0" type="range" min="0" max="1" step="0.001" aria-label="Start, w0">
       <input id="slide1" type="range" min="0" max="1" step="0.001" aria-label="Start, w1">
-      <p class="hint">Drag, type, or double-click the surface (double-tap on a phone). The arrow on a ball shows the steepest way down, and a step may turn off from it.</p>
-      <label class="row">Most steps <input id="max-steps" type="number" required min="1" max="5000" step="1" value="300"></label>
+      <p class="hint">Drag, type, or double-click the surface (double-tap on a phone). The arrow on a ball is the negative gradient. The actual step may differ from it.</p>
+      <label class="row">Maximum steps <input id="max-steps" type="number" required min="1" max="5000" step="1" value="300"></label>
     </fieldset>
   </form>
 
@@ -117,12 +117,12 @@
         <label><input type="radio" name="look" value="solid"><span>Solid</span></label>
       </div>
       <div class="switch">
-        <label><input type="radio" name="height" value="linear"><span>True height</span></label>
-        <label><input type="radio" name="height" value="log"><span>Compressed</span></label>
+        <label><input type="radio" name="height" value="linear"><span>Linear</span></label>
+        <label><input type="radio" name="height" value="log"><span>Logarithmic</span></label>
       </div>
       <label class="toggle"><input id="depth" type="checkbox" checked><i></i> Depth colours</label>
       <label class="toggle"><input id="redshift" type="checkbox"><i></i> Redshift</label>
-      <div class="switch" id="swarm-for" role="group" aria-label="Algorithm of the swarm" hidden></div>
+      <div class="switch" id="swarm-for" role="group" aria-label="Swarm algorithm" hidden></div>
       <p id="scale"></p>
     </div>
     <div id="company"></div>
@@ -133,10 +133,10 @@
       <button type="button" data-place="w0" title="Look along w1, with w0 from left to right">w0 side</button>
       <button type="button" data-place="w1" title="Look along w0, with w1 from left to right">w1 side</button>
       <button type="button" id="follow" aria-pressed="false" title="Keep the ball in the middle (F)">Follow ball</button>
-      <button type="button" id="bowl" aria-pressed="false" title="What the next step takes the ground for: a bowl with the same slope. The step goes to its bottom.">Bowl</button>
-      <button type="button" id="batch" aria-pressed="false" hidden title="The ground as the few rows of the next step show it. The step knows nothing else.">Batch</button>
-      <button type="button" id="swarm" aria-pressed="false" title="256 balls start all over the surface at once. Their colour shows the valley they will arrive in.">Swarm</button>
-      <button type="button" id="film" title="Plays the walk once and saves it as a video. The surface can be turned meanwhile.">Save video</button>
+      <button type="button" id="bowl" aria-pressed="false" title="The quadratic model behind the next step: a bowl with the same gradient. The step goes to its minimum.">Bowl</button>
+      <button type="button" id="batch" aria-pressed="false" hidden title="The cost surface of the current batch, the only data the next step sees.">Batch</button>
+      <button type="button" id="swarm" aria-pressed="false" title="256 balls start all over the surface. Their colour shows the minimum they converge to.">Swarm</button>
+      <button type="button" id="film" title="Plays the run once and saves it as a video. The surface can be rotated meanwhile.">Save video</button>
     </div>
     <div id="player" role="group" aria-label="Playback">
       <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
@@ -153,15 +153,15 @@
   <aside id="facts" inert aria-label="Measurements">
     <div id="numbers"></div>
     <figure id="fit-figure">
-      <figcaption>Data and what the models say</figcaption>
+      <figcaption>Data and predictions</figcaption>
       <p class="problem" id="fit-problem" role="status"></p>
       <svg id="fit" role="img" aria-label="Data points with the prediction of every algorithm"></svg>
     </figure>
     <section id="analysis">
-      <h2>About this surface</h2>
+      <h2>Properties of this surface</h2>
       <dl id="about"></dl>
-      <p class="hint" id="about-edge">This surface goes on falling beyond the range shown. Heights are measured from the lowest place in view.</p>
-      <p class="hint" id="about-note">New data from the same source would move the lowest point. The ring around it holds the true one 95 times in 100.</p>
+      <p class="hint" id="about-edge">The surface continues to fall outside this range. Heights are measured from the lowest point in view.</p>
+      <p class="hint" id="about-note">New data from the same source would move the minimum. The ring is a 95 % confidence region for the true parameters.</p>
     </section>
   </aside>
 
@@ -169,33 +169,33 @@
     <div role="tablist" class="tabs">
       <button type="button" role="tab" id="tab-cost" aria-controls="panel-cost" aria-selected="true">Cost per step</button>
       <button type="button" role="tab" id="tab-worked" aria-controls="panel-worked" aria-selected="false">Formula</button>
-      <button type="button" role="tab" id="tab-slices" aria-controls="panel-slices" aria-selected="false">Loss curves</button>
-      <button type="button" role="tab" id="tab-sizes" aria-controls="panel-sizes" aria-selected="false">Steps</button>
+      <button type="button" role="tab" id="tab-slices" aria-controls="panel-slices" aria-selected="false">Loss slices</button>
+      <button type="button" role="tab" id="tab-sizes" aria-controls="panel-sizes" aria-selected="false">Step size</button>
       <button type="button" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false">Log</button>
       <button type="button" role="tab" id="tab-rates" aria-controls="panel-rates" aria-selected="false">Learning rates</button>
-      <button type="button" role="tab" id="tab-starts" aria-controls="panel-starts" aria-selected="false">Starts</button>
-      <button type="button" role="tab" id="tab-others" aria-controls="panel-others" aria-selected="false">Other models</button>
+      <button type="button" role="tab" id="tab-starts" aria-controls="panel-starts" aria-selected="false">Starting points</button>
+      <button type="button" role="tab" id="tab-others" aria-controls="panel-others" aria-selected="false">Hyperparameters</button>
     </div>
     <div id="panel-cost" role="tabpanel" aria-labelledby="tab-cost">
       <div class="switch" id="cost-by" hidden>
         <label><input type="radio" name="cost-by" value="step" checked><span>Per step</span></label>
         <label><input type="radio" name="cost-by" value="epoch"><span>Per epoch</span></label>
       </div>
-      <svg id="cost" role="img" aria-label="Height above the lowest cost for every step"></svg>
+      <svg id="cost" role="img" aria-label="Cost above the minimum at every step"></svg>
     </div>
     <div id="panel-worked" role="tabpanel" aria-labelledby="tab-worked" hidden>
       <div class="controls">
         <div class="switch" id="worked-for" hidden></div>
         <span class="hint" id="worked-note" role="status"></span>
-        <button type="button" id="notebook" title="Data, surface and algorithms as plain Python. Opens in Jupyter, and in Google Colab with File, Upload notebook.">Save as a notebook for Jupyter or Colab</button>
+        <button type="button" id="notebook" title="Data, surface and algorithms as plain Python. Opens in Jupyter, and in Google Colab with File, Upload notebook.">Save as Jupyter notebook</button>
       </div>
       <ol id="worked" class="scroll" tabindex="0" aria-label="The step line by line"></ol>
     </div>
     <div id="panel-slices" role="tabpanel" aria-labelledby="tab-slices" hidden>
       <div class="three" id="slices">
-        <svg id="cut0" role="img" aria-label="The cost when only w0 changes, with the slope at every ball"></svg>
-        <svg id="cut1" role="img" aria-label="The cost when only w1 changes, with the slope at every ball"></svg>
-        <svg id="row-loss" role="img" aria-label="The loss of single rows at the place of every ball"></svg>
+        <svg id="cut0" role="img" aria-label="The cost as a function of w0 only, with the gradient at every ball"></svg>
+        <svg id="cut1" role="img" aria-label="The cost as a function of w1 only, with the gradient at every ball"></svg>
+        <svg id="row-loss" role="img" aria-label="The loss of single rows at the position of every ball"></svg>
       </div>
     </div>
     <div id="panel-sizes" role="tabpanel" aria-labelledby="tab-sizes" hidden>
@@ -211,21 +211,21 @@
           <label><input type="radio" name="log" value="step" checked><span>Every step</span></label>
           <label><input type="radio" name="log" value="epoch"><span>Every epoch</span></label>
         </div>
-        <button type="button" id="save">Save all steps with all digits as CSV</button>
-        <span class="hint">An epoch reads every row once.</span>
+        <button type="button" id="save">Save all steps as CSV, in full precision</button>
+        <span class="hint">One epoch reads every row once.</span>
       </div>
     </div>
     <div id="panel-rates" role="tabpanel" aria-labelledby="tab-rates" hidden>
       <div class="controls">
         <label>Algorithm <select id="rates-for"></select></label>
         <button type="button" id="try">Try 25 learning rates</button>
-        <span class="hint" id="rates-note">Shows how far down each one gets.</span>
+        <span class="hint" id="rates-note">Shows the final cost for each one.</span>
       </div>
-      <svg id="rates" role="img" aria-label="Steps needed for every learning rate"></svg>
+      <svg id="rates" role="img" aria-label="Steps to convergence for every learning rate"></svg>
     </div>
     <div id="panel-starts" role="tabpanel" aria-labelledby="tab-starts" hidden>
       <div class="controls">
-        <button type="button" id="walk-all">Walk from 144 starts</button>
+        <button type="button" id="walk-all">Run from 144 starting points</button>
         <span class="hint" id="starts-note"></span>
       </div>
       <div id="maps"></div>
@@ -233,12 +233,12 @@
     <div id="panel-others" role="tabpanel" aria-labelledby="tab-others" hidden>
       <div class="controls">
         <label>Model <select id="other"></select></label>
-        <button type="button" id="search">Try every setting</button>
+        <button type="button" id="search">Try every value</button>
         <span class="hint" id="others-note"></span>
       </div>
       <div class="two">
-        <svg id="errors" role="img" aria-label="Error of every setting, on seen and unseen rows"></svg>
-        <svg id="other-fit" role="img" aria-label="Data points with the answer of the chosen setting"></svg>
+        <svg id="errors" role="img" aria-label="Training and validation error for every value"></svg>
+        <svg id="other-fit" role="img" aria-label="Data points with the prediction of the chosen setting"></svg>
       </div>
     </div>
   </section>

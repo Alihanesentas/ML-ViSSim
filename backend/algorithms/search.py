@@ -9,9 +9,9 @@ BOUND = Hyperparameter("bound", "Search from −b to b", 10, 0.001, 1000)
 
 class BruteForce(BaseAlgorithm):
     name = "BruteForce"
-    label = "Brute force"
+    label = "Grid search"
     formula = "w ← next point of the grid"
-    description = "Tries the points of a grid one after another, wherever the walk stands."
+    description = "Evaluates the points of a grid one after another."
     family = BLIND
     any_count = False
     hyperparameters = (
@@ -38,10 +38,10 @@ class BruteForce(BaseAlgorithm):
 class RandomSearch(BaseAlgorithm):
     name = "RandomSearch"
     label = "Random search"
-    formula = "w ← w + a random step, if the cost is lower there"
-    description = "Jumps to a random place near by and stays there only if it is lower."
+    formula = "w ← w + random step, if the cost is lower there"
+    description = "Proposes a random step and accepts it only if the cost is lower."
     family = BLIND
-    hyperparameters = (Hyperparameter("reach", "Length of a jump", 1.0, 1e-6, 1000), SEED)
+    hyperparameters = (Hyperparameter("reach", "Step size", 1.0, 1e-6, 1000), SEED)
 
     def step(self, model, data, current_w, iteration, memory):
         rng = np.random.default_rng([self.settings["seed"], iteration])

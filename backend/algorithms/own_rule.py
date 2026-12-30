@@ -11,8 +11,8 @@ from core.expressions import CONSTANTS, FUNCTIONS, PAIRS, Expression, doubt, nea
 
 GIVEN = {
     "w": "the position",
-    "g": "the slope there",
-    "t": "the number of the step, from 1",
+    "g": "the gradient at w",
+    "t": "step number, from 1",
 }
 # What else people write for them. A name with a line of its own always means that line.
 OTHER_WORDS = {
@@ -36,12 +36,12 @@ FIRST_VALUE = 0.1
 PLAIN = "w = w - rate * g"
 EXAMPLES = (
     ("Gradient descent", PLAIN, {"rate": 0.1}),
-    ("Rate that shrinks", "w = w - rate / (1 + decay t) * g", {"rate": 0.2, "decay": 0.05}),
+    ("Decreasing learning rate", "w = w - rate / (1 + decay t) * g", {"rate": 0.2, "decay": 0.05}),
     ("Momentum", "v = m v - rate g\nw = w + v", {"m": 0.9, "rate": 0.05}),
-    ("Steps of one length per direction", "w = w - rate * g / (abs(g) + small)",
+    ("Normalized per coordinate", "w = w - rate * g / (abs(g) + small)",
      {"rate": 0.02, "small": 1e-8}),
-    ("Only the direction of the slope", "w = w - rate * sign(g)", {"rate": 0.05}),
-    ("Slope cut off", "w = w - rate * max(-most, min(most, g))", {"rate": 0.1, "most": 1.0}),
+    ("Sign of the gradient only", "w = w - rate * sign(g)", {"rate": 0.05}),
+    ("Gradient clipping", "w = w - rate * max(-most, min(most, g))", {"rate": 0.1, "most": 1.0}),
     ("Adam", "m = a m + (1 - a) g\ns = b s + (1 - b) g^2\n"
      "w = w - rate * (m / (1 - a^t)) / (sqrt(s / (1 - b^t)) + small)",
      {"a": 0.9, "b": 0.999, "rate": 0.2, "small": 1e-8}),
@@ -68,13 +68,13 @@ class Rule:
             if name in same:
                 self.translated[name] = name = same[name]
             if name in {"g", "t", *FUNCTIONS, *PAIRS, *CONSTANTS}:
-                raise InvalidInput(f"The rule cannot change {name}")
-            expression = Expression(formula, f"line for {name}", same)
+                raise InvalidInput(f"The rule cannot assign to {name}")
+            expression = Expression(formula, f"a line for {name}", same)
             self.translated |= expression.translated
             self.lines.append((name, expression))
         self.memory = {name for name, _ in self.lines} - {"w"}
         if "w" not in {name for name, _ in self.lines}:
-            raise InvalidInput("The rule needs a line that begins with w =")
+            raise InvalidInput("The rule needs a line that starts with w =")
         self._used = dict.fromkeys(n for _, formula in self.lines for n in formula.names)
         self.parameters = [n for n in self._used if n not in self.memory and n not in GIVEN]
         if len(self.parameters) > MOST_PARAMETERS:
@@ -98,8 +98,8 @@ class Rule:
         """How the rule was understood, for the person who typed it."""
         words = [
             *((n, text) for n, text in GIVEN.items() if n in self._used or n == "w"),
-            *((n, "remembered, 0 at first") for n, _ in self.lines if n in self.memory),
-            *((n, "a number you choose") for n in self.parameters),
+            *((n, "kept between steps, starts at 0") for n, _ in self.lines if n in self.memory),
+            *((n, "a setting of yours") for n in self.parameters),
         ]
         return {
             "parameters": self.parameters,
@@ -128,18 +128,18 @@ class Rule:
         if not all(np.isfinite(step).all() for step in (gentle, steep, rolling)):
             return []
         if not gentle.any():
-            return ["The first step stays where it is."]
+            return ["The first step does not move."]
         found = []
         if (gentle * slope > 0).all():
-            found.append("It walks uphill, along the slope and not against it.")
+            found.append("It moves uphill, along the gradient instead of against it.")
         elif (gentle * slope < 0).all():
-            found.append("It walks downhill.")
+            found.append("It moves downhill.")
         if np.allclose(steep, 10 * gentle, rtol=1e-3, atol=0):
-            found.append("Ten times the slope makes ten times the step.")
+            found.append("The step length is proportional to the gradient.")
         elif np.allclose(steep, gentle, rtol=1e-3, atol=0):
-            found.append("Its first step is equally long on steep and on gentle ground.")
+            found.append("The first step has the same length for large and small gradients.")
         if np.abs(rolling).max() > 1e-9 * np.abs(gentle).max():
-            found.append("It keeps moving where the ground is flat.")
+            found.append("It keeps moving where the gradient is zero.")
         return found
 
     def _doubts(self) -> list[str]:
@@ -155,7 +155,9 @@ class Rule:
                 if text := near_miss(name, more):
                     found.append(text)
         if "g" not in self._used:
-            found.append("The slope g does not appear, so this rule does not know where down is.")
+            found.append(
+                "The gradient g does not appear, so this rule cannot know which way is down."
+            )
         return found
 
 
@@ -169,7 +171,7 @@ def _assignments(lines: list[str]) -> list[tuple[str, str]]:
         plain = SLOPE.sub(" g ", line)
         match = ASSIGN.fullmatch(MOMENT.sub("", plain))
         if not match:
-            raise InvalidInput(f"A line of the rule must look like w = ..., not {line.strip()}")
+            raise InvalidInput(f"A line of the rule must have the form w = ..., not {line.strip()}")
         name, sign, formula = match.groups()
         # After its own line a name stands for the new value, so the old one is out of reach.
         for mark in MOMENT.finditer(plain[plain.index("=") if "=" in plain else 0 :]):
@@ -179,8 +181,8 @@ def _assignments(lines: list[str]) -> list[tuple[str, str]]:
             old = old or (whose in WEIGHTS and word is None and before is None)
             if old and whose in done:
                 raise InvalidInput(
-                    f"{whose + mark.group()} was already replaced by the line for {whose}. "
-                    f"Use it in a line above that one"
+                    f"{whose + mark.group()} was already replaced by the line for "
+                    f"{whose}. Use it in a line above that one"
                 )
         if sign[0] in "-+*/":
             if not formula.strip():
@@ -208,9 +210,9 @@ def read_rule(text: str) -> Rule:
 
 class OwnRule(BaseAlgorithm):
     name = "OwnRule"
-    label = "Own rule"
+    label = "Custom rule"
     formula = ""
-    description = "Your own way down: w is the position, g the slope there, t the step number."
+    description = "Your own update rule: w is the position, g the gradient, t the step number."
     family = OWN
 
     def __init__(self, given: dict):
