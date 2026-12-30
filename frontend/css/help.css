@@ -47,6 +47,7 @@ main .info, :is(#view, #places, #stages, #player) .info { position: relative; fl
   .setting:has(> .info) input[type=number] { width: calc(100% - 34px); margin-right: 34px; }
   /* Here the settings are a column, in which the sign goes back up beside its menu. */
   #setup > select + .info { align-self: flex-end; margin-top: -46px; margin-right: 4px; }
+  #places > .info { margin-left: -8px; }
   #info { font-size: 15px; }
   #info strong { font-size: 16px; }
 }

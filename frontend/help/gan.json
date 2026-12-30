@@ -1,0 +1,32 @@
+{
+  "use": ["common", "shapes"],
+  "#pad-hint": { "name": "Draw your own", "text": "Draw on the field to make a shape. It becomes what is real, and both networks begin anew." },
+  "loss": { "text": "What the two networks are paid for.", "options": {
+    "classic": "The generator wants its points to be taken for real. It gets a strong push where it is bad.",
+    "saturating": "The first idea: it wants its points not to be recognised as made. Where the discriminator is sure, the push vanishes and nothing moves.",
+    "wgan": "The discriminator gives scores without a limit, and a penalty keeps them from getting steep. Calmer, and it rarely forgets parts." } },
+  "penalty": "How strictly the slope of the discriminator is held near 1. Too little and it runs away, too much and it hardly learns.",
+  "steps": "How long both play. More is not always better: a game can also get worse again.",
+  "batch": "How many real and how many made points each step sees. Few let the push tremble.",
+  "momentum": "How much of the last steps carries on, in both networks. High makes them chase each other in circles, so it is kept lower here than usual.",
+  "seed": "The number the first weights, the noise and the points are made from.",
+  "noise": "How many random numbers the generator turns into one point. Two are enough for a flat picture.",
+  "g_layers": "How many hidden layers the generator has. More can fold the noise more often.",
+  "g_neurons": "How wide the layers of the generator are. More can draw finer shapes.",
+  "g_rate": "How large the steps of the generator are. If it learns much faster than its rival, it runs to a few places that work and stays there.",
+  "d_steps": "How often the discriminator learns before the generator may move once. A good critic gives better directions, but a perfect one can give none.",
+  "d_layers": "How many hidden layers the discriminator has.",
+  "d_neurons": "How wide the layers of the discriminator are. If it is too weak, it overlooks what is wrong with the made points.",
+  "d_rate": "How large the steps of the discriminator are.",
+  "d_waves": "Gives the discriminator the position also as waves, each twice as fine. So it sees fine lines, but it can become too strong.",
+  "#view .switch:has([name=look])": { "name": "Ground", "text": "The ground shows how real the discriminator takes each place to be.", "options": { "flat": "As colours only.", "hills": "Also as height. Points are pushed uphill." } },
+  "#view .toggle:has(#real)": "Shows the real points. The generator never sees them.",
+  "#view .toggle:has(#arrows)": "Shows where the discriminator pushes the made points. This is all the generator ever learns from.",
+  "#view .toggle:has(#sheet)": "Lays a net over the noise and shows how the generator bends it. It can stretch and fold the net, but not tear it.",
+  "#view .toggle:has(#trail)": "The way of the middle of all made points. Circles mean that the two only chase each other.",
+  "#places": { "name": "Camera and video", "options": { "whole": "Turns back to the whole picture.", "film": "Plays the game once and saves it as a video file on your computer." } },
+  "[role=tablist]": { "name": "Below the picture", "options": {
+    "tab-loss": "The loss of both. Unlike elsewhere, a falling line does not say that the points get better.",
+    "tab-distance": "How far the made points as a whole are from the real ones. Lower is better.",
+    "tab-shares": "How much of the shape gets points at all." } }
+}

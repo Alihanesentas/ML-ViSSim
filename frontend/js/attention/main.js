@@ -453,7 +453,7 @@ function showControls() {
   for (const [id, list] of Object.entries(controls())) {
     $(id).replaceChildren(...list.map((control) => {
       const { name } = control, set = (value, live) => { plan[name] = value; fit(name); changed(live ? 350 : 0); };
-      if (control.flag) return element("label", { class: "toggle flag" }, control.label, element("input", { type: "checkbox", checked: plan[name], onchange: (event) => set(event.target.checked) }), element("i"));
+      if (control.flag) return element("label", { class: "toggle flag", "data-name": name }, control.label, element("input", { type: "checkbox", checked: plan[name], onchange: (event) => set(event.target.checked) }), element("i"));
       return slider(control, plan[name], set);
     }));
   }
