@@ -127,6 +127,19 @@ def test_an_example_brings_its_settings_and_its_text(page, address):  # noqa: F8
     expect(page.locator("#say")).to_contain_text("nobody has taught")
 
 
+def test_a_slider_changes_the_solution_without_training(page, address):  # noqa: F811
+    open_lab(page, address, "family")
+    first = page.locator("#scores strong").all_inner_texts()
+    page.get_by_label("The number k", exact=True).fill("1.5")
+    page.get_by_label("The number k", exact=True).press("Enter")
+    page.wait_for_function("decodeURIComponent(location.hash).includes('\"k\":1.5')")
+    ready(page)
+    then = page.locator("#scores strong").all_inner_texts()
+    # Another error for this k, and the same average: the network is still the same one.
+    assert then[0] != first[0] and then[1] == first[1]
+    expect(page.locator("#about")).to_contain_text("Steps for this k alone")
+
+
 def test_the_list_leads_to_every_page(page, address):  # noqa: F811
     open_lab(page, address, "curves")
     links = page.locator(".pages a")
@@ -153,7 +166,7 @@ def test_a_lab_is_saved_as_a_video(page, address):  # noqa: F811
     assert video["seconds"] > 1
 
 
-@pytest.mark.parametrize("lab", ["digits", "world", "dimensions", "astray"])
+@pytest.mark.parametrize("lab", ["digits", "world", "dimensions", "astray", "family"])
 def test_a_phone_shows_a_lab_without_scrolling_sideways(browser, address, lab):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     page.add_init_script(SEEN)

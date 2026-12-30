@@ -14,6 +14,7 @@ export const PAGES = {
   ],
   "Learning a law of nature": [
     ["lab.html?page=astray", "When a PINN goes wrong", "astray", "Ten networks learn one equation. Many get stuck or miss a push, and two ways help them."],
+    ["lab.html?page=family", "One network for every setting", "family", "It learns the law for all frictions at once. Then a slider changes the solution without training."],
   ],
   "Learning from examples": [
     ["borders.html", "Drawing borders", "borders", "Ten classifiers part two classes, from the perceptron to gradient boosting."],

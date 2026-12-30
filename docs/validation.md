@@ -78,6 +78,7 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Standard errors and 95 % regions | 600 collections of data | `test_uncertainty.py::test_the_region_holds_the_truth_95_times_in_100` |
 | Differential equations | solutions known as a formula, and the order of the error | `test_reference.py::test_the_error_shrinks_as_the_theory_says` |
 | Networks that go wrong with an equation: the solutions they are measured against | Runge–Kutta | `test_law_labs.py::test_the_solutions_are_those_of_runge_kutta` |
+| One network for every setting: the solutions it is measured against | Runge–Kutta | `test_law_labs.py::test_the_solutions_for_every_k_are_those_of_runge_kutta` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
 | k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |

@@ -5,6 +5,7 @@ from labs.bandits import BANDITS
 from labs.curves import CURVES
 from labs.digits import DIGITS
 from labs.dimensions import DIMENSIONS
+from labs.family import FAMILY
 from labs.forecast import FORECAST
 from labs.making import MAKING
 from labs.meaning import MEANING
@@ -19,6 +20,7 @@ from labs.world import WORLD
 
 LABS = {
     "astray": ASTRAY,
+    "family": FAMILY,
     "curves": CURVES,
     "nearness": NEARNESS,
     "dimensions": DIMENSIONS,

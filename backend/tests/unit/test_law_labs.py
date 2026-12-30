@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from labs import LABS, astray
+from labs import LABS, astray, family
 
 
 def settings(lab, method, **other):
@@ -115,3 +115,65 @@ def test_the_times_stay_inside_and_only_a_part_of_them_moves():
     assert len(asked) == s.points and 0 < asked.min() and asked.max() < s.far
     assert (np.abs(asked - s.far / 2) < 0.3).sum() > 10
     assert set(astray.evenly(s.points // 2, s.far).round(4)) <= set(asked)
+
+
+# ---- One network for every setting
+
+
+@pytest.mark.parametrize("law", family.LAWS)
+@pytest.mark.parametrize("k", [0, 0.6, 3])
+def test_the_solutions_for_every_k_are_those_of_runge_kutta(law, k):
+    slope, begin = {
+        "spring": (lambda _t, u: np.array([u[1], -k * u[1] - 4 * u[0]]), [1, 0]),
+        "growth": (lambda _t, u: k * u * (1 - u), [0.1]),
+        "swing": (lambda t, u: np.sin(2 * t) - k * u, [1]),
+    }[law]
+    theirs = runge_kutta(slope, begin, family.FAR, 6000)[:, 0]
+    ours = family.LAWS[law][2](np.linspace(0, family.FAR, 6001), k)
+    assert np.abs(ours - theirs).max() < 1e-9
+
+
+def average(method, **other):
+    s = settings("family", method, **other)
+    last = list(LABS["family"].methods[method].run(s))[-1]
+    return last.marks["off the solution, in %"]["for all k from 0 to 2"]
+
+
+@pytest.mark.parametrize("law", family.LAWS)
+def test_one_training_is_enough_for_every_k(law):
+    """Measured: 0.2 to 3.6 % at worst in ten seeds, and 7 to 71 % for copies of four solutions."""
+    errors = [average("together", law=law, seed=seed) for seed in range(3)]
+    assert max(errors) < 5
+    assert np.median([average("copied", law=law, seed=seed) for seed in range(3)]) > 3
+    assert average("alone", law=law) > 30
+
+
+def test_the_slider_trains_nothing_again(monkeypatch):
+    s = settings("family", "together", steps=60)
+    before = list(LABS["family"].methods["together"].run(s))
+    monkeypatch.setattr(family, "train", None)
+    for s.k in (0.0, 1.3, 3.0):
+        after = list(LABS["family"].methods["together"].run(s))
+        assert after[-1].facts["Steps for this k alone"] == "0"
+        assert after[-1].scores[0] != before[-1].scores[0]
+        assert after[-1].scores[1] == before[-1].scores[1]
+
+
+def test_beyond_its_training_the_law_breaks():
+    _, inside = example("family", "Move the friction")
+    _, outside = example("family", "Beyond what it knows")
+    name = "law broken for this k, as a power of ten"
+    assert outside[-1].marks[name] > inside[-1].marks[name] + 1.5
+    assert outside[-1].marks["off the solution, in %"]["for this k"] > 10
+
+
+def test_the_broken_law_is_that_of_differences():
+    task = family.Task("spring", "all", 2.0, 12, 50, 3)
+    k, h = 1.3, 1e-3
+    x = [np.column_stack([family.T + move, np.full(len(family.T), k)]) for move in (-h, 0, h)]
+    before, u, after = (
+        task.network.forward(task.theta, one[None], frozenset({(0, 0)}), task.scales)[0][(0, 0)]
+        for one in x
+    )
+    off = (after - 2 * u + before) / h**2 + k * (after - before) / (2 * h) + 4 * u
+    assert task.broken(task.theta, k) == pytest.approx(off.ravel(), abs=1e-4)
