@@ -6,7 +6,7 @@ const make = (label, text, model, start, walkers, fields = {}) => ({
   label, text,
   kept: {
     fields: { ...DATA, ...fields }, model, start,
-    walkers: walkers.map(([algorithm, settings = {}], i) => ({ color: `--run-${i + 1}`, algorithm, settings, touched: true })),
+    walkers: walkers.map(([algorithm, settings = {}], i) => ({ color: `--way-${i + 1}`, algorithm, settings, touched: true })),
   },
 });
 
