@@ -1,5 +1,6 @@
 // The page on which agents learn to cross a maze. Every value and every move is one of the training.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { EXAMPLES, USUAL } from "./examples.js";
@@ -359,6 +360,7 @@ function showControls() {
       if (!chosen.length) event.target.checked = true;
       else { plan.rules = chosen; changed(); }
     } }), element("i", { class: "dot" }), label)));
+  showChecked({ subject: `agent ${plan.rules[0]}` });
   showUndo();
 }
 

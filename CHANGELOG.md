@@ -2,6 +2,12 @@
 
 ## Not released yet
 
+- **Depth as a redshift:** a switch beside **Depth colours** shows how deep a place lies by the colour of light that falls into it, from
+  red (700 nm) at the highest cost to violet (400 nm) at the lowest. The frequency grows in proportion to the depth, the colours are
+  those of real light of that wavelength as far as a screen can show them, and the scale says both the cost and the nanometres.
+- **A guide to all simulations:** ten chapters lead from the first step downhill to networks, evolution and laws of nature, in an order
+  where each part needs only the ones before it. An example opens with its part of the guide beside the picture. Most parts end
+  with a question to answer before looking, and a list at the end says where each word is explained.
 - **A new look for all pages:** still dark, with one lit picture in the middle, a typeface of its own, sliders like rulers and
   balls with light and shadow that roll from step to step. Every picture has the same colours for the same things, and a lab says
   in one line what its colours mean. Zooming is smoother, and paths keep their width on the screen.

@@ -10,6 +10,7 @@ import { Ground } from "./ground.js";
 import { Note } from "./note.js";
 import { Swarm } from "./swarm.js";
 import { calm } from "../core/page.js";
+import { lightOf, wavelengthAt } from "../core/spectrum.js";
 import { isLight } from "../core/theme.js";
 
 const TALL = 0.95;
@@ -31,6 +32,8 @@ const OLDEST = 0.28;
 const FAR = 5.7;
 // A changed surface moves into its new shape. After this many milliseconds a third of the way is left.
 const MORPH = 75;
+// Colours of light are full ones. This much of them leaves room for light and shadow, and for the paths.
+const LIT = 0.6;
 // How much of the surface is left under the nets that some rows make.
 const UNDER = 0.4;
 
@@ -156,6 +159,12 @@ export class Scene {
   /** Whether the height is shown in colour as well: in the dark the deeper, the darker, on paper from yellow to dark red. */
   setDepth(on) {
     this.depth = on;
+    this.rebuild();
+  }
+
+  /** Whether depth is shown as the colour of light that falls into it, from red to violet. */
+  setRedshift(on) {
+    this.redshift = on;
     this.rebuild();
   }
 
@@ -393,6 +402,7 @@ export class Scene {
 
   /** The colours from the lowest to the highest place, as a list of red, green and blue. */
   #shades() {
+    if (this.depth && this.redshift) return Float32Array.from(Array.from({ length: 256 }, (_, k) => lightOf(wavelengthAt(1 - k / 255))).flat(), (part) => part * LIT);
     const names = this.depth ? ["--depth-0", "--depth-1", "--depth-2", "--depth-3", "--depth-4"] : ["--low", "--high"];
     const colors = names.map((name) => this.#color(name)), mix = new THREE.Color(), out = new Float32Array(3 * 256);
     for (let k = 0; k < 256; k++) {

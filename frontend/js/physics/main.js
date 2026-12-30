@@ -1,5 +1,6 @@
 // The page on what equations add to a network: the same training with and without them, step by step.
 import { ApiError, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { element, short } from "../core/format.js";
 import { $, clock, connectKeys, connectSteps, connectTabs, floats, grouped, pause, say } from "../core/page.js";
 import { showPages } from "../core/pages.js";
@@ -451,6 +452,7 @@ function connect() {
 }
 
 showPages();
+showChecked({ subject: "page physics" });
 connect();
 const kept = recall();
 if (kept) {

@@ -1,5 +1,6 @@
 // The page on which ten methods learn a border between two classes of points.
 import { get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { EXAMPLES, FIRST, USUAL } from "./examples.js";
 import { BorderPlane } from "./plane.js";
 import { forget, showTrials } from "./trials.js";
@@ -242,6 +243,7 @@ function set(name, value) {
 
 function showControls() {
   const { plan, choices } = state;
+  showChecked({ subject: `border ${plan.method}` });
   for (const [id, controls] of Object.entries(CONTROLS)) {
     $(id).replaceChildren(...controls.filter(({ only }) => !only || only(plan)).map((control) => {
       const { name } = control;

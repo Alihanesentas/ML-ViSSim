@@ -22,7 +22,11 @@ LINES = re.findall(
 
 
 def test_every_page_is_in_the_list_and_has_a_picture():
-    pages = {page.name for page in WEB_CLIENT.glob("*.html")} - {"lab.html", "simulations.html"}
+    pages = {page.name for page in WEB_CLIENT.glob("*.html")} - {
+        "lab.html",
+        "simulations.html",
+        "guide.html",
+    }
     assert {href for href, _ in LINES} == pages | {"playground.html?goal=solve"} | {
         f"lab.html?page={name}" for name in LABS
     }

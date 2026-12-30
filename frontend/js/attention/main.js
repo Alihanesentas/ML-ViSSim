@@ -1,5 +1,6 @@
 // The page on which a small transformer learns a task, with everything it looks at.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { drawLines, drawMaps, drawTiles, layout, tone } from "./arcs.js";
 import { EXAMPLES, FIRST, TASKS, USUAL } from "./examples.js";
 import { filmButton } from "../core/film.js";
@@ -294,7 +295,8 @@ function showHeads() {
   if (playing === "time" || job.state === "running" && !state.stopped) return;
   asking = setTimeout(async () => {
     const found = await post("heads_attention", { id: job.id, moment: frame }).catch(() => null);
-    if (!found || job.id !== state.job.id) return;
+    // The same training once more has the same name, but a new list.
+    if (!found || heads !== state.heads) return;
     heads.set(frame, found.heads);
     if (state.frame === frame) writeHeads(frame);
   }, 200);
@@ -597,6 +599,7 @@ function welcome() {
 }
 
 showPages();
+showChecked({ subject: "page attention" });
 // A link to certain settings is there to show them, not the tour.
 const shared = location.hash.length > 1;
 state.choices = await get("attention_choices").catch((error) => { say(error.message); throw error; });
