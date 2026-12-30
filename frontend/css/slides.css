@@ -20,9 +20,9 @@ a:focus-visible { outline: 2px solid var(--run-1); outline-offset: 2px; }
 .mathematics sub { font-size: .7em; line-height: 0; }
 
 /* What is measured at this step. Numbers keep their place while they change. */
-.readout { grid-template-columns: auto 1fr; gap: 0 20px; margin: 0 0 22px; border-top: 1px solid var(--line); }
+.readout { grid-template-columns: auto 1fr; gap: 0; margin: 0 0 22px; border-top: 1px solid var(--line); }
 .readout dt, .readout dd { display: flex; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--grid); }
-.readout dt { gap: 9px; color: var(--ink); }
+.readout dt { gap: 9px; padding-right: 20px; color: var(--ink); }
 .readout dt .dot { align-self: center; }
 .readout dd { justify-content: flex-end; gap: 10px; white-space: nowrap; }
 .readout b { font-weight: 500; }
@@ -63,7 +63,7 @@ footer .next { background: var(--press); color: var(--on-press); border-color: t
 footer .next:hover:not(:disabled) { background: var(--strong); }
 
 /* The last one is a list of everything. */
-.slide.all { display: block; overflow-y: auto; scrollbar-width: thin; }
+.slide.all { display: block; overflow-y: auto; scrollbar-width: thin; padding-top: 22px; }
 .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin: 0 0 26px; }
 .categories { columns: 4 230px; column-gap: 32px; }
 .categories section { break-inside: avoid; margin: 0 0 20px; }
@@ -87,6 +87,7 @@ footer .next:hover:not(:disabled) { background: var(--strong); }
   .telling > p { font-size: 15px; line-height: 1.4; margin-bottom: 10px; }
   .readout { margin-bottom: 12px; }
   .readout dt, .readout dd { padding: 4px 0; }
+  .readout dt { padding-right: 14px; }
   .readout .unit { padding: 2px 0; }
   .slide .open { padding: 11px 16px; }
   /* The last slide names them all. */
@@ -95,7 +96,9 @@ footer .next:hover:not(:disabled) { background: var(--strong); }
   .player output { min-width: 84px; }
   .stage > .plot { left: 8px; top: 10px; width: calc(100% - 16px); height: calc(100% - 68px); }
   footer { margin: 10px 14px 0; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-  .slide.all { display: block; padding: 0 14px; }
+  .slide.all { display: block; padding: 8px 14px 0; }
+  .ways a { padding: 11px 0; }
+  .top .skip { padding: 11px 0; }
   .categories { columns: 1; }
   .categories a { padding: 10px 0; }
 }
