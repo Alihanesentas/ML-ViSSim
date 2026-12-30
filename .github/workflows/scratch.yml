@@ -1,0 +1,20 @@
+name: Scratch
+on: {push: {branches: ["scratch/faster-pages"]}}
+permissions: {contents: read}
+jobs:
+  go:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: {os: [ubuntu-latest, macos-latest], part: [0, 1, 2]}
+    env: {PART: "${{ matrix.part }}/3"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
+      - run: pip install -r backend/requirements-browser.txt
+      - run: python standalone/build.py site
+      - run: MODE=server python .github/measure.py
+      - run: MODE=site python .github/measure.py
+      - run: MODE=site PROFILE=1 python .github/measure.py
