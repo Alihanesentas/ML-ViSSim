@@ -1,5 +1,6 @@
 """All labs. A new one is one more line here and one in frontend/js/core/pages.js."""
 
+from labs.astray import ASTRAY
 from labs.bandits import BANDITS
 from labs.curves import CURVES
 from labs.digits import DIGITS
@@ -17,6 +18,7 @@ from labs.unusual import UNUSUAL
 from labs.world import WORLD
 
 LABS = {
+    "astray": ASTRAY,
     "curves": CURVES,
     "nearness": NEARNESS,
     "dimensions": DIMENSIONS,

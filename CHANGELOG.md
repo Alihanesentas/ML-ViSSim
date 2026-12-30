@@ -2,6 +2,10 @@
 
 ## Not released yet
 
+- **When a PINN goes wrong:** a new lab. Ten networks with other first weights learn the same equation. With growth up to a
+  limit most of them get stuck at zero with a low cost, and a short push falls between the times at which the law is asked.
+  Two ways help, each where it fits: letting the range grow piece by piece, and moving the times to where the law is
+  broken most. The cost everywhere stands beside the cost of the training.
 - **What physics adds:** a new page on which the same network learns from measurements alone and from measurements and typed-in
   equations, from the same first weights, on the same rows and with the same number of steps. The loss is a list of any
   length: each term has a name, an equation, a weight and points of its own. The errors are measured where there were
