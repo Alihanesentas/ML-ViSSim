@@ -472,12 +472,12 @@ def test_what_was_made_can_be_changed_by_hand(page):
 
 
 def test_the_list_of_pages_leads_to_the_equations(page):
-    page.locator(".pages summary").click()
+    page.locator(".pages > details > summary").click()
     page.get_by_role("link", name="Solve an equation (PINN)").click()
     page.wait_for_url("**goal=solve*")
     settle(page)
     assert page.locator("#law").is_visible() and page.locator("#law").input_value()
-    assert page.locator(".pages summary").inner_text().startswith("Solve an equation (PINN)")
+    assert page.locator(".pages > details > summary").inner_text().startswith("Solve an equation (PINN)")
     assert page.locator("#message").inner_text() == ""
 
 

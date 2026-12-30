@@ -88,14 +88,18 @@ export const PAGES = {
   ],
 };
 
-/** Fills the navigation: the open page, and a list of all of them below it. */
+/** A category as it stands in an address: simulations.html?category=neural-networks */
+export const slug = (category) => category.toLowerCase().replace(/[^a-z]+/g, "-");
+
+/** Fills the navigation: the open page, and below it all pages by category. The category of the open page is unfolded. */
 export function showPages() {
   const here = location.pathname.split("/").at(-1) || "index.html", page = new URLSearchParams(location.search).get("page"), goal = new URLSearchParams(location.search).get("goal");
   const open = here === "lab.html" ? `${here}?page=${page ?? "curves"}` : here === "playground.html" && goal === "solve" ? `${here}?goal=solve` : here;
   const all = Object.values(PAGES).flat(), [, title] = all.find(([href]) => href === open) ?? [null, "Pages"];
   const menu = element("details", {},
     element("summary", {}, element("span", {}, title), element("small", {}, `all ${all.length}`)),
-    element("div", {}, element("a", { href: "simulations.html", class: "gallery" }, "All simulations with pictures"), element("a", { href: "simulations.html#way" }, "Introduction in ten steps"), element("a", { href: `guide.html?for=${encodeURIComponent(open)}` }, "This page in the guide"), ...Object.entries(PAGES).map(([name, pages]) => element("section", {}, element("h2", {}, name),
+    element("div", {}, element("a", { href: "simulations.html", class: "gallery" }, "All simulations with pictures"), element("a", { href: "simulations.html#way" }, "Introduction in ten steps"), element("a", { href: `guide.html?for=${encodeURIComponent(open)}` }, "This page in the guide"), ...Object.entries(PAGES).map(([name, pages]) => element("details", { open: pages.some(([href]) => href === open) },
+      element("summary", {}, element("span", {}, name), element("small", {}, pages.length)),
       ...pages.map(([href, label]) => element("a", { href, "aria-current": href === open ? "page" : false }, label))))));
   document.querySelector(".pages").replaceChildren(menu);
   showWay(document.querySelector(".pages"));

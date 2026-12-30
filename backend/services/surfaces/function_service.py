@@ -26,7 +26,7 @@ EXAMPLES = (
     ("Bowl with ripples", "a * (w0^2 + w1^2) - b * cos(k * w0) - b * cos(k * w1)",
      {"a": 0.2, "b": 1.0, "k": 3.0}, (-4, 4)),
     ("Curved valley", "(1 - w0)^2 + a * (w1 - w0^2)^2", {"a": 5.0}, (-2, 3)),
-    ("Sharp fold (not differentiable)", "abs(w0 - a) + b * abs(w1 + w0)", {"a": 1.0, "b": 0.5}, (-4, 4)),
+    ("Sharp fold (kink)", "abs(w0 - a) + b * abs(w1 + w0)", {"a": 1.0, "b": 0.5}, (-4, 4)),
 )  # fmt: skip
 
 

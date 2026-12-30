@@ -97,10 +97,10 @@ def test_the_examples_show_what_they_say(page, example, says):
 
 
 def test_the_two_pages_link_to_each_other(page):
-    page.locator(".pages summary").click()
+    page.locator(".pages > details > summary").click()
     page.get_by_role("link", name="Two numbers").click()
     page.wait_for_selector("#numbers .run")
-    page.locator(".pages summary").click()
+    page.locator(".pages > details > summary").click()
     page.get_by_role("link", name="Whole network").click()
     trained(page)
 

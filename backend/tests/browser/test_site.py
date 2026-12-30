@@ -238,7 +238,7 @@ def test_every_example_opens(page, site):
 
 def test_the_page_of_the_whole_network(page, site):
     page.goto(site)
-    page.locator(".pages summary").click()
+    page.locator(".pages > details > summary").click()
     page.get_by_role("link", name="Whole network").click()
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"

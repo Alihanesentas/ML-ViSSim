@@ -63,7 +63,7 @@ def coloured(page):
 @pytest.mark.parametrize("lab", LABS)
 def test_every_method_shows_the_numbers_of_the_backend(page, address, lab):  # noqa: F811
     open_lab(page, address, lab)
-    expect(page.locator(".pages summary")).to_contain_text(LABS[lab].title)
+    expect(page.locator(".pages > details > summary")).to_contain_text(LABS[lab].title)
     assert page.title() == f"{LABS[lab].title} – ML-ViSSim"
     for name, method in LABS[lab].methods.items():
         page.select_option("#method", name)
@@ -209,7 +209,7 @@ def test_the_list_leads_to_every_page(page, address):  # noqa: F811
     open_lab(page, address, "curves")
     links = page.locator(".pages a")
     expect(links.first).to_be_hidden()
-    page.locator(".pages summary").click()
+    page.locator(".pages > details > summary").click()
     expect(links.first).to_be_visible()
     expect(page.locator(".pages [aria-current]")).to_have_text("Curves and doubt")
     wanted = links.evaluate_all("(all) => all.map((a) => a.href)")
@@ -219,7 +219,7 @@ def test_the_list_leads_to_every_page(page, address):  # noqa: F811
     assert all(page.request.get(link).ok for link in wanted)
     page.keyboard.press("Escape")
     expect(links.first).to_be_hidden()
-    page.locator(".pages summary").click()
+    page.locator(".pages > details > summary").click()
     links.get_by_text("Try or stay").click()
     expect(page).to_have_title("Try or stay – ML-ViSSim")
 
@@ -276,7 +276,7 @@ def test_a_phone_shows_a_lab_without_scrolling_sideways(browser, address, lab): 
     for tab in ("All methods", "Every step"):
         page.get_by_role("tab", name=tab).tap()
         assert page.evaluate("document.documentElement.scrollWidth") == 390
-    page.locator(".pages summary").tap()
+    page.locator(".pages > details > summary").tap()
     expect(page.locator(".pages a").first).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth") == 390
     page.close()
