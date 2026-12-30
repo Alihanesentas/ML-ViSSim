@@ -1,7 +1,0 @@
-[{"name":"guide","url":"guide.html","w":1440,"h":900,"parts":[null],"full":true},
-{"name":"guide-light","url":"guide.html#narrow","w":1440,"h":900,"parts":[null],"js":["document.querySelector('#theme').click()"]},
-{"name":"guide-phone","url":"guide.html#steps","w":390,"h":844,"parts":[null],"max":390},
-{"name":"beside","url":"index.html?guide=steps&open=How%20long%20should%20a%20step%20be%3F","w":1440,"h":900,"parts":[1],"wait":6000},
-{"name":"beside-phone","url":"lab.html?page=sampling&guide=chance&open=Only%20the%20slope","w":390,"h":844,"parts":[1],"wait":5000,"max":390,"full":true},
-{"name":"beside-compare","url":"compare-surfaces.html?guide=ground&open=Squared%20or%20robust%20loss","w":1440,"h":900,"parts":[1],"wait":6000},
-{"name":"gallery","url":"simulations.html","w":1440,"h":900,"parts":[null]}]

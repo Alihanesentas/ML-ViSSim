@@ -1,0 +1,13 @@
+{
+  "k": "The value the solution is shown for. The first and the third method answer at once, without new training. The second one has to train anew for each k.",
+  "law": { "text": "The equation in which k stands. The time runs from 0 to 6.", "options": {
+    "spring": "A spring with friction. k is the friction: the larger, the sooner it comes to rest.",
+    "growth": "Growth up to a limit. k is the speed of growth.",
+    "swing": "Something is pushed back and forth from outside. k is how fast it forgets where it was." } },
+  "top": "The largest k the network is trained for. Move k above it, and it has to guess, because nobody asked it there.",
+  "neurons": "How large the network is. It has to hold the solutions for all k at once, so it needs more than for a single one.",
+  "points": "At how many pairs of a time and a k the law is checked. With few there are gaps in which the law can be broken unseen.",
+  "steps": "How long it is trained. Afterwards moving k costs no further step.",
+  "seed": "The number the first weights and the asked places are made from.",
+  "shown": "How many finished solutions the network is given to copy. Between them it can only guess, as it knows no law."
+}

@@ -1,0 +1,9 @@
+{
+  "high": "How high the new wave is. In practice there were waves from 0.4 to 2.",
+  "moved": "How far the new wave is moved to the side.",
+  "pitch": "How fast the new wave goes up and down. All practised waves had 1, so anything else is a task it is not prepared for.",
+  "rounds": "How long it practises. Each round has 16 new waves, so what is learned is what they have in common.",
+  "points": "How many points of a wave are known, in practice and now. If you click your own, these are taken for the new wave.",
+  "steps": "How many steps are taken on the known points of the new wave. A good beginning needs only one or a few.",
+  "seed": "The number the first weights, the practised waves and the known points are made from."
+}

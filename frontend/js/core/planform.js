@@ -12,7 +12,7 @@ export const TEXT = { name: "text", label: "Text", words: true, when: (plan) => 
 export function row(control, value, options, set) {
   const { label } = control;
   if (!control.pick) return slider(control, value, set);
-  return element("label", { class: "row" }, label, element("select", { "aria-label": label, onchange: (event) => set(event.target.value) },
+  return element("label", { class: "row", "data-name": control.name }, label, element("select", { "aria-label": label, onchange: (event) => set(event.target.value) },
     ...options.map((c) => element("option", { value: c.name, selected: c.name === value }, c.label))));
 }
 
@@ -25,7 +25,7 @@ export function showForm(groups, plan, choices, onset) {
   for (const [id, controls] of Object.entries(groups)) {
     document.getElementById(id).replaceChildren(...controls.filter(({ when }) => !when || when(plan)).map((control) => {
       const { name, label } = control, set = (value) => { plan[name] = value; onset(name); };
-      if (control.words) return element("label", { class: "row" }, label, element("input", { type: "text", value: plan[name], maxlength: choices.most_letters, spellcheck: "false", pattern: "[A-Za-z0-9 +.!?\\-]*[A-Za-z0-9+.!?\\-][A-Za-z0-9 +.!?\\-]*", required: true, title: "Letters from A to Z, digits or + - . ! ?", oninput: (event) => { if (event.target.checkValidity()) set(event.target.value.toUpperCase()); }, onchange: (event) => event.target.reportValidity() }));
+      if (control.words) return element("label", { class: "row", "data-name": name }, label, element("input", { type: "text", value: plan[name], maxlength: choices.most_letters, spellcheck: "false", pattern: "[A-Za-z0-9 +.!?\\-]*[A-Za-z0-9+.!?\\-][A-Za-z0-9 +.!?\\-]*", required: true, title: "Letters from A to Z, digits or + - . ! ?", oninput: (event) => { if (event.target.checkValidity()) set(event.target.value.toUpperCase()); }, onchange: (event) => event.target.reportValidity() }));
       return row(control, plan[name], choices[name], set);
     }));
   }

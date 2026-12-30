@@ -1,0 +1,14 @@
+{
+  "look": { "text": "Which words are drawn. All of them are learned either way.", "options": {
+    "people": "Him and her in pairs, such as king and queen.",
+    "lands": "Lands and their cities.",
+    "all": "All groups at once, and four animals." } },
+  "sentences": "How many sentences are read. They are put together by chance from a few simple patterns. With few, rare words lie anywhere.",
+  "window": "How many words to the left and right count as company. Small puts words with the same use together, large those with the same subject.",
+  "data_seed": "The number the sentences are drawn from.",
+  "epochs": "How often the whole text is gone through.",
+  "rate": "How far the words move for each example. It falls towards the end.",
+  "others": "For each right neighbour so many words are drawn by lot, which it should not take for neighbours.",
+  "size": "In how many directions a word can lie. Few squeeze different meanings together. The picture always shows two.",
+  "seed": "The number the first places and the drawn words are made from."
+}

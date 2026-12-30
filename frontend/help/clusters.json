@@ -1,0 +1,90 @@
+{
+  "use": [
+    "common"
+  ],
+  "#methods": {
+    "name": "Method",
+    "text": "How groups are looked for. Nobody tells the method which point belongs where, or whether there are groups at all.",
+    "options": {
+      "means": "Every point joins the nearest centre, and each centre moves to the middle of its points, again and again. Likes round groups of similar size.",
+      "mixture": "Each group is a cloud of its own width and tilt. A point can belong partly to several.",
+      "density": "Points with enough neighbours grow into groups of any shape. The rest is called noise. The number of groups comes out by itself."
+    }
+  },
+  "groups": "How many groups are made. The method never says that this number is wrong, it simply cuts as asked. The tab How many groups? helps to choose.",
+  "start": {
+    "text": "Where the centres stand before the first step. Another start can end in other groups.",
+    "options": {
+      "random": "On points drawn by lot. Two may begin in the same group and get stuck.",
+      "spread": "Also on points, but rather on ones far away from the centres already set. Usually the better start.",
+      "own": "Where you drag them in the picture."
+    }
+  },
+  "seed": "The number the first centres are drawn from. Only the start changes, not the points.",
+  "shape": {
+    "text": "Which form a group of the mixture may take.",
+    "options": {
+      "full": "Any width in any direction. Fits most, but needs more points to be sure.",
+      "diagonal": "Wide or tall, but never tilted.",
+      "round": "Only circles, each with a size of its own."
+    }
+  },
+  "narrowest": "No group may become thinner than this. Without a limit, one group could shrink onto a single point and count as a perfect fit.",
+  "most": "When to stop if the groups still change. They usually come to rest much earlier.",
+  "near": "How close two points must be to count as neighbours. Too small and everything is noise, too large and all groups melt into one.",
+  "enough": "How many points must be this near, the point itself included, for a group to grow from it. High leaves thin places out.",
+  "kind": {
+    "text": "How the points are made. The method does not know it.",
+    "options": {
+      "blobs": "Round or stretched heaps.",
+      "moons": "Two half circles. A centre cannot stand for them.",
+      "circles": "A core with a ring around it. Both have the same centre.",
+      "squares": "Four corners.",
+      "spirals": "Two arms wound around each other. Only density follows them.",
+      "clouds": "Two heaps side by side.",
+      "own": "Only what you click into the picture."
+    }
+  },
+  "rows": "How many points are made, stray ones included.",
+  "noise": "How far the points of a shape are moved by chance.",
+  "blobs": "How many heaps are made. It need not be the number of groups you look for.",
+  "spread": "How wide a heap is. Wide ones run into each other.",
+  "stretch": "How many times longer than wide a heap is. Long ones are cut in pieces by k-means.",
+  "unlike": "How much the heaps differ in width. At 1 the widest is six times as wide as the narrowest.",
+  "uneven": "How much the heaps differ in their number of points. At 1 the smallest has a tenth of the largest.",
+  "strays": "Which part of the points is thrown in anywhere and belongs to no group. Only DBSCAN can leave them out.",
+  "data_seed": "The number the points are drawn from.",
+  "#clear": "Takes away only the points you clicked.",
+  "#view .switch:has([name=show])": {
+    "name": "View",
+    "options": {
+      "plane": "The points from above, coloured by group.",
+      "space": "A landscape of what the method goes by: how far the nearest centre is, how dense the mixture is, or how many neighbours a place has."
+    }
+  },
+  "#clicks": {
+    "name": "Pointer",
+    "options": {
+      "add": "A click adds a point.",
+      "move": "Drag the first centres to where you want them. The start then becomes yours."
+    }
+  },
+  "#places": {
+    "name": "Camera",
+    "options": {
+      "whole": "Turns back to the first view.",
+      "above": "Looks straight down."
+    }
+  },
+  "[role=tablist]": {
+    "name": "Below the picture",
+    "options": {
+      "tab-progress": "The score of the method after every step.",
+      "tab-starts": "The same search from many starts, to see how often it gets stuck. A click opens one.",
+      "tab-near": "The distance of every point to its neighbours, in order. A sharp bend is a good value for near.",
+      "tab-counts": "Every number of groups tried, with two scores that help to choose."
+    },
+    "covers": "#panel-starts button, #panel-counts button"
+  },
+  "#film": "Plays what is shown here once and saves it as a video file on your computer."
+}

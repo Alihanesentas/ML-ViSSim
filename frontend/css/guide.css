@@ -35,7 +35,7 @@ article p, article li { margin: 0 0 14px; }
 article ul { margin: 0 0 14px; padding-left: 20px; }
 article li { margin-bottom: 8px; }
 dfn { font-style: normal; font-weight: 600; }
-figure { grid-column: 2; grid-row: 1 / span 6; margin: 4px 0 0; }
+article section > figure { grid-column: 2; grid-row: 1 / span 6; margin: 4px 0 0; }
 figure img { display: block; width: 100%; height: auto; aspect-ratio: 640 / 400; object-fit: cover; background: var(--stage); }
 .formula { padding: 10px 0; border: solid var(--line); border-width: 1px 0; font-size: 17px; font-variant-numeric: tabular-nums; }
 
@@ -51,7 +51,7 @@ article .words { columns: 3; column-gap: 32px; padding: 0; list-style: none; max
 .words a { text-decoration: none; }
 .words a:hover { text-decoration: underline; }
 
-@media (max-width: 1100px) { article section { grid-template-columns: minmax(0, 40em); } figure { display: none; } }
+@media (max-width: 1100px) { article section { grid-template-columns: minmax(0, 40em); } article section > figure { display: none; } }
 @media (max-width: 900px) {
   body { padding: 0 20px 30vh; }
   #book { display: block; }

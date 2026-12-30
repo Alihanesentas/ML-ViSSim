@@ -1,5 +1,6 @@
 // The page on which a whole network is trained, with all its numbers.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { Fold } from "./fold.js";
 import { FEATURES, MOST, PLANE, addFeature, bytesOf } from "./features.js";
 import { filmButton } from "../core/film.js";
@@ -331,6 +332,7 @@ function changed() {
 
 function showControls() {
   const { plan, choices } = state;
+  showChecked({ subject: `optimizer ${plan.optimizer}` });
   for (const [id, controls] of Object.entries(CONTROLS)) {
     // An algorithm that needs all points at every step leaves nothing to choose there.
     const used = controls.filter(({ name }) => (name === "batch" ? !optimizerOf(plan.optimizer).whole : !plan.points || !["rows", "noise", "wrong"].includes(name)));

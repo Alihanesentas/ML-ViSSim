@@ -103,6 +103,8 @@ def one_by_one(s):
     def steps(known, seen):
         rows, columns = _begin(s)
         rng, places = np.random.default_rng(s.seed + 1), np.argwhere(known)
+        # Every place carries its share of the price of its row and its column.
+        in_row, in_column = known.sum(axis=1), known.sum(axis=0)
         keep = shown(s.epochs, 60)
         for epoch in range(s.epochs + 1):
             if epoch in keep:
@@ -115,8 +117,8 @@ def one_by_one(s):
             for i, j in places[rng.permutation(len(places))] if epoch < s.epochs else ():
                 missed = seen[i, j] - rows[i] @ columns[j]
                 row = rows[i].copy()
-                rows[i] += s.rate * (missed * columns[j] - s.price * row / COLUMNS)
-                columns[j] += s.rate * (missed * row - s.price * columns[j] / ROWS)
+                rows[i] += s.rate * (missed * columns[j] - s.price * row / in_row[i])
+                columns[j] += s.rate * (missed * row - s.price * columns[j] / in_column[j])
 
     yield from _frames(s, steps)
 

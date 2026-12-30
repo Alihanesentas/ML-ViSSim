@@ -12,7 +12,7 @@ FOLDERS = {"index": "surface", "compare-surfaces": "compare"}
 
 
 class Reader(HTMLParser):
-    """The parts of the guide with their links to examples, all other links, and all explained words."""
+    """The parts of the guide with their links to examples, all other links and explained words."""
 
     def __init__(self):
         super().__init__()

@@ -1,5 +1,6 @@
 // The page on what equations add to a network: the same training with and without them, step by step.
 import { ApiError, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { element, short } from "../core/format.js";
 import { $, clock, connectKeys, connectSteps, connectTabs, floats, grouped, pause, say } from "../core/page.js";
 import { showPages } from "../core/pages.js";
@@ -277,7 +278,7 @@ function showForm() {
   const set = (name) => (value) => { network[name] = value; changed(); };
   $("network-controls").replaceChildren(
     slider(amount("neurons", "Neurons per layer", 2, 40, whole), network.neurons, set("neurons")), slider(amount("layers", "Hidden layers", 1, 3, whole), network.layers, set("layers")),
-    element("label", { class: "row" }, "Method", element("select", { "aria-label": "Method", onchange: ({ target }) => { network.algorithm = target.value; if (target.value === "Gauss-Newton") network.steps = Math.min(network.steps, 150); showForm(); update(); } }, ...["L-BFGS", "Gauss-Newton", "Adam"].map((name) => element("option", { selected: name === network.algorithm }, name)))),
+    element("label", { class: "row", "data-name": "algorithm" }, "Method", element("select", { "aria-label": "Method", onchange: ({ target }) => { network.algorithm = target.value; if (target.value === "Gauss-Newton") network.steps = Math.min(network.steps, 150); showForm(); update(); } }, ...["L-BFGS", "Gauss-Newton", "Adam"].map((name) => element("option", { selected: name === network.algorithm }, name)))),
     slider(amount("steps", "Steps", 10, 3000, { ...whole, fine: true }), network.steps, set("steps")),
     ...(network.algorithm === "Adam" ? [slider(amount("rate", "Learning rate", 0.0001, 0.3, fine), network.rate, set("rate"))] : []),
     slider(amount("seed", "Seed of the first weights", 0, 99, whole), network.seed, set("seed")));
@@ -451,6 +452,7 @@ function connect() {
 }
 
 showPages();
+showChecked({ subject: "page physics" });
 connect();
 const kept = recall();
 if (kept) {

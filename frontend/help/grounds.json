@@ -1,0 +1,15 @@
+{
+  "ground": {
+    "text": "The surface on which the lowest place is looked for. The searchers only ever learn the height of places they ask for. They do not see the picture.",
+    "options": {
+      "valley": "A curved, narrow valley. Its floor is found quickly, but it falls very slowly towards the lowest place.",
+      "ditch": "A straight, narrow valley that lies aslant. Changing one number at a time helps little here.",
+      "bowls": "One large bowl with many small ones in it. A search easily stays in a small one.",
+      "four": "Four places that are equally low. A search may find one or all of them.",
+      "trap": "A wide hollow draws everybody in, but the lowest place is a small, deep hole elsewhere."
+    }
+  },
+  "pairs": "How many numbers a place has: two for each pair. The picture only shows the first pair, and the height is the mean of all. Every pair more makes the search much harder.",
+  "tries": "How often the height of a place may be asked, all searchers together. This is what makes methods comparable. More members use it up in fewer rounds.",
+  "seed": "The number that all chance is made from. The same seed gives the same run again. Try a few before you trust a result, a higher one is not better."
+}

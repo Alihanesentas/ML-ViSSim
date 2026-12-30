@@ -1,5 +1,6 @@
 // The page on which two networks play against each other: one makes points, the other judges them.
 import { ApiError, get, post } from "../core/api.js";
+import { showChecked } from "../core/checked.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { EXAMPLES, USUAL } from "./examples.js";
@@ -310,6 +311,7 @@ const TOUR = [
 ];
 
 showPages();
+showChecked({ subject: "page gan" });
 state.choices = await get("gan_choices").catch((error) => { say(error.message); throw error; });
 // A link to certain settings is there to show them, not the tour.
 const shared = location.hash.length > 1;

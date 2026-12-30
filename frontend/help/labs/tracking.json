@@ -1,0 +1,15 @@
+{
+  "moments": "How many moments the thing is followed.",
+  "noise": "How far a sighting may be from the real place. This is how the world is; what the method believes is set below.",
+  "hidden": "How often nothing is seen. Then the method can only go on as before, and gets less sure.",
+  "wild": "How often a sighting is simply wrong, anywhere on the plane.",
+  "gap": "For how many moments in a row nothing is seen, starting in the middle of the way.",
+  "turns": "How sharply it changes its direction from moment to moment. 0 is nearly straight.",
+  "data_seed": "The number the way and the sightings are drawn from.",
+  "believed": "How blurred the method thinks a sighting is. Too small, and it follows every error; too large, and it hardly listens. Best is the real blur.",
+  "nimble": "How much its speed may change by itself in one moment. Small makes a calm way that misses turns, large a nervous one.",
+  "particles": "How many guesses there are. Few may all be in the wrong place, many only cost time.",
+  "doubt": "Which part of the sightings it holds for simply wrong. At 0 a single wild one drags the belief away.",
+  "seed": "The number the guesses are drawn from.",
+  "stride": "How far the thing usually gets in one moment. If this is too small, the method cannot keep up with it."
+}

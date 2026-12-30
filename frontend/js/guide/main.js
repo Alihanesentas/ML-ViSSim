@@ -1,13 +1,17 @@
 // The guide as one page: its contents, the pictures beside its parts, and the list of words at its end.
-import "../core/theme.js";
 import { element } from "../core/format.js";
 import { beside, lastRead, pageOf, partsOf } from "../core/guide.js";
 import { PAGES } from "../core/pages.js";
+import { isLight, onTheme } from "../core/theme.js";
 
 const pages = new Map(Object.values(PAGES).flat().map(([href, name, picture]) => [href, { name, picture }]));
 const parts = partsOf(document), chapters = [...document.querySelectorAll("main > article")];
 
 // ---- Every link to an example takes its part of the guide along, and says to which page it leads.
+
+// Every picture is there twice, as in the gallery.
+const sourceOf = (picture) => `assets/gallery/${picture}${isLight() ? "-light" : ""}.webp`;
+onTheme(() => { for (const image of document.querySelectorAll("figure img")) image.src = sourceOf(image.dataset.picture); });
 
 let before = null;
 for (const part of parts) {
@@ -17,7 +21,7 @@ for (const part of parts) {
     if (page !== named) link.before(element("small", {}, name));
     named = page;
     // The picture of a page stands where the page comes up for the first time in a row.
-    if (page !== before && !part.querySelector("figure")) part.querySelector("h3").after(element("figure", {}, element("a", { href: beside(link, part.id), tabindex: -1, "aria-hidden": "true" }, element("img", { src: `assets/gallery/${picture}.webp`, alt: "", width: 640, height: 400, loading: "lazy" }))));
+    if (page !== before && !part.querySelector("figure")) part.querySelector("h3").after(element("figure", {}, element("a", { href: beside(link, part.id), tabindex: -1, "aria-hidden": "true" }, element("img", { src: sourceOf(picture), "data-picture": picture, alt: "", width: 640, height: 400, loading: "lazy" }))));
     before = page;
   }
   for (const link of part.querySelectorAll(".open a")) link.href = beside(link, part.id);
@@ -64,5 +68,9 @@ if (kept) document.querySelector(".lead").after(element("p", { class: "kept" }, 
 // The list of pages asks for the part about a page. A link to a part has to look again, since the pictures came after it.
 const wanted = new URLSearchParams(location.search).get("for");
 const goal = wanted ? parts.find((part) => [...part.querySelectorAll(".open a")].some((link) => pageOf(link.href) === wanted)) : location.hash.length > 1 && document.getElementById(location.hash.slice(1));
-goal?.scrollIntoView?.();
-mark();
+// The typeface comes later and moves everything below it. Whoever has begun to scroll by then stays where they are.
+let moved = false;
+for (const what of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(what, () => { moved = true; }, { once: true, passive: true });
+const go = () => { if (!moved) goal?.scrollIntoView?.(); mark(); };
+go();
+Promise.all([document.fonts.ready, new Promise((done) => { if (document.readyState === "complete") done(); else addEventListener("load", done, { once: true }); })]).then(go);

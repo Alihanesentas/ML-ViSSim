@@ -1,0 +1,15 @@
+{
+  "shape": { "text": "How the usual points lie.", "options": {
+    "clouds": "One dense and one thin crowd. What is far for the one is normal for the other.",
+    "ring": "The empty middle is just as strange as the outside, but not every method sees that.",
+    "one": "A single, slanted crowd. A Gaussian fits it well." } },
+  "rows": "How many usual points there are.",
+  "odd": "How many points were thrown in from anywhere. Some land in the crowd by chance, and nobody can find those.",
+  "named": "Which part of all points gets a ring. The method only gives an order, and this is where you cut it off. High finds more odd ones and blames more usual ones.",
+  "data_seed": "The number the points are drawn from.",
+  "trees": "How many trees cut the plane. One alone says little, and from about a hundred on hardly anything changes.",
+  "sample": "How many points each tree gets to see. Few are enough, and often even better, because crowds then do not hide anything.",
+  "seed": "The number the cuts are drawn from.",
+  "neighbours": "With how many nearest points one is compared. Few react to chance, many overlook small groups of odd points.",
+  "trusted": "Which part of the points is taken for surely usual. The cloud is fitted to them only. At 1 the odd ones pull at it as well."
+}

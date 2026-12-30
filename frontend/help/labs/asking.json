@@ -1,0 +1,11 @@
+{
+  "ground": { "text": "Where the points lie and what is difficult about it.", "options": {
+    "moons": "Two half circles. Only the answers near the border matter.",
+    "island": "A few points of one colour lie far away behind the other colour. Who never asks there is sure and wrong.",
+    "fog": "On the right the answer is drawn by lot. Asking there is a waste, though it always looks uncertain." } },
+  "kind": { "text": "Who draws the border from the answers.", "options": {
+    "hills": "It is made of soft hills. Far from every answer it says that it does not know.",
+    "net": "It is also sure of itself where it has never been. That misleads methods that trust its doubt." } },
+  "count": "How many answers it may ask for. Two are given at the beginning. The points you click are asked about first.",
+  "seed": "The number the points and all chance are made from."
+}
