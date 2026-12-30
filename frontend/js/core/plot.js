@@ -9,7 +9,8 @@ const LETTER = 6.4, LINE = 15;
 const drawn = new WeakMap(), resized = new ResizeObserver((entries) => {
   for (const { target } of entries) {
     const { spec, size } = drawn.get(target);
-    if (`${target.clientWidth} ${target.clientHeight}` !== size) plot(target, spec);
+    // An empty one was emptied by its page.
+    if (target.childElementCount && `${target.clientWidth} ${target.clientHeight}` !== size) plot(target, spec);
   }
 });
 

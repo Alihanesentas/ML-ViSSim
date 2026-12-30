@@ -16,7 +16,7 @@ import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 
 const LETTERS = ["A", "B", "C", "D"];
-const COLORS = ["--run-1", "--run-2", "--run-3", "--run-4"];
+const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
 const DATA = [
   { name: "samples", label: "Points", low: 10, high: 1000, whole: true }, { name: "noise", label: "Noise", low: 0, high: 3, fine: true },
   { name: "outliers", label: "Share of outliers", low: 0, high: 0.5 }, { name: "seed", label: "Seed of the data", low: 0, high: 99, whole: true },
@@ -181,7 +181,7 @@ function walksFilm() {
     const { range, heights: kind } = state.shown.plan;
     return `${range === "own" ? "Every surface has its own height scale" : `All heights: ${between(panes[0].scene)}`}${kind === "log" ? ", compressed" : ""}`;
   };
-  const words = () => [{ color: "--ink", text: `Step ${state.moment} of ${last}` }, { color: "--depth-2", text: heights() }];
+  const words = () => [{ color: "--ink", text: `Step ${state.moment} of ${last}` }, { color: "--soft", text: heights() }];
   return { scene: sheet, words, play: () => play(true), over: () => !state.playing, gone: () => state.shown.panes !== all };
 }
 

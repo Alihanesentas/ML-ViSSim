@@ -419,7 +419,7 @@ function filmOf() {
   let over = false;
   const words = () => {
     const { step, exam } = state.reading.frames[state.frame], text = state.run.task === "text";
-    return [{ color: "--depth-2", text: `After ${grouped(step)} steps: ${percent(exam.answers ?? exam.right, 0)} of the ${text ? "characters guessed" : "answers"} right` }];
+    return [{ color: "--violet", text: `After ${grouped(step)} steps: ${percent(exam.answers ?? exam.right, 0)} of the ${text ? "characters guessed" : "answers"} right` }];
   };
   const start = () => play("time", () => play("write", () => { over = true; }));
   return { scene: film, words, play: start, over: () => over || !state.playing, gone: () => state.job.id !== job.id };

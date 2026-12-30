@@ -189,7 +189,7 @@ function show(run, key) {
   const lowest = Math.min(...[...surface.path_cost, ...surface.cost.flat()].filter((cost) => cost !== null));
   scene.setSurface(surface, { places: [], cost: lowest }, null, true);
   const none = surface.path0.map(() => 0);
-  scene.setRuns([{ color: "--run-1", w0: surface.path0, w1: surface.path1, cost: surface.path_cost, slope0: none, slope1: none }]);
+  scene.setRuns([{ color: "--way-1", w0: surface.path0, w1: surface.path1, cost: surface.path_cost, slope0: none, slope1: none }]);
   $("slope-keys").replaceChildren(...run.history.slopes.map((_, k) => element("span", { style: `--run:${layerColor(k)}` }, element("i"), layerName(k))));
   setFrame(frames.length - 1);
 }

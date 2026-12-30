@@ -152,7 +152,7 @@ export class Scene {
     });
   }
 
-  /** Whether the height is shown in colour as well: the deeper, the darker. */
+  /** Whether the height is shown in colour as well: from yellow at the lowest place to dark red. */
   setDepth(on) {
     this.depth = on;
     this.rebuild();
@@ -209,7 +209,7 @@ export class Scene {
   #veil() {
     if (!this.ground || !this.clear) return;
     const under = (this.walkers ?? []).some(({ ground }) => ground?.group.visible);
-    this.ground.material.opacity = (this.depth ? 0.86 : 0.42) * (under ? UNDER : 1);
+    this.ground.material.opacity = (this.depth ? 0.94 : 0.42) * (under ? UNDER : 1);
   }
 
   /**
@@ -338,11 +338,13 @@ export class Scene {
     this.marks = new THREE.Group();
     this.surface.add(this.marks);
     if (!clear) this.#buildWalls(place);
-    const contours = new THREE.BufferGeometry();
-    contours.setAttribute("position", new THREE.Float32BufferAttribute(this.#contours(place), 3));
-    this.marks.add(this.#lines(contours, "--contour", clear ? 0.2 : 0.3));
+    // On the bright ground below the lines are dark, on the dark ground above they are pale.
+    const all = this.#contours(place), low = [], high = [];
+    for (let k = 0; k < all.length; k += 6) (this.depth && all[k + 1] > TALL * 0.55 ? high : low).push(...all.slice(k, k + 6));
+    const lines = (points) => new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+    this.marks.add(this.#lines(lines(low), this.depth ? "--contour" : "--contour-plain", clear ? 0.26 : 0.34), this.#lines(lines(high), "--contour-high", clear ? 0.2 : 0.26));
     // The floor below a see-through surface is its map.
-    if (clear) this.marks.add(this.#lines(contours.clone().scale(1, 0, 1).translate(0, BASE, 0), "--map", 0.35));
+    if (clear) this.marks.add(this.#lines(lines(all).scale(1, 0, 1).translate(0, BASE, 0), this.depth ? "--map" : "--contour-plain", 0.35));
 
     this.rounds = [];
     for (const w of this.ring ? this.minimum.places : []) {
@@ -570,7 +572,7 @@ export class Scene {
       });
       // A pale edge keeps the line apart from the surface and from itself where it crosses.
       const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), thinning(fading(color, age), this.thin), Math.max(matrices.length, 1));
-      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * 1.8, thick * 1.8, 1, 8, 1, true), thinning(fading(this.#color("--edge"), age, 0.55), this.thin), line.instanceMatrix.count);
+      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * 1.8, thick * 1.8, 1, 8, 1, true), thinning(fading(this.#color("--edge"), age, 0.7), this.thin), line.instanceMatrix.count);
       matrices.forEach((m, k) => line.setMatrixAt(k, m));
       const middles = flatOf(matrices.map((m) => (m === nowhere ? null : new THREE.Vector3().setFromMatrixPosition(m))));
       edge.instanceMatrix = line.instanceMatrix;
