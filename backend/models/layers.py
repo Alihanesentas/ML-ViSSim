@@ -13,7 +13,7 @@ def times(a: np.ndarray, b: np.ndarray, turned: bool = False) -> np.ndarray:
 
 
 def opened(z: np.ndarray) -> np.ndarray:
-    """The sigmoid. Far below 0 the answer is 0 anyway, and exp would leave the range of its numbers."""
+    """The sigmoid. Far below 0 it is 0 anyway, and exp would leave the range of its numbers."""
     gate = np.maximum(z, -80)
     np.exp(np.negative(gate, out=gate), out=gate)
     gate += 1

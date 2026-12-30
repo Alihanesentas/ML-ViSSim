@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from app import create_app
 from core.packing import packed, unpacked
-from models import layers
 from models.denoiser import Denoiser
 from models.layers import Adam
 from services.data.distance_service import SIDES, Judge
@@ -44,10 +44,8 @@ def trained(plan):
     return networks, [loss for _step, loss, _network in steps[1:]]
 
 
-@pytest.mark.parametrize("in_browser", [False, True])
 @pytest.mark.parametrize("waves", [0, 2])
-def test_backpropagation_agrees_with_the_loss(waves, in_browser, monkeypatch):
-    monkeypatch.setattr(layers, "IN_BROWSER", in_browser)
+def test_backpropagation_agrees_with_the_loss(waves):
     net, rng = Denoiser((5, 4), waves), np.random.default_rng(3)
     x, noise, time = rng.normal(size=(30, 2)), rng.normal(size=(30, 2)), rng.random(30)
     w = net.begin(rng, float) + 0.3 * rng.normal(size=net.count)
@@ -345,6 +343,27 @@ def test_a_card_is_given_the_same_training(client, post):
     other.go_on(60)
     assert taken["state"] == "done" and taken["moments"] == other.describe()["moments"]
     assert taken["loss"] == pytest.approx(other.describe()["loss"], rel=1e-6)
+
+
+def test_a_training_goes_from_one_program_to_another(post, client):
+    plan = {"steps": 40, "neurons": 8, "seed": 21}
+    id = post("begin_diffusion", **plan)["id"]
+    assert client.post("/give_diffusion", json={"id": id}).status_code == 400  # it is not over
+    while post("train_diffusion", id=id)["state"] == "learning":
+        pass
+    given, other = post("give_diffusion", id=id), create_app().test_client()
+    other.post("/begin_diffusion", json=plan)
+    assert other.post("/take_diffusion", json=given).get_json()["state"] == "done"
+    walk = {"id": id, "moment": 5, "points": 30}
+    assert other.post("/walk_diffusion", json=walk).get_json() == post("walk_diffusion", **walk)
+
+
+def test_a_network_that_is_only_asked_says_the_same():
+    net, rng = Plan(neurons=9).net(), np.random.default_rng(3)
+    numbers, given = net.begin(rng), rng.normal(size=(7, net.sizes[0])).astype(np.float32)
+    kept = given.copy()
+    assert (net.ends(numbers, given) == net.run(numbers, given)[-1][0]).all()
+    assert (given == kept).all()
 
 
 def test_it_needs_no_threads_and_no_large_packages():

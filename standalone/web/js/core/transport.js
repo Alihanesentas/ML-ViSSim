@@ -64,6 +64,11 @@ export async function send(path, { method = "GET", body } = {}) {
     if (!worker) quiet = setTimeout(launch, QUIET);
     return answer;
   }
+  return fromPython(path, { method, body });
+}
+
+/** Asks Python, also for what is known already. */
+export async function fromPython(path, { method = "GET", body } = {}) {
   if (!worker) launch();
   // Python may still have to learn what the page has shown already.
   if (body && "id" in JSON.parse(body)) await caughtUp;

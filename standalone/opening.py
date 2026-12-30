@@ -1,11 +1,11 @@
 """What every page asks for when it is opened, answered beforehand.
 
-Without a server a page would have to wait until Python has arrived and has calculated. The first answers are always
-the same, so `build.py` lets the backend give them once and puts them beside the pages, in the folder `first`. The page
-shows them at once, and Python follows behind it.
+Without a server a page would have to wait until Python has arrived and has calculated. The first
+answers are always the same, so `build.py` lets the backend give them once and puts them beside the
+pages, in the folder `first`. The page shows them at once, and Python follows behind it.
 
-The labs all ask in the same way. What the other pages ask is in `opening.json`. After a change to their usual settings
-write it anew, with everything in `backend/requirements-browser.txt` installed:
+The labs all ask in the same way. What the other pages ask is in `opening.json`. After a change to
+their usual settings write it anew, with everything in `backend/requirements-browser.txt` installed:
 
     python standalone/opening.py
 """
@@ -20,10 +20,14 @@ from urllib.parse import parse_qsl, urlsplit
 HERE = Path(__file__).resolve().parent
 ASKED = HERE / "opening.json"
 LARGE = 100_000  # signs. A longer answer gets a file of its own.
-# These leave something behind that later requests build on, so Python has to be asked for them again.
+# These leave something behind that later requests build on, so Python is asked for them again.
 LEAVES = ("generate_data", "configure_model", "define_function", "begin_diffusion")
 # The trainings that are over in a first answer: what begins them, and what lets them go on.
-TRAINS = {"begin_diffusion": "train_diffusion", "begin_gan": "train_gan", "train_attention": "continue_attention"}
+TRAINS = {
+    "begin_diffusion": "train_diffusion",
+    "begin_gan": "train_gan",
+    "train_attention": "continue_attention",
+}
 
 ALL = {"since": 10**6, "frames": 10**6}  # nothing that was learned before has to be sent again
 
@@ -40,7 +44,7 @@ def name_of(page: str) -> str:
 
 
 def asked_by_lab(name: str) -> list:
-    """What `frontend/js/lab/main.js` asks for: the first method, with all settings at their usual values."""
+    """What `frontend/js/lab/main.js` asks for: the first method with its usual settings."""
     from labs import LABS
     from labs.lab import Choice
 
@@ -55,11 +59,13 @@ def asked_by_lab(name: str) -> list:
 def pages() -> dict[str, list]:
     from labs import LABS
 
-    return json.loads(ASKED.read_text("utf-8")) | {f"lab.html?page={name}": asked_by_lab(name) for name in LABS}
+    return json.loads(ASKED.read_text("utf-8")) | {
+        f"lab.html?page={name}": asked_by_lab(name) for name in LABS
+    }
 
 
 def answers(asked: list) -> list[dict]:
-    """The answers of a backend that knows nothing yet, as they come to the page one after the other."""
+    """The answers of a backend that knows nothing yet, one after the other."""
     from app import create_app
 
     client, found = create_app().test_client(), []
@@ -77,14 +83,21 @@ def answers(asked: list) -> list[dict]:
             while state in ("learning", "running"):
                 state = answer(TRAINS[path], {"id": content["id"]} | ALL)["state"]
             content = answer(path, body)
-        found.append({"path": path, "body": body, "content": content} | after(path, body, content, answer))
+        found.append(
+            {"path": path, "body": body, "content": content} | after(path, body, content, answer)
+        )
     return found
 
 
 def after(path: str, body: dict, content: dict, answer) -> dict:
     """What Python is asked once it has arrived, so that it knows what the page knows."""
     if path == "begin_diffusion":
-        return {"again": [[path, body], ["take_diffusion", answer("give_diffusion", {"id": content["id"]})]]}
+        return {
+            "again": [
+                [path, body],
+                ["take_diffusion", answer("give_diffusion", {"id": content["id"]})],
+            ]
+        }
     if path == "train_attention":
         return {"again": [[path, body]], "trains": [TRAINS[path], {"id": content["id"]} | ALL]}
     return {"again": [[path, body]]} if path in LEAVES else {}
@@ -111,7 +124,9 @@ def write(folder: str, page: str, asked: list) -> None:
 def write_all(folder: Path) -> None:
     folder.mkdir()
     with ProcessPoolExecutor() as pool:
-        for work in [pool.submit(write, str(folder), page, asked) for page, asked in pages().items()]:
+        for work in [
+            pool.submit(write, str(folder), page, asked) for page, asked in pages().items()
+        ]:
             work.result()
 
 
@@ -120,14 +135,15 @@ def write_all(folder: Path) -> None:
 ASKS = """window.asked = []; const plain = window.fetch;
 window.fetch = (address, options) => {
   // An address with a host is a file that lies beside the page.
-  if (!String(address).includes("://")) asked.push([address.replace(/\\?$/, ""), JSON.parse(options?.body ?? null)]);
+  const body = JSON.parse(options?.body ?? null);
+  if (!String(address).includes("://")) asked.push([address.replace(/\\?$/, ""), body]);
   return plain(address, options);
 };"""
 
 
 def without_repeats(asked: list) -> list:
-    """Every request once. The ways at the earlier moments of the diffusion are for the row of small pictures, which
-    fills up behind the first one; each of them has a megabyte."""
+    """Every request once. The ways at the earlier moments of the diffusion have a megabyte each.
+    They are for the row of small pictures, which fills up after the large one."""
     kept = []
     for one in asked:
         if one not in kept and not (one[0] == "walk_diffusion" and one[0] in dict(kept)):
@@ -136,7 +152,7 @@ def without_repeats(asked: list) -> list:
 
 
 def record() -> None:
-    """Opens every page twice. The second time its trainings are over, as they are beside the page."""
+    """Opens every page twice. The second time its trainings are over, as those beside it."""
     import threading
 
     from playwright.sync_api import sync_playwright
@@ -155,14 +171,21 @@ def record() -> None:
             for _ in range(2):
                 tab = browser.new_page()
                 tab.add_init_script(ASKS)
-                tab.goto(f"http://127.0.0.1:{server.port}/{page}", wait_until="networkidle", timeout=120_000)
-                tab.wait_for_function("asked.length && !document.body.hasAttribute('aria-busy')", timeout=120_000)
+                tab.goto(
+                    f"http://127.0.0.1:{server.port}/{page}",
+                    wait_until="networkidle",
+                    timeout=120_000,
+                )
+                tab.wait_for_function(
+                    "asked.length && !document.body.hasAttribute('aria-busy')", timeout=120_000
+                )
                 found[page] = without_repeats(tab.evaluate("asked"))
                 tab.close()
             server.shutdown()
         browser.close()
     lines = ",\n".join(
-        f" {json.dumps(page)}: [\n" + ",\n".join(f"  {short(one)}" for one in asked) + "\n ]" for page, asked in found.items()
+        f" {json.dumps(page)}: [\n" + ",\n".join(f"  {short(one)}" for one in asked) + "\n ]"
+        for page, asked in found.items()
     )
     ASKED.write_text(f"{{\n{lines}\n}}\n", "utf-8")
 
