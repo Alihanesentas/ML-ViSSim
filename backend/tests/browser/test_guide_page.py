@@ -49,6 +49,12 @@ def test_an_example_opens_with_its_part_beside_it(visit):
     # The other example of the same page opens without leaving it.
     beside.get_by_role("link", name="Two tastes behind it all").click()
     expect(chosen).to_have_text("Two tastes behind it all")
+    # The one that is open is marked, until a setting is changed.
+    mark = beside.locator(".open [aria-current]")
+    expect(mark).to_have_text("Two tastes behind it all")
+    page.wait_for_function(IDLE)
+    page.locator("#data-controls input[type=range]").first.press("ArrowRight")
+    expect(mark).to_have_count(0)
     assert "guide=holes" in page.url
     beside.get_by_role("link", name="Next").click()
     expect(page.locator(".beside h2")).to_have_text("Which answer is worth its price")

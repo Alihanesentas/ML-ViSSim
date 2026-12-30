@@ -6,6 +6,9 @@
 .beside .open li { color: var(--soft); }
 .beside .open a { display: block; margin-bottom: 4px; padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--round); color: var(--ink); text-decoration: none; font-weight: 500; }
 .beside .open a:hover { border-color: var(--soft); }
+.beside .open a[aria-current] { border-color: var(--ink); background: var(--field); }
+.beside > ul:not(.open) { margin: 0 0 10px; padding-left: 18px; }
+.beside > ul:not(.open) li { margin-bottom: 6px; }
 .beside details { margin: 0 0 10px; padding: 0; }
 .beside summary { cursor: pointer; margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; }
 .beside details p { margin: 6px 0 0; }
