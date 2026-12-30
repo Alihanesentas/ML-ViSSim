@@ -5,6 +5,8 @@
 - **A new look for all pages:** still dark, with one lit picture in the middle, a typeface of its own, sliders like rulers and
   balls with light and shadow that roll from step to step. Every picture has the same colours for the same things, and a lab says
   in one line what its colours mean. Zooming is smoother, and paths keep their width on the screen.
+- **A light look as well:** the half filled circle beside **Tour** changes all pages from dark to light and back. The choice stays.
+  Dark is still the usual one. Every text that was measured in the light look reaches the contrast that is asked for reading (4.5 to 1).
 - **Numbers beside a step:** click the dot of a step, and its w0, w1 and cost stand beside it.
 - **Step by step:** every page with steps has buttons for one step back and one on, and no page begins to play by itself any more.
   In **Log** a click on a row leads the picture to that step. Long walks can now be seen there as a whole.

@@ -40,7 +40,49 @@
   --round: 3px;
   --ease: cubic-bezier(.2, .8, .2, 1);
   --bad: #ff7c86;
+  /* The rim around a point, and what stands out over a field of colours */
+  --rim: #0c0e11;
+  --strong: #ffffff;
+  /* Where a field of two colours says nothing */
+  --none: #282c32;
+  --map: var(--depth-3);
   font: 14px/1.45 "Instrument Sans", "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+}
+/* The light look has the same colours for the same things. They are darker here, so that they can be read. */
+:root[data-theme=light] {
+  color-scheme: light;
+  --page: #eceef1;
+  --stage: #fbfcfd;
+  --panel: #ffffff;
+  --field: #dfe3e8;
+  --ink: #15181c;
+  --soft: #535a64;
+  --line: #bcc2ca;
+  --grid: #dbdfe4;
+  --press: #15181c;
+  --on-press: #f7f8f9;
+  --run-1: #1560cc;
+  --run-2: #b94700;
+  --run-3: #08765a;
+  --run-4: #b32673;
+  --run-5: #856000;
+  --run-6: #0a7086;
+  --low: #cfd4db;
+  --high: #f4f5f7;
+  --wall: #ddd8ec;
+  --net: #4a4368;
+  --edge: #ffffff;
+  --contour: #33265f;
+  --depth-0: #9384c6;
+  --depth-1: #ab9ed5;
+  --depth-2: #c3b9e2;
+  --depth-3: #d9d2ee;
+  --depth-4: #ece8f7;
+  --bad: #c22736;
+  --rim: #ffffff;
+  --strong: #15181c;
+  --none: #eceef1;
+  --map: #8072b4;
 }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
@@ -59,6 +101,9 @@ main {
 #facts { padding: 8px 2px; }
 
 header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 14px; }
+#theme { width: 34px; padding: 0; margin: 0 8px 0 auto; }
+#theme svg { width: 18px; display: block; margin: auto; }
+#theme .half { fill: currentColor; stroke: none; }
 h1 { font-size: 16px; line-height: 1.1; margin: 0; font-weight: 600; }
 h2, legend, figcaption { font-size: 14px; font-weight: 600; margin: 0 0 8px; padding: 0; }
 fieldset { border: 0; margin: 0; padding: 18px 0 6px; }
@@ -80,6 +125,7 @@ select {
   width: 100%; appearance: none; padding-right: 18px; text-overflow: ellipsis; cursor: pointer;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5' fill='%23a1a7b0'%3E%3Cpath d='M0 0h9L4.5 5z'/%3E%3C/svg%3E") no-repeat right 2px center;
 }
+:root[data-theme=light] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5' fill='%23535a64'%3E%3Cpath d='M0 0h9L4.5 5z'/%3E%3C/svg%3E"); }
 select option, select optgroup { background: var(--panel); color: var(--ink); }
 input[type=number] { appearance: textfield; text-align: right; font-variant-numeric: tabular-nums; }
 input[type=number]::-webkit-inner-spin-button { appearance: none; margin: 0; }
@@ -96,7 +142,7 @@ input[type=range]::-webkit-slider-runnable-track { height: 22px; background: non
 input[type=range]::-moz-range-track { height: 22px; background: none; }
 input[type=range]::-webkit-slider-thumb { appearance: none; width: 5px; height: 18px; margin-top: 2px; border: 0; border-radius: 1px; background: var(--ink); box-shadow: 0 0 0 2px var(--under, var(--page)); }
 input[type=range]::-moz-range-thumb { width: 5px; height: 18px; border: 0; border-radius: 1px; background: var(--ink); box-shadow: 0 0 0 2px var(--under, var(--page)); }
-input[type=range]:hover::-webkit-slider-thumb { background: #fff; }
+input[type=range]:hover::-webkit-slider-thumb { background: var(--strong); }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 2px solid var(--run-1); outline-offset: 1px; }
 input[type=number]:invalid { border-color: var(--bad); }
@@ -215,7 +261,7 @@ input[type=checkbox] { accent-color: var(--ink); }
 #company .keys-of { display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
 #company :is(button, .plus) { pointer-events: auto; }
 .plus { position: relative; flex: none; width: 30px; height: 30px; border-radius: var(--round); background: var(--press); color: var(--on-press); cursor: pointer; }
-.plus:hover { background: #fff; }
+.plus:hover { background: var(--strong); }
 .plus:focus-within { outline: 2px solid var(--run-1); outline-offset: 2px; }
 .plus svg { width: 18px; margin: 6px; display: block; }
 .plus select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
@@ -423,6 +469,7 @@ main * { scroll-margin-top: 8px; }
   .switch span { padding: 11px 0; }
   .pages a { padding: 11px 0; }
   .way button { min-height: 44px; }
+  .tabs button { height: 44px; min-width: 40px; }
   .way .steps a { padding: 10px 0; }
   .remove { width: 44px; }
   /* The names stand in one line that can be pushed sideways. */
@@ -461,7 +508,7 @@ main * { scroll-margin-top: 8px; }
   #crowd:not([hidden]) { display: flex; flex-wrap: wrap; gap: 2px 12px; }
   #crowd strong { flex: 1 0 100%; }
   #crowd em { display: none; }
-  #places button, #stages button { height: 44px; font-size: 14px; }
+  #places button, #stages button { height: 44px; min-width: 40px; font-size: 14px; }
   #player { left: 14px; right: 14px; bottom: 10px; flex-wrap: wrap; }
   #player button { width: 48px; height: 44px; }
   #player #play { width: 64px; }

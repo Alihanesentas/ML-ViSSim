@@ -119,7 +119,7 @@ export class Split {
       const good = (hits[n >> 3] >> (7 - (n & 7))) & 1, own = points.y[n] ? high : low;
       pen.beginPath();
       pen.arc(x, y, good ? radius : radius * 1.35, 0, 7);
-      Object.assign(pen, { fillStyle: good ? own : none, strokeStyle: good ? none : "#fff", lineWidth: good ? 0.8 : 1.4 });
+      Object.assign(pen, { fillStyle: good ? own : none, strokeStyle: good ? none : color("--ink"), lineWidth: good ? 0.8 : 1.4 });
       pen.fill();
       pen.stroke();
       if (good) continue;

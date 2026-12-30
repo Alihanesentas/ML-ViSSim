@@ -7,6 +7,7 @@ import { amount, fine, whole } from "../core/planform.js";
 import { plot } from "../core/plot.js";
 import { slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 import { drawMaps } from "../playground/map.js";
 import { between } from "../playground/table.js";
 import { EXAMPLES, USUAL } from "./examples.js";
@@ -443,6 +444,7 @@ function connect() {
   $("reset").addEventListener("click", () => { play(false); setFrame(0); });
   connectSteps(step);
   $("time").addEventListener("input", ({ target }) => { play(false); setFrame(target.valueAsNumber); });
+  onTheme(() => { redraw(); redrawGain(); });
   connectTabs(() => { redraw(); redrawGain(); });
   connectKeys({ " ": () => play(!state.playing), r: () => { play(false); setFrame(0); }, ArrowRight: () => step(1), ArrowLeft: () => step(-1) }, () => !!state.result);
   new ResizeObserver(() => { redraw(); redrawGain(); }).observe($("stage"));

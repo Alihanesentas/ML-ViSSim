@@ -12,6 +12,7 @@ import { fits, row } from "../core/planform.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { plot } from "../core/plot.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 
 const pick = (name, label, only) => ({ name, label, pick: true, only });
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
@@ -491,6 +492,7 @@ function connect() {
   for (const radio of document.getElementsByName("click")) radio.addEventListener("change", () => $("plane").classList.toggle("move", radio.value === "move"));
   filmButton($("film"), filmOf, say);
   for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => space?.cameras.visit(button.dataset.place));
+  onTheme(() => { if (space?.run) space.setRun(space.run); redraw(); });
   connectTabs(() => { redraw(); remember(); });
   connectPlane();
   const watcher = new ResizeObserver(redraw);

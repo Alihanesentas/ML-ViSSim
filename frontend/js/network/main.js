@@ -15,6 +15,7 @@ import { Board, chooseColumns } from "./own.js";
 import { BEND, Signals, addActivation } from "./signals.js";
 import { fill, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
+import { onTheme } from "../core/theme.js";
 import { PARTS, Split, meaning, open, percent } from "./split.js";
 import { drawWall, frameAt, networkAt } from "./wall.js";
 
@@ -580,6 +581,14 @@ function connect() {
   const follow = (on) => { $("follow").setAttribute("aria-pressed", on); scene.follow(on); };
   $("follow").addEventListener("click", () => follow($("follow").getAttribute("aria-pressed") !== "true"));
   document.querySelector("[data-place]").addEventListener("click", () => { follow(false); scene.cameras.visit("whole"); });
+  onTheme(() => {
+    const { run } = state;
+    showFeatures();
+    if (!run) return;
+    scene.recolour();
+    fold.recolour(run, run.frames[Math.floor(state.frame)]);
+    redraw();
+  });
   connectTabs(redraw);
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "answer-figure"]) watcher.observe($(id));

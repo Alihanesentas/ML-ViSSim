@@ -10,7 +10,7 @@ export function palette(host) {
   const read = (name) => readColor(host, name);
   return {
     groups: Array.from({ length: COLOURS }, (_, k) => read(`--group-${k + 1}`)),
-    soft: read("--soft"), ink: read("--ink"), net: read("--net"),
+    soft: read("--soft"), ink: read("--ink"), net: read("--net"), rim: read("--rim"),
   };
 }
 
@@ -68,7 +68,7 @@ export class Plane extends Paper {
       const color = colors.groups[g], strong = only === undefined || only === g ? 1 : 0.35;
       pen.fillStyle = rgba(color, 0.14 * strong);
       pen.fill();
-      pen.strokeStyle = "rgba(255, 255, 255, .1)";
+      pen.strokeStyle = rgba(colors.ink, 0.1);
       pen.lineWidth = 1;
       pen.stroke();
     });
@@ -116,7 +116,7 @@ export class Plane extends Paper {
     const labels = only === undefined ? null : run.labelsAt(k);
     const circle = (x, y, r, fill) => { pen.beginPath(); pen.arc(x, y, r, 0, 7); pen.fillStyle = fill; pen.fill(); };
     const all = points.map((point, i) => ({ at: this.at(point), tone: tones[i], strong: !labels || labels[i] === only ? 1 : 0.22 }));
-    for (const { at, strong } of all) circle(...at, radius + 1.2, `rgba(12, 14, 17, ${0.8 * strong})`);
+    for (const { at, strong } of all) circle(...at, radius + 1.2, rgba(colors.rim, 0.8 * strong));
     for (const { at, tone, strong } of all) {
       circle(...at, tone ? radius : radius * 0.8, rgba(tone ?? colors.soft, (tone ? 1 : 0.65) * strong));
     }
@@ -155,17 +155,17 @@ export class Plane extends Paper {
       });
     });
     // All centres lie above all ways.
-    now.centres.forEach((centre, g) => this.#marker(this.at(centre), g, colors.groups[g], only === undefined || only === g ? 1 : 0.25));
+    now.centres.forEach((centre, g) => this.#marker(this.at(centre), g, colors, only === undefined || only === g ? 1 : 0.25));
   }
 
-  #marker([x, y], g, color, strong) {
-    const { pen } = this;
+  #marker([x, y], g, colors, strong) {
+    const { pen } = this, color = colors.groups[g];
     pen.globalAlpha = Math.max(strong, 0.4);
     pen.beginPath();
     pen.arc(x, y, 8.5, 0, 7);
     pen.fillStyle = rgba(color);
     pen.fill();
-    pen.strokeStyle = "rgba(12, 14, 17, .85)";
+    pen.strokeStyle = rgba(colors.rim, 0.85);
     pen.lineWidth = 2.4;
     pen.stroke();
     pen.fillStyle = letters(color);
@@ -199,7 +199,7 @@ export function drawSmall(canvas, points, labels, centres, reach, colors) {
   pen.scale(sharp, sharp);
   const circle = ([a, b], r, fill) => { pen.beginPath(); pen.arc(width / 2 + a * unit, height / 2 - b * unit, r, 0, 7); pen.fillStyle = fill; pen.fill(); };
   points.forEach((point, i) => circle(point, 1.3, rgba(colors.groups[labels[i]], 0.75)));
-  pen.strokeStyle = "rgba(12, 14, 17, .85)";
+  pen.strokeStyle = rgba(colors.rim, 0.85);
   pen.lineWidth = 1;
   centres.forEach((centre, g) => { circle(centre, 3.4, rgba(colors.groups[g])); pen.stroke(); });
 }

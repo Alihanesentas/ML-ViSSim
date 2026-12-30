@@ -239,7 +239,7 @@ export class MazeScene {
   #marker(color, radius, order) {
     const marker = new THREE.Group(), shadow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color: 0x000000, opacity: 0.5, depthWrite: false }));
     shadow.scale.setScalar(radius * 4.6);
-    marker.add(shadow, new THREE.Mesh(new THREE.SphereGeometry(radius * 1.2, 32, 20), veil(new THREE.Color(0x101216), 1)), new THREE.Mesh(new THREE.SphereGeometry(radius * 1.05, 32, 20), polished(color)));
+    marker.add(shadow, new THREE.Mesh(new THREE.SphereGeometry(radius * 1.2, 32, 20), veil(this.#color("--rim"), 1)), new THREE.Mesh(new THREE.SphereGeometry(radius * 1.05, 32, 20), polished(color)));
     marker.children.forEach((part, k) => { part.renderOrder = order + k; });
     return marker;
   }

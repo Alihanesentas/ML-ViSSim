@@ -1,9 +1,13 @@
 // What a model says everywhere over two columns, with the rows of the data on it in the same colours.
 import { short } from "../core/format.js";
 import { prepare } from "../core/neurons.js";
+import { cssColor, onTheme } from "../core/theme.js";
 
 const SIDE = 72, STEPS = 14;
-const MIX = [[76, 157, 255], [40, 44, 50], [255, 138, 60]];
+const MIX = [[], [], []];
+const mix = () => ["--run-1", "--none", "--run-2"].forEach((name, k) => MIX[k].splice(0, 3, ...cssColor(name)));
+mix();
+onTheme(mix);
 
 /** From blue over grey to orange, in steps, so that lines of the same height can be seen. */
 export function colorOf(part) {
@@ -37,13 +41,14 @@ function drawOne(pen, { across, down, width, height }, { rows, names, used, pred
   grid[a] = Float64Array.from({ length: count }, (_, i) => place(0, i % SIDE));
   grid[b] = Float64Array.from({ length: count }, (_, i) => place(1, SIDE - 1 - Math.floor(i / SIDE)));
   const found = predict(grid, count), [low, high] = ends?.(found) ?? [Math.min(...rows.y), Math.max(...rows.y)], part = (v) => (v - low) / (high - low || 1);
+  const [page, strong, soft] = ["--page", "--strong", "--soft"].map(cssColor);
   const sheet = new OffscreenCanvas(SIDE, SIDE), ink = sheet.getContext("2d"), image = ink.createImageData(SIDE, SIDE);
-  found.forEach((v, i) => { const color = Number.isFinite(v) ? colorOf(part(v)) : [16, 20, 21]; image.data.set([...color, 215], 4 * i); });
+  found.forEach((v, i) => { const color = Number.isFinite(v) ? colorOf(part(v)) : page; image.data.set([...color, 215], 4 * i); });
   ink.putImageData(image, 0, 0);
   pen.imageSmoothingEnabled = false;
   pen.drawImage(sheet, edge.left, edge.top, wide, tall);
   const x = (v) => edge.left + (wide * (v - spans[0][0])) / (spans[0][1] - spans[0][0]), y = (v) => edge.top + tall * (1 - (v - spans[1][0]) / (spans[1][1] - spans[1][0]));
-  pen.strokeStyle = "#efefef";
+  pen.strokeStyle = `rgb(${strong})`;
   pen.setLineDash([5, 4]);
   for (const { name, at } of borders) {
     pen.beginPath();
@@ -55,18 +60,18 @@ function drawOne(pen, { across, down, width, height }, { rows, names, used, pred
     pen.beginPath();
     pen.arc(x(rows.columns[a][i]), y(rows.columns[b][i]), 4, 0, 7);
     pen.fillStyle = `rgb(${colorOf(part(v))})`;
-    pen.strokeStyle = "#efefef";
+    pen.strokeStyle = `rgb(${strong})`;
     pen.fill();
     pen.stroke();
   });
   if (mark) {
     pen.beginPath();
     pen.arc(x(mark[a]), y(mark[b]), 5, 0, 7);
-    pen.strokeStyle = "#efefef";
+    pen.strokeStyle = `rgb(${strong})`;
     pen.lineWidth = 1.5;
     pen.stroke();
   }
-  pen.fillStyle = "#a0a7a9";
+  pen.fillStyle = `rgb(${soft})`;
   pen.font = "12px system-ui, sans-serif";
   for (const [k, name] of names.entries()) {
     const [from, to] = spans[k];
@@ -76,12 +81,12 @@ function drawOne(pen, { across, down, width, height }, { rows, names, used, pred
       if (k) pen.fillText(short(v, 2), edge.left - 6, y(v) + 4);
       else pen.fillText(short(v, 2), x(v), height - 18);
     }
-    pen.fillStyle = "#efefef";
+    pen.fillStyle = `rgb(${strong})`;
     if (k && name.length > 2) { pen.save(); pen.translate(12, edge.top + tall / 2 - 26); pen.rotate(-Math.PI / 2); pen.fillText(name, 0, 0); pen.restore(); } else if (k) { pen.textAlign = "left"; pen.fillText(name, 4, edge.top + tall / 4 + 4); } else { pen.textAlign = "center"; pen.fillText(name, edge.left + wide / 2, height - 3); }
-    pen.fillStyle = "#a0a7a9";
+    pen.fillStyle = `rgb(${soft})`;
   }
   if (title) {
-    pen.fillStyle = "#efefef";
+    pen.fillStyle = `rgb(${strong})`;
     pen.textAlign = "left";
     pen.fillText(typeof title === "function" ? title(found) : title, edge.left, 15);
   }
