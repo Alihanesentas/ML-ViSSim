@@ -155,3 +155,17 @@ def test_some_end_no_better_than_pure_chance():
     chance = zoo.ends("chance", s, "aside")[1]
     for name in ("arithmetic", "masses", "sparrows", "butterflies"):
         assert zoo.ends(name, s, "aside")[1] > chance
+
+
+def test_the_lowest_one_becomes_the_black_hole_before_anyone_is_eaten():
+    """Hatamlou 2013: who falls to a lower place than the hole trades places with it first."""
+    w = herd()
+    # All come half way to the hole at 1: one falls to -1, which is lowest, all others close to 1.
+    w.here = np.zeros((w.count, w.size))
+    w.here[:, 0] = [1, -3] + [1.1] * (w.count - 2)
+    w.heights = np.array([1.5] + [2.0] * (w.count - 1))
+    w.random = lambda: np.full(w.here.shape, 0.5)
+    w.search.ask = lambda places: np.where(places[:, 0] < 0, 0.0, 1.5)
+    zoo.hole(w)
+    # The new hole is as low as it gets, so it has no size, and those near the old one live on.
+    assert np.allclose(w.here[:, 0], [1, -1] + [1.05] * (w.count - 2))
