@@ -16,7 +16,7 @@ def make(s):
     whole /= np.abs(whole).max()
     known = rng.random(whole.shape) < s.known
     if not known.any() or known.all():
-        raise InvalidInput("Some places must be known, and some must not")
+        raise InvalidInput("Some entries must be known, and some must be missing")
     return whole, known, whole + s.noise * rng.normal(size=whole.shape)
 
 
@@ -26,7 +26,7 @@ def _frames(s, steps):
     idle = float(np.sqrt(np.mean((average - whole)[~known] ** 2)))
     labels = words(
         [[2.4, 6.7], [7.6, 6.7], [2.4, 2.95], [7.6, 2.95]],
-        ["what is known", "what the method fills in", "the whole truth", "where it is wrong"],
+        ["known entries", "prediction", "full table", "errors"],
         color="soft",
     )
     still = [
@@ -46,17 +46,17 @@ def _frames(s, steps):
                 cells(guess, [5.25, 3.3, 9.9, 6.5], alpha=1),
                 cells(guess - whole, [5.25, -0.2, 9.9, 2.75], alpha=1),
             ],
-            [(number(outside), "error in the holes"), (number(inside), "error at known places")],
+            [(number(outside), "test RMSE"), (number(inside), "training RMSE")],
             {
                 "error": {
-                    "in the holes": outside,
-                    "at known places": inside,
-                    "always the average": idle,
+                    "missing entries (test)": outside,
+                    "known entries (training)": inside,
+                    "predicting the mean": idle,
                 }
             },
             {
-                "Known": f"{known.sum()} of {known.size}",
-                "Numbers found": str(rows.size + columns.size),
+                "Known entries": f"{known.sum()} of {known.size}",
+                "Parameters": str(rows.size + columns.size),
             },
             BOX,
         )
@@ -81,7 +81,7 @@ def alternating(s):
 
     def steps(known, seen):
         rows, columns = _begin(s)
-        yield 0, "Every row and every column gets a few numbers by chance.", rows, columns
+        yield 0, "Every row and every column starts with a few random factors.", rows, columns
         for step in range(1, 2 * s.rounds + 1):
             if step % 2:
                 rows = solve(columns, known, seen)
@@ -89,7 +89,7 @@ def alternating(s):
                 columns = solve(rows, known.T, seen.T)
             yield (
                 step,
-                f"The {'columns' if step % 2 else 'rows'} stand still, and the best numbers for all {'rows' if step % 2 else 'columns'} are solved exactly.",
+                f"The {'columns' if step % 2 else 'rows'} are fixed, and the factors of all {'rows' if step % 2 else 'columns'} are solved by least squares.",
                 rows,
                 columns,
             )
@@ -110,7 +110,7 @@ def one_by_one(s):
             if epoch in keep:
                 yield (
                     epoch,
-                    "It looks at one known place after the other and moves the numbers of its row and its column a little.",
+                    "For one known entry after the other, the factors of its row and its column take a small gradient step.",
                     rows.copy(),
                     columns.copy(),
                 )
@@ -123,60 +123,60 @@ def one_by_one(s):
     yield from _frames(s, steps)
 
 
-NUMBERS = Dial("numbers", "Numbers for a row and a column", 2, 1, 10, whole=True)
-PRICE = Dial("price", "Price of large numbers", 0.05, 0, 2, fine=True)
+NUMBERS = Dial("numbers", "Number of factors (rank)", 2, 1, 10, whole=True)
+PRICE = Dial("price", "L2 penalty", 0.05, 0, 2, fine=True)
 SEED = Dial("seed", "Seed of the method", 1, 0, 99, whole=True)
 
 TABLES = Lab(
-    "Filling the holes",
-    "Rows are people, columns are films, and most of the table is empty. A few numbers for each row and column are enough to guess the rest. This is how recommendations began.",
+    "Matrix factorization",
+    "Rows are users, columns are films, and most ratings are missing. A few factors per row and column are enough to predict the rest. Classic recommender systems work this way.",
     {
         "alternating": Method(
             "Alternating least squares",
-            "Finds the best numbers for all rows at once, then for all columns, and so on.",
+            "Solves for all row factors with the columns fixed, then for all column factors with the rows fixed, and repeats.",
             alternating,
-            (NUMBERS, PRICE, Dial("rounds", "Rounds", 12, 1, 40, whole=True), SEED),
+            (NUMBERS, PRICE, Dial("rounds", "Iterations", 12, 1, 40, whole=True), SEED),
         ),
         "one_by_one": Method(
             "Stochastic gradient descent",
-            "Looks at one known place at a time and corrects the two rows of numbers it was made from.",
+            "Takes one known entry at a time and updates the two factor vectors that predict it.",
             one_by_one,
             (
                 NUMBERS,
                 PRICE,
                 Dial("rate", "Learning rate", 0.1, 0.005, 0.5, fine=True),
-                Dial("epochs", "Times through all places", 80, 1, 200, whole=True),
+                Dial("epochs", "Epochs", 80, 1, 200, whole=True),
                 SEED,
             ),
         ),
     },
     (
-        Dial("tastes", "Tastes behind the table", 2, 1, 6, whole=True),
-        Dial("known", "Share that is known", 0.5, 0.05, 0.95),
+        Dial("tastes", "True rank of the table", 2, 1, 6, whole=True),
+        Dial("known", "Share of known entries", 0.5, 0.05, 0.95),
         Dial("noise", "Noise", 0.03, 0, 0.5),
         Dial("data_seed", "Seed of the table", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Two tastes behind it all",
-            "The table looks wild, but only two tastes made it. A few rounds are enough to fill the holes.",
+            "A table of rank two",
+            "The table looks random, but it was generated from two factors. A few iterations predict the missing entries.",
             "alternating",
         ),
         Example(
-            "Too many numbers",
-            "With eight numbers for each row every known place is hit exactly, and the holes are filled with nonsense.",
+            "Rank too high",
+            "With eight factors per row the known entries are fitted exactly, and the missing ones are predicted badly.",
             "alternating",
             {"numbers": 8, "price": 0},
         ),
         Example(
-            "An unlucky beginning",
-            "The same table, begun with other numbers by chance. It gets caught where every step only makes the holes worse. Another seed helps.",
+            "A bad initialization",
+            "The same table with other initial factors. ALS gets stuck in a local minimum in which every iteration makes the missing entries worse. Another seed helps.",
             "alternating",
             {"seed": 0},
         ),
         Example(
-            "One place at a time",
-            "The same goal in many small steps. Nothing has to be solved, so it also works for tables with millions of rows.",
+            "Stochastic gradient descent",
+            "The same objective in many small steps. No linear systems have to be solved, so it also scales to tables with millions of rows.",
             "one_by_one",
         ),
     ),

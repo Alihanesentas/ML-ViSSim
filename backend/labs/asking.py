@@ -206,13 +206,13 @@ def _frames(way):
                     lines([[x[asked[-1]], x[after]]], "ink", width=1, dash=True, alpha=0.5),
                 ]
             facts = {
-                "By chance, in the middle of 9": f"{percent(usual[k])} right",
-                "Answers it has": f"{k + 2} of {POINTS}",
+                "Random sampling, median of 9 runs": f"{percent(usual[k])} accuracy",
+                "Labels": f"{k + 2} of {POINTS}",
             }
             if s.ground == "island":
-                facts["Asked on the island"] = str(int(at_home[known].sum()))
+                facts["Labels from the small cluster"] = str(int(at_home[known].sum()))
             if s.ground == "fog":
-                facts["Asked in the fog"] = percent(
+                facts["Labels from the noisy region"] = percent(
                     float((x[known][2:, 0] > 0.6).mean()) if k else 0.0
                 )
             yield Frame(
@@ -220,10 +220,10 @@ def _frames(way):
                 _say(way, s, k, over, good, usual[k], int(at_home[known].sum())),
                 layers,
                 [
-                    (percent(good), "of new points are right" if s.ground != "fog" else "of new points outside the fog are right"),
-                    (str(k), "questions asked"),
+                    (percent(good), "test accuracy" if s.ground != "fog" else "test accuracy outside the noisy region"),
+                    (str(k), "labels requested"),
                 ],
-                {"new points right in %": {"this way": 100 * good, "by chance": 100 * usual[k]}},
+                {"test accuracy, in %": {"this strategy": 100 * good, "random sampling": 100 * usual[k]}},
                 facts,
                 (-SQUARE, -SQUARE, SQUARE, SQUARE),
             )  # fmt: skip
@@ -233,90 +233,90 @@ def _frames(way):
 
 def _say(way, s, k, over, good, usual, home):
     if k == 0:
-        return "It knows one point of each colour. All others are gray: they are there, but nobody has said what they are."
+        return "One labelled point per class. All others are gray: their position is known, but not their label."
     if s.added:
         return (
-            "You choose. The ring is the point it asks next."
+            "You choose. The ring marks the point it would request next."
             if not over
-            else "These were your questions."
+            else "These were your labels."
         )
     if not over:
-        return "The ring is the point it wants to know next."
+        return "The ring marks the next point to be labelled."
     if s.ground == "island" and home == 0:
-        return "It has never asked at the upper left. It is sure of what is there, and it is wrong."
+        return "It has never requested a label in the upper left. It is confident there, and wrong."
     if good > usual + 0.015:
-        return "With the same number of answers it is ahead of asking by chance."
+        return "With the same number of labels it is ahead of random sampling."
     if good < usual - 0.015:
-        return "Asking by chance would have been better."
-    return "In the end it is about as good as asking by chance."  # fmt: skip
+        return "Random sampling would have been better here."
+    return "In the end it is about as good as random sampling."  # fmt: skip
 
 
 ASKING = Lab(
-    "Which one to ask",
-    "Points are easy to get, answers are dear. The learner sees all points, but only knows the colour of those it has asked about. The background is what it would say, stronger where it is surer. The ring is its next question. Click to ask your own.",
+    "Active learning",
+    "Unlabelled points are cheap, labels are expensive. The learner sees all points but only the labels it has requested. The background shows its prediction, stronger colour means higher confidence. The ring marks the next request. Click a point to choose it yourself.",
     {
         "unsure": Method(
-            "Where it is least sure",
-            "It asks about the point for which both answers seem equally likely. That is nearly always at the border it has drawn.",
+            "Uncertainty sampling",
+            "Requests the point whose predicted probability is closest to 50 %. This is almost always near the current decision boundary.",
             _frames("unsure"),
         ),
         "voices": Method(
-            "Where many voices differ",
-            "Several learners that fit all answers so far. It asks where they disagree most with each other, not where all of them are in doubt.",
+            "Query by committee",
+            "Several models are trained on the same labels. The point on which they disagree most is requested, not the one where all are uncertain.",
             _frames("voices"),
         ),
         "far": Method(
-            "Where it has never been",
-            "The point that is furthest from everything it has asked. It does not look at its own answers at all.",
+            "Farthest point (coverage)",
+            "Requests the point farthest from all labelled ones. The model’s predictions are not used.",
             _frames("far"),
         ),
         "mixed": Method(
-            "Least sure, now and then by chance",
-            "Every fourth question is drawn by lot, in case it is wrong about where it is sure.",
+            "Uncertainty with random exploration",
+            "Every fourth request is random, in case the model is confident and wrong.",
             _frames("mixed"),
         ),
         "chance": Method(
-            "By chance",
-            "Any point. This is what one does without thinking about it.",
+            "Random sampling",
+            "Requests a random point. The baseline.",
             _frames("chance"),
         ),
     },
     (
-        Choice("ground", "The points", {"moons": "Two moons", "island": "A small island", "fog": "Fog on the right"}),
-        Choice("kind", "Who learns", {"hills": "One who knows where it knows nothing", "net": "A small network"}),
-        Dial("count", "Questions", 25, 3, 60, whole=True),
+        Choice("ground", "Data", {"moons": "Two moons", "island": "A small separate cluster", "fog": "Noisy labels on the right"}),
+        Choice("kind", "Model", {"hills": "Gaussian process", "net": "Small neural network"}),
+        Dial("count", "Number of labels", 25, 3, 60, whole=True),
         Dial("seed", "Seed", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Half the questions",
-            "It asks where its border runs, and so the border gets sharp quickly. After 13 questions 99 % of new points are right, by chance 93 % (mean of 20 tries). By chance even 25 are not enough for that.",
+            "Uncertainty sampling",
+            "Labels are requested along the decision boundary, so it becomes accurate quickly. After 13 labels the test accuracy is 99 %, with random sampling 93 % (mean of 20 runs). Random sampling needs more than 25 labels to get there.",
             "unsure",
         ),
         Example(
-            "An island it never visits",
-            "The small group at the upper left is blue. This network is sure that everything on the left is orange, so it never asks there. In 15 of 20 tries it does not find the island with 25 questions, and by chance everybody does.",
+            "A cluster that is never sampled",
+            "The small cluster in the upper left is blue. The network is confident that everything on the left is orange, so it never requests a label there. In 15 of 20 runs the cluster is still missing after 25 labels. Random sampling finds it every time.",
             "unsure",
             {"ground": "island", "kind": "net"},
         ),
         Example(
-            "Somebody who knows where it knows nothing",
-            "The same points and the same rule, but this learner is unsure wherever it has not been. It finds the island every time. The rule is only as good as the doubt it is given.",
+            "The same with a Gaussian process",
+            "Same points, same strategy, but this model is uncertain wherever it has no data. It finds the cluster in every run. The strategy is only as good as the uncertainty estimate.",
             "unsure",
             {"ground": "island"},
         ),
         Example(
-            "Lost in the fog",
-            "On the right the colours are drawn by lot. There one is always in doubt, and asking does not help. In 5 of 20 tries the network goes on asking there and learns nothing about the left side.",
+            "Stuck in label noise",
+            "On the right the labels are random, so the model stays uncertain there and more labels do not help. In 5 of 20 runs the network keeps requesting labels there and never learns the left side.",
             "unsure",
             {"ground": "fog", "kind": "net", "seed": 4},
         ),
         Example(
-            "Doubt that can be helped",
-            "Five networks. In the fog all of them are in doubt alike, and there is nothing to be gained. On the left they contradict each other, so it asks there: 95 % right on average, against 88 % by chance.",
+            "Committee against label noise",
+            "Five networks. In the noisy region all of them are equally uncertain, so there is no disagreement. On the left they contradict each other, and labels are requested there: 95 % accuracy on average, against 88 % with random sampling.",
             "voices",
             {"ground": "fog", "kind": "net", "seed": 4},
         ),
     ),
-    clicks="Click a point to ask about it",
+    clicks="Click a point to request its label",
 )  # fmt: skip

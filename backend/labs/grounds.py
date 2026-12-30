@@ -44,14 +44,14 @@ def _trap(x, y):
 
 FOUR = np.array([(3, 2), (-2.805118, 3.131313), (-3.779310, -3.283186), (3.584428, -1.848127)])
 GROUNDS = {
-    "valley": ("A bent valley", _valley, [(1, 1)]),
-    "ditch": ("A narrow ditch", _ditch, [(0.6, -0.4)]),
-    "bowls": ("Many bowls", _bowls, [(0.7, -0.5)]),
-    "four": ("Four equal valleys", _four, FOUR / 2.5),
-    "trap": ("A wide trap and a deep hole", _trap, [(1.2, 1.1)]),
+    "valley": ("Rosenbrock (curved valley)", _valley, [(1, 1)]),
+    "ditch": ("Rotated ellipsoid (narrow valley)", _ditch, [(0.6, -0.4)]),
+    "bowls": ("Rastrigin (many local minima)", _bowls, [(0.7, -0.5)]),
+    "four": ("Himmelblau (four equal minima)", _four, FOUR / 2.5),
+    "trap": ("Deceptive (wide valley, narrow minimum)", _trap, [(1.2, 1.1)]),
 }
-GROUND = Choice("ground", "Ground", {name: one[0] for name, one in GROUNDS.items()})
-PAIRS = Dial("pairs", "Pairs of numbers", 1, 1, 5, whole=True)
+GROUND = Choice("ground", "Cost function", {name: one[0] for name, one in GROUNDS.items()})
+PAIRS = Dial("pairs", "Pairs of coordinates", 1, 1, 5, whole=True)
 SEED = Dial("seed", "Seed", 1, 0, 99, whole=True)
 
 

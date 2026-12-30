@@ -50,7 +50,7 @@ def test_the_robust_gaussian_finds_the_closest_points():
     middle = np.mean(rings[0][:-1], axis=0)
     theirs = MinCovDet(support_fraction=0.75, random_state=0).fit(x)
     assert middle == pytest.approx(theirs.raw_location_, abs=0.03)
-    assert last.say.startswith("The same points are trusted")
+    assert last.say.startswith("Converged: the same points")
 
 
 def test_the_order_is_the_area_under_the_curve():
@@ -61,7 +61,7 @@ def test_the_order_is_the_area_under_the_curve():
 
 def test_what_the_examples_of_the_odd_points_say():
     def score(method, **other):
-        return frames("unusual", method, **other)[1][-1].marks["in the right order"]["this method"]
+        return frames("unusual", method, **other)[1][-1].marks["ROC AUC"]["this method"]
 
     assert score("local") > 0.95 > score("gaussian")
     wide = {"shape": "one", "odd": 60}
@@ -113,7 +113,7 @@ def test_what_the_examples_of_the_words_say():
 
     assert last("skip")["riddles"] == 1
     little = last("skip", sentences=100)
-    assert little["riddles"] < 0.4 and little["beside their kind"] > 0.6
+    assert little["riddles"] < 0.4 and little["same category"] > 0.6
     assert last("skip", size=2)["riddles"] < 0.5
     assert last("counting")["riddles"] > 0.6
 
@@ -194,7 +194,7 @@ def test_the_weights_of_smoothing_are_the_best_there_are():
 def test_what_the_examples_of_the_forecasts_say():
     def last(method, **other):
         frame = frames("forecast", method, **other)[1][-1]
-        inside = float(frame.facts["Truth within the band"].split(" ")[0])
+        inside = float(frame.facts["Inside the 95 % interval"].split(" ")[0])
         return float(frame.scores[0][0]), float(frame.scores[1][0]), inside
 
     assert last("arima")[0] < last("arima")[1]
@@ -226,5 +226,5 @@ def test_the_clipped_loss_has_the_measured_slope(clip):
 
 def test_ppo_finds_a_good_way_from_several_seeds():
     for seed in range(4):
-        mark = frames("world", "ppo", seed=seed)[1][-1].marks["worth of its way"]
-        assert mark["now"] > 0.6 * mark["best possible"]
+        mark = frames("world", "ppo", seed=seed)[1][-1].marks["expected return"]
+        assert mark["now"] > 0.6 * mark["optimal"]

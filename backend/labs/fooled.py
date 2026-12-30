@@ -154,9 +154,9 @@ def _enough(net, steps, x, y, want, dots):
     rows = (net(x).argmax(axis=1) == y) & (y != (-1 if want is None else want))
     if dots:
         needed = (np.abs(steps[-1] - x) > 1e-9).sum(axis=1)[rows]
-        return {"Enough for half of them": f"{int(np.median(needed))} dots"}
+        return {"Median needed": f"{int(np.median(needed))} pixels"}
     size = np.abs(steps[-1] - x).max(axis=1)[rows] * SHADES
-    return {"Enough for half of them": f"{np.median(size):.1f} shades"}
+    return {"Median needed": f"{np.median(size):.1f} shades"}
 
 
 def _frames(attack):
@@ -173,8 +173,8 @@ def _frames(attack):
         before = chances(net(x[[one]]))[0]
         first = [
             cells(x[one].reshape(SIDE, SIDE), [0.5, 4.3, 4.6, 8.4], gray=True),
-            words([(2.55, 3.95), (5.2, 6.35), (10.8, 6.35)], [f"a {digit}", "+", "="]),
-            words([(8, 3.95)], ["the change"], color="soft", size=12),
+            words([(2.55, 3.95), (5.2, 6.35), (10.8, 6.35)], [f"true class {digit}", "+", "="]),
+            words([(8, 3.95)], ["perturbation"], color="soft", size=12),
             *_bars(before, -0.4, lambda _k: "soft"),
             words([(1.27 + 1.5 * k, 0.4) for k in range(10)], [str(k) for k in range(10)], size=14),
         ]  # fmt: skip
@@ -198,7 +198,7 @@ def _frames(attack):
                 cells((added / max(np.abs(added).max(), s.most / SHADES if hasattr(s, "most") else 1e-9, 1e-9)).reshape(SIDE, SIDE), [5.95, 4.3, 10.05, 8.4], alpha=1),
                 lines([[(5.95, 4.3), (10.05, 4.3), (10.05, 8.4), (5.95, 8.4), (5.95, 4.3)]], "soft", width=1, alpha=0.4),
                 cells(now[one].reshape(SIDE, SIDE), [11.4, 4.3, 15.5, 8.4], gray=True),
-                words([(13.45, 3.95)], [f"it says {guess}"], color="ink" if guess == digit else "bad", size=15),
+                words([(13.45, 3.95)], [f"predicted {guess}"], color="ink" if guess == digit else "bad", size=15),
                 *_bars(sure, 0.04, lambda k, bad=guess != digit, top=guess: "bad" if bad and k == top else None),
             ]  # fmt: skip
             yield Frame(
@@ -206,24 +206,24 @@ def _frames(attack):
                 _say(digit, guess, want, step, step == len(steps) - 1, size),
                 layers,
                 [
-                    (percent(float(sure[digit])), f"sure that it is a {digit}"),
-                    (percent(left), "of 497 new digits are still right")
+                    (percent(float(sure[digit])), f"predicted probability of {digit}"),
+                    (percent(left), "accuracy on 497 test digits under attack")
                     if want is None
-                    else (percent(taken), f"of all other digits are read as {want}"),
+                    else (percent(taken), f"of all other digits are classified as {want}"),
                 ],
                 {
-                    "sure of its answer in %": {
+                    "predicted probability, in %": {
                         f"{digit}": 100 * float(sure[digit]),
                         f"{rival}": 100 * float(sure[rival]),
                     }
                     if want is not None
                     else 100 * float(sure[digit]),
-                    "new digits in %": 100 * (left if want is None else taken),
+                    "test digits, in %": 100 * (left if want is None else taken),
                 },
                 {
-                    "Largest change of a dot": f"{size:.1f} of {SHADES} shades",
-                    "Changed dots": f"{int((np.abs(added) > 1e-9).sum())} of {SIDE**2}",
-                    "Right before that": percent(float((clean == y).mean())),
+                    "Largest change of a pixel (L∞)": f"{size:.1f} of {SHADES} shades",
+                    "Changed pixels": f"{int((np.abs(added) > 1e-9).sum())} of {SIDE**2}",
+                    "Accuracy without attack": percent(float((clean == y).mean())),
                     **enough,
                 },
                 BOX,
@@ -234,108 +234,108 @@ def _frames(attack):
 
 def _say(digit, guess, want, step, over, size):
     if step == 0:
-        return f"The network reads the {digit} without trouble."
+        return f"The network classifies the {digit} correctly."
     if guess == digit:
         if over:
-            return f"It still says {digit}. This network does not fall for a change of this size."
-        return "Every dot moves a little, each in the direction that hurts the most."
+            return f"Still classified as {digit}. The network is robust against a perturbation of this size."
+        return "Every pixel moves a little in the direction that increases the loss."
     if want is not None and guess != want:
-        return f"It no longer says {digit}, but {guess} is not what was wanted."
+        return f"No longer classified as {digit}, but {guess} is not the target class."
     small = (
-        "a few dots have changed"
+        "only a few pixels have changed"
         if size > 8
-        else f"no dot has changed by more than {size:.1f} of {SHADES} shades"
+        else f"no pixel has changed by more than {size:.1f} of {SHADES} shades"
     )
-    return f"You still see a {digit}, and the network says {guess}. In this picture {small}."  # fmt: skip
+    return f"The image still looks like a {digit}, and the network predicts {guess}. In this image {small}."  # fmt: skip
 
 
-MOST = Dial("most", "Most a dot may change, in shades of 16", 3.2, 0.2, 6)
+MOST = Dial("most", "Maximum change ε, in shades of 16", 3.2, 0.2, 6)
 DIGITS = {name: str(k) for k, name in enumerate(NAMES)}
 
 FOOLED = Lab(
-    "Fooling a network",
-    "On the left is a digit the network has never seen, in the middle what is added to it (blue makes a dot lighter, orange darker), and on the right the sum. Below stands how sure the network is of each answer, gray before and coloured after. The large pictures have 8 by 8 dots, so you can see the change. In a photo with a million dots you could not.",
+    "Adversarial examples",
+    "Left: a test digit. Middle: the perturbation (blue makes a pixel lighter, orange darker). Right: the sum. Below, the class probabilities before (gray) and after (coloured). The images have only 8 × 8 pixels, so the change is visible. In a photo with a million pixels it would not be.",
     {
         "small": Method(
-            "Many small steps (PGD)",
-            "The slope says for each dot whether lighter or darker hurts more. All dots take a small step, and the slope is asked again.",
+            "Projected gradient descent (PGD)",
+            "Many small steps along the sign of the input gradient, projected back to the allowed range ε after each step.",
             _frames(in_small_steps),
             (MOST,),
         ),
         "once": Method(
-            "One step (FGSM)",
-            "The slope is asked only once. Each dot then goes all the way in its direction.",
+            "Fast gradient sign method (FGSM)",
+            "One step: the gradient is computed once, and every pixel moves by ε in its direction.",
             _frames(in_one_step),
             (MOST,),
         ),
         "border": Method(
-            "Over the nearest border (DeepFool)",
-            "It looks for the smallest change that is enough, and stops as soon as the answer is another one.",
+            "DeepFool",
+            "Looks for the smallest perturbation that crosses the nearest decision boundary, and stops as soon as the class changes.",
             _frames(nearest_border),
         ),
         "dots": Method(
-            "Only a few dots",
-            "Each dot is tried in black and in white. The one that hurts the most stays changed, and then the next one is looked for.",
+            "Few-pixel attack",
+            "Greedy: every pixel is tested in black and in white, the most harmful change is kept, and the search repeats.",
             _frames(dot_by_dot),
-            (Dial("dots", "Dots it may change", 6, 1, 15, whole=True),),
+            (Dial("dots", "Maximum number of pixels", 6, 1, 15, whole=True),),
         ),
         "another": Method(
-            "Made for another network",
-            "The small steps are worked out with a second network that learned from another beginning. This one was never asked.",
+            "Transfer attack",
+            "The perturbation is computed with PGD on a second network with other initial weights, and then applied to this one.",
             _frames(for_another),
             (MOST,),
         ),
         "chance": Method(
-            "Pure chance",
-            "Every dot becomes lighter or darker by lot. The change is as large as with the others.",
+            "Random noise",
+            "Every pixel changes by ±ε at random. The same size as the other attacks.",
             _frames(by_chance),
             (MOST,),
         ),
     },
     (
-        Choice("digit", "The digit you see", {"three": "3", **{k: v for k, v in DIGITS.items() if k != "three"}}),
-        Dial("which", "Which one of them", 0, 0, 40, whole=True),
-        Choice("want", "What the network shall say", {"any": "Anything else", **DIGITS}),
-        Choice("net", "The network", {"usual": "32 neurons", "hard": "32 neurons, hardened against changes", "straight": "No hidden neurons"}),
+        Choice("digit", "True digit", {"three": "3", **{k: v for k, v in DIGITS.items() if k != "three"}}),
+        Dial("which", "Test example", 0, 0, 40, whole=True),
+        Choice("want", "Target class", {"any": "any other class", **DIGITS}),
+        Choice("net", "Network", {"usual": "32 neurons", "hard": "32 neurons, adversarially trained", "straight": "linear (no hidden layer)"}),
         Dial("seed", "Seed of the network", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "A three that is read as an eight",
-            "No dot changes by more than 3.2 of 16 shades. You still see the 3, and the network is almost certain of an 8. Of all new threes 96 % can be turned into an 8 like that (middle of 8 networks).",
+            "A 3 classified as an 8",
+            "No pixel changes by more than 3.2 of 16 shades. The 3 is still readable, and the network is almost certain of an 8. This works for 96 % of all test threes (median of 8 networks).",
             "small",
             {"want": "eight"},
         ),
         Example(
-            "The same size, by chance",
-            "Changes just as large, but by lot: 91 % of all digits are still right. With the slope it is less than 1 %. Not the size does the harm but the direction, in 64 dots at once.",
+            "Random noise of the same size",
+            "Random changes of the same size leave 91 % accuracy. Along the gradient it is less than 1 %. What matters is the direction in the 64-dimensional input space, not the size.",
             "chance",
         ),
         Example(
-            "One dot is enough",
-            "A single dot becomes white, and the 3 is read as something else. For half of all digits two dots are enough.",
+            "One-pixel attack",
+            "One pixel is set to white, and the 3 is misclassified. For half of all digits two pixels are enough.",
             "dots",
         ),
         Example(
-            "A smallest change",
-            "It stops as soon as the answer is another one. For half of all digits 1.5 shades are enough, less than a tenth of the way from black to white.",
+            "Smallest perturbation",
+            "Stops as soon as the predicted class changes. For half of all digits 1.5 shades are enough, less than a tenth of the range from black to white.",
             "border",
         ),
         Example(
-            "Hardened",
-            "This network has only ever seen pictures that were changed against it. At 3.2 shades 44 % are still right instead of none. The price: of unchanged digits it reads 95 % and not 98 %.",
+            "Adversarial training",
+            "This network was trained on attacked images only. At ε = 3.2 its accuracy is 44 % instead of zero. The cost: 95 % on clean digits instead of 98 %.",
             "small",
             {"net": "hard"},
         ),
         Example(
-            "Hardened against the wrong thing",
-            "The same hardened network, and only single dots change. Now it is weaker than the usual one: for half of the digits one dot is enough. It has learned to withstand one kind of change, not every kind.",
+            "Robust against one attack only",
+            "The adversarially trained network under the few-pixel attack. It is now weaker than the ordinary one: for half of the digits one pixel is enough. Robustness against one type of perturbation does not carry over to others.",
             "dots",
             {"net": "hard"},
         ),
         Example(
-            "It was never asked",
-            "The change was worked out with another network, and it fools this one too: 2 % are left. Whoever wants to fool a network does not need to know it.",
+            "Transfer attack",
+            "The perturbation was computed on another network and works here too: 2 % accuracy is left. An attacker does not need access to the model.",
             "another",
         ),
     ),

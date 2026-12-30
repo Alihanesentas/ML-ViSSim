@@ -55,14 +55,14 @@ def test_the_solutions_are_those_of_runge_kutta(law, far):
 
 
 def test_the_error_and_the_costs_are_those_of_the_curve_in_bold():
-    s, frames = example("astray", "A push that nobody sees")
+    s, frames = example("astray", "A pulse between the points")
     lines = [one for one in frames[-1].layers if one["kind"] == "lines"]
     wide = max(lines, key=lambda one: one["width"])["paths"][0]
     bold = next(one for one in lines if one["width"] == 2.8)["paths"][0]
     truth, found = np.array(wide)[:, 1], np.array(bold)[:, 1]
     assert truth == pytest.approx(astray.push(np.linspace(0, 6, 201), 6), abs=1e-4)
     error = np.linalg.norm(found - truth) / np.linalg.norm(truth)
-    shown = frames[-1].marks["off the solution, in %"]["in bold"]
+    shown = frames[-1].marks["error, in %"]["selected network"]
     assert 100 * error == pytest.approx(shown, abs=0.02)
 
     # The law with differences instead of the slopes of the network.
@@ -89,10 +89,10 @@ def test_growth_gets_stuck_at_zero_and_a_growing_range_helps():
     """Measured: 11, 29 and 13 of 30. Another processor may move a few of them."""
     stuck, last = success("at_once")
     assert stuck < 18
-    costs = last.marks["cost, as a power of ten"]
+    costs = last.marks["loss (log10)"]
     # The cost is low, and as low at places nobody has asked: it does not tell.
-    assert max(costs.values()) < -2 and abs(costs["everywhere"] - costs["where it is asked"]) < 0.3
-    assert last.marks["off the solution, in %"]["in bold"] > 90
+    assert max(costs.values()) < -2 and abs(costs["everywhere"] - costs["at the collocation points"]) < 0.3
+    assert last.marks["error, in %"]["selected network"] > 90
     assert success("longer")[0] > 24
     assert success("moving")[0] < 20
 
@@ -100,8 +100,8 @@ def test_growth_gets_stuck_at_zero_and_a_growing_range_helps():
 def test_a_push_is_missed_and_moving_the_times_helps():
     """Measured: 2, 8 and 19 of 30."""
     missed, last = success("at_once", law="push", far=6, start=4)
-    costs = last.marks["cost, as a power of ten"]
-    assert missed < 8 and costs["everywhere"] > costs["where it is asked"] + 2
+    costs = last.marks["loss (log10)"]
+    assert missed < 8 and costs["everywhere"] > costs["at the collocation points"] + 2
     assert success("moving", law="push", far=6)[0] > missed + 6
 
 
@@ -112,7 +112,7 @@ def test_piece_by_piece_does_harm_to_a_spring():
 
 
 def test_the_times_stay_inside_and_only_a_part_of_them_moves():
-    s, frames = example("astray", "Ask where it is broken")
+    s, frames = example("astray", "Resampling where the residual is large")
     asked = np.array([one for one in frames[-1].layers if one["kind"] == "dots"][0]["at"])[:, 0]
     assert len(asked) == s.points and 0 < asked.min() and asked.max() < s.far
     assert (np.abs(asked - s.far / 2) < 0.3).sum() > 10
@@ -138,7 +138,7 @@ def test_the_solutions_for_every_k_are_those_of_runge_kutta(law, k):
 def average(method, **other):
     s = settings("family", method, **other)
     last = list(LABS["family"].methods[method].run(s))[-1]
-    return last.marks["off the solution, in %"]["for all k from 0 to 2"]
+    return last.marks["error, in %"]["for all k from 0 to 2"]
 
 
 @pytest.mark.parametrize("law", family.LAWS)
@@ -156,17 +156,17 @@ def test_the_slider_trains_nothing_again(monkeypatch):
     monkeypatch.setattr(family, "train", None)
     for s.k in (0.0, 1.3, 3.0):
         after = list(LABS["family"].methods["together"].run(s))
-        assert after[-1].facts["Steps for this k alone"] == "0"
+        assert after[-1].facts["Training steps for this k alone"] == "0"
         assert after[-1].scores[0] != before[-1].scores[0]
         assert after[-1].scores[1] == before[-1].scores[1]
 
 
 def test_beyond_its_training_the_law_breaks():
-    _, inside = example("family", "Move the friction")
-    _, outside = example("family", "Beyond what it knows")
-    name = "law broken for this k, as a power of ten"
+    _, inside = example("family", "One network for all k")
+    _, outside = example("family", "Extrapolation in k")
+    name = "residual at this k (log10)"
     assert outside[-1].marks[name] > inside[-1].marks[name] + 1.5
-    assert outside[-1].marks["off the solution, in %"]["for this k"] > 10
+    assert outside[-1].marks["error, in %"]["at this k"] > 10
 
 
 def test_the_broken_law_is_that_of_differences():
@@ -249,7 +249,7 @@ def test_what_a_term_is_worth_is_what_is_lost_without_it():
 
 def test_hares_and_lynx_agree_with_a_published_fit():
     """B. Carpenter, Predator-Prey Population Dynamics (Stan, 2018): means and their spreads."""
-    s, frames = example("law", "Hares and lynx, really counted")
+    s, frames = example("law", "Real data: hare and lynx")
     hare, lynx = found("weak", law="furs", power=s.power, window=s.window, keep=s.keep)
     assert set(hare) == {"Hare", "Hare Lynx"} and set(lynx) == {"Lynx", "Hare Lynx"}
     ours = hare["Hare"], -hare["Hare Lynx"], -lynx["Lynx"], lynx["Hare Lynx"]
@@ -358,6 +358,6 @@ def test_with_friction_it_is_the_other_way_round():
     def ends(method):
         s = settings("energy", method, friction=0.05)
         last = list(LABS["energy"].methods[method].run(s))[-1]
-        return last.marks["energy"]["the network"] - last.marks["energy"]["in truth"]
+        return last.marks["energy"]["network"] - last.marks["energy"]["true"]
 
     assert ends("keeper") > 2 and abs(ends("ordinary")) < ends("keeper")

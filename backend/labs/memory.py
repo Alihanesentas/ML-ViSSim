@@ -134,7 +134,7 @@ def _learn(kind):
         ]
         names = words(
             [[LONG / 2, -1.75]],
-            [f"what its {s.neurons} neurons hold at every moment"],
+            [f"hidden state of the {s.neurons} neurons over time"],
             color="soft",
         )
         for k in range(s.steps + 1):
@@ -144,7 +144,7 @@ def _learn(kind):
                 learned = float(((net.read(x)[0].data - y)[:, begin:] ** 2).mean())
                 yield Frame(
                     k,
-                    "Orange is wanted, blue is what the network says to a signal it has never seen. The dots are what it reads.",
+                    "Orange: target. Blue: output for a signal it has never seen. Dots: input.",
                     [
                         *given,
                         curve(time, said.data[0], 0, width=2.5),
@@ -152,21 +152,21 @@ def _learn(kind):
                         cells(states[0].T, [-0.5, -3.5, LONG - 0.5, -1.95], alpha=0.95),
                     ],
                     [
-                        (number(error), "error on new signals"),
-                        (number(learned), "error on learned signals"),
+                        (number(error), "test error"),
+                        (number(learned), "training error"),
                     ],
                     {
                         "error": {
-                            "new signals": error,
-                            "learned signals": learned,
-                            "always saying 0": idle,
+                            "test": error,
+                            "training": learned,
+                            "always answering 0": idle,
                         }
                     },
                     {
                         "Weights": str(count),
-                        "Has to look back": f"{s.gap} moments"
+                        "Required memory": f"{s.gap} time steps"
                         if s.task != "hold"
-                        else f"about {s.gap} moments",
+                        else f"about {s.gap} time steps",
                     },
                     BOX,
                 )
@@ -185,24 +185,24 @@ OWN = (
 )
 
 MEMORY = Lab(
-    "Networks with a memory",
-    "A signal comes in moment by moment. To answer, the network has to remember what it has read. Three kinds of memory learn the same task.",
+    "Recurrent networks (RNN, LSTM, GRU)",
+    "The input arrives one time step at a time, and the answer depends on earlier inputs. Three recurrent cells are trained on the same task.",
     {
         "lstm": Method(
             "LSTM",
-            "Has a cell beside its state. Gates decide what goes in, what stays and what is shown, so that it can hold something for long.",
+            "A cell state next to the hidden state. Input, forget and output gates control it, so values can be kept for a long time.",
             _learn(Lstm),
             OWN,
         ),
         "gru": Method(
             "GRU",
-            "One gate mixes the old state with the new one, another one lets it forget. Fewer weights than an LSTM.",
+            "One gate blends the old state with the new one, another one resets it. Fewer weights than an LSTM.",
             _learn(Gru),
             OWN,
         ),
         "rnn": Method(
             "Plain RNN",
-            "Writes its whole state anew at every moment. Things from long ago fade, and so do the slopes it learns from.",
+            "The whole state is overwritten at every time step. Old information fades, and so do the gradients during training.",
             _learn(Plain),
             OWN,
         ),
@@ -213,35 +213,35 @@ MEMORY = Lab(
             "Task",
             {
                 "hold": "Hold the last pulse",
-                "echo": "Repeat what was",
-                "wave": "Say how a wave goes on",
+                "echo": "Repeat with a delay",
+                "wave": "Continue a sine wave",
             },
         ),
-        Dial("gap", "Moments to look back", 6, 1, 20, whole=True),
+        Dial("gap", "Time steps to remember", 6, 1, 20, whole=True),
         Dial("data_seed", "Seed of the signals", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Hold on to it",
-            "A pulse comes about every 20 moments and says what to answer until the next one. The stripes below show neurons that keep their value in between.",
+            "LSTM holds a value",
+            "A pulse arrives about every 20 time steps and sets the target until the next one. The stripes below show neurons that keep their value in between.",
             "lstm",
             {"gap": 20},
         ),
         Example(
-            "The same without gates",
-            "A plain network writes everything anew at each moment. It learns the task too, but its answer drifts, and its error stays several times as large.",
+            "The same task, plain RNN",
+            "Without gates the state is overwritten at each step. The network learns the task too, but its output drifts and its error stays several times larger.",
             "rnn",
             {"gap": 20},
         ),
         Example(
-            "A wave goes on",
-            "Every wave has another speed. The first moments tell which one it is, and then the answer fits.",
+            "Continuing a sine wave",
+            "Every wave has a different frequency. After the first few time steps the network has identified it and the output fits.",
             "gru",
             {"task": "wave", "gap": 3},
         ),
         Example(
-            "Learned by heart",
-            "It should repeat what was 18 moments before. The error on the learned signals falls, but on new ones it is no better than always saying 0.",
+            "Overfitting on the delay task",
+            "The target is the input from 18 steps earlier. The training error falls, but the test error is no better than always answering 0.",
             "lstm",
             {"task": "echo", "gap": 18, "steps": 400},
         ),

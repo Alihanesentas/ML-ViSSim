@@ -114,7 +114,7 @@ def test_the_examples_say_how_little_is_enough():
         for seed in range(4):
             which, x, y, steps = attacked(method, net=net, seed=seed)
             told = fooled._enough(which, steps, x, y, None, method == "dots")
-            found.append(float(told["Enough for half of them"].split()[0]))
+            found.append(float(told["Median needed"].split()[0]))
         assert np.median(found) == pytest.approx(float(enough.split()[0]), abs=0.25)
 
 

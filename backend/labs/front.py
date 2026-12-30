@@ -36,9 +36,9 @@ def _zdt3(first, rest):
 
 
 KINDS = {
-    "in": ("a border that bends inwards", _zdt1),
-    "out": ("a border that bulges outwards", _zdt2),
-    "broken": ("a border in five pieces", _zdt3),
+    "in": ("convex front (ZDT1)", _zdt1),
+    "out": ("concave front (ZDT2)", _zdt2),
+    "broken": ("disconnected front (ZDT3)", _zdt3),
 }
 
 
@@ -177,7 +177,7 @@ def sorting(task, s):
         worth = (rank, -wide)
         born = children(rng, group[_duel(rng, worth, count)], group[_duel(rng, worth, count)])
         new = task.ask(born)
-        yield Round(goals, new, facts={"Beaten by nobody": f"{(rank == 0).sum()} of {count}"})
+        yield Round(goals, new, facts={"Non-dominated": f"{(rank == 0).sum()} of {count}"})
         all_, tall = np.concatenate([group, born]), np.concatenate([goals, new])
         rank, keep = ranks(tall), []
         for k in range(rank.max() + 1):
@@ -213,7 +213,7 @@ def strength(task, s):
         store, best, worth = all_[keep], tall[keep], worth[keep]
         born = children(rng, *(store[_duel(rng, (worth,), count)] for _ in range(2)))
         new = task.ask(born)
-        yield Round(best, new, facts={"Beaten by nobody": f"{(worth < 1).sum()} of {count}"})
+        yield Round(best, new, facts={"Non-dominated": f"{(worth < 1).sum()} of {count}"})
         group, goals = born, new
 
 
@@ -256,7 +256,7 @@ def parts(task, s):
         yield Round(
             before, np.array(new),
             [lines([[ideal, ideal + 1.6 * _toward(one)] for one in weights[:: max(count // 12, 1)]], 3, width=0.9, alpha=0.35, dash=True)],
-            {"Neighbours that share": str(near.shape[1])},
+            {"Neighbourhood size": str(near.shape[1])},
         )  # fmt: skip
 
 
@@ -311,7 +311,7 @@ def surface(task, s):
             equals = equals and not 1 < len(last) <= count
             equals = equals or (k % 5 == 0 and _free(goals).all())
         yield Round(
-            before, np.array(new), facts={"Beaten by nobody": f"{_free(before).sum()} of {count}"}
+            before, np.array(new), facts={"Non-dominated": f"{_free(before).sum()} of {count}"}
         )
 
 
@@ -324,7 +324,7 @@ def flock(task, s):
     keep = _free(goals)
     store, front = here[keep], goals[keep]
     while True:
-        yield Round(front, goals, facts={"Answers in the store": str(len(front))})
+        yield Round(front, goals, facts={"Archive size": str(len(front))})
         wide = room(front)
         leader = store[_duel(rng, (-wide,), count)]
         a, b = rng.random((2, *here.shape))
@@ -366,7 +366,7 @@ def sums(task, s):
             yield Round(
                 last, goals,
                 [_equal(weight, float(value.min()))],
-                {"This sum": f"{a:.2f} · first + {1 - a:.2f} · second", "Sums so far": f"{k + 1} of {MIXES}"},
+                {"Current weights": f"{a:.2f} · f₁ + {1 - a:.2f} · f₂", "Weightings so far": f"{k + 1} of {MIXES}"},
             )  # fmt: skip
             if task.tries >= each * (k + 1) or task.over:
                 break
@@ -397,7 +397,7 @@ def chance(task, s):
         new = task.ask(task.anywhere(s.members))
         store = np.concatenate([store, new])
         store = store[_free(store)]
-        yield Round(store, new, facts={"Beaten by nobody": str(len(store))})
+        yield Round(store, new, facts={"Non-dominated": str(len(store))})
 
 
 WAYS = {
@@ -415,13 +415,13 @@ WAYS = {
 
 
 SAYS = {
-    "sorting": "Who is beaten by nobody counts first (green), and among equals the one with more room.",
-    "strength": "The store keeps those that nobody beats. When it is full, the one with the nearest neighbour goes.",
-    "parts": "Every dashed line is one mixture of the goals. Neighbours share their children.",
-    "surface": "One child at a time. Whoever adds the least area to the border has to go.",
-    "flock": "The green ones are kept in a store. Particles fly towards those of them that stand alone.",
-    "sums": "Both goals are added up with fixed weights. All places on the yellow line have the same sum.",
-    "chance": "New places, anywhere. Those that nobody beats are kept.",
+    "sorting": "Sorted by Pareto rank (green: rank 1), and within a rank by crowding distance.",
+    "strength": "Non-dominated solutions go into the archive. When it is full, the one with the closest neighbour is removed.",
+    "parts": "Every dashed line is one weighting of the objectives. Neighbouring subproblems share parents.",
+    "surface": "One child per step. The solution with the smallest hypervolume contribution is removed.",
+    "flock": "Green solutions are kept in an archive. Particles follow leaders from its least crowded regions.",
+    "sums": "The objectives are added with fixed weights. All points on the yellow line have the same weighted sum.",
+    "chance": "Random solutions. The non-dominated ones are kept.",
 }
 
 
@@ -457,7 +457,7 @@ def _frames(way, s):
     border = lines(pieces, "ink", width=2.2, alpha=0.75)
     names = words(
         [(1.13, low + 0.09), (0.09, box[3] - 0.1)],
-        ["first goal", "second goal"],
+        ["objective f₁", "objective f₂"],
         color="soft",
         size=12,
     )
@@ -483,14 +483,14 @@ def _frames(way, s):
                 *([curve(*_stairs(steps, box).T, 2, width=1, alpha=0.5)] if len(steps) else []),
                 *([dots(one.goals[inside], [(2, 0, 3, 4, 1, 1)[r] for r in rank[inside]], size=1.15)] if inside.any() else []),
             ],
-            [(percent(part), "of the best possible area"), (str(tries), f"places tried, round {k + 1}")],
+            [(percent(part), "of the maximum hypervolume"), (str(tries), f"evaluations, iteration {k + 1}")],
             {
-                "area, in % of the best possible": 100 * part,
-                "distance to the border": far,
+                "hypervolume, in % of the maximum": 100 * part,
+                "distance to the Pareto front": far,
             },
             {
-                f"Area of {OTHERS} other seeds, middle": percent(middle),
-                "The worst of them": percent(worst),
+                f"Hypervolume, median of {OTHERS} other seeds": percent(middle),
+                "Worst seed": percent(worst),
                 **one.facts,
             },
             box,
@@ -513,44 +513,46 @@ def _far(goals, border):
 
 def _say(way, part, far, kind):
     if way == "sums" and kind == "out" and far < 0.1:
-        return "Only the two ends are found. No straight line touches the border anywhere between them."
+        return "Only the two ends of the front are found. A weighted sum cannot reach the points between them."
     if part > 0.97:
-        return "The whole border is covered. Which of these answers is right for you is up to you."
+        return (
+            "The whole front is covered. Choosing one of these trade-offs is a separate decision."
+        )
     if part > 0.8:
-        return "Most of the border is covered, with a few gaps."
-    return "The border is still far away, or only a part of it is covered."
+        return "Most of the front is covered, with a few gaps."
+    return "Still far from the front, or only a part of it is covered."
 
 
 def _method(way):
     return lambda s: _frames(way, s)
 
 
-MEMBERS = (Dial("members", "Answers in the group", 40, 8, 100, whole=True),)
+MEMBERS = (Dial("members", "Population size", 40, 8, 100, whole=True),)
 FRONT = Lab(
-    "Many best answers",
-    "Cheap or fast? With two goals there is not one best answer but a whole border of them: nobody on it can get better in one goal without getting worse in the other. Every dot is an answer, to the left and down is better, and the thin line is the border that is looked for.",
+    "Multi-objective optimization",
+    "With two conflicting objectives, for example cost and speed, there is no single optimum but a Pareto front: a set of solutions where improving one objective worsens the other. Every dot is a solution, both axes are minimized, and the thin line is the true front.",
     {
-        "sorting": Method("NSGA-II", "The best known one (Deb and others 2002). It sorts all answers into layers: beaten by nobody, beaten only by these, and so on. In a layer those with much room around them count more.", _method("sorting"), MEMBERS),
-        "strength": Method("SPEA2", "An answer counts little if those that beat it are strong themselves. A store of fixed size is thinned out where it is crowded (Zitzler and others 2001).", _method("strength"), MEMBERS),
-        "parts": Method("MOEA/D", "It takes the task apart: every answer has its own mixture of the two goals, and neighbours help each other (Zhang and Li 2007).", _method("parts"), MEMBERS),
-        "surface": Method("SMS-EMOA", "It looks at the area that all answers beat together, and drops the one that adds least to it (Beume and others 2007).", _method("surface"), MEMBERS),
-        "flock": Method("Particle swarm with two goals (MOPSO)", "Particles need a leader. Here it is one of the best answers so far, rather one that stands alone (Coello and others 2004).", _method("flock"), MEMBERS),
-        "sums": Method("One sum after the other", "The simple way: add both goals with weights, look for one best answer, change the weights and begin again.", _method("sums"), ()),
-        "chance": Method("Pure chance", "Places anywhere.", _method("chance"), MEMBERS),
+        "sorting": Method("NSGA-II", "The standard method (Deb and others 2002). Solutions are sorted into non-dominated fronts. Within a front, those in less crowded regions are preferred.", _method("sorting"), MEMBERS),
+        "strength": Method("SPEA2", "A solution is worth less if the solutions that dominate it are strong themselves. A fixed-size archive is thinned out where it is dense (Zitzler and others 2001).", _method("strength"), MEMBERS),
+        "parts": Method("MOEA/D", "Decomposition into scalar subproblems: every solution has its own weighting of the objectives, and neighbours cooperate (Zhang and Li 2007).", _method("parts"), MEMBERS),
+        "surface": Method("SMS-EMOA", "Maximizes the hypervolume, the area dominated by the population. The solution that contributes least is removed (Beume and others 2007).", _method("surface"), MEMBERS),
+        "flock": Method("Multi-objective particle swarm (MOPSO)", "Each particle needs a leader. It is chosen from the archive, preferably from an uncrowded region (Coello and others 2004).", _method("flock"), MEMBERS),
+        "sums": Method("Weighted sum", "The simple approach: add the objectives with weights, optimize the sum, change the weights and repeat.", _method("sums"), ()),
+        "chance": Method("Random search", "Uniformly random solutions.", _method("chance"), MEMBERS),
     },
     (
-        Choice("kind", "The task has", {name: one[0] for name, one in KINDS.items()}),
-        Dial("numbers", "Numbers to choose", 6, 2, 30, whole=True),
-        Dial("tries", "Places it may try", 6000, 200, 10000, whole=True),
+        Choice("kind", "Problem", {name: one[0] for name, one in KINDS.items()}),
+        Dial("numbers", "Decision variables", 6, 2, 30, whole=True),
+        Dial("tries", "Evaluation budget", 6000, 200, 10000, whole=True),
         Dial("seed", "Seed", 1, 0, 99, whole=True),
     ),
     (
-        Example("A border instead of a point", "Two goals, both should be small. The green answers are beaten by nobody. NSGA-II pushes the whole group towards the border and at the same time keeps it spread out.", "sorting", {"kind": "in"}),
-        Example("Every one its own mixture", "In MOEA/D every answer has its own idea of how much each goal counts, the dashed lines. Neighbours with similar ideas share their children.", "parts", {"kind": "out"}),
-        Example("Five pieces", "The border has gaps. Answers in between are beaten by others and have to go. Not every seed finds all five pieces: the worst of 8 has 93 percent of the area.", "sorting", {"kind": "broken"}),
-        Example("Why not just add them up?", "One sum of both goals, then the next with other weights. If the border bulges outwards, a straight line only ever touches it at its two ends. The answers in between are never found, however long it searches.", "sums", {"kind": "out"}),
-        Example("Room for everybody", "The area that all answers beat together is what counts, and the one that adds least of it goes. So they stand evenly along the border in the end.", "surface", {"kind": "in"}),
-        Example("Particles without a best one", "A swarm follows its best member. With two goals there are many, and so each particle takes one that stands alone as its leader.", "flock", {"kind": "in"}),
+        Example("NSGA-II", "Both objectives are minimized. Green solutions are non-dominated. NSGA-II moves the whole population towards the front and keeps it spread out.", "sorting", {"kind": "in"}),
+        Example("Decomposition with MOEA/D", "Every solution belongs to one weighting of the objectives (dashed lines). Subproblems with similar weights share parents.", "parts", {"kind": "out"}),
+        Example("A disconnected front", "The front has gaps, and solutions between the pieces are dominated. Not every seed finds all five pieces: the worst of 8 reaches 93 percent of the hypervolume.", "sorting", {"kind": "broken"}),
+        Example("The limits of a weighted sum", "One weighted sum after the other. On a concave front the minimum of a weighted sum is always at one of the two ends. The solutions in between are never found, regardless of the budget.", "sums", {"kind": "out"}),
+        Example("Hypervolume selection", "The solution that adds the least hypervolume is removed. The result is an evenly spaced front.", "surface", {"kind": "in"}),
+        Example("MOPSO", "A particle swarm follows its best member. With two objectives there is no single best, so each particle follows a leader from an uncrowded region of the archive.", "flock", {"kind": "in"}),
     ),
     equal=False,
 )  # fmt: skip

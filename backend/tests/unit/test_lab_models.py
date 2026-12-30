@@ -93,7 +93,7 @@ def test_kernel_density_is_that_of_scikit_learn():
     for k, wide in enumerate(np.geomspace(s.narrowest, 1, 40)):
         if k % 13 == 0:
             reference = KernelDensity(bandwidth=wide).fit(x).score_samples(new).mean()
-            mark = all_frames[k].marks["log-likelihood"]["new points"]
+            mark = all_frames[k].marks["log-likelihood"]["test points"]
             assert mark == pytest.approx(reference, abs=1e-6)
 
 
@@ -116,7 +116,7 @@ def test_the_machine_learns_less_energy_for_its_pictures():
     energies = -(v @ machine.dots) - every @ machine.neurons - every @ (v @ machine.ties)
     assert machine.energy(v) == pytest.approx(-np.log(np.exp(-energies).sum()))
     _, all_frames = frames("patterns", "boltzmann")
-    gaps = [frame.marks["energy below random pictures"] for frame in all_frames]
+    gaps = [frame.marks["energy gap to random patterns"] for frame in all_frames]
     assert gaps[-1] > 10 > abs(gaps[0])
 
 
@@ -202,13 +202,13 @@ def test_label_spreading_ends_where_the_equation_says():
 
 def test_a_table_without_noise_is_filled_exactly():
     _, all_frames = frames("tables", "alternating", noise=0, price=0, rounds=40)
-    assert all_frames[-1].marks["error"]["in the holes"] < 1e-3
+    assert all_frames[-1].marks["error"]["missing entries (test)"] < 1e-3
     s, unlucky = frames("tables", "alternating", seed=0)
-    assert unlucky[-1].marks["error"]["in the holes"] > unlucky[0].marks["error"]["in the holes"]
+    assert unlucky[-1].marks["error"]["missing entries (test)"] > unlucky[0].marks["error"]["missing entries (test)"]
     greedy = frames("tables", "alternating", numbers=8, price=0)[1][-1].marks["error"]
-    assert greedy["at known places"] < 0.01 < 0.1 < greedy["in the holes"]
+    assert greedy["known entries (training)"] < 0.01 < 0.1 < greedy["missing entries (test)"]
     slow = frames("tables", "one_by_one")[1][-1].marks["error"]
-    assert slow["in the holes"] < slow["always the average"] / 2
+    assert slow["missing entries (test)"] < slow["predicting the mean"] / 2
     assert tables.ROWS * tables.COLUMNS == len(unlucky[0].layers[0]["values"]) and s.tastes == 2
 
 
@@ -234,9 +234,9 @@ def test_the_worth_of_a_way_is_what_walking_brings():
 @pytest.mark.parametrize("method", [m for m in LABS["world"].methods if m != "tree_search"])
 def test_every_agent_finds_a_good_way(method):
     _, all_frames = frames("world", method)
-    mark = all_frames[-1].marks["worth of its way"]
-    assert mark["now"] > 0.5 * mark["best possible"] > 0
-    assert mark["now"] <= mark["best possible"] + 1e-9
+    mark = all_frames[-1].marks["expected return"]
+    assert mark["now"] > 0.5 * mark["optimal"] > 0
+    assert mark["now"] <= mark["optimal"] + 1e-9
 
 
 def test_thinking_ahead_reaches_the_goal():
@@ -247,14 +247,14 @@ def test_thinking_ahead_reaches_the_goal():
             [*world.tree_search(settings("world", "tree_search", seed=seed, slip=slip))][-1].say
             for seed in range(4)
         ]
-        assert ends.count("It has reached the goal.") >= least
+        assert ends.count("Goal reached.") >= least
 
 
 def test_what_the_examples_of_the_bandits_say():
-    lost = "lost by not knowing"
+    lost = "regret"
     usual = frames("bandits", "greedy")[1][-1].marks
     never = frames("bandits", "greedy", curious=0)[1][-1].marks
-    best = "players at the best one in %"
+    best = "runs playing the best arm, in %"
     assert never[best] < usual[best]
     thompson = [frame.marks[lost] for frame in frames("bandits", "thompson", rounds=2000)[1]]
     greedy = [frame.marks[lost] for frame in frames("bandits", "greedy", rounds=2000)[1]]
@@ -267,11 +267,11 @@ def test_what_the_examples_of_the_memory_say():
     def end(method, **other):
         return frames("memory", method, **other)[1][-1].marks["error"]
 
-    assert end("rnn", gap=20)["new signals"] > 2 * end("lstm", gap=20)["new signals"]
+    assert end("rnn", gap=20)["test"] > 2 * end("lstm", gap=20)["test"]
     wave = end("gru", task="wave", gap=3)
-    assert wave["new signals"] < 0.2 * wave["always saying 0"]
+    assert wave["test"] < 0.2 * wave["always answering 0"]
     far = end("lstm", task="echo", gap=18, steps=400)
-    assert far["learned signals"] < 0.5 < far["always saying 0"] <= far["new signals"] + 1e-9
+    assert far["training"] < 0.5 < far["always answering 0"] <= far["test"] + 1e-9
 
 
 def test_what_the_examples_of_the_pictures_say():
@@ -279,14 +279,14 @@ def test_what_the_examples_of_the_pictures_say():
         return frames("patterns", method, **other)[1][-1]
 
     assert end("hopfield").scores[0][0] == "100.0 %"
-    assert "nobody has taught" in end("hopfield", count=8).say
+    assert "spurious state" in end("hopfield", count=8).say
     assert end("modern", count=8, sharp=30).scores[0][0] == "100.0 %"
     assert end("boltzmann").scores[0][0] == "100.0 %"
 
 
 def test_what_the_examples_of_the_other_labs_say():
     def right(lab, method, **other):
-        mark = frames(lab, method, **other)[1][-1].marks["right in %"]
+        mark = frames(lab, method, **other)[1][-1].marks["accuracy, in %"]
         return next(iter(mark.values()))
 
     assert right("ties", "convolution") > 75 and right("ties", "spreading") > 75
@@ -304,11 +304,11 @@ def test_what_the_examples_of_the_other_labs_say():
         assert mine < plain
     wild = {"wild": 0.2, "believed": 0.15}
     assert away("particles", doubt=0.2, **wild)[0] < away("kalman", **wild)[0]
-    good = [f.marks["log-likelihood"]["new points"] for f in frames("making", "kernels")[1]]
+    good = [f.marks["log-likelihood"]["test points"] for f in frames("making", "kernels")[1]]
     assert 0 < int(np.argmax(good)) < len(good) - 1
     flow = frames("making", "flow")[1]
-    assert flow[-1].marks["log-likelihood"]["new points"] > max(good) - 0.3
-    coder = [f.marks["loss of a point"]["together"] for f in frames("making", "vae")[1]]
+    assert flow[-1].marks["log-likelihood"]["test points"] > max(good) - 0.3
+    coder = [f.marks["loss per point (ELBO)"]["together"] for f in frames("making", "vae")[1]]
     assert coder[-1] < coder[0] / 3
 
 

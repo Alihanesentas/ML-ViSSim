@@ -82,7 +82,7 @@ def test_a_bee_changes_one_number_at_a_time():
         assert ((move.after != move.before).sum(axis=1) <= visits).all()
         assert (search.ground.heights(move.after) <= search.ground.heights(move.before)).all()
     search, course = moves("flowers", ground="bowls", members=10, patience=0)
-    assert next(course).facts["Flowers given up so far"] == "1"
+    assert next(course).facts["Food sources abandoned so far"] == "1"
 
 
 def test_patches_shrink_and_are_given_up():
@@ -129,7 +129,7 @@ def test_glowworms_follow_a_brighter_one_in_sight():
 def test_who_is_content_stays_and_the_rumour_grows():
     search, course = moves("rumour", ground="trap", blur=0)
     content = [
-        int(move.facts["Content with their place"].split()[0]) for move in islice(course, 40)
+        int(move.facts["Active (satisfied)"].split()[0]) for move in islice(course, 40)
     ]
     # Without blur only copies are made, and new places by chance. With the group about half
     # full of equals nobody is "lower" than a copy of itself, so not all can be content.

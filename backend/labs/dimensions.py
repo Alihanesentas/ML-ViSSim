@@ -7,10 +7,10 @@ from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, num
 BOX = (-1.15, -1.15, 1.15, 1.15)
 KEPT = 10  # neighbours for the measure
 KINDS = {
-    "blobs": "Five groups in ten directions",
-    "roll": "A rolled-up sheet",
-    "rings": "Two rings through each other",
-    "steps": "Groups of groups",
+    "blobs": "Five clusters in 10D",
+    "roll": "Swiss roll (3D)",
+    "rings": "Two linked rings (3D)",
+    "steps": "Nested clusters",
 }
 
 
@@ -77,11 +77,11 @@ class _Map:
             say,
             [*(layer(wide) for layer in under), dots(places / wide, **self.color)],
             [(percent(kept), "of the neighbours kept"), score],
-            {"neighbours kept in %": 100 * kept, **(marks or {})},
+            {"neighbours kept, in %": 100 * kept, **(marks or {})},
             {
-                "Numbers for each point": str(self.x.shape[1]),
+                "Dimensions": str(self.x.shape[1]),
                 "Points": str(len(self.x)),
-                "Width of the picture": number(2 * wide),
+                "Width of the embedding": number(2 * wide),
                 **(facts or {}),
             },
             BOX,
@@ -111,18 +111,18 @@ def widest(s):
             size, turn = np.linalg.eigh(ways.T @ spread @ ways)
             ways = _upright(ways @ turn[:, ::-1])
         say = (
-            "Done: no other two directions show more of the spread."
+            "Converged: no other two directions explain more variance."
             if done
-            else "Each step pulls both directions to where the points are widest."
+            else "Each iteration turns both directions towards the largest variance."
             if k
-            else "Two directions by chance."
+            else "Two random directions."
         )
         yield m.frame(
             k,
             say,
             x @ ways,
-            (percent(held), "of the spread shown"),
-            {"spread shown in %": 100 * held},
+            (percent(held), "of the variance explained"),
+            {"variance explained, in %": 100 * held},
         )
         if done:
             return
@@ -167,13 +167,11 @@ def neighbours_first(s):
         if k in seen:
             loss = float((p * np.log(p / q)).sum())
             say = (
-                "Neighbours pull twelve times as strongly at first, so that groups can find together."
+                "Early exaggeration: attraction is twelve times stronger, so that clusters can form."
                 if k < early
-                else "Now they pull with their true strength, and the groups open."
+                else "Exaggeration is off, and the clusters spread out."
             )
-            yield m.frame(
-                k, say, y, (number(loss), "disagreement (KL)"), {"disagreement (KL)": loss}
-            )
+            yield m.frame(k, say, y, (number(loss), "KL divergence"), {"KL divergence": loss})
         if k == s.steps:
             return
         force = ((12 if k < early else 1) * p - q) * near
@@ -240,11 +238,11 @@ def net_first(s):
             y_now = y - y.mean(axis=0)
             yield m.frame(
                 k,
-                "Tied points pull at each other, all others push each other away.",
+                "Connected points attract, all other pairs repel.",
                 y,
-                (number(loss), "disagreement for a point"),
-                {"disagreement for a point": float(loss)},
-                {"Ties": str(np.count_nonzero(np.triu(tied)))},
+                (number(loss), "cross-entropy per point"),
+                {"cross-entropy per point": float(loss)},
+                {"Edges": str(np.count_nonzero(np.triu(tied)))},
                 [
                     lambda wide, y=y_now: lines(
                         np.stack([y[i], y[j]], axis=1) / wide, "soft", alpha=0.18, width=0.8
@@ -294,10 +292,10 @@ def net_of_neurons(s):
             near = unlike <= np.median(unlike)
             yield m.frame(
                 k,
-                f"Every neuron moves to the points that chose it or a neuron nearby, up to {number(wide)} ties away.",
+                f"Every neuron moves towards the points assigned to it or to neurons up to {number(wide)} edges away.",
                 flat,
-                (number(error), "from a point to its neuron"),
-                {"from a point to its neuron": error},
+                (number(error), "quantization error"),
+                {"quantization error": error},
                 {"Neurons": str(side**2), "Neurons with points": str(len(np.unique(winner)))},
                 [
                     lambda _, g=grid, near=near: lines(g[near], "ink", alpha=0.45, width=1.6),
@@ -334,10 +332,10 @@ def through_two(s):
         if k in seen:
             yield m.frame(
                 k,
-                "Both inner neurons are the two directions of the picture. The rest of the network must draw every point again from them.",
+                "The two bottleneck neurons are the axes of the picture. The decoder reconstructs every point from them.",
                 codes,
-                (number(loss), "lost on the way"),
-                {"lost on the way": {"this network": loss, "the best flat plane": flat}},
+                (number(loss), "reconstruction error"),
+                {"reconstruction error": {"this network": loss, "PCA with two components": flat}},
                 {"Weights": str(sum(w.size + b.size for w, b in net.layers))},
             )
         if k < s.steps:
@@ -386,47 +384,47 @@ STEPS = Dial("steps", "Steps", 500, 20, 1000, whole=True)
 SEED = Dial("seed", "Seed of the method", 0, 0, 99, whole=True)
 
 DIMENSIONS = Lab(
-    "Many directions to two",
-    "Every point has three to ten numbers. Five methods look for a flat picture in which near points stay near.",
+    "Dimensionality reduction",
+    "Every point has three to ten coordinates. Five methods compute a 2D embedding in which neighbours should stay neighbours.",
     {
         "tsne": Method(
             "t-SNE",
-            "Asks which points are likely neighbours, and moves them on the plane until the same ones are. Distances between groups mean little.",
+            "Turns distances into neighbour probabilities and moves the points in 2D until the probabilities match. Distances between clusters are not meaningful.",
             neighbours_first,
-            (Dial("perplexity", "Neighbours to care about", 20, 2, 60, fine=True), STEPS),
+            (Dial("perplexity", "Perplexity", 20, 2, 60, fine=True), STEPS),
         ),
         "umap": Method(
             "UMAP",
-            "Ties every point to its nearest ones, then lets ties pull and all others push. Here every pair is calculated, where the usual program draws some by lot.",
+            "Builds a neighbour graph, then lets edges attract and other pairs repel. Here all pairs are computed. The usual implementation samples the repulsion.",
             net_first,
             (
-                Dial("neighbours", "Neighbours of a point", 12, 2, 50, whole=True),
-                Dial("least", "Least distance", 0.1, 0, 1),
+                Dial("neighbours", "Neighbours per point", 12, 2, 50, whole=True),
+                Dial("least", "Minimum distance", 0.1, 0, 1),
                 Dial("steps", "Steps", 300, 20, 600, whole=True),
             ),
         ),
         "pca": Method(
             "PCA",
-            "Looks at the points from the side on which they are spread most widely. A straight view: nothing is bent.",
+            "The linear projection with the largest variance. Nothing is bent.",
             widest,
             (SEED,),
         ),
         "som": Method(
             "Self-organizing map",
-            "A net of neurons is pulled over the points. A point lies at the neuron that is most like it. Strong ties join neurons that are alike.",
+            "A grid of neurons is fitted to the points. Each point is drawn at its closest neuron. Strong edges connect similar neurons.",
             net_of_neurons,
             (
-                Dial("side", "Neurons on each side", 9, 2, 14, whole=True),
+                Dial("side", "Neurons per side", 9, 2, 14, whole=True),
                 Dial("steps", "Steps", 60, 5, 200, whole=True),
                 SEED,
             ),
         ),
         "auto": Method(
             "Autoencoder",
-            "A network must give back what it gets, though only two neurons are left in its middle. Their values are the picture.",
+            "A network reconstructs its input through a bottleneck of two neurons. Their values are the embedding.",
             through_two,
             (
-                Dial("neurons", "Neurons before and after", 24, 2, 48, whole=True),
+                Dial("neurons", "Neurons in encoder and decoder", 24, 2, 48, whole=True),
                 Dial("rate", "Learning rate", 0.01, 0.0001, 0.1, fine=True),
                 Dial("steps", "Steps", 1000, 20, 2000, whole=True),
                 SEED,
@@ -434,39 +432,39 @@ DIMENSIONS = Lab(
         ),
     },
     (
-        Choice("kind", "Points", KINDS),
-        Dial("rows", "How many", 200, 30, 250, whole=True),
+        Choice("kind", "Data", KINDS),
+        Dial("rows", "Points", 200, 30, 250, whole=True),
         Dial("noise", "Noise", 0.05, 0, 0.5),
         Dial("data_seed", "Seed of the points", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Unroll a sheet",
-            "The sheet is rolled up in three directions. t-SNE keeps the neighbours along it, though it may tear it.",
+            "Swiss roll, t-SNE",
+            "A 2D sheet rolled up in 3D. t-SNE preserves the neighbours along the sheet, though it may tear it.",
             "tsne",
             {"kind": "roll", "noise": 0.02},
         ),
         Example(
-            "Only looked at from the side",
-            "PCA cannot bend anything. It sees the roll from its end, with all its layers next to each other.",
+            "Swiss roll, PCA",
+            "PCA is linear and cannot unroll it. It shows the spiral from the side, with all layers next to each other.",
             "pca",
             {"kind": "roll", "noise": 0.02},
         ),
         Example(
-            "Two rings, unlinked",
-            "In three directions the rings go through each other. On the plane they have to come apart, or be cut.",
+            "Linked rings",
+            "In 3D the rings pass through each other. In 2D they must be separated or cut.",
             "umap",
             {"kind": "rings", "noise": 0.02},
         ),
         Example(
-            "Far too few neighbours",
-            "With two neighbours to care about, t-SNE tears the five groups into crumbs that do not exist.",
+            "Perplexity too low",
+            "With a perplexity of 2, t-SNE splits the five clusters into small groups that do not exist in the data.",
             "tsne",
             {"perplexity": 2},
         ),
         Example(
-            "Through two neurons",
-            "At first the network only finds a flat view. Later its loss goes below what the best flat plane can reach, for it can bend.",
+            "Autoencoder against PCA",
+            "At first the network only learns a linear projection. Later its loss drops below the PCA optimum, because it can bend.",
             "auto",
             {"kind": "roll", "noise": 0.02},
         ),

@@ -154,7 +154,7 @@ def test_pca_shows_as_much_as_in_scikit_learn():
     s, all_frames = frames("dimensions", "pca")
     x, _ = dimensions.make(s)
     share = PCA(2).fit(x).explained_variance_ratio_.sum()
-    marks = [frame.marks["spread shown in %"] for frame in all_frames]
+    marks = [frame.marks["variance explained, in %"] for frame in all_frames]
     assert marks[-1] == pytest.approx(100 * share, abs=1e-4)
     assert np.all(np.diff(marks) > -1e-9)
 
@@ -197,17 +197,17 @@ def test_what_the_examples_of_the_dimensions_say():
         return [frame.marks for frame in all_frames]
 
     sheet, flat, _, crumbs, bent = (kept(one) for one in LABS["dimensions"].examples)
-    share = "neighbours kept in %"
+    share = "neighbours kept, in %"
     assert sheet[-1][share] > flat[-1][share] + 10
     usual = frames("dimensions", "tsne")[1][-1].marks[share]
     assert crumbs[-1][share] < usual - 5
-    lost = [one["lost on the way"] for one in bent]
-    assert lost[0]["this network"] > lost[0]["the best flat plane"] > 2 * lost[-1]["this network"]
+    lost = [one["reconstruction error"] for one in bent]
+    assert lost[0]["this network"] > lost[0]["PCA with two components"] > 2 * lost[-1]["this network"]
 
 
 def test_what_the_examples_of_the_groups_say():
     _, joined = frames("nearness", "joining", groups=1)
-    heights = [frame.marks["apart when joined"] for frame in joined]
+    heights = [frame.marks["distance of the merge"] for frame in joined]
     assert heights[-1] > 5 * heights[-4]
     for method in ({"method": "spectral"}, {"method": "joining", "link": "single"}):
         s, all_frames = frames("nearness", kind="moons", noise=0.04, groups=2, **method)

@@ -165,7 +165,7 @@ def _frames(way):
         one = new[[s.which % len(new)]]
         left, bottom, right, top = PLANE
         side = [
-            words([(13.6, 8.55)], ["seen twice"], color="soft", size=12),
+            words([(13.6, 8.55)], ["two views"], color="soft", size=12),
             *(
                 cells(view(one, rng, s.push, s.noise)[0].clip(0, 1).reshape(SIDE, SIDE), [at, 5.75, at + 2.4, 8.15], gray=True)
                 for at in (11.4, 14.0)
@@ -190,24 +190,24 @@ def _frames(way):
                 words(places, texts, color=color, size=14),
                 *_bar(11.7, good, "new", 0),
                 *_bar(14.3, still, "moved", 1),
-                words([(13.6, 0.35)], ["among their own kind"], color="soft", size=12),
+                words([(13.6, 0.35)], ["10-NN accuracy"], color="soft", size=12),
             ]  # fmt: skip
             yield Frame(
                 step,
                 _say(way, step, s.steps, good, still, spread, s.push),
                 layers,
                 [
-                    (percent(good), "of new digits stand among their own kind"),
-                    (percent(still), "if they are moved by one dot"),
+                    (percent(good), "10-NN accuracy on test digits"),
+                    (percent(still), "the same, shifted by one pixel"),
                 ],
                 {
-                    "among their own kind in %": {"new digits": 100 * good, "moved": 100 * still},
+                    "10-NN accuracy, in %": {"test digits": 100 * good, "moved": 100 * still},
                     "cost": cost,
                 },
                 {
-                    "Digits without names to learn from": str(len(x)),
-                    "By guessing": percent(1 / len(kinds)),
-                    "Spread of all places": f"{spread:.2g}",
+                    "Unlabelled training digits": str(len(x)),
+                    "Chance level": percent(1 / len(kinds)),
+                    "Spread of the embedding": f"{spread:.2g}",
                 },
                 BOX,
             )
@@ -229,88 +229,88 @@ def _bar(left, part, name, color):
 def _say(way, step, steps, good, still, spread, push):
     if way == "straight":
         return (
-            "Any direction. Nothing has been looked for yet."
+            "A random projection. Not optimized yet."
             if step == 0
-            else "The two directions in which the digits differ most. No learning, and nobody told it that a moved digit is still the same."
+            else "The first two principal components. No training, and no information that a shifted digit is the same digit."
         )
     if step == 0:
-        return "A new network puts the digits anywhere. The colours are only for you, it never sees them."
+        return "The embedding of an untrained network. The colours are the true classes, which the network never sees."
     if spread < 0.05:
-        return "Everything lies on one spot. Then two views always agree, and the cost is zero. It has learned nothing."
+        return "Collapse: every input is mapped to the same point. Two views then always match and the loss is zero, but the embedding is useless."
     if step < steps:
-        return "Two views of one digit come closer, and everything else is pushed apart."
+        return "Two views of the same digit move together, everything else is pushed apart."
     if good > 0.8:
-        return (
-            "Groups have formed, and nobody ever said how many there are or what they are called."
-        )
+        return "Clusters have formed, without labels and without a given number of clusters."
     if way == "circle":
-        return "On a circle there is only one way round, and too little room for all groups."
-    return "Some groups have formed, others lie on top of each other. A plane is small for so many."
+        return "A circle has only one dimension, which is not enough room for all clusters."
+    return (
+        "Some clusters have formed, others overlap. Two dimensions are few for this many classes."
+    )
 
 
 ALIKE = Lab(
-    "Learning without names",
-    "The network puts every digit somewhere on a plane. It is never told which digit it is. It is only shown two views of one picture, a little moved and with noise, and shall put them close together. The numbers and colours are for you, they come from digits it has never seen.",
+    "Self-supervised learning",
+    "A network maps every digit to a point in the plane without knowing its label. The only training signal: two augmented views of the same image (shifted, with noise) should be close together. Colours and scores use the true labels of test digits and are for evaluation only.",
     {
         "plane": Method(
-            "Pull and push, on a plane",
-            "Two views of one digit pull each other, all others push each other away. Near ones count much and far ones little (t-SimCNE).",
+            "Contrastive, Euclidean (t-SimCNE)",
+            "Views of the same digit attract, all other pairs repel. Close pairs have a strong effect, distant ones a weak one.",
             _frames("plane"),
         ),
         "circle": Method(
-            "Pull and push, on a circle",
-            "Only the direction counts, as in SimCLR. There one takes 128 directions and not two.",
+            "Contrastive, on the unit circle (SimCLR)",
+            "Only the direction of the embedding counts (cosine similarity). SimCLR uses 128 dimensions instead of two.",
             _frames("circle"),
         ),
         "spread": Method(
-            "Pull, and keep the spread",
-            "Nobody is pushed. But both numbers must keep their spread, and must not say the same (VICReg).",
+            "VICReg",
+            "No negative pairs. Instead both dimensions must keep their variance and stay uncorrelated.",
             _frames("spread"),
         ),
         "together": Method(
-            "Only pull",
-            "Two views shall be close, and that is all. Watch what it makes of this.",
+            "Positive pairs only",
+            "The two views should be close, without any other term in the loss. This leads to collapse.",
             _frames("together"),
         ),
         "straight": Method(
-            "Without learning (PCA)",
-            "The two directions in which the pictures differ most. It is here to compare.",
+            "PCA (no training)",
+            "The two directions with the largest variance, as a baseline.",
             _frames("straight"),
         ),
     },
     (
-        Choice("some", "Which digits", {"five": "0, 1, 2, 4 and 7", "four": "3, 5, 8 and 9", "all": "All ten"}),
-        Dial("push", "How far a view may be moved, in dots", 1, 0, 2, whole=True),
-        Dial("noise", "Noise in a view", 0.1, 0, 0.5),
-        Dial("steps", "Steps", 500, 20, 900, whole=True),
-        Dial("which", "Which digit to show at the side", 0, 0, 100, whole=True),
+        Choice("some", "Digits", {"five": "0, 1, 2, 4 and 7", "four": "3, 5, 8 and 9", "all": "all ten"}),
+        Dial("push", "Maximum shift between views, in pixels", 1, 0, 2, whole=True),
+        Dial("noise", "Noise in the views", 0.1, 0, 0.5),
+        Dial("steps", "Training steps", 500, 20, 900, whole=True),
+        Dial("which", "Digit shown at the side", 0, 0, 100, whole=True),
         Dial("seed", "Seed", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Groups without names",
-            "Five groups form, and nobody has said that there are five. Of new digits 90 % stand among their own kind (middle of 6 networks), by guessing it would be 20 %. If they are moved by one dot, it is still 88 %.",
+            "Contrastive learning",
+            "Five clusters form without any label. 90 % of the test digits have mostly neighbours of their own class (median of 6 networks). Chance level is 20 %. For digits shifted by one pixel it is still 88 %.",
             "plane",
         ),
         Example(
-            "Nobody pushes",
-            "The two views come as close as they can, and so does everything else. The cost is nearly zero, and the picture is worth nothing. This is why the others push, or have to keep their spread.",
+            "Collapse without negatives",
+            "The two views become identical, and so does everything else. The loss is almost zero and the embedding contains no information. The other methods avoid this with repulsion or a variance term.",
             "together",
         ),
         Example(
-            "The views say what does not matter",
-            "Here the two views are never moved. New digits are sorted as well as before, 91 %. But moved by one dot only 48 % are, because nobody has told the network that this is still the same digit.",
+            "Augmentations define the invariances",
+            "Here the views are never shifted. The accuracy on test digits is still 91 %, but for digits shifted by one pixel it drops to 48 %. The network was never told that a shift does not change the digit.",
             "plane",
             {"push": 0},
         ),
         Example(
-            "Without learning",
-            "The two directions in which the pictures differ most sort 72 % of the digits. Moved by one dot it is 35 %.",
+            "PCA as a baseline",
+            "The first two principal components reach 72 %. For digits shifted by one pixel it is 35 %.",
             "straight",
         ),
         Example(
-            "All ten at once",
-            "Ten groups on one plane are too many for this small network. With 60 % it is behind the simple directions with 64 %, and ahead of them only when the digits are moved, 56 % against 26 %.",
+            "All ten digits",
+            "Ten classes in two dimensions are too many for this small network. Its 60 % is below PCA with 64 %. Only for shifted digits it is ahead, with 56 % against 26 %.",
             "plane",
             {"some": "all"},
         ),

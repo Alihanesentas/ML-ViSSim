@@ -414,18 +414,18 @@ def _sorting(way, s):
             _sort_say(left, count, fewest, n, s.long) if k == last else SAYS[way],
             [*_drawn(now.best, keep, test, n), *side],
             [
-                (f"{2**n - left} of {2**n}", "tests sorted by the best network"),
-                (f"{now.asked / 1e6:.2f} million", f"tests asked, round {k + 1}"),
+                (f"{2**n - left} of {2**n}", "test cases sorted correctly by the best network"),
+                (f"{now.asked / 1e6:.2f} million", f"evaluations, generation {k + 1}"),
             ],
             {
-                "tests that the best one gets wrong": left,
-                "tests that the middle one gets wrong": float(np.median(now.left)),
+                "test cases the best network fails": left,
+                "test cases the median network fails": float(np.median(now.left)),
             },
             {
-                "Comparators that do something": f"{count} of {s.long}",
-                "Fewest possible": str(fewest),
-                f"Of {OTHERS} other seeds": f"{there} sort everything",
-                "Tests asked, in the middle": f"{tests:.2f} million" if tests else f"more than {s.budget:g} million",
+                "Comparators with an effect": f"{count} of {s.long}",
+                "Smallest possible": str(fewest),
+                f"With {OTHERS} other seeds": f"{there} sort everything",
+                "Evaluations needed, median": f"{tests:.2f} million" if tests else f"more than {s.budget:g} million",
                 "Their smallest network": str(size) if size else "none",
             },
             BOX,
@@ -434,19 +434,19 @@ def _sorting(way, s):
 
 def _sort_say(left, count, fewest, n, long):
     if long < fewest:
-        return f"With only {long} comparators no network can sort {n} numbers. It takes {fewest}."
+        return f"With {long} comparators no network can sort {n} numbers. The minimum is {fewest}."
     if left:
-        return f"Even the best one still leaves {left} of {2**n} tests out of order."
-    more = "as few as possible" if count == fewest else f"{count - fewest} more than needed"
-    return f"This network sorts any {n} numbers, not only these tests. It has {count} comparators, {more}."
+        return f"The best network still fails on {left} of {2**n} test cases."
+    more = "which is the minimum" if count == fewest else f"{count - fewest} more than the minimum"
+    return f"This network sorts every input of {n} numbers. It has {count} comparators, {more}."
 
 
 SAYS = {
-    "all": "Every network is asked about all tests. The orange line follows a test that the best one still gets wrong.",
-    "sample": "Every network is asked about a few tests only, and next round about others.",
-    "foes": "The tests breed too. A test that breaks the network next to it has children.",
-    "store": "Half of the tests breed, and the other half are old ones that broke a network before.",
-    "chance": "Every network is thrown together by chance.",
+    "all": "Every network is evaluated on all test cases. The orange line follows one that the best network still fails.",
+    "sample": "Every network is evaluated on a few random test cases, new ones in each generation.",
+    "foes": "The test cases evolve too. A test case that breaks the network next to it is selected.",
+    "store": "Half of the test cases evolve, the other half comes from an archive of old ones that broke a network.",
+    "chance": "Every network is generated at random.",
 }
 
 
@@ -464,7 +464,10 @@ def _hunting(way, s):
     shade = np.where(table == 1, 0.85, -0.95 + 0.55 * table)
     names = words(
         [(1.8, 0.68), (1.78, -0.68)],
-        ["hunter of every round, from top", "prey of every round, from left (orange: caught)"],
+        [
+            "predator of each generation, from top",
+            "prey of each generation, from left (orange: caught)",
+        ],
         color="soft",
         size=12,
     )
@@ -493,17 +496,17 @@ def _hunting(way, s):
                 dots(way_[-1], [1, 0], size=2.2),
             ],
             [
-                (percent(won[k][0]), "of all prey so far caught by the newest hunter"),
-                (percent(won[k][1]), "of all hunters so far escaped by the newest prey"),
+                (percent(won[k][0]), "of all previous prey caught by the newest predator"),
+                (percent(won[k][1]), "of all previous predators escaped by the newest prey"),
             ],
             {
-                "prey so far caught by the newest hunter, in %": 100 * won[k][0],
-                "hunters so far escaped by the newest prey, in %": 100 * won[k][1],
+                "previous prey caught by the newest predator, in %": 100 * won[k][0],
+                "previous predators escaped by the newest prey, in %": 100 * won[k][1],
             },
             {
-                "Round": f"{k + 1} of {count}",
-                "This prey": f"caught after {round(lived[k] * MOVES)} moves" if got and lived[k] < 1 else "gets away",
-                f"{RACES} other seeds, caught": percent(held),
+                "Generation": f"{k + 1} of {count}",
+                "This prey": f"caught after {round(lived[k] * MOVES)} moves" if got and lived[k] < 1 else "escapes",
+                f"With {RACES} other seeds, caught": percent(held),
                 "And escaped": percent(escaped),
             },
             FIELD,
@@ -512,11 +515,15 @@ def _hunting(way, s):
 
 def _hunt_say(way, close, over, lived, last, won):
     if last:
-        return f"The last hunter catches {percent(won[0])} of all prey before it, and the last prey escapes {percent(won[1])} of all hunters. Better than today's opponent is not better than all."
+        return f"The last predator catches {percent(won[0])} of all previous prey, and the last prey escapes {percent(won[1])} of all predators. Beating the current opponent does not mean beating all earlier ones."
     if close:
-        return "The last two of them once more, move by move. Orange hunts and blue runs."
-    who = "today's best ones" if way == "chase" else "the best ones of all rounds before"
-    return f"Both sides breed, and what counts is how they do against {who}. The {'prey was caught.' if lived < 1 else 'prey got away.'}"
+        return "The last pair again, move by move. Orange: predator. Blue: prey."
+    who = (
+        "the current best opponents"
+        if way == "chase"
+        else "the best opponents of all previous generations"
+    )
+    return f"Both populations evolve. Fitness is the result against {who}. {'The prey was caught.' if lived < 1 else 'The prey escaped.'}"
 
 
 def _method(way):
@@ -525,36 +532,36 @@ def _method(way):
 
 WIRES = (
     Choice("wires", "Numbers to sort", {"eight": "eight", "six": "six", "ten": "ten"}),
-    Dial("long", "Comparators in a network", 24, 12, 45, whole=True),
-    Dial("budget", "Tests in all, in millions", 4, 0.2, 40),
+    Dial("long", "Comparators per network", 24, 12, 45, whole=True),
+    Dial("budget", "Evaluation budget, in millions", 4, 0.2, 40),
 )
-BLIND = (*WIRES[:2], Dial("budget", "Tests in all, in millions", 2, 0.2, 40))
-TESTS = Dial("tests", "Tests for each network", 30, 5, 100, whole=True)
+BLIND = (*WIRES[:2], Dial("budget", "Evaluation budget, in millions", 2, 0.2, 40))
+TESTS = Dial("tests", "Test cases per network", 30, 5, 100, whole=True)
 CHASE = (
-    Dial("rounds", "Rounds", 60, 10, 60, whole=True),
-    Dial("members", "Animals on each side", 30, 10, 40, whole=True),
-    Dial("rivals", "Opponents for each one", 10, 2, 12, whole=True),
+    Dial("rounds", "Generations", 60, 10, 60, whole=True),
+    Dial("members", "Population size, each side", 30, 10, 40, whole=True),
+    Dial("rivals", "Opponents per individual", 10, 2, 12, whole=True),
 )
 ARMS = Lab(
-    "An arms race",
-    "What if the task fights back? Here two sides breed at the same time, and what is good for one is bad for the other. Networks that sort numbers are up against tests that try to break them, and hunters are up against prey.",
+    "Coevolution",
+    "Two populations evolve at the same time, and the fitness of one depends on the other. Sorting networks compete with test cases that try to break them, and predators compete with prey.",
     {
-        "foes": Method("Networks against tests", "A sorting network compares two wires after the other, always the same ones. The tests are parasites: they live from breaking it, and so they gather where the networks are weak (Hillis 1990).", _method("foes"), (*WIRES, TESTS)),
-        "store": Method("Networks against tests, with a memory", "Tests that broke a network once are kept, and half of the questions come from there, a hall of fame (Rosin and Belew 1997).", _method("store"), (*WIRES, TESTS)),
-        "sample": Method("Networks and tests by chance", "The tests don't breed. Every network gets new ones by chance in every round.", _method("sample"), (*WIRES, TESTS)),
-        "all": Method("Networks and all tests", "Every network is asked about everything. That is sure, and dear.", _method("all"), WIRES),
-        "chance": Method("Networks by pure chance", "Comparators anywhere.", _method("chance"), BLIND),
-        "chase": Method("Hunters and prey", "Two small networks steer the two. The hunter is faster, but the prey turns more sharply. Each side only knows today's opponents.", _method("chase"), CHASE),
-        "past": Method("Hunters and prey, with a memory", "The same, but everyone has to run against the best ones of all rounds before (Rosin and Belew 1997).", _method("past"), CHASE),
+        "foes": Method("Networks against test cases", "A sorting network is a fixed sequence of comparisons. The test cases act as parasites: their fitness is to break it, so they concentrate on its weak spots (Hillis 1990).", _method("foes"), (*WIRES, TESTS)),
+        "store": Method("Networks against test cases, with archive", "Test cases that once broke a network are kept in a hall of fame and used for half of the evaluations (Rosin and Belew 1997).", _method("store"), (*WIRES, TESTS)),
+        "sample": Method("Networks, random test cases", "The test cases do not evolve. Every generation uses new random ones.", _method("sample"), (*WIRES, TESTS)),
+        "all": Method("Networks, all test cases", "Every network is evaluated on all test cases. Reliable but expensive.", _method("all"), WIRES),
+        "chance": Method("Random networks", "Comparators at random positions.", _method("chance"), BLIND),
+        "chase": Method("Predator and prey", "Each side is controlled by a small neural network. The predator is faster, the prey turns more sharply. Fitness comes from the current opponents only.", _method("chase"), CHASE),
+        "past": Method("Predator and prey, with archive", "The same, but every individual is also evaluated against the best opponents of all previous generations (Rosin and Belew 1997).", _method("past"), CHASE),
     },
     (Dial("seed", "Seed", 1, 0, 99, whole=True),),
     (
-        Example("Hunters and prey", "Orange hunts, blue runs. Every round both get a little better against the other. The table on the right is the real test: every hunter against every prey of all rounds.", "chase", {}),
-        Example("A long memory helps the hunter", "Here everyone has to run against the best ones of the past too. Over 24 seeds the last hunter then catches about 77 percent of all prey before it instead of 54. For the prey it changes little.", "past", {}),
-        Example("Parasites", "The upper square is a town of networks, the lower one the tests that live next to them. Both only meet their neighbours, and those with more colour do better. The pink ends show where the best network still fails.", "foes", {}),
-        Example("Ten numbers", "1024 tests are many. Asking every network about all of them takes about two times as many questions as asking about a few. But tests by chance are here as good as those that breed.", "sample", {"wires": "ten", "long": 36, "tests": 60, "budget": 20}),
-        Example("Ask about everything", "With six numbers there are only 64 tests. Then the simple way is quick enough.", "all", {"wires": "six", "long": 14}),
-        Example("Tests with a memory", "What broke a network once is kept, so that nobody forgets what they could do before.", "store", {"wires": "ten", "long": 36, "tests": 60, "budget": 20}),
+        Example("Predator and prey", "Orange chases, blue escapes. The table on the right is the actual test: every predator against every prey of all generations.", "chase", {}),
+        Example("A hall of fame helps the predator", "Every individual is also evaluated against past champions. Over 24 seeds the last predator then catches about 77 percent of all previous prey instead of 54. For the prey it makes little difference.", "past", {}),
+        Example("Test cases as parasites", "Upper square: the networks on a grid. Lower square: the test cases at the same positions. Both compete only with their neighbours, and stronger colour means higher fitness. The pink ends show where the best network still fails.", "foes", {}),
+        Example("Ten numbers", "There are 1024 test cases. Evaluating all of them costs about twice as much as sampling a few. But random samples work as well here as evolved test cases.", "sample", {"wires": "ten", "long": 36, "tests": 60, "budget": 20}),
+        Example("Exhaustive evaluation", "With six numbers there are only 64 test cases, and evaluating all of them is fast enough.", "all", {"wires": "six", "long": 14}),
+        Example("Archive of test cases", "Test cases that broke a network once are kept, so that solved cases are not forgotten.", "store", {"wires": "ten", "long": 36, "tests": 60, "budget": 20}),
     ),
     equal=False,
 )  # fmt: skip
