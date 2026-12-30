@@ -4,9 +4,11 @@ import * as THREE from "three";
 import { Bowl, bowlOf } from "./bowl.js";
 import { Cameras, left } from "../core/camera.js";
 import { Company } from "./company.js";
+import { clearOf, coversOf, roomOf } from "../core/cover.js";
 import { element, short } from "../core/format.js";
 import { Ground } from "./ground.js";
 import { Swarm } from "./swarm.js";
+import { Values } from "./values.js";
 import { calm } from "../core/page.js";
 
 const TALL = 0.95;
@@ -44,9 +46,11 @@ export function rendererOf(canvas) {
 }
 
 export class Scene {
-  constructor(canvas, labels, { onpick = () => {}, names = ["w0", "w1", "cost"], bold = 1 } = {}) {
+  constructor(canvas, labels, { onpick = () => {}, names = ["w0", "w1", "cost"], bold = 1, values = false } = {}) {
     // bold: how much thicker the paths and larger the balls are, for a small picture
+    // values: whether the numbers of the steps can be written beside them
     Object.assign(this, { names, bold });
+    this.values = values ? new Values(getComputedStyle(canvas).fontFamily, () => this.draw()) : null;
     this.canvas = canvas;
     this.labels = labels;
     this.renderer = rendererOf(canvas);
@@ -59,7 +63,8 @@ export class Scene {
     this.view = "3d";
     this.look = "clear";
     this.depth = true;
-    this.fine = 1; // how much thinner the paths are, seen from close up
+    this.thin = { value: 1 }; // how much thinner the paths are, seen from close up
+    this.fine = 1; // the same, when it was last decided which dots stand far enough apart
     this.log = false;
     this.runs = [];
     this.spent = [];
@@ -85,7 +90,9 @@ export class Scene {
         tap = null;
       } else tap = event;
     });
-    new ResizeObserver(() => this.#resize()).observe(canvas);
+    // What lies over the picture takes room from it, so it counts too.
+    const watcher = new ResizeObserver(() => this.#resize());
+    for (const part of [canvas, ...(canvas.closest("#stage")?.querySelectorAll("#view, #places, #company, #depth-scale") ?? [])]) watcher.observe(part);
     this.#resize();
   }
 
@@ -176,6 +183,7 @@ export class Scene {
    */
   setRuns(runs) {
     this.runs = runs;
+    this.values?.forget();
     this.#buildRuns();
     this.setTime(this.time);
   }
@@ -503,7 +511,7 @@ export class Scene {
       const color = this.#color(run.color), age = { value: 1 };
       const matrices = [], until = [0];
       // A solid surface would swallow half of a line that lies exactly on it.
-      const lift = this.clear ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0042 : 0.0046) * this.fine * this.bold;
+      const lift = this.clear ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0042 : 0.0046) * this.bold;
       lengths.forEach((length, k) => {
         const count = Math.ceil(length / piece);
         const point = (part) => {
@@ -521,18 +529,22 @@ export class Scene {
         until.push(matrices.length);
       });
       // A pale edge keeps the line apart from the surface and from itself where it crosses.
-      const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), fading(color, age), Math.max(matrices.length, 1));
-      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * 1.8, thick * 1.8, 1, 8, 1, true), fading(this.#color("--edge"), age, 0.55), line.instanceMatrix.count);
+      const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), thinning(fading(color, age), this.thin), Math.max(matrices.length, 1));
+      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * 1.8, thick * 1.8, 1, 8, 1, true), thinning(fading(this.#color("--edge"), age, 0.55), this.thin), line.instanceMatrix.count);
       matrices.forEach((m, k) => line.setMatrixAt(k, m));
       edge.instanceMatrix = line.instanceMatrix;
-      // Every calculated step has a dot, unless it would only thicken the line.
-      const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(thick * 1.75, 14, 10), veil(color, 1), places.length);
-      let shown = null;
-      places.forEach((p, k) => {
-        const apart = inside(p) && (!shown || Math.hypot(p[0] - shown[0], p[1] - shown[1]) > thick * 14);
-        if (apart) shown = p;
-        dots.setMatrixAt(k, apart ? new THREE.Matrix4().makeTranslation(p[0], this.#lying(p, run.cost[k]) + lift, -p[1]) : nowhere);
-      });
+      // Every calculated step has a dot, unless it would only thicken the line. From nearer, more of them stand apart.
+      const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(thick * 1.75, 14, 10), thinning(veil(color, 1), this.thin, true), places.length);
+      const part = () => {
+        let shown = null;
+        places.forEach((p, k) => {
+          const apart = inside(p) && (!shown || Math.hypot(p[0] - shown[0], p[1] - shown[1]) > thick * this.fine * 14);
+          if (apart) shown = p;
+          dots.setMatrixAt(k, apart ? new THREE.Matrix4().makeTranslation(p[0], this.#lying(p, run.cost[k]) + lift, -p[1]) : nowhere);
+        });
+        dots.instanceMatrix.needsUpdate = true;
+      };
+      part();
       // A shadow and a dark rim set the ball off from its path, and a pin shows where it stands on the map.
       const ball = new THREE.Group(), shadow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color: 0x000000, opacity: 0.5, depthWrite: false }));
       shadow.scale.setScalar(BALL * SHADE);
@@ -555,7 +567,7 @@ export class Scene {
       this.paths.add(line, edge, dots, ball, pin, arrow, bowl.group);
       const company = run.company && new Company(run, color, 60 + 2 * order);
       if (company) this.paths.add(company.group);
-      return { run, bowl, ground, company, arrow, ways, places, costs: run.cost, until, age, lines: [line, edge], dots, ball, pin, steps: places.length - 1 };
+      return { run, bowl, ground, company, arrow, ways, places, costs: run.cost, color: bytes(color), until, age, lines: [line, edge], dots, part, ball, pin, steps: places.length - 1 };
     });
   }
 
@@ -627,12 +639,14 @@ export class Scene {
   #under() { return this.clear ? 0 : BALL * RING; }
 
   #aim({ arrow, ball, way }) {
-    const u = ball.position.x, v = -ball.position.z, height = way && this.#ground(u + way[0] * ARROW, v + way[1] * ARROW);
+    // From near it gets shorter and thinner, so that on the screen it stays about the same.
+    const reach = ARROW * this.thin.value ** 0.8;
+    const u = ball.position.x, v = -ball.position.z, height = way && this.#ground(u + way[0] * reach, v + way[1] * reach);
     arrow.visible = ball.visible && height !== null;
     if (!arrow.visible) return;
     arrow.position.copy(ball.position);
-    const along = new THREE.Vector3(u + way[0] * ARROW, height + this.#under(), -(v + way[1] * ARROW)).sub(ball.position), length = along.length();
-    arrow.scale.set(1, length, 1);
+    const along = new THREE.Vector3(u + way[0] * reach, height + this.#under(), -(v + way[1] * reach)).sub(ball.position), length = along.length();
+    arrow.scale.set(this.thin.value, length, this.thin.value);
     arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), along.divideScalar(length));
   }
 
@@ -649,7 +663,8 @@ export class Scene {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     if (!width || !height) return;
     this.renderer.setSize(width, height, false);
-    this.cameras.resize(width, height, parseFloat(getComputedStyle(this.canvas).getPropertyValue("--raised")) || 0);
+    this.covers = coversOf(this.canvas);
+    this.cameras.resize(width, height, parseFloat(getComputedStyle(this.canvas).getPropertyValue("--raised")) || 0, roomOf(this.covers, width, height));
     this.draw();
   }
 
@@ -704,8 +719,44 @@ export class Scene {
     this.renderer.render(this.scene, this.camera);
     this.#dispose();
     this.#drawLabels();
+    const writing = this.#writeValues(ms);
     this.ondrawn?.(ms);
-    return morphing || moving || rolling || swinging;
+    return morphing || moving || rolling || swinging || writing;
+  }
+
+  /** The numbers of the steps, beside the dots where they are. All of them are steps the backend has calculated. */
+  #writeValues(ms) {
+    const { values, walkers = [], canvas } = this, { clientWidth: width, clientHeight: height } = canvas;
+    if (!values || !width || !this.grid || (!values.on && !values.kept.size)) return false;
+    const { camera } = this, flat = this.view === "2d", shown = this.swarm ? [] : walkers, at = new THREE.Vector3();
+    const onScreen = (place) => { at.copy(place).project(camera); return at.z > 1 ? null : [((at.x + 1) / 2) * width, ((1 - at.y) / 2) * height]; };
+    const place = new THREE.Vector3();
+    this.inks ??= { stage: bytes(this.#color("--stage")), soft: bytes(this.#color("--ink")) };
+    const writing = values.draw(this.renderer, {
+      width, height, ms, ...this.inks, covers: [...(this.covers ?? []), ...(this.said ?? [])],
+      near: flat ? 1 / camera.zoom : camera.position.distanceTo(this.cameras.turning.target) / FAR,
+      walks: shown.map(({ run, ball, steps, color }) => ({ run, color, step: Math.min(Math.floor(this.time), steps), ball: ball.visible ? onScreen(ball.position) : null })),
+      placeOf: (i, k) => {
+        const { places, costs } = walkers[i], [u, v] = places[k];
+        if (!(Math.abs(u) <= 1 && Math.abs(v) <= 1)) return null;
+        const spot = onScreen(place.set(u, this.#lying(places[k], costs[k]), -v));
+        // What lies behind the surface steps back: a little where one can look through it, else much.
+        return spot && [...spot, !flat && this.#behind(place) ? (this.clear ? 0.55 : 0.12) : 1];
+      },
+    });
+    if (canvas.dataset.steps !== values.steps) canvas.dataset.steps = values.steps;
+    return writing;
+  }
+
+  /** Whether the surface stands between a place on it and the viewer. */
+  #behind({ x, y, z }) {
+    const { position: eye } = this.camera, far = Math.hypot(eye.x - x, eye.y - y, eye.z - z) || 1;
+    for (let gone = 0.06; gone < Math.min(1.6, far); gone += 0.09) {
+      const part = gone / far, ground = this.#ground(x + part * (eye.x - x), -(z + part * (eye.z - z)));
+      if (ground === null) return false;
+      if (ground > y + part * (eye.y - y) + 0.012) return true;
+    }
+    return false;
   }
 
   /** Where the viewer stands: the edges in front carry the numbers, the walls behind the rules. */
@@ -718,10 +769,16 @@ export class Scene {
       else wall.lines.visible = wall.x === -this.side || wall.z === -this.front;
     }
     const near = flat ? 1 / this.camera.zoom : this.camera.position.distanceTo(this.cameras.turning.target) / FAR, fine = Math.min(Math.max(near, 0.06), 1);
-    if (this.walkers?.length && Math.abs(Math.log(fine / this.fine)) > 0.25) {
+    if (fine !== this.thin.value) {
+      this.thin.value = fine;
+      for (const walker of this.walkers ?? []) {
+        this.#aim(walker);
+        walker.pin.scale.x = walker.pin.scale.z = fine;
+      }
+    }
+    if (Math.abs(Math.log(fine / this.fine)) > 0.25) {
       this.fine = fine;
-      this.#buildRuns();
-      this.setTime(this.time);
+      for (const { part } of this.walkers ?? []) part();
     }
     this.swarm?.setView(flat, 1);
     // Close up or far away, the ball is as large on the screen as before. A small picture gets a larger one.
@@ -735,13 +792,15 @@ export class Scene {
     const add = (text, x, y, z, kind = "", up = 0) => {
       const at = new THREE.Vector3(x, y, z).project(this.camera);
       if (at.z > 1) return;
-      texts.push(element("span", { class: kind, style: `transform:translate(${((at.x + 1) / 2) * width}px,${((1 - at.y) / 2) * height - up}px) translate(-50%,-50%)` }, text));
+      const left = ((at.x + 1) / 2) * width, top = ((1 - at.y) / 2) * height - up, strong = clearOf(this.covers ?? [], left, top);
+      const wide = 5 + 3.8 * String(text).length;
+      texts.push({ box: { left: left - wide, right: left + wide, top: top - 9, bottom: top + 9 }, word: element("span", { class: kind, style: `transform:translate(${left}px,${top}px) translate(-50%,-50%);opacity:${strong}` }, text) });
     };
     // The numbers stand along the two edges nearest to the viewer.
     const flat = this.view === "2d";
     const { front, side } = this;
     // In a small picture the numbers take more of the room, so the names stand further out.
-    const y = flat ? 0 : BASE, out = 0.16 * Math.max(1, 520 / height);
+    const y = flat ? 0 : BASE, out = 0.16 * Math.max(1, 520 / height, 520 / width);
     for (const { value, part } of ticks(this.grid.w0)) add(short(value), part, y, front * 1.08);
     for (const { value, part } of ticks(this.grid.w1)) add(short(value), side * (flat ? 1.09 : 1.1), y, -part);
     add(this.names[0], 0, y, front * (flat ? 1.17 : 1.08 + out), "axis");
@@ -757,9 +816,14 @@ export class Scene {
       if (this.clear) add("lowest", u, BASE - 0.05, -v + 0.05 * front, "mark", -Math.max(0, (640 - width) / 16));
       else add("lowest", u, ground + (flat ? 0 : 0.13), -v - (flat ? 0.08 : 0), "mark");
     }
-    this.labels.replaceChildren(...texts);
+    // The numbers of the steps keep away from these words.
+    this.said = texts.map(({ box }) => box);
+    this.labels.replaceChildren(...texts.map(({ word }) => word));
   }
 }
+
+/** A colour as three numbers up to 255. */
+const bytes = (color) => { const { r, g, b } = color.getRGB({}, THREE.SRGBColorSpace); return [r, g, b].map((part) => 255 * part); };
 
 /** The light over a surface: much of it from everywhere, so that no slope falls into the dark, and a little more from one side. */
 export function lit(scene) {
@@ -785,6 +849,18 @@ const PAINT = { roughness: 0.62, side: THREE.DoubleSide, polygonOffset: true, po
 
 /** A plain colour that is painted over the surface, but still hidden by what is solid in front of it. */
 export const veil = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false });
+
+/** Makes what many pieces of one shape are drawn with thinner, without building them anew. thin: { value }, round: balls, not lines */
+function thinning(material, thin, round = false) {
+  const before = material.onBeforeCompile;
+  material.onBeforeCompile = (shader) => {
+    before.call(material, shader);
+    shader.uniforms.thin = thin;
+    shader.vertexShader = `uniform float thin;\n${shader.vertexShader}`.replace("#include <begin_vertex>", `#include <begin_vertex>\ntransformed${round ? "" : ".xz"} *= thin;`);
+  };
+  material.customProgramCacheKey = () => `thin ${round} ${before}`;
+  return material;
+}
 
 /** A path of many pieces, faint where it is old. `age` holds how many pieces are shown, `oldest` how much of the first one is left. */
 export function fading(color, age, opacity = 1, oldest = OLDEST) {

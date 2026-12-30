@@ -2,6 +2,7 @@
 import { ApiError, get, post } from "../core/api.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
+import { keyOf } from "./keys.js";
 import { LabPlane } from "./plane.js";
 import { $, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
@@ -51,6 +52,11 @@ function remember() {
   history.replaceState(null, "", state.table ? location.pathname + location.search : `#${encodeURIComponent(JSON.stringify({ ...state.plan, tab }))}`);
 }
 
+/** What the colours of this run say. */
+function showKey(run) {
+  $("key").replaceChildren(...keyOf(name, run).map(({ sign, color, words }) => element("li", {}, element("i", { class: sign, style: `--run:var(${typeof color === "number" ? `--run-${color + 1}` : `--${color}`})` }), words)));
+}
+
 function setFrame(frame) {
   const { run } = state;
   if (!run) return;
@@ -58,6 +64,7 @@ function setFrame(frame) {
   const k = Math.floor(state.frame), now = run.frames[k];
   showTime(state, k, now.step, run.frames.at(-1).step);
   if (state.shown?.run === run && state.shown.k === k) return;
+  if (state.shown?.run !== run) showKey(run);
   state.shown = { run, k };
   plane.draw(run, k, state.cross);
   showScores(now.scores);

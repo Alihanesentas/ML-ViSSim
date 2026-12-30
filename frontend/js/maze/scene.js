@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { Cameras } from "../core/camera.js";
 import { Flow, waysOf } from "./flow.js";
 import { element } from "../core/format.js";
-import { fading, rendererOf, soft, veil } from "../surface/scene.js";
+import { fading, polished, rendererOf, soft, veil } from "../surface/scene.js";
 
 const REACH = 1.1;
 const TALL = 0.62;
@@ -235,11 +235,11 @@ export class MazeScene {
     this.#update();
   }
 
-  /** A flat round marker with a white ring and a faint light around it. */
+  /** A smooth round marker with a dark rim and a shadow around it. */
   #marker(color, radius, order) {
-    const marker = new THREE.Group(), glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color, opacity: 0.45, depthWrite: false }));
-    glow.scale.setScalar(radius * 6);
-    marker.add(glow, new THREE.Mesh(new THREE.SphereGeometry(radius * 1.4, 32, 20), veil(new THREE.Color("white"), 1)), new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 20), veil(color, 1)));
+    const marker = new THREE.Group(), shadow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color: 0x000000, opacity: 0.5, depthWrite: false }));
+    shadow.scale.setScalar(radius * 4.6);
+    marker.add(shadow, new THREE.Mesh(new THREE.SphereGeometry(radius * 1.2, 32, 20), veil(new THREE.Color(0x101216), 1)), new THREE.Mesh(new THREE.SphereGeometry(radius * 1.05, 32, 20), polished(color)));
     marker.children.forEach((part, k) => { part.renderOrder = order + k; });
     return marker;
   }

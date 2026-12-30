@@ -2,6 +2,7 @@
 // point: what a neuron answers, times the weight of the connection it runs along.
 
 import { built } from "../core/formula.js";
+import { TONES } from "../core/neurons.js";
 import { PLANE, featuresOf } from "./features.js";
 
 export const BEND = {
@@ -16,7 +17,7 @@ export function addActivation(formula, { tree }) {
 const ONWARD = 520; // milliseconds from one layer to the next
 const REST = 900; // so long the answer can be read
 const MOST = 140; // lights between two layers
-const COLORS = ["51, 140, 237", "231, 102, 36"]; // against and for class 1, as everywhere on the page
+const COLORS = [TONES[0].join(", "), TONES[2].join(", ")]; // against and for class 1, as everywhere on the page
 
 /** The features of one point and what every neuron answers, layer by layer. The last one is the chance of class 1. */
 export function forward(point, { weights, shifts }, activation, features = PLANE) {
@@ -33,7 +34,7 @@ const spot = {};
 function light(color) {
   if (spot[color]) return spot[color];
   const canvas = new OffscreenCanvas(48, 48), pen = canvas.getContext("2d"), fade = pen.createRadialGradient(24, 24, 1, 24, 24, 24);
-  for (const [at, much] of [[0, 1], [0.18, 0.75], [0.45, 0.2], [1, 0]]) fade.addColorStop(at, `rgba(${color}, ${much})`);
+  for (const [at, much] of [[0, 1], [0.3, 0.9], [0.42, 0.25], [0.7, 0]]) fade.addColorStop(at, `rgba(${color}, ${much})`);
   pen.fillStyle = fade;
   pen.fillRect(0, 0, 48, 48);
   return (spot[color] = canvas);
@@ -109,12 +110,12 @@ export class Signals {
         pen.strokeStyle = `rgba(${color}, ${0.25 + 0.75 * strength * Math.max(flash, 0.35)})`;
         pen.lineWidth = 1 + 2.2 * strength * Math.max(flash, 0.3);
         pen.beginPath();
-        pen.roundRect(left - 1, y - size / 2 - 1, size + 2, size + 2, Math.min(9, size / 5 + 1));
+        pen.roundRect(left - 1, y - size / 2 - 1, size + 2, size + 2, 3);
         pen.stroke();
         const [a, b] = here(left, y, size), radius = end ? 4.5 : Math.max(1.6, side / 16);
         pen.beginPath();
         pen.arc(a, b, radius + 1.2, 0, 7);
-        pen.fillStyle = "#fff";
+        pen.fillStyle = "rgba(0, 0, 0, .7)";
         pen.fill();
         pen.beginPath();
         pen.arc(a, b, radius, 0, 7);

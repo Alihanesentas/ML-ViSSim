@@ -5,16 +5,16 @@
   --prize: #6fd08c;
   --lost: #f0566f;
   --circle: #55c4e4;
-  --stone: #57506f;
-  --floor: #1d1a28;
+  --stone: #565b66;
+  --floor: #1c1e24;
   /* A value of zero is pale. Above it the lavender grows stronger, below it turns to mauve. */
-  --value-0: #342f49;
-  --value-1: #4d4378;
-  --value-2: #6d5ba6;
-  --value-3: #927dcf;
-  --value-4: #bda8ee;
-  --below-1: #61405e;
-  --below-2: #9a6690;
+  --value-0: #2f2d3c;
+  --value-1: #483f6b;
+  --value-2: #665890;
+  --value-3: #8b7cb6;
+  --value-4: #b7abd6;
+  --below-1: #5c4353;
+  --below-2: #94677f;
   --arrow: #1b1530;
   --on-arrow: #f3eefc;
 }
@@ -31,7 +31,7 @@
 .flat #places { flex-direction: column; align-items: flex-start; }
 
 #plan { display: grid; gap: 1px; margin-bottom: 8px; }
-#plan button { height: auto; aspect-ratio: 1; padding: 0; border: 0; border-radius: 3px; background: color-mix(in srgb, var(--soft) 14%, var(--panel)); font-size: 11px; line-height: 1; overflow: hidden; }
+#plan button { height: auto; aspect-ratio: 1; padding: 0; border: 0; border-radius: 0; background: var(--field); font-size: 11px; line-height: 1; overflow: hidden; }
 #plan button:hover { outline: 2px solid var(--ink); outline-offset: -1px; }
 #plan button:focus-visible { outline: 2px solid var(--run-1); outline-offset: 0; z-index: 1; }
 #plan .wall { background: var(--stone); }
@@ -40,7 +40,7 @@
 #plan .start { box-shadow: inset 0 0 0 2px var(--ink); }
 #plan .changed { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 45%, transparent); }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--soft); font-size: 13px; margin: 0 0 14px; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; background: var(--of); }
+.legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; background: var(--of); }
 .legend .start { box-shadow: inset 0 0 0 2px var(--ink); }
 
 #place { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }

@@ -1,7 +1,17 @@
 /* The page of all labs. What it says stands above the picture, and all numbers below it. */
 main { grid-template: "setup head head" auto "setup stage stage" minmax(0, 1fr) "setup record facts" 214px / 284px minmax(0, 1fr) 260px; }
-#head { grid-area: head; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 48px; min-height: 66px; padding: 4px 6px 0; }
+#head { grid-area: head; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 48px; min-height: 84px; padding: 4px 6px 0; }
 #say { margin: 0; max-width: 62ch; font-size: 17px; line-height: 1.4; text-wrap: pretty; }
+#head > div:first-child { min-width: 0; }
+#key { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 6px 0 0; padding: 0; list-style: none; color: var(--soft); font-size: 13px; }
+#key:empty { display: none; }
+#key li { display: flex; align-items: center; gap: 7px; }
+#key i { flex: none; width: 9px; height: 9px; background: var(--run); }
+#key .dot { width: 9px; height: 9px; border-radius: 50%; }
+#key .ring { border: 2px solid var(--run); border-radius: 50%; background: none; }
+#key .line { width: 16px; height: 2px; }
+#key .dash { width: 16px; height: 0; border-top: 2px dashed var(--run); background: none; }
+#key .field { width: 12px; height: 12px; opacity: .55; }
 #scores { display: flex; gap: 32px; margin: 0; flex: none; }
 #scores div { max-width: 172px; }
 #scores span { min-height: 2.7em; }

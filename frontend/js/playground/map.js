@@ -3,7 +3,7 @@ import { short } from "../core/format.js";
 import { prepare } from "../core/neurons.js";
 
 const SIDE = 72, STEPS = 14;
-const MIX = [[51, 140, 237], [44, 50, 54], [231, 102, 36]];
+const MIX = [[76, 157, 255], [40, 44, 50], [255, 138, 60]];
 
 /** From blue over grey to orange, in steps, so that lines of the same height can be seen. */
 export function colorOf(part) {

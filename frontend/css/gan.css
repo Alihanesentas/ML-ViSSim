@@ -11,13 +11,13 @@ legend .dot { display: inline-block; margin-right: 8px; }
 #surface:focus-visible { outline-offset: -3px; border-radius: var(--round); }
 #now { min-width: 142px; }
 #opinion { position: absolute; right: 14px; bottom: 72px; margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--soft); pointer-events: none; }
-#opinion b { width: 84px; height: 8px; border-radius: var(--round); background: linear-gradient(to right, var(--run-2), var(--page), var(--run-1)); box-shadow: 0 0 0 1px var(--line); }
+#opinion b { width: 84px; height: 6px; background: linear-gradient(to right, var(--run-2), var(--stage), var(--run-1)); }
 #shares { position: relative; display: flex; align-items: flex-end; gap: 6px; padding: 26px 8px 34px; min-height: 0; font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
 #shares p { position: absolute; left: 4px; margin: 0; }
 #shares .title { top: 0; color: var(--ink); }
 #shares .axis { bottom: 0; }
 #shares .bar { flex: 1; height: 100%; position: relative; }
-#shares .bar i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 3px 3px 0 0; min-height: 2px; background: var(--run-2); }
+#shares .bar i { position: absolute; left: 0; right: 0; bottom: 0; min-height: 2px; background: var(--run-2); }
 #shares .bar.missed i { background: var(--soft); }
 #shares .bar span { position: absolute; top: 100%; left: 0; right: 0; text-align: center; line-height: 1.5; }
 #shares .fair { position: absolute; left: 8px; right: 8px; border-top: 1.5px dashed var(--soft); pointer-events: none; }

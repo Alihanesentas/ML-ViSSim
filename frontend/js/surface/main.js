@@ -8,10 +8,10 @@ import { filmButton } from "../core/film.js";
 import { drawing, element, short } from "../core/format.js";
 import { unpack } from "../core/neurons.js";
 import { connectOwn, defineOwn, isOwn, readOwn, showOwn } from "./own.js";
-import { showCompany, showNumbersIn, turnNumbers } from "../core/company.js";
+import { numbers, showCompany, turnNumbers } from "../core/company.js";
 import { connectTabs, connectKeys, clock, say as tell } from "../core/page.js";
 import { showPages } from "../core/pages.js";
-import { HEADS, numbersOf, showFacts, showStep } from "./readings.js";
+import { showFacts, showStep } from "./readings.js";
 import { ruleOf } from "./rule.js";
 import { Scene } from "./scene.js";
 import { choice, configured, fits as fitting, keptSettings, kind, menuOf, readSettings, showSettings, wanted } from "./settings.js";
@@ -23,7 +23,8 @@ import { saveNotebook, showWorked } from "./worked.js";
 
 let nextId = 1;
 
-const scene = new Scene($("surface"), $("labels"), { onpick: (w) => startAt(w) });
+const scene = new Scene($("surface"), $("labels"), { onpick: (w) => startAt(w), values: true });
+scene.values.on = numbers.on;
 
 // ---- Talking to the backend. A newer request makes an older one worthless.
 
@@ -243,14 +244,18 @@ function leave(walker) {
   refresh(runAll);
 }
 
+/** Whether the numbers of the steps stand in the picture. */
+function setNumbers(on) {
+  scene.values.on = on;
+  scene.draw();
+}
+
 /** The same algorithms once more, in the picture itself. */
 function showMembers() {
   const { walkers, model, catalog } = state, full = walkers.length >= COLORS.length;
   showCompany({
     members: state.swarm ? [] : walkers.map((walker) => ({ name: nameOf(walker, walkers), color: walker.color, leave: walkers.length > 1 ? () => leave(walker) : null })),
-    what: "Add an algorithm", menu: full || state.swarm ? null : menuOf(catalog.algorithms.filter((a) => model.algorithms.includes(a.name))), join, heads: state.swarm ? [] : HEADS,
-    // A new one has no numbers before its walk is calculated.
-    numbers: () => { const step = state.shown?.step ?? 0; return walkers.map(({ id }) => { const run = state.runs.find((one) => one.walker.id === id); return run ? numbersOf(run, step) : []; }); },
+    what: "Add an algorithm", menu: full || state.swarm ? null : menuOf(catalog.algorithms.filter((a) => model.algorithms.includes(a.name))), join, turn: state.swarm ? null : setNumbers,
   });
 }
 
@@ -315,7 +320,6 @@ function setTime(time) {
   if (step !== state.shown?.step || state.runs !== state.shown.runs) {
     state.shown = { step, runs: state.runs };
     showStep(step);
-    showNumbersIn();
     drawSlices();
     drawWorked();
     showCrowd(step);
@@ -630,7 +634,7 @@ function connect() {
     if (current()) say("Saved. Open it in Jupyter, or in Google Colab with File, Upload notebook.");
   }));
 
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); }, 0: () => { followBall(false); scene.cameras.visit("whole"); }, f: () => $("follow").click(), n: turnNumbers }, () => state.runs.length, (key, down) => scene.cameras.press(key, down));
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); }, 0: () => { followBall(false); scene.cameras.visit("whole"); }, f: () => $("follow").click(), n: () => turnNumbers(setNumbers) }, () => state.runs.length, (key, down) => scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["record", "fit"]) watcher.observe($(id));
 }

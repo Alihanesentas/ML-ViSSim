@@ -1,19 +1,20 @@
 // Draws two classes of points and the border that a method has learned. Everything is calculated.
-import { Paper, readColor, rgba } from "../core/paper.js";
+import { Paper, glowing, readColor, rgba } from "../core/paper.js";
 
 const palette = (host) => ({
   classes: [readColor(host, "--class-0"), readColor(host, "--class-1")],
+  tables: ["--class-0", "--class-1"].map((name) => glowing(readColor(host, name), readColor(host, "--stage"))),
   soft: readColor(host, "--soft"), ink: readColor(host, "--ink"), bad: readColor(host, "--run-5"),
 });
 /** Methods that cut straight through the plane, or count: their picture has steps, not slopes. */
 const STEPPED = ["tree", "forest", "ada", "gradient", "nearest"];
 
 /** The scores of a picture as colours: the class they speak for, the stronger the surer. */
-function painted(scores, side, classes, strong = 1) {
+function painted(scores, side, tables, strong = 1) {
   const sheet = new OffscreenCanvas(side, side), pen = sheet.getContext("2d"), image = pen.createImageData(side, side);
   scores.forEach((score, i) => {
-    const color = classes[score > 0 ? 1 : 0];
-    image.data.set([...color, 255 * strong * (0.1 + 0.34 * Math.abs(score / 32767))], 4 * i);
+    const at = 3 * Math.round(255 * Math.min(strong * (0.16 + 0.3 * Math.abs(score / 32767)), 1));
+    image.data.set([...tables[score > 0 ? 1 : 0].subarray(at, at + 3), 255], 4 * i);
   });
   pen.putImageData(image, 0, 0);
   return sheet;
@@ -60,10 +61,10 @@ export class BorderPlane extends Paper {
     if (more.cross) this.cross(more.cross, colors);
   }
 
-  #picture(run, k, { classes, ink }) {
+  #picture(run, k, { tables, ink }) {
     const { side, reach } = run, scores = run.field.subarray(k * side * side, (k + 1) * side * side), { pen } = this;
     const smooth = !STEPPED.includes(run.method);
-    spread(pen, painted(scores, side, classes), side, this.middle, this.unit, reach, smooth);
+    spread(pen, painted(scores, side, tables), side, this.middle, this.unit, reach, smooth);
     if (!smooth) return;
     const place = ([column, row]) => this.at([-reach + (2 * reach * column) / (side - 1), reach - (2 * reach * row) / (side - 1)]);
     const line = (level, alpha, width, dash) => {
@@ -136,8 +137,8 @@ export class BorderPlane extends Paper {
       pen.fillStyle = rgba(color, alpha);
       pen.fill();
       const wrong = frame && !unread && run.wrongAt(k, i);
-      pen.strokeStyle = wrong ? rgba(colors.bad) : `rgba(255, 255, 255, ${0.85 * alpha})`;
-      pen.lineWidth = wrong ? 2.2 : 0.9;
+      pen.strokeStyle = wrong ? rgba(colors.bad) : `rgba(12, 14, 17, ${0.85 * alpha})`;
+      pen.lineWidth = wrong ? 2.2 : 1.3;
       pen.stroke();
       if (!busy.has(i)) return;
       pen.beginPath();
@@ -154,9 +155,9 @@ export function drawEnd(canvas, run, { points, made }, method) {
   const { clientWidth: width, clientHeight: height } = canvas, sharp = Math.min(devicePixelRatio, 2);
   if (!width || !height) return;
   Object.assign(canvas, { width: Math.round(width * sharp), height: Math.round(height * sharp) });
-  const pen = canvas.getContext("2d"), unit = Math.min(width, height) / 2 / run.reach, { classes } = palette(canvas.parentElement);
+  const pen = canvas.getContext("2d"), unit = Math.min(width, height) / 2 / run.reach, { classes, tables } = palette(canvas.parentElement);
   pen.scale(sharp, sharp);
-  spread(pen, painted(run.field, run.side, classes, 1.6), run.side, [width / 2, height / 2], unit, run.reach, !STEPPED.includes(method));
+  spread(pen, painted(run.field, run.side, tables, 1.3), run.side, [width / 2, height / 2], unit, run.reach, !STEPPED.includes(method));
   points.forEach(([a, b], i) => {
     pen.beginPath();
     pen.arc(width / 2 + a * unit, height / 2 - b * unit, 1.3, 0, 7);

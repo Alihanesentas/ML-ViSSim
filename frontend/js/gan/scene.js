@@ -19,7 +19,8 @@ const GROUND = {
     varying float vSide; varying float vEdge; varying vec3 vNormal2;
     void main() {
       float sure = abs(vSide), light = mix(1.0, 0.55 + 0.6 * max(dot(normalize(vNormal2), normalize(vec3(-0.5, 0.75, 0.35))), 0.0), hills);
-      vec3 paint = mix(page, vSide > 0.0 ? real : made, 0.03 + (vSide > 0.0 ? 0.36 : 0.3) * pow(sure, 0.75)) * light;
+      // Orange that is only dimmed would be brown, so it turns a little on its way.
+      vec3 paint = mix(page, vSide > 0.0 ? real : made * vec3(0.78, 0.52, 0.9), 0.03 + 0.12 * pow(sure, 0.75)) * light;
       // Thin lines join places of the same opinion, and a stronger one those where it cannot tell.
       float width = max(fwidth(vSide), 1e-5), level = vSide * 4.0;
       float thin = 1.0 - smoothstep(0.0, 1.1, abs(fract(level - 0.5) - 0.5) / (4.0 * width));
@@ -44,7 +45,7 @@ export class RivalScene {
     cameras.turning.enabled = false;
 
     const style = getComputedStyle(document.documentElement), of = (name) => new THREE.Color(style.getPropertyValue(name).trim());
-    this.colors = { real: of("--run-1"), made: of("--run-2"), pale: of("--net"), page: of("--page") };
+    this.colors = { real: of("--run-1"), made: of("--run-2"), pale: of("--net"), page: of("--stage") };
     const uniforms = Object.fromEntries(Object.entries({ ...this.colors, hills: 0 }).map(([name, value]) => [name, { value }]));
     const add = (thing, order) => { Object.assign(thing, { frustumCulled: false, renderOrder: order }); this.world.add(thing); return thing; };
     const lines = (color, opacity) => new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color, opacity, transparent: true, depthTest: false }));

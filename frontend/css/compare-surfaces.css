@@ -54,6 +54,7 @@ main { grid-template: "setup stage" minmax(0, 1fr) "setup record" 252px / 288px 
   #view { grid-column: 1 / -1; padding: 0; }
   #panes { --raised: -16; height: clamp(300px, 62vh, 500px); grid-auto-rows: minmax(0, 1fr); grid-template-columns: repeat(var(--narrow), minmax(0, 1fr)); }
   #places { position: static; }
+  :is(#places, #player) { margin: 0 14px; }
   #record { height: auto; grid-template-rows: 260px auto; padding: 12px 10px; }
   .crowded .labels :not(.axis, .mark) { display: none; }
   .crowded .labels .mark { font-size: 11px; padding: 0 5px; }

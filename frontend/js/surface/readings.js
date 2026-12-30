@@ -31,13 +31,6 @@ function showNumbers(step) {
   }));
 }
 
-/** What the picture itself says about a run at this step. */
-export const HEADS = ["Step", "w0", "w1", "Slope", "Cost"];
-export function numbersOf(run, step) {
-  const at = Math.min(step, run.steps);
-  return [String(at), ...[run.w0, run.w1, run.gradient_norm, run.cost].map((list) => short(list[at]))];
-}
-
 /** Only worth saying where a step is not a full round through the data. */
 const epochOf = (run, at) => (run.epoch[at] === null || run.epoch[at] === at ? "" : `, epoch ${short(run.epoch[at], 3)}`);
 

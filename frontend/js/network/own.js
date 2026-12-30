@@ -1,10 +1,10 @@
 // Points of one's own: drawn with a pointer, or out of a table.
 import { element } from "../core/format.js";
-import { prepare } from "../core/neurons.js";
+import { TONES, prepare } from "../core/neurons.js";
 import { grouped } from "../core/page.js";
 
 const REACH = 1.8, MOST = 2000, APART = 0.09, SPREAD = 0.07, RUBBER = 0.16;
-const COLORS = ["rgb(51, 140, 237)", "rgb(231, 102, 36)"];
+const COLORS = [`rgb(${TONES[0]})`, `rgb(${TONES[2]})`];
 const inside = (v) => Number(Math.min(Math.max(v, -REACH), REACH).toFixed(2));
 const spread = () => (Math.random() + Math.random() - 1) * SPREAD;
 

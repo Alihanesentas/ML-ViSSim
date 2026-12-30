@@ -43,7 +43,7 @@ export function drawWall(canvas, many, k, chosen, who) {
   if (!many) return waiting(canvas, pen, who);
   const { side, labels } = many, count = countOf(many), { size, at } = places(canvas, count, wordsOf(many));
   if (size < 16) return;
-  const style = getComputedStyle(canvas), cells = side * side, corner = Math.min(10, size / 7), right = many.right_unseen[k];
+  const style = getComputedStyle(canvas), cells = side * side, right = many.right_unseen[k];
   pen.textAlign = "center";
   pen.fillStyle = style.color;
   pen.font = `600 14px ${style.fontFamily}`;
@@ -52,12 +52,12 @@ export function drawWall(canvas, many, k, chosen, who) {
     const [x, y] = at(i), rule = right[i] > FOUND;
     pen.save();
     pen.beginPath();
-    pen.roundRect(x, y, size, size, corner);
+    pen.roundRect(x, y, size, size, 2);
     pen.clip();
     pen.drawImage(picture(many.pictures[k].subarray(i * cells, (i + 1) * cells), side, rule ? 0.95 : 0.5), x, y, size, size);
     pen.restore();
     pen.beginPath();
-    pen.roundRect(x, y, size, size, corner);
+    pen.roundRect(x, y, size, size, 2);
     pen.strokeStyle = i === chosen ? "#fff" : `rgba(${rule ? "255, 255, 255, .45" : TONES[1]})`;
     pen.lineWidth = i === chosen ? 2.5 : 1;
     pen.stroke();

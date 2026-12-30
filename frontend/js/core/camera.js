@@ -20,6 +20,8 @@ const KEYS = { d: [1, 0, 0], a: [-1, 0, 0], e: [0, 1, 0], q: [0, -1, 0], w: [0, 
 /** How much of the way is left after `ms`, when `pace` ms bring it down to a third. */
 export const left = (ms, pace) => (calm() ? 0 : Math.exp(-ms / pace));
 
+const MOST_SMALLER = 1.4; // times that a picture may shrink to fit between the controls
+
 export class Cameras {
   /** `ondraw` asks for a new picture, `under` tells where a point of the screen meets the surface. */
   constructor(canvas, { ondraw, under }) {
@@ -249,15 +251,27 @@ export class Cameras {
     this.space.position.add(target.clone().sub(before));
   }
 
-  /** raised: so many pixels the picture stands above the middle, where more is covered below than above. */
-  resize(width, height, raised = 0) {
-    for (const camera of [this.space, this.map]) camera.setViewOffset(width, height, 0, raised, width, height);
+  /**
+   * raised: so many pixels the picture stands above the middle, where more is covered below than above
+   * room: { top, bottom } of the free part, if known. Then the picture gets as small as it must, and stands in its middle.
+   */
+  resize(width, height, raised = 0, room = null) {
     this.space.aspect = width / height;
     // A narrow window sees less to the sides, so the camera opens up.
     this.space.fov = Math.min(32 * Math.max(1, 1.3 / this.space.aspect), 70);
+    const half = (degrees) => Math.tan((degrees * Math.PI) / 360);
+    // How many pixels the whole box with its numbers takes, and how far below the middle it hangs.
+    const frame = (camera, tall, hangs) => {
+      const small = room ? Math.min(Math.max(tall / Math.max(room.bottom - room.top, 1), 1), MOST_SMALLER) : 1;
+      const up = room ? height / 2 + hangs / small - (room.top + room.bottom) / 2 : raised;
+      camera.setViewOffset(width, height, ((1 - small) / 2) * width, ((1 - small) / 2) * height + up * small, small * width, small * height);
+    };
+    const share = height * (half(32) / half(this.space.fov));
+    frame(this.space, 0.71 * share, 0.063 * share);
+    frame(this.map, 1.07 * (height - 130), 0);
     this.space.updateProjectionMatrix();
-    const room = Math.min(width / 2.6, (height - 130) / 2.2);
-    Object.assign(this.map, { left: -width / 2 / room, right: width / 2 / room, top: height / 2 / room, bottom: -height / 2 / room });
+    const unit = Math.min(width / 2.6, (height - 130) / 2.2);
+    Object.assign(this.map, { left: -width / 2 / unit, right: width / 2 / unit, top: height / 2 / unit, bottom: -height / 2 / unit });
     this.map.updateProjectionMatrix();
   }
 }

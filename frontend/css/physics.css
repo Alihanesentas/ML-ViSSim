@@ -15,10 +15,10 @@ main { grid-template: "setup stage facts" minmax(340px, 1fr) "setup record recor
 
 #lines, #maps { position: absolute; left: 12px; top: 56px; width: calc(100% - 24px); height: calc(100% - 124px); display: block; }
 #lines[hidden], #maps[hidden] { display: none; }
-#chosen { display: flex; flex-wrap: wrap; gap: 6px; }
+#chosen { display: flex; flex-wrap: wrap; gap: 0 16px; }
 #chosen label { cursor: pointer; }
 #chosen input { position: absolute; opacity: 0; width: 1px; }
-#chosen span { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: var(--round); background: var(--panel); color: var(--soft); white-space: nowrap; }
+#chosen span { display: flex; align-items: center; gap: 7px; height: 32px; color: var(--soft); white-space: nowrap; }
 #chosen i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--run); }
 #chosen :checked + span { color: var(--ink); }
 #chosen :checked + span i { background: var(--run); }
@@ -54,7 +54,7 @@ main { grid-template: "setup stage facts" minmax(340px, 1fr) "setup record recor
 .term .weight .setting { display: contents; }
 .term .says { grid-column: 1 / -1; margin: 0; color: var(--soft); font-size: 13px; }
 .meter { font-size: 13px; font-variant-numeric: tabular-nums; display: grid; gap: 3px; }
-.meter i { display: block; height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--run) var(--part), var(--grid) var(--part)); }
+.meter i { display: block; height: 4px; background: linear-gradient(to right, var(--run) var(--part), var(--grid) var(--part)); }
 .term.heads { border: 0; padding: 4px 0 0; color: var(--soft); font-size: 13px; }
 .term.off { opacity: .55; }
 #drowned { color: var(--run-5); }
@@ -82,7 +82,7 @@ main { grid-template: "setup stage facts" minmax(340px, 1fr) "setup record recor
   #lines, #maps { left: 4px; top: 62px; width: calc(100% - 8px); height: calc(100% - 172px); }
   #stage:has(#maps:not([hidden])) { height: 860px; }
   #chosen { flex-wrap: nowrap; }
-  #chosen span { height: 40px; border-radius: var(--round); }
+  #chosen span { height: 40px; }
   #total { grid-template-columns: minmax(0, 1fr); }
   #total label { grid-row: auto; }
   .term { grid-template-columns: minmax(0, 1fr) 74px 44px; }

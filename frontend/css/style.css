@@ -179,7 +179,7 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: ro
 .toggle :checked + i::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 7px; border: solid var(--on-press); border-width: 0 2px 2px 0; rotate: 45deg; }
 .toggle :focus-visible + i { outline: 2px solid var(--run-1); outline-offset: 2px; }
 input[type=checkbox] { accent-color: var(--ink); }
-#depth-scale { position: absolute; right: 16px; top: calc(28px + var(--company, 64px)); height: 150px; display: grid; grid-template-columns: auto 10px; grid-template-rows: auto 1fr auto; column-gap: 8px; justify-items: end; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; pointer-events: none; text-shadow: 0 0 4px var(--stage), 0 0 2px var(--stage); }
+#depth-scale { position: absolute; right: 16px; top: calc(28px + var(--company, 64px)); height: 150px; display: grid; grid-template-columns: auto 10px; grid-template-rows: auto 1fr auto; column-gap: 8px; justify-items: end; font-size: 13px; color: color-mix(in srgb, var(--ink) 80%, var(--soft)); font-variant-numeric: tabular-nums; pointer-events: none; text-shadow: 0 0 4px var(--stage), 0 0 2px var(--stage); }
 #depth-scale b { grid-area: 1 / 2 / -1 / 3; width: 10px; background: linear-gradient(to top, var(--depth-0), var(--depth-1), var(--depth-2), var(--depth-3), var(--depth-4)); }
 #depth-scale span { grid-column: 1; align-self: center; }
 #places, #stages { position: absolute; left: 16px; bottom: 62px; display: flex; flex-wrap: wrap; gap: 0 18px; }
@@ -195,8 +195,6 @@ input[type=checkbox] { accent-color: var(--ink); }
 #places [aria-pressed=true], #stages [aria-pressed=true], #view > [aria-pressed=true] { color: var(--ink); border-color: currentColor; }
 #scale { margin: 0; color: var(--soft); font-size: 13px; }
 #stage > #view #scale { flex-basis: 100%; }
-/* The scale of the depths says the same, where both have no room. */
-@media (max-width: 1420px) { #stage:has(> #company.open):has(> #depth-scale:not([hidden])) #scale { display: none; } }
 
 /* Who takes part, at the upper right of the picture. A plus brings one more, and the numbers of the step can be opened. */
 #company { position: absolute; right: 16px; top: 10px; pointer-events: none; font-size: 13px; }
@@ -205,23 +203,18 @@ input[type=checkbox] { accent-color: var(--ink); }
 #company :is(button, .plus) { pointer-events: auto; }
 #company .turn { height: 30px; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--soft); }
 #company .turn:hover { color: var(--ink); }
-#company .turn[aria-expanded=true] { color: var(--ink); border-color: currentColor; }
+#company .turn[aria-pressed=true] { color: var(--ink); border-color: currentColor; }
 .plus { position: relative; flex: none; width: 30px; height: 30px; border-radius: var(--round); background: var(--press); color: var(--on-press); cursor: pointer; }
 .plus:hover { background: #fff; }
 .plus:focus-within { outline: 2px solid var(--run-1); outline-offset: 2px; }
 .plus svg { width: 18px; margin: 6px; display: block; }
 .plus select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
-#company table { min-width: 0; margin: 6px 0 0 auto; border-collapse: collapse; }
-#company :is(td, th) { position: static; height: 24px; padding: 0 0 0 14px; border: 0; background: none; text-align: right; font-weight: 400; white-space: nowrap; }
-#company tbody th { color: var(--ink); text-shadow: 0 0 3px var(--stage), 0 0 3px var(--stage); }
-#company tbody th .dot { display: inline-block; margin: 0 0 0 8px; vertical-align: -1px; }
-#company thead th { height: 18px; color: var(--soft); font-size: 12px; }
-#company td { color: var(--run); }
-#company .end { padding-left: 4px; }
-/* The numbers lie over the picture, so they step back until somebody turns to them. */
-#company.open table { background: color-mix(in srgb, var(--stage) 58%, transparent); }
-#company.open :is(td, thead th) { opacity: .8; }
-.leave { width: 20px; height: 20px; padding: 0; border: 0; color: var(--soft); vertical-align: middle; }
+#company ul { display: grid; justify-items: end; gap: 2px; margin: 8px 0 0; padding: 0; list-style: none; }
+#company li { display: flex; align-items: center; gap: 8px; height: 24px; white-space: nowrap; color: var(--ink); text-shadow: 0 0 3px var(--stage), 0 0 3px var(--stage); }
+#company .none { width: 20px; }
+/* The numbers belong to the surface, so their switch goes with it. */
+#stage:has(> #space[hidden]) #company .turn { display: none; }
+.leave { width: 20px; height: 20px; padding: 0; border: 0; color: color-mix(in srgb, var(--ink) 75%, var(--soft)); vertical-align: middle; }
 .leave:hover { color: var(--ink); }
 .leave svg { width: 16px; display: block; margin: auto; }
 #player { --under: var(--stage); position: absolute; left: 16px; right: 16px; bottom: 14px; display: flex; align-items: center; }
@@ -413,15 +406,16 @@ main * { scroll-margin-top: 8px; }
   .way button { min-height: 44px; }
   .way .steps a { padding: 10px 0; }
   .remove { width: 44px; }
-  #company { right: 14px; top: 0; font-size: 12px; }
-  #company .keys-of { gap: 10px; }
-  #company .turn { height: 44px; }
-  .plus { width: 36px; height: 36px; }
+  /* The names stand in one line that can be pushed sideways. */
+  #company { left: 0; right: 14px; top: 0; }
+  #company .turn { position: absolute; right: 0; top: 44px; height: 40px; }
+  .plus { width: 36px; height: 36px; margin-top: 4px; }
   .plus svg { margin: 9px; }
   .plus select { font-size: 16px; }
-  #company table { margin-top: 2px; }
-  #company :is(td, th) { padding-left: 9px; }
-  .leave { width: 32px; height: 28px; }
+  #company ul { display: flex; gap: 4px; margin: 4px 74px 0 0; padding-left: 14px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
+  #company li { flex: none; flex-direction: row; height: 40px; }
+  #company li .dot { order: -1; }
+  .leave { width: 40px; height: 40px; margin-left: -8px; }
   .layer { grid-template-columns: 1fr 64px 44px; }
   .parameter { grid-template-columns: minmax(20px, auto) 1fr 88px; }
   .toggle { min-height: 44px; }
@@ -436,7 +430,8 @@ main * { scroll-margin-top: 8px; }
   /* One line of switches that can be pushed sideways, so that the picture stays free */
   #view { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; left: 0; right: 0; top: 0; padding: 0 14px; pointer-events: auto; }
   #view > * { flex: none; }
-  #stage:has(> #company) #view { right: 142px; }
+  #stage:has(> #company) #view { right: 58px; mask-image: linear-gradient(to left, transparent, #000 22px); }
+  #stage:has(> #company) :is(#crowd, #fates) { top: calc(var(--company, 84px) + 4px); }
   #stage > #view #scale { display: none; }
   #depth-scale, #places [data-place=w0], #places [data-place=w1] { display: none; }
   #places, #stages { bottom: 104px; left: 14px; right: 14px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
@@ -451,7 +446,10 @@ main * { scroll-margin-top: 8px; }
   #player button { width: 48px; height: 44px; }
   #player #play { width: 64px; }
   #time { order: -2; flex: 1 0 calc(100% - 158px); margin: 0; }
-  #speed, #best { order: -1; }
+  #speed { order: -1; }
+  /* Without a choice of speed the line of the time has a row of its own. */
+  #player:not(:has(#speed)) #time { flex-basis: 100%; }
+  #best { order: 1; }
   #speed { width: 126px; margin-left: 24px; }
   #now { min-width: 0; margin-left: auto; }
   #card { left: 10px !important; right: 10px; top: auto !important; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; }

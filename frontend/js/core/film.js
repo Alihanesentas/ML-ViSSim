@@ -31,7 +31,7 @@ export function film({ scene, words, play, over, gone = () => false }, done) {
     probe.remove();
     return { color, fontFamily };
   };
-  const { color: ink, fontFamily: font } = paint("--ink"), [soft, panel, page] = ["--soft", "--panel", "--page"].map((name) => paint(name).color), colors = new Map();
+  const { color: ink, fontFamily: font } = paint("--ink"), [soft, panel, page] = ["--soft", "--panel", "--stage"].map((name) => paint(name).color), colors = new Map();
   const colorOf = (name) => colors.get(name) ?? colors.set(name, paint(name).color).get(name);
 
   const picture = (lines) => {

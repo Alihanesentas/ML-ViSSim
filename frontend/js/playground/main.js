@@ -1,6 +1,6 @@
 // The playground: a model somebody builds from symbols, with many weights, learned by up to four algorithms.
 import { ApiError, get, post } from "../core/api.js";
-import { showCompany, showNumbersIn, turnNumbers } from "../core/company.js";
+import { numbers, showCompany, turnNumbers } from "../core/company.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { running } from "../core/formula.js";
@@ -49,7 +49,8 @@ const WAIT = 600; // milliseconds after the last change of a formula
 
 const planOf = (plan) => structuredClone({ law: null, constants: {}, equations: [], fixed: [], axes: null, steps: 300, pieces: 1, batch: 0, l1: 0, l2: 0, spread: 2, show: "space", sides: null, weights: {}, ...plan, data: { ...DATA, ...plan.data } });
 const state = { catalog: null, plan: planOf(EXAMPLES[0][2]), names: [], table: null, result: null, time: 0, playing: false, through: null, reading: null, field: null, look: {} };
-const scene = new Scene($("surface"), $("labels"), { names: ["", "", "cost"] });
+const scene = new Scene($("surface"), $("labels"), { names: ["", "", "cost"], values: true });
+scene.values.on = numbers.on;
 const algorithm = (walker) => state.catalog.algorithms.find((a) => a.name === walker.algorithm);
 const columns = () => (state.plan.data.kind === "table" ? (state.table?.columns ?? []).map(({ name }) => name).filter((name) => name !== state.plan.data.target)
   : state.plan.data.columns ? state.plan.data.columns.map(({ name }) => name) : state.plan.data.features === 1 ? ["x"] : Array.from({ length: state.plan.data.features }, (_, k) => `x${k + 1}`));
@@ -152,7 +153,7 @@ function show(result, plan) {
     const [a, b] = axes.map((name) => learned.indexOf(name));
     scene.setRuns(ready.map((run) => {
       const none = run.cost.map(() => 0);
-      return { color: run.color, w0: run.path.map((w) => w[a]), w1: run.path.map((w) => w[b]), cost: run.cost, slope0: none, slope1: none };
+      return { color: run.color, w0: run.path.map((w) => w[a]), w1: run.path.map((w) => w[b]), cost: run.cost, slope0: none, slope1: none, bare: true };
     }));
     for (const [k, id] of ["axis0", "axis1"].entries()) $(id).replaceChildren(...learned.map((name) => element("option", { value: name, selected: name === axes[k], disabled: name === axes[1 - k] }, name)));
     const others = learned.filter((name) => !axes.includes(name));
@@ -289,7 +290,6 @@ function setTime(time) {
   else if (!$("inside").hidden) showInside();
   else if ($("space").hidden) drawFit();
   showNumbers();
-  showNumbersIn();
   drawCharts(k);
 }
 
@@ -863,8 +863,14 @@ function showWalkers() {
   showCompany({
     members: plan.walkers.map((walker, i) => ({ name: nameOf(walker, plan.walkers), color: COLORS[i], leave: plan.walkers.length > 1 ? () => leave(i) : null })),
     what: "Add an algorithm", menu: plan.walkers.length < COLORS.length ? menuOf(usable) : null, join,
-    heads: ["Step", "Slope", "Cost"], numbers: () => (state.result?.runs ?? []).slice(0, plan.walkers.length).map((run) => { const k = at(run); return [String(k), short(run.slope[k], 3), short(run.cost[k])]; }),
+    turn: setNumbers,
   });
+}
+
+/** Whether the numbers of the steps stand in the picture. */
+function setNumbers(on) {
+  scene.values.on = on;
+  scene.draw();
 }
 
 function join(name) {
@@ -951,7 +957,7 @@ function connect() {
   $("save").addEventListener("click", save);
   filmButton($("film"), story, say);
   connectTabs(redraw);
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setTime(state.time + 1); }, ArrowLeft: () => { play(false); setTime(state.time - 1); }, r: () => { play(false); setTime(0); }, n: turnNumbers }, () => state.result, (key, down) => (!down || !$("space").hidden) && scene.cameras.press(key, down));
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => { play(false); setTime(state.time + 1); }, ArrowLeft: () => { play(false); setTime(state.time - 1); }, r: () => { play(false); setTime(0); }, n: () => turnNumbers(setNumbers) }, () => state.result, (key, down) => (!down || !$("space").hidden) && scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "space"]) watcher.observe($(id));
 }

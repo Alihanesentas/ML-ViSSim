@@ -14,7 +14,7 @@
 
 #key { display: grid; gap: 4px; margin-top: 16px; }
 #key span { display: flex; align-items: center; gap: 9px; }
-#key i { flex: none; width: 9px; height: 9px; background: var(--class-1); border: 1px solid #fff; }
+#key i { flex: none; width: 9px; height: 9px; background: var(--class-1); }
 #key .round, #key .wrong { border-radius: 50%; }
 #key .wrong { border: 2px solid var(--run-5); width: 11px; height: 11px; margin: 0 -1px; }
 
