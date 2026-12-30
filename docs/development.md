@@ -101,7 +101,8 @@ backend/              Python and NumPy, behind a small HTTP interface
   app.py              starts it
   api/                one file of addresses for every page
   core/               what everything builds on: errors, settings, packed numbers, typed-in formulas
-                      (`script.py` is the language of the playground, `graph.py` its slopes)
+                      (`script.py` is the language of the playground, `graph.py` its slopes, `kept.py` holds
+                      trainings between two requests)
   algorithms/         the ways down a surface
   models/             the models and their slopes
   services/           the calculations of the pages, one folder for each kind
@@ -119,7 +120,8 @@ backend/              Python and NumPy, behind a small HTTP interface
 frontend/             plain HTML, CSS and JavaScript, no build step
   *.html              one file for each page
   css/                style.css for all pages, and one file for a page that needs more
-  js/core/            what the pages share: requests, playback, sliders, charts, camera, tour, video
+  js/core/            what the pages share: requests, playback (`player.js`), settings (`planform.js`), sliders,
+                      the field to draw in (`pad.js`), charts, camera, tour, video
   js/surface/         the first page: the surface, the balls, own functions and rules
   js/network/ ...     one folder for every other page. main.js connects its settings and its pictures
   assets/             icon and pictures
@@ -136,8 +138,9 @@ standalone/           what it takes to run both without a server
 - **An algorithm:** one class in `backend/algorithms/`, registered in its `__init__.py`, and the same as a short
   function in `backend/recipes/`. The page finds it by itself.
 - **A model:** one class in `backend/models/`, registered in its `__init__.py`.
-- **A lab:** one file in `backend/labs/`, one line in its `__init__.py` and one in `frontend/js/core/pages.js`. It
-  returns its settings, layers, curves and tables; `js/lab/` draws them and knows no method. With `clicks` a lab takes points, with
+- **A lab:** one file in `backend/labs/`, its name in `__init__.py` and one line in `frontend/js/core/pages.js`.
+  The file holds a `Lab` under its own name in capital letters, and is read only when somebody opens it. It returns its
+  settings, layers, curves and tables; `js/lab/` draws them and knows no method. With `clicks` a lab takes points, with
   `draws` a curve drawn by hand.
 - **An example:** one entry in the `examples.js` of its page.
 
