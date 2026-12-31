@@ -6,7 +6,7 @@
 
 ### Optimization
 
-- [Optimizers on a cost surface](https://alihanesentas.github.io/ML-ViSSim/): 36 optimizers on a 3D cost surface with two parameters, or an update rule you type in.
+- [Optimizers on a cost surface](https://alihanesentas.github.io/ML-ViSSim/index.html): 36 optimizers on a 3D cost surface with two parameters, or an update rule you type in.
 - [Optimizer comparison](https://alihanesentas.github.io/ML-ViSSim/race.html): All optimizers on the same surface at once, ranked by steps or by function evaluations.
 - [Cost surface comparison](https://alihanesentas.github.io/ML-ViSSim/compare-surfaces.html): Up to four surfaces with different data, model or loss, rotated and played together.
 - [MCMC sampling](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=sampling): Metropolis, Langevin, HMC and Gibbs samplers on a 2D density.

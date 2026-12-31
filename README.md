@@ -9,6 +9,8 @@
 </p>
 
 <p align="center">
+  <a href="https://alihanesentas.github.io/ML-ViSSim/playground.html"><b>Lab</b></a>
+  &nbsp;·&nbsp;
   <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html"><b>All simulations</b></a>
   &nbsp;·&nbsp;
   <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html#way"><b>Introduction in ten steps</b></a>
@@ -16,16 +18,38 @@
   <a href="https://alihanesentas.github.io/ML-ViSSim/guide.html"><b>Guide</b></a>
 </p>
 
-![Three optimizers in a narrow valley: one needs a single step, one oscillates between the walls, and one is slow on the valley floor](docs/images/walk.gif)
+![The lab during a training: the prediction along every feature, the terms of the model with their values, and the trajectory on the cost surface](docs/images/lab.gif)
 
-Every page computes its results while you watch, from the parameters you set. You can step through the computation, read all
-values, and export the data and the algorithms as a notebook.
+You write a model as a formula or a differential equation, give it data, and train it. The lab shows the training from
+several sides at once, and the screen **Math** gives the equations with the numbers of the current step. Everything is
+calculated while you watch, and nothing you load leaves your computer.
 
-## Pages
+The results are tested against PyTorch, scikit-learn, SciPy, NIST and exact solutions in every run of the tests, and
+[docs/validation.md](docs/validation.md) lists each comparison with its error.
 
-| [![Optimizers on a cost surface](frontend/assets/gallery/index.webp)](https://alihanesentas.github.io/ML-ViSSim/) | [![Neural network (MLP)](frontend/assets/gallery/network.webp)](https://alihanesentas.github.io/ML-ViSSim/network.html) | [![PINN equation solver](frontend/assets/gallery/equations.webp)](https://alihanesentas.github.io/ML-ViSSim/playground.html?goal=solve) |
+## The lab
+
+- **Models:** a formula of your own, a neural network, or a differential equation that is solved by a physics-informed network (PINN).
+- **Data:** a CSV or Excel file, pasted cells, points you draw, or a rule with noise. One bar shares the rows out into training,
+  validation and test.
+- **Screens:** features, predictions, loss, trajectory, math, residual of an equation, basins of attraction, clusters, outliers,
+  PCA, UMAP and t-SNE. They are linked: what you point at in one is marked in the others.
+- **Checks:** gradient check, convergence, generalization, other initializations, cross-validation, and for equations the error
+  against a numerical solver.
+- **Simulations:** optimizers, networks, reinforcement learning, generative models, evolution and time series open in the lab too, each with
+  the equations of its current step.
+
+| ![The lab in the light look](docs/images/lab-light.png) | ![A differential equation in the lab](docs/images/lab-equation.png) | ![The lab on a phone](docs/images/lab-phone.png) |
 |---|---|---|
-| **[Optimizers on a cost surface](https://alihanesentas.github.io/ML-ViSSim/)**<br>36 optimizers on a 3D cost surface, from gradient descent to CMA-ES, or an update rule you type in. | **[Neural network (MLP)](https://alihanesentas.github.io/ML-ViSSim/network.html)**<br>The output of every neuron at every epoch, and how the layers transform the input plane. | **[PINN equation solver](https://alihanesentas.github.io/ML-ViSSim/playground.html?goal=solve)**<br>Type a differential equation. A physics-informed network solves it and is compared with a numerical solver. |
+| **Light look** | **Differential equation** | **Phone** |
+
+[**Open the lab**](https://alihanesentas.github.io/ML-ViSSim/playground.html).
+
+## Simulations
+
+| [![Optimizers on a cost surface](frontend/assets/gallery/index.webp)](https://alihanesentas.github.io/ML-ViSSim/index.html) | [![Neural network (MLP)](frontend/assets/gallery/network.webp)](https://alihanesentas.github.io/ML-ViSSim/network.html) | [![PINN equation solver](frontend/assets/gallery/equations.webp)](https://alihanesentas.github.io/ML-ViSSim/playground.html?goal=solve) |
+|---|---|---|
+| **[Optimizers on a cost surface](https://alihanesentas.github.io/ML-ViSSim/index.html)**<br>36 optimizers on a 3D cost surface, from gradient descent to CMA-ES, or an update rule you type in. | **[Neural network (MLP)](https://alihanesentas.github.io/ML-ViSSim/network.html)**<br>The output of every neuron at every epoch, and how the layers transform the input plane. | **[PINN equation solver](https://alihanesentas.github.io/ML-ViSSim/playground.html?goal=solve)**<br>Type a differential equation. A physics-informed network solves it and is compared with a numerical solver. |
 | [![Diffusion model](frontend/assets/gallery/diffusion.webp)](https://alihanesentas.github.io/ML-ViSSim/diffusion.html) | [![Transformer attention](frontend/assets/gallery/attention.webp)](https://alihanesentas.github.io/ML-ViSSim/attention.html) | [![Q-learning and SARSA](frontend/assets/gallery/maze.webp)](https://alihanesentas.github.io/ML-ViSSim/maze.html) |
 | **[Diffusion model](https://alihanesentas.github.io/ML-ViSSim/diffusion.html)**<br>A denoising network generates a shape, a word or your own drawing from noise. | **[Transformer attention](https://alihanesentas.github.io/ML-ViSSim/attention.html)**<br>A small transformer trained in the browser, with the attention weights of every head. | **[Q-learning and SARSA](https://alihanesentas.github.io/ML-ViSSim/maze.html)**<br>Agents learn a maze. Click to place walls and see the values change. |
 
@@ -34,8 +58,9 @@ All pages are listed by category in [docs/pages.md](docs/pages.md) and, with pic
 
 ## Verification
 
-- **By hand:** the tab **Formula** shows every line of an optimizer step with the numbers used, so it can be checked with a calculator.
-- **In a notebook:** a run can be exported as plain NumPy for Jupyter or Google Colab. The notebook does not use any code of this
+- **By hand:** the screen **Math** in the lab, and the tab **Formula** of *Optimizers on a cost surface*, show the lines of a step with the
+  numbers used, so they can be checked with a calculator.
+- **In a notebook:** a run of *Optimizers on a cost surface* can be exported as plain NumPy for Jupyter or Google Colab. The notebook does not use any code of this
   app, and at the end it compares its result with the page.
 - **Against PyTorch:** the same notebook repeats the run with the optimizers of PyTorch. After up to 60 steps on two surfaces the
   difference was never larger than 0.000 000 004.
