@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clustering – ML-ViSSim</title>
+<meta name="description" content="k-means, Gaussian mixture and DBSCAN on 2D points, step by step, in your browser.">
+<meta name="theme-color" content="#1b1b1b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Clustering – ML-ViSSim">
+<meta property="og:description" content="k-means, Gaussian mixture and DBSCAN on 2D points, step by step, in your browser.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/clusters.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
+<meta property="og:image:alt" content="Two optimizers on a cost surface">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg">
+<script src="js/theme-first.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/clusters.css">
+<link rel="stylesheet" href="css/look.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
+<script type="module" src="js/clusters/main.js"></script>
+</head>
+<body>
+<main>
+  <form id="setup" aria-label="Settings" autocomplete="off">
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="Short introduction to this page">Tour</button></header>
+    <nav class="pages" aria-label="Pages"></nav>
+    <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
+    <p class="hint" id="example-text" role="status"></p>
+    <fieldset>
+      <legend>Method</legend>
+      <div class="switch" id="methods" role="radiogroup" aria-label="Method"></div>
+      <p class="hint" id="method-text"></p>
+      <div id="search-controls"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Points</legend>
+      <div id="data-controls"></div>
+      <button type="button" id="clear" hidden></button>
+    </fieldset>
+  </form>
+
+  <section id="stage" inert aria-label="Points and clusters">
+    <canvas id="plane" tabindex="0" role="application" aria-label="The points, coloured by cluster. Arrow keys move a cross, Enter clicks there."></canvas>
+    <div id="space" hidden>
+      <canvas id="surface" aria-label="The surface over the plane"></canvas>
+      <div id="labels" aria-hidden="true"></div>
+    </div>
+    <div id="view">
+      <div class="switch">
+        <label><input type="radio" name="show" value="plane" checked><span>Plane</span></label>
+        <label><input type="radio" name="show" value="space"><span>Surface</span></label>
+      </div>
+      <div class="switch" id="clicks">
+        <label><input type="radio" name="click" value="add" checked><span>Add points</span></label>
+        <label><input type="radio" name="click" value="move"><span>Move centroids</span></label>
+      </div>
+      <button type="button" id="film" title="Plays the run once and saves it as a video.">Save video</button>
+      <p id="scale"></p>
+    </div>
+    <div id="places" role="group" aria-label="Camera" hidden>
+      <button type="button" data-place="whole">Whole</button>
+      <button type="button" data-place="above">Top view</button>
+    </div>
+    <p id="tip" role="status" hidden></p>
+    <div id="player" role="group" aria-label="Playback">
+      <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+      <button type="button" id="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
+      <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Step">
+      <output id="now"></output>
+      <select id="speed" aria-label="Speed"><option value="0.3">Slow</option><option value="1" selected>Normal</option><option value="3">Fast</option></select>
+    </div>
+  </section>
+
+  <aside id="facts" inert aria-label="Result">
+    <div class="pairs" id="scores"></div>
+    <p id="say"></p>
+    <h2 id="groups-title">Clusters</h2>
+    <div id="groups"></div>
+    <dl id="about"></dl>
+  </aside>
+
+  <section id="record" inert aria-label="Record">
+    <div role="tablist" class="tabs">
+      <button type="button" role="tab" id="tab-progress" aria-controls="panel-progress" aria-selected="true">Every step</button>
+      <button type="button" role="tab" id="tab-starts" aria-controls="panel-starts" aria-selected="false" tabindex="-1">Many starts</button>
+      <button type="button" role="tab" id="tab-near" aria-controls="panel-near" aria-selected="false" tabindex="-1" hidden>Choosing the radius</button>
+      <button type="button" role="tab" id="tab-counts" aria-controls="panel-counts" aria-selected="false" tabindex="-1">Choosing k</button>
+    </div>
+    <div id="panel-progress" role="tabpanel" aria-labelledby="tab-progress"><svg id="progress" role="img" aria-label="The score after every step"></svg></div>
+    <div id="panel-starts" role="tabpanel" aria-labelledby="tab-starts" hidden>
+      <p class="hint" id="starts-text" role="status"></p>
+      <div class="halves"><svg id="starts" role="img" aria-label="The final score of every start, sorted"></svg><div id="results" role="group" aria-label="Different results"></div></div>
+    </div>
+    <div id="panel-near" role="tabpanel" aria-labelledby="tab-near" hidden>
+      <p class="hint" id="near-text"></p>
+      <svg id="distances" role="img" aria-label="The distance of every point to its k-th neighbour, sorted"></svg>
+    </div>
+    <div id="panel-counts" role="tabpanel" aria-labelledby="tab-counts" hidden>
+      <p class="hint" id="counts-text" role="status"></p>
+      <div class="thirds"><svg id="by-bic" role="img" aria-label="BIC for every number of clusters"></svg><svg id="by-silhouette" role="img" aria-label="Silhouette score for every number of clusters"></svg><svg id="by-inertia" role="img" aria-label="Inertia for every number of clusters"></svg></div>
+    </div>
+  </section>
+</main>
+<p id="message" role="status"></p>
+</body>
+</html>

@@ -1,0 +1,284 @@
+// The lab: brings what the page of the playground knows onto a desk of screens, and holds the one bar of steps.
+import { element, short } from "../core/format.js";
+import { listed, worked } from "../core/formula.js";
+import { prepare } from "../core/neurons.js";
+import { $ } from "../core/page.js";
+import { cssColor, onTheme } from "../core/theme.js";
+import { Desk } from "../screens/desk.js";
+import { LAYOUTS, LOWEST, SOLVING } from "../screens/index.js";
+import { screenAt } from "../screens/page.js";
+import { phone } from "../screens/phone.js";
+import { summands, written } from "../core/algebra.js";
+import { bringing } from "./bring.js";
+import { Logs } from "./logs.js";
+import { Panels, icon, stripOf } from "./panels.js";
+import { middleRow } from "./profile.js";
+import { Shelf } from "./shelf.js";
+
+/** With ?alone the page shows itself without the lab: one picture at a time, the test and the tables of every step. */
+export const alone = /[?&]alone\b/.test(location.search);
+
+let page, desk, before, stepIn, undo, panels, shelf, logs, ways, pictured;
+
+export function begin(given) {
+  if (alone) return;
+  page = given;
+  const { body } = document, main = document.querySelector("main"), { state } = page;
+  body.dataset.lab = "";
+  // The panels: the settings at the left, the shelf at the right, and below what has happened.
+  const goods = element("aside", { id: "shelf", "aria-label": "Library" }), below = element("section", { id: "below", "aria-label": "Log, checks, problems and history" });
+  main.append(goods, below);
+  panels = new Panels(main);
+  panels.onlay = () => { if (matchMedia("(max-width: 1100px)").matches) goods.inert = !panels.open("right"); else goods.inert = false; };
+  const unfold = order(), parts = { weights: "weights", walkers: "training", "data-part": "data" };
+  const settings = (id) => () => { panels.set("left", true); unfold(parts[id]); $(id).scrollIntoView({ block: "start" }); $(id).focus({ preventScroll: true }); };
+  const offer = (name) => () => { panels.set("right", true); shelf.show(name); };
+  $("tour").before(element("a", { href: "guide.html" }, "Guide"), element("a", { href: "intro.html" }, "Intro"));
+  document.querySelector("#setup header").append(panels.fold("left"));
+  main.append(
+    stripOf("rail-left", "Settings, folded", panels.fold("left"), [["Examples", "M5 4h14v16l-7-4-7 4z", settings("example")], ["Data", "M4 5h16v14H4zM4 10h16M10 5v14", settings("data-part")], ["Training", "M4 6c6 0 5 12 16 12M20 18l-3-3M20 18l-3 3", settings("walkers")], ["Initial weights", "M4 7h8M16 7h4M4 17h3M11 17h9M14 4.5v5M9 14.5v5", settings("weights")]]),
+    stripOf("rail-right", "Shelf, folded", panels.fold("right"), [["Screens", "M4 5h16v14H4zM12 5v14M12 12h8", offer("screens")], ["Layouts", "M4 5h7v14H4zM14 5h6v6h-6zM14 14h6v5h-6z", offer("layouts")], ["Examples", "M5 4h14v16l-7-4-7 4z", offer("examples")], ["Simulations", "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M4 12h16M12 4c-5 5-5 11 0 16M12 4c5 5 5 11 0 16", offer("simulations")]]),
+    element("button", { type: "button", id: "bring-back", title: "Bring the panels back (0)", "aria-label": "Bring the panels back", onclick: () => panels.hide(false) }, icon("M4 5h16v14H4zM9 5v14M9 14h11")));
+  const plus = element("button", { type: "button", id: "plus", "aria-label": "Add a screen", title: "Add a screen", onclick: () => { if (panels.open("right") && $("shelf").contains(document.activeElement)) return panels.set("right", false); panels.set("right", true); if (matchMedia("(hover: hover)").matches) shelf.show(); } }, icon("M12 5v14M5 12h14"));
+  $("bench").querySelector(".top").append(plus);
+  const screens = element("section", { id: "screens", "aria-label": "Screens" });
+  $("bench").after(screens, element("section", { id: "timeline", "aria-label": "Playback" }, element("canvas", { id: "way", "aria-hidden": "true" })));
+  $("timeline").append($("player"));
+  stepIn = element("button", { type: "button", id: "step-in", onclick: () => { page.stepIn(); if (state.plan.turn) unfold("weights"); } });
+  undo = element("button", { type: "button", id: "take-back", hidden: true, title: "Restore the previous model", onclick: () => page.takeBack() });
+  // On a phone what changes a run stands with the settings, and the foot has the time and the ways to the panels.
+  const acts = element("div", { id: "run-acts" }), seat = () => { if (phone.matches) { $("example-text").after(acts); acts.append(undo, stepIn); } else { acts.remove(); $("now").after(undo, stepIn); } };
+  seat();
+  phone.addEventListener("change", seat);
+  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { state.plan.screens = desk.layout; ways?.empty(!desk.dock.tree); page.remember(); }, troubled: () => troubled() });
+  desk.request = page.asked;
+  desk.acts = page.acts;
+  ways = bringing(desk, page, { open: (id) => settings(id)(), taken: (name) => offer(name)() });
+  shelf = new Shelf(goods, desk, { data: ways.goods, example: page.example, fold: panels.fold("right"), taken: () => { if (matchMedia("(max-width: 1100px)").matches) panels.set("right", false); } });
+  logs = new Logs(below, { go: page.go, point: (id) => { const one = desk.open.find((other) => other.id === id); if (one?.aside) { logs.open("Checks"); return; } desk.point(id); }, restore: page.restore, fold: panels.fold("bottom") });
+  $("player").append(panels.foot({ left: [$("setup"), document.querySelector("#setup header")], right: [goods, goods.querySelector(".find")], bottom: [below, below.querySelector(".pane-head")] }));
+  logs.onopen = () => { if (!panels.open("bottom")) panels.set("bottom", true); };
+  desk.mount("checks", logs.panels.Checks);
+  // What the page itself says went wrong belongs to the problems as well.
+  const watch = new MutationObserver(() => troubled());
+  for (const id of ["message", "problem", "read"]) watch.observe($(id), { childList: true, characterData: true, subtree: true, attributes: true });
+  onTheme(() => { desk.put({ ...desk.board }); drawWay(); });
+  new ResizeObserver(drawWay).observe($("way"));
+  Object.assign(window, { desk, page });
+}
+
+/** Everything that somebody should look at, with where it comes from. */
+function troubled() {
+  if (!logs) return;
+  const said = [["The model", $("problem").textContent], ["The page", $("message").classList.contains("bad") ? $("message").textContent : ""], ...(page.state.reading?.doubts ?? []).map((text) => ["The model", text])];
+  logs.troubles(desk.troubles, said.filter(([, text]) => text).map(([from, text]) => ({ from, text })));
+}
+
+export function layOut(plan) {
+  if (alone) return;
+  const wanted = plan.screens && typeof plan.screens === "object" ? plan.screens : plan.law || plan.equations.length ? SOLVING : !plan.loss ? LOWEST : Object.values(LAYOUTS)[0];
+  // Without sizes, the parts of a row are as wide as each other. The same desk stays as it is, with the view that somebody has chosen.
+  const told = (node) => JSON.stringify(node, (_, part) => { const parts = part?.row ?? part?.column; return parts ? { ...part, sizes: parts.map((_, k) => part.sizes?.[k] ?? 1) } : part; });
+  if (told(wanted) !== told(desk.layout)) desk.layout = structuredClone(wanted);
+}
+
+/** A simulation of the site, as large as the window. */
+export function visit(address) {
+  const wanted = !alone && screenAt(address);
+  if (!wanted) return false;
+  desk.dock.enlarge(desk.add(wanted.name, { settings: wanted.settings }).id);
+  return true;
+}
+
+/** Brings a screen to the front, and puts it on the desk if it is not there. */
+export function showScreen(name, settings) {
+  const one = desk.open.find(({ kind, aside }) => kind.name === name && !aside) ?? desk.add(name);
+  Object.assign(one.settings, settings);
+  desk.put({ model: desk.board.model });
+  if (matchMedia("(max-width: 640px), (max-width: 950px) and (max-height: 480px)").matches) panels.set("left", false);
+  desk.point(one.id);
+}
+
+/** Whoever brings a table wants to see it. Only a desk that nobody has arranged yet makes room for it by itself. */
+export function forTable() {
+  if (alone) return null;
+  const names = (layout) => JSON.stringify(layout).match(/"[a-z]+"/g).filter((one) => !/row|column|sizes|tabs|front/.test(one)).sort().join(), there = desk.layout && names(desk.layout);
+  return there === names(Object.values(LAYOUTS)[0]) || there === names(SOLVING) || there === names(LOWEST) ? structuredClone(LAYOUTS["Own data"]) : null;
+}
+
+/** On a phone: opens this panel and closes the others, or with "none" all of them. */
+export const unfolded = (name) => panels.show(name);
+
+/** The settings in the order of the work. The weights come last and begin folded, because few set them by hand. On a phone all begin folded, so that one sees what there is. */
+function order() {
+  const weights = $("weights").closest("fieldset"), training = $("walkers").closest("fieldset"), folding = { weights, ...(phone.matches ? { data: $("data-part"), training } : {}) }, turns = {};
+  training.querySelector("legend").textContent = "Training";
+  training.after(weights);
+  for (const [name, part] of Object.entries(folding)) {
+    const legend = part.querySelector("legend"), button = element("button", { type: "button", "aria-expanded": "false", onclick: () => turns[name](part.classList.contains("shut")) }, icon("m9 6 6 6-6 6"), legend.textContent);
+    turns[name] = (open) => { part.classList.toggle("shut", !open); button.setAttribute("aria-expanded", String(open)); };
+    part.classList.add("shut");
+    legend.replaceChildren(button);
+  }
+  return (name) => turns[name]?.(true);
+}
+
+/** The table somebody has brought is on the desk at once, before the model has learned from it. */
+export function showSheet() { if (!alone) desk.put({ sheet: page.state.plan.data.kind === "table" && page.state.table?.sheet ? page.state.table : null }); }
+
+/** The model as it stands goes into the history. What only belongs to the view does not count as a change. */
+function note() {
+  const { state } = page, { screens, show, sides, axes, mode, test, learns, spread, ...plan } = state.plan, [run] = state.result.runs;
+  if (plan.data.kind === "table") plan.table = state.table?.mark ?? 0;
+  const words = state.title ?? (state.earlier && pictured !== state.earlier ? state.earlier.label : undefined);
+  state.title = null;
+  pictured = state.earlier;
+  logs.note({ sign: JSON.stringify(plan), plan: structuredClone(plan), full: structuredClone(state.plan), table: state.table, words, score: `cost ${short(run.cost.at(-1), 3)}` });
+}
+
+/** What somebody has typed as a sum, term by term with its sign. */
+function topTerms(text) {
+  const found = [""];
+  let depth = 0;
+  for (const [i, sign] of [...text].entries()) {
+    if ("([".includes(sign)) depth++;
+    if (")]".includes(sign)) depth--;
+    if (!depth && i && "+-".includes(sign) && !/[*/^(,eE+-]\s*$/.test(text.slice(0, i)) && text.slice(0, i).trim()) found.push("");
+    found[found.length - 1] += sign;
+  }
+  return found.map((one) => one.trim());
+}
+
+/** Whether p is a score without a border: then a 5 is better than a 1 where y is 1. */
+function isScore(cost) {
+  const none = Object.fromEntries(cost.filter(([kind]) => kind === "name").map(([, name]) => [name, 0])), of = (p) => worked(cost)({ ...none, p, y: 1 }, 1).at(-1);
+  return of(5) < of(1) - 1e-9 && Number.isFinite(of(-1));
+}
+
+/** The number in front of a typed term, and the rest of it. */
+function factorOf(term) {
+  const [, sign, much = "1", rest] = term.match(/^([+-]?)\s*(?:(\d*\.?\d+(?:e-?\d+)?)\s*\*\s*)?(.+)$/s);
+  return { sign, much: Number(much), rest, whole: `${sign === "-" ? "-" : ""}${rest}` };
+}
+
+const rowOf = ({ columns }, row) => Object.fromEntries(Object.entries(columns).map(([name, xs]) => [name, xs[row]]));
+
+/** The cost with p as one name, because the model has a place of its own. */
+function costOf({ program, cost }) {
+  const known = new Map(), named = (steps) => { const ids = []; for (const [kind, ...parts] of steps) { const key = JSON.stringify(["name", "number"].includes(kind) ? [kind, ...parts] : [kind, ...parts.map((part) => (typeof part === "number" ? ids[part] : part))]); if (!known.has(key)) known.set(key, known.size); ids.push(known.get(key)); } return ids; };
+  const root = named(cost).indexOf(named(program).at(-1));
+  return root < 0 ? cost : cost.map((step, k) => (k === root ? ["name", "p"] : step));
+}
+
+/** The ground under the training. With two weights it is the whole one, and with more the plane in which most of the way lies. */
+function wayOf({ surface, axes, learned, runs, before }) {
+  if (!surface) return null;
+  if (surface.ways) return { runs, before, ground: surface };
+  const at = axes.map((name) => learned.indexOf(name));
+  return { runs, before: [], names: axes, ground: { ...surface, held: null, directions: at.map((one) => learned.map((_, k) => (k === one ? 1 : 0))), whose: runs.map((_, k) => [false, k]), ways: runs.map(({ path }) => ({ w0: path.map((w) => w[at[0]]), w1: path.map((w) => w[at[1]]) })) } };
+}
+
+/** What a run says after a step. */
+function said({ result }, run, step) {
+  const w = run.path[Math.min(step, run.path.length - 1)], weights = { ...result.fixed, ...Object.fromEntries(result.learned.map((name, i) => [name, w[i]])) };
+  const { program } = result, kept = (given, count) => result.steps({ ...weights, ...given }, count);
+  return { color: run.color, weights, program, kept, predict: (given, count) => result.predict({ ...weights, ...given }, count),
+    // The same model with one of its terms left out.
+    without: ({ at, sign }) => (given, count) => { const all = kept(given, count), part = listed(all[at], count); return listed(all.at(-1), count).map((v, i) => v - sign * part[i]); } };
+}
+
+/** A new answer of the backend. All of it is put down at once, or a new table would meet an old model. */
+export function showLab() {
+  if (alone) return;
+  if (!page.state.result.seen) return showFunction();
+  const { state } = page, { result, plan } = state, { seen, runs, surface, before: old } = result, things = {}, { added = [], ...data } = plan.data;
+  const sign = JSON.stringify([data, seen.y.length, seen.y[0]]), columns = Object.keys(seen.columns);
+  // Other rows have nothing to compare with. A column more is not another table: whoever has chosen a row keeps it.
+  if (sign !== before) state.earlier = null;
+  if (sign !== before || columns.length !== Object.keys(desk.board.table.columns).length) {
+    const same = sign === before;
+    before = sign;
+    const table = { ...seen, fresh: result.new, rows: result.rows, valid: result.valid && { ...result.valid, count: result.valid_rows }, own: columns.slice(0, columns.length - added.reduce((sum, { count }) => sum + count - 1, 0)), spans: Object.fromEntries(Object.entries(seen.columns).map(([name, xs]) => [name, [Math.min(...xs), Math.max(...xs)]])) }, row = same ? desk.board.row : middleRow(seen.columns, seen.y.length);
+    Object.assign(things, { table, ...(same ? {} : { given: {} }), row, held: rowOf(table, row), moved: false });
+  }
+  const first = said({ result }, runs[0], 0).predict(seen.columns, seen.y.length);
+  // A colour that says how far off a row is keeps its meaning over all steps.
+  const { earlier } = state;
+  const model = { used: Object.keys(seen.columns).filter((name) => result.used.includes(name)), truth: result.truth, much: seen.y.reduce((most, v, i) => Math.max(most, Math.abs(v - first[i])), 0) / 2 || 1, color: runs[0].color,
+    weights: [...result.learned, ...Object.keys(result.fixed)], off: plan.off ?? {}, earlier: earlier && { label: earlier.label, at: (step) => earlier.result.runs.map((run) => said(earlier, run, step)) },
+    at: (step) => runs.map((run) => said({ result }, run, step)), before: (step) => earlier ? earlier.result.runs.map((run) => said(earlier, run, step)) : (plan.turn && step >= plan.turn.step ? old.map((run) => said({ result }, run, step)) : []) };
+  // With y of only 0 and 1 the model says a chance, or a number that a cost with its own bend makes one of.
+  model.classes = !result.solves && seen.y.every((v) => v === 0 || v === 1) && new Set(seen.y).size === 2;
+  const run = runs[0], cost = costOf(result), { inside } = result, equation = result.solves && inside && { ...inside, texts: result.equations.map(({ text }) => text), solution: result.solution };
+  const lossParts = summands(cost, cost.length - 1), typed = topTerms(plan.loss);
+  Object.assign(model, {
+    // Where the first run ended, by name, for whoever wants to look closer at it.
+    run, ended: Object.fromEntries(result.learned.map((name, i) => [name, run.path.at(-1)[i]])), last: run.path.length - 1, curves: runs.map(({ name, color, cost, valid }) => ({ name, color, cost, valid })), weightsAt: (step) => Object.fromEntries(result.learned.map((name, i) => [name, run.path[Math.min(step, run.path.length - 1)][i]])),
+    costs: run.cost, cost: (step) => ({ program: cost, kept: () => result.costs({ ...said({ result }, run, step).weights, ...seen.columns, y: seen.y }, seen.y.length) }),
+    // The penalties come last. If the others are as many as somebody has typed, each can go by itself.
+    lossNames: () => lossParts.map(({ at, sign }, n) => { const penalty = n - (lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0)); return penalty < 0 ? { text: typed.length === n - penalty ? factorOf(typed[n]).whole : `${sign < 0 ? "-" : ""}${written(cost, at, sign < 0 ? 2 : 0)}` } : penalty === 0 && plan.l1 ? { text: "lambda*abs(w)", label: "penalty L1" } : { text: "lambda*abs(w)^2", label: "penalty L2" }; }),
+    lossSwitch: (n) => { const own = lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0); return n >= own ? { [n === own && plan.l1 ? "l1" : "l2"]: 0 } : own > 1 && typed.length === own ? { loss: typed.filter((_, k) => k !== n).join(" ").replace(/^\+\s*/, "") } : null; },
+    // The number that somebody has written in front of a term, or 1.
+    lossFactor: (n) => { const own = lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0); if (n >= own || typed.length !== own) return null;
+      const { sign, much, rest } = factorOf(typed[n]);
+      return { value: much, change: (v) => ({ loss: typed.map((one, k) => (k === n ? `${sign}${k ? " " : ""}${v} * ${rest}` : one)).join(" ").replace(/^\+\s*/, "") }) }; },
+    chance: model.classes && isScore(cost) ? (v) => 1 / (1 + Math.exp(-v)) : (v) => v,
+    equation: equation && { run, names: inside.names, texts: equation.texts, weights: result.equations.map(({ weight }) => weight) },
+  });
+  if (equation) {
+    const laws = equation.kinds.flatMap((kind, k) => (kind === "law" ? [k] : [])), start = said({ result }, run, 0).weights, off = laws.flatMap((k) => [...equation.sides[k]({ ...start, ...seen.columns }, seen.y.length)]).filter(Number.isFinite), most = off.reduce((top, v) => Math.max(top, Math.abs(v)), 1e-9);
+    equation.heights = [-1.1 * most, 1.1 * most];
+    // There is no y. What the network says at the end tells how high the pictures have to be.
+    const table = things.table ?? desk.board.table;
+    if (!result.each.some((_, k) => equation.kinds[k] === "measured")) { const end = said({ result }, run, run.path.length - 1).predict(seen.columns, seen.y.length); things.table = { ...table, y: Array.from(result.truth ? result.truth(seen.columns, seen.y.length) : end) }; }
+  }
+  desk.put({ ...things, equation: equation || null, target: !result.solves || null, rows: !result.solves || null, model, training: wayOf(result), sheet: plan.data.kind === "table" && state.table?.sheet ? state.table : null, ...now() });
+  drawWay();
+  shelf.fresh();
+  logs.steps(result, now().step);
+  note();
+  troubled();
+}
+
+/** A function of the weights alone. It has no rows, so there is only its surface, its value and the way to its minimum. */
+function showFunction() {
+  const { result, plan } = page.state, { runs } = result, [run] = runs, last = run.path.length - 1, named = (w) => Object.fromEntries(result.learned.map((name, i) => [name, w[i]]));
+  const model = { used: [], weights: [...result.learned, ...Object.keys(result.fixed)], off: plan.off ?? {}, color: run.color, run, last, costs: run.cost, ended: named(run.path[last]), weightsAt: (step) => named(run.path[Math.min(step, last)]),
+    classes: false, chance: (v) => v, at: (step) => runs.map((one) => said({ result }, one, step)), before: () => [] };
+  before = null;
+  page.state.earlier = null;
+  desk.put({ table: null, target: null, rows: null, equation: null, sheet: null, given: {}, row: null, held: null, moved: false, model, training: wayOf(result), ...now() });
+  drawWay();
+  shelf.fresh();
+  logs.steps(result, now().step);
+  note();
+  troubled();
+}
+
+const now = () => { const { time, playing, result } = page.state; return { step: Math.floor(time), time, playing, last: result.last }; };
+export function stepLab() { if (desk.board.model) desk.put(now()); if (page.state.result) logs.steps(page.state.result, now().step); showTurn(); }
+
+function showTurn() {
+  const { turn } = page.state.plan, { step, last } = now(), able = step < last;
+  undo.hidden = !!turn || !page.state.earlier;
+  undo.textContent = `Undo: ${page.state.earlier?.label}`;
+  stepIn.disabled = !turn && !able;
+  stepIn.textContent = turn ? `Undo change at step ${turn.step}` : "Change from here";
+  stepIn.title = turn ? "Restore the original run" : able ? "Change a weight or the algorithm at this step and continue training" : "Select an earlier step first";
+}
+
+/** The bar of the steps is the curve of the cost. */
+function drawWay() {
+  const { result } = page.state;
+  if (!result) return;
+  const { pen, width, height } = prepare($("way")), { turn } = page.state.plan, faint = page.state.earlier?.result.runs ?? result.before, all = [...result.runs, ...faint].flatMap((one) => [...one.cost]).filter((v) => v > 0), low = Math.log(Math.min(...all)), high = Math.log(Math.max(...all));
+  if (!width) return;
+  const box = $("time").getBoundingClientRect(), own = $("way").getBoundingClientRect(), left = box.left - own.left, x = (k) => left + 2 + ((box.width - 4) * k) / result.last, foot = box.bottom - own.top - 7, tall = box.height - 14;
+  for (const one of [...faint, ...result.runs]) {
+    pen.beginPath();
+    one.cost.forEach((v, k) => k <= result.last && pen.lineTo(x(k), foot - (tall * (Math.log(Math.max(v, 1e-300)) - low)) / (high - low || 1)));
+    Object.assign(pen, { strokeStyle: `rgb(${cssColor(one.color)})`, lineWidth: 1.75, lineJoin: "round", globalAlpha: faint.includes(one) ? 0.4 : 1 });
+    pen.stroke();
+  }
+  if (turn) { pen.fillStyle = `rgb(${cssColor("--run-2")})`; pen.fillRect(x(turn.step) - 1, 0, 2, height); }
+}

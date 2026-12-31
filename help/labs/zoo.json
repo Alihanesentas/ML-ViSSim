@@ -1,0 +1,7 @@
+{
+  "use": ["grounds"],
+  "goal": { "text": "The position of the minimum. Try the same method with both options.", "options": {
+    "aside": "Shifted away from the centre. This is the fair test.",
+    "middle": "Exactly at zero. Methods with a bias towards zero look excellent here without searching." } },
+  "members": "Population size. More individuals explore more, but get fewer iterations from the same budget."
+}

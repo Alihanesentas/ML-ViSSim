@@ -1,0 +1,21 @@
+{
+  "slip": "The probability that a move goes in a random direction. Then it pays to keep away from the pit, even if the path is longer.",
+  "cost": "The cost of each step. At 0 there is no reason to be fast, a high cost makes the agent take risks.",
+  "episodes": "The number of episodes. Each ends at the goal, in the pit, or after 60 steps.",
+  "actor_critic.rate": "The learning rate of the policy (actor).",
+  "reinforce.rate": "The learning rate of the policy.",
+  "critic": "The learning rate of the value function (critic).",
+  "together": "Episodes per batch, collected before each update.",
+  "rounds": "Update epochs on the same batch of episodes.",
+  "clip": "The clipping range ε: how far the probability of a move can change in one update. Small values are stable and slow, large ones can destroy what was learned.",
+  "neurons": "Neurons of the network that replaces the table of values.",
+  "rate": "The learning rate α. High values learn and forget quickly.",
+  "ppo.rate": "The learning rate of the networks.",
+  "deep_q.rate": "The learning rate of the network.",
+  "monte_carlo.rate": "The smallest weight of a new episode in the mean. At 0 it is the plain mean of all episodes, higher values forget early episodes.",
+  "curious": "The probability ε of a random move. At 0 the agent may never find the goal.",
+  "dreams": "Simulated steps from the learned model after each real one. At 0 it is ordinary Q-learning.",
+  "thoughts": "Simulated games before each move. More simulations give better moves and take longer.",
+  "bold": "The exploration constant c. At 0 the search only follows the first good estimate.",
+  "seed": "Random seed."
+}

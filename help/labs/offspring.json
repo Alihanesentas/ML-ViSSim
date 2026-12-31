@@ -1,0 +1,28 @@
+{
+  "use": ["grounds"],
+  "members": "Population size. Larger populations explore more, but get fewer generations from the same budget.",
+  "lshade.members": "The initial population size. It decreases to four towards the end.",
+  "clones.members": "How many points survive to the next generation. Each of them is cloned several times.",
+  "how": { "text": "The crossover operator: how a child is created from two parents.", "options": {
+    "sbx": "Simulated binary crossover: most children lie near one of the parents, a few further away.",
+    "blend": "Blend crossover: each coordinate lies between the parents, or up to half their distance beyond.",
+    "swap": "Each coordinate is copied from one of the parents. New values only come from mutation." } },
+  "mixing": "The crossover rate. The other children are mutated copies of one parent.",
+  "genetic.change": "Standard deviation of the mutations. It stays constant here, so large values prevent convergence.",
+  "change": "Standard deviation of the mutations.",
+  "radius": "The niche radius: points within it share their fitness and only mate with each other. It should be smaller than the distance between two minima.",
+  "width": "The initial step size. After that the method adapts it.",
+  "parents": "The number of parents μ. They are selected from the children only, so even the best point can be lost.",
+  "adapting.each": "Children per parent. More children mean stronger selection.",
+  "force": "The factor F on the difference of two points. Large values explore more, small ones converge too early.",
+  "mix": "The crossover rate CR: the fraction of coordinates taken from the mutant. High values work well if the coordinates depend on each other.",
+  "memory": "The size of the memory of successful parameters. One entry is replaced in each generation.",
+  "throws": "Samples per generation. More samples give a more reliable estimate of the covariance, but slower progress.",
+  "kept": "The fraction of the old distribution that is kept. Higher values prevent it from narrowing too early.",
+  "islands": "The number of islands.",
+  "islands.each": "The population size of each island.",
+  "boat": "The migration interval: after how many generations the best point of each island moves to the next one. 0 means never. Frequent migration makes all islands similar.",
+  "clones.each": "Clones per point.",
+  "calm": "How much smaller the mutations of good points are than those of bad ones. At 0 all clones mutate equally.",
+  "fresh": "How many of the worst points are replaced by random ones in each generation. It keeps the population diverse."
+}

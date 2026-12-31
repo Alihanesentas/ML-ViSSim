@@ -1,0 +1,103 @@
+/* The page on what equations add to a network */
+main { grid-template: "setup stage facts" minmax(340px, 1fr) "setup record record" minmax(330px, 44%) / 300px minmax(0, 1fr) 330px; }
+#setup > fieldset > textarea, #world { width: 100%; padding: 7px 9px; height: auto; resize: vertical; line-height: 1.5; display: block; }
+#world-part { margin-top: 8px; }
+.ways { grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13px; }
+.ways dt { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--ink); font-size: 12px; }
+.ways dd { text-align: left; color: var(--soft); }
+.span { display: grid; grid-template-columns: 34px 1fr auto 1fr; gap: 8px; align-items: center; margin-top: 8px; color: var(--soft); }
+.span > b { font-weight: 600; color: var(--ink); }
+.span input { width: 100%; color: var(--ink); }
+.number { display: grid; grid-template-columns: minmax(0, 1fr) auto 88px; gap: 8px; align-items: center; margin-top: 8px; min-height: 32px; }
+.number b { font-weight: 600; overflow-wrap: anywhere; }
+.number label { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: 13px; }
+.number input[type=number] { width: 100%; }
+
+#lines, #maps { position: absolute; left: 12px; top: 56px; width: calc(100% - 24px); height: calc(100% - 124px); display: block; }
+#lines[hidden], #maps[hidden] { display: none; }
+#chosen { display: flex; flex-wrap: wrap; gap: 0 16px; }
+#chosen label { cursor: pointer; }
+#chosen input { position: absolute; opacity: 0; width: 1px; }
+#chosen span { display: flex; align-items: center; gap: 7px; height: 32px; color: var(--soft); white-space: nowrap; }
+#chosen i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--run); }
+#chosen :checked + span { color: var(--ink); }
+#chosen :checked + span i { background: var(--run); }
+#chosen :focus-visible + span { outline: 2px solid var(--run-1); }
+#view #shown { width: auto; }
+
+#facts h2 { margin-bottom: 2px; }
+#off { width: 100%; margin: 8px 0 12px; }
+#off th, #off td { padding: 5px 0 5px 8px; white-space: normal; }
+#off th:first-child, #off td:first-child { text-align: left; padding-left: 0; }
+#off td:first-child { line-height: 1.25; }
+#off thead th { color: var(--soft); font-weight: 400; font-size: 13px; }
+#off .dot { display: inline-block; width: 9px; height: 9px; margin-right: 7px; }
+#off .best { font-weight: 700; }
+#off .without { color: var(--soft); }
+#found dl { margin-bottom: 12px; }
+
+#panel-loss { overflow: auto; }
+#total { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; align-items: baseline; }
+#total label { grid-row: 1 / 3; color: var(--soft); }
+#total select { width: auto; margin-left: 6px; }
+.sum { margin: 0; font-variant-numeric: tabular-nums; line-height: 1.7; }
+.sum var { font-style: normal; color: var(--run); font-weight: 600; }
+#numbers-now { color: var(--soft); }
+#numbers-now strong { color: var(--ink); }
+.term { display: grid; grid-template-columns: 170px minmax(180px, 1.4fr) 74px minmax(170px, 1fr) minmax(120px, .8fr) minmax(120px, .8fr) 32px; gap: 2px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--grid); }
+.term > .name { display: flex; align-items: center; gap: 8px; }
+.term .name input { width: 100%; font: inherit; font-weight: 600; border-color: transparent; padding: 0 4px; }
+.term .name input:hover, .term .name input:focus { border-color: var(--line); }
+.term > input { width: 100%; }
+.term .weight { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 8px; align-items: center; }
+.term .weight input[type=number] { width: 100%; }
+.term .weight .setting { display: contents; }
+.term .says { grid-column: 1 / -1; margin: 0; color: var(--soft); font-size: 13px; }
+.meter { font-size: 13px; font-variant-numeric: tabular-nums; display: grid; gap: 3px; }
+.meter i { display: block; height: 4px; background: linear-gradient(to right, var(--run) var(--part), var(--grid) var(--part)); }
+.term.heads { border: 0; padding: 4px 0 0; color: var(--soft); font-size: 13px; }
+.term.off { opacity: .55; }
+#drowned { color: var(--run-5); }
+.two svg, #gain { width: 100%; height: 100%; min-height: 0; display: block; }
+.gain { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; }
+.gain > div:first-child { display: flex; flex-direction: column; min-height: 0; }
+.gain #gain { flex: 1; }
+#gain-hint { margin: 0; }
+#gain-table th:first-child, #gain-table td:first-child { padding-left: 0; }
+#gain-table small { color: var(--soft); }
+#gain-table .good { color: var(--run-3); }
+#gain-table .bad { color: var(--bad); }
+#ask progress { width: 110px; accent-color: var(--run-1); }
+
+@media (min-width: 1101px) and (max-height: 820px) { main { height: auto; min-height: 100%; grid-template-rows: 440px 400px; } #setup { max-height: 100vh; position: sticky; top: 0; } }
+@media (max-width: 1300px) { .term { grid-template-columns: 150px minmax(0, 1.4fr) 70px minmax(0, 1fr) 32px; } .term .meter { grid-row: 2; } .term .cost { grid-column: 1 / 3; } .term .pull { grid-column: 3 / 6; } .term.heads { display: none; } .term .cost span::before { content: "Adds "; color: var(--soft); } .term .pull span::before { content: "Pulls "; color: var(--soft); } }
+@media (max-width: 1100px) {
+  main { grid-template: "stage stage" min(62vh, 520px) "record record" auto "setup facts" auto / minmax(0, 1fr) minmax(0, 1fr); }
+  #panel-loss { overflow: visible; }
+  .gain { min-height: 320px; }
+  .two { min-height: 280px; }
+}
+@media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
+  #record { height: auto; }
+  #lines, #maps { left: 4px; top: 62px; width: calc(100% - 8px); height: calc(100% - 172px); }
+  #stage:has(#maps:not([hidden])) { height: 860px; }
+  #chosen { flex-wrap: nowrap; }
+  #chosen span { height: 40px; }
+  #total { grid-template-columns: minmax(0, 1fr); }
+  #total label { grid-row: auto; }
+  .term { grid-template-columns: minmax(0, 1fr) 74px 44px; }
+  .term > .name { grid-column: 1 / 3; }
+  .term .remove { grid-column: 3; grid-row: 1; }
+  .term > .equation { grid-column: 1; grid-row: 2; }
+  .term > .points { grid-column: 2 / 4; grid-row: 2; }
+  .term .weight { grid-column: 1 / -1; }
+  .term .meter { grid-row: auto; }
+  .term .cost, .term .pull { grid-column: 1 / -1; }
+  .gain { grid-template-columns: minmax(0, 1fr); }
+  .gain #gain { min-height: 260px; }
+  .number { grid-template-columns: minmax(0, 1fr) auto 100px; }
+  .controls button { flex: 1 0 auto; }
+  #ask label { flex: 1 1 40%; }
+  #ask select { width: 100%; margin: 4px 0 0; }
+}
+.old { opacity: .45; transition: opacity .2s; }

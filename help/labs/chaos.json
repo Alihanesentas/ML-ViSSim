@@ -1,0 +1,10 @@
+{
+  "heat": "The parameter ρ of the Lorenz system. Below about 24 the motion settles at a fixed point and stays predictable. Above that it is chaotic.",
+  "long": "The length of the forecast.",
+  "law.seed": "Seed of the initial state and of the 300 perturbed initial states.",
+  "seed": "Seed of the initial state, and for the network also of its weights.",
+  "powers.seed": "Seed of the initial state.",
+  "digits": "The accuracy of the initial state. Every additional digit is ten times more accurate but extends the forecast only by the same small amount.",
+  "neurons": "The size of the reservoir. More neurons can store more of the dynamics.",
+  "learn": "The length of the training series before the method continues on its own."
+}
