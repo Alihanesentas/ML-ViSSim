@@ -8,7 +8,7 @@ import { Desk } from "../screens/desk.js";
 import { LAYOUTS } from "../screens/index.js";
 import { middleRow } from "./profile.js";
 
-let page, desk, before, stepIn;
+let page, desk, before, stepIn, undo;
 
 export function begin(given) {
   page = given;
@@ -23,9 +23,11 @@ export function begin(given) {
   $("bench").after(screens, element("section", { id: "timeline", "aria-label": "Playback" }, element("canvas", { id: "way", "aria-hidden": "true" })));
   $("timeline").append($("player"));
   stepIn = element("button", { type: "button", id: "step-in", onclick: () => page.stepIn() });
-  $("now").after(stepIn);
+  undo = element("button", { type: "button", id: "take-back", hidden: true, title: "Back to the model as it was", onclick: () => page.takeBack() });
+  $("now").after(undo, stepIn);
   desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { page.state.plan.screens = desk.layout; page.remember(); } });
   desk.request = page.asked;
+  desk.acts = page.acts;
   onTheme(() => { desk.put({ ...desk.board }); drawWay(); });
   new ResizeObserver(drawWay).observe($("way"));
   Object.assign(window, { desk, page });
@@ -49,16 +51,21 @@ function said({ result }, run, step) {
 
 /** A new answer of the backend. All of it is put down at once, or a new table would meet an old model. */
 export function showLab() {
-  const { result, plan } = page.state, { seen, runs, surface, before: old } = result, things = {}, sign = JSON.stringify([plan.data, seen.y.length, seen.y[0]]);
-  if (sign !== before) {
+  const { state } = page, { result, plan } = state, { seen, runs, surface, before: old } = result, things = {}, { added = [], ...data } = plan.data;
+  const sign = JSON.stringify([data, seen.y.length, seen.y[0]]), columns = Object.keys(seen.columns);
+  // Other rows have nothing to compare with. A column more is not another table: whoever has chosen a row keeps it.
+  if (sign !== before) state.earlier = null;
+  if (sign !== before || columns.length !== Object.keys(desk.board.table.columns).length) {
+    const same = sign === before;
     before = sign;
-    const table = { ...seen, fresh: result.new, spans: Object.fromEntries(Object.entries(seen.columns).map(([name, xs]) => [name, [Math.min(...xs), Math.max(...xs)]])) }, row = middleRow(seen.columns, seen.y.length);
-    Object.assign(things, { table, given: {}, row, held: rowOf(table, row), moved: false });
+    const table = { ...seen, fresh: result.new, own: columns.slice(0, columns.length - added.reduce((sum, { count }) => sum + count - 1, 0)), spans: Object.fromEntries(Object.entries(seen.columns).map(([name, xs]) => [name, [Math.min(...xs), Math.max(...xs)]])) }, row = same ? desk.board.row : middleRow(seen.columns, seen.y.length);
+    Object.assign(things, { table, ...(same ? {} : { given: {} }), row, held: rowOf(table, row), moved: false });
   }
   const first = said({ result }, runs[0], 0).predict(seen.columns, seen.y.length);
   // A colour that says how far off a row is keeps its meaning over all steps.
   const model = { used: Object.keys(seen.columns).filter((name) => result.used.includes(name)), truth: result.truth, off: seen.y.reduce((most, v, i) => Math.max(most, Math.abs(v - first[i])), 0) / 2 || 1, color: runs[0].color,
-    at: (step) => runs.map((run) => said({ result }, run, step)), before: (step) => (plan.turn && step >= plan.turn.step ? old.map((run) => said({ result }, run, step)) : []) };
+    weights: [...result.learned, ...Object.keys(result.fixed)], off: plan.off ?? {}, earlier: state.earlier && { label: state.earlier.label, at: (step) => state.earlier.result.runs.map((run) => said(state.earlier, run, step)) },
+    at: (step) => runs.map((run) => said({ result }, run, step)), before: (step) => state.earlier ? state.earlier.result.runs.map((run) => said(state.earlier, run, step)) : (plan.turn && step >= plan.turn.step ? old.map((run) => said({ result }, run, step)) : []) };
   desk.put({ ...things, model, training: surface?.ways ? { runs, before: old, ground: surface } : null, ...now() });
   drawWay();
 }
@@ -68,6 +75,8 @@ export function stepLab() { if (desk.board.table) desk.put(now()); showTurn(); }
 
 function showTurn() {
   const { turn } = page.state.plan, { step, last } = now(), able = step < last;
+  undo.hidden = !!turn || !page.state.earlier;
+  undo.textContent = `Undo: ${page.state.earlier?.label}`;
   stepIn.disabled = !turn && !able;
   stepIn.textContent = turn ? `Undo the change at step ${turn.step}` : "Step in here";
   stepIn.title = turn ? "Back to the training as it was" : able ? "Change a weight or the algorithm at this step, and the training goes on from there" : "Go to an earlier step first";
@@ -77,13 +86,13 @@ function showTurn() {
 function drawWay() {
   const { result } = page.state;
   if (!result) return;
-  const { pen, width, height } = prepare($("way")), { turn } = page.state.plan, all = [...result.runs, ...result.before].flatMap((one) => [...one.cost]).filter((v) => v > 0), low = Math.log(Math.min(...all)), high = Math.log(Math.max(...all));
+  const { pen, width, height } = prepare($("way")), { turn } = page.state.plan, faint = page.state.earlier?.result.runs ?? result.before, all = [...result.runs, ...faint].flatMap((one) => [...one.cost]).filter((v) => v > 0), low = Math.log(Math.min(...all)), high = Math.log(Math.max(...all));
   if (!width) return;
   const box = $("time").getBoundingClientRect(), own = $("way").getBoundingClientRect(), left = box.left - own.left, x = (k) => left + 2 + ((box.width - 4) * k) / result.last, foot = box.bottom - own.top - 7, tall = box.height - 14;
-  for (const one of [...result.before, ...result.runs]) {
+  for (const one of [...faint, ...result.runs]) {
     pen.beginPath();
-    one.cost.forEach((v, k) => pen.lineTo(x(k), foot - (tall * (Math.log(Math.max(v, 1e-300)) - low)) / (high - low || 1)));
-    Object.assign(pen, { strokeStyle: `rgb(${cssColor(one.color)})`, lineWidth: 1.75, lineJoin: "round", globalAlpha: result.before.includes(one) ? 0.4 : 1 });
+    one.cost.forEach((v, k) => k <= result.last && pen.lineTo(x(k), foot - (tall * (Math.log(Math.max(v, 1e-300)) - low)) / (high - low || 1)));
+    Object.assign(pen, { strokeStyle: `rgb(${cssColor(one.color)})`, lineWidth: 1.75, lineJoin: "round", globalAlpha: faint.includes(one) ? 0.4 : 1 });
     pen.stroke();
   }
   if (turn) { pen.fillStyle = `rgb(${cssColor("--run-2")})`; pen.fillRect(x(turn.step) - 1, 0, 2, height); }

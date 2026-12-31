@@ -1,4 +1,4 @@
-import { terms } from "../core/algebra.js";
+import { factors, terms } from "../core/algebra.js";
 import { cssColor } from "../core/theme.js";
 import { Profiles } from "../playground/profile.js";
 import { heights } from "./shared.js";
@@ -19,7 +19,7 @@ export const features = {
       if (model.truth) lines.push({ color: color("--soft"), dashed: true, predict: (given, count) => model.truth({ ...held, ...given }, count) });
       if (marked?.term) lines.push({ color: color("--run-2"), predict: first.without(marked.term) });
       charts.show({ columns, at: held, lines, heights: heights(table.y), marked: marked?.name });
-      desk.say(marked?.term ? "orange: without the term you point at" : moved ? `row ${row + 1}, changed by hand. Click a row to go back` : `along each one, the others as in row ${row + 1}`);
+      desk.say(marked?.term ? "orange: without the term you point at" : model.earlier ? `pale: the model before, now ${model.earlier.label}` : moved ? `row ${row + 1}, changed by hand. Click a row to go back` : `along each one, the others as in row ${row + 1}`);
     },
     math({ model, held, row, moved, step }) {
       const [{ kept, program }] = model.at(step), found = kept(held, 1);
@@ -27,6 +27,11 @@ export const features = {
       const alone = ({ uses }) => { const [name, another] = model.used.filter((one) => uses.has(one)); return another ? undefined : name; };
       const inner = (list) => list.map((one) => ({ ...one, mark: alone(one) && { name: alone(one) }, below: one.below && (() => one.below().map((part) => ({ ...part, rows: inner(part.rows) }))) }));
       const rows = inner(terms(program, found)).map((one) => ({ ...one, mark: { term: { at: one.at, sign: one.sign }, name: alone(one) } }));
+      // A term can be switched off by the weight in front of it, if no other term needs that weight.
+      for (const one of rows) {
+        const switches = factors(program, one.at).map((at) => (program[at][0] === "name" ? program[at][1] : null)).find((name) => model.weights.includes(name) && rows.filter(({ uses }) => uses.has(name)).length === 1);
+        if (switches) one.switch = { on: !(switches in model.off), turn: () => desk.does.switchTerm(switches) };
+      }
       return [{ lead: moved ? `What the model says for row ${row + 1}, changed by hand` : `What the model says for row ${row + 1}`, rows, total: { text: "p", value: found.at(-1) } }];
     } };
   },

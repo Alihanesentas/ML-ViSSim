@@ -55,7 +55,8 @@ const planOf = (plan) => structuredClone({ turn: null, screens: null, law: null,
 const state = { catalog: null, plan: planOf(EXAMPLES[0][2]), names: [], table: null, result: null, time: 0, playing: false, through: null, reading: null, field: null, look: {} };
 const scene = new Scene($("surface"), $("labels"), { names: ["", "", "cost"], notes: true });
 const algorithm = (walker) => state.catalog.algorithms.find((a) => a.name === walker.algorithm);
-const columns = () => (state.plan.data.kind === "table" ? (state.table?.columns ?? []).map(({ name }) => name).filter((name) => name !== state.plan.data.target)
+const columns = () => [...ownColumns(), ...(state.plan.data.added ?? []).flatMap(({ count }) => Array.from({ length: count - 1 }, (_, k) => `g${k + 2}`))];
+const ownColumns = () => (state.plan.data.kind === "table" ? (state.table?.columns ?? []).map(({ name }) => name).filter((name) => name !== state.plan.data.target)
   : state.plan.data.columns ? state.plan.data.columns.map(({ name }) => name) : state.plan.data.features === 1 ? ["x"] : Array.from({ length: state.plan.data.features }, (_, k) => `x${k + 1}`));
 
 // ---- Asking the backend
@@ -69,7 +70,7 @@ function asked(plan) {
     const others = Object.entries(plan.weights).filter(([name, value]) => value !== turn.shown[name]);
     Object.assign(rest, turn.first, { turn: { step: turn.step, weights: Object.fromEntries(others), walkers: plan.walkers } });
   }
-  return { ...rest, data: kind === "table" ? { kind, content: state.table?.content ?? "", target: data.target, scaled: data.scaled, share: data.share, seed: data.seed } : { kind, ...data } };
+  return { ...rest, data: kind === "table" ? { kind, content: state.table?.content ?? "", target: data.target, scaled: data.scaled, share: data.share, seed: data.seed, added: data.added } : { kind, ...data } };
 }
 
 let working = false, again = false;
@@ -170,6 +171,47 @@ function showTurn() {
   showWeights();
   showWalkers();
   stepLab();
+}
+
+// ---- One model against the one before: a column that another screen has found, or a term that is switched off
+
+/** What stands now stays to compare with, until it is taken back or the next change comes. */
+function another(label, change) {
+  stepOut();
+  const plan = structuredClone(state.plan);
+  state.earlier = { label, plan, result: state.result };
+  change(state.plan);
+  open(state.plan);
+  changed();
+}
+
+function takeBack() {
+  const { plan } = state.earlier;
+  state.earlier = null;
+  open({ ...plan, screens: state.plan.screens });
+  changed();
+}
+
+/** Every group but the first gets a column and a weight of its own. They begin at 0, so the model begins as it was. */
+function addGroups({ count }) {
+  another(`with ${count} groups`, (plan) => {
+    const terms = (n) => Array.from({ length: n - 1 }, (_, k) => ` + u${k + 2}*g${k + 2}`).join("");
+    for (const old of plan.data.added ?? []) plan.formula = plan.formula.replace(terms(old.count), "");
+    plan.data.added = [{ kind: "groups", count }];
+    plan.formula += terms(count);
+    for (let k = 2; k <= count; k++) plan.weights[`u${k}`] = 0;
+  });
+}
+
+/** A term is off while the weight in front of it is 0 and does not learn. */
+function switchTerm(name) {
+  const off = state.plan.off ?? {}, on = name in off;
+  if (!on && state.plan.fixed.length + 1 >= Object.keys(state.plan.weights).length) return say("At least one weight has to be learned.");
+  another(`${on ? "with" : "without"} ${name}`, (plan) => {
+    plan.off = { ...off };
+    if (on) { plan.weights[name] = off[name]; plan.fixed = plan.fixed.filter((one) => one !== name); delete plan.off[name]; }
+    else { plan.off[name] = plan.weights[name]; plan.weights[name] = 0; plan.fixed = [...plan.fixed, name]; }
+  });
 }
 
 function show(result, plan) {
@@ -1130,7 +1172,7 @@ const TOUR = [
 showPages();
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
-begin({ state, valuesOf, asked: () => asked(state.plan), remember, stepIn });
+begin({ state, valuesOf, asked: (earlier) => asked(earlier ? state.earlier.plan : state.plan), remember, stepIn, takeBack, acts: { addGroups, switchTerm } });
 connect();
 // The page list leads here twice: to the models, and to the equations.
 const first = new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;

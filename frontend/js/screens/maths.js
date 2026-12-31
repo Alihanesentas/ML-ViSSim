@@ -37,10 +37,11 @@ export const maths = {
       nodes = new Map();
       list.replaceChildren(...lines.map(({ key, lead, row, deep, opens, total }) => {
         if (lead !== undefined) { const node = element("h3", {}, lead); nodes.set(key, { node }); return node; }
-        const name = element("span", { class: "of" }), numbers = element("span", { class: "with" }), bar = element("i"), out = element("b");
-        const node = element(opens ? "button" : "div", { ...(opens ? { type: "button", "aria-expanded": String(opened.has(key)) } : {}), class: total ? "term total" : "term", style: `--deep:${deep}` }, name, numbers, element("span", { class: "size", "aria-hidden": "true" }, bar), out);
+        const name = element(opens ? "button" : "span", { class: "of", ...(opens ? { type: "button", "aria-expanded": String(opened.has(key)) } : {}) }), numbers = element("span", { class: "with" }), bar = element("i"), out = element("b");
+        const node = element("div", { class: total ? "term total" : "term", style: `--deep:${deep}` }, name, numbers, element("span", { class: "size", "aria-hidden": "true" }, bar), out);
+        if (row.switch) node.append(element("button", { type: "button", class: "switch", "aria-pressed": String(row.switch.on), "aria-label": `${row.text} ${row.switch.on ? "on" : "off"}`, title: row.switch.on ? "Switch this term off and learn again" : "Switch it on again", onclick: () => nodes.get(key).row.switch.turn() }));
         name.append(row.words ? row.text : symbol(row.text));
-        if (opens) node.addEventListener("click", () => { if (!opened.delete(key)) opened.add(key); render(); });
+        if (opens) name.addEventListener("click", () => { if (!opened.delete(key)) opened.add(key); render(); });
         node.addEventListener("pointerenter", ({ pointerType }) => { const { row: now } = nodes.get(key); if (pointerType !== "touch" && now.mark) desk.put({ marked: now.mark }); });
         node.addEventListener("pointerleave", ({ pointerType }) => { if (pointerType !== "touch" && nodes.get(key)?.row.mark) desk.put({ marked: null }); });
         nodes.set(key, { node, numbers, bar, out });
@@ -51,8 +52,8 @@ export const maths = {
     function render() {
       const lines = (told?.equations ?? []).flatMap(({ lead, rows, total }, k) => [{ key: `${k}`, lead }, ...seen(rows, total, `${k}`, 0)]);
       // The rows stay while only the numbers change, so nothing jumps under the hand.
-      const now = lines.map(({ key, lead, row, opens }) => `${key}|${lead ?? row.text}|${opens}|${opened.has(key)}`).join("\n");
-      if (now !== shape) { shape = now; const { scrollTop } = list, { activeElement } = document, held = [...nodes].find(([, { node }]) => node === activeElement)?.[0]; build(lines); list.scrollTop = scrollTop; nodes.get(held)?.node.focus({ preventScroll: true }); }
+      const now = lines.map(({ key, lead, row, opens }) => `${key}|${lead ?? row.text}|${opens}|${opened.has(key)}|${row?.switch?.on}`).join("\n");
+      if (now !== shape) { shape = now; const { scrollTop } = list, { activeElement } = document, held = [...nodes].find(([, { node }]) => node.contains(activeElement))?.[0]; build(lines); list.scrollTop = scrollTop; nodes.get(held)?.node.querySelector("button")?.focus({ preventScroll: true }); }
       for (const { key, row, most, total } of lines) {
         const at = nodes.get(key);
         at.row = row;
@@ -63,6 +64,7 @@ export const maths = {
         const part = total || row.bare ? 0 : row.value / most;
         at.bar.style.cssText = `left:${50 * Math.min(1, 1 + part)}%;width:${50 * Math.abs(part)}%`;
         at.node.classList.toggle("best", !!row.best);
+        at.node.classList.toggle("off", row.switch?.on === false);
       }
     }
 

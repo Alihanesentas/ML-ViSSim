@@ -57,7 +57,16 @@ def _truth(body: dict, columns: tuple[str, ...]) -> list | None:
 
 
 def _data(body: dict, known=None) -> tuple[own_data.Rows, own_data.Rows]:
-    """The rows to learn from, and new ones."""
+    """The rows to learn from and new ones, with the columns that were made from the others."""
+    seen, new = _given(body, known)
+    for one in _objects(read.table(body, "data"), "added", 1):
+        read.one_of(one, "kind", "groups", ("groups",))
+        seen, new = views.with_groups(seen, new, read.whole_number(one, "count", 3, 2, 12))
+    return seen, new
+
+
+def _given(body: dict, known=None) -> tuple[own_data.Rows, own_data.Rows]:
+    """The same with nothing but the columns of the table itself."""
     given = read.table(body, "data")
     seed = read.whole_number(given, "seed", 0, 0, 2**31 - 2)
     if read.one_of(given, "kind", "made", ("made", "table")) == "table":
@@ -360,7 +369,7 @@ def create_playground_api() -> Blueprint:
     def map_rows():
         """The rows to learn from as places on a plane, near each other where they are alike."""
         body = read.json_body()
-        seen, _new = _data(body)
+        seen, _new = _given(body)
         return jsonify(
             views.map_rows(
                 seen,
@@ -374,7 +383,7 @@ def create_playground_api() -> Blueprint:
     def group_rows():
         """k-means on all columns: the groups and their centres, after every step."""
         body = read.json_body()
-        seen, _new = _data(body)
+        seen, _new = _given(body)
         return jsonify(views.groups(seen, read.whole_number(body, "count", 3, 1, 12)))
 
     @api.post("/run_playground")

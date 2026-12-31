@@ -8,9 +8,9 @@ export function heights(ys) {
 
 const known = new WeakMap();
 
-/** The middle and the width of every column. Whatever compares columns first takes both away, as the backend does. */
+/** The middle and the width of every column of the table itself. Whatever compares columns first takes both away, as the backend does. */
 export function widths(table) {
-  if (!known.has(table)) known.set(table, Object.fromEntries(Object.entries(table.columns).map(([name, xs]) => {
+  if (!known.has(table)) known.set(table, Object.fromEntries(table.own.map((name) => [name, table.columns[name]]).map(([name, xs]) => {
     const middle = xs.reduce((a, b) => a + b, 0) / xs.length, wide = Math.sqrt(xs.reduce((sum, v) => sum + (v - middle) ** 2, 0) / xs.length);
     return [name, { middle, wide: wide || 1 }];
   })));

@@ -1,5 +1,7 @@
 """Pictures of a model with many weights and of rows with many columns, each on a plane of two."""
 
+from dataclasses import replace
+
 import numpy as np
 
 from core.errors import InvalidInput
@@ -94,6 +96,29 @@ def map_rows(rows: Rows, kind: str, neighbours: int = NEIGHBOURS, least: float =
     near = dimensions.nearest(x)
     kept = float((near & dimensions.nearest(places)).sum() / near.sum())
     return {"kind": kind, "places": places.tolist(), "kept": kept, "rows": len(x)} | told
+
+
+def with_groups(seen: Rows, new: Rows, count: int) -> tuple[Rows, Rows]:
+    """A column for every group but the first: 1 for the rows that belong to it, and 0 for others.
+
+    The groups come from the rows to learn from alone. A new row joins the nearest one, and y is
+    never looked at. The first group has no column, or together they would say what a constant does.
+    """
+    x = even(seen.columns)
+    centres = np.array(groups(seen, count)["centres"][-1])
+    middle = np.array([one.mean() for one in seen.columns.values()])
+    wide = np.array([one.std() or 1.0 for one in seen.columns.values()])
+    told = []
+    for rows, places in (
+        (seen, x),
+        (new, (np.column_stack([*new.columns.values()]) - middle) / wide),
+    ):
+        labels, _squares = cluster_steps.join(places, centres)
+        more = {f"g{k + 1}": (labels == k).astype(float) for k in range(1, len(centres))}
+        if taken := more.keys() & rows.columns.keys():
+            raise InvalidInput(f"The table has a column {min(taken)} already")
+        told.append(replace(rows, columns=rows.columns | more))
+    return told[0], told[1]
 
 
 def groups(rows: Rows, count: int) -> dict:

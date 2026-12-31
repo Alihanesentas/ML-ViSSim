@@ -8,6 +8,7 @@
 //   follows:  what else makes it draw again: "row", "held", "given"
 //   settings: [{ name, label, options(board), usual }], shown above it and kept with the layout.
 //             Or { name, label, sign }: a button that is on or off, with its picture
+//   acts:     [{ label, act(does, settings) }], buttons with words above it. `does` is what the page can do to the model
 //   size:     [columns, rows] on the desk at first
 //   reads:    true if it shows what another screen says, and not something of its own
 //   open(host, desk): gives { show(board, { large, changed }), math(board), close() }. The step on the board is the one it has to show
@@ -58,8 +59,8 @@ export class Desk {
       say: (text) => { if (one.said.textContent !== text) one.said.textContent = text; },
       settings: one.settings,
       /** The same question is asked only once, whoever asks it. It carries only what the screen has said it takes. */
-      ask: (path, more = {}) => {
-        const { data, ...model } = this.request(), body = { data, ...(one.kind.takes.includes("model") ? model : {}), ...more }, key = JSON.stringify([path, body]);
+      ask: (path, more = {}, earlier = false) => {
+        const { data, ...model } = this.request(earlier), body = { data, ...(one.kind.takes.includes("model") ? model : {}), ...more }, key = JSON.stringify([path, body]);
         if (!this.answers.has(key)) this.answers.set(key, post(path, body).catch((error) => { this.answers.delete(key); throw error; }));
         return this.answers.get(key);
       },
@@ -68,6 +69,7 @@ export class Desk {
       /** How many steps it has. Without a word it has those of the training. */
       steps: (last) => { if (one.last !== last) { if (one.last === undefined && one.clock) one.clock.time = last; one.last = last; this.#bar(one); this.#show(one, ["step"]); } },
       again: () => this.#show(one, []),
+      does: this.acts,
       /** What the screen says that somebody has touched last, or else the first one that has something to say. */
       told: () => {
         const other = this.open.find(({ id }) => id === this.board.chosen) ?? this.open.find(({ screen, kind }) => screen?.math && !kind.reads);
@@ -114,7 +116,7 @@ export class Desk {
       const list = Object.entries(options(this.board));
       if (!list.some(([value]) => value === String(one.settings[name]))) one.settings[name] = list[0][0];
       return element("select", { "aria-label": label, title: label, onchange: ({ target }) => { one.settings[name] = target.value; this.#show(one, [name]); this.changed(); } }, ...list.map(([value, text]) => element("option", { value, selected: value === String(one.settings[name]) }, text)));
-    }));
+    }), ...(one.kind.acts ?? []).map(({ label, act }) => element("button", { type: "button", class: "text", onclick: () => act(this.acts, one.settings) }, label)));
   }
 
   // ---- Time

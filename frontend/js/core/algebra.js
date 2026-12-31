@@ -13,7 +13,8 @@ export function summands(program, at, sign = 1) {
   return [{ at, sign }];
 }
 
-function factors(program, at) {
+/** What is multiplied at a step. */
+export function factors(program, at) {
   const [kind, a, b] = program[at];
   return kind === "*" ? [...factors(program, a), ...factors(program, b)] : [at];
 }
