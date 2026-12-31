@@ -77,6 +77,8 @@ def answers(asked: list) -> list[dict]:
         return given.get_json()
 
     for path, body in asked:
+        if path == "check_slope":
+            body = body | {"at": ends(found[-1]["content"])}
         content = answer(path, body)
         if path in TRAINS:
             state = content["state"]
@@ -87,6 +89,15 @@ def answers(asked: list) -> list[dict]:
             {"path": path, "body": body, "content": content} | after(path, body, content, answer)
         )
     return found
+
+
+def ends(trained: dict) -> dict:
+    """The last weights of the first algorithm, as the page reads them."""
+    from core.packing import unpacked
+
+    names = trained["learned"]
+    last = unpacked(trained["runs"][0]["path"])[-len(names) :]
+    return dict(zip(names, last.tolist(), strict=True))
 
 
 def after(path: str, body: dict, content: dict, answer) -> dict:
@@ -144,11 +155,12 @@ window.fetch = (address, options) => {
 def without_repeats(asked: list) -> list:
     """Every request once. The ways at the earlier moments of the diffusion have a megabyte each.
     They are for the row of small pictures, which fills up after the large one. The check of the
-    lab asks about the last weights, which end in other digits on every processor."""
+    lab asks about the last weights, which end in other digits on every processor, so `answers`
+    takes those of its own training."""
     kept = []
     for one in asked:
         if one[0] == "check_slope":
-            continue
+            one = [one[0], {name: part for name, part in one[1].items() if name != "at"}]
         if one not in kept and not (one[0] == "walk_diffusion" and one[0] in dict(kept)):
             kept.append(one)
     return kept

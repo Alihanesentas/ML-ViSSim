@@ -4,7 +4,7 @@
 
 - **The Playground is a lab:** a model, its data and its training are shown on several screens at once, and pointing at something in one
   marks it in the others. It begins with the prediction along every feature, the terms of the prediction with their values, and the
-  trajectory on the cost surface. Screens are added with the plus or dragged in, split, stacked and closed. There are 17 of them, among
+  trajectory on the cost surface. Screens are added with the plus or dragged in, split, stacked and closed. There are 16 of them, among
   them the loss and its terms, the residual of an equation, basins of attraction, a projection by PCA, UMAP or t-SNE, clusters, outliers,
   baseline models, cross-validation and a formula search. All other simulations open in the lab as well, with their old addresses.
 - **Data of your own in the lab:** drop a CSV or Excel file, paste cells, draw points or begin with a pattern. Cells can be edited. Nothing is
