@@ -9,7 +9,8 @@ from test_page import address, browser  # noqa: F401
 SIZES = {"phone": (390, 760), "small": (360, 640), "side": (844, 390)}
 PLACES = """(k) => {
     const part = document.querySelectorAll("article section")[k];
-    return [".frame", "h1, h2"].map((one) => Math.round(part.querySelector(one).getBoundingClientRect().top));
+    const top = (one) => Math.round(part.querySelector(one).getBoundingClientRect().top);
+    return [top(".frame"), top("h1, h2")];
 }"""
 
 
@@ -43,9 +44,8 @@ def swipe(page, far):
     x, y = size["width"] * 0.8, size["height"] * (0.75 if far > 0 else 0.3)
 
     def finger(kind, *points):
-        session.send(
-            "Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": at} for at in points]}
-        )
+        places = [{"x": x, "y": at} for at in points]
+        session.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": places})
 
     finger("touchStart", y)
     for step in range(1, 13):
