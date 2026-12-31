@@ -473,6 +473,20 @@ def test_networks_with_and_without_equations_work_without_a_server(page, site):
     expect(page.locator("#gain-table tbody tr")).to_have_count(6, timeout=PATIENCE)
 
 
+def test_a_model_of_ones_own_is_tested_without_a_server(page, site):
+    few = ["ridge", "polynomial", "neighbours", "forest", "boosting", "vectors", "network"]
+    model = {"formula": "a + b * x", "loss": "(p - y)^2 / 2"}
+    plan = model | {"mode": "test", "test": {"rounds": 1, "without": few}}
+    page.goto(f"{site}playground.html#{quote(json.dumps(plan))}")
+    expect(page.locator("#run-test")).to_be_enabled(timeout=PATIENCE)
+    # The first split waits for scikit-learn.
+    page.click("#run-test")
+    expect(page.locator("#run-test")).to_have_text("Run it again", timeout=PATIENCE)
+    assert page.locator(".entry").count() == 4
+    page.locator("[name=view][value=watch]").evaluate("radio => radio.click()")
+    expect(page.locator("#watch-rival .sums")).to_contain_text("on new ones", timeout=PATIENCE)
+
+
 def test_a_visitor_without_the_internet_is_told(visitor, site):
     page = visitor.new_page()
     page.route("**/cdn.jsdelivr.net/**", lambda route: route.abort())
