@@ -6,7 +6,7 @@ from urllib.parse import unquote
 import pytest
 from playwright.sync_api import expect
 from test_film import saved
-from test_page import SEEN, address, browser, stop  # noqa: F401
+from test_page import SEEN, address, alone, browser, stop  # noqa: F401
 
 
 @pytest.fixture
@@ -15,7 +15,7 @@ def page(browser, address):  # noqa: F811
     page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(f"{address}clusters.html")
+    page.goto(alone(f"{address}clusters.html"))
     found(page)
     yield page
     page.close()
@@ -71,7 +71,7 @@ def example(page, name):
 
 
 def test_every_step_shows_the_numbers_of_the_backend(page, address):  # noqa: F811
-    for method in ("k-means", "Mixture"):
+    for method in ("k-means", "Gaussian mixture"):
         page.locator("#methods label", has_text=method).click()
         page.wait_for_function(
             f"decodeURIComponent(location.hash).includes("
@@ -86,7 +86,7 @@ def test_every_step_shows_the_numbers_of_the_backend(page, address):  # noqa: F8
             assert score(page) == pytest.approx(frames[k]["score"], rel=1e-4)
             shares = [float(s.split()[0]) for s in page.locator("#groups .share").all_inner_texts()]
             assert shares == pytest.approx([100 * s for s in frames[k]["shares"]], abs=0.051)
-        ending = "Settled" if result["settled"] else "Stopped at the largest number of steps"
+        ending = "Converged" if result["settled"] else "Stopped at the maximum number of steps"
         expect(page.locator("#say")).to_contain_text(ending)
 
 
@@ -96,16 +96,20 @@ def test_dbscan_goes_from_point_to_point(page, address):  # noqa: F811
     assert page.locator("#scores strong").first.inner_text() == "2"
     alone = sum(1 for e in result["events"] if e[3] == "stray")
     to_step(page, 1)
-    expect(page.locator("#say")).to_contain_text("begins group 1")
+    expect(page.locator("#say")).to_contain_text("starts cluster 1")
     page.locator("#say").click()
     page.keyboard.press("ArrowRight")
     expect(page.locator("#now")).to_contain_text("Step 2 of")
-    expect(page.locator("#say")).to_contain_text(f"Point {result['events'][1][0] + 1} is near")
+    expect(page.locator("#say")).to_contain_text(
+        f"Point {result['events'][1][0] + 1} is within the radius"
+    )
     to_step(page, "t.max")
-    assert int(fact(page, "In no group")) <= alone
+    assert int(fact(page, "Noise points")) <= alone
     expect(page.locator("#tab-starts")).to_be_hidden()
-    page.get_by_role("tab", name="How near is near?").click()
-    expect(page.locator("#near-text")).to_contain_text(f"The {fact(page, 'Core points')} below")
+    page.get_by_role("tab", name="Choosing the radius").click()
+    expect(page.locator("#near-text")).to_contain_text(
+        f"The {fact(page, 'Core points')} points below"
+    )
 
 
 def test_clicking_adds_a_point_and_takes_it_away_again(page, address):  # noqa: F811
@@ -137,12 +141,12 @@ def test_a_centre_can_be_dragged_to_another_start(page, address):  # noqa: F811
     page.mouse.up()
     page.wait_for_function('decodeURIComponent(location.hash).includes(\'"start":"own"\')')
     found(page)
-    expect(page.get_by_label("First centres")).to_have_value("own")
+    expect(page.get_by_label("Initialization")).to_have_value("own")
     kept = plan(page)
     assert kept["centres"][2] == pytest.approx([-1.5, 1.5], abs=0.02)
     assert kept["centres"][0] == pytest.approx(result["frames"][0]["centres"][0], abs=0.001)
     assert score(page) == pytest.approx(answer(page, address)["frames"][-1]["score"], rel=1e-4)
-    page.locator("label", has_text="Move centres").click()
+    page.locator("label", has_text="Move centroids").click()
     page.mouse.click(*on_screen(page, (1.7, 1.7), reach))
     page.wait_for_function("decodeURIComponent(location.hash).includes('1.7')")
     found(page)
@@ -150,10 +154,10 @@ def test_a_centre_can_be_dragged_to_another_start(page, address):  # noqa: F811
 
 def test_only_own_points(page):
     page.get_by_label("Shape", exact=True).select_option("own")
-    expect(page.locator("#say")).to_contain_text("5 more points are needed")
+    expect(page.locator("#say")).to_contain_text("5 more are needed")
     for x, y in ((500, 200), (520, 220), (800, 400), (700, 200), (700, 450)):
         page.mouse.click(x, y)
-    page.wait_for_function("document.querySelector('#say').textContent.includes('Settled')")
+    page.wait_for_function("document.querySelector('#say').textContent.includes('Converged')")
     found(page)
     assert fact(page, "Points") == "5" and score(page) == 0
     # The same with the keys: the cross begins in the middle.
@@ -166,12 +170,12 @@ def test_only_own_points(page):
 
 
 def test_many_starts_and_the_way_to_each_of_them(page, address):  # noqa: F811
-    example(page, "A bad start gets stuck")
+    example(page, "A local minimum of k-means")
     results = page.locator("#results button")
     expect(results.first).to_contain_text("Best", timeout=20000)
     tried = answer(page, address, "try_group_starts")
     stuck = round(100 * tried["starts"]["random"]["stuck"])
-    expect(page.locator("#starts-text")).to_contain_text(f"{stuck} of 100 starts from random")
+    expect(page.locator("#starts-text")).to_contain_text(f"{stuck} of 100 starts with random")
     assert stuck > 50 and score(page) > 2 * tried["best"]
     results.first.click()
     page.wait_for_function(
@@ -185,10 +189,10 @@ def test_many_starts_and_the_way_to_each_of_them(page, address):  # noqa: F811
 
 
 def test_the_number_of_groups_can_be_picked_from_the_scores(page):
-    example(page, "How many groups?")
+    example(page, "Choosing k with the elbow")
     expect(page.locator("#counts-text")).to_contain_text("best with 4", timeout=30000)
     page.locator("#by-bic circle[r='12']").nth(3).click()
-    expect(page.get_by_label("Groups to find", exact=True)).to_have_value("4")
+    expect(page.get_by_label("Number of clusters k", exact=True)).to_have_value("4")
     found(page)
     expect(page.locator("#groups .group")).to_have_count(4)
     assert page.locator("#scores strong").nth(1).inner_text() == "1.000"
@@ -197,13 +201,13 @@ def test_the_number_of_groups_can_be_picked_from_the_scores(page):
 @pytest.mark.parametrize(
     ("name", "low", "high"),
     [
-        ("A bad start gets stuck", 0.5, 0.85),
-        ("Stretched groups, k-means", 0, 0.6),
-        ("Stretched groups, mixture", 0.98, 1),
+        ("A local minimum of k-means", 0.5, 0.85),
+        ("Elongated clusters, k-means", 0, 0.6),
+        ("Elongated clusters, Gaussian mixture", 0.98, 1),
         ("Two moons, k-means", 0, 0.8),
         ("Two moons, DBSCAN", 1, 1),
-        ("Points between two groups", 0.7, 0.95),
-        ("Too different for DBSCAN", 0, 0.8),
+        ("Soft assignment", 0.7, 0.95),
+        ("Clusters of different density", 0, 0.8),
     ],
 )
 def test_the_examples_show_what_they_say(page, name, low, high):
@@ -221,7 +225,7 @@ def test_the_examples_show_what_they_say(page, name, low, high):
 
 @pytest.mark.parametrize("view", ["Plane", "Surface"])
 def test_every_view_can_be_filmed(page, view):
-    example(page, "Stretched groups, mixture")
+    example(page, "Elongated clusters, Gaussian mixture")
     page.locator("#view label", has_text=view).click()
     found(page)
     page.select_option("#speed", "3")
@@ -243,11 +247,11 @@ def test_without_3d_pictures_the_plane_still_works(browser, address):  # noqa: F
             return kind.includes("webgl") ? null : real.call(this, kind, ...more);
         };"""
     )
-    page.goto(f"{address}clusters.html")
+    page.goto(alone(f"{address}clusters.html"))
     found(page)
     expect(page.locator("#message")).to_be_empty()
     page.locator("#view label", has_text="Surface").click()
-    expect(page.locator("#message")).to_contain_text("no 3D pictures")
+    expect(page.locator("#message")).to_contain_text("3D is not available")
     page.locator("#view label", has_text="Plane").click()
     found(page)
     expect(page.locator("#message")).to_be_empty()
@@ -257,9 +261,9 @@ def test_without_3d_pictures_the_plane_still_works(browser, address):  # noqa: F
 def test_small_screens_do_not_scroll_sideways(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 800})
     page.add_init_script(SEEN)
-    page.goto(f"{address}clusters.html")
+    page.goto(alone(f"{address}clusters.html"))
     found(page)
-    for tab in ("Many starts", "How many groups?"):
+    for tab in ("Many starts", "Choosing k"):
         page.get_by_role("tab", name=tab).click()
         assert page.evaluate("document.documentElement.scrollWidth") <= 390
     assert page.locator("#plane").bounding_box()["height"] > 250

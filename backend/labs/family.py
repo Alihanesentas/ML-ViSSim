@@ -157,15 +157,15 @@ def _frames(s, knows, say):
             step,
             say(here, step == s.steps),
             layers,
-            [(percent(here), f"off for k = {number(s.k)}"), (percent(average), f"off on average for k from {ends}")],
+            [(percent(here), f"error at k = {number(s.k)}"), (percent(average), f"mean error for k from {ends}")],
             {
-                "off the solution, in %": {"for this k": 100 * here, f"for all k from {ends}": 100 * average},
-                "law broken for this k, as a power of ten": float(np.log10(max((off**2).mean(), 1e-16))),
+                "error, in %": {"at this k": 100 * here, f"over k from {ends}": 100 * average},
+                "residual at this k (log10)": float(np.log10(max((off**2).mean(), 1e-16))),
             },
             {
-                "The law": WRITTEN[s.law],
-                "Steps for this k alone": str(step if knows == "one" else 0),
-                "Learned from": {"one": f"the law with k = {number(s.k)}", "all": f"the law for k from {ends}"}.get(
+                "Equation": WRITTEN[s.law],
+                "Training steps for this k alone": str(step if knows == "one" else 0),
+                "Trained on": {"one": f"the residual at k = {number(s.k)}", "all": f"the residual for k from {ends}"}.get(
                     knows, f"{knows} solutions"
                 ),
                 "Weights of the network": str(task.network.count),
@@ -177,13 +177,13 @@ def _frames(s, knows, say):
 def together(s):
     def say(off, over):
         if s.k > s.top:
-            return f"It was trained for k up to {number(s.top)}. Beyond that nothing holds it, and the orange hill shows how the law breaks."
+            return f"It was trained for k up to {number(s.top)}. Beyond that it extrapolates, and the orange area shows the residual growing."
         if off < CLOSE:
-            return "Move k: the same weights answer at once for every value, and nothing is trained again."
+            return "Move k: the same weights give the solution for every value, without retraining."
         return (
-            "After all steps it is still off for this k. More steps or neurons help."
+            "After all steps the error at this k is still large. More steps or neurons help."
             if over
-            else "It learns the solutions for all k at the same time."
+            else "It is trained on all values of k at the same time."
         )
 
     yield from _frames(s, "all", say)
@@ -192,10 +192,10 @@ def together(s):
 def alone(s):
     def say(off, over):
         if off < CLOSE:
-            return "It has found the solution for this one k. For another one all steps begin anew."
+            return "It has converged for this one k. Any other value needs a full training run."
         if over:
-            return "This training has gone wrong. The page When a PINN goes wrong shows how that happens."
-        return "This network learns for one k only."
+            return "This training has failed. See the page PINN failure modes for the reasons."
+        return "This network is trained for a single k."
 
     yield from _frames(s, "one", say)
 
@@ -203,76 +203,76 @@ def alone(s):
 def copied(s):
     def say(off, over):
         if s.k > s.top:
-            return f"No solution with k above {number(s.top)} was shown to it."
+            return f"No solution with k above {number(s.top)} was in the training data."
         if not over:
-            return "It learns to repeat the solutions it is shown."
+            return "It is fitted to the given solutions."
         if off < CLOSE:
-            return "Close to a solution it was shown it does well."
-        return "Between the solutions it was shown it has to guess, and it knows no law that would tell it better."
+            return "Close to a training solution the error is small."
+        return "Between the training solutions it interpolates, with no equation to correct it."
 
     yield from _frames(s, s.shown, say)
 
 
 FAMILY = Lab(
-    "One network for every setting",
-    "The number k in the equation is an input of the network, like the time. After one training you can move k, and the solution follows at once. The wide line is the right solution for this k, the thin ones are answers for other k, and the orange hill shows where the law is broken.",
+    "Parametric PINN",
+    "The coefficient k is an input of the network, next to time. After one training run you can move k and read off the solution. Wide line: exact solution for this k. Thin lines: predictions for other values of k. Orange area: size of the residual.",
     {
         "together": Method(
-            "Learns the law for every k",
-            "The law is asked at many pairs of a time and a k. No solution is ever shown to it.",
+            "PINN with k as an input",
+            "The residual is evaluated at many pairs (t, k). No solution data is used.",
             together,
         ),
         "alone": Method(
-            "A new network for each k",
-            "The usual way: k is a fixed number, and whenever it changes the training begins anew.",
+            "One PINN per k",
+            "The standard way: k is a constant, and every change of k means training again.",
             alone,
         ),
         "copied": Method(
-            "Copies finished solutions",
-            "The same network without the law. It is shown the finished solutions for a few k and has to guess the ones between them.",
+            "Fit to known solutions",
+            "The same network without the residual. It is trained on exact solutions for a few values of k and has to interpolate.",
             copied,
-            (Dial("shown", "Solutions it is shown", 4, 2, 12, whole=True),),
+            (Dial("shown", "Training solutions", 4, 2, 12, whole=True),),
         ),
     },
     (
-        Dial("k", "The number k", 0.6, 0, MOST),
+        Dial("k", "Coefficient k", 0.6, 0, MOST),
         Choice("law", "Equation", {
-            "spring": "Friction",
-            "growth": "Growth",
-            "swing": "Swinging push",
+            "spring": "Spring with friction k",
+            "growth": "Logistic growth with rate k",
+            "swing": "Decay k with periodic forcing",
         }),
         Dial("top", "Trained for k from 0 to", 2, 0.5, MOST),
         Dial("neurons", "Neurons", 40, 8, 48, whole=True),
-        Dial("points", "Places where the law is asked", 300, 50, 500, whole=True),
-        Dial("steps", "Steps", 300, 20, 400, whole=True),
+        Dial("points", "Collocation points", 300, 50, 500, whole=True),
+        Dial("steps", "Training steps", 300, 20, 400, whole=True),
         Dial("seed", "Seed", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Move the friction",
-            "Move the slider of k between 0 and 2. The spring swings for ever or comes to rest at once, and no step of training is taken for it. The law was asked for many k together, so the network has learned how the solutions belong together.",
+            "One network for all k",
+            "Move k between 0 and 2. The motion goes from undamped to strongly damped without a single training step. The residual was minimized for many values of k together, so the network represents the whole family of solutions.",
             "together",
         ),
         Example(
-            "The usual way",
-            "The same spring, and a network that knows only this k. It is more exact. But move the slider, and all 300 steps begin anew. For all other k its answer is wrong, as the average shows.",
+            "One network for one k",
+            "The same spring, with a network trained only for this k. It is more accurate here. If you move the slider, all 300 steps run again. For other values of k it is wrong, as the mean error shows.",
             "alone",
         ),
         Example(
-            "Beyond what it knows",
-            "It was trained for k from 0 to 2, and now k is 2.6. The curve still looks like a spring and is wrong. The hill of the broken law tells it, and for that nobody has to know the right solution.",
+            "Extrapolation in k",
+            "Trained for k from 0 to 2, evaluated at k = 2.6. The curve still looks plausible and is wrong. The residual reveals it, without knowing the exact solution.",
             "together",
             {"k": 2.6},
         ),
         Example(
-            "Four solutions are not enough",
-            "This network knows no law. It has seen the finished solutions for four k and repeats them well. Between them it guesses badly. With twelve it is as good as the one that learns the law, but somebody has to calculate all twelve first.",
+            "Supervised, with four solutions",
+            "This network does not use the equation. It has been fitted to exact solutions for four values of k and interpolates badly between them. With twelve solutions it matches the PINN, but all twelve have to be computed first.",
             "copied",
             {"k": 1.0},
         ),
         Example(
-            "How fast it grows",
-            "Now k is the speed of a growth with a limit. With k = 0 nothing grows at all. One network knows all of these curves.",
+            "Growth rate as the input",
+            "Here k is the rate of logistic growth. At k = 0 nothing grows. One network covers all of these curves.",
             "together",
             {"law": "growth", "k": 1.2},
         ),

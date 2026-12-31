@@ -147,10 +147,10 @@ function lead(i) {
 const inOrder = () => [panes[leader], ...panes.filter((_, i) => i !== leader)].filter(({ root }) => !root.hidden);
 
 function makePane(i) {
-  const canvas = element("canvas", { "aria-label": `Surface ${LETTERS[i]} with its walk` }), labels = element("div", { class: "labels", "aria-hidden": "true" });
+  const canvas = element("canvas", { "aria-label": `Surface ${LETTERS[i]} with its path` }), labels = element("div", { class: "labels", "aria-hidden": "true" });
   const dot = element("i", { class: "dot" }), name = element("b"), cost = element("span"), note = element("small"), heights = element("p", { class: "heights" });
   const button = element("button", { type: "button", title: "Show its settings", onclick: () => choose(i) }, dot, name);
-  const out = element("button", { type: "button", class: "leave", hidden: true, "aria-label": `Take surface ${LETTERS[i]} out`, title: "Take it out", onclick: () => leave(i) }, "×");
+  const out = element("button", { type: "button", class: "leave", hidden: true, "aria-label": `Remove surface ${LETTERS[i]}`, title: "Remove", onclick: () => leave(i) }, "×");
   const root = element("section", { class: "pane", "aria-label": `Surface ${LETTERS[i]}`, style: `--run:var(${COLORS[i]})` }, canvas, labels, element("div", { class: "head" }, element("div", { class: "of" }, button, out), element("p", { class: "cost" }, cost, " ", note), heights));
   // Before the camera itself hears of it.
   for (const event of ["pointerdown", "wheel"]) root.addEventListener(event, () => { if (leader !== i) lead(i); }, { capture: true, passive: true });
@@ -180,7 +180,7 @@ function walksFilm() {
   const { panes: all, last } = state.shown;
   const heights = () => {
     const { range, heights: kind } = state.shown.plan;
-    return `${range === "own" ? "Every surface has its own height scale" : `All heights: ${between(panes[0].scene)}`}${kind === "log" ? ", compressed" : ""}`;
+    return `${range === "own" ? "Separate height scale for every surface" : `Shared height scale: ${between(panes[0].scene)}`}${kind === "log" ? ", logarithmic" : ""}`;
   };
   const words = () => [{ color: "--ink", text: `Step ${state.moment} of ${last}` }, { color: "--soft", text: heights() }];
   return { scene: sheet, words, play: () => play(true), over: () => !state.playing, gone: () => state.shown.panes !== all };
@@ -235,9 +235,9 @@ function showScale() {
   const { plan, panes: all } = state.shown, shared = plan.range === "shared", one = panes[0].scene;
   const axes = new Set(all.map(({ grid }) => JSON.stringify([grid.w0[0], grid.w0.at(-1), grid.w1[0], grid.w1.at(-1)])));
   $("scale").textContent = [
-    shared ? `All heights: ${between(one)}` : "Heights cannot be compared: every surface has its own scale",
-    ...(plan.heights === "log" ? [shared ? `half way up ${short(one.costAt(0.5), 3)}` : "compressed"] : []),
-    ...(axes.size > 1 ? ["the ranges of w0 and w1 differ"] : []),
+    shared ? `Shared scale: ${between(one)}` : "Separate scales: heights cannot be compared between surfaces",
+    ...(plan.heights === "log" ? [shared ? `midpoint ${short(one.costAt(0.5), 3)}` : "compressed"] : []),
+    ...(axes.size > 1 ? ["the ranges of w₀ and w₁ differ"] : []),
   ].join(", ");
   all.forEach((_, i) => { panes[i].heights.textContent = shared ? "" : `Heights: ${between(panes[i].scene)}`; });
 }
@@ -249,12 +249,12 @@ const distance = ({ facts, run }) => Math.min(...facts.minimum.places.map((w) =>
 
 function showResults() {
   const { panes: all, plan } = state.shown, epochs = unit() === "epoch", dot = (i) => element("i", { class: "dot", style: `--run:var(${COLORS[i]})` });
-  const heads = ["Surface", "Final cost", "Steps", "To the lowest point", "End", "Above the lowest", ...(epochs ? ["Epochs"] : [])];
+  const heads = ["Surface", "Final cost", "Steps", "Distance to minimum", "End", "Gap to minimum", ...(epochs ? ["Epochs"] : [])];
   $("results").replaceChildren(
-    element("thead", {}, element("tr", {}, ...heads.map((text) => element("th", { scope: "col", title: text === "To the lowest point" ? "Distance in w0 and w1 between the end of the walk and the nearest lowest point" : null }, text)))),
+    element("thead", {}, element("tr", {}, ...heads.map((text) => element("th", { scope: "col", title: text === "Distance to minimum" ? "Distance in w₀ and w₁ between the final point and the nearest minimum" : null }, text)))),
     element("tbody", {}, ...all.map((pane, i) => {
       const { run } = pane, away = run.stopped === "step_limit" && run.cost.at(-1) > run.cost[0], bad = away || run.stopped === "diverged";
-      const end = away ? "running away" : { minimum: "arrived", local_minimum: "other valley", saddle: "on a saddle", diverged: "diverged", step_limit: "still moving", finished: "finished" }[run.stopped] ?? run.stopped;
+      const end = away ? "diverging" : { minimum: "converged", local_minimum: "other minimum", saddle: "at a saddle point", diverged: "diverged", step_limit: "still moving", finished: "finished" }[run.stopped] ?? run.stopped;
       const cell = (text, more) => element("td", more, text);
       return element("tr", {}, element("td", { title: pane.name }, dot(i), LETTERS[i], element("span", {}, ` ${pane.name}`)), cell(short(run.cost.at(-1), 6)), cell(run.steps), cell(short(distance(pane), 3)),
         cell(end, { class: bad ? "bad" : null, title: ENDINGS[run.stopped] }), cell(short(run.excess_cost.at(-1), 3)), ...(epochs ? [cell(short(run.epoch.at(-1), 4))] : []));
@@ -262,7 +262,7 @@ function showResults() {
   );
   // Another loss or penalty measures something else, so its costs are no better or worse ones.
   $("cost-note").hidden = !["loss", "penalty", "penalty_l1", "weight", "delta"].some((name) => new Set(plan.panes.map(({ settings }) => settings[name] ?? modelOf(plan).settings[name])).size > 1);
-  $("cost-note").textContent = "The surfaces measure the cost in different ways here. A lower cost is not a better fit.";
+  $("cost-note").textContent = "These surfaces use different loss functions. A lower cost does not mean a better fit.";
   $("keys").replaceChildren(...all.map((_, i) => element("span", { style: `--run:var(${COLORS[i]})` }, element("i"), LETTERS[i])));
   $("cost-title").textContent = `Cost per ${unit()}`;
 }
@@ -355,7 +355,7 @@ function showPaneSettings() {
     element("span", {}, element("i", { class: "dot", style: `--run:var(${COLORS[i]})` }), LETTERS[i]))));
   $("add").disabled = all.length >= LETTERS.length;
   const usable = state.catalog.algorithms.filter((a) => a.name !== "OwnRule" && model.algorithms.includes(a.name));
-  showCompany({ members: [], what: "Add a surface like the chosen one, with another way down", menu: all.length < LETTERS.length ? menuOf(usable) : null, join });
+  showCompany({ members: [], what: "Add a copy of the selected surface with another algorithm", menu: all.length < LETTERS.length ? menuOf(usable) : null, join });
   $("remove").disabled = all.length < 3;
   panes.forEach(({ button, out }, i) => { button.setAttribute("aria-pressed", i === state.chosen); out.hidden = all.length < 3; });
   const now = (name) => pane.settings[name] ?? model.settings[name];
@@ -511,11 +511,11 @@ function connect() {
 }
 
 const TOUR = [
-  ["#panes", "One task, several ways", "Each surface shows what one choice makes of the same data. Turn one, and the others turn with it, so you always see them from the same side."],
-  ["#player", "One clock for all", "All balls take their steps at the same time. Watch which one arrives first, and which one never does.", () => { jump(0); play(true); }],
-  ["#view", "One scale or its own?", "With one height scale, the same height is the same cost on every surface. With own scales each one fills its box, and heights cannot be compared."],
-  ["#record", "Who got lowest?", "The cost of every walk in one chart, and where each of them ended."],
-  ["#example", "Begin with an example", "Two learning rates, four activations, four algorithms in a bent valley. Then change one surface and see what that does."],
+  ["#panes", "Comparing cost surfaces", "Each surface shows the same data with one setting changed. The cameras are linked: rotate one and the others follow."],
+  ["#player", "Synchronized playback", "All optimizers take their steps at the same time.", () => { jump(0); play(true); }],
+  ["#view", "Height scale", "With a shared scale, equal height means equal cost. With separate scales each surface fills its box, and heights cannot be compared."],
+  ["#record", "Results", "The cost of every run in one chart, and a table with the final values."],
+  ["#example", "Examples", "Two learning rates, four activation functions, or four optimizers on the Rosenbrock function. Then change a setting of one surface."],
 ];
 
 showPages();

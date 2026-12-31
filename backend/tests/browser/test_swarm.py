@@ -2,7 +2,7 @@
 
 import pytest
 from playwright.sync_api import expect
-from test_page import SEEN, address, browser, page, ready, stop  # noqa: F401
+from test_page import SEEN, address, alone, browser, page, ready, stop  # noqa: F401
 
 
 def counts(page):  # noqa: F811
@@ -25,13 +25,13 @@ def swarmed(page):  # noqa: F811
 
 
 def test_the_example_shows_which_valley_catches_which_start(page, address):  # noqa: F811
-    page.select_option("#example", label="256 balls, four valleys")
+    page.select_option("#example", label="256 starts, four minima")
     swarmed(page)
     expect(page.locator("#crowd strong")).to_have_text("256 × Gradient descent")
     page.locator("#reset").click()
     *valleys, others = counts(page)
     assert len(valleys) == 4 and all(number == 0 for number, _ in valleys)
-    assert others == (256, "on their way")
+    assert others == (256, "still moving")
     to_the_end(page)
     # Every ball has come to rest, and the numbers are those of the walks themselves.
     walks = {
@@ -63,7 +63,7 @@ def test_a_swarm_can_be_called_and_sent_away(page):  # noqa: F811
 
 
 def test_another_algorithm_can_lead_the_swarm(page):  # noqa: F811
-    page.select_option("#example", label="Stuck in the wrong valley")
+    page.select_option("#example", label="Stuck in a local minimum")
     ready(page)
     page.locator("#swarm").click()
     swarmed(page)
@@ -78,10 +78,10 @@ def test_another_algorithm_can_lead_the_swarm(page):  # noqa: F811
     assert sum(number for number, _ in counts(page)) == 256
 
 
-@pytest.mark.parametrize("view", ["2D map", "Solid", "True height", "Compressed"])
+@pytest.mark.parametrize("view", ["2D map", "Opaque", "Linear", "Logarithmic"])
 def test_the_swarm_is_drawn_in_every_view(page, view):  # noqa: F811
     page.emulate_media(reduced_motion="reduce")
-    page.select_option("#example", label="256 balls, four valleys")
+    page.select_option("#example", label="256 starts, four minima")
     swarmed(page)
     page.locator("#reset").click()
     page.locator("#view label", has_text=view).click()
@@ -96,8 +96,8 @@ def test_on_a_phone_the_numbers_leave_the_picture_free(browser, address):  # noq
     context = browser.new_context(viewport={"width": 360, "height": 640}, has_touch=True)
     page = context.new_page()  # noqa: F811
     page.add_init_script(SEEN)
-    page.goto(address)
-    page.select_option("#example", label="256 balls, four valleys")
+    page.goto(alone(address))
+    page.select_option("#example", label="256 starts, four minima")
     expect(page.locator("#crowd span")).to_have_count(5, timeout=30000)
     crowd, places = (page.locator(part).bounding_box() for part in ("#crowd", "#places"))
     assert crowd["height"] < 70 and crowd["y"] + crowd["height"] < places["y"]

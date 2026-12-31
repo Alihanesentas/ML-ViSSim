@@ -5,7 +5,7 @@ from urllib.parse import quote, unquote
 
 import pytest
 from playwright.sync_api import expect
-from test_page import address, browser, stop  # noqa: F401
+from test_page import address, alone, browser, stop  # noqa: F401
 
 SPRING = "u'' + 0.6u' + 4u = 0\nu(0) = 1\nu'(0) = 0"
 QUICK = {"neurons": 8, "layers": 1, "seed": 0, "steps": 60, "algorithm": "L-BFGS", "rate": 0.01}
@@ -53,7 +53,7 @@ def page(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(place(address))
+    page.goto(alone(place(address)))
     rest(page)
     yield page
     page.close()
@@ -86,8 +86,8 @@ def test_all_networks_begin_the_same_and_the_equations_help_in_the_end(page):
         return number(page.locator(f"#off tr[data-method={name}] td").last.inner_text())
 
     assert off("physics") < off("regular") and off("physics") < off("simple")
-    expect(page.locator("#say")).to_contain_text("smaller after the last one")
-    expect(page.locator("#rounding")).to_contain_text("on another computer")
+    expect(page.locator("#say")).to_contain_text("smaller in the extrapolation")
+    expect(page.locator("#rounding")).to_contain_text("On another computer")
 
 
 def test_a_weight_changes_the_sum_at_once_and_then_the_training(page):
@@ -128,8 +128,8 @@ def test_a_term_of_ones_own(page):
 def test_an_unknown_number_is_looked_for(page):
     text = "u'' + k u' + 4u = 0\nu(0) = 1\nu'(0) = 0\nk = 0.6"
     after(page, lambda: page.fill("#text", text))
-    after(page, lambda: page.get_by_label("Look for k").check())
-    expect(page.locator("#found")).to_contain_text("k (really 0.6)")
+    after(page, lambda: page.get_by_label("Estimate k").check())
+    expect(page.locator("#found")).to_contain_text("k (true value 0.6)")
     assert plan_of(page)["sought"] == {"k": 1}
 
 
@@ -144,7 +144,7 @@ def test_another_truth_makes_the_equation_wrong(page):
 
 def test_an_equation_that_cannot_be_read_says_why(page):
     page.fill("#text", "u + 1 = 0")
-    expect(page.locator("#problem")).to_contain_text("There is no slope in it", timeout=10_000)
+    expect(page.locator("#problem")).to_contain_text("There is no derivative in it", timeout=10_000)
     after(page, lambda: page.fill("#text", SPRING))
     expect(page.locator("#problem")).to_be_empty()
 
@@ -157,13 +157,13 @@ def test_the_experiment_shows_what_the_backend_measured(page):
     page.on("response", lambda r: found.append(r) if "measure_physics" in r.url else None)
     page.click("#measure")
     expect(page.locator("#gain-table tbody tr")).to_have_count(6, timeout=90_000)
-    expect(page.locator("#measure")).to_have_text("Measure it")
+    expect(page.locator("#measure")).to_have_text("Run")
     assert len(found) == 6 and page.locator("#gain path, #gain polyline").count() > 3
     off = sorted(one["truth"][2] for one in found[3].json()["methods"]["physics"]["off"])
     cells = page.locator("#gain-table tbody tr").nth(3).locator("td")
     assert number(cells.nth(4).inner_text().split()[0]) == pytest.approx(off[1], rel=0.06)
     # Three tries are never called a clear difference.
-    expect(cells.nth(1)).to_contain_text("too few to be sure")
+    expect(cells.nth(1)).to_contain_text("too few runs")
 
 
 def test_a_table_of_ones_own(page):
@@ -176,13 +176,13 @@ def test_a_table_of_ones_own(page):
     expect(page.get_by_label("Column for u")).to_have_value("u")
     expect(page.get_by_label("Column for t")).to_have_value("")
     after(page, lambda: page.get_by_label("Column for t").select_option("time"))
-    expect(page.locator("#judged")).to_contain_text("held back")
+    expect(page.locator("#judged")).to_contain_text("held-out")
     # The table itself is not put into the address.
     assert "#" not in page.url
 
 
 def test_a_link_brings_everything_back(page, browser):  # noqa: F811
-    after(page, lambda: page.get_by_role("button", name="Remove Start (2)").click())
+    after(page, lambda: page.get_by_role("button", name="Remove Initial condition (2)").click())
     table = page.locator("#off").inner_text()
     other = browser.new_page(viewport={"width": 1440, "height": 900})
     other.goto(page.url)
@@ -200,7 +200,7 @@ def test_every_example_runs_on_a_phone(browser, address, example):  # noqa: F811
     )
     page = context.new_page()
     page.add_init_script("localStorage.setItem('tour-physics', 'seen')")
-    page.goto(place(address))
+    page.goto(alone(place(address)))
     rest(page)
     after(page, lambda: page.select_option("#example", str(example)))
     stop(page)

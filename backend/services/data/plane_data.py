@@ -45,10 +45,10 @@ def _clouds(rng, side):
 
 SHAPES = {
     "moons": ("Two moons", _moons),
-    "circles": ("Ring and core", _circles),
+    "circles": ("Circle in a ring", _circles),
     "squares": ("Four corners (XOR)", _squares),
     "spirals": ("Two spirals", _spirals),
-    "clouds": ("Two clouds", _clouds),
+    "clouds": ("Two Gaussians", _clouds),
 }
 
 

@@ -12,17 +12,34 @@ import sys
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urljoin
 
 import pytest
 from playwright.sync_api import TimeoutError, expect, sync_playwright
-from test_page import SEEN
+from test_page import SEEN, alone, inside
 
 from app import create_app
 from labs import LABS
 from services.borders.border_steps import METHODS
 
 BUILD = Path(__file__).resolve().parents[3] / "standalone" / "build.py"
+sys.path.insert(0, str(BUILD.parent))
+import opening  # noqa: E402
+
+ASK_PYTHON = """async ([path, body]) => {
+    const { fromPython } = await import(new URL("js/core/transport.js", location.href).href);
+    const options = body && { method: "POST", body: JSON.stringify(body) };
+    return (await fromPython(path, options ?? {})).json();
+}"""
+# These trainings and searches make much of the last digit of a number, so a browser has never ended
+# where a server ends. Only the form of their answers can be compared.
+SENSITIVE = {
+    "borders.html",
+    "physics.html",
+    "playground.html",
+    "playground.html?goal=solve",
+    *(f"lab.html?page={name}" for name in "ants curves dimensions family front making".split()),
+}
 # The first page has to load Python. A slow computer takes its time.
 PATIENCE = 120_000
 
@@ -79,12 +96,12 @@ def ready(page):
 
 
 def ask(page, path, body=None):
-    """One request to the backend inside the page."""
+    """One request to Python inside the page, also if the answer lies beside it."""
     options = {"method": "POST", "body": json.dumps(body)} if body is not None else {}
     status, content = page.evaluate(
         """async ([path, options]) => {
-            const { send } = await import(new URL("js/core/transport.js", location.href).href);
-            const answer = await send(path, options);
+            const way = await import(new URL("js/core/transport.js", location.href).href);
+            const answer = await way.fromPython(path, options);
             return [answer.status, await answer.json()];
         }""",
         [path, options],
@@ -92,19 +109,26 @@ def ask(page, path, body=None):
     return status, content
 
 
-def same(a, b, close=1e-6):
+def without_first_answers(page):
+    """A page that finds nothing beside it waits for Python, as after any change of its settings."""
+    page.route("**/first/*", lambda route: route.fulfill(status=404))
+
+
+def same(a, b, close=1e-6, least=1e-9):
     """Whether two answers agree. Other processors round differently in the last digits."""
     if isinstance(a, dict):
-        return a.keys() == b.keys() and all(same(a[key], b[key], close) for key in a)
+        return a.keys() == b.keys() and all(same(a[key], b[key], close, least) for key in a)
     if isinstance(a, list):
-        return len(a) == len(b) and all(map(functools.partial(same, close=close), a, b))
+        alike = functools.partial(same, close=close, least=least)
+        return len(a) == len(b) and all(map(alike, a, b))
     if isinstance(a, float) or isinstance(b, float):
-        return math.isclose(a, b, rel_tol=close, abs_tol=1e-9)
+        return math.isclose(a, b, rel_tol=close, abs_tol=least)
     return a == b
 
 
 def test_the_first_page_works_without_a_server(page, site):
-    page.goto(site)
+    without_first_answers(page)
+    page.goto(alone(site))
     expect(page.locator("#loading")).to_contain_text("There is no server")
     page.wait_for_function("document.querySelector('#loading progress')?.value > 0.9", polling=20)
     ready(page)
@@ -125,7 +149,8 @@ def test_a_download_that_is_stuck_begins_again(page, site):
         };"""
     )
     page.clock.install()
-    page.goto(site)
+    without_first_answers(page)
+    page.goto(alone(site))
     expect(page.locator("#loading")).to_contain_text("Loading Python …")
     # Time also goes by on its own, so there is some room below the limit of 40 seconds.
     page.clock.fast_forward(20_000)
@@ -137,6 +162,42 @@ def test_a_download_that_is_stuck_begins_again(page, site):
     # It runs now, and a long silence is no reason to stop it.
     page.clock.fast_forward(1_000_000)
     assert page.evaluate("started") == 2
+
+
+def test_every_page_opens_before_python_is_there(visitor, page, site):
+    """What a page asks first lies beside it. Python never comes here, so nobody else answers."""
+    page.route("**/worker.js", lambda route: None)
+    for name in opening.pages():
+        # The lab is a page of its own, and every other one opens in it.
+        page.goto(site + name if name.startswith("playground") else alone(site + name))
+        page.wait_for_function(
+            "!document.body.hasAttribute('aria-busy') && (document.querySelector('#scores strong,"
+            " #numbers .run, #results td, #off td, #ranking *, #answer *')"
+            " || window.desk?.board.model)",
+            timeout=20_000,
+        )
+        expect(page.locator("#message")).to_be_empty()
+        expect(page.locator("#loading")).to_have_count(0)
+
+
+@pytest.mark.parametrize("part", range(6))
+def test_python_agrees_with_the_first_answers(page, site, part):
+    page.goto(f"{site}simulations.html")
+    for name in sorted(opening.pages())[part::6]:
+        folder = urljoin(site, "first/")
+        kept = page.request.get(f"{folder}{opening.name_of(name)}.json").json()
+        for one in kept:
+            if one["path"] in opening.TRAINS:
+                break  # These have tests of their own.
+            content = one.get("content") or page.request.get(folder + one["file"]).json()
+            found = page.evaluate(ASK_PYTHON, [one["path"], one["body"]])
+            if one["path"] == "catalog":  # Pages before this one have made data of their own.
+                found["datasets"] = found["datasets"][:1]
+            if name in SENSITIVE:
+                assert content.keys() == found.keys(), (name, found)
+                continue
+            # Many numbers are sent with four decimals, and the last of them may round differently.
+            assert same(content, found, 1e-6, 1.1e-4), (name, one["path"])
 
 
 WALK = {
@@ -192,7 +253,7 @@ WALK = {
     ],
 )
 def test_the_answers_are_those_of_the_server(page, site, path, body):
-    page.goto(site)
+    page.goto(alone(site))
     ready(page)
     client = create_app().test_client()
     right = client.get(path) if body is None else client.post(path, json=body)
@@ -205,7 +266,7 @@ def test_the_answers_are_those_of_the_server(page, site, path, body):
 
 
 def test_a_formula_that_is_too_deep_does_no_harm(page, site):
-    page.goto(site)
+    page.goto(alone(site))
     ready(page)
     window = {"w0": [-1, 1], "w1": [-1, 1]}
     for deep in ("(" * 190 + "w0" + ")" * 190, "-" * 380 + "w0", "sin(" * 78 + "w0" + ")" * 78):
@@ -218,7 +279,7 @@ def test_a_formula_that_is_too_deep_does_no_harm(page, site):
 def test_large_packages_come_when_they_are_needed(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
-    page.goto(site)
+    page.goto(alone(site))
     ready(page)
     assert not any("scipy" in url or "scikit" in url for url in loaded)
     page.select_option("#model", "network")
@@ -228,7 +289,7 @@ def test_large_packages_come_when_they_are_needed(page, site):
 
 
 def test_every_example_opens(page, site):
-    page.goto(site)
+    page.goto(alone(site))
     ready(page)
     for option in page.locator("#example option:not([disabled])").all():
         page.select_option("#example", option.get_attribute("value"))
@@ -237,14 +298,17 @@ def test_every_example_opens(page, site):
 
 
 def test_the_page_of_the_whole_network(page, site):
-    page.goto(site)
-    page.locator(".pages summary").click()
-    page.get_by_role("link", name="Whole network").click()
-    page.wait_for_function(
+    page.goto(alone(site))
+    page.locator(".pages > details > summary").click()
+    page.locator(".pages details summary", has_text="Neural networks").click()
+    page.get_by_role("link", name="Neural network (MLP)").click()
+    # The lab opens it, and both ask the same Python.
+    shown = inside(page)
+    shown.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
     )
-    expect(page.locator("#message")).to_be_empty()
-    page.reload()
+    expect(shown.locator("#message")).to_be_empty()
+    page.goto(alone(f"{site}network.html"))
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
     )
@@ -256,7 +320,7 @@ def test_the_page_of_the_whole_network(page, site):
 def test_the_page_of_the_learning_agent(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
-    page.goto(f"{site}maze.html")
+    page.goto(alone(f"{site}maze.html"))
     options = page.locator("#example option:not([disabled])")
     for example in [None, *range(options.count())]:
         if example is not None:
@@ -272,7 +336,7 @@ def test_the_page_of_the_learning_agent(page, site):
 def test_the_page_with_several_surfaces(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
-    page.goto(f"{site}compare-surfaces.html")
+    page.goto(alone(f"{site}compare-surfaces.html"))
     options = page.locator("#example option:not([disabled])")
     for example in [None, *range(options.count())]:
         if example is not None:
@@ -291,8 +355,8 @@ def test_borders_are_learned_without_a_server(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
     plan = {"kind": "circles", "method": "street", "cost": 10, "narrow": 2, "tab": "all"}
-    page.goto(f"{site}borders.html#{quote(json.dumps(plan))}")
-    expect(page.locator("#all-text")).to_contain_text("Best in this test", timeout=PATIENCE)
+    page.goto(alone(f"{site}borders.html#{quote(json.dumps(plan))}"))
+    expect(page.locator("#all-text")).to_contain_text("Highest test accuracy", timeout=PATIENCE)
     expect(page.locator("#ends button")).to_have_count(10)
     client = create_app().test_client()
     marks = [
@@ -300,7 +364,7 @@ def test_borders_are_learned_without_a_server(page, site):
         for name in METHODS
     ]
     shown = page.locator("#ends small").all_inner_texts()
-    assert shown == [f"{100 * mark:.1f} % in the test" for mark in marks]
+    assert shown == [f"{100 * mark:.1f} % test accuracy" for mark in marks]
     expect(page.locator("#message")).to_be_empty()
     assert not any("scipy" in url or "scikit" in url for url in loaded)
 
@@ -310,7 +374,9 @@ def test_the_labs_run_without_a_server(page, site):
     client = create_app().test_client()
     for name, lab in LABS.items():
         page.goto(
-            f"{site}lab.html?page={name}#{quote(json.dumps({'method': list(lab.methods)[-1]}))}"
+            alone(
+                f"{site}lab.html?page={name}#{quote(json.dumps({'method': list(lab.methods)[-1]}))}"
+            )
         )
         page.wait_for_function(
             "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')",
@@ -324,10 +390,12 @@ def test_the_labs_run_without_a_server(page, site):
 
 
 def test_formulas_and_notebooks_without_a_server(page, site):
-    page.goto(site)
+    page.goto(alone(site))
     ready(page)
     page.locator("#tab-worked").click()
-    expect(page.locator("#worked li").last).to_contain_text("w = w − rate · g")
+    # Nothing beside the page answers this, so it has to wait for Python.
+    worked = page.locator("#worked li").last
+    expect(worked).to_contain_text("w = w − rate · g", timeout=PATIENCE)
     with page.expect_download() as saved:
         page.locator("#notebook").click()
     assert len(json.loads(saved.value.path().read_text("utf-8"))["cells"]) > 10
@@ -336,7 +404,7 @@ def test_formulas_and_notebooks_without_a_server(page, site):
 def test_the_page_that_finds_groups(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
-    page.goto(f"{site}clusters.html")
+    page.goto(alone(f"{site}clusters.html"))
     options = page.locator("#example option:not([disabled])")
     for example in [None, *range(options.count())]:
         if example is not None:
@@ -345,7 +413,7 @@ def test_the_page_that_finds_groups(page, site):
             "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
         )
         expect(page.locator("#message")).to_be_empty()
-    page.select_option("#example", label="How many groups?")
+    page.select_option("#example", label="Choosing k with the elbow")
     expect(page.locator("#counts-text")).to_contain_text("best with 4", timeout=PATIENCE)
     page.get_by_role("tab", name="Many starts").click()
     expect(page.locator("#results button").first).to_contain_text("Best", timeout=PATIENCE)
@@ -358,7 +426,7 @@ def test_the_page_of_the_diffusion_model(page, site):
     page.on("request", lambda request: loaded.append(request.url))
     # A small training: here Python calculates several times slower than on a server.
     plan = {"steps": 300, "neurons": 24, "noise_steps": 30, "walk_steps": 30, "points": 300}
-    page.goto(f"{site}diffusion.html#{quote(json.dumps(plan))}")
+    page.goto(alone(f"{site}diffusion.html#{quote(json.dumps(plan))}"))
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
     )
@@ -378,7 +446,7 @@ def test_the_page_of_the_two_rivals(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
     plan = {"shape": "ring", "loss": "wgan", "steps": 40, "batch": 32, "seed": 4}
-    page.goto(f"{site}gan.html#{quote(json.dumps(plan))}")
+    page.goto(alone(f"{site}gan.html#{quote(json.dumps(plan))}"))
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
     )
@@ -409,7 +477,7 @@ def test_the_page_of_the_two_rivals(page, site):
 def test_the_page_of_attention(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
-    page.goto(f"{site}attention.html")
+    page.goto(alone(f"{site}attention.html"))
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
     )
@@ -441,17 +509,17 @@ def test_the_page_of_attention(page, site):
 
 
 def test_every_algorithm_walks_without_a_server(page, site):
-    page.goto(f"{site}race.html")
+    page.goto(alone(f"{site}race.html"))
     expect(page.locator("#scores strong").first).to_have_text("30 of 34", timeout=PATIENCE)
     expect(page.locator("#message")).to_be_empty()
 
 
 def test_the_walk_can_be_saved_as_a_video(page, site):
-    page.goto(site)
+    page.goto(alone(site))
     ready(page)
     button = page.locator("#film")
     if button.is_disabled():
-        return expect(button).to_have_text("No video here")
+        return expect(button).to_have_text("Video not supported")
     page.select_option("#speed", "120")
     with page.expect_download() as download:
         button.click()
@@ -461,7 +529,7 @@ def test_the_walk_can_be_saved_as_a_video(page, site):
 
 
 def test_networks_with_and_without_equations_work_without_a_server(page, site):
-    page.goto(f"{site}physics.html")
+    page.goto(alone(f"{site}physics.html"))
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#off td')"
     )
@@ -473,10 +541,48 @@ def test_networks_with_and_without_equations_work_without_a_server(page, site):
     expect(page.locator("#gain-table tbody tr")).to_have_count(6, timeout=PATIENCE)
 
 
+def test_a_model_of_ones_own_is_tested_without_a_server(page, site):
+    few = ["ridge", "polynomial", "neighbours", "forest", "boosting", "vectors", "network"]
+    model = {"formula": "a + b * x", "loss": "(p - y)^2 / 2"}
+    plan = model | {"mode": "test", "test": {"rounds": 1, "without": few}}
+    page.goto(alone(f"{site}playground.html#{quote(json.dumps(plan))}"))
+    expect(page.locator("#run-test")).to_be_enabled(timeout=PATIENCE)
+    # The first split waits for scikit-learn.
+    page.click("#run-test")
+    expect(page.locator("#run-test")).to_have_text("Run it again", timeout=PATIENCE)
+    assert page.locator(".entry").count() == 4
+    page.locator("[name=view][value=watch]").evaluate("radio => radio.click()")
+    expect(page.locator("#watch-rival .sums")).to_contain_text("on new ones", timeout=PATIENCE)
+
+
+def test_the_lab_takes_a_table_without_a_server(page, site, tmp_path):
+    page.goto(f"{site}playground.html")
+    trained = "!document.body.hasAttribute('aria-busy') && window.desk?.board.model"
+    page.wait_for_function(trained)
+    file = tmp_path / "homes.csv"
+    lines = [f"{40 + 7 * k % 90},{1 + k % 4},{100 + 3 * (40 + 7 * k % 90)}" for k in range(60)]
+    file.write_text("size,rooms,price\n" + "\n".join(lines))
+    page.set_input_files("#file", file)
+    page.wait_for_function(f"{trained}.weights.length === 3")
+    # A screen that needs scikit-learn waits for it.
+    page.evaluate("desk.add('ready')")
+    said = page.locator("[data-screen=ready] .said")
+    expect(said).not_to_be_empty(timeout=PATIENCE)
+    page.wait_for_function("desk.troubles.size === 0")
+    expect(page.locator("#message")).to_be_empty()
+
+
 def test_a_visitor_without_the_internet_is_told(visitor, site):
     page = visitor.new_page()
     page.route("**/cdn.jsdelivr.net/**", lambda route: route.abort())
-    page.goto(site)
+    # What lies beside the page can be seen all the same. Everything else needs Python.
+    page.goto(alone(site))
+    ready(page)
+    expect(page.locator("#message")).to_be_empty()
+    page.locator("#tab-worked").click()
+    expect(page.locator("#worked-note")).to_contain_text("Python could not be loaded")
+    without_first_answers(page)
+    page.reload()
     expect(page.locator("#message")).to_contain_text("Python could not be loaded")
     expect(page.locator("#loading")).to_have_count(0)
     page.close()

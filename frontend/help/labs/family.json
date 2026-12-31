@@ -1,13 +1,13 @@
 {
-  "k": "The value the solution is shown for. The first and the third method answer at once, without new training. The second one has to train anew for each k.",
-  "law": { "text": "The equation in which k stands. The time runs from 0 to 6.", "options": {
-    "spring": "A spring with friction. k is the friction: the larger, the sooner it comes to rest.",
-    "growth": "Growth up to a limit. k is the speed of growth.",
-    "swing": "Something is pushed back and forth from outside. k is how fast it forgets where it was." } },
-  "top": "The largest k the network is trained for. Move k above it, and it has to guess, because nobody asked it there.",
-  "neurons": "How large the network is. It has to hold the solutions for all k at once, so it needs more than for a single one.",
-  "points": "At how many pairs of a time and a k the law is checked. With few there are gaps in which the law can be broken unseen.",
-  "steps": "How long it is trained. Afterwards moving k costs no further step.",
-  "seed": "The number the first weights and the asked places are made from.",
-  "shown": "How many finished solutions the network is given to copy. Between them it can only guess, as it knows no law."
+  "k": "The parameter value of the solution shown. The first and the third method evaluate it directly. The second one has to train again for each k.",
+  "law": { "text": "The equation that contains k, on the time range from 0 to 6.", "options": {
+    "spring": "A damped oscillator. k is the friction coefficient.",
+    "growth": "Logistic growth. k is the growth rate.",
+    "swing": "A driven system with relaxation. k is the relaxation rate." } },
+  "top": "The largest k in the training. For larger values the network has to extrapolate.",
+  "neurons": "Neurons per layer. The network has to represent the solutions for all k, so it needs more than for a single one.",
+  "points": "The number of collocation points (t, k). With few of them the equation can be violated between them unnoticed.",
+  "steps": "The number of training steps. Changing k afterwards needs no further training.",
+  "seed": "Seed of the initial weights and of the collocation points.",
+  "shown": "The number of solutions in the training data. Between them the network can only interpolate, since it does not know the equation."
 }

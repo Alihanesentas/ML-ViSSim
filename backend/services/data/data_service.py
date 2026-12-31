@@ -1,11 +1,10 @@
 """Makes, reads and keeps the datasets of the session. Everything stays in memory."""
 
-import uuid
-
 import numpy as np
 
 from core.errors import InvalidInput, NotFound
 from core.expressions import Expression
+from core.kept import name_of
 from services.data.dataset import Dataset, Scale
 from services.data.table import LARGEST, Table
 
@@ -102,8 +101,9 @@ class DataService:
             y = y + noise * rng.normal(size=samples)
             far = rng.permutation(samples)[: round(outliers * samples)]
             y[far] += rng.choice([-1, 1], far.size) * rng.uniform(4, 8, far.size)
+        data_id = _id_of("synth", pattern, samples, noise, outliers, seed, name, formula)
         # The points of a typed-in formula must lie on that formula, so x stays as it is.
-        return self._add(self._new_id("synth"), name or label, x, y, scale_x=pattern != "own")
+        return self._add(data_id, name or label, x, y, scale_x=pattern != "own")
 
     def load_user_data(
         self,
@@ -120,7 +120,7 @@ class DataService:
         if classes:
             y = (y == values[1]).astype(float)
         return self._add(
-            self._new_id("user"),
+            _id_of("user", content, name, x_column, y_column, standardize),
             name or "Imported data",
             x,
             y,
@@ -132,15 +132,17 @@ class DataService:
         x, x_scale = standardized(x) if scale_x else (x, Scale())
         y, y_scale = standardized(y) if scale_y else (y, Scale())
         data = Dataset(data_id, name, x, y, x_scale, y_scale)
+        self._store.pop(data_id, None)
         while len(self._store) >= MAX_DATASETS:
             oldest = next(i for i in self._store if i != "default_data")
             del self._store[oldest]
         self._store[data_id] = data
         return data
 
-    @staticmethod
-    def _new_id(kind: str) -> str:
-        return f"{kind}_{uuid.uuid4().hex[:8]}"
+
+def _id_of(kind: str, *asked) -> str:
+    """The same request always gives the same id, also in another program."""
+    return f"{kind}_{name_of(asked)[:12]}"
 
 
 def _read_csv(content: str, x_column: str, y_column: str) -> tuple[np.ndarray, np.ndarray]:
@@ -160,7 +162,7 @@ def _read_csv(content: str, x_column: str, y_column: str) -> tuple[np.ndarray, n
     pairs = []
     for row in rows:
         if max(first, second) >= len(row):
-            raise InvalidInput("Every row needs a number for the feature and one for the target")
+            raise InvalidInput("Every row needs a number for the input and one for the target")
         pair = number(row[first]), number(row[second])
         # A row with an empty cell is left out, a row with a word in it is a mistake worth telling.
         if not row[first].strip() or not row[second].strip():
@@ -172,5 +174,5 @@ def _read_csv(content: str, x_column: str, y_column: str) -> tuple[np.ndarray, n
         raise InvalidInput("The table needs at least two complete rows")
     x, y = np.array(pairs).T
     if np.ptp(x) == 0:
-        raise InvalidInput("The feature has the same value in every row")
+        raise InvalidInput("The input has the same value in every row")
     return x, y

@@ -104,8 +104,8 @@ def test_what_the_examples_say():
     tried = np.mean([visits("metropolis", hill="ridge", seed=k)[1] for k in range(3)])
     assert 3 < rolled / tried < 9
     *_, last = LAB.methods["corrected"].run(settings("corrected", hill="two"))
-    assert last.scores[0][0] == "70.0 %" and last.facts["On the right hill"].startswith("0.0 %")
-    told = last.facts["By their own account worth as many independent draws"]
+    assert last.scores[0][0] == "70.0 %" and last.facts["In the right mode"].startswith("0.0 %")
+    told = last.facts["Effective sample size"]
     assert int(told.split()[1]) == pytest.approx(6000, rel=0.15)
     assert visits("corrected", hill="two", begin="spread")[0] < 0.35
     s = settings("langevin", size=0.3)

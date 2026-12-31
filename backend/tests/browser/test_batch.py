@@ -10,7 +10,7 @@ MARKED = "#fit circle[r='4']"
 
 @pytest.fixture
 def opened(page):  # noqa: F811
-    page.select_option("#example", label="What one row knows")
+    page.select_option("#example", label="The cost of a single batch")
     expect(page.locator("#example-text")).not_to_have_text("", timeout=30000)
     ready(page)
     # One row of the first walker and 25 of the second.

@@ -5,7 +5,7 @@ from urllib.parse import unquote
 
 import pytest
 from playwright.sync_api import expect
-from test_page import address, browser  # noqa: F401
+from test_page import address, alone, browser  # noqa: F401
 
 SETTLED = "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
 
@@ -21,7 +21,7 @@ def page(browser, address):  # noqa: F811
     page.add_init_script("Storage.prototype.getItem = () => 'seen'")
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(f"{address}network.html")
+    page.goto(alone(f"{address}network.html"))
     settled(page)
     yield page
     page.close()
@@ -33,7 +33,7 @@ def plan(page):
 
 
 def test_an_activation_is_typed_in(page):
-    field = page.get_by_label("An activation of your own")
+    field = page.get_by_label("Custom activation")
     field.fill("ln(z)")
     field.press("Enter")
     expect(page.locator("#activation-problem")).to_contain_text("no value at z")
@@ -98,7 +98,7 @@ def test_points_are_drawn(page):
     assert all(point[1] > 0 for point, y in zip(given["x"], given["y"], strict=True) if y == 0)
     expect(page.locator("#scores")).to_contain_text("100")
     page.locator("[name=show][value=split]").evaluate("radio => radio.click()")
-    expect(page.locator("#scores")).to_contain_text("points kept aside")
+    expect(page.locator("#scores")).to_contain_text("held-out points")
     page.reload()
     settled(page)
     assert plan(page)["points"] == given
@@ -127,7 +127,7 @@ def test_a_table_brings_points_and_stays_private(page):
 def test_a_phone_has_room_for_all_of_it(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 844})
     page.add_init_script("Storage.prototype.getItem = () => 'seen'")
-    page.goto(f"{address}network.html")
+    page.goto(alone(f"{address}network.html"))
     settled(page)
     page.get_by_label("Shape", exact=True).select_option("own")
     settled(page)

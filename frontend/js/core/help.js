@@ -8,6 +8,9 @@ const ROOT = new URL("../../help/", import.meta.url);
 const CONTROLS = "input, select, textarea, button, [role=textbox]";
 /** What says itself what it does, or says it already in its title. */
 const PLAIN = "#tour, #theme, #no-table, .words *, .pages *, .way *, #company *, .remove, .leave, #time, #play, #reset, #back, #step, #cancel, .info, #ends *, #log *, #maps *, #plan *, #strip *, #tiles *";
+/** The desk of the lab has more controls than signs could stand beside. There every one has to say it by its words or its title. */
+const DESK = "#screens, #shelf, #below, #timeline, .rail, .edge, .fold, #plus, #bring-back";
+const told = (control) => !!(control.title || control.getAttribute("aria-label") || control.closest("label")?.textContent.trim() || (control.matches("button") && control.textContent.trim()));
 const MARGIN = 10, GAP = 8, SOON = 140, MANY = 8, TALLEST = 460;
 
 const box = element("div", { id: "info", role: "tooltip", hidden: true });
@@ -66,7 +69,10 @@ function mark(one, about) {
   connect(sign, { one, host, about });
   // The player may need several rows. What is said of it belongs into the first one.
   const last = host.id === "player" && host.querySelector(":scope > #speed, :scope > #now:not(:has(~ #speed))");
-  if (alone(host)) host.after(sign);
+  if (alone(host)) {
+    sign.classList.add("after");
+    host.after(sign);
+  }
   else if (last) last.after(sign);
   else (host.matches("fieldset") ? host.querySelector(":scope > legend") : host).append(sign);
 }
@@ -190,7 +196,7 @@ export function missing() {
   }
   const what = (control) => (control.id ? `#${control.id}` : control.dataset.name || control.getAttribute("aria-label") || control.name || control.outerHTML.slice(0, 80));
   return [
-    ...[...document.querySelectorAll("main :is(input, select, textarea, button, [role=textbox])")].filter((control) => !control.matches(PLAIN) && !covered.has(control)).map(what),
+    ...[...document.querySelectorAll("main :is(input, select, textarea, button, [role=textbox])")].filter((control) => !control.matches(PLAIN) && !covered.has(control) && !(control.closest(DESK) && told(control))).map(what),
     ...all.flatMap(([one, about]) => known(one, about).map((option) => `${what(one)}: ${option}`)),
   ];
 }

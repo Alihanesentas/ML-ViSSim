@@ -1,41 +1,40 @@
 /* The page of the learning agent */
 :root {
-  --goal: #e6bd68;
-  --pit: #8a4a57;
+  --goal: #ffffff;
+  --pit: #080808;
   --prize: #6fd08c;
   --lost: #f0566f;
   --circle: #55c4e4;
-  --stone: #565b66;
-  --floor: #1c1e24;
-  /* A value of zero is pale. Above it the lavender grows stronger, below it turns to mauve. */
-  --value-0: #2f2d3c;
-  --value-1: #483f6b;
-  --value-2: #665890;
-  --value-3: #8b7cb6;
-  --value-4: #b7abd6;
-  --below-1: #5c4353;
-  --below-2: #94677f;
-  --arrow: #1b1530;
-  --on-arrow: #f3eefc;
+  --stone: #6b6b6b;
+  --floor: #1f1f1f;
+  /* The redshift of the surfaces: the higher a tile, the longer its wave. A value of zero has no colour yet. */
+  --value-0: #303030;
+  --value-1: #1497a8;
+  --value-2: #3fa75c;
+  --value-3: #e6a92e;
+  --value-4: #d02a3c;
+  --below-1: #2b5fd0;
+  --below-2: #6d2fc0;
+  --arrow: #111111;
+  --on-arrow: #f4f4f4;
 }
 :root[data-theme=light] {
-  --goal: #2f9a57;
-  --pit: #6a5fc8;
+  --goal: #cf8a00;
+  --pit: #23292b;
   --prize: #7cc398;
-  --lost: #5a4cc0;
+  --lost: #c22736;
   --circle: #0f7f9f;
   --stone: #8d94a0;
   --floor: #e2e5ea;
-  /* The colours of the surfaces. Yellow is where it wants to go, so a high value has it here. Below zero it is slate. */
-  --value-0: #7c0f26;
-  --value-1: #b72728;
-  --value-2: #e66003;
-  --value-3: #f7a623;
-  --value-4: #fbe176;
-  --arrow: #230a08;
-  --on-arrow: #fff1e0;
-  --below-1: #8596ab;
-  --below-2: #a9b8c9;
+  --value-0: #dfe2e3;
+  --value-1: #4dbfc9;
+  --value-2: #7ccb86;
+  --value-3: #f7c95c;
+  --value-4: #ee5a63;
+  --arrow: #14191b;
+  --on-arrow: #ffffff;
+  --below-1: #6a9af0;
+  --below-2: #9d74e4;
 }
 .agent { display: flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
 .agent input { width: 16px; height: 16px; margin: 0; accent-color: var(--run); }

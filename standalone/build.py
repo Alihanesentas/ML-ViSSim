@@ -1,7 +1,8 @@
 """Makes the version of ML-ViSSim that needs no server: `python standalone/build.py site`
 
 The folder it writes can be put on any host for plain files, such as GitHub Pages. The page and the
-backend are the same as with a server. Only the way between them is another one.
+backend are the same as with a server. Only the way between them is another one, and what every page
+shows first is calculated here. That needs the packages of the backend, `backend/requirements.txt`.
 """
 
 import shutil
@@ -11,6 +12,8 @@ import tempfile
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
+import opening
+
 HERE = Path(__file__).resolve().parent
 BACKEND = HERE.parent / "backend"
 WEB_CLIENT = HERE.parent / "frontend"
@@ -18,12 +21,13 @@ NOT_NEEDED = {"tests"}
 
 
 def backend_files():
-    """Every module of the backend with its place in the archive."""
-    for file in sorted(BACKEND.rglob("*.py")):
+    """Every module of the backend, and its tables, with their places in the archive."""
+    for file in sorted([*BACKEND.rglob("*.py"), *BACKEND.rglob("*.npz")]):
         place = file.relative_to(BACKEND)
         if place.parts[0] not in NOT_NEEDED and not place.parts[0].startswith("."):
             yield file, place
-    yield HERE / "python" / "bridge.py", Path("bridge.py")
+    for name in ("bridge.py", "loops.py", "loops.wasm"):
+        yield HERE / "python" / name, Path(name)
 
 
 def package_files(folder: str):
@@ -50,6 +54,7 @@ def build(site: Path) -> None:
     ):
         for file, place in [*package_files(folder), *backend_files()]:
             archive.write(file, place.as_posix())
+    opening.write_all(site / "first")
 
 
 if __name__ == "__main__":

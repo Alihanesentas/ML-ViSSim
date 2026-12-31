@@ -91,7 +91,7 @@ def test_jade_remembers_what_worked():
     """Zhang and Sanderson 2009: the means move by a tenth towards the successful ones."""
     _search, course = births("jade", ground="ditch", tries=3000)
     facts = [brood.facts for brood in islice(course, 60)]
-    force = [float(one["Learned force"]) for one in facts]
+    force = [float(one["Learned scale factor F"]) for one in facts]
     assert force[0] == 0.5 and np.abs(np.diff(force)).max() <= 0.06
     assert len(set(force)) > 5
 
@@ -112,9 +112,9 @@ def test_the_memory_keeps_what_brought_most(method, monkeypatch):
     first, second, *rest = [next(course), next(course), *course_until_over(search, course)]
     gain = search.ground.heights(first.group) - search.ground.heights(first.born)
     won, (forces, mixes) = np.maximum(gain, 0), seen[0]
-    assert first.facts["Remembered forces"] == "0.50 0.50 0.50"
+    assert first.facts["Remembered scale factors"] == "0.50 0.50 0.50"
     wanted = (won * forces**2).sum() / (won * forces).sum()
-    assert second.facts["Remembered forces"] == f"{wanted:.2f} 0.50 0.50"
+    assert second.facts["Remembered scale factors"] == f"{wanted:.2f} 0.50 0.50"
     assert (mixes >= 0).all() and (mixes <= 1).all() and (forces > 0).all() and forces.max() <= 1
     sizes = [len(first.after), len(second.after), *(len(brood.after) for brood in rest)]
     if method == "shade":
@@ -146,7 +146,7 @@ def test_the_cloud_of_natural_evolution_moves_as_the_paper_says():
     for k in range(1, 30):
         power = power @ (rate * pull) / k
         grown = grown + power
-    wide = float(second.facts["Width of the cloud"])
+    wide = float(second.facts["Standard deviation of the distribution"])
     assert wide == pytest.approx(math.sqrt(0.25 * np.trace(grown) / 2), rel=5e-3)
 
 

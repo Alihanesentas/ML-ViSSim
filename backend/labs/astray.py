@@ -145,16 +145,16 @@ def _frames(s, places):
             step,
             _say(errors[one], here, between, until if until < s.far else None),
             layers,
-            [(f"{right} of {STARTS}", "starts have found the solution"), (percent(errors[one]), "off, the start in bold")],
+            [(f"{right} of {STARTS}", "networks converged to the solution"), (percent(errors[one]), "error of the selected network")],
             {
-                "cost, as a power of ten": {"where it is asked": _power(here), "everywhere": _power(between)},
-                "off the solution, in %": {"in bold": 100 * errors[one], "the middle of all ten": 100 * float(np.median(errors))},
+                "loss (log10)": {"at the collocation points": _power(here), "everywhere": _power(between)},
+                "error, in %": {"selected network": 100 * errors[one], "median of all ten": 100 * float(np.median(errors))},
             },
             {
-                "The law": WRITTEN[s.law],
-                "Cost where the law is asked": number(here),
-                "Cost everywhere": number(between),
-                "Weights of a network": str(task.plan.network.count),
+                "Equation": WRITTEN[s.law],
+                "Loss at the collocation points": number(here),
+                "Loss on a dense grid": number(between),
+                "Weights per network": str(task.plan.network.count),
             },
             box,
         )  # fmt: skip
@@ -166,16 +166,16 @@ def _power(cost: float) -> float:
 
 def _say(error, here, between, until):
     if until:
-        return f"So far the law is only asked up to t = {number(until)}. What comes later is not learned yet."
+        return f"So far the residual is only sampled up to t = {number(until)}. Later times are not trained yet."
     if error < CLOSE:
-        return "The network in bold has found the solution."
+        return "The selected network has converged to the solution."
     if between > 10 * here:
-        return "Where the law is asked it nearly holds. Between those places it is broken, and the cost of the training does not see that."
+        return "The residual is small at the collocation points and large between them. The training loss does not show this."
     if between < 0.02 and error > 0.5:
-        return "The cost is low everywhere, and still this is not the solution. No cost tells that, only a comparison."
+        return "The loss is low everywhere, but this is not the solution. Only a comparison with a reference shows it."
     if between < 0.02:
-        return f"The cost is low, and the network is still {percent(error)} off the solution."
-    return "The law is still broken in many places."
+        return f"The loss is low, but the network is still {percent(error)} off the solution."
+    return "The residual is still large in many places."
 
 
 def at_once(s):
@@ -212,71 +212,71 @@ def _same(count, until):
 
 
 ASTRAY = Lab(
-    "When a PINN goes wrong",
-    "Ten networks with different first weights learn the same equation. The wide line is its solution, one of them is drawn in bold. The orange hill below shows how badly the law is broken at every time, and the dots the times at which it is asked.",
+    "PINN failure modes",
+    "Ten networks with different initial weights are trained on the same equation. Wide line: exact solution. Bold line: the selected network. The orange area is the size of the residual over time, the dots are the collocation points.",
     {
         "at_once": Method(
-            "All at once",
-            "The usual way: the law is asked at the same evenly spread times from the first step to the last.",
+            "Fixed collocation points",
+            "Standard PINN training: the residual is evaluated at the same evenly spaced times in every step.",
             at_once,
         ),
         "longer": Method(
-            "Longer piece by piece",
-            "At first the law is only asked near the beginning, where the solution is known. In every round of training the end moves on, up to the dashed line. So what is right spreads from the beginning.",
+            "Curriculum in time",
+            "Training starts with collocation points near t = 0, where the initial condition fixes the solution. The end of the interval (dashed line) moves outwards in every round.",
             longer,
-            (Dial("pieces", "Pieces, in ten rounds", 5, 1, 10, whole=True),),
+            (Dial("pieces", "Rounds until the full interval (of 10)", 5, 1, 10, whole=True),),
         ),
         "moving": Method(
-            "Ask where the law is broken",
-            "After every tenth of the training a part of the times moves to where the law is broken most. The others stay evenly spread, so that nothing is forgotten.",
+            "Residual-based sampling",
+            "After every tenth of the training, some of the points move to where the residual is largest. The rest stay evenly spaced so that no region is dropped.",
             moving,
-            (Dial("moved", "Part of the times that moves", 0.5, 0.1, 0.9),),
+            (Dial("moved", "Share of points that move", 0.5, 0.1, 0.9),),
         ),
     },
     (
         Choice("law", "Equation", {
-            "growth": "Growth",
-            "push": "Short push",
-            "spring": "Spring",
+            "growth": "Logistic growth",
+            "push": "Short pulse",
+            "spring": "Damped spring",
         }),
         Dial("far", "From t = 0 to", 8, 2, 20),
-        Dial("points", "Times at which the law is asked", 40, 10, 120, whole=True),
+        Dial("points", "Collocation points", 40, 10, 120, whole=True),
         Dial("neurons", "Neurons", 16, 4, 24, whole=True),
-        Dial("steps", "Steps", 100, 20, 600, whole=True),
-        Choice("algorithm", "Algorithm", {
+        Dial("steps", "Training steps", 100, 20, 600, whole=True),
+        Choice("algorithm", "Optimizer", {
             "Gauss-Newton": "Gauss–Newton",
             "L-BFGS": "L-BFGS",
             "Adam": "Adam",
         }),
-        Dial("start", "Start in bold", 1, 1, STARTS, whole=True),
-        Dial("seed", "Seed of the first weights", 0, 0, 99, whole=True),
+        Dial("start", "Selected network", 1, 1, STARTS, whole=True),
+        Dial("seed", "Seed of the initial weights", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Stuck at zero",
-            "Nothing at all is a solution of u′ = 2u(1 − u) as well. Most networks fall down to it right after the beginning, where only a few times complain. The cost ends low, at the times that are asked and everywhere else, so it gives no warning.",
+            "Convergence to the trivial solution",
+            "u = 0 also solves u′ = 2u(1 − u). Most networks drop to it shortly after t = 0, where only a few points penalize it. The final loss is low at the collocation points and everywhere else, so it gives no warning.",
             "at_once",
         ),
         Example(
-            "Free again, piece by piece",
-            "The same networks with as many steps. While only the first part is asked, zero costs too much. From there the right solution grows on. With five other seeds this found it 49 times in 50, and all at once 18 times.",
+            "Same problem with a curriculum",
+            "Same networks, same number of steps. While only the first part of the interval is trained, u = 0 is too expensive, and the correct solution is extended from there. With five other seeds this converged in 49 of 50 runs, fixed points in 18 of 50.",
             "longer",
         ),
         Example(
-            "A push that nobody sees",
-            "In the middle something pushes for a very short time, and only two or three times lie there. At the times that are asked the law holds nearly exactly. Look at the two costs: here the one everywhere does give a warning.",
+            "A pulse between the points",
+            "The forcing is a very short pulse in the middle, and only two or three points fall on it. The residual is almost zero at the collocation points. Compare the two losses: here the one on the dense grid does show the problem.",
             "at_once",
             {"law": "push", "far": 6, "start": 4},
         ),
         Example(
-            "Ask where it is broken",
-            "As many times as before, but half of them move to where the law is broken. They gather at the push, and most networks get over it. A longer range piece by piece would hardly help here.",
+            "Resampling where the residual is large",
+            "Same number of points, but half of them move to where the residual is largest. They collect at the pulse, and most networks get past it. A curriculum in time would hardly help here.",
             "moving",
             {"law": "push", "far": 6, "start": 4},
         ),
         Example(
-            "The same help does harm",
-            "A spring has no second solution to get stuck at. Piece by piece, the networks spend their steps on the first swings and have too few left for the last ones. All at once is better here, and more neurons are better still.",
+            "When a curriculum hurts",
+            "A damped spring has no second solution to fall into. With a curriculum, the steps are spent on the first oscillations and too few are left for the last ones. Fixed points do better here, and more neurons do better still.",
             "longer",
             {"law": "spring", "far": 20, "points": 60},
         ),

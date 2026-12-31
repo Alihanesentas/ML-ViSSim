@@ -10,7 +10,7 @@ from services.borders import border_steps as steps
 from services.borders.border_steps import Learner
 from services.data.plane_data import SHAPES, make_points
 
-KINDS = {name: label for name, (label, _) in SHAPES.items()} | {"own": "Only my own points"}
+KINDS = {name: label for name, (label, _) in SHAPES.items()} | {"own": "Own points only"}
 SMOOTH, CUT = 65, 81  # places along each side of the pictures; straight cuts need more
 SMALL = 41
 EMPTY = ("perceptron", "street", "tree", "gradient")  # these begin before their first step
@@ -103,7 +103,7 @@ def _run(classes: Classes, learner: Learner, side: int, most: int):
     walk = steps.METHODS[learner.method][1](x, y, places, learner, classes.reach)
     taken = list(enumerate(walk))
     if not taken:
-        raise InvalidInput("Each class needs at least three points to have a shape")
+        raise InvalidInput("Each class needs at least three points to estimate its shape")
     kept = _kept(len(taken), most)
     # Pictures are made only of the steps that are shown.
     return [

@@ -59,7 +59,7 @@ Errors are parts of the largest right value. For methods with chance they are co
 | <a id="lab-digits-convolution"></a>Three networks for digits | recorded numbers of PyTorch 2.16, with its own slopes (autograd) | answers, and the slope of the loss in every weight | 1.8e-16 | 1.0e-11 | a few rounded sums per value; both sides add up in another order | last digits |
 | <a id="lab-asking-far"></a>Networks that are cut, held, fooled, taught or asked | recorded numbers of PyTorch 2.16, with its own slopes (autograd) | answers, and the slope in every weight and every input | 4.3e-16 | 1.0e-11 | a few rounded sums per value; both sides add up in another order | last digits |
 | <a id="lab-pruning-harm"></a>Optimal brain damage, and the table of Fisher | recorded numbers of PyTorch 2.16, with its own slopes (autograd) | harm of every cut, and all bends of a softmax loss | 1.9e-16 | 1.0e-11 | a few rounded sums per value; both sides add up in another order | last digits |
-| <a id="lab-fooled-small"></a>Fooling a network | recorded numbers of PyTorch 2.16, with its own slopes (autograd) | the direction that hurts the most, for 6 pictures | 0 | 1.0e-11 | a few rounded sums per value; both sides add up in another order | last digits |
+| <a id="lab-fooled-small"></a>Adversarial examples | recorded numbers of PyTorch 2.16, with its own slopes (autograd) | the direction that hurts the most, for 6 pictures | 0 | 1.0e-11 | a few rounded sums per value; both sides add up in another order | last digits |
 | <a id="lab-making-flow"></a>RealNVP | recorded numbers of PyTorch 2.16, with its own slopes (autograd) | how likely 6 points are, with the determinant of all derivatives | 1.4e-16 | 1.0e-11 | a few rounded sums per value; both sides add up in another order | last digits |
 | <a id="lab-making-vae"></a>Variational autoencoder: training | recorded numbers of PyTorch 2.16, with its own slopes (autograd) | both parts of the loss, and their slope in every weight | 2.0e-16 | 1.0e-11 | a few rounded sums per value; both sides add up in another order | last digits |
 | <a id="page-diffusion"></a>The network of the diffusion model | recorded numbers of PyTorch 2.16, with its own slopes (autograd) | answers, and the slope of the loss in every weight | 4.9e-16 | 1.0e-11 | a few rounded sums per value; both sides add up in another order | last digits |
@@ -131,65 +131,67 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Standard errors and 95 % regions | 600 collections of data | `test_uncertainty.py::test_the_region_holds_the_truth_95_times_in_100` |
 | Differential equations | solutions known as a formula, and the order of the error | `test_reference.py::test_the_error_shrinks_as_the_theory_says` |
 | Networks that go wrong with an equation: the solutions they are measured against | Runge–Kutta | `test_law_labs.py::test_the_solutions_are_those_of_runge_kutta` |
-| One network for every setting: the solutions it is measured against | Runge–Kutta | `test_law_labs.py::test_the_solutions_for_every_k_are_those_of_runge_kutta` |
-| <a id="lab-law-weak"></a>Finding the law: which terms, and their numbers | the law the measurements were made with | `test_law_labs.py::test_the_law_behind_the_measurements_is_found` |
-| Finding the law of hares and lynx | a published Bayesian fit (case study of Stan) | `test_law_labs.py::test_hares_and_lynx_agree_with_a_published_fit` |
-| Keeping the energy: the right movement | the time of a swing as an elliptic integral, and its energy | `test_law_labs.py::test_the_right_pendulum_has_the_right_period` |
-| Layers that flow: how a small piece grows | the formula of Liouville, from the divergence along the way | `test_flow_lab.py::test_a_small_piece_grows_as_liouville_says` |
-| Where to measure next: how unsure it is | the doubt in the two unknown numbers of the law, without a network | `test_doubt_lab.py::test_the_doubt_is_that_of_the_two_unknown_numbers` |
-| <a id="lab-operator-nearest"></a>Draw it, solved at once: the spring under a weak push | the formula for a spring that does not get stiffer | `test_operator_lab.py::test_a_weak_push_moves_the_spring_as_the_formula_says` |
-| <a id="lab-operator-matrix"></a>Draw it, solved at once: warmth along a rod | a solution known as a formula | `test_operator_lab.py::test_the_rod_agrees_with_a_known_solution` |
-| <a id="lab-chaos-law"></a>How far ahead: how fast a tiny distance grows | the published value 0.9056 (Viswanath) | `test_chaos_lab.py::test_a_tiny_distance_grows_as_fast_as_published` |
-| <a id="lab-twice-smallest"></a>The error that falls twice: the last weights | `lstsq` of NumPy, the equations of ridge, and gradient descent step by step | `test_twice_lab.py::test_the_weights_agree_with_other_ways_to_them` |
-| <a id="lab-balance-slopes"></a>Keeping it upright: how fast a hanging pole swings on a free cart | a formula of mechanics | `test_balance_lab.py::test_a_hanging_pole_swings_as_fast_as_the_formula_says` |
-| <a id="lab-balance-formula"></a>Keeping it upright: the formula LQR | the cost of all steps, added up one by one | `test_balance_lab.py::test_the_formula_costs_what_the_riccati_equation_says` |
-| <a id="lab-zoo-genetic"></a>Generation by generation: crossing | the published chances of the spread factor | `test_offspring_lab.py::test_children_of_the_binary_crossover_are_spread_as_published` |
-| <a id="lab-zoo-differential"></a>Generation by generation: differential evolution | SciPy, over 20 seeds | `test_offspring_lab.py::test_differential_evolution_gets_as_low_as_that_of_scipy` |
-| Generation by generation: SHADE and L-SHADE | the published averages, and how fast the group shrinks | `test_offspring_lab.py::test_the_memory_keeps_what_brought_most` |
-| <a id="lab-offspring-natural"></a>Generation by generation: natural evolution strategy | one step of the paper by hand | `test_offspring_lab.py::test_the_cloud_of_natural_evolution_moves_as_the_paper_says` |
-| <a id="lab-ants-memetic"></a>Ants find the way: the shortest way | all sets of cities (Held and Karp), and the published way through Berlin | `test_ants_lab.py::test_the_shortest_way_is_the_shortest` |
-| <a id="lab-ants-system"></a>Ants find the way: how ants choose | the published chances | `test_ants_lab.py::test_ants_choose_as_often_as_the_formula_says` |
-| <a id="lab-ants-colony"></a>Ants find the way: how the scent changes | the published rules, way by way | `test_ants_lab.py::test_the_scent_changes_as_published` |
-| <a id="lab-ants-genetic"></a>Ants find the way: crossing two tours | the order crossover, rule by rule | `test_ants_lab.py::test_the_order_crossover_is_that_of_the_books` |
-| <a id="lab-zoo-flock"></a>Swarms: the constants of the particles | the formula of Clerc and Kennedy | `test_swarms_lab.py::test_the_pulls_are_those_of_clerc_and_kennedy` |
-| <a id="lab-swarms-archive"></a>Swarms: ants without ways | the published chances and widths, over 16 000 throws | `test_swarms_lab.py::test_ants_without_ways_choose_and_throw_as_published` |
-| <a id="lab-zoo-cuckoos"></a>New names, old ideas: who is drawn to the middle | the list of Kudela (2023) | `test_zoo_lab.py::test_the_same_ones_are_drawn_to_the_middle_as_published` |
-| New names, old ideas: long flights | how often a step of Lévy is longer than another | `test_zoo_lab.py::test_flights_are_as_long_as_those_of_levy` |
-| <a id="lab-genes-chance"></a>Bits that breed: the best row | all rows there are | `test_genes_lab.py::test_the_best_row_is_the_best_of_all` |
-| <a id="lab-genes-single"></a>Bits that breed: one and its child | the exact running time of Böttcher, Doerr and Neumann (2010) | `test_genes_lab.py::test_one_and_its_child_need_as_long_as_the_theory_says` |
-| <a id="lab-genes-vector"></a>Bits that breed: chances that learn | the published steps, by hand | `test_genes_lab.py::test_the_chances_move_as_published` |
-| <a id="lab-genes-linkage"></a>Bits that breed: groups of bits | the groups that were put into the data | `test_genes_lab.py::test_groups_that_are_in_the_data_are_found` |
-| <a id="lab-genes-arrows"></a>Bits that breed: a network of bits | the links that were put into the data | `test_genes_lab.py::test_the_network_finds_what_depends_on_what` |
-| <a id="lab-together-bridges"></a>No one in charge: ants on two bridges | the measured chance, and every trace counted | `test_together_lab.py::test_every_ant_leaves_scent_where_it_leaves_and_where_it_arrives` |
-| <a id="lab-together-slime"></a>No one in charge: the shortest way through the tubes | the way that Dijkstra's algorithm finds | `test_together_lab.py::test_the_slime_mould_finds_the_shortest_way` |
-| <a id="lab-formula-trees"></a>Formulas that breed: every way to write a formula | Python, which calculates the text that is shown | `test_formula_lab.py::test_the_text_of_a_formula_is_what_is_calculated` |
-| Formulas that breed: reading a row of signs | the published example | `test_formula_lab.py::test_a_row_is_read_level_by_level` |
-| Formulas that breed: reading a row of numbers | a row that was read by hand | `test_formula_lab.py::test_numbers_choose_the_rules` |
-| <a id="lab-growing-growing"></a>Networks that grow: NEAT | the published number of networks for the four corners | `test_growing_lab.py::test_neat_solves_the_four_corners_about_as_fast_as_published` |
-| <a id="lab-growing-aging"></a>Networks that grow: the slope | small steps in every weight | `test_growing_lab.py::test_the_slope_is_that_of_small_steps` |
-| <a id="lab-front-sorting"></a>Many best answers: layers | the definition, one layer after the other | `test_front_lab.py::test_layers_are_those_of_the_definition` |
-| <a id="lab-front-surface"></a>Many best answers: area | a count of 200 000 random places | `test_front_lab.py::test_the_area_is_that_of_many_random_places` |
-| <a id="lab-front-parts"></a>Many best answers: the best area | the integrals of the known borders | `test_front_lab.py::test_the_best_areas_are_the_known_ones` |
-| <a id="lab-arms-all"></a>An arms race: sorting networks | sorting every order of six numbers, and Floyd's network for eight | `test_arms_lab.py::test_who_sorts_zeros_and_ones_sorts_everything` |
-| What is forgotten: the slopes | another program for slopes, value by value | `test_forgetting_lab.py::test_the_slopes_are_those_of_the_other_program` |
-| What is forgotten: springs | learning everything at once, for a model without hidden neurons | `test_forgetting_lab.py::test_without_hidden_neurons_the_whole_table_forgets_nothing` |
-| What is forgotten: ten digits in pairs | the finding of van de Ven and Tolias (2019) that only what is shown again helps | `test_forgetting_lab.py::test_springs_do_not_help_to_tell_all_digits_apart` |
-| <a id="lab-fooled-border"></a>Fooling a network: the smallest change | the formula for a network without hidden neurons | `test_fooled_lab.py::test_without_hidden_neurons_the_smallest_change_is_known` |
-| Fooling a network: the dot that hurts the most | every picture with one changed dot | `test_fooled_lab.py::test_the_dot_that_hurts_the_most` |
-| Cutting a network down: the harm | the bend of the cost, measured | `test_pruning_lab.py::test_the_harm_is_the_bend_of_the_cost` |
-| Walking a hill by chance: the shares | the normal distribution | `test_sampling_lab.py::test_how_often_each_place_should_be_visited` |
-| <a id="lab-sampling-metropolis"></a>Walking a hill by chance: how far the walkers spread | the spread of the hill, 20,000 walkers | `test_sampling_lab.py::test_who_is_already_right_stays_right` |
-| <a id="lab-sampling-langevin"></a>Walking a hill by chance: the error of Langevin's steps | the formula for a bell-shaped hill | `test_sampling_lab.py::test_without_the_question_the_hill_gets_too_wide` |
-| <a id="lab-sampling-downhill"></a>Walking a hill by chance: the slopes | measured differences | `test_sampling_lab.py::test_the_slope_is_that_of_the_hill` |
-| Learning to learn: the slope through a step | differences of the cost after the step | `test_quick_lab.py::test_the_slope_through_a_step` |
-| Which one to ask: the learner | the slope of its cost is 0, and its bend is that of differences | `test_asking_lab.py::test_the_learner_stands_at_the_lowest_place_and_knows_the_bend` |
-| Which one to ask: a border on a line | halving: 10 questions for 1023 places | `test_asking_lab.py::test_on_a_line_every_question_halves_what_is_left` |
-| <a id="lab-alike-together"></a>Learning without names: the slopes | measured differences | `test_alike_lab.py::test_the_slope_is_that_of_the_cost` |
-| Learning without names: the best places on a circle | partners together and all pairs evenly spread (Wang and Isola) | `test_alike_lab.py::test_on_a_circle_the_best_is_known` |
-| Teacher and student: the lesson | differences of the cost | `test_teacher_lab.py::test_the_lesson_is_the_slope_of_the_cost` |
-| Teacher and student: great heat | the limit in the paper of Hinton, Vinyals and Dean | `test_teacher_lab.py::test_great_heat_compares_the_numbers_themselves` |
+| Parametric PINN: the solutions it is measured against | Runge–Kutta | `test_law_labs.py::test_the_solutions_for_every_k_are_those_of_runge_kutta` |
+| <a id="lab-law-weak"></a>Equation discovery (SINDy): which terms, and their numbers | the law the measurements were made with | `test_law_labs.py::test_the_law_behind_the_measurements_is_found` |
+| Equation discovery (SINDy) of hares and lynx | a published Bayesian fit (case study of Stan) | `test_law_labs.py::test_hares_and_lynx_agree_with_a_published_fit` |
+| Hamiltonian neural network: the right movement | the time of a swing as an elliptic integral, and its energy | `test_law_labs.py::test_the_right_pendulum_has_the_right_period` |
+| Neural ODE and ResNet: how a small piece grows | the formula of Liouville, from the divergence along the way | `test_flow_lab.py::test_a_small_piece_grows_as_liouville_says` |
+| PINN uncertainty: how unsure it is | the doubt in the two unknown numbers of the law, without a network | `test_doubt_lab.py::test_the_doubt_is_that_of_the_two_unknown_numbers` |
+| <a id="lab-operator-nearest"></a>Operator learning (DeepONet): the spring under a weak push | the formula for a spring that does not get stiffer | `test_operator_lab.py::test_a_weak_push_moves_the_spring_as_the_formula_says` |
+| <a id="lab-operator-matrix"></a>Operator learning (DeepONet): warmth along a rod | a solution known as a formula | `test_operator_lab.py::test_the_rod_agrees_with_a_known_solution` |
+| <a id="lab-chaos-law"></a>Forecasting chaos (Lorenz): how fast a tiny distance grows | the published value 0.9056 (Viswanath) | `test_chaos_lab.py::test_a_tiny_distance_grows_as_fast_as_published` |
+| <a id="lab-twice-smallest"></a>Double descent: the last weights | `lstsq` of NumPy, the equations of ridge, and gradient descent step by step | `test_twice_lab.py::test_the_weights_agree_with_other_ways_to_them` |
+| <a id="lab-balance-slopes"></a>Cart-pole control: how fast a hanging pole swings on a free cart | a formula of mechanics | `test_balance_lab.py::test_a_hanging_pole_swings_as_fast_as_the_formula_says` |
+| <a id="lab-balance-formula"></a>Cart-pole control: the formula LQR | the cost of all steps, added up one by one | `test_balance_lab.py::test_the_formula_costs_what_the_riccati_equation_says` |
+| <a id="lab-zoo-genetic"></a>Evolutionary algorithms: crossing | the published chances of the spread factor | `test_offspring_lab.py::test_children_of_the_binary_crossover_are_spread_as_published` |
+| <a id="lab-zoo-differential"></a>Evolutionary algorithms: differential evolution | SciPy, over 20 seeds | `test_offspring_lab.py::test_differential_evolution_gets_as_low_as_that_of_scipy` |
+| Evolutionary algorithms: SHADE and L-SHADE | the published averages, and how fast the group shrinks | `test_offspring_lab.py::test_the_memory_keeps_what_brought_most` |
+| <a id="lab-offspring-natural"></a>Evolutionary algorithms: natural evolution strategy | one step of the paper by hand | `test_offspring_lab.py::test_the_cloud_of_natural_evolution_moves_as_the_paper_says` |
+| <a id="lab-ants-memetic"></a>Ant colony optimization (TSP): the shortest way | all sets of cities (Held and Karp), and the published way through Berlin | `test_ants_lab.py::test_the_shortest_way_is_the_shortest` |
+| <a id="lab-ants-system"></a>Ant colony optimization (TSP): how ants choose | the published chances | `test_ants_lab.py::test_ants_choose_as_often_as_the_formula_says` |
+| <a id="lab-ants-colony"></a>Ant colony optimization (TSP): how the scent changes | the published rules, way by way | `test_ants_lab.py::test_the_scent_changes_as_published` |
+| <a id="lab-ants-genetic"></a>Ant colony optimization (TSP): crossing two tours | the order crossover, rule by rule | `test_ants_lab.py::test_the_order_crossover_is_that_of_the_books` |
+| <a id="lab-zoo-flock"></a>Swarm optimization: the constants of the particles | the formula of Clerc and Kennedy | `test_swarms_lab.py::test_the_pulls_are_those_of_clerc_and_kennedy` |
+| <a id="lab-swarms-archive"></a>Swarm optimization: ants without ways | the published chances and widths, over 16 000 throws | `test_swarms_lab.py::test_ants_without_ways_choose_and_throw_as_published` |
+| <a id="lab-zoo-cuckoos"></a>Nature-inspired metaheuristics: who is drawn to the middle | the list of Kudela (2023) | `test_zoo_lab.py::test_the_same_ones_are_drawn_to_the_middle_as_published` |
+| Nature-inspired metaheuristics: long flights | how often a step of Lévy is longer than another | `test_zoo_lab.py::test_flights_are_as_long_as_those_of_levy` |
+| <a id="lab-genes-chance"></a>Genetic algorithms on bit strings: the best row | all rows there are | `test_genes_lab.py::test_the_best_row_is_the_best_of_all` |
+| <a id="lab-genes-single"></a>Genetic algorithms on bit strings: one and its child | the exact running time of Böttcher, Doerr and Neumann (2010) | `test_genes_lab.py::test_one_and_its_child_need_as_long_as_the_theory_says` |
+| <a id="lab-genes-vector"></a>Genetic algorithms on bit strings: chances that learn | the published steps, by hand | `test_genes_lab.py::test_the_chances_move_as_published` |
+| <a id="lab-genes-linkage"></a>Genetic algorithms on bit strings: groups of bits | the groups that were put into the data | `test_genes_lab.py::test_groups_that_are_in_the_data_are_found` |
+| <a id="lab-genes-arrows"></a>Genetic algorithms on bit strings: a network of bits | the links that were put into the data | `test_genes_lab.py::test_the_network_finds_what_depends_on_what` |
+| <a id="lab-together-bridges"></a>Swarm intelligence: ants on two bridges | the measured chance, and every trace counted | `test_together_lab.py::test_every_ant_leaves_scent_where_it_leaves_and_where_it_arrives` |
+| <a id="lab-together-slime"></a>Swarm intelligence: the shortest way through the tubes | the way that Dijkstra's algorithm finds | `test_together_lab.py::test_the_slime_mould_finds_the_shortest_way` |
+| <a id="lab-formula-trees"></a>Symbolic regression: every way to write a formula | Python, which calculates the text that is shown | `test_formula_lab.py::test_the_text_of_a_formula_is_what_is_calculated` |
+| Symbolic regression: reading a row of signs | the published example | `test_formula_lab.py::test_a_row_is_read_level_by_level` |
+| Symbolic regression: reading a row of numbers | a row that was read by hand | `test_formula_lab.py::test_numbers_choose_the_rules` |
+| <a id="lab-growing-growing"></a>Neuroevolution: NEAT | the published number of networks for the four corners | `test_growing_lab.py::test_neat_solves_the_four_corners_about_as_fast_as_published` |
+| <a id="lab-growing-aging"></a>Neuroevolution: the slope | small steps in every weight | `test_growing_lab.py::test_the_slope_is_that_of_small_steps` |
+| <a id="lab-front-sorting"></a>Multi-objective optimization: layers | the definition, one layer after the other | `test_front_lab.py::test_layers_are_those_of_the_definition` |
+| <a id="lab-front-surface"></a>Multi-objective optimization: area | a count of 200 000 random places | `test_front_lab.py::test_the_area_is_that_of_many_random_places` |
+| <a id="lab-front-parts"></a>Multi-objective optimization: the best area | the integrals of the known borders | `test_front_lab.py::test_the_best_areas_are_the_known_ones` |
+| <a id="lab-arms-all"></a>Coevolution: sorting networks | sorting every order of six numbers, and Floyd's network for eight | `test_arms_lab.py::test_who_sorts_zeros_and_ones_sorts_everything` |
+| Catastrophic forgetting: the slopes | another program for slopes, value by value | `test_forgetting_lab.py::test_the_slopes_are_those_of_the_other_program` |
+| Catastrophic forgetting: springs | learning everything at once, for a model without hidden neurons | `test_forgetting_lab.py::test_without_hidden_neurons_the_whole_table_forgets_nothing` |
+| Catastrophic forgetting: ten digits in pairs | the finding of van de Ven and Tolias (2019) that only what is shown again helps | `test_forgetting_lab.py::test_springs_do_not_help_to_tell_all_digits_apart` |
+| <a id="lab-fooled-border"></a>Adversarial examples: the smallest change | the formula for a network without hidden neurons | `test_fooled_lab.py::test_without_hidden_neurons_the_smallest_change_is_known` |
+| Adversarial examples: the dot that hurts the most | every picture with one changed dot | `test_fooled_lab.py::test_the_dot_that_hurts_the_most` |
+| Network pruning: the harm | the bend of the cost, measured | `test_pruning_lab.py::test_the_harm_is_the_bend_of_the_cost` |
+| MCMC sampling: the shares | the normal distribution | `test_sampling_lab.py::test_how_often_each_place_should_be_visited` |
+| <a id="lab-sampling-metropolis"></a>MCMC sampling: how far the walkers spread | the spread of the hill, 20,000 walkers | `test_sampling_lab.py::test_who_is_already_right_stays_right` |
+| <a id="lab-sampling-langevin"></a>MCMC sampling: the error of Langevin's steps | the formula for a bell-shaped hill | `test_sampling_lab.py::test_without_the_question_the_hill_gets_too_wide` |
+| <a id="lab-sampling-downhill"></a>MCMC sampling: the slopes | measured differences | `test_sampling_lab.py::test_the_slope_is_that_of_the_hill` |
+| Meta-learning (MAML): the slope through a step | differences of the cost after the step | `test_quick_lab.py::test_the_slope_through_a_step` |
+| Active learning: the learner | the slope of its cost is 0, and its bend is that of differences | `test_asking_lab.py::test_the_learner_stands_at_the_lowest_place_and_knows_the_bend` |
+| Active learning: a border on a line | halving: 10 questions for 1023 places | `test_asking_lab.py::test_on_a_line_every_question_halves_what_is_left` |
+| <a id="lab-alike-together"></a>Self-supervised learning: the slopes | measured differences | `test_alike_lab.py::test_the_slope_is_that_of_the_cost` |
+| Self-supervised learning: the best places on a circle | partners together and all pairs evenly spread (Wang and Isola) | `test_alike_lab.py::test_on_a_circle_the_best_is_known` |
+| Knowledge distillation: the lesson | differences of the cost | `test_teacher_lab.py::test_the_lesson_is_the_slope_of_the_cost` |
+| Knowledge distillation: great heat | the limit in the paper of Hinton, Vinyals and Dean | `test_teacher_lab.py::test_great_heat_compares_the_numbers_themselves` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
+| Test of a typed-in line | scikit-learn on the same splits | `test_fair_test.py::test_a_line_of_ones_own_is_the_linear_regression_of_scikit_learn` |
+| Test: the interval of a difference | the formula of Nadeau and Bengio with SciPy | `test_fair_test.py::test_the_interval_is_the_one_of_nadeau_and_bengio` |
 | <a id="groups-means"></a>k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |
 | <a id="groups-mixture"></a>Mixture of Gaussians | scikit-learn from the same start | `test_clusters.py::test_the_mixture_ends_like_scikit_learn` |
 | <a id="groups-density"></a>DBSCAN | scikit-learn | `test_clusters.py::test_dbscan_finds_the_groups_of_scikit_learn` |
@@ -233,63 +235,63 @@ Counts by hand, promises that must hold, and the same calculation done a second 
 
 | What | How | Test in `backend/tests/unit` |
 | --- | --- | --- |
-| Generation by generation: the rule of one fifth | the share of better children it has to hold | `test_offspring_lab.py::test_one_fifth_of_the_children_are_better` |
-| Generation by generation: JADE | how far its settings may move at most | `test_offspring_lab.py::test_jade_remembers_what_worked` |
-| <a id="lab-offspring-clones"></a>Generation by generation: the immune system | the best copies change least, as published | `test_offspring_lab.py::test_the_best_clones_change_least` |
-| <a id="lab-offspring-cultural"></a>Generation by generation: how often each one arrives | the same count, made again | `test_offspring_lab.py::test_the_examples_say_how_often_it_arrives` |
-| Swarms: how particles fly, and who hears whom | one step by hand | `test_swarms_lab.py::test_a_particle_flies_as_published` |
-| <a id="lab-swarms-flowers"></a>Swarms: the artificial bee colony | one number for each visit, and never higher | `test_swarms_lab.py::test_a_bee_changes_one_number_at_a_time` |
-| <a id="lab-swarms-patches"></a>Swarms: the Bees Algorithm | how fast a patch shrinks | `test_swarms_lab.py::test_patches_shrink_and_are_given_up` |
-| <a id="lab-swarms-bacteria"></a>Swarms: bacteria | whole strokes, four at most, and only while it gets better | `test_swarms_lab.py::test_bacteria_swim_on_only_while_it_gets_better` |
-| <a id="lab-swarms-lights"></a>Swarms: glowworms | whom each one may follow, and how far | `test_swarms_lab.py::test_glowworms_follow_a_brighter_one_in_sight` |
-| <a id="lab-swarms-rumour"></a>Swarms: how often each one arrives | the same count, made again | `test_swarms_lab.py::test_the_examples_say_how_often_it_arrives` |
-| <a id="lab-zoo-dragonflies"></a>New names, old ideas: every rule | counts its tries, stays on the ground, never loses what it found | `test_zoo_lab.py::test_every_rule_counts_its_tries_and_stays_on_the_ground` |
-| <a id="lab-zoo-masses"></a>New names, old ideas: gravity | the pull does not depend on the distance, as published | `test_zoo_lab.py::test_what_the_masses_pull_does_not_depend_on_the_distance` |
-| New names, old ideas: those beside them | the same count as in the examples | `test_zoo_lab.py::test_some_end_no_better_than_pure_chance` |
-| Bits that breed: crossing | how often the parent changes along a row | `test_genes_lab.py::test_children_take_each_bit_from_a_parent` |
-| <a id="lab-genes-tabu"></a>Bits that breed: tabu search | a changed bit rests | `test_genes_lab.py::test_a_changed_bit_rests` |
-| Bits that breed: cooling | from the set warmth to a hundredth of it | `test_genes_lab.py::test_cooling_ends_at_a_hundredth` |
-| No one in charge: what flows through the tubes | nothing is lost (Kirchhoff) | `test_together_lab.py::test_nothing_is_lost_on_the_way_through_the_tubes` |
-| <a id="lab-together-trails"></a>No one in charge: traces of the particles | as much fades as is laid | `test_together_lab.py::test_traces_fade_as_fast_as_they_are_laid` |
-| No one in charge: order and noise | no noise, full noise, and less order with more of it | `test_together_lab.py::test_order_melts_with_noise` |
-| <a id="lab-together-boids"></a>No one in charge: a flock of birds | from no order to nearly full order | `test_together_lab.py::test_birds_become_a_flock` |
-| Formulas that breed: nodes and steps that are not used | they change nothing | `test_formula_lab.py::test_what_is_not_used_does_not_count` |
-| <a id="lab-formula-chance"></a>Formulas that breed: how many seeds find it | the same count, made again | `test_formula_lab.py::test_the_examples_say_how_many_seeds_hit_it` |
-| <a id="lab-growing-painting"></a>Networks that grow: a small network | the same one by hand | `test_growing_lab.py::test_a_small_network_by_hand` |
-| Networks that grow: painted weights | after the place of a link | `test_growing_lab.py::test_every_link_is_painted_after_where_it_is` |
-| Networks that grow: who dies | the oldest, even if it is the best | `test_growing_lab.py::test_the_oldest_dies_and_not_the_worst` |
-| <a id="lab-growing-weights"></a>Networks that grow: how many seeds get it right | the same count, made again | `test_growing_lab.py::test_the_examples_say_how_many_seeds_get_it_right` |
-| Many best answers: a sum of both goals | only the two ends of a border that bulges | `test_front_lab.py::test_a_sum_never_finds_what_lies_between_the_ends` |
-| <a id="lab-front-chance"></a>Many best answers: how much is found | the same share, made again | `test_front_lab.py::test_the_examples_say_how_much_of_the_area_is_found` |
-| <a id="lab-newness-goal"></a>Looking for the new: the eyes | where a line first crosses a wall | `test_newness_lab.py::test_the_free_way_ends_at_the_first_wall` |
-| <a id="lab-newness-new"></a>Looking for the new: how new a place is | the mean distance to the nearest 15 | `test_newness_lab.py::test_newness_is_the_mean_distance_to_the_nearest` |
-| <a id="lab-newness-elites"></a>Looking for the new: the map | the shortest way to every field, kept by hand | `test_newness_lab.py::test_every_field_keeps_the_shortest_way` |
-| Looking for the new: who gets there | the same count, made again | `test_newness_lab.py::test_the_examples_say_how_many_seeds_get_there` |
-| <a id="lab-arms-foes"></a>An arms race: tests that breed | the same tests one by one | `test_arms_lab.py::test_nobody_gets_worse_on_the_tests_it_was_asked` |
-| <a id="lab-arms-chase"></a>An arms race: a chase | straight ways by hand | `test_arms_lab.py::test_a_chase_by_hand` |
-| <a id="lab-arms-past"></a>An arms race: what a memory does | 12 seeds with and without | `test_arms_lab.py::test_a_memory_helps_the_hunters` |
-| An arms race: how many questions it takes | the same count, made again | `test_arms_lab.py::test_the_examples_say_how_many_questions_it_takes` |
-| <a id="lab-rules-xcs"></a>Rules that fight: XCS | one step of learning by hand | `test_rules_lab.py::test_one_step_of_learning_by_hand` |
-| <a id="lab-rules-zcs"></a>Rules that fight: the size of the crowd | never more than allowed | `test_rules_lab.py::test_a_crowd_never_gets_too_large` |
-| <a id="lab-rules-lists"></a>Rules that fight: lists | the first rule that fits, one place after the other | `test_rules_lab.py::test_the_first_rule_that_fits_decides` |
-| <a id="lab-rules-detectors"></a>Rules that fight: detectors | the distance to the nearest normal example | `test_rules_lab.py::test_no_detector_touches_a_normal_example` |
-| Rules that fight: how much is right | the same share, made again | `test_rules_lab.py::test_the_examples_say_how_much_is_right` |
-| What is forgotten: how much is lost | the same share, made again | `test_forgetting_lab.py::test_the_examples_say_how_much_is_lost` |
-| Fooling a network: the limits | never further than allowed, never beyond black and white | `test_fooled_lab.py::test_no_attack_goes_further_than_allowed` |
-| Fooling a network: how many are left | the same share, made again | `test_fooled_lab.py::test_the_examples_say_how_many_are_left` |
-| Cutting a network down: which cut costs more | every cut made, and the cost measured again | `test_pruning_lab.py::test_the_harm_foretells_which_cut_costs_more` |
-| Cutting a network down: what is cut stays cut | the number of connections after each round | `test_pruning_lab.py::test_what_is_cut_stays_cut` |
-| Cutting a network down: whole neurons | all 64 connections or none | `test_pruning_lab.py::test_whole_neurons_go_whole` |
-| Cutting a network down: the ticket | the first weights of the network | `test_pruning_lab.py::test_the_ticket_begins_where_it_began` |
-| Learning to learn: many networks at once | each network by itself | `test_quick_lab.py::test_many_networks_at_once_are_each_one_of_its_own` |
-| Learning to learn: how far it is off | the same number, made again | `test_quick_lab.py::test_the_examples_say_how_far_it_is_off` |
-| Which one to ask: voices | cases worked out by hand | `test_asking_lab.py::test_voices_that_agree_have_nothing_to_gain` |
-| Which one to ask: never the same point twice | the list of questions | `test_asking_lab.py::test_no_point_is_asked_twice` |
-| Which one to ask: who finds the island | the same count, made again | `test_asking_lab.py::test_the_examples_say_who_finds_the_island` |
-| Learning without names: the views | the digit moved by whole dots | `test_alike_lab.py::test_the_views_are_the_digit_moved_by_whole_dots` |
-| <a id="lab-alike-straight"></a>Learning without names: how many stand among their own kind | the same share, made again | `test_alike_lab.py::test_the_examples_say_how_many_stand_among_their_own_kind` |
-| Teacher and student: the hidden digit | the same end when its pictures are changed | `test_teacher_lab.py::test_a_hidden_digit_is_never_shown` |
-| Teacher and student: how many are right | the same share, made again | `test_teacher_lab.py::test_the_examples_say_what_the_teacher_is_worth` |
+| Evolutionary algorithms: the rule of one fifth | the share of better children it has to hold | `test_offspring_lab.py::test_one_fifth_of_the_children_are_better` |
+| Evolutionary algorithms: JADE | how far its settings may move at most | `test_offspring_lab.py::test_jade_remembers_what_worked` |
+| <a id="lab-offspring-clones"></a>Evolutionary algorithms: the immune system | the best copies change least, as published | `test_offspring_lab.py::test_the_best_clones_change_least` |
+| <a id="lab-offspring-cultural"></a>Evolutionary algorithms: how often each one arrives | the same count, made again | `test_offspring_lab.py::test_the_examples_say_how_often_it_arrives` |
+| Swarm optimization: how particles fly, and who hears whom | one step by hand | `test_swarms_lab.py::test_a_particle_flies_as_published` |
+| <a id="lab-swarms-flowers"></a>Swarm optimization: the artificial bee colony | one number for each visit, and never higher | `test_swarms_lab.py::test_a_bee_changes_one_number_at_a_time` |
+| <a id="lab-swarms-patches"></a>Swarm optimization: the Bees Algorithm | how fast a patch shrinks | `test_swarms_lab.py::test_patches_shrink_and_are_given_up` |
+| <a id="lab-swarms-bacteria"></a>Swarm optimization: bacteria | whole strokes, four at most, and only while it gets better | `test_swarms_lab.py::test_bacteria_swim_on_only_while_it_gets_better` |
+| <a id="lab-swarms-lights"></a>Swarm optimization: glowworms | whom each one may follow, and how far | `test_swarms_lab.py::test_glowworms_follow_a_brighter_one_in_sight` |
+| <a id="lab-swarms-rumour"></a>Swarm optimization: how often each one arrives | the same count, made again | `test_swarms_lab.py::test_the_examples_say_how_often_it_arrives` |
+| <a id="lab-zoo-dragonflies"></a>Nature-inspired metaheuristics: every rule | counts its tries, stays on the ground, never loses what it found | `test_zoo_lab.py::test_every_rule_counts_its_tries_and_stays_on_the_ground` |
+| <a id="lab-zoo-masses"></a>Nature-inspired metaheuristics: gravity | the pull does not depend on the distance, as published | `test_zoo_lab.py::test_what_the_masses_pull_does_not_depend_on_the_distance` |
+| Nature-inspired metaheuristics: those beside them | the same count as in the examples | `test_zoo_lab.py::test_some_end_no_better_than_pure_chance` |
+| Genetic algorithms on bit strings: crossing | how often the parent changes along a row | `test_genes_lab.py::test_children_take_each_bit_from_a_parent` |
+| <a id="lab-genes-tabu"></a>Genetic algorithms on bit strings: tabu search | a changed bit rests | `test_genes_lab.py::test_a_changed_bit_rests` |
+| Genetic algorithms on bit strings: cooling | from the set warmth to a hundredth of it | `test_genes_lab.py::test_cooling_ends_at_a_hundredth` |
+| Swarm intelligence: what flows through the tubes | nothing is lost (Kirchhoff) | `test_together_lab.py::test_nothing_is_lost_on_the_way_through_the_tubes` |
+| <a id="lab-together-trails"></a>Swarm intelligence: traces of the particles | as much fades as is laid | `test_together_lab.py::test_traces_fade_as_fast_as_they_are_laid` |
+| Swarm intelligence: order and noise | no noise, full noise, and less order with more of it | `test_together_lab.py::test_order_melts_with_noise` |
+| <a id="lab-together-boids"></a>Swarm intelligence: a flock of birds | from no order to nearly full order | `test_together_lab.py::test_birds_become_a_flock` |
+| Symbolic regression: nodes and steps that are not used | they change nothing | `test_formula_lab.py::test_what_is_not_used_does_not_count` |
+| <a id="lab-formula-chance"></a>Symbolic regression: how many seeds find it | the same count, made again | `test_formula_lab.py::test_the_examples_say_how_many_seeds_hit_it` |
+| <a id="lab-growing-painting"></a>Neuroevolution: a small network | the same one by hand | `test_growing_lab.py::test_a_small_network_by_hand` |
+| Neuroevolution: painted weights | after the place of a link | `test_growing_lab.py::test_every_link_is_painted_after_where_it_is` |
+| Neuroevolution: who dies | the oldest, even if it is the best | `test_growing_lab.py::test_the_oldest_dies_and_not_the_worst` |
+| <a id="lab-growing-weights"></a>Neuroevolution: how many seeds get it right | the same count, made again | `test_growing_lab.py::test_the_examples_say_how_many_seeds_get_it_right` |
+| Multi-objective optimization: a sum of both goals | only the two ends of a border that bulges | `test_front_lab.py::test_a_sum_never_finds_what_lies_between_the_ends` |
+| <a id="lab-front-chance"></a>Multi-objective optimization: how much is found | the same share, made again | `test_front_lab.py::test_the_examples_say_how_much_of_the_area_is_found` |
+| <a id="lab-newness-goal"></a>Novelty search: the eyes | where a line first crosses a wall | `test_newness_lab.py::test_the_free_way_ends_at_the_first_wall` |
+| <a id="lab-newness-new"></a>Novelty search: how new a place is | the mean distance to the nearest 15 | `test_newness_lab.py::test_newness_is_the_mean_distance_to_the_nearest` |
+| <a id="lab-newness-elites"></a>Novelty search: the map | the shortest way to every field, kept by hand | `test_newness_lab.py::test_every_field_keeps_the_shortest_way` |
+| Novelty search: who gets there | the same count, made again | `test_newness_lab.py::test_the_examples_say_how_many_seeds_get_there` |
+| <a id="lab-arms-foes"></a>Coevolution: tests that breed | the same tests one by one | `test_arms_lab.py::test_nobody_gets_worse_on_the_tests_it_was_asked` |
+| <a id="lab-arms-chase"></a>Coevolution: a chase | straight ways by hand | `test_arms_lab.py::test_a_chase_by_hand` |
+| <a id="lab-arms-past"></a>Coevolution: what a memory does | 12 seeds with and without | `test_arms_lab.py::test_a_memory_helps_the_hunters` |
+| Coevolution: how many questions it takes | the same count, made again | `test_arms_lab.py::test_the_examples_say_how_many_questions_it_takes` |
+| <a id="lab-rules-xcs"></a>Learning classifier systems: XCS | one step of learning by hand | `test_rules_lab.py::test_one_step_of_learning_by_hand` |
+| <a id="lab-rules-zcs"></a>Learning classifier systems: the size of the crowd | never more than allowed | `test_rules_lab.py::test_a_crowd_never_gets_too_large` |
+| <a id="lab-rules-lists"></a>Learning classifier systems: lists | the first rule that fits, one place after the other | `test_rules_lab.py::test_the_first_rule_that_fits_decides` |
+| <a id="lab-rules-detectors"></a>Learning classifier systems: detectors | the distance to the nearest normal example | `test_rules_lab.py::test_no_detector_touches_a_normal_example` |
+| Learning classifier systems: how much is right | the same share, made again | `test_rules_lab.py::test_the_examples_say_how_much_is_right` |
+| Catastrophic forgetting: how much is lost | the same share, made again | `test_forgetting_lab.py::test_the_examples_say_how_much_is_lost` |
+| Adversarial examples: the limits | never further than allowed, never beyond black and white | `test_fooled_lab.py::test_no_attack_goes_further_than_allowed` |
+| Adversarial examples: how many are left | the same share, made again | `test_fooled_lab.py::test_the_examples_say_how_many_are_left` |
+| Network pruning: which cut costs more | every cut made, and the cost measured again | `test_pruning_lab.py::test_the_harm_foretells_which_cut_costs_more` |
+| Network pruning: what is cut stays cut | the number of connections after each round | `test_pruning_lab.py::test_what_is_cut_stays_cut` |
+| Network pruning: whole neurons | all 64 connections or none | `test_pruning_lab.py::test_whole_neurons_go_whole` |
+| Network pruning: the ticket | the first weights of the network | `test_pruning_lab.py::test_the_ticket_begins_where_it_began` |
+| Meta-learning (MAML): many networks at once | each network by itself | `test_quick_lab.py::test_many_networks_at_once_are_each_one_of_its_own` |
+| Meta-learning (MAML): how far it is off | the same number, made again | `test_quick_lab.py::test_the_examples_say_how_far_it_is_off` |
+| Active learning: voices | cases worked out by hand | `test_asking_lab.py::test_voices_that_agree_have_nothing_to_gain` |
+| Active learning: never the same point twice | the list of questions | `test_asking_lab.py::test_no_point_is_asked_twice` |
+| Active learning: who finds the island | the same count, made again | `test_asking_lab.py::test_the_examples_say_who_finds_the_island` |
+| Self-supervised learning: the views | the digit moved by whole dots | `test_alike_lab.py::test_the_views_are_the_digit_moved_by_whole_dots` |
+| <a id="lab-alike-straight"></a>Self-supervised learning: how many stand among their own kind | the same share, made again | `test_alike_lab.py::test_the_examples_say_how_many_stand_among_their_own_kind` |
+| Knowledge distillation: the hidden digit | the same end when its pictures are changed | `test_teacher_lab.py::test_a_hidden_digit_is_never_shown` |
+| Knowledge distillation: how many are right | the same share, made again | `test_teacher_lab.py::test_the_examples_say_what_the_teacher_is_worth` |
 | Flow | it can be undone, and its density adds up to 1 | `test_lab_models.py::test_a_flow_can_be_undone_and_its_chances_add_up_to_one` |
 | Counting words | a small table by hand | `test_new_labs.py::test_pairs_and_surprise_are_what_counting_by_hand_gives` |
 

@@ -1,19 +1,19 @@
 {
-  "task": { "text": "Which places are orange. Every rule is an upright box, so shapes made of boxes are easy.", "options": {
-    "squares": "Nine squares, colours crosswise. Each needs a rule of its own.",
-    "slope": "Orange above a slanted line. Boxes can only do that as a staircase.",
-    "ring": "A round band. Many small boxes are needed.",
-    "corner": "One single box. One good rule is enough." } },
-  "seed": "The number all chance is made from, and the places it learns from.",
-  "examples": "How many places it is shown, one after the other. It learns a little from each.",
-  "crowd": "How many rules may live at once. If there are too many, weak ones go. Too few cannot cover the plane.",
-  "box": "How large a rule by chance may be. Large ones cover the plane quickly but are often wrong, small ones need many.",
-  "rounds": "How often the lists have children.",
-  "chance.rounds": "How many times new lists are thrown together.",
-  "members": "How many lists there are in one round.",
-  "long": "How many rules one list has. Too few cannot describe the picture.",
-  "points": "At how many places a list is tested. With few, a list can be right there and wrong elsewhere.",
-  "normal": "How many normal examples it is shown. Only these are known to it, never one that is not normal.",
-  "near": "How much distance a detector keeps from the normal examples. Small raises false alarms between them, large misses things close by.",
-  "cover": "Which part of the free space should be covered before it stops looking for more detectors."
+  "task": { "text": "The regions of the orange class. Every rule is an axis-parallel box, so shapes made of boxes are easy.", "options": {
+    "squares": "A 3 × 3 checkerboard. Each square needs its own rule.",
+    "slope": "Orange above a diagonal line. Boxes can only approximate it with a staircase.",
+    "ring": "A ring. It needs many small boxes.",
+    "corner": "A single box. One good rule is enough." } },
+  "seed": "Seed of the method and of the training points.",
+  "examples": "The number of training points, shown one after the other. The rules are updated after each one.",
+  "crowd": "The maximum number of rules. If there are more, weak ones are deleted. With too few the plane is not covered.",
+  "box": "The size of random rules. Large ones cover the plane quickly but are often wrong, small ones need many.",
+  "rounds": "How often the genetic algorithm creates new rules.",
+  "chance.rounds": "The number of generations.",
+  "members": "Population size: the number of rule lists.",
+  "long": "Rules per list. Too few cannot describe the classes.",
+  "points": "Training points for evaluating a list. With few of them the rules can overfit.",
+  "normal": "The number of normal training examples. The method never sees an anomaly.",
+  "near": "The minimum distance of a detector from the normal examples. Small values cause false alarms, large values miss anomalies close to the normal data.",
+  "cover": "The fraction of the free space to cover before the search for detectors stops."
 }

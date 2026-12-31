@@ -33,3 +33,6 @@ function fill(node, attributes, children) {
   node.append(...children);
   return node;
 }
+
+/** The parameters as they are printed: w₀ and w₁. What somebody types keeps the plain digits. */
+export const printed = (formula) => formula.replace(/\bw([0-9])(?![0-9A-Za-z_])/g, (_, k) => `w${"₀₁₂₃₄₅₆₇₈₉"[k]}`);

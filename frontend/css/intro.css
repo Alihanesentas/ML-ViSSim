@@ -1,4 +1,4 @@
-/* The first page: the picture stands still, and the words go by. */
+/* The introduction in a wide window: the picture stands still, and the words go by. */
 html, body { height: auto; }
 body { font-size: 18px; line-height: 1.5; }
 .top { position: fixed; z-index: 3; inset: 0 0 auto; display: flex; align-items: center; gap: 20px; margin: 0; padding: 16px 32px; font-size: 15px; }
@@ -17,6 +17,18 @@ body { font-size: 18px; line-height: 1.5; }
 #fit .model { stroke: var(--way-2); stroke-width: 3; }
 #fit .mistake { stroke: var(--soft); stroke-width: 1.2; opacity: 0; transition: opacity .5s; }
 #fit.with-mistakes .mistake { opacity: 1; }
+/* The simulations in pictures: one topic large, or all of them small. As many columns and rows as fill the room. */
+#shelf { --columns: 8; --rows: 8; position: absolute; top: calc(50% + 16px); left: 50%; translate: -50% -50%; display: grid; grid-template: repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--columns), minmax(0, 1fr)); min-height: 0; gap: 10px; width: min(100% - 72px, (100vh - 150px) * 1.6 * var(--columns) / var(--rows)); aspect-ratio: calc(1.6 * var(--columns) / var(--rows)); opacity: 0; transition: opacity .5s; }
+.on-shelf #shelf { opacity: 1; }
+.on-shelf :is(#surface, #labels) { opacity: 0; }
+#shelf img { width: 100%; height: 100%; min-height: 0; object-fit: cover; border-radius: var(--round); opacity: .15; transition: opacity .5s; animation: arrive .45s var(--ease); }
+#shelf .on { opacity: 1; }
+#shelf.few img:not(.on) { display: none; }
+@keyframes arrive { from { opacity: 0; scale: .96; } }
+.topic { min-height: 11em; font-size: 16px; }
+.topic b { display: block; margin-bottom: 6px; font-size: 22px; font-weight: 600; color: var(--ink); }
+.topic a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.topic a:hover { color: var(--ink); text-decoration-color: currentColor; }
 #who { position: absolute; left: 0; bottom: 32px; display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 16px; }
 #who li { display: flex; align-items: center; gap: 10px; }
 #who i { width: 11px; height: 11px; border-radius: 50%; background: var(--run); }
@@ -24,9 +36,12 @@ body { font-size: 18px; line-height: 1.5; }
 article { position: relative; width: 38%; padding: 0 24px 0 80px; pointer-events: none; }
 article a { pointer-events: auto; }
 section { min-height: 100vh; }
-section > div { display: grid; align-content: center; min-height: 100vh; }
+/* What only a phone needs, see intro-phone.css */
+.frame, #turn { display: none; }
+section > div:not(.frame) { display: grid; align-content: center; min-height: 100vh; }
 .long { height: 260vh; }
-.long > div { position: sticky; top: 0; }
+.longest { height: 520vh; }
+:is(.long, .longest) > div:not(.frame) { position: sticky; top: 0; }
 article h1 { margin: 0 0 18px; font-size: clamp(40px, 5.2vw, 76px); line-height: 1; font-weight: 600; letter-spacing: -.01em; }
 article h2 { margin: 0 0 14px; font-size: clamp(28px, 2.9vw, 42px); line-height: 1.08; font-weight: 600; }
 article p { max-width: 27em; margin: 0 0 16px; color: color-mix(in srgb, var(--ink) 82%, var(--soft)); }
@@ -43,15 +58,4 @@ article p { max-width: 27em; margin: 0 0 16px; color: color-mix(in srgb, var(--i
 #ruler button:hover i { background: var(--ink); }
 #ruler [aria-current=true] i { width: 26px; background: var(--ink); }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--run-1); outline-offset: 3px; }
-@media (max-width: 760px) {
-  body { font-size: 17px; }
-  .top { padding: 12px 20px; }
-  #picture { inset: 0 0 46vh; }
-  #fit { width: 110px; right: 16px; bottom: 8px; }
-  .on-data #fit { width: 74%; right: 13%; bottom: 6%; }
-  #who { left: 20px; bottom: 4px; font-size: 14px; gap: 0; }
-  article { width: 100%; padding: 0 20px; }
-  section > div { align-content: start; padding-top: 56vh; }
-  #ruler { display: none; }
-}
-@media (prefers-reduced-motion: reduce) { #fit, #surface, #labels, #fit .mistake, #ruler i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #fit, #surface, #labels, #fit .mistake, #ruler i, #shelf, #shelf img { transition: none; animation: none; } }

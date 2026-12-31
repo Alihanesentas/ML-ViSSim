@@ -81,7 +81,7 @@ class Formulas:
         if unknown := [n for n in self.weights if FEATURE.fullmatch(n)]:
             raise InvalidInput(f"There is no column {unknown[0]} in the data")
         if not self.weights:
-            raise InvalidInput("The model has no weight to learn. Use a name such as w or a.")
+            raise InvalidInput("The model has no weight to train. Use a name such as w or a.")
         if len(self.weights) > MOST_WEIGHTS:
             raise InvalidInput(f"More than {MOST_WEIGHTS} weights: {len(self.weights)}")
         self.penalty = bool(l1 or l2)
@@ -92,6 +92,13 @@ class Formulas:
                     total = graph.operate("+", total, form(graph.name(name)))
                 end = graph.operate("+", end, graph.times(graph.number(size), total))
             self.cost = Program(graph, end, squares)
+        self._sum = graph, end
+
+    def terms(self) -> list[Program]:
+        """What the cost adds up, every term by itself. The penalties come last."""
+        graph, end = self._sum
+        parts = graph.addends(end)
+        return [Program(graph, at) for at in parts] if len(parts) <= MOST_PARTS else []
 
     @property
     def work(self) -> int:
@@ -272,9 +279,14 @@ class OwnModel:
 
     def pulls(self, data, w) -> list[float]:
         """For every equation the length of the slope that it alone has in all weights."""
+        equations = zip(self.formulas.counts, self.formulas.equations, strict=True)
+        return self.slopes_of(equations, data, w)
+
+    def slopes_of(self, counted, data, w) -> list[float]:
+        """The length of the slope that each of some programs has, times how much it counts."""
         found = []
         with np.errstate(all="ignore"):
-            for much, one in zip(self.formulas.counts, self.formulas.equations, strict=True):
+            for much, one in counted:
                 _value, slopes = one.value_and_slopes(self._values(data, w), {*self.learned})
                 found.append(much * np.linalg.norm([np.mean(s) for s in slopes.values()]))
         return [float(one) for one in found]
@@ -284,7 +296,7 @@ class OwnModel:
             _cost, slopes = self.formulas.cost.value_and_slopes(
                 self._values(data, w), {*self.learned}
             )
-            return np.array([float(np.mean(slopes.get(n, 0.0))) for n in self.learned])
+            return np.array([_mean(slopes.get(n, 0.0)) for n in self.learned])
 
     def calculate_hessian(self, data, w) -> np.ndarray:
         """The exact curvature between every two weights."""
@@ -292,3 +304,9 @@ class OwnModel:
             found = self.formulas.cost.curvature(self._values(data, w), self.learned)
         shape = (len(self.learned), data.size)
         return np.array([np.broadcast_to(one, shape).mean(axis=1) for one in found])
+
+
+def _mean(one) -> float:
+    """What np.mean gives, in half its time. A training asks for it a hundred thousand times."""
+    one = np.asarray(one, float)
+    return float(np.add.reduce(one, axis=None) / one.size)

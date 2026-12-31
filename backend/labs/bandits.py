@@ -42,7 +42,7 @@ def _run(s, choose, learn=None, belief=None):
         width=2,
     )
     names = words(
-        [[i, -top * 1.18] for i in places], [f"machine {i + 1}" for i in places], color="soft"
+        [[i, -top * 1.18] for i in places], [f"arm {i + 1}" for i in places], color="soft"
     )
     for t in range(s.rounds + 1):
         if t in seen:
@@ -66,21 +66,21 @@ def _run(s, choose, learn=None, belief=None):
             layers.append(words([[i, -top * 1.05] for i in places], [f"{int(c)} ×" for c in count]))
             yield Frame(
                 t,
-                f"Now machine {last + 1} was chosen. The dashed lines are what each really pays on average."
+                f"Arm {last + 1} was played. The dashed lines are the true mean rewards."
                 if t
-                else "Nobody knows which machine pays best: the dashed lines are hidden from the player.",
+                else "The dashed lines are the true mean rewards, unknown to the player.",
                 layers,
                 [
-                    (number(float(lost.mean())), f"lost by not knowing, mean of {GAMES}"),
-                    (percent(right), "choose the best one now"),
+                    (number(float(lost.mean())), f"regret, mean of {GAMES} runs"),
+                    (percent(right), "play the best arm now"),
                 ],
                 {
-                    "lost by not knowing": float(lost.mean()),
-                    "players at the best one in %": 100 * right,
+                    "regret": float(lost.mean()),
+                    "runs playing the best arm, in %": 100 * right,
                 },
                 {
-                    "Best machine": str(int(table.pays.argmax()) + 1),
-                    "Lost by this player": number(float(lost[0])),
+                    "Best arm": str(int(table.pays.argmax()) + 1),
+                    "Regret of this run": number(float(lost[0])),
                 },
                 box,
             )
@@ -165,60 +165,60 @@ def gradient(s):
 
 
 BANDITS = Lab(
-    "Try or stay",
-    "Some machines pay by chance, each with an average of its own. Every try tells more about one of them and costs a try at the best one.",
+    "Multi-armed bandits",
+    "Each arm pays a random reward with a fixed but unknown mean. Playing an arm gives information about it, but costs reward if it is not the best one: exploration against exploitation.",
     {
         "thompson": Method(
             "Thompson sampling",
-            "Has a belief about every machine and draws one value from each. The highest is played, so doubt leads to trying.",
+            "Keeps a posterior for the mean of every arm, draws one sample from each and plays the highest. Uncertain arms get explored automatically.",
             thompson,
-            (Dial("prior", "Width of the first belief", 1, 0.1, 5, fine=True),),
+            (Dial("prior", "Width of the prior", 1, 0.1, 5, fine=True),),
         ),
         "bounds": Method(
-            "Upper bounds (UCB)",
-            "Plays the machine that could be best at most: its average and a bonus that shrinks with every try.",
+            "Upper confidence bound (UCB)",
+            "Plays the arm with the highest upper bound: its mean so far plus a bonus that shrinks with every play.",
             bounds,
             (Dial("bold", "Size of the bonus", 1, 0, 3),),
         ),
         "greedy": Method(
             "Epsilon-greedy",
-            "Plays what has paid best so far, and now and then any machine by chance, for ever.",
+            "Plays the arm with the best mean so far, and a random arm with probability ε. The exploration never stops.",
             greedy,
             (
-                Dial("curious", "Share of tries by chance (epsilon)", 0.1, 0, 1),
-                Dial("hopeful", "Try every machine first (1) or not (0)", 0, 0, 1, whole=True),
+                Dial("curious", "Exploration rate ε", 0.1, 0, 1),
+                Dial("hopeful", "Play every arm once first (1) or not (0)", 0, 0, 1, whole=True),
             ),
         ),
         "gradient": Method(
             "Gradient bandit",
-            "Knows no averages, only how much it likes each machine. A win above the usual makes it like the machine more. This is the smallest policy gradient.",
+            "Learns a preference for every arm instead of a mean. Rewards above the average increase the preference. This is the simplest policy gradient method.",
             gradient,
             (Dial("rate", "Learning rate", 0.2, 0.01, 2, fine=True),),
         ),
     },
     (
-        Dial("machines", "Machines", 6, 2, 10, whole=True),
-        Dial("unlike", "How much they differ", 1, 0.1, 2),
-        Dial("noise", "Chance in every win", 1, 0, 3),
-        Dial("rounds", "Tries", 500, 10, 2000, whole=True),
-        Dial("data_seed", "Seed of the machines", 0, 0, 99, whole=True),
-        Dial("seed", "Seed of the chance", 0, 0, 99, whole=True),
+        Dial("machines", "Arms", 6, 2, 10, whole=True),
+        Dial("unlike", "Spread of the true means", 1, 0.1, 2),
+        Dial("noise", "Reward noise", 1, 0, 3),
+        Dial("rounds", "Plays", 500, 10, 2000, whole=True),
+        Dial("data_seed", "Seed of the arms", 0, 0, 99, whole=True),
+        Dial("seed", "Seed of the rewards", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Doubt that shrinks",
-            "The bars are what it believes. Bad machines keep a wide bar, for they are not worth another try.",
+            "Posteriors that narrow",
+            "The bars are the posteriors. Bad arms keep a wide one, because they are not worth more plays.",
             "thompson",
         ),
         Example(
-            "Never curious",
-            "Without any tries by chance many players stay with the first machine that paid, and lose the same again and again.",
+            "No exploration",
+            "With ε = 0 many runs stay with the first arm that paid well, and the regret grows linearly.",
             "greedy",
             {"curious": 0},
         ),
         Example(
-            "Curious for ever",
-            "With a tenth of the tries by chance almost all find the best machine, but they go on paying for tries they no longer need.",
+            "Constant exploration",
+            "With ε = 0.1 almost every run finds the best arm, but keeps paying for exploration it no longer needs.",
             "greedy",
             {"rounds": 2000},
         ),

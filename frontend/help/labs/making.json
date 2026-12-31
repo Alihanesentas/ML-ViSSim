@@ -1,18 +1,18 @@
 {
-  "shape": { "text": "The shape the 500 given points have. A good model puts new points on it and none in the empty places.", "options": {
+  "shape": { "text": "The distribution of the 500 training points. A good model generates points on it and none in between.", "options": {
     "moons": "Two half circles. The gap between them is the test.",
-    "ring": "A circle with an empty middle.",
-    "blobs": "Four separate heaps. See whether thin threads remain between them.",
-    "spiral": "One long, wound arm. The hardest of them." } },
-  "data_seed": "The number the given points are drawn from.",
-  "layers": "How many bends are done one after the other. More can form finer shapes, and every step takes longer.",
-  "neurons": "How large the small networks inside are. Larger ones can bend more sharply.",
-  "rate": "How large the training steps are. Too large, and the shape begins to jump.",
-  "steps": "How long it is trained.",
-  "flow.seed": "The number the first weights and the noise for the new points are made from.",
-  "vae.seed": "The number the first weights and the noise for the new points are made from.",
-  "kernels.seed": "Which given points the new ones are drawn around. Nothing else depends on it here.",
-  "codes": "Into how many numbers a point is squeezed. A point has two. With 1 everything has to lie on one line, more than 2 brings nothing here.",
-  "exact": "How exactly a point must come back from its code. Small makes sharp copies, but the codes drift away from pure noise. Large blurs everything into the middle.",
-  "narrowest": "How narrow the clouds are in the first picture. They grow to 1 during the run, and the best width lies somewhere between."
+    "ring": "A circle with an empty centre.",
+    "blobs": "Four separate clusters. Check whether thin bridges remain between them.",
+    "spiral": "A spiral, the hardest case." } },
+  "data_seed": "Seed of the training points.",
+  "layers": "The number of coupling layers. More layers can represent finer shapes and take longer.",
+  "neurons": "Neurons of the networks inside. Larger ones can represent sharper bends.",
+  "rate": "The learning rate. If it is too high, training becomes unstable.",
+  "steps": "The number of training steps.",
+  "flow.seed": "Seed of the initial weights and of the noise for sampling.",
+  "vae.seed": "Seed of the initial weights and of the noise for sampling.",
+  "kernels.seed": "Seed of the training points around which the new points are sampled. It affects nothing else.",
+  "codes": "The dimension of the latent space. The data has two dimensions. With 1 everything has to lie on a curve, more than 2 brings no improvement.",
+  "exact": "The assumed standard deviation of the reconstruction. Small values give accurate reconstructions, but the codes deviate from the prior. Large values blur everything.",
+  "narrowest": "The bandwidth at the first step. It grows to 1 during the run, and the best value lies in between."
 }

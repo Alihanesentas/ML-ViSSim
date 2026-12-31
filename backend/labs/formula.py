@@ -28,7 +28,7 @@ DATA = {
     "three": ("x³ + x² + x", lambda x: x**3 + x**2 + x),
     "four": ("x⁴ + x³ + x² + x", lambda x: x**4 + x**3 + x**2 + x),
     "waves": ("sin x + sin(x + x²)", lambda x: np.sin(x) + np.sin(x + x**2)),
-    "corner": ("a corner, |x|", np.abs),
+    "corner": ("corner, |x|", np.abs),
     "own": ("only your own points", None),
 }
 
@@ -287,7 +287,7 @@ def wires(search, s):
                 break
         yield Round(
             parent, [far, *tall], sizes, seen[:: max(len(seen) // 12, 1)],
-            {"Nodes that are used": f"{len(parent.used())} of {s.nodes}", "Changes that nobody noticed": str(silent)},
+            {"Active nodes": f"{len(parent.used())} of {s.nodes}", "Neutral mutations": str(silent)},
         )  # fmt: skip
 
 
@@ -351,7 +351,7 @@ def lists(search, s):
         top = int(np.argmin(far))
         yield Round(
             group[top], far, [len(one.used()) for one in group], group[:: max(count // 16, 1)],
-            {"Steps that count": f"{len(group[top].used())} of {len(group[top].steps)}"},
+            {"Effective instructions": f"{len(group[top].used())} of {len(group[top].steps)}"},
         )  # fmt: skip
         born, new = [group[top]], [far[top]]
         while len(born) < count and not search.over:
@@ -423,7 +423,7 @@ def rows(search, s):
         yield Round(
             (seen[top][0], group[top], seen[top][1]), far, [one[1] for one in seen],
             [one[0] for one in seen[:: max(count // 16, 1)]],
-            {"Signs that are used": f"{seen[top][1]} of {long}"},
+            {"Symbols in use": f"{seen[top][1]} of {long}"},
         )  # fmt: skip
         born, new = [group[top]], [seen[top]]
         while len(born) < count and not search.over:
@@ -497,7 +497,7 @@ def grammar(search, s):
             (seen[top][0] or ("x",), group[top], min(seen[top][1], long)), far,
             [size(one[0]) for one in seen if one[0]] or [1],
             [one[0] for one in seen[:: max(count // 16, 1)] if one[0]],
-            {"Numbers that are used": f"{min(seen[top][1], long)} of {long}", "Children that are no formula": str(sum(one[0] is None for one in seen))},
+            {"Codons in use": f"{min(seen[top][1], long)} of {long}", "Invalid children": str(sum(one[0] is None for one in seen))},
         )  # fmt: skip
         born, new = [group[top]], [seen[top]]
         while len(born) < count and not search.over:
@@ -729,12 +729,12 @@ def _drawn(way, one):
 
 
 SAYS = {
-    "trees": "A child is one parent with a branch (orange) that comes from another one.",
-    "wires": "Only the blue nodes are used. The grey ones change unnoticed, and may be of use one day.",
-    "lists": "Four boxes, a to d, that all begin as x. The result is what is in a at the end. Grey steps change nothing.",
-    "rows": "The row of signs (orange) is what is inherited. Read level by level it is always a formula.",
-    "grammar": "The numbers (orange) are what is inherited. Each one chooses one of the ways that a grammar offers.",
-    "chance": "New formulas, anywhere. Only the best one is remembered.",
+    "trees": "Subtree crossover: the orange branch of the child comes from the other parent.",
+    "wires": "Only the blue nodes are active. The grey ones mutate without any effect, and may become active later.",
+    "lists": "Four registers, a to d, all start as x. The output is register a at the end. Grey instructions have no effect.",
+    "rows": "The genome is the string of symbols (orange). Read level by level, it always gives a valid formula.",
+    "grammar": "The genome is the list of integers (orange). Each one selects a production rule of the grammar.",
+    "chance": "New random formulas. Only the best one is remembered.",
 }
 
 
@@ -769,14 +769,14 @@ def _frames(way, s):
                 *drawing,
                 words([(2.2, -2.45)], [text if len(text) <= 58 else text[:56] + " …"], color=0, size=13),
             ],
-            [(number(far), "away from the points, on average"), (str(tries), f"formulas tried, round {k + 1}")],
+            [(number(far), "root mean square error"), (str(tries), f"formulas evaluated, iteration {k + 1}")],
             {
-                "average distance (log)": {"best": _log(far), "middle of all": _log(float(np.median(one.far)))},
-                "parts in a formula": {"best": float(parts), "all, on average": float(np.mean(one.sizes))},
+                "error (log)": {"best": _log(far), "population median": _log(float(np.median(one.far)))},
+                "nodes in the formula": {"best": float(parts), "population mean": float(np.mean(one.sizes))},
             },
             {
-                f"Of {OTHERS} other seeds": f"{there} hit every point",
-                "Their distance, in the middle": number(middle),
+                f"With {OTHERS} other seeds": f"{there} fit exactly",
+                "Their final error, median": number(middle),
                 **one.facts,
             },
             BOX,
@@ -800,8 +800,8 @@ def _log(far):
 
 def _say(search, parts):
     if search.found:
-        return f"A formula that hits every point, after {search.found} tries. It has {parts} parts."
-    return "The tries are used up. The curve comes close, but it does not hit every point."
+        return f"Exact fit after {search.found} evaluations, with {parts} nodes."
+    return "The evaluations are used up. The fit is close but not exact."
 
 
 def _method(way):
@@ -809,71 +809,71 @@ def _method(way):
 
 
 def _members(value):
-    return Dial("members", "Formulas in the group", value, 20, 500, whole=True)
+    return Dial("members", "Population size", value, 20, 500, whole=True)
 
 
-CROSSED = Dial("crossed", "Children with two parents", 0.9, 0, 1)
+CROSSED = Dial("crossed", "Crossover rate", 0.9, 0, 1)
 FORMULA = Lab(
-    "Formulas that breed",
-    "Evolution that looks for a formula through the orange points. On the left are the curves, on the right how the best formula is written down. That differs from method to method: as a tree, a net, a list of steps, a row of signs or a row of numbers.",
+    "Symbolic regression",
+    "An evolutionary search for a formula that fits the orange points. Left: the fitted curves. Right: how the best formula is encoded. The methods differ in the encoding: a tree, a graph, a list of instructions, a string of symbols, or a list of integers.",
     {
-        "trees": Method("Genetic programming", "The first one (Koza 1992). Every formula is a tree, and children get a branch of another tree.", _method("trees"), (_members(200), CROSSED, Dial("deepest", "Levels of a tree, at most", 7, 3, 9, whole=True))),
-        "wires": Method("Cartesian genetic programming", "A net of nodes (Miller and Thomson 2000). One parent, four children, no crossing. Most of what changes is not used and does no harm.", _method("wires"), (Dial("nodes", "Nodes", 40, 5, 60, whole=True), Dial("change", "Part that changes, in percent", 5, 0.5, 30), Dial("together", "Tries in one picture", 200, 20, 500, whole=True))),
-        "lists": Method("Linear genetic programming", "A formula as a small program, one step after the other, as a computer works (Brameier and Banzhaf 2001).", _method("lists"), (_members(200), CROSSED)),
-        "rows": Method("Gene expression programming", "A row of signs that is unfolded into a tree (Ferreira 2001). Its second half holds only x and numbers, so every row is a whole formula.", _method("rows"), (_members(200), CROSSED, Dial("flips", "Signs that change in a child", 2, 0, 10))),
-        "grammar": Method("Grammatical evolution", "A row of numbers that choose among the rules of a grammar (Ryan and others 1998). A small change at the front gives all numbers behind it another meaning.", _method("grammar"), (_members(200), CROSSED, Dial("flips", "Numbers that change in a child", 2, 0, 10))),
-        "chance": Method("Pure chance", "Trees by chance, without parents.", _method("chance"), (_members(200),)),
+        "trees": Method("Genetic programming", "The original method (Koza 1992). Every formula is a tree, and crossover swaps subtrees.", _method("trees"), (_members(200), CROSSED, Dial("deepest", "Maximum tree depth", 7, 3, 9, whole=True))),
+        "wires": Method("Cartesian genetic programming", "A graph of nodes (Miller and Thomson 2000). One parent, four children, no crossover. Most mutations hit inactive nodes and have no effect.", _method("wires"), (Dial("nodes", "Nodes", 40, 5, 60, whole=True), Dial("change", "Mutation rate, in percent", 5, 0.5, 30), Dial("together", "Evaluations per frame", 200, 20, 500, whole=True))),
+        "lists": Method("Linear genetic programming", "The formula is a short program of register instructions (Brameier and Banzhaf 2001).", _method("lists"), (_members(200), CROSSED)),
+        "rows": Method("Gene expression programming", "A string of symbols that is decoded into a tree (Ferreira 2001). Its tail contains only x and constants, so every string is a valid formula.", _method("rows"), (_members(200), CROSSED, Dial("flips", "Symbols mutated per child", 2, 0, 10))),
+        "grammar": Method("Grammatical evolution", "A list of integers that select the rules of a grammar (Ryan and others 1998). A change near the start alters the meaning of everything after it.", _method("grammar"), (_members(200), CROSSED, Dial("flips", "Codons mutated per child", 2, 0, 10))),
+        "chance": Method("Random search", "Random trees, without parents.", _method("chance"), (_members(200),)),
     },
     (
-        Choice("data", "Points on", {name: one[0] for name, one in DATA.items()}),
-        Dial("tries", "Formulas it may try", 5000, 200, 10000, whole=True),
+        Choice("data", "Target", {name: one[0] for name, one in DATA.items()}),
+        Dial("tries", "Evaluation budget", 5000, 200, 10000, whole=True),
         Dial("seed", "Seed", 1, 0, 99, whole=True),
     ),
     (
         Example(
-            "Branches that wander",
-            "Twenty-one points on sin x + sin(x + x²), a well-known test. Every child gets a branch of another tree, here in orange. With 5000 tries 2 of 8 seeds hit every point, and the others end close by.",
+            "Genetic programming",
+            "21 points on sin x + sin(x + x²), a standard benchmark. Every child gets a subtree from the other parent, shown in orange. With 5000 evaluations 2 of 8 seeds fit exactly, and the others end close.",
             "trees",
             {"data": "waves"},
         ),
         Example(
-            "What nobody uses",
-            "Forty nodes, and only a few of them are on the way to the result. The others change all the time and nobody notices, because a child that is just as good may take over. Suddenly one of them is of use.",
+            "Neutral drift",
+            "Of forty nodes only a few are connected to the output. The others keep mutating, because a child with equal fitness may replace the parent. Sometimes an inactive node becomes useful later.",
             "wires",
             {"data": "four"},
         ),
         Example(
-            "A small program",
-            "A formula as a list of steps with four boxes. Grey steps are ballast: what they write is never read. They protect the others when lists are cut and joined.",
+            "Register programs",
+            "The formula as a list of instructions with four registers. Grey instructions are introns: their results are never used. They protect the active ones during crossover.",
             "lists",
             {"data": "three"},
         ),
         Example(
-            "Unfolded level by level",
-            "The row of signs above is read into the tree below: the first sign is the top, the next ones the level below it. The grey rest is not read, but may be one day. 7 of 8 seeds find x⁴ + x³ + x² + x.",
+            "Decoding level by level",
+            "The string above is decoded into the tree below: the first symbol is the root, the next ones form the level below it. The grey rest is not used at the moment. 7 of 8 seeds find x⁴ + x³ + x² + x.",
             "rows",
             {"data": "four"},
         ),
         Example(
-            "One number changes everything",
-            "Each number chooses a rule of a grammar. If one at the front changes, all behind it mean something else. So children have little in common with their parents, and it does hardly better than pure chance here.",
+            "Low locality",
+            "Each integer selects a grammar rule. If one near the start changes, all following ones mean something else. So children have little in common with their parents, and the method is hardly better than random search here.",
             "grammar",
             {"data": "four"},
         ),
         Example(
-            "A corner is hard",
-            "There is no sign for the size of a number, so the formulas have to build the corner out of what they have. They get close and grow longer, but hardly any seed hits every point.",
+            "A function outside the set",
+            "The function set has no absolute value, so the corner has to be approximated. The formulas get close and grow longer, but hardly any seed fits exactly.",
             "trees",
             {"data": "corner"},
         ),
         Example(
-            "Points of your own",
-            "Click a few points into the picture, and the formulas look for a way through them. The more parts a formula has, the wilder it behaves between the points.",
+            "Your own points",
+            "Click to add a few points, and the search fits a formula to them. The more nodes a formula has, the more it oscillates between the points.",
             "rows",
             {"data": "own"},
         ),
     ),
-    clicks="Click into the picture to add a point.",
+    clicks="Click to add a point",
     equal=False,
     rules=False,
 )  # fmt: skip

@@ -35,9 +35,8 @@
   --net: #ddd9ea;
   /* The dark edge of a path on the surface */
   --edge: #15121d;
-  --contour: #f0eef6;
-  --contour-high: #f0eef6;
-  --contour-plain: #f0eef6;
+  /* Lines of equal height: dark under light paths, and light under dark ones */
+  --contour: #0b0d12;
   /* What is lent a colour of its own beside the runs */
   --violet: #8272b0;
   --lift: 0 0 0 1px var(--line);
@@ -82,9 +81,7 @@
   --wall: #e8dcd6;
   --net: #4b4a55;
   --edge: #ffffff;
-  --contour: #1b1e23;
-  --contour-high: #1b1e23;
-  --contour-plain: #2f3238;
+  --contour: #ffffff;
   --violet: #7566b0;
   --bad: #c22736;
   --rim: #ffffff;
@@ -238,6 +235,8 @@ canvas.on-step { cursor: pointer; }
 .step-line { width: 1px; height: 1px; margin-top: -.5px; transform-origin: 0 50%; background: color-mix(in srgb, var(--ink) 55%, transparent); }
 .step-words { position: absolute; left: 0; top: 0; margin: 0; display: grid; justify-items: start; gap: 2px; font-size: 11px; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--ink) 85%, transparent); text-shadow: 0 0 2px var(--stage), 0 0 3px var(--stage), 0 0 5px var(--stage); }
 .step-words b { display: grid; justify-items: end; padding: 1px 6px; font-weight: 500; font-size: 12px; color: color-mix(in srgb, var(--run) 55%, var(--ink)); --edge-of: linear-gradient(currentColor, currentColor); background: var(--edge-of) 0 0 / 4px 1px, var(--edge-of) 0 100% / 4px 1px, var(--edge-of) 100% 0 / 4px 1px, var(--edge-of) 100% 100% / 4px 1px; background-repeat: no-repeat; border: solid currentColor; border-width: 0 1px; }
+.near-step { justify-items: center; transition: opacity .12s linear; animation: near .18s var(--ease); }
+@keyframes near { from { opacity: 0; } }
 #view { position: absolute; left: 16px; right: 16px; top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; pointer-events: none; }
 #view > .switch + :is(.switch, .toggle) { padding-left: 18px; border-left: 1px solid var(--line); }
 #view > * { pointer-events: auto; }
@@ -372,15 +371,18 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 #message.bad { background: #b52a2b; color: #fff; }
 
 .pages { margin-bottom: 14px; min-height: 40px; }
-.pages summary {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; padding: 2px 0; cursor: pointer;
-  color: var(--ink); font-weight: 600; font-size: 22px; line-height: 1.15;
-}
-.pages summary:hover small { color: var(--ink); }
+.pages summary { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; cursor: pointer; }
+.pages > details > summary { margin: 0; padding: 2px 0; color: var(--ink); font-weight: 600; font-size: 22px; line-height: 1.15; }
 .pages summary small { flex: none; color: var(--soft); font-weight: 400; font-size: 13px; white-space: nowrap; }
-.pages summary small { border-bottom: 1px solid var(--line); }
-.pages section { padding: 10px 0 0; }
-.pages h2 { margin: 0 0 2px; font-size: 12px; font-weight: 400; color: var(--soft); }
+.pages > details > summary small { border-bottom: 1px solid var(--line); }
+.pages summary:hover small { color: var(--ink); }
+/* A category in the list of pages */
+.pages details details { border-top: 1px solid var(--line); }
+.pages details details summary { margin: 0; padding: 6px 0; color: var(--soft); font-weight: 400; font-size: 14px; }
+.pages details details:is([open], :hover) summary { color: var(--ink); }
+.pages details details a { padding-left: 12px; }
+.pages .gallery + a + a { margin-bottom: 8px; }
+.pages details details[open] { padding-bottom: 6px; }
 .pages a { display: block; padding: 4px 0; color: var(--ink); text-decoration: none; font-size: 14px; }
 .pages a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .pages [aria-current] { font-weight: 600; }
@@ -478,7 +480,8 @@ main * { scroll-margin-top: 8px; }
   input[type=range]::-moz-range-track { height: 40px; }
   input[type=range]::-webkit-slider-thumb { width: 7px; height: 26px; margin-top: 7px; }
   .switch span { padding: 11px 0; }
-  .pages a { padding: 11px 0; }
+  .pages a, .pages details details summary { padding: 11px 0; }
+  .pages details details a { padding-left: 12px; }
   .way button { min-height: 44px; }
   .tabs button { height: 44px; min-width: 40px; }
   #theme { width: 44px; }

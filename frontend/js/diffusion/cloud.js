@@ -7,6 +7,7 @@
 import { calm } from "../core/page.js";
 import * as THREE from "three";
 import { element } from "../core/format.js";
+import { rgbLight } from "../core/spectrum.js";
 import { cssColor } from "../core/theme.js";
 import { rendererOf } from "../surface/scene.js";
 import { OrbitControls } from "../../vendor/OrbitControls.js";
@@ -55,22 +56,19 @@ function colour(name) {
   return cssColor(name).map((part) => part / 255);
 }
 
-/** The colours of all points by their order from left to right, as red, green and blue from 0 to 1. */
+/** The colours of all points by their order from left to right, from the short waves to the long ones, as red, green and blue from 0 to 1. */
 export function colours(places, count) {
-  const stops = ["--run-1", "--run-4", "--run-2"].map(colour);
   const order = Array.from({ length: count }, (_, i) => i).sort((i, j) => places[2 * i] - places[2 * j]);
   const list = new Float32Array(3 * count);
   order.forEach((point, rank) => {
-    const part = (2 * rank) / Math.max(count - 1, 1), low = Math.min(Math.floor(part), 1);
-    for (let c = 0; c < 3; c++) list[3 * point + c] = stops[low][c] + (stops[low + 1][c] - stops[low][c]) * (part - low);
+    list.set(rgbLight(1 - rank / Math.max(count - 1, 1)).map((part) => part / 255), 3 * point);
   });
   return list;
 }
 
 export class Cloud {
-  /** `cover` gives the pixels above and below that something else covers, for a canvas of this width. */
-  constructor(canvas, labels, cover = (width) => [56, width < 560 ? 170 : 104]) {
-    Object.assign(this, { canvas, labels, cover, frame: 0, fold: 0, goal: 0, walk: null, field: null });
+  constructor(canvas, labels) {
+    Object.assign(this, { canvas, labels, frame: 0, fold: 0, goal: 0, walk: null, field: null });
     this.shown = { paths: true, arrows: false, real: false };
     this.renderer = rendererOf(canvas);
     this.scene = new THREE.Scene();
@@ -233,7 +231,7 @@ export class Cloud {
     if (!width || !height) return;
     this.renderer.setSize(width, height, false);
     // The controls above and below cover a part of the picture. The points stand between them.
-    const [above, below] = this.cover(width), free = Math.max(height - above - below, 120);
+    const small = width < 560, above = 56, below = small ? 170 : 104, free = Math.max(height - above - below, 120);
     this.camera.aspect = width / height;
     this.camera.setViewOffset(width, height, 0, (below - above) / 2, width, height);
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), high = free / height;

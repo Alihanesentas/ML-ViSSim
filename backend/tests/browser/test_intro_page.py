@@ -6,7 +6,8 @@ import pytest
 from playwright.sync_api import expect
 from test_page import address, browser  # noqa: F401
 
-SIZES = {"desk": (1440, 900), "phone": (390, 844)}
+# For a phone, see test_intro_phone.py.
+SIZES = {"desk": (1440, 900), "tablet": (820, 1100)}
 
 
 @pytest.fixture(params=SIZES.values(), ids=SIZES)
@@ -73,12 +74,32 @@ def test_what_the_words_say_is_worked_out(intro):
     assert max(found["adam"][-1], found["momentum"][-1]) < found["descent"][-1] / 5
 
 
+def test_it_goes_through_every_topic_and_names_all_simulations(intro):
+    pages = intro.evaluate("import('/js/core/pages.js').then(({ PAGES }) => PAGES)")
+    seen = []
+    for k, (topic, simulations) in enumerate(pages.items()):
+        go(intro, 8, (k + 0.5) / len(pages))
+        expect(intro.locator("#topic")).to_have_text(topic)
+        expect(intro.locator("#shelf img:visible")).to_have_count(len(simulations))
+        seen += [link.get_attribute("href") for link in intro.locator("#titles a").all()]
+    assert seen == [href for simulations in pages.values() for href, *_ in simulations]
+    assert intro.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    go(intro, 9)
+    labs = sum(href.startswith("lab.html") for href in seen)
+    expect(intro.locator("#shelf .on")).to_have_count(labs)
+    expect(intro.locator("#shelf img:visible")).to_have_count(len(seen))
+    # The words speak of what the pictures show, and name no number.
+    words = [intro.locator("section").nth(k).inner_text() for k in (8, 9)]
+    assert words[0].startswith("The other simulations") and words[1].startswith("Labs")
+    assert not any(str(count) in "".join(words) for count in (len(seen), labs, len(seen) - labs))
+
+
 def test_the_bare_address_leads_there_once(browser, address):  # noqa: F811
     page = browser.new_context().new_page()
     page.goto(address)
     expect(page).to_have_url(re.compile("intro.html$"))
     expect(page.locator("body")).to_have_attribute("data-part", "1")
     page.goto(address)
+    expect(page).to_have_url(re.compile(r"/playground\.html(#.*)?$"))
     page.wait_for_function("!document.body.hasAttribute('aria-busy')")
-    assert page.url.startswith(f"{address}#")
     page.context.close()

@@ -6,7 +6,7 @@ from scipy.integrate import quad
 
 from algorithms import ALGORITHMS
 from core.errors import InvalidInput
-from core.graph import CALLS, Program
+from core.graph import CALLS, OFTEN, Program
 from core.script import Script
 from services.playground.own_data import Rows, make
 from services.playground.own_model import Formulas, OwnModel
@@ -176,3 +176,30 @@ def test_what_is_no_equation_is_refused(text, why):
     with pytest.raises(InvalidInput) as refused:
         Formulas("a * t", "", ("t",), equations=((text, 1),))
     assert why in str(refused.value)
+
+
+@pytest.mark.parametrize(
+    "formula",
+    [
+        "w0*tanh(w1*x + w2)^2 + max(w0, x) - min(x^3, w1)/(1 + w2^2)",
+        "if(x > w0, w1*x, abs(w2)^x)",
+        "w0^2 + w1^0 + sqrt(x^2 + 1)*w2 + gauss(w0*x) + softplus(w1)*relu(x)*sigmoid(w2 x)",
+        "w0^x + x^(0 - 2) + w1^1e999",
+        "w0",
+    ],
+)
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+def test_a_program_written_out_gives_the_same_digits(formula):
+    script = Script(formula, ("x",))
+    often, once = (Program(script.graph, script.end) for _ in range(2))
+    draws = np.random.default_rng(1)
+    for turn in range(OFTEN + 6):
+        values = {"x": draws.normal(size=5), "w0": 0.7 + turn, "w1": -0.4, "w2": np.float64(1.3)}
+        wanted = {"w0", "w1", "w2"} if turn % 2 else {"x", "w1"}
+        once._asked = 0  # so this one always goes through the list
+        for mine, expected in (
+            (often(values), once(values)),
+            (often.value_and_slopes(values, wanted), once.value_and_slopes(values, wanted)),
+        ):
+            np.testing.assert_equal(mine, expected)
+    assert often._written and not once._written

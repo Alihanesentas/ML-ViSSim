@@ -114,7 +114,7 @@ def test_the_examples_say_how_little_is_enough():
         for seed in range(4):
             which, x, y, steps = attacked(method, net=net, seed=seed)
             told = fooled._enough(which, steps, x, y, None, method == "dots")
-            found.append(float(told["Enough for half of them"].split()[0]))
+            found.append(float(told["Median needed"].split()[0]))
         assert np.median(found) == pytest.approx(float(enough.split()[0]), abs=0.25)
 
 
@@ -122,4 +122,4 @@ def test_a_three_becomes_an_eight():
     net, _, y, steps = attacked("small", 8)
     assert (net(steps[-1]).argmax(axis=1) == 8)[y == 3].mean() > 0.9
     *_, last = LAB.methods["small"].run(settings("small", want="eight"))
-    assert "the network says 8" in last.say
+    assert "the network predicts 8" in last.say

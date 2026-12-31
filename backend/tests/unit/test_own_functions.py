@@ -139,7 +139,7 @@ def test_a_cost_that_is_no_number(client, define):
     for path in ("/cost_grid", "/analyze"):
         answer = client.get(path, query_string=query)
         assert answer.status_code == 400
-        assert "no number" in answer.get_json()["error"]
+        assert "not a number" in answer.get_json()["error"]
 
 
 def test_the_same_function_keeps_its_name(define):

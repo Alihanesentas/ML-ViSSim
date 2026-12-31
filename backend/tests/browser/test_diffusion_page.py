@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from playwright.sync_api import Error, expect
 from test_film import saved
-from test_page import address, browser, stop  # noqa: F401
+from test_page import address, alone, browser, stop  # noqa: F401
 
 from services.diffusion.diffusion_service import Plan
 from services.diffusion.diffusion_trainings import Training
@@ -51,7 +51,7 @@ def page(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(place(address))
+    page.goto(alone(place(address)))
     shown(page)
     yield page
     page.close()
@@ -71,13 +71,13 @@ def test_the_page_shows_the_numbers_of_the_walk(page, address):  # noqa: F811
     expect(page.locator("#now")).to_have_text(
         f"t = 20 · {100 * (1 - walk['kept'][20]):.0f} % noise"
     )
-    assert float(fact(page, "Distance in this step")) == pytest.approx(
+    assert float(fact(page, "Distance moved in this step")) == pytest.approx(
         walk["distance"][20], rel=6e-3
     )
     # An earlier moment of the training shows the walk of that network.
     page.locator("#strip button").nth(2).click()
     expect(page.locator("#moment-text")).to_have_text(f"{job['moments'][2]['step']} steps")
-    assert float(fact(page, "Loss, own points")) == pytest.approx(
+    assert float(fact(page, "Training loss")) == pytest.approx(
         job["moments"][2]["loss_own"], rel=1e-3
     )
 
@@ -148,7 +148,7 @@ def test_a_word_and_a_walk_without_new_training(page):
     shown(page)
     asked = []
     page.on("request", lambda request: asked.append(request.url.split("/")[-1]))
-    page.get_by_label("Method").select_option("ddpm")
+    page.get_by_label("Sampler").select_option("ddpm")
     page.wait_for_function("location.hash.includes('ddpm')")
     shown(page)
     assert "walk_diffusion" in asked and "train_diffusion" not in asked
@@ -163,7 +163,7 @@ def test_a_training_can_be_stopped(browser, address):  # noqa: F811
     # The page waits for every part, so the training stands still while this one is held back.
     held = []
     page.route("**/train_diffusion", lambda route: held.append(route))
-    page.goto(place(address, steps=10_000, neurons=100))
+    page.goto(alone(place(address, steps=10_000, neurons=100)))
     page.get_by_role("button", name="Stop").click()
     page.wait_for_function("document.querySelector('#scores strong')")
     for route in held:
@@ -175,7 +175,7 @@ def test_a_training_can_be_stopped(browser, address):  # noqa: F811
     # Another walk needs no training, so it does not go on with it.
     asked = []
     page.on("request", lambda request: asked.append(request.url.split("/")[-1]))
-    page.get_by_label("Method").select_option("ddpm")
+    page.get_by_label("Sampler").select_option("ddpm")
     page.wait_for_function("location.hash.includes('ddpm')")
     shown(page)
     assert "walk_diffusion" in asked and "train_diffusion" not in asked
@@ -185,8 +185,8 @@ def test_a_training_can_be_stopped(browser, address):  # noqa: F811
 @pytest.mark.parametrize(
     ("example", "says"),
     [
-        ("Out of noise, a heart", "As close to the real points"),
-        ("Learned by heart", "by heart"),
+        ("Generating a heart", "As close to the real points"),
+        ("Memorization", "Overfitting"),
     ],
 )
 def test_the_examples_show_what_they_say(page, example, says):
@@ -197,7 +197,7 @@ def test_the_examples_show_what_they_say(page, example, says):
     expect(page.locator("#say")).to_contain_text(says)
     page.get_by_role("tab", name="Loss").click()
     assert page.locator("#loss path").count() >= 3
-    page.get_by_role("tab", name="Distance on the way").click()
+    page.get_by_role("tab", name="During sampling").click()
     assert page.locator("#distance path").count() >= 1
     expect(page.locator("#message")).to_be_empty()
 
@@ -225,7 +225,7 @@ def test_the_walk_can_be_saved_as_a_video(page):
 
 def test_small_screens_do_not_scroll_sideways(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 800})
-    page.goto(place(address))
+    page.goto(alone(place(address)))
     shown(page)
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     film, player = (page.locator(part).bounding_box() for part in ("#film", "#player"))
@@ -243,7 +243,7 @@ def test_a_graphics_card_learns_what_python_learns(browser, address):  # noqa: F
     except Error:
         pytest.skip("Chrome is not installed")
     page = chrome.new_page()
-    page.goto(place(address))
+    page.goto(alone(place(address)))
     assert page.evaluate("navigator.gpu.requestAdapter().then((card) => !!card)")
     ask = """async ([plan, imitated]) => {
         const { trainOnCard } = await import("/js/diffusion/card.js");

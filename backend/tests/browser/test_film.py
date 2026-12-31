@@ -4,7 +4,7 @@ import base64
 
 import pytest
 from playwright.sync_api import expect
-from test_page import SEEN, address, browser, page, ready  # noqa: F401
+from test_page import SEEN, address, alone, browser, page, ready  # noqa: F401
 
 # Opens the file in the page and tells its size and how many colours a picture of it has.
 WATCH = """async ([content, format]) => {
@@ -95,8 +95,8 @@ def test_a_film_can_be_ended_early(page):  # noqa: F811
 def test_a_browser_that_cannot_film_says_so(browser, address):  # noqa: F811
     page = browser.new_page()  # noqa: F811
     page.add_init_script(SEEN + "delete window.MediaRecorder")
-    page.goto(address)
+    page.goto(alone(address))
     ready(page)
-    expect(page.locator("#film")).to_have_text("No video here")
+    expect(page.locator("#film")).to_have_text("Video not supported")
     expect(page.locator("#film")).to_be_disabled()
     page.close()

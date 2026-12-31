@@ -22,12 +22,12 @@ class Neuron(BaseModel):
     """
 
     name = "neuron"
-    label = "One neuron"
+    label = "Single neuron"
     starts = ((0.5, 1.0), (0.5, -1.0), (3.0, 1.0), (3.0, -1.0))
     hyperparameters = (
         ACTIVATION,
-        Hyperparameter("shift", "Shift b", 0.0, -5, 5),
-        Hyperparameter("offset", "Offset c", 0.0, -5, 5),
+        Hyperparameter("shift", "Bias b", 0.0, -5, 5),
+        Hyperparameter("offset", "Output offset c", 0.0, -5, 5),
         PENALTY,
     )
 

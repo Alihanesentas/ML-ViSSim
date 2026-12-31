@@ -27,7 +27,6 @@ def test_every_page_is_in_the_list_and_has_a_picture():
         "simulations.html",
         "guide.html",
         "intro.html",
-        "slides.html",
     }
     assert {href for href, _ in LINES} == pages | {"playground.html?goal=solve"} | {
         f"lab.html?page={name}" for name in LABS
@@ -40,6 +39,22 @@ def test_every_page_is_in_the_list_and_has_a_picture():
         assert file.stat().st_size < 90_000
 
 
+def test_the_docs_list_every_page_in_its_category():
+    docs = (WEB_CLIENT.parent / "docs" / "pages.md").read_text("utf-8").split("\n## ")[1]
+    code = (WEB_CLIENT / "js" / "core" / "pages.js").read_text("utf-8")
+    site, there = "https://alihanesentas.github.io/ML-ViSSim/", {}
+    for part in docs.split("\n### ")[1:]:
+        found = re.findall(r"^- \[(.+?)\]\((\S+)\): (.+)$", part, re.M)
+        there[part.split("\n")[0]] = [
+            [link.removeprefix(site) or "index.html", name, text] for name, link, text in found
+        ]
+    groups = re.findall(r'^  "([^"]+)": \[\n(.*?)^  \],$', code, re.M | re.S)
+    line = r'^    \["([^"]+)", "([^"]+)", "[^"]+", "([^"]+)"\],$'
+    assert there == {
+        name: [list(one) for one in re.findall(line, pages, re.M)] for name, pages in groups
+    }
+
+
 def test_the_numbers_on_the_page_are_right():
     assert len(LINES) == 58 and PAGE.count("58 ") >= 2
     assert len(RECIPES) == len(list(ALGORITHMS)) - 1 == 36 and "Each of the 36 algorithms" in PAGE
@@ -49,7 +64,7 @@ def test_the_numbers_on_the_page_are_right():
 def test_every_step_of_the_way_leads_to_an_example_that_is_there():
     way = (WEB_CLIENT / "js" / "core" / "way.js").read_text("utf-8")
     steps = re.findall(r'^  \["([^"]+)", "([^"]+)", "[^"]+", "[^"]+"\],$', way, re.M)
-    assert len(steps) == 10 and "Ten ideas" in PAGE
+    assert len(steps) == 10 and "Ten concepts" in PAGE
     folders = {"index": "surface"}
     for href, example in steps:
         assert href in {line[0] for line in LINES}

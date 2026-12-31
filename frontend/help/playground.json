@@ -4,84 +4,88 @@
     "algorithms"
   ],
   "fieldset:has(> #weights)": {
-    "text": "The numbers of your model that are learned. Drag one to see what it does. Every algorithm begins with these values. Without its tick, a weight keeps its value.",
+    "text": "The trainable parameters of your model. Drag one to see its effect. Every algorithm starts with these values. An unchecked weight stays fixed.",
     "also": {
-      "Another start": "Draws new first weights. If the end is another one too, the ground has several valleys.",
-      "Go on from here": "Makes the weights that the first algorithm has at the step shown the new start for all."
+      "Random start": "Draws new initial weights. If the result changes too, the cost has several local minima.",
+      "Continue here": "Uses the weights of the first algorithm at the current step as the new start for all."
     },
     "plain": true,
     "covers": "#weights input, #shuffle, #take"
   },
-  "spread": "When you press Another start, each weight is drawn from about this far around 0. Far starts can end in other valleys.",
+  "spread": "Standard deviation of the weights drawn by Random start. A wider spread can lead to other local minima.",
+  "#screens [data-screen=training] h2": {
+    "name": "Training",
+    "text": "With more than two weights, the plane through the final weights that holds most of the trajectory. The line lies on it. The ball stands at the cost of its own step, and at the last step both meet. Dotted: behind it."
+  },
   "#data-part .switch": {
     "name": "Data",
     "options": {
-      "made": "Rows are made from a rule you write, with noise. So the right answer is known.",
-      "table": "Your own file with any number of columns."
+      "made": "Rows are generated from a formula, with noise. So the true function is known.",
+      "table": "A CSV file with any number of columns."
     }
   },
   "#made > .wide": {
     "name": "The true y",
-    "text": "The rule the rows are made from. The model never sees it. If it can become the same as your model, the fit can be perfect, apart from the noise.",
+    "text": "The formula that generates the rows. The model never sees it. If the model can represent it, the fit can be exact apart from the noise.",
     "covers": "#rule"
   },
   "#spans": {
     "name": "Columns",
-    "text": "The name of each column and from where to where its values go. The names can be used in the model.",
+    "text": "The name and the range of each column. The names can be used in the model.",
     "covers": "#spans input, #spans button"
   },
-  "#name-columns": "Gives the columns names and ranges of your own in place of x1, x2 and so on.",
-  "features": "How many columns the data have. The model may use only some of them.",
-  "rows": "How many rows the model learns from. 500 new ones test it and are not counted here.",
-  "noise": "How far y is off the rule by chance. No model can foretell this part.",
-  "reach": "How wide the range of the columns is. Outside of it nothing was learned.",
-  "seed": "The number the rows are drawn from. With a table, it decides which rows are held back.",
+  "#name-columns": "Gives the columns their own names and ranges instead of x1, x2 and so on.",
+  "features": "The number of input columns. The model does not have to use all of them.",
+  "rows": "The number of training rows. 500 additional rows are used for testing and are not counted here.",
+  "noise": "Standard deviation of the noise in y. No model can predict this part.",
+  "reach": "The range of the input columns. There is no data outside of it.",
+  "seed": "Seed of the data. With a table, it decides which rows are held out.",
   "noise_kind": {
-    "text": "How the errors are spread. All three are equally wide on average.",
+    "text": "The distribution of the noise. All three have the same standard deviation.",
     "options": {
-      "normal": "Mostly small, rarely large. The usual assumption.",
-      "uniform": "Every error up to a limit is equally likely, and none beyond it.",
-      "heavy": "Mostly small, now and then huge. The squared error suffers from it."
+      "normal": "Gaussian: mostly small errors, rarely large ones. The usual assumption.",
+      "uniform": "Every error up to a limit is equally likely, and none is larger.",
+      "heavy": "Heavy-tailed: mostly small errors and occasionally very large ones. The squared error is sensitive to them."
     }
   },
-  "growth": "At 0 the noise is the same everywhere. At 1 there is none in the middle of the first column and twice as much at its ends.",
-  "outliers": "Which part of the rows is thrown far off the rule. The new rows have none.",
+  "growth": "At 0 the noise is the same everywhere. At 1 it is 0 in the middle of the first column and twice as large at its ends (heteroscedastic).",
+  "outliers": "The fraction of training rows with a large error. The test rows have none.",
   "spacing": {
-    "text": "Where the values of the columns lie.",
+    "text": "The distribution of the input values.",
     "options": {
-      "uniform": "Anywhere, all places equally likely.",
-      "normal": "Crowded in the middle, few at the ends.",
-      "even": "At equal distances."
+      "uniform": "Uniform over the range.",
+      "normal": "Gaussian around the middle.",
+      "even": "Evenly spaced."
     }
   },
-  "gap": "Which part around the middle has no rows to learn from. The new rows lie there too, so you see what a model says where it has never been.",
-  "related": "At 0 the columns have nothing to do with each other. Near 1 they say almost the same, and then the weights cannot be told apart.",
-  "#table .file": "A CSV file with any number of columns. It is only read by the program on your computer.",
+  "gap": "The fraction of the range around the middle without training rows. The test rows cover it, so you can see how the model interpolates.",
+  "related": "At 0 the columns are independent. Near 1 they are almost identical, and their weights cannot be determined separately (collinearity).",
+  "#table .file": "A CSV file with any number of columns. It is only read on your computer.",
   "#target": {
-    "text": "The column the model has to foretell. All others can be used in the formula.",
+    "text": "The target column. All other columns can be used in the formula.",
     "plain": true
   },
-  "label:has(#scaled)": "Moves every column to mean 0 and the same spread. Without it, one with large numbers makes a long, narrow valley.",
-  "share": "Which part of the table is held back to test the model.",
+  "label:has(#scaled)": "Scales every column to mean 0 and standard deviation 1. Without it, a column with large values gives a long, narrow valley.",
+  "share": "The fraction of the table held out for testing.",
   "fieldset:has(#walkers)": {
-    "text": "Up to four algorithms learn the same model from the same start. They do not know of each other.",
+    "text": "Up to four algorithms that train the same model from the same start, independently of each other.",
     "covers": "#add"
   },
-  "steps": "How long all of them learn.",
-  "batch": "How many rows each step reads. Few are quick and tremble. It only counts for algorithms with a learning rate and no such setting of their own.",
-  "l2": "Large weights cost something, by their square. It keeps the model calm.",
-  "l1": "Large weights cost something, by their size. It pushes weights that hardly help to exactly 0.",
+  "steps": "The number of training steps for all algorithms.",
+  "batch": "Rows per step. Small batches are fast but noisy. It only applies to algorithms with a learning rate and no batch setting of their own.",
+  "l2": "L2 penalty: λ times the squared size of the weights. It keeps them small and reduces overfitting.",
+  "l1": "L1 penalty: λ times the absolute size of the weights. Weights that hardly help become exactly 0.",
   "#writing": {
-    "name": "Way of writing",
-    "text": "The same model, written in two ways.",
+    "name": "Notation",
+    "text": "The same model in two notations.",
     "options": {
-      "symbols": "With fractions, sums and integrals as in a book.",
-      "text": "As plain text, quicker to type and to copy."
+      "symbols": "Mathematical notation with fractions, sums and integrals.",
+      "text": "Plain text, faster to type and to copy."
     }
   },
   ".sheet > .top > h2": {
     "name": "Your model",
-    "text": "A formula. Names that are no column are weights to be learned, a name with an = in a line of its own is a step on the way, and p or the last line is the prediction.",
+    "text": "A formula. Names that are not columns are trainable weights. A line with = defines an intermediate value, and p or the last line is the prediction.",
     "covers": "#formula, #formula-field, #undo, #redo, #fold",
     "plain": true
   },
@@ -89,120 +93,162 @@
     "name": "Goal",
     "options": {
       "learn": "Finds the weights with which the model fits the data best.",
-      "solve": "Finds a function that fulfils a differential equation. The model is the function, and data are not needed.",
-      "lowest": "No data: the formula itself is the height, and its lowest place is looked for."
+      "solve": "Finds a function that satisfies a differential equation. The model is a neural network, and no data is needed.",
+      "lowest": "No data: the formula itself is the cost, and its minimum is searched for."
     }
   },
   "#losses": {
-    "name": "Cost of one row",
-    "text": "What a prediction p costs when the truth is y. Choose one, or write your own below.",
+    "name": "Loss of one row",
+    "text": "The loss for a prediction p and the true value y. Choose one, or write your own below.",
     "options": {
       "Squared error": "Large errors count much more than small ones.",
-      "Absolute error": "Every error counts in proportion. It has a kink at 0.",
-      "Robust error": "Like the squared one for small errors, like the absolute one for large errors.",
-      "Log loss for classes": "For data with two classes: y is 0 or 1."
+      "Absolute error": "Every error counts linearly. It has a kink at 0.",
+      "Pseudo-Huber loss": "Quadratic for small errors, linear for large ones.",
+      "Logistic loss": "For data with two classes: y is 0 or 1."
     },
     "covers": "#loss, #loss-field"
   },
   "#own-law > .law": {
     "name": "Your equation",
-    "text": "The law the function has to fulfil, and below it what is known at the start or at an edge. Without conditions there are many solutions.",
+    "text": "The differential equation, with its initial or boundary conditions on the lines below. Without conditions there are many solutions.",
     "covers": "#law"
   },
-  ".law-more label:has(#neurons)": "How many neurons each layer of the network has. More can bend more often, and take longer.",
+  ".law-more label:has(#neurons)": "Neurons per layer of the network. More neurons can represent more complex solutions and take longer.",
   ".law-more label:has(#layers)": {
-    "text": "How many hidden layers the network has.",
+    "text": "The number of hidden layers.",
     "options": {
-      "1": "Enough for most laws, and easier to train.",
-      "2": "For solutions with sharp bends."
+      "1": "Enough for most equations, and easier to train.",
+      "2": "For solutions with steep gradients."
     }
   },
   ".law-more label:has(#pieces)": {
-    "text": "Whether the law is asked over the whole range from the start.",
+    "text": "Whether the equation is trained on the whole range from the start (curriculum over time).",
     "options": {
-      "1": "Everywhere at once.",
-      "3": "First near the beginning, then further out in 3 steps.",
-      "5": "The same in 5 steps. It can free a network that is stuck at a wrong solution.",
+      "1": "The whole range at once.",
+      "3": "First near the initial condition, then extended in 3 steps.",
+      "5": "The same in 5 steps. It can help a network that is stuck at a wrong solution.",
       "10": "The same in 10 steps, for long ranges."
     }
   },
   "#shown-part": {
-    "text": "Which of the unknown functions is drawn.",
+    "text": "The unknown function to draw.",
     "plain": true
   },
-  "#made-of": "Opens the network and the conditions that were made out of your equation, so that you can change them.",
+  "#made-of": "Shows the network and the conditions generated from your equation, so you can edit them.",
   "#equations > h3": {
-    "name": "What the network has to fulfil",
-    "text": "Each equation is checked at many places, and what is missing is squared. The weight says how much one counts against the others.",
+    "name": "Loss terms",
+    "text": "Each equation is evaluated at many collocation points, and its squared residual is part of the loss. The weight sets its share relative to the others.",
     "covers": "#equation-list *"
   },
-  "#add-equation": "One more law or condition, with a weight of its own.",
+  "#add-equation": "Adds an equation or a condition with its own weight.",
   ".palette > .hint": {
     "name": "Symbols",
-    "text": "A click puts the sign where the cursor is in the formula. Boxes that are still empty wait for something.",
+    "text": "A click inserts the symbol at the cursor. Empty boxes have to be filled.",
     "covers": "#palette *, #palette-tabs *, .palette button"
   },
   "#shows": {
     "name": "View",
     "options": {
-      "space": "The cost over two of the weights, and the walks on it.",
-      "fit": "What the models predict, next to the data.",
-      "inside": "What single neurons add, and where the law does not hold yet.",
-      "map": "The prediction over two columns, as colours."
+      "space": "The cost over two of the weights, with the path of every algorithm.",
+      "fit": "The predictions of the models next to the data.",
+      "inside": "The contribution of single neurons, and the residual of the equation.",
+      "map": "The prediction over two columns, as a colour map."
     }
   },
   "#axes": {
     "name": "Weights shown",
-    "text": "Over which two weights the surface is drawn, to the right and to the back. All others stay still where the cut was made.",
+    "text": "The two weights on the axes of the surface. All others are fixed at the values of the slice.",
     "covers": "#axes select"
   },
   "#sides": {
     "name": "Columns shown",
-    "text": "Which two columns the map shows. The others stay at their middle.",
+    "text": "The two columns on the axes of the map. The others are fixed at their middle.",
     "covers": "#sides select"
   },
   "#view > #whose": {
-    "text": "Which model is shown.",
+    "text": "The model to show.",
     "plain": true
   },
   "#which-law": {
-    "text": "Which of the laws is looked at.",
+    "text": "The equation to show.",
     "plain": true
   },
-  "#cut": "With more than two weights the surface is a cut. This makes it anew through the place where the first algorithm stands now.",
-  "#film": "Plays what is shown here once and saves it as a video file on your computer.",
+  "#cut": "With more than two weights the surface is a 2D slice. This computes it again through the current position of the first algorithm.",
+  "#film": "Plays the run once and saves it as a video file on your computer.",
   "#check": {
-    "text": "Trains four more networks for the same law, two in the same way and two in another. If they say something else and fulfil the law as well, the answer cannot be trusted.",
+    "text": "Trains four more networks on the same equation, two with the same settings and two with others. If they give another solution with an equally small residual, the result is not reliable.",
     "covers": "#better"
   },
   ".walker select[aria-label=Algorithm]": {
     "name": "Algorithm",
-    "text": "The rule that makes the next step. All of them learn the same model from the same start."
+    "text": "The update rule. All algorithms train the same model from the same start."
   },
   "[role=tablist]": {
     "name": "Below the picture",
     "options": {
-      "tab-cost": "The cost after every step, on learned and on new rows.",
-      "tab-shares": "What each equation adds to the cost, and how hard it pulls.",
-      "tab-found": "The numbers of the law that were looked for.",
-      "tab-paths": "How each weight moves.",
-      "tab-slope": "How steep the ground is. Near 0 the walk has arrived somewhere flat.",
-      "tab-values": "All weights as a table. It can be saved as a file with every step."
+      "tab-cost": "The cost after every step, on training and test rows.",
+      "tab-shares": "The share of each equation in the cost, and its gradient norm.",
+      "tab-found": "The estimated parameters of the equation.",
+      "tab-paths": "The value of each weight after every step.",
+      "tab-slope": "The gradient norm. Near 0 the algorithm has reached a stationary point.",
+      "tab-values": "All weights as a table. All steps can be saved as a file.",
+      "tab-splits": "Both marked models were tested on the same rows, so their errors are compared split by split.",
+      "tab-places": "The error over the values of one column. Where the lines are apart, one of the models has understood something.",
+      "tab-missed": "Where your model is furthest off, and what the other one says there.",
+      "tab-all": "Every model with the interval of its difference to yours."
     },
     "covers": "#save"
   },
   "#look-at": {
     "name": "Place",
-    "text": "The place that is followed through the network, step by step, in the numbers below. It changes nothing in the learning.",
+    "text": "The input for which the values of the network are shown below. It does not affect the training.",
     "covers": "#look-at input"
   },
   ".walker select[aria-label='Begin with a rule']": {
     "name": "Begin with",
-    "text": "Puts a finished rule into the field below, to use or to change.",
+    "text": "Loads a prepared rule that you can use or edit.",
     "plain": true
   },
   ".walker .wide:has(textarea)": {
     "name": "Rule",
-    "text": "One step, line by line. w is the position, g the slope there and t the number of the step. A name with a line of its own is remembered for the next step."
+    "text": "One step, line by line. w is the position, g the gradient there and t the step number. A name with a line of its own is stored for the next step."
+  },
+  "#modes": {
+    "name": "Build or test",
+    "options": {
+      "build": "Write a model and watch it learn.",
+      "test": "Compare it with well-known models on rows none of them has learned from."
+    },
+    "covers": "#run-test, .entry, #test-notes button"
+  },
+  "fieldset:has(> #rivals)": {
+    "text": "Models from scikit-learn that get the same rows as yours. The mean baseline learns nothing: a model that is not better than that has found nothing.",
+    "plain": true,
+    "covers": "#rivals .check input"
+  },
+  "tuned": {
+    "text": "How the settings of the other models are chosen.",
+    "options": {
+      "tuned": "Each tries a few values on a quarter of the rows it learns from, in every split, and keeps the best.",
+      "usual": "The usual values of scikit-learn. Faster, but some models are far worse with them."
+    }
+  },
+  "#views": {
+    "name": "Errors or learning",
+    "options": {
+      "errors": "How far off every model is on rows it has not learned from, in every split.",
+      "watch": "Yours and the chosen model learn the first split once more. Below, the error on the learned rows and on the new ones: when only the first goes on falling, the model learns the noise."
+    },
+    "covers": "#watch-play, #watch-time, #watch-column, #place-column"
+  },
+  "folds": "Into how many parts the rows are cut. Each part is held back once, while the models learn from all others.",
+  "rounds": "How often the rows are cut anew. More rounds make the means steadier, but they are no new rows.",
+  "starts": "From how many first weights your model learns in every split. The one with the lowest cost on the rows it learned from is taken.",
+  "hold": {
+    "text": "Which rows the models are tested on.",
+    "options": {
+      "random": "Drawn by chance. Right if the rows do not depend on each other.",
+      "last": "Always the ones after those that were learned from. Right for anything that goes on in time."
+    }
   }
 }

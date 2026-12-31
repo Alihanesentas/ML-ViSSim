@@ -5,8 +5,10 @@ import { Bowl, bowlOf } from "./bowl.js";
 import { Cameras, left } from "../core/camera.js";
 import { Company } from "./company.js";
 import { clearOf, coversOf, roomOf } from "../core/cover.js";
-import { element, short } from "../core/format.js";
+import { element, printed, short } from "../core/format.js";
 import { Ground } from "./ground.js";
+import { daylight, polished, relief, seeThrough, shadowOf } from "./relief.js";
+import { NEAR, Near } from "./near.js";
 import { Note } from "./note.js";
 import { Swarm } from "./swarm.js";
 import { calm } from "../core/page.js";
@@ -32,8 +34,8 @@ const OLDEST = 0.45;
 const FAR = 5.7;
 // A changed surface moves into its new shape. After this many milliseconds a third of the way is left.
 const MORPH = 75;
-// Colours of light are full ones. This much of them leaves room for light and shadow, and for the paths.
-const LIT = 1;
+// How thick the sheet of a see-through surface is at its edge.
+const SHEET = 0.003;
 // A way of at most so many places has its steps marked.
 const FEW = 16;
 // How much of the surface is left under the nets that some rows make.
@@ -46,17 +48,18 @@ export function rendererOf(canvas) {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     return renderer;
   } catch (error) {
-    Object.assign(document.getElementById("message"), { textContent: "This browser shows no 3D pictures: WebGL is missing or switched off. Try another browser, or switch on hardware acceleration in its settings.", className: "bad" });
+    Object.assign(document.getElementById("message"), { textContent: "3D is not available: WebGL is missing or disabled. Try another browser, or enable hardware acceleration in its settings.", className: "bad" });
     throw error;
   }
 }
 
 export class Scene {
-  constructor(canvas, labels, { onpick = () => {}, names = ["w0", "w1", "cost"], bold = 1, notes = false } = {}) {
+  constructor(canvas, labels, { onpick = () => {}, names = ["w₀", "w₁", "cost J"], bold = 1, notes = false } = {}) {
     // bold: how much thicker the paths and larger the balls are, for a small picture
     // notes: whether a click on a step shows its numbers
     Object.assign(this, { names, bold });
     this.note = notes ? new Note(labels) : null;
+    this.near = notes ? new Near(this.note.host) : null;
     this.canvas = canvas;
     this.labels = labels;
     this.renderer = rendererOf(canvas);
@@ -116,9 +119,8 @@ export class Scene {
       this.draw();
     });
     const look = (event) => {
-      const step = event.type === "pointermove" && event.pointerType !== "touch" && !event.buttons ? this.#stepAt(event) : null;
-      canvas.classList.toggle("on-step", !!step);
-      note.point(step?.at ?? null);
+      this.pointer = event.type === "pointermove" && event.pointerType !== "touch" && !event.buttons ? event : null;
+      this.#hover();
     };
     for (const kind of ["pointermove", "pointerleave", "pointerdown", "wheel"]) canvas.addEventListener(kind, look, { passive: true });
     document.addEventListener("keydown", ({ key }) => { if (key === "Escape") note.close(); });
@@ -215,7 +217,7 @@ export class Scene {
   #veil() {
     if (!this.ground || !this.clear) return;
     const under = (this.walkers ?? []).some(({ ground }) => ground?.group.visible);
-    this.ground.material.opacity = (this.depth ? 0.96 : 0.42) * (under ? UNDER : 1);
+    this.ground.material.uniforms.opacity.value = (this.depth ? 0.96 : 0.42) * (under ? UNDER : 1);
   }
 
   /**
@@ -270,6 +272,9 @@ export class Scene {
     return this.floor + (this.top - this.floor) * (this.log ? (1000 ** part - 1) / 999 : part);
   }
 
+  /** Where a cost stands on the scale of the colours, for whoever draws it beside the surface. */
+  toneOf(cost) { return this.toneAt(this.height(cost) / TALL); }
+
   /** Draw everything new. `morph`: let the surface move from its present shape into the new one. */
   rebuild(morph = false) {
     if (!this.grid) return;
@@ -283,11 +288,10 @@ export class Scene {
     this.shades = this.#shades();
     const place = (i) => (2 * i) / (n - 1) - 1;
 
-    const position = [], color = [], index = [];
+    const position = [], index = [];
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < n; j++) {
         position.push(place(j), 0, -place(i));
-        color.push(0, 0, 0);
         if (i && j) {
           const a = (i - 1) * n + j - 1, b = a + 1, c = a + n, d = c + 1;
           index.push(a, b, c, b, d, c);
@@ -296,15 +300,23 @@ export class Scene {
     }
     const top = new THREE.BufferGeometry();
     top.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
-    top.setAttribute("color", new THREE.Float32BufferAttribute(color, 3));
+    // While the surface moves, it already has the light of its new shape.
+    top.setAttribute("day", new THREE.BufferAttribute(daylight(this.goal), 2));
     top.setIndex(index);
     const { clear } = this;
-    this.ground = new THREE.Mesh(top, rimmed(new THREE.MeshStandardMaterial({ ...PAINT, vertexColors: true, ...(clear && { transparent: true, depthWrite: false }) })));
+    this.ground = new THREE.Mesh(top, relief({
+      shades: this.shades, tall: TALL, levels: LEVELS, line: this.#color("--contour"), calm: !!this.honest,
+      strength: 0.26, opacity: 1, relief: this.view === "2d" ? 0.55 : 1,
+    }));
+    this.ground.material.transparent = clear;
     this.#veil();
     this.ground.frustumCulled = false;
     this.surface.add(this.ground);
     this.#buildBox(clear);
-    if (clear) this.#buildNet();
+    if (clear) {
+      this.#buildNet();
+      this.surface.add(this.#shadow());
+    }
     this.#shape();
     this.#buildRuns();
     this.#laySwarm();
@@ -326,15 +338,9 @@ export class Scene {
   #shape() {
     const h = this.heights, n = h.length, { clear } = this;
     const place = (i) => (2 * i) / (n - 1) - 1;
-    const { position, color } = this.ground.geometry.attributes, shades = this.shades, most = shades.length / 3 - 1;
-    for (let i = 0, k = 0; i < n; i++) {
-      for (let j = 0; j < n; j++, k++) {
-        position.array[3 * k + 1] = h[i][j];
-        const shade = 3 * Math.round(Math.min(Math.max(h[i][j] / TALL, 0), 1) * most);
-        color.array.set(shades.subarray(shade, shade + 3), 3 * k);
-      }
-    }
-    position.needsUpdate = color.needsUpdate = true;
+    const { position } = this.ground.geometry.attributes;
+    for (let i = 0, k = 0; i < n; i++) for (let j = 0; j < n; j++, k++) position.array[3 * k + 1] = h[i][j];
+    position.needsUpdate = true;
     this.ground.geometry.computeVertexNormals();
     // The raycaster remembers where the surface was.
     this.ground.geometry.boundingSphere = this.ground.geometry.boundingBox = null;
@@ -343,14 +349,12 @@ export class Scene {
     this.#clear("marks");
     this.marks = new THREE.Group();
     this.surface.add(this.marks);
-    if (!clear) this.#buildWalls(place);
-    // Where the ground is bright below and dark above, the lines are dark below and pale above.
-    const all = this.#contours(place), low = [], high = [];
-    for (let k = 0; k < all.length; k += 6) (this.depth && all[k + 1] > TALL * 0.55 ? high : low).push(...all.slice(k, k + 6));
-    const lines = (points) => new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
-    this.marks.add(this.#lines(lines(low), this.depth ? "--contour" : "--contour-plain", (clear ? 0.2 : 0.3) * (isLight() ? 1.2 : 1)), this.#lines(lines(high), "--contour-high", clear ? 0.2 : 0.3));
+    this.#buildWalls(place);
     // The floor below a see-through surface is its map.
-    if (clear) this.marks.add(this.#lines(lines(all).scale(1, 0, 1).translate(0, BASE, 0), this.depth ? "--map" : "--contour-plain", 0.35));
+    if (clear) {
+      const map = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(this.#contours(place), 3));
+      this.marks.add(behind(this.#lines(map.scale(1, 0, 1).translate(0, BASE, 0), "--map", 0.35)));
+    }
 
     this.rounds = [];
     for (const w of this.ring ? this.minimum.places : []) {
@@ -361,7 +365,8 @@ export class Scene {
       if (points.includes(null)) continue;
       this.rounds.push(flatOf([...points, points[0]]));
       const curve = new THREE.CatmullRomCurve3(points, true);
-      this.marks.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 144, clear ? 0.0025 : 0.0045, 6, true), new THREE.MeshBasicMaterial({ color: this.#color("--ink") })));
+      this.marks.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 144, clear ? 0.0025 : 0.0045, 6, true), veil(this.#color("--ink"), 1)));
+      this.marks.children.at(-1).renderOrder = 1;
     }
 
     if (clear) {
@@ -371,7 +376,7 @@ export class Scene {
       });
       const stem = new THREE.BufferGeometry();
       stem.setAttribute("position", new THREE.Float32BufferAttribute(stems, 3));
-      this.marks.add(this.#lines(stem, "--ink", 0.4));
+      this.marks.add(Object.assign(this.#lines(stem, "--ink", 0.4), { renderOrder: 1 }));
     }
   }
 
@@ -399,7 +404,7 @@ export class Scene {
   /** The colours from the lowest to the highest place, as a list of red, green and blue. */
   #shades() {
     this.toneAt = spread(this.goal.flat().map((height) => height / TALL));
-    if (this.depth) return Float32Array.from(Array.from({ length: 256 }, (_, k) => lightAt(this.toneAt(k / 255))).flat(), (part) => part * LIT);
+    if (this.depth) return Float32Array.from(Array.from({ length: 256 }, (_, k) => lightAt(this.toneAt(k / 255))).flat());
     const names = ["--low", "--high"];
     const colors = names.map((name) => this.#color(name)), mix = new THREE.Color(), out = new Float32Array(3 * 256);
     for (let k = 0; k < 256; k++) {
@@ -407,6 +412,20 @@ export class Scene {
       mix.lerpColors(colors[i], colors[i + 1], at - i).toArray(out, 3 * k);
     }
     return out;
+  }
+
+  /** The colour of a height, as [red, green, blue] in linear light. */
+  #shadeOf(height) {
+    const at = 3 * Math.round(Math.min(Math.max(height / TALL, 0), 1) * (this.shades.length / 3 - 1));
+    return this.shades.subarray(at, at + 3);
+  }
+
+  /** The shadow of a see-through surface on the floor, in which its colours shine a little. */
+  #shadow() {
+    const last = this.goal.length - 1, at = (part) => Math.round(((part + 1) / 2) * last), light = isLight();
+    const shadow = shadowOf((u, v) => this.#shadeOf(this.goal[at(v)][at(u)]), new THREE.Color(light ? 0x2a3040 : 0x000000), this.depth ? (light ? 0.35 : 0.3) : 0, light ? 0.24 : 0.42);
+    shadow.position.y = BASE - 0.004;
+    return behind(shadow, 1);
   }
 
   #lines(geometry, color, opacity) {
@@ -424,6 +443,8 @@ export class Scene {
     net.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * corners.length), 3));
     this.net = { corners, lines: this.#lines(net, "--net", this.depth ? 0.04 : 0.16) };
     this.net.lines.frustumCulled = false;
+    // Where hidden things are to look hidden, the surface goes on covering what comes after it.
+    if (!this.honest) seeThrough(this.net.lines);
     this.surface.add(this.net.lines);
   }
 
@@ -444,7 +465,7 @@ export class Scene {
     const add = (points, opacity) => {
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
-      const lines = this.#lines(geometry, "--soft", opacity);
+      const lines = behind(this.#lines(geometry, "--soft", opacity));
       this.surface.add(lines);
       return lines;
     };
@@ -477,14 +498,18 @@ export class Scene {
 
   #buildWalls(place) {
     const n = this.heights.length;
-    // Walls down to a base, so that the surface reads as one solid block.
-    const wall = [], corner = [];
+    // Walls down to a base, so that the surface reads as one solid block. A see-through one is a thin sheet.
+    const wall = [], corner = [], tint = [], { clear } = this, foot = this.#color("--wall"), color = new THREE.Color(), bright = isLight() ? 1.35 : 1;
     const edge = [];
     for (let k = 0; k < n; k++) edge.push([k, 0, 0], [n - 1, k, 1], [k, n - 1, 2], [0, k, 3]);
     for (const side of [0, 1, 2, 3]) {
       const points = edge.filter((e) => e[2] === side);
       points.forEach(([j, i], k) => {
-        wall.push(place(j), this.heights[i][j], -place(i), place(j), BASE, -place(i));
+        const height = this.heights[i][j], low = clear ? height - SHEET : BASE;
+        wall.push(place(j), height, -place(i), place(j), low, -place(i));
+        color.setRGB(...this.#shadeOf(height));
+        // The colour of the edge runs out towards the base.
+        tint.push(...color.multiplyScalar(bright * (clear ? 0.8 : 0.62)), ...(clear ? color.multiplyScalar(0.6) : color.lerp(foot, 0.86)));
         if (k) {
           const a = wall.length / 3 - 4;
           corner.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
@@ -493,9 +518,10 @@ export class Scene {
     }
     const walls = new THREE.BufferGeometry();
     walls.setAttribute("position", new THREE.Float32BufferAttribute(wall, 3));
+    walls.setAttribute("color", new THREE.Float32BufferAttribute(tint, 3));
     walls.setIndex(corner);
     walls.computeVertexNormals();
-    this.marks.add(new THREE.Mesh(walls, new THREE.MeshStandardMaterial({ ...PAINT, color: this.#color("--wall") })));
+    this.marks.add(new THREE.Mesh(walls, new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, vertexColors: true })));
   }
 
   /** Lines of equal height, cut out of the triangles of the surface. */
@@ -534,6 +560,24 @@ export class Scene {
     return [part(this.grid.w0, w0), part(this.grid.w1, w1)];
   }
 
+  /** Lines that lie on the surface: [{ color, points: [[w0, w1], ...] }]. What leaves the picture is cut off. */
+  setLens(lines) {
+    this.#clear("lens");
+    if (lines?.length && this.grid) {
+      this.lens = new THREE.Group();
+      for (const { color, points } of lines) {
+        const pieces = [], places = points.map(([a, b]) => { const [u, v] = this.#onMap(a, b), height = this.#ground(u, v); return height === null ? null : new THREE.Vector3(u, height + 0.012, -v); });
+        places.forEach((place, k) => { if (k && place && places[k - 1]) pieces.push(places[k - 1], place); });
+        const line = this.#lines(new THREE.BufferGeometry().setFromPoints(pieces), color, 1);
+        line.renderOrder = 20;
+        this.lens.add(line);
+        if (this.honest) { const hidden = this.#lines(line.geometry.clone(), color, 0.3); only(hidden.material); this.lens.add(Object.assign(hidden, { renderOrder: 19 })); }
+      }
+      this.world.add(this.lens);
+    }
+    this.draw();
+  }
+
   /** The height of the drawn surface at a place on the map, or null outside. */
   #ground(u, v) {
     if (!(Math.abs(u) <= 1 && Math.abs(v) <= 1)) return null;
@@ -561,7 +605,7 @@ export class Scene {
       const color = this.#color(run.color), age = { value: 1 };
       const matrices = [], until = [0];
       // A solid surface would swallow half of a line that lies exactly on it.
-      const lift = this.clear ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0034 : 0.0038) * this.bold, rim = 1.9;
+      const lift = this.clear && !this.honest ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0034 : 0.0038) * this.bold, rim = 1.9;
       lengths.forEach((length, k) => {
         const count = Math.ceil(length / piece);
         const point = (part) => {
@@ -580,7 +624,7 @@ export class Scene {
       });
       // An edge keeps the line apart from the surface and from itself where it crosses. On paper it is white.
       const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), thinning(fading(color, age), this.thin), Math.max(matrices.length, 1));
-      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * rim, thick * rim, 1, 8, 1, true), thinning(fading(this.#color("--edge"), age, 0.3), this.thin), line.instanceMatrix.count);
+      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * rim, thick * rim, 1, 8, 1, true), thinning(fading(this.#color("--edge"), age, this.honest ? 0.75 : 0.3), this.thin), line.instanceMatrix.count);
       matrices.forEach((m, k) => line.setMatrixAt(k, m));
       const middles = flatOf(matrices.map((m) => (m === nowhere ? null : new THREE.Vector3().setFromMatrixPosition(m))));
       edge.instanceMatrix = line.instanceMatrix;
@@ -596,11 +640,17 @@ export class Scene {
         dots.instanceMatrix.needsUpdate = true;
       };
       part();
+      // What the surface hides is drawn once more, dotted and faint, so that nobody takes it for a place on its front.
+      const hidden = this.clear && this.honest ? new THREE.InstancedMesh(line.geometry, thinning(dotted(fading(color, age, 0.55)), this.thin), line.instanceMatrix.count) : null;
+      if (hidden) Object.assign(hidden, { instanceMatrix: line.instanceMatrix, frustumCulled: false, renderOrder: 1 });
       // A shadow and a dark rim set the ball off from its path, and a pin shows where it stands on the map.
       const ball = new THREE.Group(), shadow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color: 0x000000, opacity: 0.5, depthWrite: false }));
       shadow.scale.setScalar(BALL * SHADE);
       const ring = new THREE.Mesh(new THREE.SphereGeometry(BALL * RING, 40, 28), veil(this.#color("--edge"), 1)), core = new THREE.Mesh(new THREE.SphereGeometry(BALL, 48, 32), polished(color));
       ball.add(shadow, ring, core);
+      // A ball in a narrow valley is wider than the valley. It is seen whole, unless its middle is hidden.
+      if (hidden) for (const part of [shadow, ring, core]) part.onBeforeRender = () => { part.material.depthTest = this.#between(this.camera.position, ball.position.toArray(), 0); };
+      if (hidden) ball.add(Object.assign(new THREE.Mesh(core.geometry, only(veil(color, 0.35))), { renderOrder: 1 }));
       const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 1, 6), veil(this.#color("--ink"), 0.35));
       for (const mesh of [line, edge, dots]) mesh.frustumCulled = false;
       // Points down the steepest way. It is laid out along y and turned into place for every step.
@@ -616,9 +666,10 @@ export class Scene {
       const ground = run.ground && new Ground(color, 40 + 2 * order);
       if (ground) this.paths.add(ground.group);
       this.paths.add(line, edge, dots, ball, pin, arrow, bowl.group);
+      if (hidden) this.paths.add(hidden);
       const company = run.company && new Company(run, color, 60 + 2 * order);
       if (company) this.paths.add(company.group);
-      return { run, bowl, ground, company, arrow, ways, places, costs: run.cost, color: bytes(color), until, age, lines: [line, edge], middles, dots, part, ball, pin, steps: places.length - 1 };
+      return { run, bowl, ground, company, arrow, ways, places, costs: run.cost, color: bytes(color), until, age, lines: hidden ? [line, edge, hidden] : [line, edge], middles, dots, part, ball, pin, steps: places.length - 1 };
     });
   }
 
@@ -687,7 +738,46 @@ export class Scene {
   #lying([u, v], cost) { return this.morphing ? this.#ground(u, v) : this.height(cost); }
 
   /** How far the middle of a ball is above its cost: on a solid surface it lies on top. */
-  #under() { return this.clear ? 0 : BALL * RING; }
+  #under() { return this.clear && !this.honest ? 0 : BALL * RING; }
+
+  /**
+   * Turns the first view so that the end of every run can be seen, with as much of its way as possible. It stays as near to the
+   * usual view as that allows. A hill between the viewer and the end would make a valley look like its slope.
+   */
+  face() {
+    const { cameras } = this, target = cameras.turning.target.set(0, 0.36, 0), usual = new THREE.Spherical().setFromVector3(new THREE.Vector3(2.42, 4.06, 3.81));
+    // While the surface still moves, the view is chosen for the shape that it is going to have.
+    const { heights, morphing } = this;
+    Object.assign(this, { heights: this.goal ?? heights, morphing: false });
+    const ways = (this.walkers ?? []).map(({ places, costs }) => places.flatMap((at, k) => (Math.abs(at[0]) <= 1 && Math.abs(at[1]) <= 1 ? [[at[0], (k === places.length - 1 ? this.#lying(at, costs[k]) : this.#ground(...at)) + BALL * RING, -at[1]]] : []))).filter((way) => way.length);
+    let best;
+    for (const down of [1, 0.75, 0.5, 0.25]) for (let k = -11; k <= 12 && ways.length; k++) {
+      const turn = (k * Math.PI) / 12, eye = new THREE.Vector3().setFromSpherical(new THREE.Spherical(usual.radius, usual.phi * down, usual.theta + turn)).add(target);
+      let score = -0.5 * Math.abs(turn) / Math.PI - 0.6 * (1 - down);
+      for (const way of ways) {
+        const some = way.filter((_, i) => i % Math.ceil(way.length / 40) === 0), end = way.at(-1);
+        // The end counts most, and best with some air around it.
+        score += (4 * !this.#between(eye, end, 0.002) + !this.#between(eye, end, -0.02) + some.filter((at) => !this.#between(eye, at, 0)).length / some.length) / ways.length;
+      }
+      if (!best || score > best.score + 1e-9) best = { score, eye };
+    }
+    Object.assign(this, { heights, morphing });
+    if (!best || this.view === "2d") return;
+    cameras.space.position.copy(best.eye);
+    cameras.space.lookAt(target);
+    this.draw();
+  }
+
+  /** Whether the surface stands higher than the line of sight to a place, by more than `room`. */
+  #between(eye, [x, y, z], room) {
+    const far = Math.hypot(eye.x - x, eye.y - y, eye.z - z);
+    for (let gone = 0.02; gone < far; gone += 0.02) {
+      const part = gone / far, ground = this.#ground(x + part * (eye.x - x), -(z + part * (eye.z - z)));
+      if (ground === null) return false;
+      if (ground > y + part * (eye.y - y) + Math.max(room, -gone / 4)) return true;
+    }
+    return false;
+  }
 
   #aim({ arrow, ball, way }) {
     // From near it gets shorter and thinner, so that on the screen it stays about the same.
@@ -771,6 +861,7 @@ export class Scene {
     this.#dispose();
     this.#drawLabels();
     const writing = this.#writeNote(ms);
+    if (this.pointer) this.#hover();
     this.ondrawn?.(ms);
     return morphing || moving || rolling || swinging || writing;
   }
@@ -792,14 +883,14 @@ export class Scene {
     return this.view === "3d" && !this.clear && this.#behind(place) ? null : this.#onScreen(place);
   }
 
-  /** The step whose dot is nearest to the pointer: { i, k, at }, or null if none is near enough. */
-  #stepAt({ clientX, clientY, pointerType }) {
+  /** The step whose dot is nearest to the pointer: { i, k, at, far }, or null if none is within so many pixels. */
+  #stepAt({ clientX, clientY, pointerType }, within = pointerType === "touch" ? 26 : 15) {
     if (!this.note || this.swarm || !this.grid) return null;
     const box = this.canvas.getBoundingClientRect(), x = clientX - box.left, y = clientY - box.top;
-    let best = null, near = pointerType === "touch" ? 26 : 15;
+    let best = null, near = within;
     (this.walkers ?? []).forEach((walker, i) => walker.places.forEach((_, k) => {
       const at = k <= this.time && this.#onScreen(this.#standing(walker, k)), far = at ? Math.hypot(at[0] - x, at[1] - y) : Infinity;
-      if (far < near && this.#stepOnScreen(walker, k)) [best, near] = [{ i, k, at }, far];
+      if (far < near && this.#stepOnScreen(walker, k)) [best, near] = [{ i, k, at, far }, far];
     }));
     return best;
   }
@@ -829,6 +920,14 @@ export class Scene {
         for (const round of this.rounds ?? []) chain(round);
       },
     });
+  }
+
+  /** The step next to the mouse: its numbers appear over it, unless a click has opened them. Right on it, its dot can be clicked. */
+  #hover() {
+    const { note, near, canvas, pointer } = this, next = pointer ? this.#stepAt(pointer, NEAR) : null, step = next?.far < 15 ? next : null, open = next && note.shown?.i === next.i && note.shown.k === next.k;
+    canvas.classList.toggle("on-step", !!step);
+    note.point(step?.at ?? null);
+    near.show(next && !open ? { ...next, run: this.runs[next.i] } : null, { width: canvas.clientWidth, covers: [...(this.covers ?? []), ...(this.said ?? [])] });
   }
 
   /** Whether the surface stands between a place on it and the viewer. */
@@ -886,8 +985,8 @@ export class Scene {
     const y = flat ? 0 : BASE, out = 0.16 * Math.max(1, 520 / height, 520 / width);
     for (const { value, part } of ticks(this.grid.w0)) add(short(value), part, y, front * 1.08);
     for (const { value, part } of ticks(this.grid.w1)) add(short(value), side * (flat ? 1.09 : 1.1), y, -part);
-    add(this.names[0], 0, y, front * (flat ? 1.17 : 1.08 + out), "axis");
-    add(this.names[1], side * (flat ? 1.2 : 1.12 + out), y, 0, "axis");
+    add(printed(this.names[0]), 0, y, front * (flat ? 1.17 : 1.08 + out), "axis");
+    add(printed(this.names[1]), side * (flat ? 1.2 : 1.12 + out), y, 0, "axis");
     if (!flat) {
       for (const { value, height } of this.costTicks) add(short(value), -side * 1.1, height, front * 1.1);
       add(this.names[2], -side * 1.1, TALL, front * 1.1, "axis", 18);
@@ -896,8 +995,14 @@ export class Scene {
       const [u, v] = this.#onMap(...w), ground = this.#ground(u, v);
       if (ground === null) continue;
       // Looking through the surface, the word lies on the floor below, out of the way of the balls.
-      if (this.clear) add("lowest", u, BASE - 0.05, -v + 0.05 * front, "mark", -Math.max(0, (640 - width) / 16));
-      else add("lowest", u, ground + (flat ? 0 : 0.13), -v - (flat ? 0.08 : 0), "mark");
+      if (this.clear) add("minimum", u, BASE - 0.05, -v + 0.05 * front, "mark", -Math.max(0, (640 - width) / 16));
+      else add("minimum", u, ground + (flat ? 0 : 0.13), -v - (flat ? 0.08 : 0), "mark");
+    }
+    // In a small picture the numbers at the corners meet. A name stays, and of two numbers the first.
+    if (this.tidy) {
+      const kept = texts.filter(({ word }) => word.className), free = ({ box }) => !kept.some((other) => box.left < other.box.right && box.right > other.box.left && box.top < other.box.bottom - 3 && box.bottom > other.box.top + 3);
+      for (const one of texts) if (!one.word.className && free(one)) kept.push(one);
+      texts.splice(0, texts.length, ...kept);
     }
     // The numbers of the steps keep away from these words.
     this.said = texts.map(({ box }) => box);
@@ -921,17 +1026,10 @@ export function lit(scene) {
   }
 }
 
-/** A surface seen at a flat angle catches light along its edge, which parts one fold from the next. */
-export function rimmed(material) {
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `float rim = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);\noutgoingLight += diffuseColor.rgb * rim * 0.35;\n#include <opaque_fragment>`);
-  };
-  return material;
-}
-
 const unit = ([a, b]) => { const size = Math.hypot(a, b); return size > 1e-6 ? [a / size, b / size] : null; };
 
-const PAINT = { roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
+/** Drawn before the surface, which then covers it. */
+const behind = (thing, further = 0) => Object.assign(thing, { renderOrder: -1 - further });
 
 /** A plain colour that is painted over the surface, but still hidden by what is solid in front of it. */
 export const veil = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false });
@@ -948,6 +1046,20 @@ function thinning(material, thin, round = false) {
   return material;
 }
 
+/** Only where something nearer hides it. */
+const only = (material) => Object.assign(material, { depthFunc: THREE.GreaterDepth });
+
+/** A path of many pieces where it is hidden: every other bit is left out. */
+function dotted(material) {
+  const before = material.onBeforeCompile;
+  material.onBeforeCompile = (shader) => {
+    before.call(material, shader);
+    shader.vertexShader = `varying float bit;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nbit = float(gl_InstanceID);");
+    shader.fragmentShader = `varying float bit;\n${shader.fragmentShader}`.replace("#include <color_fragment>", "#include <color_fragment>\nif (mod(floor(bit + 0.5), 4.0) > 1.5) discard;");
+  };
+  return only(material);
+}
+
 /** A path of many pieces, faint where it is old. `age` holds how many pieces are shown, `oldest` how much of the first one is left. */
 export function fading(color, age, opacity = 1, oldest = OLDEST) {
   const material = veil(color, opacity);
@@ -957,11 +1069,6 @@ export function fading(color, age, opacity = 1, oldest = OLDEST) {
     shader.fragmentShader = `uniform float oldest;\nvarying float young;\n${shader.fragmentShader}`.replace("#include <color_fragment>", `#include <color_fragment>\ndiffuseColor.a *= mix(oldest, 1.0, young);`);
   };
   return material;
-}
-
-/** A smooth ball with a small reflection. Its own colour stays the strongest, because it says whose it is. */
-export function polished(color) {
-  return new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.42, roughness: 0.42, clearcoat: 0.9, clearcoatRoughness: 0.22, transparent: true });
 }
 
 let light;

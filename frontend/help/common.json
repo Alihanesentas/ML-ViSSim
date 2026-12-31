@@ -1,14 +1,14 @@
 {
   "#example": {
     "name": "Examples",
-    "text": "Each one sets the controls so that one thing can be seen well, and says what to look for. It is a normal run: change anything afterwards, and it is calculated again.",
+    "text": "Each example sets the controls to show one effect and says what to look for. It is a normal run: change any setting and it is computed again.",
     "plain": true
   },
   "#player": {
     "name": "Playback",
-    "text": "Goes through steps that are already calculated, so nothing here changes the result. The speed only says how fast they are shown. Space plays, ← and → go one step, R goes back to the start.",
+    "text": "Moves through steps that are already computed. The speed does not change the result. Space plays, ← and → move one step, R returns to the start.",
     "options": {
-      "film": "Plays what is shown here once and saves it as a video file on your computer."
+      "film": "Plays the run once and saves it as a video file on your computer."
     },
     "covers": "#speed"
   }

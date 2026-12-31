@@ -255,7 +255,7 @@ def _ground(name):
         lines([[(-3, FOOT), (3, FOOT)]], "soft", width=1, alpha=0.5),
         band(MIDDLES, np.full(30, FOOT), tall, 0),
         curve(MIDDLES, tall, 0, width=2.2),
-        words([(0, FOOT - 0.2)], ["the same, seen from the side"], color="soft", size=12),
+        words([(0, FOOT - 0.2)], ["marginal density"], color="soft", size=12),
     ]  # fmt: skip
 
 
@@ -292,25 +292,25 @@ def _frames(way):
             lost = int((~here).sum())
             share = float(moved[1 : k + 1].mean()) if k else 1.0
             facts = {
-                "Looks at the hill or its slope": f"{k * looks(way, s)} for each walker",
-                "Middle from left to right": f"{number(float(np.clip(seen[:, 0], -99, 99).mean()))}, right is {number(middle)}",
+                "Evaluations of the density or its gradient": f"{k * looks(way, s)} per walker",
+                "Mean of x": f"{number(float(np.clip(seen[:, 0], -99, 99).mean()))}, exact {number(middle)}",
             }
             if s.hill == "two":
-                facts["On the right hill"] = (
-                    f"{percent(float((seen[:, 0] > 0).mean()))}, right is 70 %"
+                facts["In the right mode"] = (
+                    f"{percent(float((seen[:, 0] > 0).mean()))}, exact 70 %"
                 )
             if k > 3 * first and np.ptp(places[first : k + 1, :, 0]) > 0:
                 each = worth(places[first : k + 1, :, 0]) * s.walkers
-                facts["By their own account worth as many independent draws"] = f"about {each:.0f}"
+                facts["Effective sample size"] = f"about {each:.0f}"
             yield Frame(
                 k,
                 _say(way, k, k == moves, wrong, lost, s),
                 layers,
                 [
-                    (percent(wrong), "of the visits are at the wrong place"),
-                    (percent(share), "of the moves were made"),
+                    (percent(wrong), "of the samples are misplaced (total variation)"),
+                    (percent(share), "acceptance rate"),
                 ],
-                {"visits at the wrong place, in %": 100 * wrong if k else None},
+                {"misplaced samples, in %": 100 * wrong if k else None},
                 facts,
                 BOX,
             )  # fmt: skip
@@ -321,118 +321,118 @@ def _frames(way):
 def _say(way, k, over, wrong, lost, s):
     if k == 0:
         return (
-            "All walkers begin at one place."
+            "All chains start at the same point."
             if s.begin == "together"
-            else "The walkers begin anywhere."
+            else "The chains start at random points."
         )
     if lost > s.walkers / 5:
-        return "The steps are too long. Many walkers are thrown off the hill and never come back."
+        return "The step size is too large. Many chains diverge."
     if way == "downhill":
         return (
-            "Without chance they all end on the peak and stay there. That finds the best place, and nothing about the others."
+            "Without noise all chains end at the maximum and stay there. This is optimization, not sampling."
             if over
-            else "Every walker goes straight up to the next peak."
+            else "Every chain moves uphill to the nearest maximum."
         )
     if not over:
-        return "Orange is where the walkers are now, the small dots are where they have been."
+        return "Orange: current positions. Small dots: all previous samples."
     if wrong < 0.08:
-        return "They have been everywhere as often as they should."
+        return "The samples match the target distribution."
     if s.hill == "two" and wrong > 0.2:
-        return "They hardly ever get across the empty ground between the hills, and nothing in their own path tells them so."
+        return "The chains hardly ever cross the low-density region between the modes, and no diagnostic from a single chain shows it."
     if way == "langevin":
-        return "Close, but not right: without the question at the end longer steps make the hill too wide."
-    return "They have not been everywhere yet. More steps would help, or another length."  # fmt: skip
+        return "Close, but biased: without an accept/reject step, a larger step size makes the distribution too wide."
+    return "Not converged yet. More steps or another step size would help."  # fmt: skip
 
 
 def _size(value, high=1.5):
-    return Dial("size", "Length of a step", value, 0.02, high, fine=True)
+    return Dial("size", "Step size", value, 0.02, high, fine=True)
 
 
 SAMPLING = Lab(
-    "Walking a hill by chance",
-    "The stronger the colour of the ground, the higher the hill. The walkers do not look for the top. They want to come to every place as often as it is high, because then their visits tell all about the hill. Below you see from the side how often they have been where, and in blue how often it ought to be.",
+    "MCMC sampling",
+    "The colour shows a probability density. The goal is not its maximum but samples from the whole distribution: a region should be visited in proportion to its probability. Below, the marginal of the samples against the exact one (blue).",
     {
         "metropolis": Method(
-            "Try a step, then ask (Metropolis)",
-            "A step in any direction. Upwards it is always made. Downwards only sometimes: to a place half as high every second time.",
+            "Metropolis",
+            "Proposes a random step. Uphill steps are always accepted, downhill steps with a probability equal to the ratio of the densities.",
             _frames("metropolis"),
             (_size(0.6, 3),),
         ),
         "langevin": Method(
-            "Slope and chance (Langevin)",
-            "Gradient descent with a push by chance at every step. Diffusion models draw their pictures in this way.",
+            "Langevin (unadjusted)",
+            "Gradient ascent on the log-density plus Gaussian noise. Diffusion models generate samples in the same way.",
             _frames("langevin"),
             (_size(0.15),),
         ),
         "corrected": Method(
-            "Slope and chance, then ask (MALA)",
-            "The same step, but at the end it is asked whether it may be made. That takes the error of the long steps away.",
+            "Langevin with Metropolis correction (MALA)",
+            "The same proposal, followed by an accept/reject step. This removes the discretization error.",
             _frames("corrected"),
             (_size(0.3),),
         ),
         "rolling": Method(
-            "Let it roll (HMC)",
-            "Every walker gets a push and rolls over the ground without friction for a while. So it comes far and still stays on the hill.",
+            "Hamiltonian Monte Carlo (HMC)",
+            "Every chain gets a random momentum and follows Hamiltonian dynamics for several steps. The proposals are far away and still have a high acceptance rate.",
             _frames("rolling"),
-            (_size(0.15), Dial("ride", "Steps of one ride", 10, 1, 40, whole=True)),
+            (_size(0.15), Dial("ride", "Leapfrog steps per proposal", 10, 1, 40, whole=True)),
         ),
         "gibbs": Method(
-            "One direction at a time (Gibbs)",
-            "Along a single direction the hill is only a curve, and from a curve one can draw at once. Right and left, then up and down, and so on.",
+            "Gibbs sampling",
+            "Samples one coordinate at a time from its exact conditional distribution, alternating between x and y.",
             _frames("gibbs"),
         ),
         "swapping": Method(
-            "Hot and cold change places",
-            "Four walkers in one. For the hot ones the hills are nearly flat, so they get everywhere, and now and then they hand their place to a colder one (parallel tempering).",
+            "Parallel tempering",
+            "Four chains at different temperatures. Hot chains see a flattened density and move freely between modes, and neighbouring chains swap their states.",
             _frames("swapping"),
             (_size(0.6),),
         ),
         "downhill": Method(
-            "Only the slope",
-            "Gradient descent, turned around. It is here to compare: nothing is left to chance.",
+            "Gradient ascent (no sampling)",
+            "For comparison: the Langevin update without the noise.",
             _frames("downhill"),
             (_size(0.25),),
         ),
     },
     (
-        Choice("hill", "The hill", {"banana": "A bent one", "ridge": "A long and narrow one", "two": "Two with nothing between"}),
-        Choice("begin", "Where they begin", {"together": "All at one place", "spread": "Anywhere"}),
-        Dial("walkers", "Walkers", 30, 1, 200, whole=True),
-        Dial("looks", "Looks at the hill for each walker", 600, 40, 2000, whole=True),
+        Choice("hill", "Target density", {"banana": "Curved (banana)", "ridge": "Long and narrow", "two": "Two separate modes"}),
+        Choice("begin", "Initial points", {"together": "All at one point", "spread": "Random"}),
+        Dial("walkers", "Chains", 30, 1, 200, whole=True),
+        Dial("looks", "Evaluations per chain", 600, 40, 2000, whole=True),
         Dial("seed", "Seed", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "As often as it is high",
-            "Thirty walkers try steps by chance. After 600 looks at the hill their visits agree with it to a few percent, and nobody ever had to work out how large the whole hill is.",
+            "Metropolis sampling",
+            "Thirty chains with random proposals. After 600 evaluations the samples match the density to a few percent. The normalization constant was never needed.",
             "metropolis",
         ),
         Example(
-            "Only the slope",
-            "Take chance away, and the same steps become gradient descent. All walkers end at the peak. For the best place that is right. It says nothing about how unsure one should be.",
+            "Without noise",
+            "The Langevin update without noise is gradient ascent. All chains end at the maximum. That gives a point estimate and no information about uncertainty.",
             "downhill",
         ),
         Example(
-            "Letting it roll",
-            "On a long ridge a step by chance mostly leads off it. A walker that rolls stays on it and comes far. For the same number of looks its visits are worth about five times as much.",
+            "HMC on a narrow ridge",
+            "On a long ridge most random proposals leave the high-density region. HMC follows the ridge and moves far. For the same number of evaluations its effective sample size is about five times larger.",
             "rolling",
             {"hill": "ridge", "size": 0.25},
         ),
         Example(
-            "Two hills, and nobody tells them",
-            "The other hill holds 70 percent, and these walkers never see it. The worst of it: by their own account the visits are worth about 6000 independent draws. Let them begin anywhere, and look again.",
+            "A missed mode",
+            "The other mode holds 70 percent of the probability, and these chains never find it. Their effective sample size still looks good, about 6000. Start the chains at random points and compare.",
             "corrected",
             {"hill": "two"},
         ),
         Example(
-            "Hot walkers find the way",
-            "For the hot walkers there is hardly a valley between the hills. They cross it and hand their place to the cold one, which is the one you see jump.",
+            "Parallel tempering",
+            "For the hot chains there is hardly a barrier between the modes. They cross it and swap states with the cold chain, which is the one that jumps.",
             "swapping",
             {"hill": "two"},
         ),
         Example(
-            "Steps that are too long",
-            "Nobody asks at the end whether a step may be made, so on the steep sides the walkers are thrown further and further. The next method makes the same steps, asks, and keeps all of them.",
+            "Step size too large",
+            "Without an accept/reject step the chains diverge on the steep sides. MALA uses the same proposals, rejects the bad ones, and stays stable.",
             "langevin",
             {"size": 0.3},
         ),

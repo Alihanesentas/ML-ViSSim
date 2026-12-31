@@ -2,7 +2,7 @@
 
 import pytest
 from playwright.sync_api import expect
-from test_page import SEEN, address, browser  # noqa: F401
+from test_page import SEEN, address, alone, browser, inside  # noqa: F401
 
 PHONE = {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}
 DESK = {"viewport": {"width": 1440, "height": 900}}
@@ -19,7 +19,7 @@ def visit(browser, address):  # noqa: F811
         page = context.new_page()
         page.add_init_script(SEEN)
         page.on("pageerror", lambda error: problems.append(str(error)))
-        page.goto(f"{address}{place}")
+        page.goto(alone(f"{address}{place}"))
         page.wait_for_load_state("networkidle")
         return page
 
@@ -41,17 +41,19 @@ def test_the_guide_has_contents_and_a_list_of_words_and_fits(visit, settings):
 def test_an_example_opens_with_its_part_beside_it(visit):
     page = visit("guide.html")
     page.locator("#holes .open a").nth(1).click()
+    # The lab opens it, and the part stands beside it there as well.
+    page = inside(page)
     page.wait_for_function(IDLE)
     beside = page.locator(".beside")
-    expect(beside.locator("h2")).to_have_text("Matrix factorisation")
+    expect(beside.locator("h2")).to_have_text("Matrix factorization")
     chosen = page.locator("#example option:checked")
-    expect(chosen).to_have_text("Too many numbers", timeout=30000)
+    expect(chosen).to_have_text("Rank too high", timeout=30000)
     # The other example of the same page opens without leaving it.
-    beside.get_by_role("link", name="Two tastes behind it all").click()
-    expect(chosen).to_have_text("Two tastes behind it all")
+    beside.get_by_role("link", name="A table of rank two").click()
+    expect(chosen).to_have_text("A table of rank two")
     # The one that is open is marked, until a setting is changed.
     mark = beside.locator(".open [aria-current]")
-    expect(mark).to_have_text("Two tastes behind it all")
+    expect(mark).to_have_text("A table of rank two")
     page.wait_for_function(IDLE)
     page.locator("#data-controls input[type=range]").first.press("ArrowRight")
     expect(mark).to_have_count(0)

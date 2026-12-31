@@ -16,7 +16,7 @@ export function showLog(step) {
   const { runs } = state, known = runs[0].epoch[0] !== null, epochs = known && document.querySelector("[name=log]:checked").value === "epoch";
   $("log-by").hidden = !known;
   if (shown?.runs !== runs || shown.epochs !== epochs) {
-    const steps = runs.map((run) => stepsOf(run, epochs)), heads = runs.flatMap(({ walker }) => ["w0", "w1", "cost", "above lowest", "slope"].map((name) => element("th", { style: `--run:var(${walker.color})`, title: nameOf(walker) }, element("i", { class: "dot" }), name)));
+    const steps = runs.map((run) => stepsOf(run, epochs)), heads = runs.flatMap(({ walker }) => ["w0", "w1", "cost", "above minimum", "slope"].map((name) => element("th", { style: `--run:var(${walker.color})`, title: nameOf(walker) }, element("i", { class: "dot" }), name)));
     shown = { runs, epochs, steps, rows: Math.max(...steps.map((list) => list.length)), high: 0, now: -1 };
     table.replaceChildren(element("thead", {}, element("tr", {}, element("th", {}, epochs ? "Epoch" : "Step"), ...heads)), element("tbody"));
   }

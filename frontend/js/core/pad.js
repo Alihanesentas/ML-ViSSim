@@ -41,7 +41,7 @@ export function connectPad({ state, drop, play, showControls, changed, begins })
   function showHint() {
     const own = state.plan.shape === "drawing";
     $("clear").hidden = !own;
-    $("pad-hint").textContent = own ? `Every stroke adds to the shape and begins a new ${begins}.` : "Draw here to use a shape of your own.";
+    $("pad-hint").textContent = own ? `Every stroke adds to the shape and restarts the ${begins}.` : "Draw your own shape here.";
   }
 
   $("clear").addEventListener("click", empty);
