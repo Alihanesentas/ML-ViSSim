@@ -11,6 +11,9 @@
   uploaded.
 - **Checks:** a gradient check, convergence, generalization, other initializations, cross-validation, and for equations the error against a
   solver, the residual at new points and the agreement with other networks.
+- **Training, validation and test rows in the lab:** one bar shares them out, by its borders or by typed percentages. The screen **Loss** draws the
+  cost of the training and the validation rows side by side and marks the step with the lowest validation cost. A table of at least 50
+  rows begins with 60, 20 and 20 %. The test rows have no part in the training, the mark or the scale of the columns.
 - **The plane of the training:** with more than two weights the cost surface is the plane through the final weights in which they moved most.
 - **Equations of every simulation in the lab:** the screen **Math** shows the equations of the selected simulation at its current step, with the
   numbers of that step. They come from the calculation itself, and a test puts them into every formula again.
