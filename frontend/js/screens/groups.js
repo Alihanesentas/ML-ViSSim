@@ -4,7 +4,7 @@ import { RowMap } from "../playground/rowmap.js";
 /** k-means on all columns at once. It hands on to which group each row belongs. */
 export const groups = {
   name: "groups", title: "Groups", group: "The rows", takes: ["table"], gives: "group", time: true, follows: ["row"], size: [2, 1],
-  settings: [{ name: "count", label: "How many groups", options: () => Object.fromEntries([2, 3, 4, 5, 6].map((n) => [n, `${n} groups`])) }],
+  settings: [{ name: "count", label: "How many groups", usual: "3", options: () => Object.fromEntries([2, 3, 4, 5, 6].map((n) => [n, `${n} groups`])) }],
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "The groups that k-means finds" });
     host.append(canvas);

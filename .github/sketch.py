@@ -32,16 +32,16 @@ def wait(page, js, ms=20000): page.wait_for_function(js, timeout=ms)
 def table(b, light):
     page = opened(b, "table", light=light, plan=None); page.locator("[name=source][value=table]").evaluate("(e) => e.click()"); page.set_input_files("#file", "/tmp/diabetes.csv"); page.wait_for_timeout(1500); quiet(page)
     page.evaluate("Object.assign(page.state.plan, { l2: 8, steps: 300, walkers: [{algorithm: 'Adam', settings: {learning_rate: 0.03}}] })")
-    page.locator("#formula").evaluate("(e) => { e.value = 'h[i] = tanh(a1[i]*age + a2[i]*sex + a3[i]*bmi + a4[i]*bp + a5[i]*s1 + a6[i]*s2 + a7[i]*s3 + a8[i]*s4 + a9[i]*s5 + a10[i]*s6 + b[i])\\n150 + 60*(sum(i, 1, 3, v[i]*h[i]) + c)'; e.dispatchEvent(new Event('change')); }"); page.wait_for_timeout(1500); quiet(page); return page
+    page.locator("#formula").evaluate("(e) => { e.value = 'h[i] = tanh(a1[i]*age + a2[i]*sex + a3[i]*bmi + a4[i]*bp + a5[i]*s1 + a6[i]*s2 + a7[i]*s3 + a8[i]*s4 + a9[i]*s5 + a10[i]*s6 + b[i])\\n150 + 60*(sum(i, 1, 3, v[i]*h[i]) + c)'; e.dispatchEvent(new Event('change')); }"); page.wait_for_timeout(1500); quiet(page); page.locator('#fold').click(); page.locator('#fold').click(); return page
 def add(page, name): page.click("#plus"); page.click(f"#menu button:text-is('{name}')"); page.wait_for_timeout(400)
 which = os.environ.get("WHICH", "made")
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
     if which == "made":
-        page = opened(b, "made"); step("test", lambda: tested(page)); shot(page, "made-end"); at(page, 8); shot(page, "made-8")
+        page = opened(b, "made"); step("test", lambda: tested(page)); shot(page, "made-end"); at(page, 60); shot(page, "made-60")
         def turn():
             page.click("#step-in"); print("NOTE turn", page.locator("#weights").locator("xpath=..").inner_text()[:60].replace("\n", " "), page.evaluate("JSON.stringify(page.state.plan.turn.step)"))
-            i = page.locator("#weights .weight input[type=number]").nth(1); print("NOTE weight", i.input_value()); i.fill("6"); i.press("Enter"); quiet(page); at(page, 40); shot(page, "turn"); print("NOTE costs", page.evaluate("JSON.stringify([page.state.result.before[0].cost.at(-1), page.state.result.runs[0].cost.at(-1), page.state.result.before[0].cost[7], page.state.result.runs[0].cost[7], page.state.result.runs[0].cost[8]])"))
+            i = page.locator("#weights .weight input[type=number]").nth(1); print("NOTE weight", i.input_value()); i.fill("6"); i.press("Enter"); quiet(page); at(page, 9999); shot(page, "turn"); print("NOTE costs", page.evaluate("JSON.stringify([page.state.result.before[0].cost.at(-1), page.state.result.runs[0].cost.at(-1), page.state.result.before[0].cost[7], page.state.result.runs[0].cost[7], page.state.result.runs[0].cost[8]])"))
             page.click("#step-in"); quiet(page); print("NOTE undone", page.evaluate("JSON.stringify([page.state.result.before.length, page.state.result.runs[0].cost.at(-1), page.state.plan.weights.a_1_1 ?? Object.values(page.state.plan.weights)[1]])"))
         step("turn", turn)
         def two():
@@ -71,12 +71,5 @@ with sync_playwright() as p:
         page = opened(b, "wide", 1920, 1080); step("test", lambda: tested(page)); shot(page, "wide")
         LINK = FRIEDMAN | {"screens": [["groups", 3, 1, {"count": "4"}, "free"], ["data", 3, 1, {"map": "umap", "colour": "y"}], ["features", 6, 1, {}]]}
         page = opened(b, "link", plan=LINK); print("NOTE link", page.evaluate("JSON.stringify(desk.layout)"))
-        def pages():
-            page.set_default_timeout(20000)
-            for name, address in json.load(open(root / ".github" / "pages.json")):
-                try:
-                    page.evaluate("async ([name, address]) => { const { page: make } = await import('/js/screens/page.js'); const { SCREENS } = await import('/js/screens/index.js'); if (!SCREENS.some((s) => s.name === name)) SCREENS.push(make(name, name, address)); desk.layout = []; desk.add(name, { at: [4, 2] }); }", [name, address]); wait(page, "/ of ([2-9]|[1-9][0-9]+)$/.test(document.querySelector('.own-bar output').textContent)", 15000); print("NOTE page ok", name, page.locator(".own-bar output").inner_text())
-                except Exception as e: print("NOTE page NOT", name, str(e)[:80].replace("\n", " "), page.locator(".own-bar output").inner_text())
-        step("pages", pages)
     b.close()
 server.terminate(); t = open("/tmp/err").read(); print("NOTE server", t[-1500:].replace("\n", " ~ ") if "Traceback" in t else "ok")

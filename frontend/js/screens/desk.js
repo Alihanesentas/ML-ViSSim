@@ -6,7 +6,7 @@
 //   gives:    a word for what it hands on, one value for every row, or nothing
 //   time:     true if it has steps. Then it can follow the shared bar, or go its own way with a bar of its own
 //   follows:  what else makes it draw again: "row", "held", "given"
-//   settings: [{ name, label, options(board) }], shown above it and kept with the layout
+//   settings: [{ name, label, options(board), usual }], shown above it and kept with the layout
 //   size:     [columns, rows] on the desk at first
 //   open(host, desk): gives { show(board, { large, changed }), close() }. The step on the board is the one it has to show
 // and nothing else about it is known here. The list of all screens is index.js.
@@ -60,7 +60,7 @@ export class Desk {
       /** One value for every row. It is gone when the screen is closed. */
       give: (values, label) => { this.board.given = { ...this.board.given, [one.id]: { label, values, from: one.id } }; this.put({ given: this.board.given }); },
       /** How many steps it has. Without a word it has those of the training. */
-      steps: (last) => { if (one.last !== last) { one.last = last; this.#bar(one); this.#show(one, ["step"]); } },
+      steps: (last) => { if (one.last !== last) { if (one.last === undefined && one.clock) one.clock.time = last; one.last = last; this.#bar(one); this.#show(one, ["step"]); } },
       again: () => this.#show(one, []),
     };
   }
@@ -89,7 +89,7 @@ export class Desk {
 
   // ---- Time
 
-  #lastOf(one) { return one.last ?? this.board.last ?? 1; }
+  #lastOf(one) { return one.last ?? (one.kind.takes.length ? this.board.last ?? 0 : 0); }
 
   /** The board with the step a screen has to show. One that has fewer steps than the training waits at its end. */
   #seenBy(one) {
@@ -111,11 +111,11 @@ export class Desk {
   #bar(one) {
     if (!one.clock) return;
     const [play, time, said] = one.bar.children, { step } = this.#seenBy(one), last = this.#lastOf(one);
-    Object.assign(time, { max: last, value: one.clock.playing ? one.clock.time : step });
+    Object.assign(time, { max: Math.max(last, 1), value: one.clock.playing ? one.clock.time : step });
     fill(time);
     play.setAttribute("aria-label", one.clock.playing ? "Pause" : "Play");
     play.querySelector("path").setAttribute("d", one.clock.playing ? PAUSE : PLAY);
-    said.textContent = `${step} of ${last}`;
+    said.textContent = last ? `${step} of ${last}` : "";
   }
 
   #barOf(one) {
@@ -149,9 +149,9 @@ export class Desk {
 
   add(name, { at, settings, free } = {}) {
     const kind = SCREENS.find((one) => one.name === name);
-    if (!kind) return;
+    if (!kind) return null;
     const id = `${name}-${++this.latest}`, button = (label, d, onclick) => element("button", { type: "button", "aria-label": `${label} ${kind.title}`, title: label, onclick }, icon(d));
-    const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...settings }, at: [...(at ?? kind.size)], said: element("p", {}), more: element("div", { class: "more" }) };
+    const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...Object.fromEntries((kind.settings ?? []).map((one) => [one.name, one.usual])), ...settings }, at: [...(at ?? kind.size)], said: element("p", {}), more: element("div", { class: "more" }) };
     const body = element("div", { class: "body" }), corner = element("i", { class: "corner", "aria-hidden": "true" });
     const head = element("header", {}, element("h2", {}, kind.title), one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Follows the shared bar. Let it go its own way", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.#large(one)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
     one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, body, ...(kind.time ? [one.bar = this.#barOf(one)] : []), corner);

@@ -69,4 +69,4 @@
 .screen header .link[aria-pressed=false] { color: var(--run-2); }
 .screen header .link svg { width: 16px; }
 .screen:has(> .own-bar:not([hidden])) .body:has(> .labels), .screen:has(> .own-bar:not([hidden])) .body.page { margin-bottom: 6px; }
-#step-in { flex: none; width: auto; height: 32px; padding: 0 12px; margin-right: 14px; border-radius: var(--round) !important; font-size: 13px; }
+#timeline #player #step-in { flex: none; width: auto; height: 32px; padding: 0 12px; margin-right: 14px; border-radius: var(--round) !important; font-size: 13px; }

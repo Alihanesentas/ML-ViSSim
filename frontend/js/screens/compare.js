@@ -31,7 +31,7 @@ export const compare = {
       rows.forEach((one, k) => {
         const own = one.name === "own", y = tall * (k + 0.5), x = (v) => left + ((width - left - 48) * v) / most, tone = own ? color(model.color) : color("--soft");
         pen.fillStyle = own ? color("--ink") : color("--soft"); pen.textAlign = "left"; pen.fillText(one.label, 0, y + 4);
-        pen.textAlign = "right"; pen.fillText(short(one.mean, 3), width, y + 4);
+        pen.textAlign = "right"; pen.fillText(short(one.mean, 3), width - 2, y + 4);
         Object.assign(pen, { fillStyle: tone, globalAlpha: 0.55 });
         for (const v of one.errors) { pen.beginPath(); pen.arc(x(v), y, 3, 0, 7); pen.fill(); }
         pen.globalAlpha = 1; pen.fillStyle = color("--ink"); pen.fillRect(x(one.mean) - 1, y - 8, 2, 16);

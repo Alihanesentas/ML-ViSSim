@@ -14,3 +14,15 @@ jobs:
       - run: pip install -q -r backend/requirements-browser.txt pillow
       - run: playwright install --with-deps chromium --only-shell > /dev/null 2>&1
       - run: python .github/sketch.py
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy: {fail-fast: false, matrix: {part: [0, 1, 2, 3]}}
+    env: {PART: "${{ matrix.part }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
+      - run: pip install -q -r backend/requirements-browser.txt pillow
+      - run: playwright install --with-deps chromium --only-shell > /dev/null 2>&1
+      - run: python .github/pages.py
