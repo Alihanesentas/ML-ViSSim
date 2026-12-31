@@ -298,13 +298,6 @@ body:has(> #ruler) .number { padding: 10px 14px; background: var(--field); }
 #ruler button { width: 40px; background: none; }
 #ruler i { height: 3px; width: 14px; }
 #ruler [aria-current=true] i { width: 34px; }
-@media (max-width: 760px) {
-  #picture { inset: 0 0 46vh; border: 0; border-bottom: 2px solid var(--seam); }
-  body:has(> #ruler) > .top { right: 0; }
-  body:has(> #ruler) article { width: 100%; padding: 0 20px; }
-  article h1 { font-size: 42px; }
-  article h2 { font-size: 31px; }
-}
 
 /* ---- The playground: its bench is a panel too, and what is written stands in the dark */
 #bench { --page: var(--panel); background: var(--panel); }
@@ -388,7 +381,6 @@ article + article { border-top: 2px solid var(--seam); }
 #picture #fit { bottom: 84px; }
 #picture.on-data #fit { bottom: calc(50vh - min(28.5%, 44vh)); }
 article p i, article p var { font-family: var(--large); font-style: italic; }
-@media (max-width: 760px) { #caption { display: none; } #picture #who { left: 20px; bottom: 4px; } #picture #fit { bottom: 8px; } #picture.on-data #fit { bottom: 6%; } }
 
 /* ---- The dark look: settings stand on a line instead of in a box, and no key is brighter than the picture */
 :root:not([data-theme=light]) {
