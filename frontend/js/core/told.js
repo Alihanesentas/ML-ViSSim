@@ -43,6 +43,6 @@ function rowOf({ text, value, given, numbers = "", words, best, below }, k, bare
   // The numbers stand in a line of their own if both together are too long for one. The formula is written larger. This
   // is asked with numbers of a usual length, so that a row does not change its place from step to step.
   const usual = given && numbered(text, Object.fromEntries(Object.keys(given).map((name) => [name, 0.123])));
-  const long = !!numbers || (!!given && 6.5 * text.replace(/[_ ]/g, "").length + 5 * usual.length > 170);
+  const long = !!numbers || (!!given && 6.5 * text.replace(/[_ ]/g, "").length + 5 * usual.length > 155);
   return { long, key: `${k} ${text}`, text, value: value ?? NaN, words, best, bare, given, numbers: given ? numbered(text, given) : numbers, ...(below ? { below: () => below.map(({ rows, total }) => ({ rows: rows.map((one, i) => rowOf(one, i, false)), total: total && { ...total, numbers: "" } })) } : {}) };
 }

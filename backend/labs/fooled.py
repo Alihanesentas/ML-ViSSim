@@ -122,17 +122,27 @@ def _moved(attack, net, x, before, now, y, want, s, step):
         slope = steepness(other, (before if small else x)[None], y, want)[0]
         lead = "The gradient g of the loss gives every pixel its direction, three of 64"
     sign, found = "+" if want is None or attack is by_chance else "-", []
+    if small:
+        k = int(np.argsort(-np.abs(slope), kind="stable")[0])
+        step_, lowest, highest = most / 8, max(x[k] - most, 0), min(x[k] + most, 1)
+        moved = before[k] + (1 if sign == "+" else -1) * step_ * np.sign(slope[k])
+        return [
+            equation(
+                f"Pixel in {_pixel(k)}, which has the largest gradient g of the loss",
+                line(f"v = u {sign} a*sign(g)", moved, u=before[k], a=step_, g=slope[k]),
+            ),
+            equation(
+                "Back to at most ε away from its first value x, and between 0 and 1",
+                line("l = max(x - ε, 0)", lowest, x=x[k], ε=most),
+                line("h = min(x + ε, 1)", highest, x=x[k], ε=most),
+                line("u_new = min(max(v, l), h)", now[k], v=moved, l=lowest, h=highest),
+            ),
+        ]
     for i, k in enumerate(np.argsort(-np.abs(slope), kind="stable")[:3], 1):
         letter = "c" if attack is by_chance else "g"
         way = f"{sign} a*sign({letter}_{i})"
-        names = {f"{letter}_{i}": slope[k], "a": most / 8 if small else step / 10 * most}
-        if small:
-            text = f"min(max(min(max(u_{i} {way}, x_{i} - ε), x_{i} + ε), 0), 1)"
-            names |= {f"u_{i}": before[k], f"x_{i}": x[k], "ε": most}
-        else:
-            text = f"min(max(x_{i} {way}, 0), 1)"
-            names |= {f"x_{i}": x[k]}
-        found.append(line(text, now[k], **names))
+        names = {f"{letter}_{i}": slope[k], "a": step / 10 * most, f"x_{i}": x[k]}
+        found.append(line(f"min(max(x_{i} {way}, 0), 1)", now[k], **names))
     return [equation(lead, *found)]
 
 
