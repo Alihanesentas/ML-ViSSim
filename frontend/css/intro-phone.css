@@ -1,6 +1,6 @@
 /* The introduction on a phone: every part is a page, with its picture above its words. One swipe brings the next, and both move together. */
 html, body { height: 100%; overflow: hidden; }
-body { --frame: clamp(168px, 100dvh - 446px, 50dvh); --across: 100vw; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); height: 100dvh; font-size: 16px; line-height: 1.42; }
+body { --frame: clamp(168px, 100dvh - 434px, 54dvh); --across: 100vw; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); height: 100dvh; font-size: 16px; line-height: 1.42; }
 body > .top:not(#none) { position: static; padding: 6px 8px 6px 20px; background: var(--panel); border: 0; }
 .top .skip { padding: 10px 0; }
 #ruler, #caption, #who, .wide, #picture :is(.fit, #fit, #shelf) { display: none; }

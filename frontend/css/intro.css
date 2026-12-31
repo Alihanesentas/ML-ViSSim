@@ -38,10 +38,10 @@ article a { pointer-events: auto; }
 section { min-height: 100vh; }
 /* What only a phone needs, see intro-phone.css */
 .frame, #turn { display: none; }
-section > div:not(.frame) { display: grid; align-content: center; min-height: 100vh; }
+section > div:not(.frame, .player) { display: grid; align-content: center; min-height: 100vh; }
 .long { height: 260vh; }
 .longest { height: 520vh; }
-:is(.long, .longest) > div:not(.frame) { position: sticky; top: 0; }
+:is(.long, .longest) > div:not(.frame, .player) { position: sticky; top: 0; }
 article h1 { margin: 0 0 18px; font-size: clamp(40px, 5.2vw, 76px); line-height: 1; font-weight: 600; letter-spacing: -.01em; }
 article h2 { margin: 0 0 14px; font-size: clamp(28px, 2.9vw, 42px); line-height: 1.08; font-weight: 600; }
 article p { max-width: 27em; margin: 0 0 16px; color: color-mix(in srgb, var(--ink) 82%, var(--soft)); }
