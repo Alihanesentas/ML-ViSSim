@@ -98,9 +98,11 @@ def test_the_examples_show_what_they_say(page, example, says):
 
 def test_the_two_pages_link_to_each_other(page):
     page.locator(".pages > details > summary").click()
+    page.locator(".pages details summary", has_text="Optimization").click()
     page.get_by_role("link", name="Optimizers on a cost surface").click()
     page.wait_for_selector("#numbers .run")
     page.locator(".pages > details > summary").click()
+    page.locator(".pages details summary", has_text="Neural networks").click()
     page.get_by_role("link", name="Neural network (MLP)").click()
     trained(page)
 

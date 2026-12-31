@@ -1014,7 +1014,7 @@ def _bandits():
     pays = bandits._pays(s)
     lost = pays.max() - pays
     last = list(bandits.greedy(s))[-1].scores
-    found = next(float(told) for told, what in last if "lost" in what)
+    found = next(float(told) for told, what in last if "regret" in what)
     # The page shows three digits, which adds at most half of the last one.
     shown = 0.5 * 10 ** (math.floor(math.log10(found)) - 2)
     error = np.sqrt(200 * lost.var() / bandits.GAMES)
@@ -1852,7 +1852,7 @@ def _upper_bounds():
     for seed in range(3):
         # Their bonus is that of numbers between 0 and 1, as wide as a bell of 0.5 and a size of 2.
         s = settings_of("bandits", "bounds", bold=2.0, noise=0.5, rounds=2000, data_seed=seed)
-        lost = list(bandits.bounds(s))[-1].marks["lost by not knowing"]
+        lost = list(bandits.bounds(s))[-1].marks["regret"]
         less = bandits._pays(s).max() - bandits._pays(s)
         less = less[less > 0]
         most = 8 * np.log(2000) * (1 / less).sum() + (1 + np.pi**2 / 3) * less.sum()

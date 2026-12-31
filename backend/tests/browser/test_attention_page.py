@@ -161,7 +161,7 @@ def test_late_numbers_of_the_heads_do_no_harm(page, address):  # noqa: F811
     page.wait_for_timeout(300)
     expect(page.locator("#heads small").first).to_have_text("")
     page.evaluate("window.held[1]()")
-    expect(page.locator("#heads small").first).to_contain_text("Looks")
+    expect(page.locator("#heads small").first).to_contain_text("Attends")
 
 
 def test_an_own_sequence(page, address):  # noqa: F811

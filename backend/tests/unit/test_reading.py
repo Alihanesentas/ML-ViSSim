@@ -27,8 +27,8 @@ def test_a_function_that_is_the_cost(read):
     found = read("w0^2 + 3 w1^2")
     assert found["lines"] == ["cost = w0² + 3·w1²"]
     assert found["does"] == [
-        "It is the cost itself and needs no data. Use x to predict y instead.",
-        "Changing the signs of w0 and w1 together changes nothing.",
+        "This is the cost itself. No data is needed. Use x to predict y instead.",
+        "Symmetric: changing the signs of w0 and w1 together leaves the cost unchanged.",
     ]
 
 
@@ -38,16 +38,16 @@ def test_a_function_that_is_the_cost(read):
     + [("w1 tanh(w0 x)", False), ("w0 + w1^2 x", False)],
 )
 def test_whether_the_two_numbers_only_add_up(read, formula, adds_up):
-    assert any("only add up" in text for text in read(formula)["does"]) == adds_up
+    assert any("enter linearly" in text for text in read(formula)["does"]) == adds_up
 
 
 @pytest.mark.parametrize(
     ("formula", "loss", "doubt"),
     [
         ("w0 + tnah w1", "", "Did you mean tanh?"),
-        ("w0^2", "", "w1 does not appear"),
+        ("w0^2", "", "w1 does not occur"),
         ("w0 + w1 x", "p^2", "does not use y"),
-        ("log(w0) + w1", "", "no value at about 50 % of the places shown"),
+        ("log(w0) + w1", "", "no value at about 50 % of the points shown"),
     ],
 )
 def test_doubts(read, formula, loss, doubt):

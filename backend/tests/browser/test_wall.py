@@ -65,7 +65,7 @@ def test_too_much_work_is_said_and_not_waited_for(page):  # noqa: F811
 
 def test_every_algorithm_trains_the_same_network(page):  # noqa: F811
     with page.expect_response("**/train_algorithms") as answer:
-        page.locator("label", has_text="Algorithms").click()
+        page.locator("label", has_text="Optimizers").click()
     many = answer.value.json()
     settled(page)
     assert colours(page, "wall") > 100

@@ -296,7 +296,7 @@ METHODS = {
     "naive": ("Naive Bayes", shapes),
     "linear": ("Linear discriminant analysis (LDA)", shapes),
     "square": ("Quadratic discriminant analysis (QDA)", shapes),
-    "nearest": ("Nearest neighbours", neighbours),
+    "nearest": ("k-nearest neighbours", neighbours),
     "tree": ("Decision tree", one_tree),
     "forest": ("Random forest", forest),
     "ada": ("AdaBoost", ada_boost),

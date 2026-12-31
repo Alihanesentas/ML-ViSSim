@@ -122,4 +122,4 @@ def test_a_three_becomes_an_eight():
     net, _, y, steps = attacked("small", 8)
     assert (net(steps[-1]).argmax(axis=1) == 8)[y == 3].mean() > 0.9
     *_, last = LAB.methods["small"].run(settings("small", want="eight"))
-    assert "the network says 8" in last.say
+    assert "the network predicts 8" in last.say

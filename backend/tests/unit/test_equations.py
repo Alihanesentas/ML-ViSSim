@@ -73,7 +73,7 @@ def test_the_network_fits_its_equations_and_its_weights(text, layers):
 
 @pytest.mark.parametrize(
     ("text", "why"),
-    [("u + 3 = 0", "no slope"), ("u'(0) = 1", "only conditions"), ("u'' = ", "empty"),
+    [("u + 3 = 0", "no derivative"), ("u'(0) = 1", "only conditions"), ("u'' = ", "empty"),
      ("d²u/dt = 1", "different orders"), ("u' = 1 = 2", "more than one ="), ("u' = (1", "read"),
      ("u_xxxxx = 1", "order"), ("u_t + u' = 0", None), ("u_t = u_xx + u'", "direction")],
 )  # fmt: skip
@@ -118,7 +118,7 @@ def test_the_calculated_solution_is_the_exact_one(text, exact):
     ("text", "why"),
     [
         ("u' = -u(t - 1)", "another place"),
-        ("u' = u^2", "runs away"),
+        ("u' = u^2", "diverges"),
         ("(u')^2 = u", "not linear"),
         ("u' = -k u", "not a fixed number"),
     ],

@@ -201,7 +201,7 @@ def test_start_on_the_surface(page):
     page.wait_for_function("old => document.getElementById('start0').value !== old", arg=before)
     ready(page)
     for tab in ("2D map", "Linear"):
-        page.click(f"text={tab}")
+        page.locator("#stage label", has_text=tab).click()
 
 
 def test_learning_rates(page):
@@ -283,8 +283,8 @@ def test_models_without_a_surface(page):
     title = page.locator("#other-fit .title").last
     before = title.text_content()
     page.locator("#errors circle[fill=transparent]").first.click()
-    expect(title).to_have_text("Target y with neighbours 1")
-    assert before != "Target y with neighbours 1"
+    expect(title).to_have_text("Target y with number of neighbours k 1")
+    assert before != "Target y with number of neighbours k 1"
 
     # The answer belongs to one dataset and one model.
     page.select_option("#other", "random_forest")
@@ -576,7 +576,7 @@ def test_the_cost_by_epoch(page):
 def test_an_own_rule(page):
     page.locator(".walker select").first.select_option("OwnRule")
     ready(page)
-    page.select_option("[aria-label='Begin with a rule']", label="Momentum")
+    page.select_option("[aria-label='Start from a rule']", label="Momentum")
     ready(page)
     expect(page.locator(".walker").first.locator("input")).to_have_count(2)
     # The same numbers as the built-in momentum next to it give the same walk.

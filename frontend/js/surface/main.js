@@ -688,7 +688,7 @@ async function begin(current) {
   state.model = state.catalog.models.find((m) => m.name === "curve_regression");
   addWalker("GradientDescent");
   addWalker("Momentum");
-  state.own = state.catalog.functions.find((f) => f.label === "Bowl with waves");
+  state.own = state.catalog.functions.find((f) => f.label === "Bowl with ripples");
   $("model").value = state.model.name;
   showSettings(settingChanged);
   if (location.hash.length > 1) recall();
