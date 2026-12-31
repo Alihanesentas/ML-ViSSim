@@ -7,12 +7,13 @@ import { cssColor, onTheme } from "../core/theme.js";
 import { Desk } from "../screens/desk.js";
 import { LAYOUTS, SOLVING } from "../screens/index.js";
 import { summands, written } from "../core/algebra.js";
+import { bringing } from "./bring.js";
 import { Logs } from "./logs.js";
 import { Panels, icon, stripOf } from "./panels.js";
 import { middleRow } from "./profile.js";
 import { Shelf } from "./shelf.js";
 
-let page, desk, before, stepIn, undo, panels, shelf, logs, pictured;
+let page, desk, before, stepIn, undo, panels, shelf, logs, ways, pictured;
 
 export function begin(given) {
   page = given;
@@ -38,10 +39,11 @@ export function begin(given) {
   stepIn = element("button", { type: "button", id: "step-in", onclick: () => page.stepIn() });
   undo = element("button", { type: "button", id: "take-back", hidden: true, title: "Back to the model as it was", onclick: () => page.takeBack() });
   $("now").after(undo, stepIn);
-  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { state.plan.screens = desk.layout; page.remember(); }, troubled: () => troubled() });
+  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { state.plan.screens = desk.layout; ways?.empty(!desk.dock.tree); page.remember(); }, troubled: () => troubled() });
   desk.request = page.asked;
   desk.acts = page.acts;
-  shelf = new Shelf(goods, desk, { example: page.example, fold: panels.fold("right"), taken: () => { if (matchMedia("(max-width: 1100px)").matches) panels.set("right", false); } });
+  ways = bringing(desk, page, { open: (id) => settings(id)(), taken: (name) => offer(name)() });
+  shelf = new Shelf(goods, desk, { data: ways.goods, example: page.example, fold: panels.fold("right"), taken: () => { if (matchMedia("(max-width: 1100px)").matches) panels.set("right", false); } });
   logs = new Logs(below, { go: page.go, point: (id) => { const one = desk.open.find((other) => other.id === id); if (one?.aside) { logs.open("Checks"); return; } desk.point(id); }, restore: page.restore, fold: panels.fold("bottom") });
   logs.onopen = () => { if (!panels.open("bottom")) panels.set("bottom", true); };
   desk.mount("checks", logs.panels.Checks);
@@ -64,6 +66,9 @@ export function layOut(plan) {
   const wanted = plan.screens && typeof plan.screens === "object" ? plan.screens : plan.law || plan.equations.length ? SOLVING : Object.values(LAYOUTS)[0];
   if (JSON.stringify(wanted) !== JSON.stringify(desk.layout)) desk.layout = structuredClone(wanted);
 }
+
+/** The table somebody has brought is on the desk at once, before the model has learned from it. */
+export function showSheet() { desk.put({ sheet: page.state.plan.data.kind === "table" && page.state.table?.sheet ? page.state.table : null }); }
 
 /** The model as it stands goes into the history. What only belongs to the view does not count as a change. */
 function note() {
@@ -169,7 +174,7 @@ export function showLab() {
     const table = things.table ?? desk.board.table;
     if (!result.each.some((_, k) => equation.kinds[k] === "measured")) { const end = said({ result }, run, run.path.length - 1).predict(seen.columns, seen.y.length); things.table = { ...table, y: Array.from(result.truth ? result.truth(seen.columns, seen.y.length) : end) }; }
   }
-  desk.put({ ...things, equation: equation || null, target: !result.solves || null, rows: !result.solves || null, model, training: wayOf(result), ...now() });
+  desk.put({ ...things, equation: equation || null, target: !result.solves || null, rows: !result.solves || null, model, training: wayOf(result), sheet: plan.data.kind === "table" && state.table?.sheet ? state.table : null, ...now() });
   drawWay();
   shelf.fresh();
   logs.steps(result, now().step);
