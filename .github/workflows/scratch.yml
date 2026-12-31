@@ -1,5 +1,5 @@
 name: Scratch
-on: {push: {branches: ["scratch/plain-names*"]}}
+on: {push: {branches: ["scratch/plain-names*", "scratch/look*"]}}
 permissions: {contents: read}
 jobs:
   unit:
