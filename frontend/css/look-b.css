@@ -13,7 +13,7 @@ legend { border-top: 3px solid #111; }
 #player button { --field: var(--cat); }
 .lab-green { --cat: #9bd63d; }
 body:has(> #index) { grid-template-columns: 1fr; background: #111; }
-body:has(> #index) > .top { grid-column: 1; min-height: 0 !important; background: #fff; }
+body:has(> #index) > .top { grid-column: 1; min-height: auto !important; background: #fff; }
 .top h1 { max-width: none; font-size: clamp(60px, 11.4vw, 168px); letter-spacing: -.02em; }
 .top .lead { max-width: none; margin: 16px 0 12px; }
 #shown, #categories { display: none !important; }
@@ -29,3 +29,5 @@ body:has(> #ruler) { background: var(--cat); --page: var(--cat); --panel: var(--
 article p { color: #111; } #picture { background: #fff; border-color: #111; border-width: 3px; }
 body:has(> #ruler) > .top { background: #111; } body:has(> #ruler) > .top a { color: #fff; }
 @media (max-width: 860px) { #index { grid-template-columns: 1fr; } .top h1 { font-size: 74px; } #index a { padding-block: 7px; } }
+.top { padding-block: 14px 22px !important; } .top h1 { margin: 0 0 8px; } #index h3 { white-space: normal; }
+.stage-label, [class*=label] { --page: #fff; }
