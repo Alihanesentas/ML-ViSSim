@@ -7,7 +7,7 @@ body > .top:not(#none) { position: static; padding: 6px 8px 6px 20px; background
 /* The one scene that draws all surfaces. Each picture is a copy of it. */
 #picture:not(#none) { inset: 0 auto auto 0; width: var(--across); height: var(--frame); border: 0; visibility: hidden; }
 
-article:not(#none) { grid-row: 2; width: auto; padding: 0; overflow: hidden auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; pointer-events: auto; }
+body > article:not(#none) { grid-row: 2; width: auto; padding: 0; overflow: hidden auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; pointer-events: auto; }
 article::-webkit-scrollbar { display: none; }
 article section { display: flex; flex-direction: column; min-height: 100%; height: auto; scroll-snap-align: start; scroll-snap-stop: always; border-bottom: 2px solid var(--seam); }
 article section > div:not(.frame, .player) { position: static; display: block; min-height: 0; padding: 14px 20px 12px; }
