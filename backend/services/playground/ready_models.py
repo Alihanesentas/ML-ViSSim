@@ -109,7 +109,7 @@ def _degrees(columns: int) -> tuple[dict, ...]:
 
 
 READY = {
-    "guess": Ready("Always the mean", _guess, classes="Always the larger class"),
+    "guess": Ready("Mean (baseline)", _guess, classes="Majority class (baseline)"),
     "linear": Ready("Linear regression", _linear, classes="Logistic regression"),
     "ridge": Ready(
         "Ridge regression",
@@ -119,7 +119,7 @@ READY = {
     ),
     "polynomial": Ready("Polynomial", _polynomial, only="numbers", grid=_degrees),
     "neighbours": Ready(
-        "Nearest neighbours", _neighbours, tuple({"n_neighbors": k} for k in (5, 3, 10, 20))
+        "k-nearest neighbours", _neighbours, tuple({"n_neighbors": k} for k in (5, 3, 10, 20))
     ),
     "tree": Ready("Decision tree", _tree, tuple({"max_depth": d} for d in (None, 2, 4, 8))),
     "forest": Ready(
