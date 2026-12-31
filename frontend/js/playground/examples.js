@@ -9,7 +9,16 @@ const solving = (text, ranges, steps, data = {}, neurons = 8) => ({
   data: { formula: "", columns: Object.entries(ranges).map(([name, [low, high]]) => ({ name, low, high })), rows: 150, noise: 0, ...data },
 });
 
+/** Different first weights, the same on every computer. */
+const mixed = (names, by, far) => Object.fromEntries(names.map((name, k) => [name, Number(((((k * by) % 1) * 2 - 1) * far).toFixed(2))]));
+const EIGHT = Array.from({ length: 8 }, (_, i) => [`v${i + 1}`, ...Array.from({ length: 10 }, (_, j) => `a${i + 1}_${j + 1}`), `b${i + 1}`]).flat();
+const TEN = Array.from({ length: 10 }, (_, k) => ({ name: `x${k + 1}`, low: 0, high: 1 }));
+
 export const EXAMPLES = [
+  ["Ten features, five of them useless", "y comes from x1 to x5 alone (Friedman 1991). Every feature has a small chart, and the dashed line is the truth. Drag x1 and see x2 change with it: they only work together. x3 is the last one the network understands: watch it bend after step 100. x6 to x10 should stay flat.", {
+    formula: "h[i] = tanh(sum(j, 1, 10, a[i, j]*x[j]) + b[i])\nsum(i, 1, 8, v[i]*h[i]) + c", loss: SQUARED, l2: 0.003, weights: mixed([...EIGHT, "c"], 0.384, 2), walkers: [plain("LBFGS", { memory: 20 })], steps: 200,
+    data: { formula: "10 sin(pi x1 x2) + 20 (x3 - 0.5)^2 + 10 x4 + 5 x5", columns: TEN, rows: 500, noise: 1 },
+  }],
   ["Three columns at once", "A plane through three columns needs four weights. L-BFGS is there in a few steps, Adam takes its time. The rule that made the data was 1 + 2 x1 − 3 x2 + 0.5 x3: compare it with the numbers on the right.", {
     formula: "w0 + w1*x1 + w2*x2 + w3*x3", loss: SQUARED, weights: { w0: 0, w1: 0, w2: 0, w3: 0 },
     data: { formula: "1 + 2 x1 - 3 x2 + 0.5 x3", features: 3 }, walkers: [adam(0.1), plain("LBFGS")], steps: 200,

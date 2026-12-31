@@ -23,6 +23,7 @@ import { colorOfEquation, drawFound, drawInside, drawShares, prepareInside } fro
 import { between } from "./table.js";
 import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
+import { begin, layOut, showLab, stepLab } from "./lab.js";
 import { connectTest, leaveTest, showTest, testOf } from "./test.js";
 
 const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
@@ -50,7 +51,7 @@ const FIRST = [0.5, -0.3, 0.8, -0.6, 0.2, -0.9, 0.4];
 const firstOf = (k) => FIRST[k] ?? Number((((k * 0.618) % 1) * 2 - 1).toFixed(2));
 const WAIT = 600; // milliseconds after the last change of a formula
 
-const planOf = (plan) => structuredClone({ law: null, constants: {}, equations: [], fixed: [], axes: null, steps: 300, pieces: 1, batch: 0, l1: 0, l2: 0, spread: 2, show: "space", sides: null, weights: {}, mode: "build", ...plan, test: testOf(plan.test), data: { ...DATA, ...plan.data } });
+const planOf = (plan) => structuredClone({ turn: null, screens: null, law: null, constants: {}, equations: [], fixed: [], axes: null, steps: 300, pieces: 1, batch: 0, l1: 0, l2: 0, spread: 2, show: "space", sides: null, weights: {}, mode: "build", ...plan, test: testOf(plan.test), data: { ...DATA, ...plan.data } });
 const state = { catalog: null, plan: planOf(EXAMPLES[0][2]), names: [], table: null, result: null, time: 0, playing: false, through: null, reading: null, field: null, look: {} };
 const scene = new Scene($("surface"), $("labels"), { names: ["", "", "cost"], notes: true });
 const algorithm = (walker) => state.catalog.algorithms.find((a) => a.name === walker.algorithm);
@@ -61,7 +62,13 @@ const columns = () => (state.plan.data.kind === "table" ? (state.table?.columns 
 
 /** What the backend gets of a plan. */
 function asked(plan) {
-  const { kind, ...data } = plan.data, { mode, test, ...rest } = plan;
+  const { kind, ...data } = plan.data, { mode, test, screens, turn: _, ...rest } = plan;
+  const { turn } = plan;
+  if (turn) {
+    // What stands in the settings now holds from this step on, and what stood there before up to it.
+    const others = Object.entries(plan.weights).filter(([name, value]) => value !== turn.shown[name]);
+    Object.assign(rest, turn.first, { turn: { step: turn.step, weights: Object.fromEntries(others), walkers: plan.walkers } });
+  }
   return { ...rest, data: kind === "table" ? { kind, content: state.table?.content ?? "", target: data.target, scaled: data.scaled, share: data.share, seed: data.seed } : { kind, ...data } };
 }
 
@@ -76,7 +83,7 @@ async function update(then) {
     again = false;
     try {
       if (!(await understand())) break;
-      const { plan } = state, body = { ...asked(plan), through: state.through };
+      const { plan } = state, body = { ...asked(plan), through: state.through, ground: "way" };
       const result = await post("run_playground", body);
       if (again) continue;
       state.asked = structuredClone(body);
@@ -141,20 +148,44 @@ function remember() {
   history.replaceState(null, "", plan.data.kind === "table" ? location.pathname : `#${encodeURIComponent(JSON.stringify(plan))}`);
 }
 
+/** Somebody stops at a step and changes something there. The settings then speak of that step. */
+function stepIn() {
+  const { plan, result } = state;
+  if (plan.turn) return stepOut(changed);
+  const step = Math.floor(state.time), shown = Object.fromEntries(Object.entries(valuesOf(result.runs[0])).map(([name, value]) => [name, Number(value.toPrecision(6))]));
+  play(false);
+  plan.turn = { step, shown, first: structuredClone({ weights: plan.weights, walkers: plan.walkers }) };
+  plan.weights = { ...shown };
+  showTurn();
+}
+function stepOut(then) {
+  const { plan } = state;
+  if (plan.turn) { Object.assign(plan, plan.turn.first, { turn: null }); showTurn(); }
+  then?.();
+}
+function showTurn() {
+  const { turn } = state.plan;
+  $("weights").closest("fieldset").querySelector("legend").firstChild.textContent = turn ? `Weights at step ${turn.step}` : "Weights at the start";
+  for (const id of ["shuffle", "take", "spread"]) $(id).hidden = !!turn;
+  showWeights();
+  showWalkers();
+  stepLab();
+}
+
 function show(result, plan) {
   const { learned, runs, reading } = result, count = learned.length;
   const ready = runs.map((run, k) => {
     const flat = floats(run.path), steps = run.cost.length;
     return { ...run, color: COLORS[k], name: nameOf(plan.walkers[k], plan.walkers), path: Array.from({ length: steps }, (_, step) => flat.subarray(step * count, (step + 1) * count)) };
   });
-  const before = state.result;
+  const before = state.result, old = result.before.map((run, k) => { const flat = floats(run.path), steps = run.cost.length; return { ...run, color: COLORS[k], path: Array.from({ length: steps }, (_, step) => flat.subarray(step * count, (step + 1) * count)) }; });
   state.checked = null;
   state.shownFormula = plan.formula;
-  state.result = { ...result, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), truth: result.truth && (result.truth.axes ? between(result.truth) : running(result.truth)), solution: result.truth?.axes ? "Calculated solution" : "Known solution", solves: reading.equations.length > 0, each: reading.equations.map(running), inside: prepareInside(result.inside), equations: plan.equations, begins: result.begins, grown: result.grown, made: plan.law && plan.constants, spans: plan.data.kind === "made" ? structuredClone(plan.data.columns) : null, used: reading.columns };
+  state.result = { ...result, before: old, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), truth: result.truth && (result.truth.axes ? between(result.truth) : running(result.truth)), solution: result.truth?.axes ? "Calculated solution" : "Known solution", solves: reading.equations.length > 0, each: reading.equations.map(running), inside: prepareInside(result.inside), equations: plan.equations, begins: result.begins, grown: result.grown, made: plan.law && plan.constants, spans: plan.data.kind === "made" ? structuredClone(plan.data.columns) : null, used: reading.columns };
   $("time").max = Math.max(state.result.last, 1);
   for (const id of ["stage", "facts", "record"]) $(id).inert = false;
   const { surface, axes } = result;
-  if (surface) {
+  if (surface && axes) {
     scene.names = [...axes, "cost"];
     const lowest = Math.min(...surface.cost.flat());
     const same = before?.surface && JSON.stringify(before.surface) === JSON.stringify(surface);
@@ -195,6 +226,7 @@ function show(result, plan) {
   setTime(state.playing ? state.time : state.result.last);
   showPieces();
   showHand();
+  if (result.seen) showLab();
 }
 
 // ---- Can the answer be trusted?
@@ -292,8 +324,8 @@ function setTime(time) {
   const end = askedUpTo(k);
   $("now").textContent = `Step ${k} of ${result.last}${end === null ? "" : `, ${result.begins} up to ${short(end, 3)}`}`;
   // Standing still, the balls glide to their step. They follow the clock while it runs.
-  if (!$("space").hidden) scene.setTime(state.time, !state.playing);
-  if (state.shown?.result === result && state.shown.k === k) return;
+  stepLab();
+  return;
   state.shown = { result, k };
   if (!$("map").hidden) showMap();
   else if (!$("inside").hidden) showInside();
@@ -607,6 +639,7 @@ let waiting = null;
 function edited(field, text) {
   clearTimeout(waiting);
   waiting = null;
+  if (state.plan.turn) stepOut();
   field.set(text);
   $(field.name).value = text;
   if (field.name === "loss") showGoal();
@@ -912,12 +945,14 @@ function jump(change) {
 }
 
 function join(name) {
+  stepOut();
   state.plan.walkers.push(fresh(name));
   showWalkers();
   update();
 }
 
 function leave(i) {
+  stepOut();
   state.plan.walkers.splice(i, 1);
   showWalkers();
   update();
@@ -1007,7 +1042,8 @@ function open(plan) {
   state.plan = plan;
   state.names = Object.keys(plan.weights);
   showAll();
-  showMode(plan.loss && !plan.equations.length && !plan.law ? plan.mode : "build");
+  showMode("build");
+  layOut(plan);
 }
 
 /** Other columns need another formula: a weight for each of the first ones, and one alone. */
@@ -1076,7 +1112,7 @@ function recall() {
       ...training, formula: kept.formula, loss: kept.loss, weights: numbers(kept.weights), walkers: walkers.length ? walkers : [fresh("Adam")], data,
       fixed: Array.isArray(kept.fixed) ? kept.fixed.filter((name) => typeof name === "string") : [], axes: Array.isArray(kept.axes) ? kept.axes : null,
       steps: Number.isInteger(kept.steps) && kept.steps >= 10 && kept.steps <= 2000 ? kept.steps : 300, pieces: [3, 5, 10].includes(kept.pieces) ? kept.pieces : 1, show: ["fit", "map", "inside"].includes(kept.show) ? kept.show : "space", sides: Array.isArray(kept.sides) && kept.sides.length === 2 ? kept.sides : null,
-      mode: kept.mode === "test" ? "test" : "build", test: kept.test,
+      mode: kept.mode === "test" ? "test" : "build", test: kept.test, screens: kept.screens, turn: Number.isInteger(kept.turn?.step) && kept.turn.first ? kept.turn : null,
     });
   } catch {
     // An address from elsewhere, or none.
@@ -1094,6 +1130,7 @@ const TOUR = [
 showPages();
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
+begin({ state, valuesOf, asked: () => asked(state.plan), remember, stepIn });
 connect();
 // The page list leads here twice: to the models, and to the equations.
 const first = new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;
