@@ -14,18 +14,36 @@ const groups = Object.entries(PAGES), total = groups.reduce((sum, [, pages]) => 
 document.querySelector("#simulations").replaceChildren(...groups.map(([group, pages]) => element("section", { class: "topic", "data-category": slug(group) },
   element("header", {}, element("h3", {}, group), ...(AFTER[group] ? [element("small", {}, `After step ${AFTER[group]} of the introduction`)] : [])), element("div", {}, ...pages.map(card)))));
 
+// The same pages as names alone, all of them in one window, and the picture of the one that is pointed at.
+const shown = document.querySelector("#shown"), described = Object.fromEntries(Object.values(PAGES).flat().map((page) => [page[0], page]));
+function show([href, name, picture, text]) {
+  if (shown.getAttribute("href") === href && shown.firstChild) return;
+  shown.href = href;
+  shown.replaceChildren(element("img", { src: sourceOf(picture), "data-picture": picture, alt: "", width: 640, height: 400 }), element("span", {}, element("b", {}, name), text));
+}
+show(groups[0][1][0]);
+document.querySelector("#index").replaceChildren(...groups.map(([group, pages]) => element("section", {}, element("h3", {}, group), ...pages.map(([href, name]) => element("a", { href }, name)))));
+for (const kind of ["pointerover", "focusin"]) document.querySelector("#index").addEventListener(kind, ({ target }) => { const page = described[target.getAttribute?.("href")]; if (page) show(page); });
+
 // The chosen category stands in the address, so that a link leads to it and the button Back works.
 const link = (category, name, count) => element("a", { href: category ? `?category=${category}` : location.pathname, "data-category": category }, name, " ", element("small", {}, count));
-document.querySelector("#categories").replaceChildren(link("", "All", total), ...groups.map(([group, pages]) => link(slug(group), group, pages.length)));
+document.querySelector("#categories").replaceChildren(link("", "All", total), ...groups.map(([group, pages]) => link(slug(group), group, pages.length)),
+  element("span", { class: "view", role: "group", "aria-label": "Show as" }, element("a", { href: location.pathname, "data-view": "names" }, "Names"), element("a", { href: "?view=pictures", "data-view": "pictures" }, "Pictures")));
 function choose() {
   const asked = new URLSearchParams(location.search).get("category"), category = groups.some(([group]) => slug(group) === asked) ? asked : "";
+  const pictures = !!category || new URLSearchParams(location.search).get("view") === "pictures";
+  document.querySelector("#index").hidden = shown.hidden = pictures;
+  document.body.classList.toggle("in-pictures", pictures);
+  for (const one of document.querySelectorAll("#categories .view a")) one.toggleAttribute("data-on", (one.dataset.view === "pictures") === pictures);
   for (const topic of document.querySelectorAll(".topic")) topic.hidden = !!category && topic.dataset.category !== category;
-  for (const one of document.querySelectorAll("#categories a")) {
+  for (const one of document.querySelectorAll("#categories > a")) {
     if (one.dataset.category !== category) one.removeAttribute("aria-current");
     else one.setAttribute("aria-current", "true");
   }
   // The introduction and the title of the list belong to the view of everything.
-  document.querySelector("#way").hidden = document.querySelector("#all").hidden = !!category;
+  document.querySelector("#way").hidden = !!category;
+  document.querySelector("#all").hidden = !!category || !pictures;
+  document.querySelector("#simulations").hidden = !pictures;
   // On a phone the categories are one long line.
   document.querySelector("#categories [aria-current]").scrollIntoView({ block: "nearest", inline: "nearest" });
 }
