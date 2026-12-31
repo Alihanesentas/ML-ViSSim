@@ -8,14 +8,20 @@ from core.errors import InvalidInput
 from core.packing import packed
 from services.equations.reference import NoReference, solve
 from services.equations.set_up import set_up
-from services.playground import fair_test, own_data, ready_models, trust, views, walks
+from services.playground import checks, fair_test, own_data, ready_models, trust, views, walks
 from services.playground.own_model import Formulas, OwnModel
 
 MOST_WALKERS = 4
+MOST_PLACES = 30
 MOST_STEPS = 2000
 SHOWN_ROWS = 600
 MOST_EQUATIONS = 16
 MOST_PIECES = 10
+
+
+def _plain(value) -> bool:
+    """Whether it is a number that can be calculated with."""
+    return isinstance(value, int | float) and abs(value) < 1e12
 
 
 def _objects(body: dict, key: str, most: int) -> list[dict]:
@@ -57,7 +63,16 @@ def _truth(body: dict, columns: tuple[str, ...]) -> list | None:
 
 
 def _data(body: dict, known=None) -> tuple[own_data.Rows, own_data.Rows]:
-    """The rows to learn from, and new ones."""
+    """The rows to learn from and new ones, with the columns that were made from the others."""
+    seen, new = _given(body, known)
+    for one in _objects(read.table(body, "data"), "added", 1):
+        read.one_of(one, "kind", "groups", ("groups",))
+        seen, new = views.with_groups(seen, new, read.whole_number(one, "count", 3, 2, 12))
+    return seen, new
+
+
+def _given(body: dict, known=None) -> tuple[own_data.Rows, own_data.Rows]:
+    """The same with nothing but the columns of the table itself."""
     given = read.table(body, "data")
     seed = read.whole_number(given, "seed", 0, 0, 2**31 - 2)
     if read.one_of(given, "kind", "made", ("made", "table")) == "table":
@@ -271,6 +286,81 @@ def create_playground_api() -> Blueprint:
         )
         return jsonify(checked | trust.signs(model, seen, new, found) | {"begins": begins})
 
+    def _asked(body: dict):
+        """The rows, the model and the weights that somebody wants to look closer at."""
+        seen, new = _data(body)
+        model, start = _model(body, tuple(seen.columns))
+        if not model.task:
+            seen = new = own_data.NOTHING
+        given = read.table(body, "at")
+        at = [read.number(given, name, 0, -1e13, 1e13) for name in model.learned]
+        return seen, new, model, start, np.array(at)
+
+    def _first(body: dict, model: OwnModel) -> tuple:
+        """The first algorithm, ready to begin as often as wanted, and how long it learns."""
+        first = _objects(body, "walkers", MOST_WALKERS)[:1]
+        if not first:
+            raise InvalidInput("walkers must begin with the algorithm to check")
+        kind, settings = (
+            walks.usable_kind(read.text(first[0], "algorithm"), model),
+            read.table(first[0], "settings"),
+        )
+        steps = read.whole_number(body, "steps", 300, 1, MOST_STEPS)
+        batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS)
+        return lambda: kind(settings), steps, batch * walks.in_batches(kind)
+
+    @api.post("/check_slope")
+    def check_slope():
+        """The slope the training follows, against the one measured with very small steps."""
+        seen, _new, model, _start, at = _asked(read.json_body())
+        return jsonify(checks.slope(model, seen, at))
+
+    @api.post("/check_starts")
+    def check_starts():
+        """The same training from other first weights: whether it ends at the same answer."""
+        body = read.json_body()
+        seen, new, model, start, at = _asked(body)
+        algorithm, steps, batch = _first(body, model)
+        return jsonify(checks.starts(model, seen, new, algorithm, start, at, steps, batch))
+
+    @api.post("/basins")
+    def basins():
+        """Where the training ends from some places of the plane that is drawn."""
+        body = read.json_body()
+        seen, _new, model, _start, at = _asked(body)
+        plane, places = checks.plane_of(body.get("directions"), len(at)), body.get("places")
+        good = isinstance(places, list) and 1 <= len(places) <= MOST_PLACES
+        if not good or not all(
+            isinstance(one, list) and len(one) == 2 and all(_plain(v) for v in one)
+            for one in places
+        ):
+            raise InvalidInput(f"places must be up to {MOST_PLACES} pairs of numbers")
+        starts = at + np.array(places, dtype=float) @ plane
+        algorithm, steps, batch = _first(body, model)
+        ends = checks.arrivals(model, seen, algorithm, starts, steps, batch)
+        return jsonify({"ends": ends})
+
+    @api.post("/loss_pulls")
+    def loss_pulls():
+        """How hard every term of the cost pulls at the weights, at some steps of a training."""
+        body = read.json_body()
+        seen, _new, model, _start, at = _asked(body)
+        places = body.get("places")
+        good = isinstance(places, list) and 1 <= len(places) <= MOST_PLACES
+        if not good or not all(
+            isinstance(one, list) and len(one) == len(at) and all(_plain(v) for v in one)
+            for one in places
+        ):
+            raise InvalidInput(f"places must be up to {MOST_PLACES} lists, a number per weight")
+        return jsonify({"terms": checks.pulls(model, seen, np.array(places, dtype=float))})
+
+    @api.post("/curvature")
+    def curvature():
+        """How the cost bends at one place: in all weights, and in the plane that is drawn."""
+        body = read.json_body()
+        seen, _new, model, _start, at = _asked(body)
+        return jsonify(checks.bend(model, seen, at, body.get("directions")))
+
     @api.post("/begin_test")
     def begin_test():
         """What a test has to do: its rows, its splits, and the ready models that fit the data."""
@@ -360,7 +450,7 @@ def create_playground_api() -> Blueprint:
     def map_rows():
         """The rows to learn from as places on a plane, near each other where they are alike."""
         body = read.json_body()
-        seen, _new = _data(body)
+        seen, _new = _given(body)
         return jsonify(
             views.map_rows(
                 seen,
@@ -374,7 +464,7 @@ def create_playground_api() -> Blueprint:
     def group_rows():
         """k-means on all columns: the groups and their centres, after every step."""
         body = read.json_body()
-        seen, _new = _data(body)
+        seen, _new = _given(body)
         return jsonify(views.groups(seen, read.whole_number(body, "count", 3, 1, 12)))
 
     @api.post("/run_playground")

@@ -6,7 +6,7 @@ const COLOURS = { y: "true y", off: "how far off" };
 
 /** Every row as a dot, near each other where they are alike. */
 export const data = {
-  name: "data", title: "Data", group: "The rows", takes: ["table"], time: true, follows: ["row", "given"], size: [2, 1],
+  name: "data", title: "Data", group: "The rows", takes: ["table", "rows"], time: true, follows: ["row", "given"], size: [2, 1],
   settings: [
     { name: "map", label: "Map", options: () => ({ pca: "PCA", umap: "UMAP" }) },
     { name: "colour", label: "Colour", options: ({ given, model }) => ({ y: COLOURS.y, ...(model ? { off: COLOURS.off } : {}), ...Object.fromEntries(Object.entries(given).map(([id, { label }]) => [id, label])) }) },

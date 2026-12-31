@@ -12,9 +12,11 @@ function right({ columns, y }, run) {
   return { left, all, share: 1 - left / all };
 }
 
+const told = (share) => (share < -9 ? "far below 0" : share.toFixed(2));
+
 /** What the model says against what is true. On the line it is right. */
 export const predictions = {
-  name: "predictions", title: "Predictions", group: "The model", takes: ["table", "model"], time: true, follows: ["row", "held"], size: [2, 1],
+  name: "predictions", title: "Predictions", group: "The model", takes: ["table", "model", "target"], time: true, follows: ["row", "held"], size: [2, 1],
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "What the model predicts against the true y" });
     host.append(canvas);
@@ -40,7 +42,7 @@ export const predictions = {
       pen.fillStyle = color("--soft");
       pen.textAlign = "right"; pen.fillText(short(high, 2), left - 6, y(high) + 8); pen.fillText(short(low, 2), left - 6, y(low)); pen.fillText("true y", width - 8, height - 5);
       pen.textAlign = "left"; pen.fillText("predicted", left + 4, 12);
-      desk.say(`R² ${good.share < -9 ? "far below 0" : good.share.toFixed(2)} on new rows`);
+      desk.say(`R² ${told(good.share)}${model.earlier ? `, before ${told(right(table.fresh, model.earlier.at(step)[0]).share)}` : " on new rows"}`);
     },
     math({ table: { fresh, columns, y }, model, row, moved, step }) {
       const [run] = model.at(step), { left, all, share } = right(fresh, run);

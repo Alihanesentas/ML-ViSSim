@@ -13,7 +13,8 @@ export function summands(program, at, sign = 1) {
   return [{ at, sign }];
 }
 
-function factors(program, at) {
+/** What is multiplied at a step. */
+export function factors(program, at) {
   const [kind, a, b] = program[at];
   return kind === "*" ? [...factors(program, a), ...factors(program, b)] : [at];
 }
@@ -32,7 +33,10 @@ export function written(program, at, outer = 0) {
   if (kind === "name") return parts[0];
   if (kind === "number") return parts[0] < 0 && outer > 1 ? `(${parts[0]})` : String(Number(parts[0].toPrecision(4)));
   if (kind === "if") return "if(…)";
-  const inner = (one, bound) => (summands(program, one).length > 3 ? (bound > 1 ? "(…)" : "…") : written(program, one, bound));
+  const inner = (one, bound) => {
+    const many = summands(program, one).length, text = many > 3 ? "" : written(program, one, bound);
+    return many > 3 || (many > 1 && text.length > 12) ? (bound > 1 ? "(…)" : "…") : text;
+  };
   if (kind === "call") return `${parts[0]}(${parts.slice(1).map((one) => inner(one, 0)).join(", ")})`;
   const [a, b] = parts, bound = BINDS[kind];
   if (kind === "*" && program[a][0] === "number" && program[a][1] === -1) return outer > 1 ? `(-${inner(b, 2)})` : `-${inner(b, 2)}`;

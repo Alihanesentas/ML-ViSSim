@@ -2,12 +2,13 @@
 //
 // A screen is one file that says
 //   name, title, group
-//   takes:    what has to be there: "table" (the rows), "model", "training" (its steps). Nothing for one with a world of its own
+//   takes:    what has to be there: "table" (the rows), "model", "training" (its steps), "rows" (somebody has measured or made them), "target" (a y to be foretold), "equation" (a law to be fulfilled). Nothing for one with a world of its own
 //   gives:    a word for what it hands on, one value for every row, or nothing
 //   time:     true if it has steps. Then it can follow the shared bar, or go its own way with a bar of its own
 //   follows:  what else makes it draw again: "row", "held", "given"
 //   settings: [{ name, label, options(board), usual }], shown above it and kept with the layout.
 //             Or { name, label, sign }: a button that is on or off, with its picture
+//   acts:     [{ label, act(does, settings) }], buttons with words above it. `does` is what the page can do to the model
 //   size:     [columns, rows] on the desk at first
 //   reads:    true if it shows what another screen says, and not something of its own
 //   open(host, desk): gives { show(board, { large, changed }), math(board), close() }. The step on the board is the one it has to show
@@ -26,7 +27,7 @@ const icon = (d) => drawing("svg", { viewBox: "0 0 24 24", "aria-hidden": "true"
 const LINKED = "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1", PLAY = "M7 4v16l13-8z", PAUSE = "M7 5h3v14H7zM14 5h3v14h-3z";
 /** How long a whole run is played, in milliseconds, and what the speeds are called. */
 const WHOLE = 9000, SPEEDS = { 0.3: "Slow", 1: "Normal", 3: "Fast" };
-const WORDS = { table: "a table", model: "a model", training: "a training" };
+const WORDS = { table: "a table", model: "a model", training: "a training", target: "a column to foretell", rows: "rows of data", equation: "an equation" };
 
 export class Desk {
   /** changed(): the layout is another one, so the page can remember it. along(things, board): what else changes with them */
@@ -58,8 +59,8 @@ export class Desk {
       say: (text) => { if (one.said.textContent !== text) one.said.textContent = text; },
       settings: one.settings,
       /** The same question is asked only once, whoever asks it. It carries only what the screen has said it takes. */
-      ask: (path, more = {}) => {
-        const { data, ...model } = this.request(), body = { data, ...(one.kind.takes.includes("model") ? model : {}), ...more }, key = JSON.stringify([path, body]);
+      ask: (path, more = {}, earlier = false) => {
+        const { data, ...model } = this.request(earlier), body = { data, ...(one.kind.takes.includes("model") ? model : {}), ...more }, key = JSON.stringify([path, body]);
         if (!this.answers.has(key)) this.answers.set(key, post(path, body).catch((error) => { this.answers.delete(key); throw error; }));
         return this.answers.get(key);
       },
@@ -68,6 +69,7 @@ export class Desk {
       /** How many steps it has. Without a word it has those of the training. */
       steps: (last) => { if (one.last !== last) { if (one.last === undefined && one.clock) one.clock.time = last; one.last = last; this.#bar(one); this.#show(one, ["step"]); } },
       again: () => this.#show(one, []),
+      does: this.acts,
       /** What the screen says that somebody has touched last, or else the first one that has something to say. */
       told: () => {
         const other = this.open.find(({ id }) => id === this.board.chosen) ?? this.open.find(({ screen, kind }) => screen?.math && !kind.reads);
@@ -89,7 +91,8 @@ export class Desk {
     one.missed.clear();
     if (all.some((name) => name === "given" || name === "table" || name === "model")) this.#controls(one);
     if (one.clock) this.#bar(one);
-    const failed = (error) => { if (!(error instanceof ApiError)) throw error; say(error.message); };
+    // What a screen can not do is said on that screen, and the others go on.
+    const failed = (error) => { if (!(error instanceof ApiError)) throw error; one.host.classList.add("without"); one.reach.say(error.message); };
     try { Promise.resolve(one.screen.show(this.#seenBy(one), { large: one.at[0] > 3 && one.at[1] > 1, changed: all })).then(() => this.#read(one, all), failed); } catch (error) { failed(error); }
   }
 
@@ -114,7 +117,7 @@ export class Desk {
       const list = Object.entries(options(this.board));
       if (!list.some(([value]) => value === String(one.settings[name]))) one.settings[name] = list[0][0];
       return element("select", { "aria-label": label, title: label, onchange: ({ target }) => { one.settings[name] = target.value; this.#show(one, [name]); this.changed(); } }, ...list.map(([value, text]) => element("option", { value, selected: value === String(one.settings[name]) }, text)));
-    }));
+    }), ...(one.kind.acts ?? []).map(({ label, act }) => element("button", { type: "button", class: "text", onclick: () => act(this.acts, one.settings) }, label)));
   }
 
   // ---- Time

@@ -56,3 +56,22 @@ def test_the_groups_are_those_of_scikit_learn():
     assert told["squares"][-1] == pytest.approx(theirs.inertia_)
     assert told["sizes"][-1] == np.bincount(theirs.labels_).tolist()
     assert (np.diff(told["squares"]) <= 1e-9).all()
+
+
+def test_groups_become_columns_that_know_nothing_of_the_new_rows():
+    from sklearn.cluster import KMeans
+    from sklearn.preprocessing import StandardScaler
+
+    from services.clusters import cluster_steps
+
+    seen, new = own_data.make("x1", 4, 200, 0.1, 0, 3, 0)
+    more, fresh = views.with_groups(seen, new, 3)
+    assert list(more.columns)[-2:] == ["g2", "g3"] == list(fresh.columns)[-2:]
+    x, z = (np.column_stack(list(one.columns.values())) for one in (seen, new))
+    scale = StandardScaler().fit(x)
+    begin = cluster_steps.first_centres(scale.transform(x), 3, "spread", 0)
+    theirs = KMeans(3, init=begin, n_init=1, tol=0, algorithm="lloyd").fit(scale.transform(x))
+    for rows, told in ((x, more), (z, fresh)):
+        labels = theirs.predict(scale.transform(rows))
+        for k in (1, 2):
+            assert (told.columns[f"g{k + 1}"] == (labels == k)).all()
