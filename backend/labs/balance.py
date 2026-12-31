@@ -350,11 +350,11 @@ def _frames(s, way):
             },
             {"Time": f"{now:.1f} s", "Poles upright now": f"{up[k].sum()} of {LANES}"} | facts,
             scene.box,
-            _told(drivers[-1], paths[:, :, -1], forces[:, -1], k, s),
+            _told(drivers[-1], paths[:, :, -1], k, s),
         )
 
 
-def _told(driver, path, forces, k, s):
+def _told(driver, path, k, s):
     """The last step of the lowest cart: its force, from what was seen, and what it did to cart and pole."""
     found = [
         equation(
@@ -363,7 +363,8 @@ def _told(driver, path, forces, k, s):
     ]
     if not k or np.abs(path[k - 1, 0]) >= RAIL:
         return found
-    seen, state, push = path[max(k - 1 - s.late, 0)], path[k - 1].copy(), forces[k]
+    seen, state = path[max(k - 1 - s.late, 0)], path[k - 1].copy()
+    push = driver(seen[:, None])[0]
     x, v, tilt, turn = seen
     if driver.weights is None:
         names = {

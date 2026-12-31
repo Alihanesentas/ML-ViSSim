@@ -61,6 +61,10 @@ LINKS = {
 }
 
 
+_MERGE = "Merge of a and b, distance to the nearest other cluster c"
+_LAST = "Distance of the last merge, from the merge before it"
+
+
 def _joined(link, gap, da, db, a, b, c, new):
     """How far the joined group is from the nearest other one c."""
     both, sizes = {"d_ac": da, "d_bc": db}, {"n_a": a, "n_b": b}
@@ -107,7 +111,8 @@ def merges(x, link, math=None):
                 _joined(link, gap, da_[c], db_[c], sizes_[a], sizes_[b], sizes_[c], far[a, c])
             )
         else:
-            math.append([line("d_ab", gap)])
+            # Only two were left, and their distance is the one the merge before has given.
+            math.append(math[-1][1:] or math[-1])
 
 
 def joining(s):
@@ -148,9 +153,7 @@ def joining(s):
                     "Silhouette": number(score) if score is not None else "–",
                 },
                 box,
-                [equation("Merge of a and b, distance to the nearest other cluster c", math[k - 1])]
-                if k
-                else [],
+                [equation(_MERGE if k < len(x) - 1 else _LAST, math[k - 1])] if k else [],
             )
         if k < count:
             a, b, _ = steps[k]

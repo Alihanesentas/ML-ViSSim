@@ -163,7 +163,7 @@ def _spread(at, one):
         ),
         equation(
             "Their variance",
-            line("V = S/(n - 1)", wide, S=((some - middle) ** 2).sum(), n=n),
+            line("V = D/(n - 1)", wide, D=((some - middle) ** 2).sum(), n=n),
         ),
     ]
 
@@ -270,7 +270,7 @@ def _asked(kind, name, hidden, trust, how, count, noise, seed, own=()):
     count = len(own) or count
     for k in range(count + 1):
         after = own[k] if own and k < count else next_place(one, how, k, count, rng)
-        told = [*one.math, _next(after, one)]
+        told = [*one.math, _next(after, one)] if k < count else one.math
         found.append((list(seen), one.middle, one.unsure, one.some, after, told))
         if k == count:
             break
