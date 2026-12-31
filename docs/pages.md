@@ -39,6 +39,7 @@ list of pages, leads there from any simulation.
   At a step a ball stands at its calculated place and its exact cost. Between two steps it rolls along the straight
   line that joins them, only so that the eye can follow it; no number is made up for it.
 - Click the dot of a step, or tap it, to read its w0, w1 and cost right beside it. A click next to it or Esc closes that again.
+- Come near to a step, with the camera or with the mouse, and its w0 and w1 fade in over it as a matrix.
 - Turn the surface. Double-click it to start somewhere else, or tap it twice on a phone.
 - Take the tour: 30 seconds on what is to be seen. A first visit begins with it, and **Tour** in the
   title opens it again.

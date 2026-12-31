@@ -8,6 +8,7 @@ import { clearOf, coversOf, roomOf } from "../core/cover.js";
 import { element, short } from "../core/format.js";
 import { Ground } from "./ground.js";
 import { daylight, polished, relief, seeThrough, shadowOf } from "./relief.js";
+import { Near } from "./near.js";
 import { Note } from "./note.js";
 import { Swarm } from "./swarm.js";
 import { calm } from "../core/page.js";
@@ -58,6 +59,7 @@ export class Scene {
     // notes: whether a click on a step shows its numbers
     Object.assign(this, { names, bold });
     this.note = notes ? new Note(labels) : null;
+    this.near = notes ? new Near(this.note.host) : null;
     this.canvas = canvas;
     this.labels = labels;
     this.renderer = rendererOf(canvas);
@@ -120,6 +122,9 @@ export class Scene {
       const step = event.type === "pointermove" && event.pointerType !== "touch" && !event.buttons ? this.#stepAt(event) : null;
       canvas.classList.toggle("on-step", !!step);
       note.point(step?.at ?? null);
+      const box = canvas.getBoundingClientRect();
+      if (event.type === "pointermove" || event.type === "pointerleave") this.pointer = event.type === "pointermove" && event.pointerType !== "touch" && !event.buttons ? [event.clientX - box.left, event.clientY - box.top] : null;
+      this.#writeNear();
     };
     for (const kind of ["pointermove", "pointerleave", "pointerdown", "wheel"]) canvas.addEventListener(kind, look, { passive: true });
     document.addEventListener("keydown", ({ key }) => { if (key === "Escape") note.close(); });
@@ -226,6 +231,7 @@ export class Scene {
    */
   setRuns(runs) {
     this.runs = runs;
+    this.near?.forget();
     this.note?.close();
     this.note?.point(null);
     this.#buildRuns();
@@ -792,6 +798,7 @@ export class Scene {
     this.#dispose();
     this.#drawLabels();
     const writing = this.#writeNote(ms);
+    this.#writeNear();
     this.ondrawn?.(ms);
     return morphing || moving || rolling || swinging || writing;
   }
@@ -850,6 +857,21 @@ export class Scene {
         for (const round of this.rounds ?? []) chain(round);
       },
     });
+  }
+
+  /** The numbers over the steps that the viewer or the pointer comes near to. The one that was clicked has its own. */
+  #writeNear() {
+    const { near, note, camera, canvas } = this, { clientWidth: width, clientHeight: height } = canvas;
+    if (!near || !width || !this.grid) return;
+    const flat = this.view === "2d", steps = [];
+    if (!this.swarm && !this.morphing) (this.walkers ?? []).forEach((walker, i) => walker.places.forEach((_, k) => {
+      if (k > this.time) return;
+      const place = this.#standing(walker, k), at = this.#onScreen(place);
+      if (!at || at[0] < 0 || at[1] < 0 || at[0] > width || at[1] > height || !this.#stepOnScreen(walker, k)) return;
+      steps.push({ key: `${i} ${k}`, run: walker.run, k, color: walker.run.color, at, far: flat ? 1 / camera.zoom : camera.position.distanceTo(place) / FAR, first: k === Math.min(Math.floor(this.time), walker.steps), open: note.shown?.i === i && note.shown.k === k });
+    }));
+    const open = note.shown?.now && note.shown.root.classList.contains("on") ? note.shown.words.getBoundingClientRect() : null, own = canvas.getBoundingClientRect();
+    near.show(steps, this.pointer ?? null, { width, height, covers: [...(this.covers ?? []), ...(this.said ?? []), ...(open ? [{ left: open.left - own.left, right: open.right - own.left, top: open.top - own.top, bottom: open.bottom - own.top }] : [])] });
   }
 
   /** Whether the surface stands between a place on it and the viewer. */
