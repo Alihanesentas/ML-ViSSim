@@ -27,8 +27,8 @@ def create_table_api() -> Blueprint:
         seen, _new = _given(body)
         return jsonify(methods.odd(read.one_of(body, "kind", "forest", methods.ODD), seen))
 
-    @api.post("/find_groups")
-    def find_groups():
+    @api.post("/table_groups")
+    def table_groups():
         body = read.json_body()
         seen, _new = _given(body)
         kind = read.one_of(body, "kind", "means", methods.GROUPS)

@@ -20,7 +20,7 @@ export const groups = {
     let turn = 0, handed, now;
     return { async show({ row, step, marked }) {
       const mine = ++turn, { kind } = desk.settings, count = Number(desk.settings.count);
-      const [{ places }, found] = await Promise.all([desk.ask("map_rows", { kind: "pca" }), desk.ask("find_groups", { kind, ...(kind === "density" ? {} : { count }) })]);
+      const [{ places }, found] = await Promise.all([desk.ask("map_rows", { kind: "pca" }), desk.ask("table_groups", { kind, ...(kind === "density" ? {} : { count }) })]);
       if (mine !== turn) return;
       const { labels } = found, k = Math.min(step, labels.length - 1);
       now = { ...found, kind, k };

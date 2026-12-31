@@ -76,3 +76,10 @@ def test_the_formula_behind_a_table_is_found():
 def test_a_map_by_tsne_keeps_neighbours():
     seen, _new = table(rows=150)
     assert views.map_rows(seen, "tsne")["kept"] > 0.4
+
+
+def test_no_two_questions_have_the_same_address():
+    from app import create_app
+
+    asked = [(rule.rule, *sorted(rule.methods)) for rule in create_app().url_map.iter_rules()]
+    assert len(asked) == len(set(asked))
