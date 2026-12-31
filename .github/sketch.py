@@ -28,48 +28,55 @@ def at(page, k): page.locator("#time").evaluate("(e, k) => { e.value = k; e.disp
 def step(name, act):
     try: act()
     except Exception as e: print("ERROR step", name, str(e)[:400].replace("\n", " ~ "))
+def wait(page, js, ms=20000): page.wait_for_function(js, timeout=ms)
+def table(b, light):
+    page = opened(b, "table", light=light, plan=None); page.locator("[name=source][value=table]").evaluate("(e) => e.click()"); page.set_input_files("#file", "/tmp/diabetes.csv"); page.wait_for_timeout(1500); quiet(page)
+    page.evaluate("Object.assign(page.state.plan, { l2: 8, steps: 300, walkers: [{algorithm: 'Adam', settings: {learning_rate: 0.03}}] })")
+    page.locator("#formula").evaluate("(e) => { e.value = 'h[i] = tanh(a1[i]*age + a2[i]*sex + a3[i]*bmi + a4[i]*bp + a5[i]*s1 + a6[i]*s2 + a7[i]*s3 + a8[i]*s4 + a9[i]*s5 + a10[i]*s6 + b[i])\\n150 + 60*(sum(i, 1, 3, v[i]*h[i]) + c)'; e.dispatchEvent(new Event('change')); }"); page.wait_for_timeout(1500); quiet(page); return page
+def add(page, name): page.click("#plus"); page.click(f"#menu button:text-is('{name}')"); page.wait_for_timeout(400)
 which = os.environ.get("WHICH", "made")
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
     if which == "made":
-        page = opened(b, "made"); step("test", lambda: tested(page)); shot(page, "made-end"); at(page, 12); shot(page, "made-12"); at(page, 9999)
+        page = opened(b, "made"); step("test", lambda: tested(page)); shot(page, "made-end"); at(page, 8); shot(page, "made-8")
+        def turn():
+            page.click("#step-in"); print("NOTE turn", page.locator("#weights").locator("xpath=..").inner_text()[:60].replace("\n", " "), page.evaluate("JSON.stringify(page.state.plan.turn.step)"))
+            i = page.locator("#weights .weight input[type=number]").nth(1); print("NOTE weight", i.input_value()); i.fill("6"); i.press("Enter"); quiet(page); at(page, 40); shot(page, "turn"); print("NOTE costs", page.evaluate("JSON.stringify([page.state.result.before[0].cost.at(-1), page.state.result.runs[0].cost.at(-1), page.state.result.before[0].cost[7], page.state.result.runs[0].cost[7], page.state.result.runs[0].cost[8]])"))
+            page.click("#step-in"); quiet(page); print("NOTE undone", page.evaluate("JSON.stringify([page.state.result.before.length, page.state.result.runs[0].cost.at(-1), page.state.plan.weights.a_1_1 ?? Object.values(page.state.plan.weights)[1]])"))
+        step("turn", turn)
+        def two():
+            page.evaluate("desk.layout = [['features', 6, 1, {}], ['features', 6, 1, {}]]"); page.wait_for_timeout(500); at(page, 9999); page.locator("[data-screen=features] .link").nth(1).click(); page.locator(".own-bar input").nth(1).evaluate("(e) => { e.value = 6; e.dispatchEvent(new Event('input')); }"); page.wait_for_timeout(400); shot(page, "two-times")
+            print("NOTE bars", page.locator(".own-bar output").nth(1).inner_text(), "|", page.locator("#now").inner_text()); page.locator(".own-bar button").nth(1).click(); page.wait_for_timeout(1500); print("NOTE own plays", page.locator(".own-bar output").nth(1).inner_text(), "| shared", page.locator("#now").inner_text()); page.locator("[data-screen=features] .link").nth(1).click(); print("NOTE linked again", page.evaluate("JSON.stringify(desk.layout)"))
+        step("two", two)
         def drag():
-            s = page.locator(".profiles input").nth(0); s.evaluate("(e) => { e.value = 0.95; e.dispatchEvent(new Event('input')); }"); page.wait_for_timeout(200); shot(page, "made-drag"); s.evaluate("(e) => e.dispatchEvent(new Event('change'))")
+            page.evaluate("desk.layout = [['features', 6, 2, {}]]"); page.wait_for_timeout(500); s = page.locator(".profiles input").nth(0); s.evaluate("(e) => { e.value = 0.98; e.dispatchEvent(new Event('input')); }"); page.wait_for_timeout(200); shot(page, "drag"); s.evaluate("(e) => e.dispatchEvent(new Event('change'))")
         step("drag", drag)
-        def large():
-            page.click("[data-screen=features] [aria-label^=Enlarge]"); page.wait_for_timeout(700); shot(page, "made-large"); page.click("[data-screen=features] [aria-label^=Enlarge]")
-        step("large", large)
     if which == "table":
         from sklearn.datasets import load_diabetes
         d = load_diabetes(scaled=False)
         with open("/tmp/diabetes.csv", "w") as f:
             w = csv.writer(f); w.writerow([*d.feature_names, "target"]); w.writerows([[*map(lambda v: round(float(v), 5), x), y] for x, y in zip(d.data, d.target)])
         for light in (False, True):
-            page = opened(b, "table", light=light, plan=None); page.locator("[name=source][value=table]").evaluate("(e) => e.click()"); page.set_input_files("#file", "/tmp/diabetes.csv"); page.wait_for_timeout(1500); quiet(page)
-            page.evaluate("Object.assign(page.state.plan, { l2: 8, steps: 300, walkers: [{algorithm: 'Adam', settings: {learning_rate: 0.03}}] })")
-            page.locator("#formula").evaluate("(e) => { e.value = 'h[i] = tanh(a1[i]*age + a2[i]*sex + a3[i]*bmi + a4[i]*bp + a5[i]*s1 + a6[i]*s2 + a7[i]*s3 + a8[i]*s4 + a9[i]*s5 + a10[i]*s6 + b[i])\\n150 + 60*(sum(i, 1, 3, v[i]*h[i]) + c)'; e.dispatchEvent(new Event('change')); }"); page.wait_for_timeout(1500); quiet(page)
-            print("NOTE", page.locator("#read").text_content()[:200])
-            step("test", lambda: tested(page)); shot(page, "table-light" if light else "table")
+            tail = "-light" if light else ""; page = table(b, light); print("NOTE", page.locator("#read").text_content()[:200]); step("test", lambda: tested(page)); shot(page, "table" + tail)
             def plus():
-                page.click("#plus"); page.wait_for_timeout(300); shot(page, "menu" + ("-light" if light else "")); print("NOTE menu", page.locator("#menu").inner_text().replace("\n", " | "))
-                page.click("#menu button:text-is('Groups')"); page.wait_for_timeout(1000); page.click("#plus"); page.click("#menu button:text-is('Learning agent')"); page.wait_for_timeout(5000)
-                page.select_option("[data-screen=data] select[aria-label=Colour]", label="3 groups"); page.wait_for_timeout(500); shot(page, "three-kinds" + ("-light" if light else "")); print("NOTE layout", page.evaluate("JSON.stringify(desk.layout)"), "hash", len(page.url))
-                other = b.new_page(viewport={"width": 1440, "height": 900}); other.add_init_script(INIT); other.goto(page.url if "#" in page.url else base); other.close()
+                page.click("#plus"); page.wait_for_timeout(300); shot(page, "menu" + tail); print("NOTE menu", page.locator("#menu").inner_text().replace("\n", " | ")); page.click("#plus")
+                page.locator("[data-screen=compare] [aria-label^=Close]").click(); add(page, "Groups"); page.wait_for_timeout(1500); add(page, "Learning agent"); page.wait_for_timeout(5000)
+                page.select_option("[data-screen=data] select[aria-label=Colour]", label="3 groups"); page.wait_for_timeout(500); shot(page, "three-kinds" + tail); print("NOTE layout", page.evaluate("JSON.stringify(desk.layout)"), page.locator("[data-screen=maze] .own-bar output").inner_text(), "groups:", page.locator("[data-screen=groups] header p").inner_text())
+                page.locator("[data-screen=maze] .own-bar input").evaluate("(e) => { e.value = 5; e.dispatchEvent(new Event('input')); }"); page.wait_for_timeout(300); print("NOTE maze at", page.frame_locator("iframe").locator("#now").inner_text()); page.locator("[data-screen=maze] .link").click(); at(page, 12); print("NOTE maze linked", page.frame_locator("iframe").locator("#now").inner_text(), "| groups", page.locator("[data-screen=groups] header p").inner_text())
             step("plus", plus)
-            def rows():
-                page.click("#plus"); page.click("#menu button:text-is('The rows')"); page.wait_for_timeout(6000); shot(page, "rows" + ("-light" if light else ""))
+            def rows(): add(page, "The rows"); page.wait_for_timeout(6000); shot(page, "rows" + tail)
             step("rows", rows)
     if which == "phone":
-        page = opened(b, "phone", 390, 844); step("test", lambda: tested(page)); page.evaluate("scrollTo(0, 0)"); page.wait_for_timeout(300); shot(page, "phone"); page.evaluate("scrollTo(0, 560)"); page.wait_for_timeout(600); shot(page, "phone-2"); shot(page, "phone-full", True)
+        page = opened(b, "phone", 390, 844); shot(page, "phone"); page.evaluate("scrollTo(0, 560)"); page.wait_for_timeout(600); shot(page, "phone-2"); shot(page, "phone-full", True); print("NOTE wide", page.evaluate("[document.documentElement.scrollWidth, innerWidth]"))
         page = opened(b, "wide", 1920, 1080); step("test", lambda: tested(page)); shot(page, "wide")
-        # a link brings the same screens back, and a drag of the corner makes one larger
-        LINK = FRIEDMAN | {"screens": [["groups", 3, 1, {"count": "4"}], ["data", 3, 1, {"map": "umap", "colour": "y"}], ["features", 6, 1, {}]]}
+        LINK = FRIEDMAN | {"screens": [["groups", 3, 1, {"count": "4"}, "free"], ["data", 3, 1, {"map": "umap", "colour": "y"}], ["features", 6, 1, {}]]}
         page = opened(b, "link", plan=LINK); print("NOTE link", page.evaluate("JSON.stringify(desk.layout)"))
-        def corner():
-            c = page.locator("[data-screen=groups] .corner").bounding_box(); page.mouse.move(c["x"] + 9, c["y"] + 9); page.mouse.down(); page.mouse.move(c["x"] - 200, c["y"], steps=4); page.mouse.up()
-            h = page.locator("[data-screen=features] h2").bounding_box(); g = page.locator("[data-screen=groups]").bounding_box(); page.mouse.move(h["x"] + 5, h["y"] + 5); page.mouse.down(); page.mouse.move(g["x"] + 60, g["y"] + 60, steps=5); page.mouse.up(); page.wait_for_timeout(500)
-            print("NOTE dragged", page.evaluate("JSON.stringify(desk.layout)"))
-            page.click("[data-screen=groups] [aria-label^=Close]"); print("NOTE closed", page.evaluate("JSON.stringify([desk.layout, Object.keys(desk.board.given)])"))
-        step("corner", corner); shot(page, "link")
+        def pages():
+            page.set_default_timeout(20000)
+            for name, address in json.load(open(root / ".github" / "pages.json")):
+                try:
+                    page.evaluate("async ([name, address]) => { const { page: make } = await import('/js/screens/page.js'); const { SCREENS } = await import('/js/screens/index.js'); if (!SCREENS.some((s) => s.name === name)) SCREENS.push(make(name, name, address)); desk.layout = []; desk.add(name, { at: [4, 2] }); }", [name, address]); wait(page, "/ of ([2-9]|[1-9][0-9]+)$/.test(document.querySelector('.own-bar output').textContent)", 15000); print("NOTE page ok", name, page.locator(".own-bar output").inner_text())
+                except Exception as e: print("NOTE page NOT", name, str(e)[:80].replace("\n", " "), page.locator(".own-bar output").inner_text())
+        step("pages", pages)
     b.close()
 server.terminate(); t = open("/tmp/err").read(); print("NOTE server", t[-1500:].replace("\n", " ~ ") if "Traceback" in t else "ok")

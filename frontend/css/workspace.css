@@ -60,3 +60,13 @@
   #timeline #player { flex-wrap: wrap; }
   #menu { flex-direction: column; left: 0; gap: 12px; }
 }
+.own-bar { display: flex; align-items: center; gap: 8px; padding: 0 14px 10px 10px; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.own-bar[hidden] { display: none; }
+.own-bar button { flex: none; width: 28px; height: 26px; padding: 0; border: 0; }
+.own-bar button svg { width: 14px; display: block; margin: auto; }
+.own-bar input { flex: 1; min-width: 40px; }
+.own-bar select { width: auto; height: 26px; border: 0; padding: 0 18px 0 2px; font-size: 13px; }
+.screen header .link[aria-pressed=false] { color: var(--run-2); }
+.screen header .link svg { width: 16px; }
+.screen:has(> .own-bar:not([hidden])) .body:has(> .labels), .screen:has(> .own-bar:not([hidden])) .body.page { margin-bottom: 6px; }
+#step-in { flex: none; width: auto; height: 32px; padding: 0 12px; margin-right: 14px; border-radius: var(--round) !important; font-size: 13px; }

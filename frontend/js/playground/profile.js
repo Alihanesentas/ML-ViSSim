@@ -28,7 +28,7 @@ export class Profiles {
 
   /**
    * columns: [{ name, low, high }], at: the value of every column that the others are held at
-   * lines: [{ color, predict(values, count), dashed }], heights: [lowest, highest] of the charts
+   * lines: [{ color, predict(values, count), dashed, faint }], heights: [lowest, highest] of the charts
    */
   show(now) {
     this.now = now;
@@ -87,8 +87,8 @@ export class Profiles {
         pen.stroke();
       };
       // While one column is dragged, the others keep a trace of where they were.
-      if (this.before && name !== this.held) for (const one of lines) if (!one.dashed) line(one, this.before, 0.32);
-      for (const one of lines) line(one, at, one.dashed ? 0.9 : 1);
+      if (this.before && name !== this.held) for (const one of lines) if (!one.dashed && !one.faint) line(one, this.before, 0.32);
+      for (const one of lines) line(one, at, one.dashed ? 0.9 : one.faint ? 0.4 : 1);
       pen.setLineDash([]);
       pen.globalAlpha = 1;
       pen.restore();

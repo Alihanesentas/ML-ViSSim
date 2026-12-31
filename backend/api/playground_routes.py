@@ -5,6 +5,7 @@ from flask import Blueprint, jsonify
 
 from api import requests as read
 from core.errors import InvalidInput
+from core.packing import packed
 from services.equations.reference import NoReference, solve
 from services.equations.set_up import set_up
 from services.playground import fair_test, own_data, ready_models, trust, views, walks
@@ -399,6 +400,36 @@ def create_playground_api() -> Blueprint:
         batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS)
         begins, growing = _growing(body, model)
         found = walks.run(model, seen, new, chosen, start, steps, batch, growing)
+        before, turn = [], read.table(body, "turn")
+        if turn:
+            # The walks as they would have gone on stay in the answer, to compare with.
+            values = read.table(turn, "weights")
+            later = [
+                (read.text(one, "algorithm"), read.table(one, "settings"))
+                for one in _objects(turn, "walkers", MOST_WALKERS)
+            ]
+            if len(later) != len(chosen):
+                raise InvalidInput("turn needs as many walkers as there are")
+            before, found = (
+                found,
+                walks.run(
+                    model,
+                    seen,
+                    new,
+                    chosen,
+                    start,
+                    steps,
+                    batch,
+                    growing,
+                    later,
+                    read.whole_number(turn, "step", 0, 0, steps),
+                    {
+                        k: read.number(values, name, 0, -1e13, 1e13)
+                        for k, name in enumerate(model.learned)
+                        if name in values
+                    },
+                ),
+            )
         axes, paths = _axes(body, model.learned), [one["path"] for one in found]
         # A walk that has run away ends far from everything worth a picture.
         calm = next((k for k, one in enumerate(found) if one["stop"] != "diverged"), None)
@@ -409,7 +440,14 @@ def create_playground_api() -> Blueprint:
         # Two weights are a plane already. More of them have one in which most of the way lies.
         whole = read.one_of(body, "ground", "weights", ("weights", "way")) == "way"
         if whole and len(model.learned) > 2 and calm is not None:
-            surface, axes = views.along_the_way(model, seen, near, paths[calm][-1]), None
+            old = [one["path"] for one in before if one["stop"] != "diverged"]
+            surface, axes = views.along_the_way(model, seen, near + old, paths[calm][-1]), None
+            surface["whose"] = [
+                [old, k]
+                for old, walks_ in ((False, found), (True, before))
+                for k, one in enumerate(walks_)
+                if one["stop"] != "diverged"
+            ]
         else:
             surface = walks.cut(model, seen, through, axes, near) if axes else None
         ends = [walks.goodness(model, new, path[-1]) for path in paths]
@@ -428,6 +466,7 @@ def create_playground_api() -> Blueprint:
                     one | {"good": g, "trust": s}
                     for one, g, s in zip(walks.told(found), ends, signs, strict=True)
                 ],
+                "before": [{"path": packed(one["path"]), "cost": one["cost"]} for one in before],
                 "rows": seen.size,
                 "seen": _shown(seen) if model.task else None,
                 "new": _shown(new) if model.task else None,

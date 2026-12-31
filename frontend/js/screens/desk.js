@@ -4,18 +4,23 @@
 //   name, title, group
 //   takes:    what has to be there: "table" (the rows), "model", "training" (its steps). Nothing for one with a world of its own
 //   gives:    a word for what it hands on, one value for every row, or nothing
-//   follows:  what makes it draw again besides what it takes: "step", "row", "given"
+//   time:     true if it has steps. Then it can follow the shared bar, or go its own way with a bar of its own
+//   follows:  what else makes it draw again: "row", "held", "given"
 //   settings: [{ name, label, options(board) }], shown above it and kept with the layout
 //   size:     [columns, rows] on the desk at first
-//   open(host, desk): gives { show(board, { large, changed }), close() }
+//   open(host, desk): gives { show(board, { large, changed }), close() }. The step on the board is the one it has to show
 // and nothing else about it is known here. The list of all screens is index.js.
 import { ApiError, post } from "../core/api.js";
 import { drawing, element } from "../core/format.js";
 import { say } from "../core/page.js";
+import { fill } from "../core/slider.js";
 import { SCREENS, LAYOUTS } from "./index.js";
 
 const ACROSS = 6, FEWEST = 2, ROWS = 2;
 const icon = (d) => drawing("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, drawing("path", { d }));
+const LINKED = "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1", PLAY = "M7 4v16l13-8z", PAUSE = "M7 5h3v14H7zM14 5h3v14h-3z";
+/** How long a whole run is played, in milliseconds, and what the speeds are called. */
+const WHOLE = 9000, SPEEDS = { 0.3: "Slow", 1: "Normal", 3: "Fast" };
 const WORDS = { table: "a table", model: "a model", training: "a training" };
 
 export class Desk {
@@ -37,7 +42,7 @@ export class Desk {
     if (things.table && things.table !== this.board.table) this.answers.clear();
     Object.assign(this.board, things);
     const names = Object.keys(things);
-    for (const one of this.open) if (names.some((name) => one.kind.takes.includes(name) || one.kind.follows?.includes(name))) this.#show(one, names);
+    for (const one of this.open) if (names.some((name) => one.kind.takes.includes(name) || one.kind.follows?.includes(name) || (name === "step" && one.kind.time && !one.clock))) this.#show(one, names);
   }
 
   /** What a screen can do besides drawing. */
@@ -54,6 +59,8 @@ export class Desk {
       },
       /** One value for every row. It is gone when the screen is closed. */
       give: (values, label) => { this.board.given = { ...this.board.given, [one.id]: { label, values, from: one.id } }; this.put({ given: this.board.given }); },
+      /** How many steps it has. Without a word it has those of the training. */
+      steps: (last) => { if (one.last !== last) { one.last = last; this.#bar(one); this.#show(one, ["step"]); } },
       again: () => this.#show(one, []),
     };
   }
@@ -63,11 +70,13 @@ export class Desk {
     const without = one.kind.takes.find((name) => !this.board[name]);
     one.host.classList.toggle("without", !!without);
     if (without) return void one.reach.say(`needs ${WORDS[without]}`);
+    if (one.said.textContent.startsWith("needs ")) one.reach.say("");
     if (!one.seen) return;
     const all = [...one.missed];
     one.missed.clear();
     if (all.some((name) => name === "given" || name === "table" || name === "model")) this.#controls(one);
-    try { one.screen.show(this.board, { large: one.at[0] > 3 && one.at[1] > 1, changed: all }); } catch (error) { if (!(error instanceof ApiError)) throw error; say(error.message); }
+    if (one.clock) this.#bar(one);
+    try { one.screen.show(this.#seenBy(one), { large: one.at[0] > 3 && one.at[1] > 1, changed: all }); } catch (error) { if (!(error instanceof ApiError)) throw error; say(error.message); }
   }
 
   #controls(one) {
@@ -78,18 +87,74 @@ export class Desk {
     }));
   }
 
+  // ---- Time
+
+  #lastOf(one) { return one.last ?? this.board.last ?? 1; }
+
+  /** The board with the step a screen has to show. One that has fewer steps than the training waits at its end. */
+  #seenBy(one) {
+    const { time = 0, playing = false } = one.clock ?? this.board, now = Math.min(time, this.#lastOf(one));
+    return { ...this.board, time: now, step: Math.floor(now), playing };
+  }
+
+  #free(one, on) {
+    const { time } = this.#seenBy(one);
+    one.clock = on ? { time, playing: false, speed: 1 } : null;
+    one.link.setAttribute("aria-pressed", !on);
+    one.link.title = on ? "Goes its own way. Follow the shared bar" : "Follows the shared bar. Let it go its own way";
+    one.bar.hidden = !on;
+    if (on) this.#bar(one);
+    this.#show(one, ["step"]);
+    this.changed();
+  }
+
+  #bar(one) {
+    if (!one.clock) return;
+    const [play, time, said] = one.bar.children, { step } = this.#seenBy(one), last = this.#lastOf(one);
+    Object.assign(time, { max: last, value: one.clock.playing ? one.clock.time : step });
+    fill(time);
+    play.setAttribute("aria-label", one.clock.playing ? "Pause" : "Play");
+    play.querySelector("path").setAttribute("d", one.clock.playing ? PAUSE : PLAY);
+    said.textContent = `${step} of ${last}`;
+  }
+
+  #barOf(one) {
+    const turn = () => { const { clock } = one; clock.playing = !clock.playing; if (clock.playing && clock.time >= this.#lastOf(one)) clock.time = 0; this.#bar(one); this.#tick(); };
+    return element("div", { class: "own-bar", hidden: true }, element("button", { type: "button", "aria-label": "Play", onclick: turn }, icon(PLAY)),
+      element("input", { type: "range", min: 0, max: 1, step: "any", "aria-label": "Its own step", oninput: ({ target }) => { Object.assign(one.clock, { time: Math.round(target.valueAsNumber), playing: false }); this.#show(one, ["step"]); } }), element("output", {}),
+      element("select", { "aria-label": "Its speed", onchange: ({ target }) => { one.clock.speed = Number(target.value); } }, ...Object.entries(SPEEDS).map(([value, label]) => element("option", { value, selected: value === "1" }, label))));
+  }
+
+  /** One clock for all screens that go their own way. */
+  #tick() {
+    if (this.ticking) return;
+    let before = performance.now();
+    const next = (at) => {
+      const passed = Math.max(at - before, 0), going = this.open.filter(({ clock }) => clock?.playing);
+      before = at;
+      for (const one of going) {
+        const last = this.#lastOf(one);
+        one.clock.time = Math.min(one.clock.time + (passed * Math.max(last, 20) * one.clock.speed) / WHOLE, last);
+        if (one.clock.time >= last) one.clock.playing = false;
+        this.#show(one, ["step"]);
+      }
+      this.ticking = going.length ? requestAnimationFrame(next) : null;
+    };
+    this.ticking = requestAnimationFrame(next);
+  }
+
   // ---- What lies where
 
   fits(kind) { return kind.takes.every((name) => this.board[name]); }
 
-  add(name, { at, settings } = {}) {
+  add(name, { at, settings, free } = {}) {
     const kind = SCREENS.find((one) => one.name === name);
     if (!kind) return;
     const id = `${name}-${++this.latest}`, button = (label, d, onclick) => element("button", { type: "button", "aria-label": `${label} ${kind.title}`, title: label, onclick }, icon(d));
     const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...settings }, at: [...(at ?? kind.size)], said: element("p", {}), more: element("div", { class: "more" }) };
     const body = element("div", { class: "body" }), corner = element("i", { class: "corner", "aria-hidden": "true" });
-    const head = element("header", {}, element("h2", {}, kind.title), one.said, one.more, button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.#large(one)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
-    one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, body, corner);
+    const head = element("header", {}, element("h2", {}, kind.title), one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Follows the shared bar. Let it go its own way", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.#large(one)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
+    one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, body, ...(kind.time ? [one.bar = this.#barOf(one)] : []), corner);
     this.host.append(one.host);
     this.open.push(one);
     one.reach = this.#reach(one);
@@ -99,6 +164,7 @@ export class Desk {
     this.watcher.observe(one.host);
     this.sight.observe(one.host);
     this.#show(one, []);
+    if (kind.time && (free ?? kind.free)) this.#free(one, true);
     this.changed();
     return one;
   }
@@ -153,10 +219,10 @@ export class Desk {
   }
 
   /** The layout as something that fits into an address. */
-  get layout() { return this.open.map(({ kind, at, before, settings }) => [kind.name, ...(before ?? at), settings]); }
+  get layout() { return this.open.map(({ kind, at, before, settings, clock }) => [kind.name, ...(before ?? at), settings, ...(clock ? ["free"] : kind.free ? ["linked"] : [])]); }
   set layout(list) {
     for (const one of [...this.open]) this.close(one);
-    for (const [name, across, down, settings] of list) this.add(name, { at: [across, down], settings });
+    for (const [name, across, down, settings, how] of list) this.add(name, { at: [across, down], settings, free: how && how === "free" });
   }
 
   // ---- The plus

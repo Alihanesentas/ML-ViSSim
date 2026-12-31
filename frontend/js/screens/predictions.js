@@ -7,12 +7,12 @@ const color = (name) => `rgb(${cssColor(name)})`;
 
 /** What the model says against what is true. On the line it is right. */
 export const predictions = {
-  name: "predictions", title: "Predictions", group: "The model", takes: ["table", "model"], follows: ["step", "row", "held"], size: [2, 1],
+  name: "predictions", title: "Predictions", group: "The model", takes: ["table", "model"], time: true, follows: ["row", "held"], size: [2, 1],
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "What the model predicts against the true y" });
     host.append(canvas);
-    return { show({ table, model, row, moved }) {
-      const { pen, width, height } = prepare(canvas), [low, high] = heights(table.y), [run] = model.runs;
+    return { show({ table, model, row, moved, step }) {
+      const { pen, width, height } = prepare(canvas), [low, high] = heights(table.y), [run] = model.at(step);
       if (width < 60 || height < 60) return;
       const left = 38, x = (v) => left + ((width - left - 8) * (v - low)) / (high - low), y = (v) => height - 24 - ((height - 32) * (v - low)) / (high - low);
       Object.assign(pen, { font: "12px Barlow, system-ui, sans-serif", strokeStyle: color("--line"), lineWidth: 1 });

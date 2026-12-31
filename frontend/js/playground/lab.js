@@ -7,7 +7,7 @@ import { Desk } from "../screens/desk.js";
 import { LAYOUTS } from "../screens/index.js";
 import { middleRow } from "./profile.js";
 
-let page, desk, before;
+let page, desk, before, stepIn;
 
 export function begin(given) {
   page = given;
@@ -20,6 +20,8 @@ export function begin(given) {
   const screens = element("section", { id: "screens", "aria-label": "Screens" });
   $("bench").after(screens, element("section", { id: "timeline", "aria-label": "Playback" }, element("canvas", { id: "way", "aria-hidden": "true" })));
   $("timeline").append($("player"));
+  stepIn = element("button", { type: "button", id: "step-in", onclick: () => page.stepIn() });
+  $("now").after(stepIn);
   desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { page.state.plan.screens = desk.layout; page.remember(); } });
   desk.request = page.asked;
   onTheme(() => { desk.put({ ...desk.board }); drawWay(); });
@@ -34,36 +36,50 @@ export function layOut(plan) {
 
 const rowOf = ({ columns }, row) => Object.fromEntries(Object.entries(columns).map(([name, xs]) => [name, xs[row]]));
 
-/** A new answer of the backend. The rows stay the same thing on the desk while only the model changes. */
+/** What a run says after a step. */
+function said({ result }, run, step) {
+  const w = run.path[Math.min(step, run.path.length - 1)], weights = { ...result.fixed, ...Object.fromEntries(result.learned.map((name, i) => [name, w[i]])) };
+  return { color: run.color, predict: (given, count) => result.predict({ ...weights, ...given }, count) };
+}
+
+/** A new answer of the backend. All of it is put down at once, or a new table would meet an old model. */
 export function showLab() {
-  const { result, plan } = page.state, { seen, runs, surface } = result, sign = JSON.stringify([plan.data, seen.y.length, seen.y[0]]);
+  const { result, plan } = page.state, { seen, runs, surface, before: old } = result, things = {}, sign = JSON.stringify([plan.data, seen.y.length, seen.y[0]]);
   if (sign !== before) {
     before = sign;
     const table = { ...seen, fresh: result.new, spans: Object.fromEntries(Object.entries(seen.columns).map(([name, xs]) => [name, [Math.min(...xs), Math.max(...xs)]])) }, row = middleRow(seen.columns, seen.y.length);
-    desk.put({ table, given: {}, row, held: rowOf(table, row), moved: false });
+    Object.assign(things, { table, given: {}, row, held: rowOf(table, row), moved: false });
   }
-  const first = { ...result.fixed, ...Object.fromEntries(result.learned.map((name, i) => [name, runs[0].path[0][i]])) }, said = result.predict({ ...first, ...seen.columns }, seen.y.length);
+  const first = said({ result }, runs[0], 0).predict(seen.columns, seen.y.length);
   // A colour that says how far off a row is keeps its meaning over all steps.
-  const model = { used: Object.keys(seen.columns).filter((name) => result.used.includes(name)), truth: result.truth, off: seen.y.reduce((most, v, i) => Math.max(most, Math.abs(v - said[i])), 0) / 2 || 1,
-    runs: runs.map((run) => ({ name: run.name, color: run.color, predict: (given, count) => result.predict({ ...page.valuesOf(run), ...given }, count) })) };
-  desk.put({ model, training: surface?.ways ? { runs, ground: surface } : null, ...now() });
+  const model = { used: Object.keys(seen.columns).filter((name) => result.used.includes(name)), truth: result.truth, off: seen.y.reduce((most, v, i) => Math.max(most, Math.abs(v - first[i])), 0) / 2 || 1, color: runs[0].color,
+    at: (step) => runs.map((run) => said({ result }, run, step)), before: (step) => (plan.turn && step >= plan.turn.step ? old.map((run) => said({ result }, run, step)) : []) };
+  desk.put({ ...things, model, training: surface?.ways ? { runs, before: old, ground: surface } : null, ...now() });
   drawWay();
 }
 
-const now = () => { const { time, playing, result } = page.state; return { step: Math.floor(time), time, playing, part: time / result.last }; };
-export function stepLab() { if (desk.board.table) desk.put(now()); }
+const now = () => { const { time, playing, result } = page.state; return { step: Math.floor(time), time, playing, last: result.last }; };
+export function stepLab() { if (desk.board.table) desk.put(now()); showTurn(); }
+
+function showTurn() {
+  const { turn } = page.state.plan, { step, last } = now(), able = step < last;
+  stepIn.disabled = !turn && !able;
+  stepIn.textContent = turn ? `Undo the change at step ${turn.step}` : "Step in here";
+  stepIn.title = turn ? "Back to the training as it was" : able ? "Change a weight or the algorithm at this step, and the training goes on from there" : "Go to an earlier step first";
+}
 
 /** The bar of the steps is the curve of the cost. */
 function drawWay() {
   const { result } = page.state;
   if (!result) return;
-  const { pen, width, height } = prepare($("way")), all = result.runs.flatMap((one) => [...one.cost]).filter((v) => v > 0), low = Math.log(Math.min(...all)), high = Math.log(Math.max(...all));
+  const { pen, width, height } = prepare($("way")), { turn } = page.state.plan, all = [...result.runs, ...result.before].flatMap((one) => [...one.cost]).filter((v) => v > 0), low = Math.log(Math.min(...all)), high = Math.log(Math.max(...all));
   if (!width) return;
   const box = $("time").getBoundingClientRect(), own = $("way").getBoundingClientRect(), left = box.left - own.left, x = (k) => left + 2 + ((box.width - 4) * k) / result.last, foot = box.bottom - own.top - 7, tall = box.height - 14;
-  for (const one of result.runs) {
+  for (const one of [...result.before, ...result.runs]) {
     pen.beginPath();
     one.cost.forEach((v, k) => pen.lineTo(x(k), foot - (tall * (Math.log(Math.max(v, 1e-300)) - low)) / (high - low || 1)));
-    Object.assign(pen, { strokeStyle: `rgb(${cssColor(one.color)})`, lineWidth: 1.75, lineJoin: "round" });
+    Object.assign(pen, { strokeStyle: `rgb(${cssColor(one.color)})`, lineWidth: 1.75, lineJoin: "round", globalAlpha: result.before.includes(one) ? 0.4 : 1 });
     pen.stroke();
   }
+  if (turn) { pen.fillStyle = `rgb(${cssColor("--run-2")})`; pen.fillRect(x(turn.step) - 1, 0, 2, height); }
 }
