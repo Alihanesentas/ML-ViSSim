@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Two rivals – ML-ViSSim</title>
-<meta name="description" content="Two networks play against each other: one makes points, the other tells them from real ones. Watch a GAN learn, collapse or go in circles.">
+<title>Generative adversarial network (GAN) – ML-ViSSim</title>
+<meta name="description" content="Train a GAN on 2D points in your browser and watch it converge, collapse to a few modes, or oscillate.">
 <meta name="theme-color" content="#121417">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Two rivals – ML-ViSSim">
-<meta property="og:description" content="Two networks play against each other: one makes points, the other tells them from real ones. Watch a GAN learn, collapse or go in circles.">
+<meta property="og:title" content="Generative adversarial network (GAN) – ML-ViSSim">
+<meta property="og:description" content="Train a GAN on 2D points in your browser and watch it converge, collapse to a few modes, or oscillate.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/gan.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
-<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta property="og:image:alt" content="Two optimizers on a cost surface">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg">
 <script src="js/theme-first.js"></script>
@@ -23,25 +23,25 @@
 <body>
 <main>
   <form id="setup" aria-label="Settings" autocomplete="off">
-    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="Short introduction to this page">Tour</button></header>
     <nav class="pages" aria-label="Pages"></nav>
     <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
     <p class="hint" id="example-text" role="status"></p>
-    <fieldset><legend>What is real</legend>
+    <fieldset><legend>Real data</legend>
       <div id="pad-frame">
-        <canvas id="pad" role="img" aria-label="Real points. Draw here to use a shape of your own."></canvas>
+        <canvas id="pad" role="img" aria-label="Real points. Draw your own shape here."></canvas>
         <button type="button" id="clear" hidden>Clear</button>
       </div>
       <p class="hint" id="pad-hint"></p>
       <div id="shape-controls"></div>
     </fieldset>
-    <fieldset><legend>Game</legend><div id="game-controls"></div></fieldset>
+    <fieldset><legend>Training</legend><div id="game-controls"></div></fieldset>
     <fieldset><legend><i class="dot made"></i>Generator</legend><div id="generator-controls"></div></fieldset>
     <fieldset><legend><i class="dot real"></i>Discriminator</legend><div id="discriminator-controls"></div></fieldset>
   </form>
 
-  <section id="stage" inert aria-label="The game">
-    <canvas id="surface" tabindex="0" role="img" aria-label="Real and made points on the opinion of the discriminator"></canvas>
+  <section id="stage" inert aria-label="Generated and real points">
+    <canvas id="surface" tabindex="0" role="img" aria-label="Real and generated points on top of the discriminator output"></canvas>
     <div id="labels" aria-hidden="true"></div>
     <div id="view">
       <div class="switch">
@@ -49,27 +49,27 @@
         <label><input type="radio" name="look" value="hills"><span>Hills</span></label>
       </div>
       <label class="toggle"><input id="real" type="checkbox" checked><i></i> Real points</label>
-      <label class="toggle" title="Where the discriminator pushes the made points"><input id="arrows" type="checkbox"><i></i> Pushes</label>
-      <label class="toggle" title="A regular grid of noise, as the generator bends it"><input id="sheet" type="checkbox"><i></i> Bent noise</label>
-      <label class="toggle" title="The way of the middle of all made points"><input id="trail" type="checkbox"><i></i> Trail</label>
+      <label class="toggle" title="The gradient that moves the generated points"><input id="arrows" type="checkbox"><i></i> Gradients</label>
+      <label class="toggle" title="A regular grid in noise space, mapped by the generator"><input id="sheet" type="checkbox"><i></i> Noise grid</label>
+      <label class="toggle" title="The path of the mean of all generated points"><input id="trail" type="checkbox"><i></i> Trail</label>
     </div>
     <div id="places" role="group" aria-label="Camera">
       <button type="button" id="whole">Whole</button>
-      <button type="button" id="film" title="Plays the game once and saves it as a video.">Save video</button>
-      <button type="button" id="cancel" hidden>Stop learning</button>
+      <button type="button" id="film" title="Plays the training once and saves it as a video.">Save video</button>
+      <button type="button" id="cancel" hidden>Stop training</button>
     </div>
-    <p id="opinion"><span>made</span><b></b><span>real</span></p>
+    <p id="opinion"><span>generated</span><b></b><span>real</span></p>
     <div id="player" role="group" aria-label="Playback">
       <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
       <button type="button" id="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
-      <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Moment of the game">
+      <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Training progress">
       <output id="now"></output>
       <select id="speed" aria-label="Speed"><option value="6">Slow</option><option value="20" selected>Normal</option><option value="60">Fast</option></select>
     </div>
   </section>
 
   <aside id="facts" inert aria-label="Result">
-    <div class="keys"><span style="--run:var(--run-2)"><i></i>made</span><span style="--run:var(--run-1)"><i></i>real</span></div>
+    <div class="keys"><span style="--run:var(--run-2)"><i></i>generated</span><span style="--run:var(--run-1)"><i></i>real</span></div>
     <div class="pairs" id="scores"></div>
     <p id="say"></p>
     <dl id="about"></dl>
@@ -81,12 +81,12 @@
     <div role="tablist" class="tabs">
       <button type="button" role="tab" id="tab-loss" aria-controls="panel-loss" aria-selected="true">Losses</button>
       <button type="button" role="tab" id="tab-distance" aria-controls="panel-distance" aria-selected="false" tabindex="-1">Distance</button>
-      <button type="button" role="tab" id="tab-shares" aria-controls="panel-shares" aria-selected="false" tabindex="-1">Parts of the shape</button>
+      <button type="button" role="tab" id="tab-shares" aria-controls="panel-shares" aria-selected="false" tabindex="-1">Modes</button>
     </div>
     <div id="panel-loss" role="tabpanel" aria-labelledby="tab-loss"><div class="keys"><span style="--run:var(--run-2)"><i></i>generator</span><span style="--run:var(--run-1)"><i></i>discriminator</span></div><svg id="loss" role="img" aria-label="Loss of both networks after every step"></svg></div>
-    <div id="panel-distance" role="tabpanel" aria-labelledby="tab-distance" hidden><svg id="distance" role="img" aria-label="Distance of the made points to real ones"></svg></div>
+    <div id="panel-distance" role="tabpanel" aria-labelledby="tab-distance" hidden><svg id="distance" role="img" aria-label="Distance between generated and real points"></svg></div>
     <div id="panel-shares" role="tabpanel" aria-labelledby="tab-shares" hidden>
-      <div class="two"><div id="shares" role="img" aria-label="Made points close to every part of the shape"></div><svg id="covered" role="img" aria-label="Parts that get points, in every moment"></svg></div>
+      <div class="two"><div id="shares" role="img" aria-label="Generated points near every part of the shape"></div><svg id="covered" role="img" aria-label="Parts covered, over the training"></svg></div>
     </div>
   </section>
 </main>

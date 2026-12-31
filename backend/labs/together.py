@@ -116,14 +116,14 @@ def bridges(s):
                 *ends,
                 dots(np.concatenate(spots), "ink", size=0.8),
             ],
-            [(percent(run.share()), f"take the {short} way"), (f"{run.time} s", f"{len(run.took)} choices")],
+            [(percent(run.share()), f"take the {short} branch"), (f"{run.time} s", f"{len(run.took)} choices")],
             {
-                f"take the {short} way, in %": 100 * run.share(),
-                "scent": {f"{short} way": float(both[0]), f"{long} way": float(both[1])},
+                f"take the {short} branch, in %": 100 * run.share(),
+                "scent": {f"{short} branch": float(both[0]), f"{long} branch": float(both[1])},
             },
             {
-                f"Of {OTHERS} other seeds": f"{(others > 0.8).sum()} end on the {short} way",
-                f"On the {long} way": str((others < 0.2).sum()),
+                f"With {OTHERS} other seeds": f"{(others > 0.8).sum()} end on the {short} branch",
+                f"On the {long} branch": str((others < 0.2).sum()),
                 "Undecided": str(((others >= 0.2) & (others <= 0.8)).sum()),
             },
             box,
@@ -136,16 +136,16 @@ def bridges(s):
 
 def _bridge_say(run, s, shut):
     if shut:
-        return "The short way is still closed, so all go the long way and leave their scent there."
+        return "The short branch is still closed, so all ants use the long one and leave pheromone there."
     if run.time < s.time:
-        return "Every ant looks for scent where the ways part. Who took the short way is back first, and so there is scent sooner."
+        return "Ants choose by pheromone at the junction. Those on the short branch return earlier, so its pheromone builds up faster."
     if s.ratio == 1 and not 0.2 <= run.share() <= 0.8:
-        return "Nearly all take the same way, though the other one is just as short."
+        return "Nearly all ants use the same branch, although both are equally long."
     if run.share() > 0.8:
-        return "Nearly all take the short way. No ant has compared the two."
+        return "Nearly all ants use the short branch, although no ant has compared the two."
     if run.share() < 0.2:
-        return "They stay on the long way. The scent there is too strong for the short one to win."
-    return "They have not agreed on one way."
+        return "The colony stays on the long branch. Its pheromone is too strong for the short one to take over."
+    return "The colony has not settled on one branch."
 
 
 # ---- Slime mould
@@ -247,13 +247,13 @@ def slime(s):
                 [
                     (
                         "–" if k == 0 else percent(max(way / best - 1, 0)),
-                        "longer than the shortest way",
+                        "above the shortest path",
                     ),
                     (str(int(alive.sum())), f"of {len(alive)} tubes are left"),
                 ]
                 if two
                 else [
-                    (f"{whole / tree:.2f} ×", "as long as the shortest net"),
+                    (f"{whole / tree:.2f} ×", "relative to the shortest network"),
                     (str(int(alive.sum())), f"of {len(alive)} tubes are left"),
                 ]
             )
@@ -266,10 +266,10 @@ def slime(s):
                     dots(run.at[run.food], 1, size=2.6),
                 ],
                 scores,
-                {"tubes that are left": float(alive.sum()), "length of all of them": whole},
-                {"Length of the shortest way": f"{best:.2f}", "Length of its way": "–" if k == 0 else f"{way:.2f}"}
+                {"tubes left": float(alive.sum()), "total length": whole},
+                {"Length of the shortest path": f"{best:.2f}", "Length of the current path": "–" if k == 0 else f"{way:.2f}"}
                 if two
-                else {"Length of all tubes": f"{whole:.2f}", "Shortest net without detours": f"{tree:.2f}"},
+                else {"Total tube length": f"{whole:.2f}", "Shortest network (Steiner tree)": f"{tree:.2f}"},
             )  # fmt: skip
         if k < steps:
             run.step()
@@ -297,19 +297,17 @@ def _some(steps):
 
 def _slime_say(k, steps, two, way, best):
     if k == 0:
-        return (
-            "A net of tubes, all about as wide. Something flows from one orange place to the other."
-        )
+        return "A network of tubes with similar conductivity. Fluid flows from one food source (orange) to the other."
     if k < steps:
-        return "Tubes with much flow get wider, the others get thin and disappear."
+        return "Tubes with a high flow get wider, the others shrink and disappear."
     if not two:
-        return "A net is left that joins all places, with a few detours in case a tube breaks."
+        return "The remaining network connects all sources, with some redundant tubes."
     return (
-        "Only the shortest way is left."
+        "Only the shortest path is left."
         if way < best * 1.005
-        else "One way is left, and it is not the shortest."
+        else "One path is left, and it is not the shortest."
         if way < best * 1.2
-        else "Several ways are still open."
+        else "Several paths are still open."
     )
 
 
@@ -356,15 +354,15 @@ def trails(s):
             here = run.trace > run.trace.mean()
             yield Frame(
                 k,
-                "Particles anywhere, without a trace." if k == 0
-                else "Everyone turns to where it smells strongest, one step ahead, and leaves a trace itself." if k < s.time
-                else "Thin paths have joined to thicker ones. No particle has seen more than a few steps.",
+                "Particles at random positions, no trail yet." if k == 0
+                else "Every particle turns towards the strongest trail ahead of it and deposits trail itself." if k < s.time
+                else "Thin trails have merged into thicker ones. No particle senses more than a few steps ahead.",
                 [
                     cells(np.clip(tall, 0, 1)[::-1].round(2) * 0.95, SQUARE, smooth=True, alpha=0.85),
                     dots(run.at[:300] * 4 / run.side - 2, 4, size=0.55, alpha=0.8),
                 ],
-                [(percent(float(here.mean())), "of the ground is on a path"), (str(len(run.at)), "particles")],
-                {"part of the ground on a path, in %": 100 * float(here.mean())},
+                [(percent(float(here.mean())), "of the area is covered by trails"), (str(len(run.at)), "particles")],
+                {"area covered by trails, in %": 100 * float(here.mean())},
             )  # fmt: skip
         run.step()
 
@@ -422,9 +420,9 @@ def boids(s):
             many = len(np.unique(name))
             yield Frame(
                 k,
-                "Everybody flies its own way." if k == 0 else "Keep apart, fly as your neighbours do, stay close to them. That is all a bird knows." if k < s.time else _flock_say(order(speed)),
+                "Every bird has a random direction." if k == 0 else "Every bird applies three rules: separation, alignment and cohesion." if k < s.time else _flock_say(order(speed)),
                 _birds(at, speed),
-                [(f"{order(speed):.2f}", "order, 1 is all the same way"), (str(many), "flock" if many == 1 else "flocks, single birds too")],
+                [(f"{order(speed):.2f}", "order parameter (1 = all aligned)"), (str(many), "flock" if many == 1 else "flocks, including single birds")],
                 {"order": order(speed), "flocks": float(many)},
             )  # fmt: skip
         at, speed = flock_step(at, speed, s)
@@ -442,10 +440,10 @@ def _birds(at, speed):
 
 def _flock_say(value):
     if value > 0.9:
-        return "All fly the same way, and nobody has told them where."
+        return "All birds fly in the same direction, without a leader."
     if value > 0.5:
-        return "Most fly the same way, but not all."
-    return "They have not agreed on a way."
+        return "Most birds are aligned, but not all."
+    return "No common direction has formed."
 
 
 def noisy_step(rng, at, turn, s, wide=4.0, go=0.03):
@@ -468,60 +466,60 @@ def noisy(s):
             half = float(np.mean(late[len(late) // 2 :]))
             yield Frame(
                 k,
-                "Everybody flies its own way." if k == 0 else "Fly as those around you do on average, and a little wrong. There is no other rule." if k < s.time else _flock_say(half),
+                "Every bird has a random direction." if k == 0 else "Every bird takes the mean direction of its neighbours plus noise." if k < s.time else _flock_say(half),
                 _birds(at, heading),
-                [(f"{late[-1]:.2f}", "order, 1 is all the same way"), (f"{half:.2f}", "over the second half")],
+                [(f"{late[-1]:.2f}", "order parameter (1 = all aligned)"), (f"{half:.2f}", "mean over the second half")],
                 {"order": late[-1]},
             )  # fmt: skip
         at, turn = noisy_step(rng, at, turn, s)
 
 
-SIGHT = Dial("sight", "How far a bird sees", 0.6, 0.1, 2)
+SIGHT = Dial("sight", "Interaction radius", 0.6, 0.1, 2)
 TOGETHER = Lab(
-    "No one in charge",
-    "Where the ideas for the swarm methods come from. Nobody here looks for a lowest place, and nobody knows the plan, because there is none. Ants and slime mould find the short way all the same, and birds fly as one.",
+    "Swarm intelligence",
+    "Collective behaviour from local rules, the basis of the swarm optimization methods. There is no objective function and no central control. Ants and slime mould still find short paths, and birds align into a flock.",
     {
         "bridges": Method(
-            "Ants on two bridges",
-            "An experiment with real ants (Goss and others 1989). An ant chooses by the scent where the ways part, with the measured chance. Line width is scent.",
+            "Ants, double bridge experiment",
+            "Model of an experiment with real ants (Goss and others 1989). At each junction an ant chooses a branch by its pheromone, with the measured probabilities. Line width shows the pheromone.",
             bridges,
-            (Dial("ratio", "Long way, times the short one", 2, 1, 3), Dial("ants", "Ants", 60, 5, 150, whole=True), Dial("late", "Seconds until the short way opens", 0, 0, 1000, whole=True), Dial("fades", "Share of the scent that fades each second", 0, 0, 0.05), Dial("base", "Scent that is not noticed", 20, 1, 100), Dial("power", "How strictly they follow the stronger one", 2, 0, 4), Dial("time", "Seconds", 1000, 100, 2000, whole=True)),
+            (Dial("ratio", "Length ratio of the branches", 2, 1, 3), Dial("ants", "Ants", 60, 5, 150, whole=True), Dial("late", "Delay before the short branch opens, in s", 0, 0, 1000, whole=True), Dial("fades", "Evaporation per second", 0, 0, 0.05), Dial("base", "Threshold for sensing pheromone (k)", 20, 1, 100), Dial("power", "Nonlinearity of the choice (n)", 2, 0, 4), Dial("time", "Seconds", 1000, 100, 2000, whole=True)),
         ),
         "slime": Method(
-            "Slime mould",
-            "A slime mould is a net of tubes without a brain. A tube with much flow grows, one with little dies (Tero and others 2007). It finds the shortest way.",
+            "Slime mould, flow model",
+            "A network of tubes in which flow changes the conductivity: tubes with a high flow grow, the others decay (Tero and others 2007). It finds the shortest path.",
             slime,
-            (Dial("food", "Places with food", 2, 2, 8, whole=True), Dial("side", "Size of the net", 9, 4, 13, whole=True), Dial("power", "How much wide tubes are favoured", 1, 0.5, 2.5), Dial("stream", "Strength of the flow", 1, 0.2, 5), Dial("time", "Steps", 200, 20, 400, whole=True)),
+            (Dial("food", "Food sources", 2, 2, 8, whole=True), Dial("side", "Network size", 9, 4, 13, whole=True), Dial("power", "Reinforcement exponent", 1, 0.5, 2.5), Dial("stream", "Flow rate", 1, 0.2, 5), Dial("time", "Steps", 200, 20, 400, whole=True)),
         ),
         "trails": Method(
-            "Particles with noses",
-            "A slime mould made of particles (Jones 2010). Each one smells in three directions, turns to the strongest and leaves a trace itself. Up to 300 of them are drawn.",
+            "Slime mould, particle model",
+            "Each particle has three sensors, turns towards the strongest trail and deposits trail itself (Jones 2010). Up to 300 of them are drawn.",
             trails,
-            (Dial("crowd", "Particles for each field", 0.15, 0.02, 0.5), Dial("angle", "Angle between its noses", 45, 5, 120), Dial("sees", "How far ahead they are", 5, 1, 12), Dial("time", "Steps", 150, 50, 600, whole=True)),
+            (Dial("crowd", "Particles per cell", 0.15, 0.02, 0.5), Dial("angle", "Sensor angle", 45, 5, 120), Dial("sees", "Sensor distance", 5, 1, 12), Dial("time", "Steps", 150, 50, 600, whole=True)),
         ),
         "boids": Method(
-            "Flock of birds",
-            "Three rules for each bird (Reynolds 1987). The particle swarm began as a flock like this. The color is the direction.",
+            "Boids",
+            "Three rules per bird (Reynolds 1987): separation, alignment, cohesion. Particle swarm optimization was derived from a model like this. The colour shows the direction.",
             boids,
-            (Dial("birds", "Birds", 120, 10, 200, whole=True), SIGHT, Dial("apart", "Keep apart", 1, 0, 3), Dial("alike", "Fly as they do", 1, 0, 3), Dial("middle", "Stay with them", 1, 0, 3), Dial("time", "Steps", 400, 50, 800, whole=True)),
+            (Dial("birds", "Birds", 120, 10, 200, whole=True), SIGHT, Dial("apart", "Separation", 1, 0, 3), Dial("alike", "Alignment", 1, 0, 3), Dial("middle", "Cohesion", 1, 0, 3), Dial("time", "Steps", 400, 50, 800, whole=True)),
         ),
         "noisy": Method(
-            "Birds that make mistakes",
-            "Only one rule, and a mistake each time (Vicsek and others 1995). Below a certain noise order appears all by itself, like ice below zero.",
+            "Vicsek model",
+            "Only alignment, plus noise (Vicsek and others 1995). Below a critical noise level a common direction emerges, a phase transition.",
             noisy,
-            (Dial("birds", "Birds", 200, 10, 300, whole=True), SIGHT, Dial("noise", "Mistake, 1 is any direction", 0.15, 0, 1), Dial("time", "Steps", 300, 50, 600, whole=True)),
+            (Dial("birds", "Birds", 200, 10, 300, whole=True), SIGHT, Dial("noise", "Noise (1 = random direction)", 0.15, 0, 1), Dial("time", "Steps", 300, 50, 600, whole=True)),
         ),
     },
     (SEED,),
     (
-        Example("The short way wins", "Both ways are free at first, and every ant takes one by chance. Ants on the short way are back sooner, so more scent is there early, and more ants follow. In the end nearly all take it. It does not always go well: of 20 other seeds 13 end on the short way and 6 on the long one.", "bridges", {}),
-        Example("The short way comes too late", "For the first 500 seconds only the long way is open. When the short one opens, the scent on the long one is so strong that hardly any ant tries it. Real ants had the same trouble in the experiment.", "bridges", {"late": 500}),
-        Example("Two ways of the same length", "Nothing makes one better than the other. Still they do not share evenly: a small lead by chance grows, and nearly every group ends on one side: with 9 of 20 other seeds on one, with 9 on the other.", "bridges", {"ratio": 1}),
-        Example("A slime mould in the maze", "All tubes begin about equally wide. What flows takes all ways at once, and the shorter ones get more of it. They grow, and in the end only the shortest way is left.", "slime", {}),
-        Example("A net for seven places", "Food at seven places, and each time something flows between two of them. A net is left, not a single way. With such a net a slime mould has been compared with the railways around Tokyo.", "slime", {"food": 7, "stream": 3, "power": 1.4, "side": 11}),
-        Example("A net of paths", "Particles that smell only a few steps ahead. First they run anywhere, then a net of paths appears. The paths join, and after a while a few thick ones are left.", "trails", {}),
-        Example("Three rules make a flock", "Colors are directions. In the beginning there are all of them, and in the end the birds nearly have one.", "boids", {}),
-        Example("Too much noise", "The same birds, but each one is off by up to a third of a turn to either side. No order lasts.", "noisy", {"noise": 0.7}),
+        Example("Double bridge", "Both branches are open, and the first choices are random. Ants on the short branch return earlier, so its pheromone builds up faster and attracts more ants. In the end nearly all use it. This does not always work: of 20 other seeds 13 end on the short branch and 6 on the long one.", "bridges", {}),
+        Example("The short branch opens late", "Only the long branch is open for the first 500 seconds. By then its pheromone is so strong that hardly any ant tries the short one. Real ants behaved the same way in the experiment.", "bridges", {"late": 500}),
+        Example("Two equal branches", "There is no difference between the branches, but the ants do not split evenly. A small random lead is amplified, and nearly every colony ends on one side: 9 of 20 other seeds on one, 9 on the other.", "bridges", {"ratio": 1}),
+        Example("Slime mould in a maze", "All tubes start with similar conductivity. Shorter paths carry more flow, their tubes grow, and in the end only the shortest path is left.", "slime", {}),
+        Example("A network for seven sources", "Seven food sources, with flow between two of them at a time. The result is a network instead of a single path. In a well-known experiment slime mould networks were compared with the Tokyo rail system.", "slime", {"food": 7, "stream": 3, "power": 1.4, "side": 11}),
+        Example("Particle trails", "The particles sense only a few steps ahead. They start in random directions, a network of trails forms, and the trails merge into a few thick ones.", "trails", {}),
+        Example("Boids", "The colours are directions. At the start all directions are present, at the end the birds are nearly aligned.", "boids", {}),
+        Example("Vicsek model with strong noise", "The same alignment rule, but every bird is off by up to a third of a turn to either side. No stable order forms.", "noisy", {"noise": 0.7}),
     ),
     rules=False,
 )  # fmt: skip

@@ -25,16 +25,16 @@ const amount = (name, label, low, high, more = {}) => ({ name, label, low, high,
 const CONTROLS = {
   "data-controls": [
     pick("shape", "Shape"), amount("rows", "Points", 10, 1000, { whole: true }), amount("noise", "Noise", 0, 1, { fine: true }),
-    amount("wrong", "Wrong labels", 0, 0.5), amount("data_seed", "Seed of the data", 0, 99, { whole: true }),
+    amount("wrong", "Label noise", 0, 0.5), amount("data_seed", "Seed of the data", 0, 99, { whole: true }),
   ],
   "split-controls": [
     amount("validation", "Validation, in %", 5, 40, { whole: true }), amount("test", "Test, in %", 5, 40, { whole: true }), amount("split_seed", "Seed of the split", 0, 95, { whole: true }),
   ],
   "network-controls": [
-    pick("activation", "Activation"), pick("beginning", "First weights"), amount("seed", "Seed of the training", 0, 99, { whole: true }),
+    pick("activation", "Activation"), pick("beginning", "Weight initialization"), amount("seed", "Seed of the training", 0, 99, { whole: true }),
   ],
   "training-controls": [
-    pick("optimizer", "Algorithm"), pick("schedule", "Rate over time"), amount("rate", "Learning rate", 0.0001, 10, { fine: true }), amount("batch", "Points per step", 1, 1000, { whole: true }),
+    pick("optimizer", "Algorithm"), pick("schedule", "Learning rate schedule"), amount("rate", "Learning rate", 0.0001, 10, { fine: true }), amount("batch", "Batch size", 1, 1000, { whole: true }),
     amount("penalty", "Penalty λ (L2)", 0, 0.1, { fine: true }), amount("epochs", "Epochs", 2, 1000, { whole: true }),
   ],
 };
@@ -44,17 +44,17 @@ const USUAL = {
   validation: 20, test: 20, split_seed: 0,
 };
 const EXAMPLES = [
-  ["Two spirals", "The hard one: a straight line is of no use here. The first layer finds edges, the next ones bend them into arms. With a rate of 0.01 this very start gets stuck at 63 %; another seed does not.", { shape: "spirals", rows: 400, noise: 0.03, layers: [16, 16, 16], rate: 0.005, epochs: 400 }],
-  ["Learning by heart", "Fifty points, some with the wrong label, and far too many neurons. The loss on its own points goes on falling while the loss on new points climbs: the network learns the mistakes.", { rows: 50, noise: 0.2, wrong: 0.15, layers: [32, 32], rate: 0.02, epochs: 600 }],
-  ["Slope that vanishes", "Six layers with sigmoid. Open “Slope of every layer”: the first layer gets a slope thousands of times smaller than the last one, so it hardly learns. Try ReLU with He weights.", { activation: "sigmoid", layers: [8, 8, 8, 8, 8, 8], optimizer: "sgd", rate: 0.5, epochs: 200 }],
-  ["One neuron is too few", "Four corners need two lines, and one neuron can only draw one. Add neurons to the layer and watch the corners come apart.", { shape: "squares", noise: 0.05, layers: [1], rate: 0.05, epochs: 200 }],
-  ["The right features", "A ring around a core, and a single neuron. With x₁ and x₂ it can only draw a straight line. Given their squares, it knows how far a point is from the middle, and one line is enough. Press x₁² to take it away.", { shape: "circles", features: ["x1_squared", "x2_squared"], layers: [1], rate: 0.05 }],
-  ["A matter of luck", "Four corners and only three neurons. The same training begins 16 times with other numbers, and only a few of the networks find the rule. The others are stuck. Often two of their neurons look at the same corner, or one is 0 for every point and can learn no more. Choose a network to look into it.", { shape: "squares", noise: 0.05, layers: [3], activation: "relu", rate: 0.05, epochs: 200 }, "many"],
-  ["What a score is worth", "Sixty points, and twelve of them are the test. All sixteen networks are about equally good: 82 to 89 % on new points. But their tests say anything from 58 to 100 %. Take 1,000 points, and the scores move together.", { rows: 60, noise: 0.3, rate: 0.02 }, "split"],
-  ["Chosen by its score", "Sixteen networks learn, and validation chooses the best. That is a good choice, but its 95 % are too good to be true, since they were the reason to choose it. Only the test, which chose nothing, comes close to what new points say.", { shape: "spirals", noise: 0.1, layers: [12, 12], rate: 0.02, seed: 14, validation: 10, split_seed: 1 }, "split", "start"],
-  ["Which one learns fastest?", "Two moons and every algorithm there is here, each at the learning rate that suits it. All begin with the same numbers and read the points in the same order. Press play and see who finds the bend first. Choose a picture to look into that network.", { epochs: 60 }, "algorithms"],
-  ["A bend of your own", "This activation is not in the list. It was typed in as z * sigmoid(z), and the network learns with its exact slope. Write another one below “Network”: sin(z) + z / 2, or exp(-z^2).", { shape: "circles", activation: "z * sigmoid(z)", rate: 0.02 }],
-  ["Steps that are too long", "Plain gradient descent with a large rate. The ball jumps from wall to wall instead of walking down.", { optimizer: "sgd", rate: 8, batch: 200, layers: [6, 6], epochs: 150 }],
+  ["Two spirals", "A straight line is useless here. The first layer detects edges, and the following ones combine them into spiral arms. With a learning rate of 0.01 this initialization gets stuck at 63 %, another seed does not.", { shape: "spirals", rows: 400, noise: 0.03, layers: [16, 16, 16], rate: 0.005, epochs: 400 }],
+  ["Overfitting", "Fifty points, some with a wrong label, and far too many neurons. The training loss keeps falling while the validation loss rises: the network fits the label noise.", { rows: 50, noise: 0.2, wrong: 0.15, layers: [32, 32], rate: 0.02, epochs: 600 }],
+  ["Vanishing gradients", "Six layers with sigmoid activation. Open “Gradient per layer”: the gradient in the first layer is thousands of times smaller than in the last one, so it hardly trains. Compare ReLU with He initialization.", { activation: "sigmoid", layers: [8, 8, 8, 8, 8, 8], optimizer: "sgd", rate: 0.5, epochs: 200 }],
+  ["XOR needs hidden neurons", "One neuron draws one straight line, and XOR needs at least two. Add neurons to the layer and watch the decision boundary change.", { shape: "squares", noise: 0.05, layers: [1], rate: 0.05, epochs: 200 }],
+  ["Feature engineering", "A ring around a disc and a single neuron. With x₁ and x₂ it can only draw a straight line. With their squares as inputs the classes become linearly separable. Click x₁² to remove it.", { shape: "circles", features: ["x1_squared", "x2_squared"], layers: [1], rate: 0.05 }],
+  ["16 random initializations", "XOR with only three hidden neurons. The same training runs with 16 different initializations, and only a few of them solve the task. In the others two neurons often learn the same thing, or one is a dead ReLU. Click a network to open it.", { shape: "squares", noise: 0.05, layers: [3], activation: "relu", rate: 0.05, epochs: 200 }, "many"],
+  ["Variance of a small test set", "Sixty points, twelve of them in the test set. All sixteen networks have a true accuracy between 82 and 89 %, but their test scores range from 58 to 100 %. With 1,000 points the scores are reliable.", { rows: 60, noise: 0.3, rate: 0.02 }, "split"],
+  ["Selection bias", "Sixteen networks are trained and the best one on the validation set is chosen. Its validation accuracy of 95 % is too optimistic, because it was selected for it. The test accuracy, which was not used for the choice, is close to the accuracy on new data.", { shape: "spirals", noise: 0.1, layers: [12, 12], rate: 0.02, seed: 14, validation: 10, split_seed: 1 }, "split", "start"],
+  ["Optimizers on two moons", "Every optimizer with a suitable learning rate, the same initial weights and the same batches. Press play and compare how quickly the decision boundary bends. Click a picture to open that network.", { epochs: 60 }, "algorithms"],
+  ["Custom activation function", "z * sigmoid(z) was typed in and is differentiated exactly for backpropagation. Enter another one below “Network”, for example sin(z) + z / 2 or exp(-z^2).", { shape: "circles", activation: "z * sigmoid(z)", rate: 0.02 }],
+  ["Learning rate too high", "Plain gradient descent with a high learning rate. The ball jumps between the walls of the valley instead of descending.", { optimizer: "sgd", rate: 8, batch: 200, layers: [6, 6], epochs: 150 }],
 ];
 
 const state = { plan: structuredClone(USUAL), view: "net", vary: "split", many: undefined, algorithms: undefined, split: undefined, choices: null, run: null, frame: 0, playing: false };
@@ -76,14 +76,14 @@ function showStage(stage, wider) {
   const { sizes, folds } = state.run, last = folds.length;
   const button = (text, more) => element("button", { type: "button", ...more }, text);
   $("stages").replaceChildren(
-    button("Fold", { title: "From the data through all layers", onclick: () => fold.replay() }),
+    button("Fold", { title: "Data and activations of all layers", onclick: () => fold.replay() }),
     ...sizes.slice(0, -1).map((_, l) => button(l ? (last > 3 ? `${l}` : `Layer ${l}`) : "Data", { "aria-pressed": String(l === stage), "aria-label": l ? `Layer ${l}` : "Data", onclick: () => fold.to(l) })),
   );
   const { shown } = folds[stage - 1] ?? {}, count = sizes[stage];
-  const seen = count > 3 ? `${count} neurons are ${count} directions. The three shown hold ${(100 * shown).toFixed(0)} %.` : `${count === 1 ? "Its one neuron is" : `Its ${count} neurons are`} all there is to see.`;
+  const seen = count > 3 ? `${count} neurons span ${count} dimensions. The three shown explain ${(100 * shown).toFixed(0)} % of the variance.` : `${count === 1 ? "Its one neuron is" : `Its ${count} neurons are`} shown completely.`;
   $("fold-note").replaceChildren(
-    element("strong", {}, stage ? `The data as layer ${stage} sees it` : "The plane of the data"),
-    stage ? seen + (stage === last ? ` One flat cut is left: orange above, blue below.${wider ? " Drawn wider than it is." : ""}` : "") : "Every layer bends and stretches it, until one flat cut parts the two colours.",
+    element("strong", {}, stage ? `The data as represented in layer ${stage}` : "The input plane"),
+    stage ? seen + (stage === last ? ` Now linearly separable: orange above, blue below.${wider ? " The picture is stretched." : ""}` : "") : "Every layer transforms the plane until the classes are linearly separable.",
   );
 }
 
@@ -217,15 +217,15 @@ function setFrame(frame) {
   drawAnswer($("answer"), run.frames[k].output, run.points, run.reach);
   if (state.view === "net") drawNet($("net"), run, k);
   else if (state.view === "many") drawWall($("wall"), state.many, state.many && frameAt(state.many, epoch), state.plan.seed % 16);
-  else if (state.view === "algorithms") drawWall($("wall"), state.algorithms, state.algorithms && frameAt(state.algorithms, epoch), state.algorithms?.algorithms.indexOf(state.plan.optimizer), "Every algorithm trains the same network …");
+  else if (state.view === "algorithms") drawWall($("wall"), state.algorithms, state.algorithms && frameAt(state.algorithms, epoch), state.algorithms?.algorithms.indexOf(state.plan.optimizer), "Training the same network with every optimizer …");
   else if (state.view === "fold") fold.set(run, run.frames[k]);
   else scene.setTime(k);
-  showShares([["seen", "its own points"], ["unseen", "new points"]].map(([name, text]) => [past[`right_${name}`][epoch], `right on ${text}`]));
+  showShares([["seen", "training"], ["unseen", "validation"]].map(([name, text]) => [past[`right_${name}`][epoch], `${text} accuracy`]));
   const slopes = past.slopes.map((list) => list[epoch]);
   const rows = [
-    ["Loss, own points", short(past.loss_seen[epoch], 6)], ["Loss, new points", short(past.loss_unseen[epoch], 6)],
-    ["Lowest on new points", `epoch ${past.best_epoch}`], ["Slope, first layer", short(slopes[0], 3)], ["Slope, output", short(slopes.at(-1), 3)],
-    ["Numbers learned", String(run.numbers)], ["Way shown by the surface", percent(run.surface.explained)],
+    ["Training loss", short(past.loss_seen[epoch], 6)], ["Validation loss", short(past.loss_unseen[epoch], 6)],
+    ["Lowest validation loss", `epoch ${past.best_epoch}`], ["Gradient norm, first layer", short(slopes[0], 3)], ["Gradient norm, output", short(slopes.at(-1), 3)],
+    ["Parameters", String(run.numbers)], ["Variance shown by the slice", percent(run.surface.explained)],
   ];
   showAbout(rows);
   $("say").textContent = verdict(past, epoch, run.stopped === "diverged" && epoch === last);
@@ -233,7 +233,7 @@ function setFrame(frame) {
 }
 
 /** What stands for the world: new points of the same rule, or own ones that no network learns from. */
-const newOnes = () => (state.plan.points ? `${state.split.sizes.world} points kept aside` : "2,000 new points");
+const newOnes = () => (state.plan.points ? `${state.split.sizes.world} held-out points` : "2,000 new points");
 const showShares = (scores) => showScores(scores.map(([share, text]) => [percent(share), text]));
 
 /** The view of the three parts. All numbers next to it are those of the network it shows. */
@@ -243,18 +243,18 @@ function showSplit(epoch) {
   if (!split) return;
   const { i } = parts, { right, loss, sizes, best } = split, cells = split.side ** 2, at = best[i];
   drawAnswer($("answer"), split.pictures[k].subarray(i * cells, (i + 1) * cells), split.points, state.run.reach);
-  showShares(PARTS.map(({ name, label }) => [right[name][k][i], name === "world" ? `right on ${newOnes()}` : `${label}, ${sizes[name]} points`]));
+  showShares(PARTS.map(({ name, label }) => [right[name][k][i], name === "world" ? `accuracy on ${newOnes()}` : `${label}, ${sizes[name]} points`]));
   showAbout([
     ...PARTS.map(({ name, label }) => [`Loss, ${label.toLowerCase()}`, short(loss[name][k][i], 6)]),
-    ["Validation stops at", `epoch ${split.epochs[at]}`], ["Test score there", percent(right.test[at][i])], ["New points there", percent(right.world[at][i])],
+    ["Early stopping at", `epoch ${split.epochs[at]}`], ["Test accuracy there", percent(right.test[at][i])], ["Accuracy on new points there", percent(right.world[at][i])],
   ]);
-  $("say").textContent = split.ended[i] ? "The numbers became too large here. Try a smaller learning rate." : meaning(split, i, k);
+  $("say").textContent = split.ended[i] ? "The weights diverged here. Try a lower learning rate." : meaning(split, i, k);
   const x = { title: "Epoch", range: [0, split.epochs.at(-1)] };
   const lines = (of) => PARTS.map(({ name, label, color }) => ({ name: label.toLowerCase(), color: `var(${color})`, points: of[name].map((row, n) => [split.epochs[n], row[i]]), faded: name === "world" ? 0.45 : undefined }));
   const more = { cursor: epoch, tooltip: true };
   keys(PARTS.map(({ name, label, color }) => [color, name === "world" ? newOnes() : label]));
-  if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: lines(loss), references: [{ axis: "x", at: split.epochs[at], name: "validation stops here: epoch" }], ...more });
-  if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Share of right answers" }, lines: lines(right), references: [{ axis: "x", at: split.epochs[at], name: "validation stops here: epoch" }], ...more });
+  if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: lines(loss), references: [{ axis: "x", at: split.epochs[at], name: "early stopping: epoch" }], ...more });
+  if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Accuracy" }, lines: lines(right), references: [{ axis: "x", at: split.epochs[at], name: "early stopping: epoch" }], ...more });
   drawSlopes(epoch);
 }
 
@@ -264,11 +264,11 @@ function keys(names) {
 }
 
 function verdict(past, epoch, diverged) {
-  if (diverged) return "The numbers became too large here. Try a smaller learning rate.";
+  if (diverged) return "The weights diverged here. Try a lower learning rate.";
   const { best_epoch: best, loss_unseen: fresh, loss_seen: own } = past;
-  if (past.right_unseen[epoch] > 0.95) return "It has found the rule behind the points.";
-  if (epoch > best && fresh[epoch] > 1.2 * fresh[best] && own[epoch] < own[best]) return `Learning by heart since epoch ${best}: its own points get better, new ones worse.`;
-  if (past.right_seen[epoch] < 0.6) return "Hardly better than guessing.";
+  if (past.right_unseen[epoch] > 0.95) return "Converged: training and validation accuracy are high.";
+  if (epoch > best && fresh[epoch] > 1.2 * fresh[best] && own[epoch] < own[best]) return `Overfitting since epoch ${best}: the training loss falls, the validation loss rises.`;
+  if (past.right_seen[epoch] < 0.6) return "Hardly better than chance.";
   return "";
 }
 
@@ -276,15 +276,15 @@ const line = (name, color, list) => ({ name, color, points: list.map((value, k) 
 
 function drawSlopes(epoch) {
   const { history: past, frames } = state.run;
-  if (!$("panel-slopes").hidden) plot($("slopes"), { x: { title: "Epoch", range: [0, frames.at(-1).epoch] }, y: { title: "Length of the slope", log: true }, lines: past.slopes.map((list, k) => line(layerName(k), layerColor(k), list)), cursor: epoch, tooltip: true });
+  if (!$("panel-slopes").hidden) plot($("slopes"), { x: { title: "Epoch", range: [0, frames.at(-1).epoch] }, y: { title: "Gradient norm", log: true }, lines: past.slopes.map((list, k) => line(layerName(k), layerColor(k), list)), cursor: epoch, tooltip: true });
 }
 
 function drawCharts(epoch) {
   const { history: past, frames } = state.run, x = { title: "Epoch", range: [0, frames.at(-1).epoch] };
-  const pair = (name) => [line("own points", "var(--run-1)", past[`${name}_seen`]), line("new points", "var(--run-2)", past[`${name}_unseen`])];
-  keys([["--run-1", "points it learns from"], ["--run-2", state.plan.points ? `${state.run.new} points kept aside` : "1,000 new points"]]);
-  if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: pair("loss"), references: [{ axis: "x", at: past.best_epoch, name: "lowest on new points: epoch" }], cursor: epoch, tooltip: true });
-  if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Share of right answers" }, lines: pair("right"), cursor: epoch, tooltip: true });
+  const pair = (name) => [line("training", "var(--run-1)", past[`${name}_seen`]), line("validation", "var(--run-2)", past[`${name}_unseen`])];
+  keys([["--run-1", "training points"], ["--run-2", state.plan.points ? `${state.run.new} held-out points` : "1,000 validation points"]]);
+  if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: pair("loss"), references: [{ axis: "x", at: past.best_epoch, name: "lowest validation loss: epoch" }], cursor: epoch, tooltip: true });
+  if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Accuracy" }, lines: pair("right"), cursor: epoch, tooltip: true });
   drawSlopes(epoch);
 }
 
@@ -315,8 +315,8 @@ function filmOf() {
   setFrame(0);
   const words = () => {
     if (view === "split" && state.split) return [{ color: "--ink", text: `Epoch ${state.split.epochs[parts.k]}` }];
-    const { epoch } = run.frames[Math.floor(state.frame)], share = (list) => `${(100 * list[epoch]).toFixed(0)} % right`;
-    return [{ color: "--run-1", text: `Epoch ${epoch}, own points: ${share(run.history.right_seen)}` }, { color: "--run-2", text: `New points: ${share(run.history.right_unseen)}` }];
+    const { epoch } = run.frames[Math.floor(state.frame)], share = (list) => `${(100 * list[epoch]).toFixed(0)} % accuracy`;
+    return [{ color: "--run-1", text: `Epoch ${epoch}, training points: ${share(run.history.right_seen)}` }, { color: "--run-2", text: `Validation points: ${share(run.history.right_unseen)}` }];
   };
   return { scene: { net: plain, many: wall, algorithms: wall, split: parts, space: scene }[view], words, play: () => play(true), over: () => !state.playing, gone: changed };
 }
@@ -337,7 +337,7 @@ function showControls() {
     // An algorithm that needs all points at every step leaves nothing to choose there.
     const used = controls.filter(({ name }) => (name === "batch" ? !optimizerOf(plan.optimizer).whole : !plan.points || !["rows", "noise", "wrong"].includes(name)));
     $(id).replaceChildren(...used.map((given) => {
-      const control = plan.points && given.name === "data_seed" ? { ...given, label: "Seed of those kept aside" } : given;
+      const control = plan.points && given.name === "data_seed" ? { ...given, label: "Seed of the held-out points" } : given;
       const { name } = control, set = (value) => { if (name === "optimizer") return setOptimizer(value); if (name === "shape") return setShape(value); plan[name] = value; changed(); };
       return row(control, plan[name], choices[name], set);
     }));
@@ -374,7 +374,7 @@ async function readTable(content, name, chosen = {}) {
   try {
     const { points, rows, ...table } = await post("read_points", { content, ...chosen });
     state.table = { content, name };
-    $("points-note").textContent = `${name}: ${points.y.length === rows ? rows : `${points.y.length} of ${rows}`} rows. Blue is ${table.names[0]}, orange is ${table.names[1]}. Each column is scaled to fill the picture.`;
+    $("points-note").textContent = `${name}: ${points.y.length === rows ? rows : `${points.y.length} of ${rows}`} rows. Blue is ${table.names[0]}, orange is ${table.names[1]}. Both columns are scaled to the plot range.`;
     chooseColumns($("points-columns"), table, (next) => readTable(content, name, next));
     setPoints(points);
   } catch (error) {
@@ -538,7 +538,7 @@ function connect() {
       }
       $("wall").hidden = view !== "many" && view !== "algorithms";
       fold.show(view === "fold");
-      $("scale").textContent = view === "space" ? "Compressed heights. The ball stands at its real loss, which can lie off this cut." : "";
+      $("scale").textContent = view === "space" ? "Logarithmic heights. The ball is at its true loss, which can lie off this slice." : "";
       redraw();
       // While a training runs, it brings the other fifteen along.
       if (SIXTEEN[view] && !working && state.run) train();
@@ -547,7 +547,7 @@ function connect() {
   for (const radio of document.getElementsByName("vary")) {
     radio.addEventListener("change", () => {
       state.vary = radio.value;
-      $("next").textContent = state.vary === "split" ? "Next split" : "Next start";
+      $("next").textContent = state.vary === "split" ? "Next split" : "Next seed";
       if (state.view === "split") train();
     });
   }
@@ -597,11 +597,11 @@ function connect() {
 }
 
 const TOUR = [
-  ["#stage", "Every small picture is a neuron", "Its colours show what it answers for every place of the data: blue for one class, orange for the other. A thick line is a strong connection. “Signals” sends one point after the other on its way to the answer, and a click into the answer sends that one."],
-  ["#player", "Watch it learn", "At first the network guesses. With every epoch, one round through the data, its neurons bend into a better answer.", () => { play(false); setFrame(0); play(true); }],
-  ["#view .switch", "See it fold", "Choose Folding. Every layer bends the plane of the data a little further, until one flat cut parts the two colours."],
-  ["#answer-figure", "What it has learned", "The dots are the data. The colours behind them are the answer of the whole network."],
-  ["#example", "Begin with an example", "Two spirals are the hard one. Another example shows a network that learns its own mistakes by heart."],
+  ["#stage", "The network", "Each small picture shows the output of one neuron over the input plane, blue for one class and orange for the other. Line width is the weight. “Signals” sends data points through the network, and a click in the output picture sends that point."],
+  ["#player", "Training", "The network starts with random weights. One epoch is one pass over the training data.", () => { play(false); setFrame(0); play(true); }],
+  ["#view .switch", "Folding", "Shows the data after every layer. The network transforms the plane until one linear cut separates the classes."],
+  ["#answer-figure", "Output", "Dots: data points. Background: the prediction of the network."],
+  ["#example", "Examples", "Two spirals, overfitting, vanishing gradients and others, each with a short explanation."],
 ];
 
 showPages();

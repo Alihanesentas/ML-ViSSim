@@ -7,11 +7,11 @@ export const USUAL = {
 
 /** Name, what there is to see, the settings, and how to look at them. */
 export const EXAMPLES = [
-  ["Out of noise, a heart", "A cloud without any order finds its way into a heart. Nobody tells a point where to go: in every step the network only says which noise it sees.", { shape: "heart" }],
-  ["Paths through time", "The same walk with the noise step as the third axis. DDIM adds no new noise, so every path is smooth, and its start alone decides where it ends.", { shape: "butterfly" }, "time"],
-  ["Fresh noise in every step", "DDPM, the original method, shakes every point again in each step. The paths are wild, and yet they end on the same shape.", { shape: "butterfly", kind: "ddpm" }, "time"],
-  ["Write a word", "The word is a shape like any other. Type your own under “Text”.", { shape: "text", text: "HELLO", steps: 4000, waves: 4 }],
-  ["Learned by heart", "Only twenty points to learn from. The loss on its own points is low, on new ones high: instead of the whole heart, it fills the places around those twenty.", { shape: "heart", rows: 20 }],
-  ["Too small a network", "Two layers of eight neurons without waves of the position. It finds the rough place of the rings, not the rings.", { shape: "rings", layers: 2, neurons: 8, waves: 0 }],
-  ["Ten steps instead of a hundred", "The same network, asked only ten times. It is ten times as fast, but its strides are too long: the flower is lost. Set the steps back to 100 to see it.", { shape: "flower", walk_steps: 10 }],
+  ["Generating a heart", "Points start as Gaussian noise and end on the heart. At every step the network only predicts the noise contained in the points.", { shape: "heart" }],
+  ["DDIM trajectories", "The same sampling with the noise step as the third axis. DDIM is deterministic, so every path is smooth and its end depends only on its start.", { shape: "butterfly" }, "time"],
+  ["DDPM sampling", "DDPM, the original method, adds new noise in every step. The paths are irregular, but the points end on the same shape.", { shape: "butterfly", kind: "ddpm" }, "time"],
+  ["Generating a word", "A word is a shape like any other. Type your own under “Text”.", { shape: "text", text: "HELLO", steps: 4000, waves: 4 }],
+  ["Memorization", "Only twenty training points. The training loss is low and the test loss high: instead of the whole heart, the samples cluster around those twenty points.", { shape: "heart", rows: 20 }],
+  ["Network too small", "Two layers of eight neurons without Fourier features. It captures the rough location of the rings, but not their shape.", { shape: "rings", layers: 2, neurons: 8, waves: 0 }],
+  ["10 sampling steps instead of 100", "The same network with ten steps. Sampling is ten times faster, but the steps are too large and the flower is lost. Set the steps back to 100 for comparison.", { shape: "flower", walk_steps: 10 }],
 ];

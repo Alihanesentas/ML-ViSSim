@@ -16,8 +16,8 @@ import { AXES, REGIONS, drawGain, measure, stop } from "./gain.js";
 import { SMALL, buildTerms, drawTerms, fillTerms } from "./loss.js";
 
 const COLORS = { plain: "var(--run-2)", regular: "var(--run-5)", conditions: "var(--run-4)", physics: "var(--run-1)", only: "var(--run-3)", simple: "var(--soft)", solver: "var(--high)" };
-const LABELS = { plain: "Measurements only", regular: "The same, trained carefully", conditions: "With start and edges", physics: "With the equations", only: "Equations alone", simple: "No network: lines between them", solver: "No network: equations solved" };
-const SHORT = { plain: "Measurements only", regular: "carefully", conditions: "+ start and edges", physics: "+ equations", only: "Equations alone" };
+const LABELS = { plain: "Measurements only", regular: "Measurements only, regularized", conditions: "With initial and boundary conditions", physics: "With the equations", only: "Equations only", simple: "No network: linear interpolation", solver: "No network: numerical solver" };
+const SHORT = { plain: "Measurements only", regular: "regularized", conditions: "+ conditions", physics: "+ equations", only: "Equations only" };
 const FIRST = ["plain", "physics"];
 const LASTS = 6000; // milliseconds for a whole training on the screen
 
@@ -171,8 +171,8 @@ function drawPicture(at) {
     const borders = [...(split.gap ?? []).map((x, i) => ({ axis: "x", at: x, name: i ? "to" : "gap", top: true })), ...(split.until < values.at(-1) ? [{ axis: "x", at: split.until, name: `last measured ${name} =` }] : [])];
     plot($("lines"), {
       x: { title: name, range: [values[0], values.at(-1)] }, y: { title: shown, range: [low - room, high + room] }, references: borders,
-      lines: [...(truth ? [{ name: "Truth", color: "var(--ink)", faded: 0.55, points: line(truth) }] : []), ...chosen().map((method) => ({ name: LABELS[method.name], color: COLORS[method.name], points: line(method.guesses[at]) }))],
-      dots: [...(truth || !held[shown] ? [] : [{ color: "var(--soft)", radius: 2.5, points: held[shown][name].map((x, i) => [x, held[shown].value[i], "held back", true]) }]), ...(rows ? [{ above: true, color: "var(--ink)", radius: 3.5, points: rows[name].map((x, i) => [x, rows.value[i], `${name} = ${short(x)}, measured ${short(rows.value[i])}`]) }] : [])],
+      lines: [...(truth ? [{ name: "True solution", color: "var(--ink)", faded: 0.55, points: line(truth) }] : []), ...chosen().map((method) => ({ name: LABELS[method.name], color: COLORS[method.name], points: line(method.guesses[at]) }))],
+      dots: [...(truth || !held[shown] ? [] : [{ color: "var(--soft)", radius: 2.5, points: held[shown][name].map((x, i) => [x, held[shown].value[i], "held out", true]) }]), ...(rows ? [{ above: true, color: "var(--ink)", radius: 3.5, points: rows[name].map((x, i) => [x, rows.value[i], `${name} = ${short(x)}, measured ${short(rows.value[i])}`]) }] : [])],
     });
     return;
   }
@@ -180,11 +180,11 @@ function drawPicture(at) {
   const map = (title, values) => ({ title, predict: between({ axes, values }), ends: () => [low, high] });
   const middle = Object.fromEntries(used.map((name) => [name, [(spans[name][0] + spans[name][1]) / 2]]));
   drawMaps($("maps"), {
-    maps: [...(truth ? [map(`Truth: ${shown}`, truth)] : []), ...chosen().slice(0, truth ? 3 : 4).map((method) => map(LABELS[method.name], method.guesses[at]))],
+    maps: [...(truth ? [map(`True solution: ${shown}`, truth)] : []), ...chosen().slice(0, truth ? 3 : 4).map((method) => map(LABELS[method.name], method.guesses[at]))],
     rows: rows ? { columns: rows, y: rows.value } : { columns: middle, y: [] }, names: sides, used, ranges: spans, dots: !!rows,
     borders: [...(split.gap ?? []), split.until].filter((x) => x < spans[split.by][1]).map((x) => ({ name: split.by, at: x })),
   });
-  $("maps").setAttribute("aria-label", `What every network predicts for ${shown}, as maps over ${sides.join(" and ")}${plan.world ? ", next to the truth" : ""}`);
+  $("maps").setAttribute("aria-label", `Predictions for ${shown}, as maps over ${sides.join(" and ")}${plan.world ? ", next to the true solution" : ""}`);
 }
 
 const kindOf = (off) => (off.truth ? "truth" : "held");
@@ -194,26 +194,26 @@ function showErrors(at) {
   const rows = [...methods.map(({ name, off }) => [name, off[at][kind]]), ...Object.entries(others).map(([name, off]) => [name, off[kind]])];
   const there = REGIONS.map((_, k) => rows.some(([, off]) => off[k] !== null)), best = REGIONS.map((_, k) => Math.min(...rows.filter(([name]) => name !== "solver").map(([, off]) => off[k] ?? Infinity)));
   const cells = (list) => list.filter((_, k) => there[k]);
-  $("judged").textContent = kind === "truth" ? "Distance from the truth, which no network has seen." : "Distance from the measurements that were held back.";
-  $("off").tHead.replaceChildren(element("tr", {}, element("th", {}), ...cells(["Measured", "Gap", "After it"].map((text, k) => element("th", { title: REGIONS[k] }, text)))));
+  $("judged").textContent = kind === "truth" ? "Mean error against the true solution, which no network has seen." : "Mean error on the held-out measurements.";
+  $("off").tHead.replaceChildren(element("tr", {}, element("th", {}), ...cells(["Measured", "Gap", "Extrapolation"].map((text, k) => element("th", { title: REGIONS[k] }, text)))));
   $("off").tBodies[0].replaceChildren(...rows.map(([name, off]) => element("tr", { "data-method": name, class: name === "simple" || name === "solver" ? "without" : false },
     element("td", {}, element("i", { class: "dot", style: `--run:${COLORS[name]}` }), LABELS[name]), ...cells(off.map((v, k) => element("td", { class: v === best[k] && name !== "solver" ? "best" : false }, short(v, 2)))))));
   sayWhatItMeans(Object.fromEntries(rows), there);
   const { sought } = result, physics = methods.find(({ name }) => name === "physics");
-  $("found").replaceChildren(...(Object.keys(sought).length && physics ? [element("h2", {}, "Numbers it has found"), element("dl", {}, ...Object.entries(sought).flatMap(([name, { true: real }], i) => [element("dt", {}, `${name}${real === null ? "" : ` (really ${short(real, 4)})`}`), element("dd", {}, short(physics.numbers[at][i], 4))]))] : []));
+  $("found").replaceChildren(...(Object.keys(sought).length && physics ? [element("h2", {}, "Estimated parameters"), element("dl", {}, ...Object.entries(sought).flatMap(([name, { true: real }], i) => [element("dt", {}, `${name}${real === null ? "" : ` (true value ${short(real, 4)})`}`), element("dd", {}, short(physics.numbers[at][i], 4))]))] : []));
   const { small, stop: last } = methods.find(({ name }) => name === "regular") ?? {};
-  $("fair").textContent = `${small === undefined ? "" : `“${LABELS.regular}” guesses measurements that it leaves out. So it chose by itself to stop at step ${grouped(last)}${small ? ` and to punish large weights with ${short(small, 2)}` : " and not to punish large weights"}. `}${why ? `The equations cannot be solved without a network: ${why}.` : plan.world || Object.keys(sought).length ? "" : "Whoever is certain of the equations needs no network: solved directly they are exact here, because the measurements were made with them."}`;
+  $("fair").textContent = `${small === undefined ? "" : `“${LABELS.regular}” uses a validation split to choose its settings: early stopping at step ${grouped(last)}${small ? ` and a weight decay of ${short(small, 2)}` : " and no weight decay"}. `}${why ? `The numerical solver cannot be used here: ${why}.` : plan.world || Object.keys(sought).length ? "" : "If the equations are known exactly, no network is needed: the numerical solver is exact here, because the measurements were generated from the same equations."}`;
 }
 
 /** One sentence on who is right where, from the numbers in the table above it. */
 function sayWhatItMeans(off, there) {
   const parts = [], { physics } = off, others = ["plain", "regular", "simple"].filter((name) => off[name]);
-  if (physics && others.length) REGIONS.forEach((region, k) => {
+  if (physics && others.length) REGIONS.forEach((_, k) => {
     if (!there[k] || physics[k] === null) return;
     const best = Math.min(...others.map((name) => off[name][k] ?? Infinity)), times = best / physics[k];
-    if (Number.isFinite(times)) parts.push(`${times > 1.15 ? `${short(times, 2)}× smaller` : times < 0.87 ? `${short(1 / times, 2)}× larger` : "about the same"} ${region.toLowerCase()}`);
+    if (Number.isFinite(times)) parts.push(`${times > 1.15 ? `${short(times, 2)}× smaller` : times < 0.87 ? `${short(1 / times, 2)}× larger` : "about the same"} ${["between the measurements", "in the gap", "in the extrapolation"][k]}`);
   });
-  $("say").textContent = parts.length ? `Next to the best without equations, the error with them is ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]}. This is one try. “How much does it help?” repeats it.` : "";
+  $("say").textContent = parts.length ? `Compared with the best network without equations, the error with them is ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]}. This is a single run. “Repeated runs” gives statistics.` : "";
 }
 
 function showTermNumbers(dragged) {
@@ -262,26 +262,26 @@ function showForm() {
   $("table").hidden = !table;
   const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
   $("reading").textContent = [
-    `Looking for ${list(reading.unknowns)}, over ${list(reading.variables)}.`,
-    made.added ? `${made.added} condition${made.added > 1 ? "s were" : " was"} missing and added to the loss below.` : "",
-    ...reading.open.filter((name) => !(name in made.driven)).map((name) => `${name} has no value, so it is 1. Write ${name} = … in a line of its own.`), ...made.notes,
+    `Unknown: ${list(reading.unknowns)}, over ${list(reading.variables)}.`,
+    made.added ? `${made.added} missing condition${made.added > 1 ? "s were" : " was"} added to the loss below.` : "",
+    ...reading.open.filter((name) => !(name in made.driven)).map((name) => `${name} has no value, so it is set to 1. Write ${name} = … on its own line.`), ...made.notes,
   ].filter(Boolean).join(" ");
   $("ranges").replaceChildren(...plan.columns.map((column) => element("div", { class: "span" }, element("b", {}, column.name), ...["low", "high"].flatMap((end, i) => [...(i ? ["to"] : []),
     element("input", { type: "number", step: "any", required: true, value: column[end], "aria-label": `${column.name} ${i ? "to" : "from"}`, onchange: ({ target }) => { if (!target.reportValidity()) return; column[end] = target.valueAsNumber; Object.assign(data, { until: null, gap: null }); update({ anew: true }); } })]))));
   $("numbers").replaceChildren(...Object.entries(made.numbers).map(([name, value]) => {
     const looked = name in plan.sought;
     return element("div", { class: "number", "data-number": name }, element("b", {}, looked ? `${name} = ?` : `${name} = ${short(value, 5)}`),
-      element("label", { title: "It is learned together with the network" }, element("input", { type: "checkbox", checked: looked, "aria-label": `Look for ${name}`, onchange: ({ target }) => { if (target.checked) plan.sought[name] = value === 1 ? 0.5 : 1; else delete plan.sought[name]; update({ anew: true }); } }), "look for it"),
-      looked ? element("input", { type: "number", step: "any", required: true, value: plan.sought[name], title: "Where the search begins", "aria-label": `First guess for ${name}`, onchange: ({ target }) => { if (target.reportValidity()) { plan.sought[name] = target.valueAsNumber; update(); } } }) : element("span"));
+      element("label", { title: "Trained together with the network" }, element("input", { type: "checkbox", checked: looked, "aria-label": `Estimate ${name}`, onchange: ({ target }) => { if (target.checked) plan.sought[name] = value === 1 ? 0.5 : 1; else delete plan.sought[name]; update({ anew: true }); } }), "estimate"),
+      looked ? element("input", { type: "number", step: "any", required: true, value: plan.sought[name], title: "Initial value", "aria-label": `Initial value for ${name}`, onchange: ({ target }) => { if (target.reportValidity()) { plan.sought[name] = target.valueAsNumber; update(); } } }) : element("span"));
   }));
   showDataControls(made.until);
   const set = (name) => (value) => { network[name] = value; changed(); };
   $("network-controls").replaceChildren(
     slider(amount("neurons", "Neurons per layer", 2, 40, whole), network.neurons, set("neurons")), slider(amount("layers", "Hidden layers", 1, 3, whole), network.layers, set("layers")),
-    element("label", { class: "row", "data-name": "algorithm" }, "Method", element("select", { "aria-label": "Method", onchange: ({ target }) => { network.algorithm = target.value; if (target.value === "Gauss-Newton") network.steps = Math.min(network.steps, 150); showForm(); update(); } }, ...["L-BFGS", "Gauss-Newton", "Adam"].map((name) => element("option", { selected: name === network.algorithm }, name)))),
+    element("label", { class: "row", "data-name": "algorithm" }, "Method", element("select", { "aria-label": "Optimizer", onchange: ({ target }) => { network.algorithm = target.value; if (target.value === "Gauss-Newton") network.steps = Math.min(network.steps, 150); showForm(); update(); } }, ...["L-BFGS", "Gauss-Newton", "Adam"].map((name) => element("option", { selected: name === network.algorithm }, name)))),
     slider(amount("steps", "Steps", 10, 3000, { ...whole, fine: true }), network.steps, set("steps")),
     ...(network.algorithm === "Adam" ? [slider(amount("rate", "Learning rate", 0.0001, 0.3, fine), network.rate, set("rate"))] : []),
-    slider(amount("seed", "Seed of the first weights", 0, 99, whole), network.seed, set("seed")));
+    slider(amount("seed", "Seed of the initial weights", 0, 99, whole), network.seed, set("seed")));
 }
 
 function showDataControls(until) {
@@ -289,10 +289,10 @@ function showDataControls(until) {
   const set = (name, more) => (value) => { data[name] = value; changed(more); }, end = data.until ?? until;
   const table = data.kind === "table";
   $("data-controls").replaceChildren(
-    ...(table ? [slider(amount("share", "Held back by chance", 0, 0.8), data.share, set("share"))] : [
+    ...(table ? [slider(amount("share", "Held out at random", 0, 0.8), data.share, set("share"))] : [
       slider(amount("count", "Measurements", 3, 400, { ...whole, fine: true }), data.count, set("count")), slider(amount("noise", "Noise", 0, 1, fine), data.noise, set("noise")),
-      ...(plan.columns.length > 1 ? [slider(amount("sensors", "Fixed places (0: anywhere)", 0, 20, whole), data.sensors, set("sensors"))] : [])]),
-    slider(amount("until", `Last measured ${by}`, low + 0.05 * (high - low), high), end, (value) => { data.until = value; if (data.gap && data.gap[1] > value) { data.gap = null; $("with-gap").checked = false; $("gap-controls").replaceChildren(); } changed(); }),
+      ...(plan.columns.length > 1 ? [slider(amount("sensors", "Fixed positions (0: random)", 0, 20, whole), data.sensors, set("sensors"))] : [])]),
+    slider(amount("until", `Measured until ${by}`, low + 0.05 * (high - low), high), end, (value) => { data.until = value; if (data.gap && data.gap[1] > value) { data.gap = null; $("with-gap").checked = false; $("gap-controls").replaceChildren(); } changed(); }),
     slider(amount("data_seed", "Seed of the measurements", 0, 99, whole), data.seed, set("seed")));
   $("with-gap").checked = !!data.gap;
   $("gap-controls").replaceChildren(...(data.gap ? [element("div", { class: "span" }, element("b", {}, by), ...data.gap.flatMap((value, i) => [...(i ? ["to"] : []), element("input", { type: "number", step: "any", required: true, value, "aria-label": `Gap ${i ? "to" : "from"}`, onchange: ({ target }) => { if (target.reportValidity()) { data.gap[i] = target.valueAsNumber; update(); } } })]))] : []));
@@ -467,9 +467,9 @@ if (kept) {
   begin(EXAMPLES[0][2]);
 }
 offerTour("physics", [
-  ["#equations-part", "Your equations", "Type what you know: a law, how it starts, functions of your own. A loss with all its terms is made from it."],
-  ["#stage", "The same network, twice", "Both begin with the same weights and see the same few measurements. Only one of them is told the equations. Press play."],
-  ["#facts", "Who is right, and where", "The error is measured where there were measurements, in the gap, and after the last one. Mostly the equations help where nothing was measured."],
-  ["#record", "The whole loss", "Every term with its own weight, its share and its pull. Change a weight, take a term away, or add one."],
-  ["#data-part", "Try to break it", "Take a hundred measurements, or let the truth follow other equations. Then the equations stop helping, or do harm."],
+  ["#equations-part", "Equations", "Type a differential equation, its initial or boundary conditions, and functions of your own. The loss is built from them."],
+  ["#stage", "The same network with and without", "All networks start with the same weights and use the same few measurements. Only one of them has the equations in its loss."],
+  ["#facts", "Error by region", "The error is measured between the measurements, in the gap, and beyond the last measurement. The equations mostly help where nothing was measured."],
+  ["#record", "Loss terms", "Every term with its weight, its share of the loss and its gradient norm. Change a weight, or add and remove terms."],
+  ["#data-part", "Limits", "With a hundred measurements, or if the data follows other equations, the physics terms stop helping or make the result worse."],
 ], !kept);

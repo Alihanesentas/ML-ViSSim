@@ -19,7 +19,7 @@ GRID = (33, 21)
 REACH = (4.0, 2.5)  # of the grid of arrows
 SCHEDULES = {"linear": "Linear", "cosine": "Cosine"}
 # How much of the noise that DDPM adds in every step is added.
-WALKS = {"ddim": ("DDIM (smooth)", 0.0), "ddpm": ("DDPM (shaken)", 1.0)}
+WALKS = {"ddim": ("DDIM (deterministic)", 0.0), "ddpm": ("DDPM (stochastic)", 1.0)}
 
 
 @dataclass(frozen=True)

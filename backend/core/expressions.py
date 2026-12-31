@@ -65,19 +65,19 @@ OTHER_NAMES = {
 }  # fmt: skip
 # For the page: what they mean. All of them need brackets.
 MEANINGS = {
-    "sqrt": "the square root",
-    "abs": "without its sign",
+    "sqrt": "square root",
+    "abs": "absolute value",
     "sign": "−1, 0 or 1",
-    "exp": "e to the power of it",
-    "log": "the natural logarithm",
-    "sin": "the sine",
-    "cos": "the cosine",
-    "tanh": "bends to a value between −1 and 1",
-    "sigmoid": "bends to a value between 0 and 1",
-    "softplus": "a soft bend at 0",
-    "relu": "0 below 0",
-    "max": "the larger of two, as in max(a, b)",
-    "min": "the smaller of two, as in min(a, b)",
+    "exp": "exponential function",
+    "log": "natural logarithm",
+    "sin": "sine",
+    "cos": "cosine",
+    "tanh": "hyperbolic tangent, between −1 and 1",
+    "sigmoid": "sigmoid, between 0 and 1",
+    "softplus": "softplus, a smooth ReLU",
+    "relu": "ReLU, 0 below 0",
+    "max": "maximum, as in max(a, b)",
+    "min": "minimum, as in min(a, b)",
 }
 
 
@@ -88,7 +88,7 @@ def near_miss(name: str, more=()) -> str | None:
 
 
 def doubt(name: str, meant: str) -> str:
-    return f"{name} was read as a number you choose. Did you mean {meant}?"
+    return f"{name} was read as a parameter. Did you mean {meant}?"
 
 
 @dataclass(frozen=True)

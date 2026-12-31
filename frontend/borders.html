@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drawing borders – ML-ViSSim</title>
-<meta name="description" content="Watch ten classifiers draw a border between two classes, from the perceptron to gradient boosting, step by step, in your browser.">
+<title>Decision boundaries – ML-ViSSim</title>
+<meta name="description" content="Ten classifiers on two classes in 2D, from the perceptron to gradient boosting, trained step by step in your browser.">
 <meta name="theme-color" content="#121417">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Drawing borders – ML-ViSSim">
-<meta property="og:description" content="Watch ten classifiers draw a border between two classes, from the perceptron to gradient boosting, step by step, in your browser.">
+<meta property="og:title" content="Decision boundaries – ML-ViSSim">
+<meta property="og:description" content="Ten classifiers on two classes in 2D, from the perceptron to gradient boosting, trained step by step in your browser.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/borders.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
-<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta property="og:image:alt" content="Two optimizers on a cost surface">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg">
 <script src="js/theme-first.js"></script>
@@ -22,7 +22,7 @@
 <body>
 <main>
   <form id="setup" aria-label="Settings" autocomplete="off">
-    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="Short introduction to this page">Tour</button></header>
     <nav class="pages" aria-label="Pages"></nav>
     <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
     <p class="hint" id="example-text" role="status"></p>
@@ -39,14 +39,14 @@
     </fieldset>
   </form>
 
-  <section id="stage" inert aria-label="Points and border">
-    <canvas id="plane" tabindex="0" role="application" aria-label="The points of both classes and the border between them. Arrow keys move a cross, Enter adds a point there."></canvas>
+  <section id="stage" inert aria-label="Points and decision boundary">
+    <canvas id="plane" tabindex="0" role="application" aria-label="The points of both classes and the decision boundary. Arrow keys move a cross, Enter adds a point there."></canvas>
     <div id="view">
       <div class="switch" id="clicks" role="radiogroup" aria-label="A click adds a point of this class">
         <label><input type="radio" name="click" value="0" checked><span><i style="--of:var(--class-0)"></i>Add orange</span></label>
         <label><input type="radio" name="click" value="1"><span><i style="--of:var(--class-1)"></i>Add blue</span></label>
       </div>
-      <button type="button" id="film" title="Plays what is shown here once and saves it as a video.">Save video</button>
+      <button type="button" id="film" title="Plays the run once and saves it as a video.">Save video</button>
     </div>
     <p id="tip" role="status" hidden></p>
     <div id="player" role="group" aria-label="Playback">
@@ -62,7 +62,7 @@
     <div class="pairs" id="scores"></div>
     <p id="say"></p>
     <dl id="about"></dl>
-    <p class="hint" id="key"><span><i class="round"></i>learned from</span><span><i></i>only for the test</span><span><i class="wrong"></i>on the wrong side</span></p>
+    <p class="hint" id="key"><span><i class="round"></i>learned from</span><span><i></i>test point</span><span><i class="wrong"></i>misclassified</span></p>
   </aside>
 
   <section id="record" inert aria-label="Record">
@@ -71,14 +71,14 @@
       <button type="button" role="tab" id="tab-all" aria-controls="panel-all" aria-selected="false" tabindex="-1">All ten</button>
       <button type="button" role="tab" id="tab-setting" aria-controls="panel-setting" aria-selected="false" tabindex="-1">One setting</button>
     </div>
-    <div id="panel-progress" role="tabpanel" aria-labelledby="tab-progress"><svg id="progress" role="img" aria-label="The share of right answers after every step"></svg></div>
+    <div id="panel-progress" role="tabpanel" aria-labelledby="tab-progress"><svg id="progress" role="img" aria-label="Training and test accuracy after every step"></svg></div>
     <div id="panel-all" role="tabpanel" aria-labelledby="tab-all" hidden>
       <p class="hint" id="all-text" role="status"></p>
       <div id="ends" role="group" aria-label="All methods on these points"></div>
     </div>
     <div id="panel-setting" role="tabpanel" aria-labelledby="tab-setting" hidden>
       <p class="hint" id="setting-text" role="status"></p>
-      <svg id="setting" role="img" aria-label="The share of right answers for every value of the setting"></svg>
+      <svg id="setting" role="img" aria-label="Accuracy for every value of the setting"></svg>
     </div>
   </section>
 </main>

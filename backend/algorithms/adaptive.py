@@ -6,7 +6,7 @@ from algorithms.base_algorithm import EACH, BaseAlgorithm, Hyperparameter, rated
 
 NOTHING = 0.0
 TINY = 1e-8
-DECAY = Hyperparameter("weight_decay", "Pull towards 0", 0.01, 0, 1)
+DECAY = Hyperparameter("weight_decay", "Weight decay", 0.01, 0, 1)
 
 
 class Adaptive(BaseAlgorithm):
@@ -28,8 +28,11 @@ class EvenBowl(Adaptive):
 class AdaGrad(EvenBowl):
     name = "AdaGrad"
     label = "AdaGrad"
-    formula = "s ← s + slope²\nw ← w − rate · slope / √s"
-    description = "Adds up all slopes it has met. Where it was steep, the steps get ever shorter."
+    formula = "s ← s + g²\nw ← w − η · g / √s"
+    description = (
+        "Divides by the sum of all squared gradients so far. The effective learning rate "
+        "only decreases."
+    )
     hyperparameters = rated(0.5)
 
     def step(self, model, data, current_w, iteration, memory):
@@ -41,11 +44,14 @@ class AdaGrad(EvenBowl):
 class RMSProp(EvenBowl):
     name = "RMSProp"
     label = "RMSProp"
-    formula = "s ← decay · s + (1 − decay) · slope²\nw ← w − rate · slope / √s"
-    description = "Divides each step by the usual slope, so steep and flat directions move alike."
+    formula = "s ← ρ · s + (1 − ρ) · g²\nw ← w − η · g / √s"
+    description = (
+        "Divides by a running average of the gradient size, so steep and flat directions get "
+        "similar steps."
+    )
     hyperparameters = rated(
         0.05,
-        Hyperparameter("decay", "Decay", 0.9, 0, 0.9999),
+        Hyperparameter("decay", "Decay ρ", 0.9, 0, 0.9999),
     )
 
     def step(self, model, data, current_w, iteration, memory):
@@ -60,17 +66,17 @@ class Adadelta(EvenBowl):
     name = "Adadelta"
     label = "Adadelta"
     formula = (
-        "s ← decay · s + (1 − decay) · slope²\nstep = −√(d + first) / √(s + first) · slope\n"
-        "d ← decay · d + (1 − decay) · step²\nw ← w + rate · step"
+        "s ← ρ · s + (1 − ρ) · g²\nstep = −√(d + ε) / √(s + ε) · g\nd ← ρ · d + (1 − ρ) · "
+        "step²\nw ← w + η · step"
     )
     description = (
-        "Takes the length of its steps from the steps before. It needs no learning rate, but time "
-        "to gather speed."
+        "Scales the step with the size of the previous steps. No learning rate to tune, but "
+        "a slow start."
     )
     hyperparameters = rated(
         1.0,
-        Hyperparameter("decay", "Decay", 0.95, 0, 0.9999),
-        Hyperparameter("first", "Size of the first steps", 1e-4, 1e-12, 1),
+        Hyperparameter("decay", "Decay ρ", 0.95, 0, 0.9999),
+        Hyperparameter("first", "Initial step size ε", 1e-4, 1e-12, 1),
     )
 
     def step(self, model, data, current_w, iteration, memory):
@@ -87,18 +93,18 @@ class RProp(EvenBowl):
     name = "RProp"
     label = "Rprop"
     formula = (
-        "same sign as before: length · 1.2\nother sign: length · 0.5, and no step\n"
-        "w ← w − length · sign(slope)"
+        "same sign as before: length · 1.2\nsign change: length · 0.5, and no step\nw ← w − "
+        "length · sign(g)"
     )
     description = (
-        "Looks only at the sign of the slope. While it stays, the steps grow; when it turns, the "
-        "walk went too far, and they shrink."
+        "Uses only the sign of the gradient. Steps grow while the sign stays the same and "
+        "shrink when it changes."
     )
     hyperparameters = (
-        Hyperparameter("first", "First length", 0.1, 1e-6, 100),
-        Hyperparameter("grow", "Longer by", 1.2, 1, 3),
-        Hyperparameter("shrink", "Shorter by", 0.5, 0.01, 1),
-        Hyperparameter("longest", "Longest step", 50, 1e-6, 1e6),
+        Hyperparameter("first", "Initial step size", 0.1, 1e-6, 100),
+        Hyperparameter("grow", "Increase factor", 1.2, 1, 3),
+        Hyperparameter("shrink", "Decrease factor", 0.5, 0.01, 1),
+        Hyperparameter("longest", "Maximum step size", 50, 1e-6, 1e6),
     )
 
     def step(self, model, data, current_w, iteration, memory):
@@ -119,8 +125,8 @@ class Moments(Adaptive):
     rule: str
     hyperparameters = rated(
         0.2,
-        Hyperparameter("beta1", "Memory of the slope", 0.9, 0, 0.9999),
-        Hyperparameter("beta2", "Memory of its size", 0.999, 0, 0.99999),
+        Hyperparameter("beta1", "β₁ (momentum)", 0.9, 0, 0.9999),
+        Hyperparameter("beta2", "β₂ (squared gradient)", 0.999, 0, 0.99999),
     )
 
     def step(self, model, data, current_w, iteration, memory):
@@ -151,17 +157,18 @@ class Moments(Adaptive):
 class Adam(Moments):
     name = "Adam"
     label = "Adam"
-    formula = "m, s ← running means of slope and slope²\nw ← w − rate · m / √s"
-    description = "Momentum and RMSProp together. The usual choice for neural networks."
+    formula = "m, s ← running averages of g and g²\nw ← w − η · m / √s"
+    description = "Momentum combined with RMSProp. The default choice for neural networks."
 
 
 class AdamW(Moments):
     name = "AdamW"
     label = "AdamW"
-    formula = "m, s ← as Adam\nw ← w − rate · (m / √s + pull · w)"
+    formula = "m, s ← as in Adam\nw ← w − η · (m / √s + λ · w)"
     description = (
-        "Adam, and in every step the numbers shrink a little towards 0. It comes to rest where "
-        "both forces are equal, not at the lowest point. Trains most large language models."
+        "Adam with weight decay applied directly to the weights. It converges where decay "
+        "and gradient balance, not exactly at the minimum. Used to train most large language "
+        "models."
     )
     hyperparameters = (*Moments.hyperparameters[:3], DECAY, *Moments.hyperparameters[3:])
 
@@ -172,8 +179,8 @@ class AdamW(Moments):
 class Nadam(Moments):
     name = "Nadam"
     label = "Nadam"
-    formula = "m, s ← as Adam\nw ← w − rate · (μ · m + (1 − μ) · slope) / √s"
-    description = "Adam that looks ahead as Nesterov does: the newest slope counts twice."
+    formula = "m, s ← as in Adam\nw ← w − η · (μ · m + (1 − μ) · g) / √s"
+    description = "Adam with Nesterov momentum: the newest gradient has a higher weight."
 
     def direction(self, slope, mean, size, taken, memory):
         beta2 = self.settings["beta2"]
@@ -190,8 +197,11 @@ class Nadam(Moments):
 class AMSGrad(Moments):
     name = "AMSGrad"
     label = "AMSGrad"
-    formula = "m, s ← as Adam\nt ← larger of t and s\nw ← w − rate · m / √t"
-    description = "Adam that never forgets the steepest slope, so its steps cannot grow again."
+    formula = "m, s ← as in Adam\nt ← max(t, s)\nw ← w − η · m / √t"
+    description = (
+        "Adam with the maximum of all past s instead of the current one, so the effective "
+        "learning rate cannot grow again."
+    )
 
     def direction(self, slope, mean, size, taken, memory):
         largest = np.maximum(memory.get("largest", NOTHING), size)
@@ -202,8 +212,8 @@ class AMSGrad(Moments):
 class Adamax(Moments):
     name = "Adamax"
     label = "Adamax"
-    formula = "m ← as Adam\nu ← larger of β · u and |slope|\nw ← w − rate · m / u"
-    description = "Adam that divides by the largest slope of late instead of the usual one."
+    formula = "m ← as in Adam\nu ← max(β · u, |g|)\nw ← w − η · m / u"
+    description = "Adam with a running maximum of the gradient size instead of the running average."
 
     def size(self, slope, mean, before, beta2):
         return np.maximum(beta2 * before, np.abs(slope))
@@ -215,10 +225,10 @@ class Adamax(Moments):
 class RAdam(Moments):
     name = "RAdam"
     label = "RAdam"
-    formula = "m, s ← as Adam\nw ← w − rate · trust · m / √s"
+    formula = "m, s ← as in Adam\nw ← w − η · r · m / √s"
     description = (
-        "At first Adam knows too little about the size of the slopes. RAdam walks without it for "
-        "some steps, and then trusts it more and more: a warm-up of its own."
+        "In the first steps Adam’s estimate of the gradient size is unreliable. RAdam leaves "
+        "it out at first and then phases it in, which acts like a built-in warm-up."
     )
     hyperparameters = (rated(0.05)[0], *Moments.hyperparameters[1:])
 
@@ -235,10 +245,10 @@ class RAdam(Moments):
 class AdaBelief(Moments):
     name = "AdaBelief"
     label = "AdaBelief"
-    formula = "m ← as Adam\ns ← running mean of (slope − m)²\nw ← w − rate · m / √s"
+    formula = "m ← as in Adam\ns ← running average of (g − m)²\nw ← w − η · m / √s"
     description = (
-        "Measures how far the slope is from what it expected. Long steps where the ground is as "
-        "expected, short ones where it surprises."
+        "Divides by the deviation of the gradient from its running mean. Large steps where "
+        "the gradient is predictable, small ones where it is not."
     )
 
     def size(self, slope, mean, before, beta2):
@@ -248,16 +258,16 @@ class AdaBelief(Moments):
 class Lion(Adaptive):
     name = "Lion"
     label = "Lion"
-    formula = "w ← w − rate · sign(β₁ · m + (1 − β₁) · slope)\nm ← β₂ · m + (1 − β₂) · slope"
+    formula = "w ← w − η · sign(β₁ · m + (1 − β₁) · g)\nm ← β₂ · m + (1 − β₂) · g"
     description = (
-        "Found by a computer search. Both numbers always move by exactly the learning rate, so it "
-        "walks along the axes and the diagonals."
+        "Found by an automated program search. Every weight changes by exactly the learning "
+        "rate, so the path runs along the axes and diagonals."
     )
     hyperparameters = rated(
         0.03,
-        Hyperparameter("beta1", "Weight of the memory", 0.9, 0, 0.9999),
-        Hyperparameter("beta2", "Memory of the slope", 0.99, 0, 0.99999),
-        Hyperparameter("weight_decay", "Pull towards 0", 0, 0, 1),
+        Hyperparameter("beta1", "β₁ (weight of the momentum)", 0.9, 0, 0.9999),
+        Hyperparameter("beta2", "β₂ (momentum decay)", 0.99, 0, 0.99999),
+        Hyperparameter("weight_decay", "Weight decay", 0, 0, 1),
     )
 
     def step(self, model, data, current_w, iteration, memory):
@@ -272,10 +282,10 @@ class Lion(Adaptive):
 class LAMB(Moments):
     name = "LAMB"
     label = "LAMB"
-    formula = "u = m / √s, as Adam\nw ← w − rate · |w| / |u| · u"
+    formula = "u = m / √s, as in Adam\nw ← w − η · |w| / |u| · u"
     description = (
-        "Adam whose steps are a part of the length of w itself: long ones far from 0, short ones "
-        "near it. Made for networks that read thousands of rows per step."
+        "Adam with step lengths proportional to the norm of the weights. Designed for very "
+        "large batches."
     )
     hyperparameters = (
         rated(0.1)[0],
@@ -293,16 +303,17 @@ class FTRL(Adaptive):
     name = "FTRL"
     label = "FTRL-Proximal"
     formula = (
-        "z ← z + slope − (√(n + slope²) − √n) / rate · w\nn ← n + slope²\n"
-        "w = the lowest point of all slopes so far, plus the penalties"
+        "z ← z + g − (√(n + g²) − √n) / η · w\nn ← n + g²\nw = minimizer of all past "
+        "gradients plus the penalties"
     )
     description = (
-        "Looks back at all slopes and takes the place that would have been best. With an L1 "
-        "penalty a number that hardly helps becomes exactly 0. Known from predicting clicks on ads."
+        "Follow the regularized leader: minimizes the sum of all past linearized losses. "
+        "With an L1 penalty, unimportant weights become exactly 0. Known from click "
+        "prediction for ads."
     )
     hyperparameters = (
         Hyperparameter("learning_rate", "Learning rate", 0.5, 1e-6, 1e6),
-        Hyperparameter("steady", "Steadiness at first", 1.0, 1e-6, 1e6),
+        Hyperparameter("steady", "β (initial damping)", 1.0, 1e-6, 1e6),
         Hyperparameter("l1", "L1 penalty", 0, 0, 1000),
         Hyperparameter("l2", "L2 penalty", 0, 0, 1000),
     )

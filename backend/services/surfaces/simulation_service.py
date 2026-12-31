@@ -44,7 +44,7 @@ class SimulationService:
         w = _move(model, algorithm, data, current_w, iteration, memory)
         cost = _cost(model, data, w)
         if cost is None:
-            raise InvalidInput("The simulation diverged: try a smaller learning rate")
+            raise InvalidInput("The simulation diverged: try a lower learning rate")
         place = arrived(model, data, w)
         with np.errstate(over="ignore", invalid="ignore"):
             excess = model.excess_cost(data, w)

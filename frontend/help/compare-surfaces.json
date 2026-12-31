@@ -6,62 +6,62 @@
     "surfaces"
   ],
   "#tabs": {
-    "name": "Surface to change",
-    "text": "The settings below belong to the surface chosen here. The others stay as they are.",
+    "name": "Surface to edit",
+    "text": "The settings below apply to the surface selected here. The others stay unchanged.",
     "covers": "#tabs input, #add, [title='Show its settings']",
     "plain": true,
     "also": {
-      "Add": "One more surface beside the others, as a copy of the chosen one. Then change one thing and compare."
+      "Add": "Adds a copy of the selected surface. Then change one setting and compare."
     }
   },
-  "#remove": "Takes the chosen surface away. Two always stay.",
+  "#remove": "Removes the selected surface. At least two always remain.",
   "algorithm": {
-    "text": "The rule that makes the next step on this surface. The others may use another one."
+    "text": "The optimizer on this surface. The other surfaces can use a different one."
   },
-  "samples": "How many points are drawn. All surfaces are made from the same points.",
-  "noise": "How far the points scatter around the true rule. It changes all surfaces alike.",
-  "outliers": "Which part of the points is thrown far off the rule. Compare how much each loss minds.",
-  "seed": "The number the points are drawn from. The same seed gives the same points again.",
+  "samples": "The number of data points. All surfaces use the same data.",
+  "noise": "Standard deviation of the noise. It affects all surfaces.",
+  "outliers": "The fraction of points with a large error. Compare how strongly each loss reacts to them.",
+  "seed": "Seed of the data. The same seed gives the same points again.",
   "fieldset:has(#start0)": {
-    "text": "Where every walk begins, the same place on every surface. A double-click on a surface sets it as well.",
+    "text": "Initial weights, the same on every surface. A double-click on a surface sets them as well.",
     "covers": "#start0, #start1"
   },
-  "#max-steps": "After how many steps a walk is stopped if it has not arrived.",
+  "#max-steps": "The maximum number of steps if a run has not converged earlier.",
   "#view .switch:has([name=range])": {
     "name": "Scale",
     "options": {
-      "shared": "The same height is the same cost everywhere, so surfaces can be compared.",
-      "own": "Every surface fills its own box, so its shape can be seen."
+      "shared": "The same height means the same cost on every surface, so they can be compared.",
+      "own": "Every surface is scaled to its own box, so its shape is visible."
     }
   },
   "#view .switch:has([name=height])": {
     "name": "Height",
-    "text": "How the cost is turned into height. The walks stay the same.",
+    "text": "How the cost is mapped to height. The runs stay the same.",
     "options": {
-      "linear": "Twice the cost is drawn twice as high.",
-      "log": "Low places are stretched and high ones pressed together."
+      "linear": "Height is proportional to the cost.",
+      "log": "Logarithmic: differences at low cost are enlarged, high values compressed."
     }
   },
   "#view .switch:has([name=view])": {
     "name": "View",
     "options": {
-      "3d": "The surfaces as landscapes. All turn together.",
-      "2d": "Seen from above, with lines of equal height."
+      "3d": "The surfaces in 3D. All of them rotate together.",
+      "2d": "Contour plots."
     }
   },
   "#view .switch:has([name=look])": {
     "name": "Look",
-    "text": "Only how the surfaces are drawn.",
+    "text": "Changes only the drawing.",
     "options": {
-      "clear": "One can see through them.",
-      "solid": "Closed blocks, which show the shape better."
+      "clear": "Transparent surfaces.",
+      "solid": "Solid blocks, which show the shape better."
     }
   },
   "#places": {
     "name": "Camera and video",
     "options": {
-      "whole": "Turns back to the whole surfaces.",
-      "film": "Plays all walks once and saves them as a video file on your computer."
+      "whole": "Resets the camera.",
+      "film": "Plays all runs once and saves them as a video file on your computer."
     }
   }
 }

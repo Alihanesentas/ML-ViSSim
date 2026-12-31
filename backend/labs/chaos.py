@@ -233,7 +233,7 @@ def _frames(s, way):
         ),
         lines([[(-WIDE, FOOT), (WIDE, FOOT)]], "soft", width=1, alpha=0.35),
         curve(across, strip(truth[:, 0]), "ink", width=4, alpha=0.28),
-        words([(0, FOOT - HALF - 2)], ["left or right wing, over the time"], color="soft", size=12),
+        words([(0, FOOT - HALF - 2)], ["left or right wing, over time"], color="soft", size=12),
     ]
     low = high = None
     if cloud is not None:
@@ -270,27 +270,29 @@ def _frames(s, way):
         apart = {"forecast": float(np.log10(away[k])) if away[k] > 1e-12 else None}
         if digits:
             grown = np.log10(away[0]) + speed * now / np.log(10)
-            apart["as the growth says"] = float(min(grown, np.log10(2 * size)))
-        charts = {"distance, power of ten": apart}
+            apart["predicted by the Lyapunov exponent"] = float(min(grown, np.log10(2 * size)))
+        charts = {"error (log10)": apart}
         if cloud is not None:
             charts["points in the left wing, in %"] = 100 * _left(cloud[k, :, 0])
         else:
             charts["time in the left wing so far, in %"] = {
                 "forecast": 100 * _left(found[: k + 1, 0]), "truth": 100 * _left(truth[: k + 1, 0]),
             }  # fmt: skip
-        facts = {"Time": f"{now:.1f}", "A tiny distance grows": _grows(speed)}
+        facts = {"Time": f"{now:.1f}", "Small errors grow": _grows(speed)}
         if digits:
-            facts["Wrong at the start"] = f"{_place(digits)} digit"
+            facts["Initial error in the"] = f"{_place(digits)} digit"
         else:
-            facts["As good as the law with a start that is off by"] = _worth(end, size, speed)
+            facts["Equivalent to the exact equations with an initial error of"] = _worth(
+                end, size, speed
+            )
         seen_so_far = cloud[k] if cloud is not None else found[: k + 1]
         yield Frame(
             picture,
             _say(way, gone, k == last, speed, seen_so_far, alike),
             layers,
             [
-                (f"{end:.1f}" if end < last * STEP else f"over {last * STEP:.0f}", "units of time the forecast stays right"),
-                (percent(min(away[k] / size, 9.99)), "of the size of the butterfly it is off now"),
+                (f"{end:.1f}" if end < last * STEP else f"more than {last * STEP:.0f}", "time units until the forecast fails"),
+                (percent(min(away[k] / size, 9.99)), "error now, relative to the size of the attractor"),
             ],
             charts,
             facts,
@@ -317,26 +319,26 @@ def _worth(end, size, speed):
 
 def _say(way, gone, over, speed, places, alike):
     if speed < 0.01 and gone:
-        return "Nothing is chaotic here, and still it is wrong. Its past was nearly all rest, and it learned little from it."
+        return "The system is not chaotic here, but the forecast is still wrong. The training data was almost constant, so there was little to learn."
     if speed < 0.01:
-        return (
-            "Here nothing is chaotic. The distance shrinks, and the forecast gets better by itself."
-        )
+        return "Not chaotic here. The error shrinks, and the forecast improves by itself."
     if not gone:
         if way == "law":
-            return "All 300 points began at nearly the same place. As long as they stay together, the forecast is right."
-        return "Nobody has shown it the law. It goes on alone from what it has learned, and is right so far."
+            return "All 300 points started almost at the same position. As long as they stay together, the forecast is reliable."
+        return "The equations are not given. The model runs on its own output and is still correct."
     if way == "law":
-        return "The drop is torn apart. The law was exact, and still nobody can say in which wing the next point will be."
+        return "The points have spread over the attractor. The equations were exact, and it is still impossible to say in which wing the next point will be."
     if np.abs(places[-1]).max() > 100:
-        return "It has run away. What it learned holds only near the places it has seen."
+        return "The model has diverged. It is only valid near its training data."
     if over and not alike:
-        return "Even the butterfly is wrong: one wing too often, or too high. It has not learned the climate either."
+        return "The attractor is wrong too: one wing is visited too often, or it is too large. The long-term statistics were not learned."
     if over:
-        return "The single forecast was lost long ago. But the butterfly it draws still has the right shape."
+        return (
+            "The forecast itself failed long ago, but the shape of the attractor is still correct."
+        )
     if alike:
-        return "The forecast has taken another turn. From here on it is another weather, though a possible one."
-    return "The forecast has taken another turn, and where it goes there is no such weather."
+        return "The forecast has switched to the other wing at a different time. From here on it is a different, but possible, trajectory."
+    return "The forecast has switched to the other wing at a different time and has entered a region the real system never visits."
 
 
 def law(s):
@@ -351,62 +353,62 @@ def powers(s):
     yield from _frames(s, "powers")
 
 
-LEARN = Dial("learn", "Time it may watch before", 80, 2, BEFORE)
+LEARN = Dial("learn", "Training time", 80, 2, BEFORE)
 
 CHAOS = Lab(
-    "How far ahead",
-    "A small model of the weather (Lorenz). Its state runs around two wings and changes from one to the other without any pattern. The pale line is what really happens, the blue one the forecast. Below you see the same over time. The red line marks where the forecast is lost.",
+    "Forecasting chaos (Lorenz)",
+    "The Lorenz system, a simplified model of convection. Its state circles around two wings and switches between them irregularly. Pale: the true trajectory. Blue: the forecast. Below, the same over time. The red line marks where the forecast fails.",
     {
         "law": Method(
-            "The law itself",
-            "The forecast uses exactly the right equations. Only the start is a tiny bit off. The 300 points are 300 such starts, blue in the right wing and orange in the left one.",
+            "Exact equations",
+            "Uses the true equations, but the initial state has a tiny error. The 300 points are 300 such initial states, blue in the right wing and orange in the left one.",
             law,
-            (Dial("digits", "Digits of the start that are right", 3, 1, 12, whole=True),),
+            (Dial("digits", "Correct digits of the initial state", 3, 1, 12, whole=True),),
         ),
         "echo": Method(
             "Echo state network",
-            "Neurons that hear their own echo, with weights by chance. Only the last layer is learned, by one system of equations. It has seen the past, never the law.",
+            "Reservoir computing: a recurrent network with fixed random weights. Only the output layer is trained, by linear regression. It sees the past trajectory, not the equations.",
             echo,
             (Dial("neurons", "Neurons", 300, 20, 400, whole=True), LEARN),
         ),
         "powers": Method(
-            "Learned products",
-            "The next step is a sum of the last two places, their squares and their products, with weights from least squares. The law of this weather is made of just such products.",
+            "Next-generation reservoir (polynomial)",
+            "The next step is a linear combination of the last two states, their squares and their products, fitted by least squares. The Lorenz equations consist of exactly such products.",
             powers,
             (LEARN,),
         ),
     },
     (
-        Dial("heat", "Heat from below", 28, 5, 60),
-        Dial("long", "Time to foretell", 25, 5, 40),
+        Dial("heat", "Rayleigh number ρ", 28, 5, 60),
+        Dial("long", "Forecast time", 25, 5, 40),
         Dial("seed", "Seed", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "A drop of weather",
-            "The law is exactly right, only the start is off in the third digit behind the point. For a while the 300 points run together. Then the drop is torn apart, and in the end the points lie all over the butterfly. Which wing comes next is a matter of chance.",
+            "Sensitivity to initial conditions",
+            "The equations are exact, only the initial state is wrong in the third decimal place. The 300 points stay together for a while, then spread, and in the end cover the whole attractor. Which wing comes next is unpredictable.",
             "law",
         ),
         Example(
-            "A million times more exact",
-            "Now nine digits are right instead of three. The forecast does not last a million times longer, not even three times: with 20 seeds 24 units of time instead of 9. Every further digit buys the same 2.5 units. Good weather forecasts are paid for in this way.",
+            "Nine digits instead of three",
+            "An initial state that is a million times more accurate does not extend the forecast a million times, not even three times: 24 time units instead of 9 over 20 seeds. Every additional digit adds the same 2.5 units. Weather forecasting has the same problem.",
             "law",
             {"digits": 9},
         ),
         Example(
-            "A network learns the weather",
-            "It has watched the past for 80 units of time and was never told the law. Alone it foretells the next 9 units, as well as the law itself with three right digits. Then it goes wrong, but it still draws the right butterfly: it has learned the climate.",
+            "Echo state network",
+            "Trained on 80 time units of the past, without the equations. It forecasts the next 9 units correctly, as well as the exact equations with three correct digits. After that it is wrong, but the attractor still has the correct shape.",
             "echo",
         ),
         Example(
-            "Too few neurons",
-            "With 50 neurons the same network is right for only 3 units of time, and with 10 of 20 seeds even its butterfly is wrong. This one leaves it and comes to rest where the weather never is.",
+            "Reservoir too small",
+            "With 50 neurons the forecast holds for only 3 time units, and with 10 of 20 seeds the attractor is wrong too. In this run the model leaves it and settles at a fixed point that the real system does not have.",
             "echo",
             {"neurons": 50, "seed": 3},
         ),
         Example(
-            "Less heat, no chaos",
-            "With less heat from below the air turns round and round and slowly comes to rest. Now the first digit of the start is wrong, and it does not matter. The distance shrinks by itself, and the forecast is right for ever.",
+            "Below the chaotic regime",
+            "At a lower Rayleigh number the convection rolls settle into a steady state. The first digit of the initial state is wrong, and it does not matter: the error shrinks, and the forecast stays correct.",
             "law",
             {"heat": 20, "digits": 1},
         ),

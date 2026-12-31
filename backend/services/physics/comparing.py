@@ -18,8 +18,8 @@ PARTS = 5
 FRAMES = 48
 METHODS = {
     "plain": "Measurements only",
-    "regular": "Measurements only, carefully",
-    "conditions": "Measurements, start and edges",
+    "regular": "Measurements only, regularized",
+    "conditions": "Measurements and conditions",
     "physics": "Measurements and equations",
     "only": "Equations only",
 }

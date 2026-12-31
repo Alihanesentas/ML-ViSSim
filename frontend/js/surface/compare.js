@@ -23,11 +23,11 @@ export function showRates(onpick) {
   if (!state.rates || !state.walkers.includes(state.rates.walker)) return $("rates").replaceChildren();
   const { walker, result } = state.rates;
   const arrived = (run) => run.stopped === "minimum" || run.stopped === "local_minimum";
-  $("rates-note").textContent = "Filled points arrived earlier than that. Click a point to use its rate.";
+  $("rates-note").textContent = "Filled points converged earlier. Click a point to use its learning rate.";
   // A diverged run ends anywhere. It is drawn at the top edge, as high as the walk began.
   const first = Math.max(state.rates.first, 1e-12), end = (run) => Math.min(Math.max(run.excess_cost ?? Infinity, 1e-14), first * 3);
   plot($("rates"), {
-    x: { title: "Learning rate", log: true }, y: { title: `Height above the lowest cost after ${result.max_steps} steps`, log: true },
+    x: { title: "Learning rate", log: true }, y: { title: `Cost above the minimum after ${result.max_steps} steps`, log: true },
     references: algorithm(walker).follows_slope ? [{ axis: "x", at: result.largest_stable, name: "gradient descent is stable up to" }] : [],
     dots: [{
       color: `var(${walker.color})`, radius: 5,
@@ -43,7 +43,7 @@ export function showRates(onpick) {
 
 // ---- Many starts
 
-const MISSED = { local_minimum: "stuck too high", saddle: "stopped on a saddle", outside: "in a deeper valley outside", diverged: "diverged", step_limit: "ran out of steps", finished: "tried every point" };
+const MISSED = { local_minimum: "local minimum", saddle: "stopped at a saddle point", outside: "deeper minimum outside", diverged: "diverged", step_limit: "ran out of steps", finished: "grid completed" };
 export const walkFrom = (walker) => ({
   ...chosen(), algorithm: walker.algorithm, hyperparameters: walker.settings, max_steps: Math.min($("max-steps").valueAsNumber, 1000),
 });
@@ -71,10 +71,10 @@ export function showMaps(onpick) {
     const map = state.maps.get(walker);
     return map?.key === JSON.stringify(walkFrom(walker)) ? [{ walker, ...map.result }] : [];
   });
-  const sample = maps[0]?.rows < state.data.size && state.model.task ? ` Walked on ${maps[0].rows} random rows.` : "";
+  const sample = maps[0]?.rows < state.data.size && state.model.task ? ` Evaluated on ${maps[0].rows} random rows.` : "";
   $("starts-note").textContent = maps.length
-    ? `Strong colour: few steps. Empty: did not arrive. Medians of those that do; one look reads all data once.${sample}`
-    : "One start proves little. This shows from where each algorithm arrives, and how fast.";
+    ? `Strong colour: few steps. Empty: did not converge. Medians over the starts that converge. One evaluation reads all data once.${sample}`
+    : "A single start says little. This runs each algorithm from 144 starts and shows where it converges and how fast.";
   // One scale for all maps, so that the same strength means the same number of steps.
   const needed = maps.flatMap((map) => map.steps.filter((_, i) => map.place[i] !== null)).map((steps) => Math.log1p(steps));
   const least = Math.min(...needed), span = Math.max(...needed) - least || 1;
@@ -88,7 +88,7 @@ function drawMap({ walker, w0, w1, steps, stopped, place, arrived, median_steps,
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
       const k = i * n + j, here = place[k], y = n - 1 - i;
-      const text = here === null ? MISSED[stopped[k]] : `arrives after ${steps[k]} steps`;
+      const text = here === null ? MISSED[stopped[k]] : `converges after ${steps[k]} steps`;
       tiles.push(drawing("rect", {
         x: j, y, width: 1.02, height: 1.02, ...(here === null ? { class: "missed" } : { style: `fill:color-mix(in oklab, var(${walker.color}) ${strength(steps[k])}%, var(--panel))` }),
         onclick: () => onpick([w0[j], w1[i]]),
@@ -101,7 +101,7 @@ function drawMap({ walker, w0, w1, steps, stopped, place, arrived, median_steps,
   const part = (axis, w) => ((w - axis[0]) / (axis.at(-1) - axis[0])) * (n - 1) + 0.5;
   const missed = Object.entries(MISSED).map(([end, text]) => [stopped.filter((s) => s === end).length, text]).filter(([count]) => count);
   return element("section", { class: "map", style: `--run:var(${walker.color})` },
-    drawing("svg", { viewBox: `0 0 ${n} ${n}`, role: "img", "aria-label": `${name}: starts that arrive, over w0 and w1` }, ...tiles,
+    drawing("svg", { viewBox: `0 0 ${n} ${n}`, role: "img", "aria-label": `${name}: starts that converge, over w0 and w1` }, ...tiles,
       drawing("path", { d: borders.join("") }),
       drawing("circle", { class: "here", cx: part(w0, state.start[0]), cy: n - part(w1, state.start[1]), r: 0.42, "pointer-events": "none" })),
     element("div", {},
@@ -109,7 +109,7 @@ function drawMap({ walker, w0, w1, steps, stopped, place, arrived, median_steps,
       element("div", { class: "value" }, `${Math.round(100 * arrived)} % `, element("small", {}, "arrive")),
       ...(median_steps === null ? [] : [
         element("p", {}, `${short(median_steps, 3)} steps`),
-        element("p", {}, `${short(median_looks, 3)} looks`),
+        element("p", {}, `${short(median_looks, 3)} evaluations`),
       ]),
       ...missed.map(([count, text]) => element("p", {}, `${count} ${text}`))));
 }
@@ -137,18 +137,18 @@ export function showSearch() {
   for (const id of ["errors", "other-fit"]) if (!valid) $(id).replaceChildren();
   if (!valid) return;
   const { values, error_seen, error_unseen, standard_error, best, simplest, x, curves } = search.result, at = search.chosen;
-  const classes = data.task === "classification", name = classes ? "Share of wrong answers" : "Mean squared error";
-  $("others-note").textContent = `${setting}: ${values[best]} is best on unseen rows, ${best === simplest ? "and no simpler setting is as good" : `but ${values[simplest]} is simpler and as good, as far as this data can tell`}.`;
+  const classes = data.task === "classification", name = classes ? "Error rate" : "Mean squared error";
+  $("others-note").textContent = `${setting}: ${values[best]} has the lowest validation error${best === simplest ? ", and no simpler setting is within the uncertainty" : `, but ${values[simplest]} is simpler and equally good within the uncertainty`}.`;
   const draw = (list) => values.map((value, i) => [value, list[i]]);
   plot($("errors"), {
-    x: { title: setting, log: values.at(-1) > 20 }, y: { title: `${name}: filled unseen rows, hollow seen ones` },
+    x: { title: setting, log: values.at(-1) > 20 }, y: { title: `${name}: filled = validation, hollow = training` },
     bars: values.map((value, i) => [value, error_unseen[i] - standard_error[i], error_unseen[i] + standard_error[i]]),
     lines: [{ color: "var(--soft)", faded: true, points: draw(error_seen) }, { color: "var(--run-1)", points: draw(error_unseen) }],
     dots: [
-      { color: "var(--soft)", radius: 3, points: draw(error_seen).map(([a, b]) => [a, b, `${setting} ${a}: ${short(b, 3)} on seen rows`, true]) },
+      { color: "var(--soft)", radius: 3, points: draw(error_seen).map(([a, b]) => [a, b, `${setting} ${a}: ${short(b, 3)} (training)`, true]) },
       {
         color: "var(--run-1)", radius: 4.5,
-        points: draw(error_unseen).map(([a, b], i) => [a, b, `${setting} ${a}: ${short(b, 3)} ± ${short(standard_error[i], 2)} on unseen rows`]),
+        points: draw(error_unseen).map(([a, b], i) => [a, b, `${setting} ${a}: ${short(b, 3)} ± ${short(standard_error[i], 2)} (validation)`]),
         onpick: (value) => { search.chosen = values.indexOf(value); showSearch(); },
       },
     ],
@@ -157,7 +157,7 @@ export function showSearch() {
   const points = state.points.x.map((value, i) => [value, state.points.y[i]]);
   const heights = [...points.map((p) => p[1]), ...curves[at]], low = Math.min(...heights), high = Math.max(...heights), room = (high - low) * 0.06 || 1;
   plot($("other-fit"), {
-    x: { title: "Feature x" }, y: { title: `${classes ? "Class, chance" : "Target y"} with ${setting.toLowerCase()} ${values[at]}`, range: [low - room, high + room] },
+    x: { title: "Feature x" }, y: { title: `${classes ? "Class probability" : "Target y"} with ${setting.toLowerCase()} ${values[at]}`, range: [low - room, high + room] },
     dots: [{ points, color: "var(--soft)", radius: 1.8, opacity: 0.55 }],
     lines: [{ color: "var(--run-1)", points: x.map((value, i) => [value, curves[at][i]]) }],
   });

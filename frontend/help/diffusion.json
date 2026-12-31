@@ -5,72 +5,72 @@
   ],
   "#pad-hint": {
     "name": "Drawing field",
-    "text": "Shows the real points. Draw a line in it, and the network learns your drawing in place of the shape. Each stroke adds to it and begins a new training."
+    "text": "Shows the training points. Draw here, and the network is trained on your drawing instead of the shape. Every new stroke starts a new training."
   },
-  "rows": "How many real points the network may learn from. With very few it learns these points by heart and makes nothing new.",
-  "data_seed": "The number the real points are drawn from. Another one gives other points of the same shape, and begins a new training.",
+  "rows": "The number of training points. With very few the network memorizes them and generates nothing new.",
+  "data_seed": "Seed of the training points. Another one gives other points of the same shape and starts a new training.",
   "kind": {
-    "text": "How the noise is taken away. The trained network is the same for both, so no new training is needed.",
+    "text": "The sampler. The trained network is the same for both, so no retraining is needed.",
     "options": {
-      "ddim": "Goes straight on without any new noise. The same start always ends at the same point, and few steps are enough.",
-      "ddpm": "Adds a little fresh noise after every step. The ways shake, and it needs more steps."
+      "ddim": "Deterministic, without additional noise. The same starting noise always gives the same point, and few steps are enough.",
+      "ddpm": "Stochastic: adds a little new noise after every step. The paths are irregular, and it needs more steps."
     }
   },
-  "walk_steps": "In how many steps the points go from noise to the shape. Few steps are quick but coarse. There cannot be more than there are noise steps.",
-  "points": "How many new points are made. It only makes the picture fuller. It is not what the network learns from.",
-  "walk_seed": "The number the starting noise is drawn from. Another one makes other points with the same network.",
+  "walk_steps": "The number of steps from noise to the shape. Few steps are fast but less accurate. It cannot exceed the number of noise steps.",
+  "points": "The number of generated points. It does not affect the training.",
+  "walk_seed": "Seed of the starting noise. Another one gives other points from the same network.",
   "schedule": {
-    "text": "How quickly the shape is lost in noise from step to step. Changing it begins a new training.",
+    "text": "How the amount of noise grows from step to step. Changing it starts a new training.",
     "options": {
-      "linear": "The part that is lost grows evenly from step to step.",
-      "cosine": "Loses little at first and at the end, so more steps are spent on what can still be recognised."
+      "linear": "The noise added per step grows linearly.",
+      "cosine": "Adds little noise at the beginning and at the end, so more steps cover the range in which the shape is still recognizable."
     }
   },
-  "noise_steps": "Into how many steps the way from shape to noise is cut. More steps make each one smaller and easier. At the end there must be almost only noise.",
-  "layers": "How many layers the network has between input and output. More can draw finer shapes, but each training step takes longer.",
-  "neurons": "How wide each of these layers is. Too few give a blurred shape. Twice as many cost up to four times the time.",
-  "waves": "The network is also given sine and cosine waves of the place, each twice as fine as the one before. They let it draw fine lines. At 0 the shape gets round and soft.",
-  "steps": "How long the network learns. The learning rate falls to a twentieth until the last step, so stopping later is not the same run with more steps added.",
-  "batch": "How many noisy points one training step looks at. More make the learning calmer and each step slower.",
-  "rate": "How far the numbers of the network move in one step, at the beginning. Too high, and the training breaks off. Too low, and the shape does not appear in time.",
-  "seed": "The number the first weights and the noise of the training are made from. Another one gives another network that learned the same shape.",
+  "noise_steps": "The number of steps T from the shape to noise. More steps make each one smaller and easier to reverse. At the end almost only noise must be left.",
+  "layers": "The number of hidden layers. More layers can represent finer shapes, but each training step takes longer.",
+  "neurons": "Neurons per layer. Too few give a blurred shape. Doubling them takes up to four times as long.",
+  "waves": "Sine and cosine features of the position, each with twice the frequency of the one before. They help the network to learn fine details. At 0 the shape becomes blurred.",
+  "steps": "Training steps. The learning rate decays to a twentieth by the last step, so a longer training is not the same run with more steps added.",
+  "batch": "Batch size. Larger batches give less noisy gradients and slower steps.",
+  "rate": "The initial learning rate. If it is too high, the training diverges. If it is too low, the shape is not learned in time.",
+  "seed": "Seed of the initial weights and of the training noise. Another one gives another network trained on the same shape.",
   "#view .switch:has([name=way])": {
     "name": "Direction",
     "options": {
-      "back": "How new points are made: noise is taken away with the network.",
-      "forth": "How the noise got there: real points lose their shape step by step. This needs no network."
+      "back": "The reverse process: new points are generated by removing noise with the network.",
+      "forth": "The forward process: noise is added to real points step by step. No network is needed for this."
     }
   },
   "#view .switch:has([name=look])": {
     "name": "View",
     "options": {
-      "flat": "The points at the step that is shown.",
-      "time": "The noise step becomes a third direction, so every thread is the whole way of one point."
+      "flat": "The points at the current step.",
+      "time": "The noise step as the third axis, so every line is the full path of one point."
     }
   },
-  "#view .toggle:has(#paths)": "Draws the way that the points have come so far.",
-  "#view .toggle:has(#arrows)": "At every place an arrow against the noise the network sees there. This is what moves the points.",
-  "#view .toggle:has(#real)": "Lays the real points under the new ones, to compare them. They play no part in the walk.",
+  "#view .toggle:has(#paths)": "Draws the path of the points up to the current step.",
+  "#view .toggle:has(#arrows)": "Arrows against the noise that the network predicts at each position. This moves the points.",
+  "#view .toggle:has(#real)": "Draws the training points below the generated ones, for comparison. They are not used for sampling.",
   "#places": {
     "name": "Video",
     "options": {
-      "film": "Plays the walk once and saves it as a video file on your computer."
+      "film": "Plays the sampling once and saves it as a video file on your computer."
     }
   },
   "[role=tablist]": {
     "name": "Below the picture",
     "options": {
-      "tab-strip": "What the network could do at eight moments of its training. A click shows one.",
-      "tab-loss": "How wrong its guess of the noise was. It cannot reach 0: the dashed line is the best that is possible.",
-      "tab-distance": "How far the points are from real ones at every step of the walk."
+      "tab-strip": "Samples from eight stages of the training. A click shows one.",
+      "tab-loss": "The mean squared error of the predicted noise. It cannot reach 0: the dashed line is the lowest possible value.",
+      "tab-distance": "The distance between generated and real points at every sampling step."
     }
   },
   "#player": {
     "name": "Playback",
-    "text": "Goes through the steps of a walk that is already calculated. Space plays, ← and → go one step, R goes back to the start.",
+    "text": "Moves through sampling steps that are already computed. Space plays, ← and → move one step, R returns to the start.",
     "covers": "#moment",
     "also": {
-      "Trained for": "Goes back in the training, to the network as it was after fewer steps. The walk is made anew with it."
+      "Training step": "Selects the network after fewer training steps. The sampling is computed again with it."
     }
   }
 }

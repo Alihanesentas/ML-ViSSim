@@ -453,7 +453,7 @@ def test_what_a_term_cannot_be():
     equations = Equations(["u"], [("t", 0, 5)], {}, {"T": 2.0}, ["T"], series)
     for text, why in [
         ("u' = z", "z, which has no value"), ("3 = 4", "does not use u"),
-        ("u(T) = 0", "cannot be a place"), ("u(9) = 0", "t runs from 0 to 5"),
+        ("u(T) = 0", "cannot be a position"), ("u(9) = 0", "t runs from 0 to 5"),
         ("diff(q u, t) = 0", "comes from a table"), ("u''''' = 0", "above the order"),
         ("u(u) = 1", None),
     ]:  # fmt: skip
@@ -559,11 +559,11 @@ def test_a_table_brings_measurements_and_a_push_from_outside(post):
 @pytest.mark.parametrize(
     ("change", "why"),
     [
-        ({"text": "u + 1 = 2"}, "no slope"),
+        ({"text": "u + 1 = 2"}, "no derivative"),
         ({"data": {"until": 9}}, "have to end between"),
         ({"data": {"until": 3, "gap": [2, 5]}}, "gap in t has to lie"),
         ({"data": {"kind": "table", "content": "a,b\n" + "1,2\n" * 9}}, "Choose the column"),
-        ({"sought": {"z": 1}}, "no number z"),
+        ({"sought": {"z": 1}}, "no parameter z"),
         ({"world": "v' = -v"}, "do not say what u is"),
         ({"text": "u' = u^2\nu(0) = 1"}, "Type the true solution"),
         ({"network": HUGE}, "too much work"),

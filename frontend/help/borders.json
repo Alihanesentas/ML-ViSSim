@@ -3,62 +3,62 @@
     "common"
   ],
   "#method": {
-    "text": "How the border between the two classes is learned. All methods get the same points.",
+    "text": "The classifier. All methods are trained on the same points.",
     "options": {
-      "perceptron": "Looks at one point after the other and turns a line whenever it is wrong. It only rests if a line can part all points.",
-      "street": "Looks for the widest free street between the classes. Only the points at its edge hold it.",
-      "naive": "A cloud for each class that is never tilted, as if both directions had nothing to do with each other.",
-      "linear": "A cloud for each class, both of the same shape. The border is always a straight line.",
-      "square": "A cloud of its own shape for each class. The border may be bent.",
-      "nearest": "Learns nothing. It asks the nearest points and takes the majority.",
-      "tree": "Cuts the plane upright or level, again and again, where it helps most.",
-      "forest": "Many trees, each from other points drawn by lot. They vote.",
-      "ada": "Single cuts in a row. Points that were wrong weigh more for the next.",
-      "gradient": "Small trees in a row, each for what the sum so far still misses."
+      "perceptron": "Goes through the points and corrects a line after every misclassified one. It only stops if a line can separate all points.",
+      "street": "Support vector machine: the boundary with the largest margin. Only the points at the margin (support vectors) determine it.",
+      "naive": "One Gaussian per class with independent features, so its axes are never tilted.",
+      "linear": "Linear discriminant analysis: one Gaussian per class with a shared covariance. The boundary is always a straight line.",
+      "square": "Quadratic discriminant analysis: one Gaussian per class with its own covariance. The boundary can be curved.",
+      "nearest": "k-nearest neighbours: no training. The majority class of the k nearest points is predicted.",
+      "tree": "Splits the plane repeatedly along x₁ or x₂, each time where the classes separate best.",
+      "forest": "Many trees, each trained on a bootstrap sample. The majority vote decides.",
+      "ada": "A sequence of single splits. Misclassified points get a larger weight for the next one.",
+      "gradient": "A sequence of small trees, each fitted to the remaining error of the sum so far."
     }
   },
-  "rounds": "How often it goes through all points at most. It stops earlier once every point is right.",
+  "rounds": "The maximum number of passes over all points. It stops earlier if every point is classified correctly.",
   "kernel": {
-    "text": "How likeness between two points is measured, and so what form the border can take.",
+    "text": "The similarity measure between two points. It determines which shapes the boundary can have.",
     "options": {
-      "line": "Only a straight border.",
-      "power": "Bent borders without islands far away, more so with a higher degree.",
-      "round": "Each point has an effect only around itself. Borders of any shape, islands too."
+      "line": "Straight boundaries only.",
+      "power": "Curved boundaries. A higher degree allows more curvature.",
+      "round": "Each point only influences its neighbourhood. The boundary can have any shape, including islands."
     }
   },
-  "cost": "What a point on the wrong side costs. High bends the border for every single one, low keeps a wide street and accepts mistakes.",
-  "narrow": "How near a point must be to have an effect. High draws tight islands around single points, low makes smooth, wide borders.",
-  "degree": "The highest power in the border. 2 gives circles and parabolas, more gives more bends.",
-  "neighbours": "How many nearest points vote. 1 follows every mistake in the points, many smooth the border until small groups are outvoted.",
-  "forest.trees": "How many trees vote. More never makes it learn noise by heart, it only gets calmer and slower.",
-  "gradient.trees": "How many trees are added up. Here more can be too many: the later ones begin to learn the noise.",
-  "ada.trees": "How many cuts vote. Each one alone is weak, and the border is made of all of them.",
-  "depth": "How often a part may be cut again. Deep trees follow every point, also the wrong ones.",
-  "least": "No part may hold fewer points than this. A higher number keeps the tree from cutting out single points.",
-  "axes": "From how many directions each cut may choose. With 1 it is drawn by lot, which makes the trees differ more from each other.",
-  "rate": "How much of each tree counts. Small needs more trees, but usually ends better.",
-  "perceptron.seed": "In which order the points are looked at. Another order gives another line.",
-  "forest.seed": "Which points and directions each tree gets.",
+  "cost": "The penalty C for points on the wrong side of the margin. High values fit every single point, low values keep a wide margin and accept errors.",
+  "narrow": "The kernel width γ: how close a point must be to have an influence. High values give tight islands around single points, low values smooth boundaries.",
+  "degree": "The highest power in the boundary. 2 gives circles and parabolas, higher degrees allow more curvature.",
+  "neighbours": "The number k of neighbours that vote. k = 1 follows every wrong label, a large k smooths the boundary until small groups are outvoted.",
+  "forest.trees": "The number of trees. More trees do not cause overfitting. They reduce the variance and take longer.",
+  "gradient.trees": "The number of trees that are added up. Too many cause overfitting, because the later ones fit the noise.",
+  "ada.trees": "The number of single splits. Each one is a weak classifier, and the boundary results from their weighted vote.",
+  "depth": "The maximum depth of a tree. Deep trees fit every point, including those with wrong labels.",
+  "least": "The minimum number of points in a leaf. A higher number prevents the tree from isolating single points.",
+  "axes": "How many features are considered at each split. With 1 it is drawn at random, which makes the trees more different from each other.",
+  "rate": "The learning rate: how much each tree contributes. A small one needs more trees but usually generalizes better.",
+  "perceptron.seed": "Seed of the order in which the points are visited. Another order gives another line.",
+  "forest.seed": "Seed of the bootstrap samples and of the features at each split.",
   "kind": {
-    "text": "How the points of the two classes lie.",
+    "text": "The distribution of the two classes.",
     "options": {
-      "moons": "Two half circles that reach into each other.",
-      "circles": "A core with a ring around it. No line can part them.",
-      "squares": "Opposite corners belong together. Single cuts are of no use here.",
-      "spirals": "Two arms wound around each other. Hard for all that think in lines or clouds.",
-      "clouds": "Two heaps. A line is enough.",
+      "moons": "Two interleaving half circles.",
+      "circles": "A cluster with a ring around it. No straight line can separate them.",
+      "squares": "XOR: opposite corners belong to the same class. A single split is useless here.",
+      "spirals": "Two interleaving spirals. Hard for every method based on lines or Gaussians.",
+      "clouds": "Two Gaussian clusters. A straight line is enough.",
       "own": "Only the points you click."
     }
   },
-  "rows": "How many points are made, those for the test included.",
-  "noise": "How far the points are moved by chance. With much of it the classes overlap, and nobody can be right everywhere.",
-  "wrong": "Which part of the points carries the other colour. It shows which methods learn mistakes by heart.",
-  "apart": "Which part of the points is only used to test. Their score tells how good the border is for new points.",
-  "data_seed": "The number the points are drawn from.",
-  "#clear": "Takes away only the points you clicked.",
+  "rows": "The number of points, including the test points.",
+  "noise": "How far the points are moved at random. With much noise the classes overlap, and no classifier can be right everywhere.",
+  "wrong": "The fraction of points with the wrong label. It shows which methods overfit.",
+  "apart": "The fraction of points held out for testing. Their accuracy shows how well the boundary generalizes.",
+  "data_seed": "Seed of the data.",
+  "#clear": "Removes only the points you clicked.",
   "#clicks": {
     "name": "Pointer",
-    "text": "Which class a point gets when you click into the plane. The method learns from these points too.",
+    "text": "The class of the points you add with a click. They are used for training too.",
     "options": {
       "0": "Adds a point of the first class.",
       "1": "Adds a point of the second class."
@@ -67,11 +67,11 @@
   "[role=tablist]": {
     "name": "Below the picture",
     "options": {
-      "tab-progress": "How many points are right after every step, for the learned ones and for the test.",
-      "tab-all": "All ten methods on the same points, each with its usual settings.",
-      "tab-setting": "The score for every value of one setting. Where only the learned points get better, it learns by heart."
+      "tab-progress": "Accuracy after every step, on the training points and on the test points.",
+      "tab-all": "All ten methods on the same points, each with its default settings.",
+      "tab-setting": "The accuracy for every value of one setting. Where only the training accuracy improves, the model overfits."
     },
     "covers": "#panel-all button"
   },
-  "#film": "Plays what is shown here once and saves it as a video file on your computer."
+  "#film": "Plays the run once and saves it as a video file on your computer."
 }

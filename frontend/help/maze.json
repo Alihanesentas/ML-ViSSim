@@ -3,96 +3,96 @@
     "common"
   ],
   "kind": {
-    "text": "What the world looks like. The agent sees none of it, only the place it stands on.",
+    "text": "The type of environment. The agent does not see it, only its own position.",
     "options": {
-      "rooms": "Rooms with one door between each two of them.",
-      "maze": "Passages one place wide, with a few second ways.",
-      "field": "Single stones scattered about. Many ways lead to the goal.",
-      "cliff": "The short way runs along an edge. Whoever slips or tries something falls.",
-      "prizes": "A small prize near by and the real goal further away. The small one is worth a quarter."
+      "rooms": "Rooms connected by single doors.",
+      "maze": "Narrow corridors with a few loops.",
+      "field": "Scattered obstacles. Many paths lead to the goal.",
+      "cliff": "The shortest path runs along a cliff. A slip or a random move there means falling.",
+      "prizes": "A small reward nearby and the actual goal further away. The small one is worth a quarter."
     }
   },
-  "size": "How many places the maze has on each side. The time to learn grows much faster than the size.",
-  "pits": "How many holes there are. Falling in ends the episode. There is always a way around them.",
-  "maze_seed": "The number the maze is made from.",
-  "slip": "How often the floor pushes the agent to one side instead of where it wants to go. Then it is wise to stay away from pits.",
-  "#another": "Takes the next seed, so a new maze with the same settings.",
-  "#undo": "Takes away the walls you put or removed yourself.",
-  "goal": "What the agent gets when it arrives.",
-  "pit": "What it loses when it falls into a pit. Compared with the goal, this decides how large a detour it makes.",
-  "cost": "What every move costs, also one into a wall. At 0 the discount alone makes it hurry.",
-  "rate": "How far one new experience moves the old value. High learns quickly, but on a slippery floor it never settles.",
-  "discount": "What a reward is still worth one move later. Low sees only what is near, high plans far ahead.",
-  "guess": "What it expects of a move it has never made. A high guess makes it curious, because all it knows disappoints it.",
-  "explore": "How often it moves by lot in the first episode. Without that it stays with the first way it finds.",
-  "explore_end": "How often it still moves by lot at the end. At 0 it only follows what it has learned.",
-  "decay": "By how much the random moves shrink from one episode to the next. At 1 they never get fewer.",
-  "episodes": "How many times it starts again from the beginning.",
-  "limit": "After how many moves an episode is broken off if it has not arrived.",
-  "seed": "The number its random moves are made from. The maze stays the same.",
+  "size": "Cells per side. The training time grows much faster than the size.",
+  "pits": "The number of pits. Falling in ends the episode. There is always a path around them.",
+  "maze_seed": "Seed of the maze.",
+  "slip": "The probability that the agent slips to one side instead of moving as intended. Then it pays to stay away from pits.",
+  "#another": "Uses the next seed: a new maze with the same settings.",
+  "#undo": "Undoes your changes to the walls.",
+  "goal": "The reward for reaching the goal.",
+  "pit": "The penalty for falling into a pit. Relative to the goal, it decides how large a detour the agent accepts.",
+  "cost": "The cost of every move, also of one into a wall. At 0 only the discount factor favours short paths.",
+  "rate": "The learning rate α: how far one experience moves the old value. High values learn quickly, but with slipping they never converge.",
+  "discount": "The discount factor γ: the value of a reward one move later. Low values make the agent short-sighted, high values far-sighted.",
+  "guess": "The initial Q-value of untried moves. A high value makes the agent explore, because every known move looks worse (optimistic initialization).",
+  "explore": "The probability ε of a random move in the first episode. Without exploration the agent keeps the first path it finds.",
+  "explore_end": "The probability ε at the end. At 0 the agent only follows its learned policy.",
+  "decay": "Factor on ε after each episode. At 1 it stays constant.",
+  "episodes": "The number of training episodes.",
+  "limit": "The maximum number of moves per episode.",
+  "seed": "Seed of the random moves. The maze stays the same.",
   "#view .switch:has([name=view])": {
     "name": "View",
     "options": {
-      "3d": "Height is what a place is worth.",
-      "2d": "The same from above."
+      "3d": "Height is the value of a cell.",
+      "2d": "The same values as a map."
     }
   },
   "#view .switch:has([name=show])": {
     "name": "Values",
-    "text": "What height and colour stand for.",
+    "text": "The quantity shown by height and colour.",
     "options": {
-      "learned": "What the agent believes a place is worth.",
-      "true": "What it is really worth if one always moves best. It is calculated, the agent never sees it.",
-      "error": "The difference of both. It is often large where the agent rarely comes."
+      "learned": "The learned value of each cell.",
+      "true": "The value under the optimal policy. It is computed separately, and the agent never sees it.",
+      "error": "The difference between the two. It is often large where the agent rarely goes."
     }
   },
   "#whose": {
     "name": "Whose values",
-    "text": "Whose values are shown when several agents learn.",
+    "text": "The agent whose values are shown if several are trained.",
     "plain": true
   },
-  "#view .toggle:has(#arrows)": "An arrow in each place for the move the agent thinks best.",
-  "#view .toggle:has(#routes)": "The way it would take from the start without any random move.",
-  "#view .toggle:has(#flow)": "A light runs from every place along the best moves. Its colour tells where it ends, or that it never does.",
+  "#view .toggle:has(#arrows)": "An arrow in each cell for the move with the highest value.",
+  "#view .toggle:has(#routes)": "The path from the start without random moves.",
+  "#view .toggle:has(#flow)": "A light moves from every cell along the greedy policy. Its colour shows where it ends, or that it never does.",
   "#places": {
     "name": "Camera and video",
     "options": {
-      "whole": "Turns back to the whole maze.",
-      "follow": "Keeps the agent in the middle.",
+      "whole": "Resets the camera.",
+      "follow": "Keeps the agent in the centre.",
       "film": "Plays the training once and saves it as a video file on your computer."
     }
   },
   "#player": {
     "name": "Playback",
-    "text": "Goes through the training, which is already calculated. Space plays, ← and → go one step.",
+    "text": "Moves through the training, which is already computed. Space plays, ← and → move one step.",
     "also": {
-      "Every move": "Shows each step of each episode.",
-      "Quick": "Shows the moves too, but a long walk takes no more time than a short one.",
-      "Episodes only": "Jumps from one episode to the next."
+      "Every move": "Shows every move of every episode.",
+      "Quick": "Also shows the moves, but long episodes take no more time than short ones.",
+      "Episodes only": "Jumps from episode to episode."
     },
     "covers": "#speed"
   },
   "[role=tablist]": {
     "name": "Below the maze",
     "options": {
-      "tab-reward": "What each episode brought in all.",
-      "tab-moves": "How many moves each episode took.",
-      "tab-error": "How far the learned values are from the true ones.",
-      "tab-worth": "What the learned way is worth without random moves, compared with the best possible one."
+      "tab-reward": "The total reward of each episode.",
+      "tab-moves": "The number of moves in each episode.",
+      "tab-error": "The mean error of the learned values.",
+      "tab-worth": "The expected return of the learned policy without random moves, compared with the optimal one."
     }
   },
   "fieldset:has(> #agents)": {
-    "text": "Who learns in this maze. Several can learn side by side to compare them. They differ in what they expect after a move.",
+    "text": "The algorithms to train. Several can be compared side by side. They differ in how they estimate the value of the next state.",
     "covers": "#agents input",
     "also": {
-      "Q-learning": "Counts on the best next move, even if it will try something else. It learns the shortest way, along the edge.",
-      "SARSA": "Counts on the move it will really make, with its random ones. So it keeps away from edges.",
-      "Expected SARSA": "Counts on the average over all moves it might make. Like SARSA, but calmer."
+      "Q-learning": "Uses the best next move (off-policy). It learns the shortest path, directly along the cliff.",
+      "SARSA": "Uses the next move that is actually made, random ones included (on-policy). So it keeps away from the cliff.",
+      "Expected SARSA": "Uses the expectation over all possible next moves. Like SARSA, but with less variance."
     }
   },
   "figure:has(> #plan) > figcaption": {
     "name": "Plan",
-    "text": "Click a place to put a wall there or take one away. The agents then learn again from the beginning.",
+    "text": "Click a cell to add or remove a wall. The agents are then trained again from the beginning.",
     "covers": "#plan *"
   }
 }

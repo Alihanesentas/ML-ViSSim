@@ -8,7 +8,7 @@ from collections import deque
 import numpy as np
 
 STARTS = {"random": "Random points", "spread": "k-means++"}
-SHAPES = {"full": "Any ellipse", "diagonal": "Upright ellipse", "round": "Circle"}
+SHAPES = {"full": "Full covariance", "diagonal": "Diagonal covariance", "round": "Spherical"}
 # A mixture has settled when a step adds less than this to the log-likelihood per point.
 SETTLED = 1e-7
 

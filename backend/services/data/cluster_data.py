@@ -8,7 +8,7 @@ from core.errors import InvalidInput
 from services.data.plane_data import SHAPES, make_points
 
 KINDS = {"blobs": "Blobs", **{name: label for name, (label, _) in SHAPES.items()}}
-KINDS["own"] = "Only my own points"
+KINDS["own"] = "Own points only"
 FIELD = 1.8  # stray points lie between -FIELD and FIELD on both axes
 STRAY, ADDED = -1, -2
 

@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Labs – ML-ViSSim</title>
-<meta name="description" content="Watch many more methods of machine learning work, step by step, in your browser.">
+<title>Simulations – ML-ViSSim</title>
+<meta name="description" content="Interactive simulations of machine learning methods, step by step, in your browser.">
 <meta name="theme-color" content="#121417">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Labs – ML-ViSSim">
-<meta property="og:description" content="Watch many more methods of machine learning work, step by step, in your browser.">
+<meta property="og:title" content="Simulations – ML-ViSSim">
+<meta property="og:description" content="Interactive simulations of machine learning methods, step by step, in your browser.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/lab.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
-<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta property="og:image:alt" content="Two optimizers on a cost surface">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg">
 <script src="js/theme-first.js"></script>
@@ -22,7 +22,7 @@
 <body>
 <main>
   <form id="setup" aria-label="Settings" autocomplete="off">
-    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="Short introduction to this page">Tour</button></header>
     <nav class="pages" aria-label="Pages"></nav>
     <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
     <p class="hint" id="example-text" role="status"></p>
@@ -47,13 +47,13 @@
   <section id="head" inert aria-label="Result">
     <div>
       <p id="say"></p>
-      <ul id="key" aria-label="What the colours say"></ul>
+      <ul id="key" aria-label="Legend"></ul>
     </div>
     <div class="pairs" id="scores"></div>
   </section>
 
   <section id="stage" inert aria-label="Picture">
-    <canvas id="plane" tabindex="0" role="application" aria-label="The picture of the method. Where points can be added, arrow keys move a cross and Enter adds one."></canvas>
+    <canvas id="plane" tabindex="0" role="application" aria-label="Visualization of the method. Where points can be added, arrow keys move a cross and Enter adds one."></canvas>
     <span class="hint" id="clicks" hidden></span>
     <div id="player" role="group" aria-label="Playback">
       <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
@@ -61,7 +61,7 @@
       <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Step">
       <output id="now"></output>
       <select id="speed" aria-label="Speed"><option value="0.3">Slow</option><option value="1" selected>Normal</option><option value="3">Fast</option></select>
-      <button type="button" id="film" title="Plays what is shown here once and saves it as a video.">Save video</button>
+      <button type="button" id="film" title="Plays the run once and saves it as a video.">Save video</button>
     </div>
   </section>
 

@@ -219,7 +219,7 @@ export class RivalScene {
     if (this.flat) return void (this.labels.children.length && this.labels.replaceChildren());
     const { clientWidth: width, clientHeight: height } = this.canvas, { camera } = this.cameras, [wide, high] = this.run.reach;
     const x = ((camera.position.x > 0 ? -1 : 1) * wide * 0.95) / UNIT, z = ((camera.position.z > 0 ? 1 : -1) * high * 0.9) / UNIT;
-    const words = [["taken for real", 1], ["cannot tell", 0], ["taken for made", -1]].map(([text, side]) => {
+    const words = [["predicted real", 1], ["0.5", 0], ["predicted generated", -1]].map(([text, side]) => {
       const at = this.world.localToWorld(new THREE.Vector3(x, TALL * side, z)).project(camera);
       const left = Math.min(Math.max(((at.x + 1) / 2) * width, 64), width - 64);
       return element("span", { class: side ? "axis" : "", style: `transform:translate(${left}px,${((1 - at.y) / 2) * height}px) translate(-50%,-50%)` }, text);

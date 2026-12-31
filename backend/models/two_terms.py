@@ -9,8 +9,13 @@ from models.base_model import ERROR, BaseModel, View, bowl, newton_step, wide_en
 from services.data.dataset import Dataset
 
 SETTINGS = (
-    Choice("loss", "Loss", "squared", (("squared", "Squared error"), ("robust", "Robust error"))),
-    Hyperparameter("delta", "Robust beyond δ", 1.0, 0.05, 10, fine=True, only=("loss", "robust")),
+    Choice(
+        "loss",
+        "Loss",
+        "squared",
+        (("squared", "Squared error"), ("robust", "Pseudo-Huber (robust)")),
+    ),
+    Hyperparameter("delta", "Threshold δ", 1.0, 0.05, 10, fine=True, only=("loss", "robust")),
     Hyperparameter("penalty", "Penalty λ (L2)", 0.0, 0, 10, fine=True),
     Hyperparameter("penalty_l1", "Penalty λ (L1)", 0.0, 0, 10, fine=True),
 )

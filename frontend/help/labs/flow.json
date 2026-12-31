@@ -1,14 +1,14 @@
 {
-  "shape": { "text": "The two kinds of points that have to be parted.", "options": {
-    "ring": "A disc with a ring around it. In the plane a flow cannot do it, since paths never cross: the disc cannot get out.",
-    "spirals": "Two arms wound around each other.",
-    "moons": "Two half circles. The easiest." } },
-  "room": { "text": "In how many directions a point may move.", "options": {
-    "plane": "Only the two you see.",
-    "more": "A third one is added. Then the disc can be lifted out of the ring." } },
-  "count": "For the residual network the number of layers. For the flow the number of steps in which its path is worked out while it learns. Afterwards it can take more.",
-  "rows": "How many points it learns from.",
-  "neurons": "How large the small network is that says where to go. For the residual network every layer has one of this size.",
-  "steps": "How long it is trained. The movement you see comes after the training.",
-  "seed": "The number the points and the first weights are made from."
+  "shape": { "text": "The two classes to separate.", "options": {
+    "ring": "A disc with a ring around it. A flow in the plane cannot separate them, because its paths never cross.",
+    "spirals": "Two interleaving spirals.",
+    "moons": "Two half circles, the easiest case." } },
+  "room": { "text": "The dimension in which the points move.", "options": {
+    "plane": "Only the two input dimensions.",
+    "more": "One additional dimension. The disc can then be lifted out of the ring." } },
+  "count": "For the residual network the number of layers. For the ODE the number of solver steps in training. Afterwards it can be solved with more.",
+  "rows": "The number of training points.",
+  "neurons": "Neurons of the small network that computes the velocity. In the residual network every layer has one of this size.",
+  "steps": "The number of training steps. The motion you see is computed afterwards.",
+  "seed": "Seed of the points and of the initial weights."
 }

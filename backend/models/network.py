@@ -94,12 +94,13 @@ class Network(BaseModel):
         self.numbers = 3 * neurons + 1
         self.activation = ACTIVATIONS[s["activation"]]
         self.formula = (
-            f"y = c + Σ vᵢ {self.activation.text}(aᵢ x + bᵢ), "
-            f"{neurons} neuron{'s' if neurons > 1 else ''}\n"
-            f"The surface is a cut through the results of three trainings. w0 and w1 move all "
-            f"{self.numbers} numbers at once."
+            f"y = c + Σ vᵢ {self.activation.text}(aᵢ x + bᵢ), {neurons} "
+            f"neuron{'s' if neurons > 1 else ''}\nThe surface is a slice through the results "
+            f"of three trainings. w0 and w1 move all {self.numbers} parameters at once."
         )
-        self.cost_formula = f"cost = mean of ½ (prediction − y)² + {self.penalty / 2:g} Σ numbers²"
+        self.cost_formula = (
+            f"cost = mean of ½ (prediction − y)² + {self.penalty / 2:g} Σ parameters²"
+        )
 
     def _numbers(self, data: Dataset, w0, w1) -> np.ndarray:
         origin, directions, _ = _plane(self, data.whole)

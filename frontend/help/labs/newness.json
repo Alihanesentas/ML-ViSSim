@@ -1,13 +1,13 @@
 {
-  "maze": { "text": "Which walls stand between the start and the goal.", "options": {
-    "bowl": "A box around the start, closed towards the goal. One has to go away from the goal first.",
-    "corners": "Walls from both sides, so that the way winds. Being near the goal says little about being nearly there.",
-    "open": "Hardly anything in the way. Here simply going for the goal works." } },
-  "tries": "How many robots may drive, all together.",
-  "members": "How many robots drive in one round. More of them mean fewer rounds.",
-  "seed": "The number all chance is made from. Try a few before you trust a result.",
-  "jump": "How far the numbers of a child's network are from those of its parent. Large changes make robots that drive quite differently.",
-  "kept": "How many places where robots ended are remembered in each round. They count as known from then on, so that nobody is praised twice for the same place.",
-  "goal.kept": "How many places are remembered in each round. This method only looks at the distance to the goal, so here the number changes nothing in the search.",
-  "new": "How much newness counts. 0 is only the goal, 1 only the newness."
+  "maze": { "text": "The walls between the start and the goal.", "options": {
+    "bowl": "A box around the start, closed towards the goal. The robot first has to move away from the goal.",
+    "corners": "Walls from both sides, so the path winds. The distance to the goal is misleading here.",
+    "open": "Hardly any obstacles. Here a search for the shortest distance to the goal works." } },
+  "tries": "The budget: the total number of robots.",
+  "members": "Robots per generation. Larger populations mean fewer generations.",
+  "seed": "Random seed. Try several seeds before you trust a result.",
+  "jump": "Standard deviation of the weight mutations. Large mutations produce robots that behave quite differently.",
+  "kept": "How many final positions are added to the archive in each generation. They count as known from then on, so the same position is not rewarded twice.",
+  "goal.kept": "How many final positions are archived in each generation. This method only uses the distance to the goal, so the setting has no effect on the search.",
+  "new": "The weight of novelty in the fitness. 0 uses only the goal distance, 1 only novelty."
 }

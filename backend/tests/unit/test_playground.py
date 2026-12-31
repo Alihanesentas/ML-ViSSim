@@ -249,7 +249,7 @@ EXAMPLES = (WEB_CLIENT / "js" / "playground" / "examples.js").read_text("utf-8")
 def test_the_first_of_all_has_the_numbers_it_names():
     model = model_of("100*(b - a^2)^2 + (1 - a)^2 + 100*(c - b^2)^2 + (1 - b)^2"
                      " + 100*(d - c^2)^2 + (1 - c)^2", "", ())  # fmt: skip
-    assert "the cost is 3.70" in EXAMPLES
+    assert "a cost of 3.70" in EXAMPLES
     start = np.array([{"a": -1, "b": 1, "c": -1, "d": 1}[n] for n in model.learned], dtype=float)
     ends = [
         walk(model, NOTHING, NOTHING, ALGORITHMS.get(name)({}), start, 400)["cost"][-1]
@@ -259,7 +259,7 @@ def test_the_first_of_all_has_the_numbers_it_names():
 
 
 def test_the_wave_has_another_valley_for_adam_alone():
-    assert "Begin with c = 4: Adam stays in the wrong one, BFGS leaps" in EXAMPLES
+    assert "From c = 4 Adam ends in a local minimum, BFGS leaves it" in EXAMPLES
     data = {"formula": "2 exp(-0.3 x) sin(2 x + 0.5)", "noise": 0.3}
     walkers = [{"algorithm": "Adam", "settings": {"learning_rate": 0.05}}, {"algorithm": "BFGS"}]
     wave, weights = "a * exp(-b * x) * sin(c * x + d)", {"a": 1, "b": 0.1, "c": 4, "d": 0}
