@@ -336,3 +336,9 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 body[data-lab]:has(.screen.full > .page) main { display: grid; grid-template: "screens" minmax(0, 1fr) / minmax(0, 1fr); height: 100dvh; min-height: 0; padding: 0 !important; }
 body[data-lab]:has(.screen.full > .page) main > :not(#screens) { display: none !important; }
 body[data-lab]:has(.screen.full > .page) #screens { margin: 0; }
+/* In a narrow screen the name and the menus give way, and the buttons stay. */
+.screen h2 { flex: 0 1 auto; min-width: 36px; overflow: hidden; text-overflow: ellipsis; }
+.screen header p { flex: 1 1 0; }
+.screen .more { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.screen .more select { min-width: 0; text-overflow: ellipsis; }
+.screen header > button { flex: none; }

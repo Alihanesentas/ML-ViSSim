@@ -68,7 +68,7 @@ export class Shelf {
   }
 
   #screen(kind) {
-    const folder = kind.takes.length || kind.reads ? "assets/lab" : "assets/gallery", dark = `${folder}/${kind.name}.webp`, light = `${folder}/${kind.name}-light.webp`;
+    const folder = kind.whole ? "assets/gallery" : "assets/lab", dark = `${folder}/${kind.name}.webp`, light = `${folder}/${kind.name}-light.webp`;
     const picture = element("img", { src: isLight() ? light : dark, "data-dark": dark, "data-light": light, alt: "", loading: "lazy", draggable: "false", onerror: ({ target }) => target.classList.add("gone") });
     const node = this.#good({ title: kind.title, about: kind.about, words: kind.group, picture, drop: (place) => { const one = this.desk.add(kind.name, { place }); this.desk.point(one.id); }, take: () => this.desk.point(this.desk.add(kind.name).id) });
     node.kind = kind;
@@ -83,7 +83,7 @@ export class Shelf {
 
   #fill() {
     const near = new Map(), far = new Map();
-    for (const kind of SCREENS) { const all = kind.takes.length || kind.reads ? near : far; all.set(kind.group, [...(all.get(kind.group) ?? []), this.#screen(kind)]); }
+    for (const kind of SCREENS) { const all = kind.whole ? far : near; all.set(kind.group, [...(all.get(kind.group) ?? []), this.#screen(kind)]); }
     this.mine = element("details", { "data-part": "layouts", open: "" }, element("summary", {}, "Layouts"), element("div", { class: "lines" }));
     this.#layouts();
     this.list.replaceChildren(
