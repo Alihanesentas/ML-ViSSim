@@ -142,6 +142,19 @@ def test_a_finger_turns_the_surface_and_changes_the_screen(lab):
     assert seen(lab) == ["maths"]
 
 
+def test_the_surface_fills_the_screen_and_lies_in_its_middle(lab):
+    lab.get_by_role("tab", name="Training", exact=True).tap()
+    lab.wait_for_timeout(1500)
+    words = lab.locator("[data-screen=training] .labels span").evaluate_all(
+        "all => all.map((one) => one.getBoundingClientRect().toJSON())"
+    )
+    room = lab.locator("[data-screen=training] canvas").bounding_box()
+    left = min(word["left"] for word in words) - room["x"]
+    right = room["x"] + room["width"] - max(word["right"] for word in words)
+    assert left >= 0 and right >= 0
+    assert min(left, right) < 0.12 * room["width"] and abs(left - right) < 0.12 * room["width"]
+
+
 def test_a_new_screen_is_seen_and_the_layout_stays_one_for_a_desk(lab):
     foot(lab, "Screens")
     lab.locator("#shelf .good", has_text="Predictions").first.tap()
