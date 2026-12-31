@@ -5,8 +5,8 @@ jobs:
   go:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
-    strategy: {fail-fast: false, matrix: {os: [ubuntu-latest], part: [0, 1, 2]}}
-    env: {PART: "${{ matrix.part }}/3", PAGES: "curves dimensions family front ants making memory physics.html solve compare-surfaces.html flow growing rules balance alike", MODE: site}
+    strategy: {fail-fast: false, matrix: {os: [ubuntu-latest], part: [0]}}
+    env: {PART: "${{ matrix.part }}/1", PAGES: "borders.html", MODE: site}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
