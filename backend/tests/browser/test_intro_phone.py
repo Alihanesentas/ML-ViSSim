@@ -74,7 +74,7 @@ def test_a_swipe_moves_picture_and_words_together(intro):
         expect(intro.locator("body")).to_have_attribute("data-part", str(part + 1))
         rests(intro, part)
         after = intro.evaluate(PLACES, part - 1)
-        assert after[0] - frame == after[1] - title < -tall / 2
+        assert after[0] - frame == after[1] - title < -tall / 2, part
     swipe(intro, -tall * 0.4)
     expect(intro.locator("body")).to_have_attribute("data-part", str(parts - 1))
 
