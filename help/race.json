@@ -1,0 +1,51 @@
+{
+  "use": [
+    "common",
+    "schedule"
+  ],
+  "#surface-of": {
+    "text": "The cost surface on which all algorithms run. The lowest cost wins.",
+    "options": {
+      "linear_regression": "A straight line. With squared error the surface is a paraboloid.",
+      "curve_regression": "Two powers of x. They are strongly correlated, which makes the valley long and narrow.",
+      "logistic_regression": "The probability of one of two classes. It needs data with two classes.",
+      "neuron": "A single neuron. Its surface has two minima and a saddle point between them.",
+      "network": "A small network with many weights. The surface is a 2D slice through three trained networks.",
+      "rosenbrock": "Test function without data: a curved, narrow valley that is easy to find and slow to follow.",
+      "himmelblau": "Test function without data: four minima of the same value.",
+      "styblinski_tang": "Test function without data: four local minima, one of them global.",
+      "own": "Any function you type."
+    }
+  },
+  "#own > label": {
+    "name": "Formula of the surface",
+    "text": "A formula of w0 and w1. Its value is the cost.",
+    "covers": "#formula"
+  },
+  "reach": "The range that is drawn and searched for the global minimum, from minus this value to plus it. An algorithm may leave it.",
+  "noise": "Standard deviation of the noise in the data behind this surface. Other data gives another surface.",
+  "fieldset:has(#start0)": {
+    "text": "Initial weights for all algorithms. They decide which minimum is near, so try several. A click on any map sets them as well.",
+    "covers": "#start0, #start1"
+  },
+  "rate": "Factor on the usual learning rate of each algorithm. At 1 all use their usual rate. Algorithms that choose their step size themselves are not affected.",
+  "steps": "The maximum number of steps for algorithms that have not converged.",
+  "seed": "Random seed. Only algorithms with random steps depend on it.",
+  "#view .switch:has([name=by])": {
+    "name": "Compare by",
+    "text": "The unit in which all algorithms advance.",
+    "options": {
+      "steps": "One step at a time for each. This favours algorithms with expensive steps.",
+      "looks": "The same number of cost and gradient evaluations for each. One step of a swarm may need twenty."
+    }
+  },
+  "[role=tablist]": {
+    "name": "Below the maps",
+    "options": {
+      "tab-cost": "The gap between the cost of each algorithm and the lowest cost.",
+      "tab-ranking": "Which algorithms converged, and after how many steps."
+    },
+    "covers": "#names button, #ranking button"
+  },
+  "#film": "Plays the run once and saves it as a video file on your computer."
+}

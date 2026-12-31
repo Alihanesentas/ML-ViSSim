@@ -1,0 +1,23 @@
+{
+  "moments": "The length of the series. The first part is used for fitting only.",
+  "ahead": "The forecast horizon. The band gets wider with the distance.",
+  "trend": "The trend per season. Negative values fall.",
+  "season": "The amplitude of the seasonal pattern with a period of 12. At 0 there is none.",
+  "noise": "Standard deviation of the random shocks. They cannot be predicted.",
+  "echo": "How long a shock persists (autocorrelation). At 0 it is gone at once, near 1 the series drifts for a long time.",
+  "jump": "A level shift after three quarters of the series. It shows how quickly each method adapts.",
+  "data_seed": "Seed of the shocks.",
+  "p": "The autoregressive order p: how many of the last values are used.",
+  "d": "The order of differencing d. 1 removes a linear trend. More than needed only adds noise.",
+  "q": "The moving average order q: how many of the last forecast errors are used.",
+  "seasonal": { "text": "Seasonal differencing: each value minus the one a season earlier.", "options": {
+    "yes": "Removes the seasonal pattern. The forecast repeats the last season with corrections.",
+    "no": "The seasonal pattern then has to be explained by the last few values, which hardly works." } },
+  "weights": { "text": "How the three smoothing parameters below are set.", "options": {
+    "found": "Fitted to the past forecast errors. The three values below are not used.",
+    "set": "The three values below." } },
+  "level": "The smoothing parameter α of the level. High values follow every change, low values react late. Only used if set by hand.",
+  "slope": "The smoothing parameter of the trend, as a fraction of α. Only used if set by hand.",
+  "again": "The smoothing parameter of the seasonal pattern, as a fraction of 1 − α. Only used if set by hand.",
+  "waves": "The number of Fourier terms for the season. 0 means no season, 2 are enough for this series, and more start to fit the noise."
+}

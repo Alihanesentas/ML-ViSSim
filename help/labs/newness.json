@@ -1,0 +1,13 @@
+{
+  "maze": { "text": "The walls between the start and the goal.", "options": {
+    "bowl": "A box around the start, closed towards the goal. The robot first has to move away from the goal.",
+    "corners": "Walls from both sides, so the path winds. The distance to the goal is misleading here.",
+    "open": "Hardly any obstacles. Here a search for the shortest distance to the goal works." } },
+  "tries": "The budget: the total number of robots.",
+  "members": "Robots per generation. Larger populations mean fewer generations.",
+  "seed": "Random seed. Try several seeds before you trust a result.",
+  "jump": "Standard deviation of the weight mutations. Large mutations produce robots that behave quite differently.",
+  "kept": "How many final positions are added to the archive in each generation. They count as known from then on, so the same position is not rewarded twice.",
+  "goal.kept": "How many final positions are archived in each generation. This method only uses the distance to the goal, so the setting has no effect on the search.",
+  "new": "The weight of novelty in the fitness. 0 uses only the goal distance, 1 only novelty."
+}

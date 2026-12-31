@@ -1,0 +1,13 @@
+{
+  "k": "The parameter value of the solution shown. The first and the third method evaluate it directly. The second one has to train again for each k.",
+  "law": { "text": "The equation that contains k, on the time range from 0 to 6.", "options": {
+    "spring": "A damped oscillator. k is the friction coefficient.",
+    "growth": "Logistic growth. k is the growth rate.",
+    "swing": "A driven system with relaxation. k is the relaxation rate." } },
+  "top": "The largest k in the training. For larger values the network has to extrapolate.",
+  "neurons": "Neurons per layer. The network has to represent the solutions for all k, so it needs more than for a single one.",
+  "points": "The number of collocation points (t, k). With few of them the equation can be violated between them unnoticed.",
+  "steps": "The number of training steps. Changing k afterwards needs no further training.",
+  "seed": "Seed of the initial weights and of the collocation points.",
+  "shown": "The number of solutions in the training data. Between them the network can only interpolate, since it does not know the equation."
+}

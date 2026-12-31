@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulations – ML-ViSSim</title>
+<meta name="description" content="Interactive simulations of machine learning methods, step by step, in your browser.">
+<meta name="theme-color" content="#1b1b1b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Simulations – ML-ViSSim">
+<meta property="og:description" content="Interactive simulations of machine learning methods, step by step, in your browser.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/lab.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
+<meta property="og:image:alt" content="Two optimizers on a cost surface">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg">
+<script src="js/theme-first.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/lab.css">
+<link rel="stylesheet" href="css/look.css">
+<script type="module" src="js/lab/main.js"></script>
+</head>
+<body>
+<main>
+  <form id="setup" aria-label="Settings" autocomplete="off">
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="Short introduction to this page">Tour</button></header>
+    <nav class="pages" aria-label="Pages"></nav>
+    <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
+    <p class="hint" id="example-text" role="status"></p>
+    <fieldset>
+      <legend>Method</legend>
+      <select id="method" aria-label="Method"></select>
+      <p class="hint" id="method-text"></p>
+      <div id="method-controls"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Data</legend>
+      <div id="data-controls"></div>
+      <button type="button" id="clear" hidden></button>
+      <div id="own-table" hidden>
+        <label class="file">Own table (CSV)<input id="file" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
+        <p class="hint" id="file-note"></p>
+        <button type="button" id="no-table" hidden>Back to the list</button>
+      </div>
+    </fieldset>
+  </form>
+
+  <section id="head" inert aria-label="Result">
+    <div>
+      <p id="say"></p>
+      <ul id="key" aria-label="Legend"></ul>
+    </div>
+    <div class="pairs" id="scores"></div>
+  </section>
+
+  <section id="stage" inert aria-label="Picture">
+    <canvas id="plane" tabindex="0" role="application" aria-label="Visualization of the method. Where points can be added, arrow keys move a cross and Enter adds one."></canvas>
+    <span class="hint" id="clicks" hidden></span>
+    <div id="player" role="group" aria-label="Playback">
+      <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+      <button type="button" id="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
+      <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Step">
+      <output id="now"></output>
+      <select id="speed" aria-label="Speed"><option value="0.3">Slow</option><option value="1" selected>Normal</option><option value="3">Fast</option></select>
+      <button type="button" id="film" title="Plays the run once and saves it as a video.">Save video</button>
+    </div>
+  </section>
+
+  <section id="record" inert aria-label="Record">
+    <div role="tablist" class="tabs">
+      <button type="button" role="tab" id="tab-progress" aria-controls="panel-progress" aria-selected="true">Every step</button>
+      <button type="button" role="tab" id="tab-all" aria-controls="panel-all" aria-selected="false" tabindex="-1">All methods</button>
+    </div>
+    <div id="panel-progress" role="tabpanel" aria-labelledby="tab-progress"><div id="charts"></div></div>
+    <div id="panel-all" role="tabpanel" aria-labelledby="tab-all" hidden>
+      <div id="ends" role="group" aria-label="All methods on the same data"></div>
+    </div>
+  </section>
+
+  <aside id="facts" inert aria-label="More numbers">
+    <dl id="about"></dl>
+  </aside>
+</main>
+<p id="message" role="status"></p>
+</body>
+</html>

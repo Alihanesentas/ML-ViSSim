@@ -1,0 +1,30 @@
+{
+  "truth": { "text": "The true function behind the points. It is shown for comparison only, no method sees it.", "options": {
+    "wave": "A sine: smooth and periodic.",
+    "line": "A straight line. Any curvature that a method finds here is noise.",
+    "bump": "Flat with one peak in the middle.",
+    "step": "A discontinuity. Smooth methods blur it, trees can represent it." } },
+  "rows": "The number of data points. With many of them the choice of method matters less.",
+  "noise": "Standard deviation of the noise.",
+  "gap": "An interval right of the middle without data. It shows which methods report a higher uncertainty there.",
+  "data_seed": "Seed of the positions and of the noise.",
+  "gp.kernel": { "text": "The kernel: the prior assumption about the function.", "options": {
+    "smooth": "RBF: nearby points have similar values, and the function is smooth.",
+    "rough": "Matérn: nearby points have similar values, but the function can be rough.",
+    "again": "Periodic: the function repeats after a fixed length. Only useful if that length is right." } },
+  "length": "The length scale: the distance over which points influence each other. Small values give a rapidly varying curve, large ones a stiff curve.",
+  "period": "The period of the periodic kernel. Other kernels ignore it.",
+  "height": "The prior standard deviation of the function. It sets the width of the band where there is no data.",
+  "believed": "The noise level assumed by the model. If it is too small, the curve follows every point. If it is too large, everything is treated as noise. The actual noise is set above.",
+  "gp.seed": "Seed of the five sample functions. The band and the mean do not depend on it.",
+  "bayes.seed": "Seed of the five sample functions. The band and the mean do not depend on it.",
+  "degree": "The highest power of x in the model. High degrees are more flexible but oscillate strongly outside the data.",
+  "prior": "The prior standard deviation of the weights. Small values keep the curve flat, large values allow almost any curve.",
+  "most": "The penalty λ at the first step. It then decreases evenly, so this only sets how stiff the curve is at the start.",
+  "tube": "The width ε of the tube in which errors cost nothing. A wide tube ignores small errors and needs fewer support vectors.",
+  "cost": "The penalty C for points outside the tube. High values bend the curve towards them.",
+  "narrow": "The kernel parameter γ: how local the influence of a point is. High values follow single points, low values give a smooth curve.",
+  "trees": "The number of trees, each fitted to the remaining error. Too many cause overfitting.",
+  "depth": "The maximum depth of each tree. 1 is a single step.",
+  "boosting.rate": "The learning rate: the fraction of each tree that is added. Small values need more trees but usually generalize better."
+}

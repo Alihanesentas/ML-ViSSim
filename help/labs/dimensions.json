@@ -1,0 +1,23 @@
+{
+  "kind": { "text": "The data to project to two dimensions.", "options": {
+    "blobs": "Five Gaussian clusters in ten dimensions.",
+    "roll": "Swiss roll: a flat sheet rolled up in 3D. A good projection unrolls it.",
+    "rings": "Two linked rings. No 2D projection can preserve all distances.",
+    "steps": "Two large clusters of three small ones each. It shows which methods preserve both levels." } },
+  "rows": "The number of points.",
+  "noise": "Standard deviation of the noise around the shape.",
+  "data_seed": "Seed of the data.",
+  "perplexity": "Perplexity: roughly the number of neighbours each point tries to keep close. Small values show local structure, partly random. Large values show more of the global structure.",
+  "tsne.steps": "The number of iterations. In the first quarter the attraction is increased (early exaggeration), so that clusters can form.",
+  "umap.neighbours": "The number of nearest neighbours in the graph. Few of them emphasize local structure, many global structure.",
+  "least": "The minimum distance of points in the projection. It changes how dense clusters look, not which points belong together.",
+  "umap.steps": "The number of iterations. The learning rate decreases towards the end.",
+  "pca.seed": "Seed of the two initial directions. They converge to the directions of largest variance, so the result is the same for every seed.",
+  "side": "Neurons per side of the map. More neurons give a finer map, but many stay empty.",
+  "som.steps": "The number of training steps. The neighbourhood radius decreases over them, so it shrinks more slowly in a longer run.",
+  "som.seed": "Seed of the initial map and of the small offsets that separate points of the same neuron.",
+  "neurons": "Neurons per hidden layer around the bottleneck. The bottleneck always has two.",
+  "rate": "The learning rate. If it is too high, training oscillates. If it is too low, it does not converge in time.",
+  "auto.steps": "The number of training steps.",
+  "auto.seed": "Seed of the initial weights. The projection can look quite different."
+}

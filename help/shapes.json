@@ -1,0 +1,14 @@
+{
+  "shape": {
+    "text": "The distribution of the real points. The network only sees points sampled from it, never the outline.",
+    "options": {
+      "spiral": "One long curve, rolled up.", "heart": "A closed curve with two sharp corners.", "butterfly": "A closed curve with several loops.",
+      "star": "Straight edges with sharp corners.", "smile": "A face with separate parts.", "rings": "Three concentric circles. The gaps between them are hard to keep empty.",
+      "flower": "A closed curve with petals.", "moons": "Two interleaving arcs.", "ring": "Eight Gaussian clusters on a circle, a common test for mode collapse.",
+      "dots": "Nine Gaussian clusters on a grid, a common test for mode collapse.", "text": "Text that you type.", "drawing": "The shape you draw in the field above."
+    }
+  },
+  "text": "Up to 8 characters: A to Z, digits or + - . ! ?. Long words have finer strokes and are harder to learn.",
+  "thickness": "How far the real points scatter around the curve. At 0 they lie exactly on it, which is the hardest case. This scatter belongs to the data and is not an error.",
+  "#clear": "Clears the drawing. The network trained on it is discarded."
+}

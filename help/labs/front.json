@@ -1,0 +1,10 @@
+{
+  "kind": { "text": "The shape of the true Pareto front. The methods do not know it.", "options": {
+    "in": "A convex front. The easiest case.",
+    "out": "A concave front. A weighted sum of both objectives only finds its ends.",
+    "broken": "Five separate segments." } },
+  "numbers": "The number of variables. With more of them it is harder to reach the front.",
+  "tries": "The budget: the total number of evaluations. It is the same for every method.",
+  "seed": "Random seed. Try several seeds before you trust a result.",
+  "members": "Population size. The population also has to cover the whole front, so a small one leaves gaps."
+}

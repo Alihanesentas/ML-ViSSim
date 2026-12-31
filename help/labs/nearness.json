@@ -1,0 +1,25 @@
+{
+  "kind": { "text": "The distribution of the points. The method does not know it.", "options": {
+    "blobs": "Gaussian clusters. Easy for all three methods.",
+    "moons": "Two interleaving half circles. Their centres say nothing here.",
+    "circles": "A cluster with a ring around it.",
+    "squares": "Four clusters in the corners.",
+    "spirals": "Two interleaving spirals.",
+    "clouds": "Two clusters that may overlap." } },
+  "rows": "The number of points. At 0 only the ones you click remain.",
+  "blobs": "The true number of clusters. It only applies to the shape Blobs, and the method does not know it.",
+  "noise": "How far the points are scattered. With much noise the gaps between the clusters fill up.",
+  "data_seed": "Seed of the data.",
+  "link": { "text": "The linkage: how the distance between two clusters is defined. It decides which shapes can be found.", "options": {
+    "ward": "Merges the two clusters whose union increases the variance the least. Works best for round clusters of similar size.",
+    "single": "The distance of the nearest points. It follows long, curved shapes, but a single bridge of points merges everything.",
+    "complete": "The distance of the furthest points. It gives compact clusters.",
+    "average": "The mean distance over all pairs." } },
+  "joining.groups": "The number of clusters at which the dendrogram is cut. The order of the merges stays the same.",
+  "window": { "text": "The kernel that weights the points in the window.", "options": {
+    "soft": "Near points count more, distant ones less.",
+    "sharp": "All points within the bandwidth count equally, the others not at all." } },
+  "width": "The bandwidth of the window. A small one finds many local maxima of the density, a large one merges everything.",
+  "spectral.groups": "The number of clusters, and of the eigenvectors that are used.",
+  "neighbours": "The number of nearest neighbours in the graph. With too few the graph falls apart, with too many separate shapes are connected."
+}
