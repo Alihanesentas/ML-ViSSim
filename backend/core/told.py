@@ -55,16 +55,19 @@ def largest(rows: list[dict], most: int, total: float) -> list[dict]:
     return [*kept, note(f"{rest} more term{'s' * (rest > 1)}", left)]
 
 
-def terms(lead: str, text: str, pairs: Iterable[tuple], total: tuple, most: int = 40) -> dict:
+def terms(
+    lead: str, text: str, pairs: Iterable[tuple], total: tuple, most: int = 40, plus=None
+) -> dict:
     """A sum of products `w*x`: `text` names both with {} for the number of the term, which is given
-    before the two values or counted from 1."""
+    before the two values or counted from 1. `plus` is one more line that belongs to the total."""
     a, b = text.split("*")
     rows = []
     for k, pair in enumerate(pairs, 1):
         at, u, v = pair if len(pair) == 3 else (k, *pair)
         given = {a.replace("{}", str(at)): u, b.replace("{}", str(at)): v}
         rows.append(line(text.replace("{}", str(at)), float(u) * float(v), **given))
-    return equation(lead, largest(rows, most, total[1]), total=total)
+    products = total[1] - (plus["value"] if plus else 0)
+    return equation(lead, largest(rows, most, products), [plus] if plus else [], total=total)
 
 
 def packed(equations: list[dict]) -> list[dict]:

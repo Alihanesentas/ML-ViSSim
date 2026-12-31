@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.told import equation, line, relative
 from labs.lab import (
     Dial,
     Example,
@@ -16,6 +17,7 @@ from labs.lab import (
     percent,
     within,
 )
+from labs.losses import mean_square
 
 FAR = 5.0  # the waves go from -5 to 5
 X = np.linspace(-FAR, FAR, 161)
@@ -131,23 +133,35 @@ def practice(way, w, rng, points):
 SEEN = 24  # so many pictures of the practice
 
 
-@lru_cache(maxsize=16)
 def prepared(way, points, rounds, seed):
     """The beginning after some rounds of practice: {round: weights}."""
+    return _prepared(way, points, rounds, seed)[0]
+
+
+@lru_cache(maxsize=16)
+def _prepared(way, points, rounds, seed):
+    """The same, and the equation of the step in each of these rounds: {round: equation}."""
     rng = np.random.default_rng([seed, 41])
     w = Many.begin(rng)
     if way == "none":
-        return {0: w}
+        return {0: w}, {}
     keep = {0, *(int(k) for k in np.geomspace(1, rounds, SEEN).round())}
-    kept, first, second = {0: w}, np.zeros(len(w)), np.zeros(len(w))
+    kept, first, second, math = {0: w}, np.zeros(len(w)), np.zeros(len(w)), {}
     for k in range(1, rounds + 1):
         slope = practice(way, w, rng, points)
         first += 0.1 * (slope - first)
         second += 0.001 * (slope * slope - second)
+        old = w
         w = w - RATE * first / (1 - 0.9**k) / (np.sqrt(second / (1 - 0.999**k)) + 1e-8)
         if k in keep:
-            kept[k] = w
-    return kept
+            kept[k], i = w, int(np.abs(slope).argmax())
+            m, v = first[i] / (1 - 0.9**k), second[i] / (1 - 0.999**k)
+            step = line(
+                "w = w_old - η*m/(sqrt(v) + 0.00000001)", w[i], w_old=old[i], η=RATE, m=m, v=v
+            )
+            lead = f"Meta-update {k} of the initialization (Adam), weight {i + 1} with the largest gradient"
+            math[k] = equation(lead, step)
+    return kept, math
 
 
 @lru_cache(maxsize=64)
@@ -181,13 +195,27 @@ def _frames(way):
         y = height(wave, x)
         right = height(wave, X[None])[0]
         size = float(np.sqrt((right**2).mean()))
-        ways = prepared(way, s.points, s.rounds, s.seed)
+        ways, math = _prepared(way, s.points, s.rounds, s.seed)
         others = usually(way, s.points, s.rounds, s.seed, s.steps, s.pitch)
         ground = [curve(X, right, "ink", width=6, alpha=0.25)]
         points = dots(np.column_stack([x[0], y[0]]), "ink", size=1.6)
 
         def off(w):
             return float(np.sqrt(((Many.says(w, X[None])[0] - right) ** 2).mean()) / size)
+
+        def worked(path, k):
+            """The loss on the known points after k steps, the last step and the error on the sine."""
+            now, wide = path[k], Many.says(path[k], X[None])[0]
+            lead = f"Loss on the known points after {_count(k, 'step')} (mean squared error)"
+            found = [mean_square(Many.says(now, x)[0], y[0], lead)]
+            if k:
+                slope = Many.slopes(path[k - 1], x, y)[0]
+                i = int(np.abs(slope).argmax())
+                names = {"u_old": path[k - 1][0, i], "α": STEP, "g": slope[i]}
+                lead = f"Adaptation step {k}, weight {i + 1} with the largest gradient"
+                found.append(equation(lead, line("u = u_old - α*g", now[0, i], **names)))
+            lead = "Error on the whole sine: S sums the squared errors, S_0 the squares of the sine"
+            return [*found, equation(lead, relative("E", wide, right, off(now)))]
 
         def picture(before, now, more=()):
             return [
@@ -212,6 +240,7 @@ def _frames(way):
                 {"error on this sine, in %": {"after all steps": 100 * off(path[-1]), "per step": None}},
                 {"Sines seen in meta-training": str(k * WAVES), "Before the first step": percent(off(path[0]))},
                 BOX,
+                [math[k], *worked(path, s.steps)],
             )  # fmt: skip
         last = max(ways)
         path = learned(ways[last][None], x, y, s.steps)
@@ -240,6 +269,7 @@ def _frames(way):
                     "Weights": str(Many.count),
                 },
                 BOX,
+                worked(path, k),
             )
 
     return run

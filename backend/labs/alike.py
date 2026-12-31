@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.told import equation, line, terms
 from labs.digits import SIDE, pictures
 from labs.flat import Flat, Steps
 from labs.lab import (
@@ -19,6 +20,7 @@ from labs.lab import (
     shown,
     words,
 )
+from labs.losses import share
 
 LEARN, ROWS, RATE, HIDDEN = 1300, 96, 0.005, 128
 SETS = {"five": (0, 1, 2, 4, 7), "four": (3, 5, 8, 9), "all": tuple(range(10))}
@@ -110,6 +112,62 @@ RULES = {
 }
 
 
+def told(way, z, cost):
+    """The rule for the first digit of the last batch: its two views, and the loss."""
+    n = len(z) // 2
+    a, b = z[0], z[n]
+    names = {"a_1": a[0], "a_2": a[1], "b_1": b[0], "b_2": b[1]}
+    if way in ("plane", "circle"):
+        if way == "plane":
+            near = 1 / (1 + ((z - a) ** 2).sum(axis=1))
+            near[0], text = 0, "s = 1/(1 + (a_1 - b_1)^2 + (a_2 - b_2)^2)"
+            lead = "Similarity of the two views a and b of digit 1"
+            one = [line(text, near[n], **names)]
+        else:
+            long = np.sqrt((z**2).sum(axis=1)) + 1e-9
+            near = np.exp((z @ a) / long / long[0] / WARM)
+            near[0] = 0
+            lead = "Cosine similarity of the two views a and b of digit 1, and exp(q/T)"
+            like = (z[n] @ a) / long[n] / long[0]
+            text = "q = (a_1*b_1 + a_2*b_2)/(sqrt(a_1^2 + a_2^2)*sqrt(b_1^2 + b_2^2))"
+            one = [line(text, like, **names), line("s = exp(q/T)", near[n], q=like, T=WARM)]
+        whole = near.sum()
+        lead_ = f"Its loss: S is the sum of its similarities to all {len(z) - 1} other views"
+        return [
+            equation(lead, *one),
+            equation(lead_, line("l = -log(s/S)", -np.log(near[n] / whole), s=near[n], S=whole)),
+            equation(f"Loss: mean over {len(z)} views", line("L", cost)),
+        ]
+    away = z[:n] - z[n:]
+    pulled = 2 * (away**2).sum(axis=1).sum() / len(z)
+    first = line("l = (a_1 - b_1)^2 + (a_2 - b_2)^2", (away[0] ** 2).sum(), **names)
+    mean = line("I = D/n", pulled, D=(away**2).sum(), n=n)
+    found = [equation("Squared distance between the two views a and b of digit 1", first)]
+    if way == "together":
+        return [*found, equation(f"Loss: mean over {n} pairs, D is the sum of the distances", mean)]
+    rows = [mean]
+    for name, half in (("a", z[:n]), ("b", z[n:])):
+        off = half - half.mean(axis=0)
+        shared = off.T @ off / (n - 1)
+        wide = np.sqrt(np.diag(shared) + 1e-4)
+        for j in (0, 1):
+            letter = f"σ_{name}{j + 1}"
+            rows.append(line(f"max(1 - {letter}, 0)", max(1 - wide[j], 0), **{letter: wide[j]}))
+        rows.append(line(f"k_{name}^2", shared[0, 1] ** 2, **{f"k_{name}": shared[0, 1]}))
+    lead = "Loss: mean distance I, a penalty for a small standard deviation σ, and the squared covariance k"
+    return [*found, equation(lead, rows, total=("L", cost))]
+
+
+def _thrown(x, middle, ways, at):
+    """A digit on two directions."""
+    parts = [
+        terms(f"Test digit 1, coordinate {j + 1}: its pixels x, minus their mean, times direction {j + 1}",
+              f"d_{{}}*v_{{}}{'ab'[j]}", zip(x - middle, ways[:, j], strict=True), (f"y_{j + 1}", at[j]), 6)
+        for j in (0, 1)
+    ]  # fmt: skip
+    return parts
+
+
 def neighbours(at, names, new_at, new_names):
     """How many new digits have most of their ten nearest learned ones of the same kind."""
     away = ((new_at[:, None] - at) ** 2).sum(axis=2)
@@ -118,9 +176,14 @@ def neighbours(at, names, new_at, new_names):
     return float((votes.argmax(axis=1) == new_names).mean())
 
 
-@lru_cache(maxsize=16)
 def learned(way, some, steps, push, noise, seed):
     """After every shown step: where it puts the learned and the new digits, and its cost."""
+    return _learned(way, some, steps, push, noise, seed)[0]
+
+
+@lru_cache(maxsize=16)
+def _learned(way, some, steps, push, noise, seed):
+    """The same, and the equations of each of these steps."""
     x, _, new, _ = digits(some)
     moved = view(new, np.random.default_rng(3), 1, 0.0)
     if way == "straight":
@@ -129,10 +192,13 @@ def learned(way, some, steps, push, noise, seed):
         ends = [(one - middle) @ ways for one in (x, new, moved)]
         turned = np.random.default_rng(0).normal(size=(SIDE**2, 2)) * 0.15
         first = [(one - middle) @ turned for one in (x, new, moved)]
-        return [(0, *first, None), (1, *ends, None)]
+        math = [
+            _thrown(new[0], middle, how, at[1][0]) for how, at in ((turned, first), (ways, ends))
+        ]
+        return [(0, *first, None), (1, *ends, None)], math
     rng = np.random.default_rng([seed, 61])
     net = Flat((SIDE**2, HIDDEN, 2), rng, last=1.0)
-    adam, out, cost = Steps(len(net.w), RATE), [], None
+    adam, out, cost, math, last = Steps(len(net.w), RATE), [], None, [], []
     pictures_of = shown(steps, 34)
     for step in range(steps + 1):
         if step in pictures_of:
@@ -140,12 +206,14 @@ def learned(way, some, steps, push, noise, seed):
             if way == "circle":
                 ends = [one / (np.linalg.norm(one, axis=1, keepdims=True) + 1e-9) for one in ends]
             out.append((step, *ends, cost))
+            math.append(told(way, last, cost) if step else [])
         if step == steps:
-            return out
+            return out, math
         batch = x[rng.integers(0, len(x), ROWS)]
         both = np.concatenate([view(batch, rng, push, noise), view(batch, rng, push, noise)])
         seen = net.through(both)
         cost, pull = RULES[way](seen[-1])
+        last = seen[-1]
         net.w = net.w + adam.step(net.slopes(seen, pull))
 
 
@@ -157,7 +225,7 @@ BANK, SHOWN = 700, 260  # learned digits to compare with, and new ones in the pi
 def _frames(way):
     def run(s):
         x, y, new, new_y = digits(s.some)
-        ends = learned(way, s.some, s.steps, s.push, s.noise, s.seed)
+        ends, math = _learned(way, s.some, s.steps, s.push, s.noise, s.seed)
         kinds = SETS[s.some]
         color = np.array([kinds.index(k) for k in new_y[:SHOWN]])
         texts = [str(k) for k in new_y[:SHOWN]]
@@ -173,7 +241,7 @@ def _frames(way):
             lines([[(left, bottom), (right, bottom), (right, top), (left, top), (left, bottom)]], "soft", width=1, alpha=0.35),
         ]  # fmt: skip
         least = None
-        for step, at, new_at, moved_at, cost in ends:
+        for (step, at, new_at, moved_at, cost), worked in zip(ends, math, strict=True):
             good = neighbours(at[:BANK], y[:BANK], new_at, new_y)
             still = neighbours(at[:BANK], y[:BANK], moved_at, new_y)
             middle = np.median(new_at, axis=0)
@@ -210,6 +278,10 @@ def _frames(way):
                     "Spread of the embedding": f"{spread:.2g}",
                 },
                 BOX,
+                [
+                    *worked,
+                    share(round(good * len(new_y)), len(new_y), "10-NN accuracy on test digits"),
+                ],
             )
 
     return run

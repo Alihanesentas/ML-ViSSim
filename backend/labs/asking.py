@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.told import equation, largest, line, note, terms
 from labs.flat import Flat, Steps
 from labs.lab import (
     Choice,
@@ -17,6 +18,7 @@ from labs.lab import (
     lines,
     percent,
 )
+from labs.losses import share
 
 POINTS, NEW = 300, 1500
 SQUARE = 2.2
@@ -120,7 +122,7 @@ def in_doubt(p):
     return -(p * np.log2(p) + (1 - p) * np.log2(1 - p))
 
 
-def wish(way, model, x, asked, rng):
+def wish(way, model, x, asked, rng, tell=None):
     """How much the learner wants to know each point."""
     if way == "chance" or (way == "mixed" and len(asked) % 4 == 0):
         return rng.random(len(x))
@@ -129,6 +131,8 @@ def wish(way, model, x, asked, rng):
     if way == "voices":
         # Doubt that all voices share is in the thing itself. What counts is where they differ.
         each = model.voices(x, 24, rng)
+        if tell is not None:
+            tell.append(each)
         return in_doubt(each.mean(axis=1)) - in_doubt(each).mean(axis=1)
     return in_doubt(model.says(x))
 
@@ -148,6 +152,73 @@ def world(name, seed):
     return x, y, new_x, new_y, first
 
 
+def _told(way, model, x, y, asked, after, want, tell, own, good, many):
+    """Why the next point is asked: what the learner says about it, and what it is worth to it."""
+    point, score = x[[after]], _score(model, x[[after]])
+    p = float(model.says(point)[0])
+    found = [
+        *score,
+        equation(
+            "Its predicted probability of the blue class",
+            line("p = 1/(1 + exp(-z))", p, z=score[0]["total"]["value"]),
+        ),
+    ]
+    if own:
+        pass
+    elif way == "chance" or (way == "mixed" and len(asked) % 4 == 0):
+        found.append(equation("Its random number is the largest", note("u", want)))
+    elif way == "far":
+        i = int(((x[asked] - point) ** 2).sum(axis=1).argmin())
+        (a, b), (c, d) = point[0], x[asked[i]]
+        away = ((x[asked] - point) ** 2).sum(axis=1).min()
+        text = "d^2 = (x - a)^2 + (y - b)^2"
+        lead = "Squared distance to its nearest labelled point, the largest of all"
+        found.append(equation(lead, line(text, away, x=a, y=b, a=c, b=d)))
+    elif way == "voices":
+        each = tell[0][after]
+        rows = [_bits(f"q_{k}", q, f"/{len(each)}", len(each)) for k, q in enumerate(each, 1)]
+        whole, shared = in_doubt(each.mean()), in_doubt(each).mean()
+        found += [
+            equation(
+                "Mean entropy of each model alone, in bits",
+                largest(rows, 5, shared),
+                total=("H_1", shared),
+            ),
+            equation(
+                "Entropy of their mean q_0, minus that: the disagreement, the largest of all points",
+                _bits("q_0", each.mean(), "", 1, "H_0 = "),
+                line("B = H_0 - H_1", whole - shared, H_0=whole, H_1=shared),
+            ),
+        ]
+    else:
+        lead = "Its entropy in bits, the largest of all points"
+        found.append(equation(lead, _bits("p", p, "", 1, "H = ")))
+    return [*found, share(round(good * many), many, "Test accuracy")]
+
+
+def _bits(name, p, after="", many=1, before=""):
+    p = float(np.clip(p, 1e-12, 1 - 1e-12))
+    text = f"-({name}*log({name}) + (1 - {name})*log(1 - {name}))/log(2){after}"
+    return line(before + text, float(in_doubt(p)) / many, **{name: p})
+
+
+def _score(model, point):
+    """The sum before the last sigmoid for one point."""
+    if isinstance(model, Hills):
+        table = seen(point)[0]
+        pairs, z = zip(table, model.w, strict=True), float(table @ model.w)
+        return [
+            terms("Next point: sum over the Gaussian features φ", "φ_{}*w_{}", pairs, ("z", z), 6)
+        ]
+    hidden, z = model.net.through(point)[-2][0], float(model.net(point)[0, 0])
+    weights, shift = model.net.parts()[-1]
+    pairs, lead = (
+        zip(hidden, weights[:, 0], strict=True),
+        "Next point: output neuron of the network",
+    )
+    return [terms(lead, "h_{}*w_{}", pairs, ("z", z), 16, plus=line("b_0", shift[0]))]
+
+
 @lru_cache(maxsize=64)
 def answers(way, name, kind, count, seed, own=()):
     """After every answer: (the asked points, the learner, how much is right, how much it wants each)."""
@@ -158,13 +229,15 @@ def answers(way, name, kind, count, seed, own=()):
         good = float(((model.says(new_x) > 0.5) == new_y).mean())
         free = np.ones(POINTS, bool)
         free[asked] = False
+        tell = []
         if own:
             k = len(asked) - 2
             want = -((x - np.array(own[min(k, len(own) - 1)])) ** 2).sum(axis=1)
         else:
-            want = wish(way, model, x, asked, rng) + 1e-9 * rng.random(POINTS)
+            want = wish(way, model, x, asked, rng, tell) + 1e-9 * rng.random(POINTS)
         want = np.where(free, want, -np.inf)
         after = int(want.argmax())
+        model.told = _told(way, model, x, y, asked, after, want[after], tell, own, good, len(new_y))
         out.append((list(asked), model, good, after))
         if len(asked) - 2 >= (len(own) or count):
             return out
@@ -226,6 +299,7 @@ def _frames(way):
                 {"test accuracy, in %": {"this strategy": 100 * good, "random sampling": 100 * usual[k]}},
                 facts,
                 (-SQUARE, -SQUARE, SQUARE, SQUARE),
+                model.told,
             )  # fmt: skip
 
     return run

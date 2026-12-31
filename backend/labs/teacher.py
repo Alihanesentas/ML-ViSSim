@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.told import equation, line
 from labs.digits import SIDE, pictures
 from labs.flat import Flat, Steps, chances
 from labs.lab import (
@@ -19,6 +20,7 @@ from labs.lab import (
     shown,
     words,
 )
+from labs.losses import share
 
 LEARN, ROWS, RATE = 1300, 48, 0.01
 LARGE = 64  # neurons of the teacher
@@ -160,9 +162,57 @@ def _frames(way):
                     ),
                 },
                 BOX,
+                _matched(way, said[one], master[one], int(y[one]), heat, good, len(y)),
             )
 
     return run
+
+
+def _matched(way, said, master, right, heat, good, many):
+    """The student and the teacher on the shown digit, and the loss of the method for it."""
+    heat = heat if way in ("answers", "more") else 1.0
+    own = chances(said[None] / heat)[0]
+    parts, k = np.exp(said / heat), int(own.argmax())
+    rows = [
+        line(f"exp(z_{i}/T)", part, **{f"z_{i}": z, "T": heat})
+        if heat != 1
+        else line(f"exp(z_{i})", part, **{f"z_{i}": z})
+        for i, (z, part) in enumerate(zip(said, parts, strict=True))
+    ]
+    whole, softer = parts.sum(), f" at temperature {heat:g}" if heat != 1 else ""
+    text = f"P_{k} = exp(z_{k}/T)/S" if heat != 1 else f"P_{k} = exp(z_{k})/S"
+    names = {f"z_{k}": said[k], "S": whole} | ({"T": heat} if heat != 1 else {})
+    found = [
+        equation(f"Softmax of the student for the shown digit{softer}", rows, total=("S", whole)),
+        equation("Its most likely class", line(text, own[k], **names)),
+    ]
+    if way == "names":
+        one = line(
+            f"L = -log(p_{right})",
+            -np.log(max(own[right], 1e-300)),
+            **{f"p_{right}": max(own[right], 1e-300)},
+        )
+        found.append(equation(f"Cross-entropy with the label {right}", one))
+    elif way == "numbers":
+        a, b = said - said.mean(), master - master.mean()
+        rows = [
+            line(f"(a_{i} - b_{i})^2/20", (u - v) ** 2 / 20, **{f"a_{i}": u, f"b_{i}": v})
+            for i, (u, v) in enumerate(zip(a, b, strict=True))
+        ]
+        lead = "Squared differences to the teacher's logits, both without their mean"
+        found.append(equation(lead, rows, total=("L", ((a - b) ** 2).sum() / 20)))
+    else:
+        wanted = chances(master[None] / heat)[0]
+        each = -wanted * np.log(np.maximum(own, 1e-300))
+        rows = [
+            line(f"-q_{i}*log(p_{i})", one, **{f"q_{i}": q, f"p_{i}": max(p, 1e-300)})
+            for i, (q, p, one) in enumerate(zip(wanted, own, each, strict=True))
+        ]
+        lead = "Cross-entropy between the teacher's probabilities q and the student's p"
+        found.append(equation(lead, rows, total=("H", each.sum())))
+        one = line("L = T^2*H", heat**2 * each.sum(), T=heat, H=each.sum())
+        found.append(equation("Loss, scaled so that its gradient does not shrink with T", one))
+    return [*found, share(round(good * many), many, "Test accuracy")]
 
 
 def _say(way, over, good, beside, seen_kind, hidden):
