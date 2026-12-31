@@ -13,10 +13,11 @@ export function begin(given) {
   page = given;
   document.body.dataset.lab = "";
   const icon = drawing("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, drawing("path", { d: "M12 5v14M5 12h14" })), menu = element("div", { id: "menu", hidden: true });
-  const show = (on) => { menu.hidden = !on; plus.setAttribute("aria-expanded", on); if (on) menu.replaceChildren(...desk.menu(() => show(false))); };
+  const show = (on) => { menu.hidden = !on; plus.setAttribute("aria-expanded", on); if (!on) return; menu.replaceChildren(...desk.menu(() => show(false))); menu.scrollTop = 0; if (matchMedia("(hover: hover)").matches) menu.querySelector("input").focus(); };
   const plus = element("button", { type: "button", id: "plus", "aria-label": "Add a screen", title: "Add a screen", "aria-expanded": "false", onclick: () => show(menu.hidden) }, icon);
   $("bench").querySelector(".top").append(plus, menu);
   document.addEventListener("click", ({ target }) => { if (!menu.contains(target) && !plus.contains(target)) show(false); });
+  menu.addEventListener("keydown", (event) => { if (event.key === "Escape") { event.stopPropagation(); show(false); plus.focus(); } });
   const screens = element("section", { id: "screens", "aria-label": "Screens" });
   $("bench").after(screens, element("section", { id: "timeline", "aria-label": "Playback" }, element("canvas", { id: "way", "aria-hidden": "true" })));
   $("timeline").append($("player"));

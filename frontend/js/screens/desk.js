@@ -227,12 +227,27 @@ export class Desk {
 
   // ---- The plus
 
-  /** What can be added, in the words of the screens themselves. What does not fit the model does not appear. */
+  /** What can be added, in the words of the screens themselves. What does not fit the model does not appear. Those with a world of their own are many, so one can look for a word. */
   menu(chosen) {
-    const groups = new Map();
+    const groups = new Map(), near = [], far = [];
     for (const kind of SCREENS) if (this.fits(kind)) groups.set(kind.group, [...(groups.get(kind.group) ?? []), kind]);
     const list = (title, items) => element("div", { role: "group", "aria-label": title }, element("h3", {}, title), ...items);
-    return [...[...groups].map(([title, kinds]) => list(title, kinds.map((kind) => element("button", { type: "button", onclick: () => { chosen(); this.add(kind.name).host.scrollIntoView({ block: "nearest" }); } }, kind.title)))),
-      list("Layouts", Object.entries(LAYOUTS).map(([name, layout]) => element("button", { type: "button", onclick: () => { chosen(); this.layout = layout; } }, name)))];
+    const entry = (words, text, act) => Object.assign(element("button", { type: "button", title: words, onclick: () => { chosen(); act(); } }, text), { words: `${text} ${words ?? ""}`.toLowerCase() });
+    for (const [title, kinds] of groups) (kinds[0].takes.length || !kinds[0].about ? near : far).push(list(title, kinds.map((kind) => entry(kind.about, kind.title, () => this.add(kind.name).host.scrollIntoView({ block: "nearest" })))));
+    near.push(list("Layouts", Object.entries(LAYOUTS).map(([name, layout]) => entry(null, name, () => { this.layout = layout; }))));
+    const all = [...near, ...far], search = element("input", { type: "search", placeholder: "Find a screen", "aria-label": "Find a screen" });
+    const buttons = () => all.flatMap((one) => [...one.querySelectorAll("button")]);
+    search.addEventListener("input", () => {
+      const wanted = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      for (const one of all) {
+        const title = one.getAttribute("aria-label").toLowerCase();
+        for (const button of one.querySelectorAll("button")) button.hidden = !wanted.every((word) => button.words.includes(word) || title.includes(word));
+        one.hidden = !one.querySelector("button:not([hidden])");
+      }
+      none.hidden = buttons().some((one) => !one.hidden);
+    });
+    search.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); buttons().find((one) => !one.hidden)?.click(); } });
+    const none = element("p", { hidden: true }, "No screen with this word.");
+    return [search, element("div", { class: "near" }, ...near), element("div", { class: "far" }, ...far), none];
   }
 }

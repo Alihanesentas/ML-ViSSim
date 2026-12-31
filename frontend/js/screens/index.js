@@ -3,11 +3,11 @@ import { compare } from "./compare.js";
 import { data } from "./data.js";
 import { features } from "./features.js";
 import { groups } from "./groups.js";
-import { maze } from "./maze.js";
+import { pages } from "./page.js";
 import { predictions } from "./predictions.js";
 import { training } from "./training.js";
 
-export const SCREENS = [features, training, predictions, data, groups, compare, maze];
+export const SCREENS = [features, training, predictions, data, groups, compare, ...pages];
 
 // The first one is there at the beginning.
 export const LAYOUTS = {
