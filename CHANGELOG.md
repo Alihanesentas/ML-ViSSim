@@ -6,12 +6,19 @@
   waits for Python before there is something to see. It comes behind the picture and calculates everything that is changed.
 - **Quicker without a server:** NumPy gets a fast matrix product and quicker loops in the browser. The digits come in a small file and no longer
   with all of scikit-learn, which saves the six pages with digits a large download. The numbers stay the same up to rounding.
-- **Depth as a redshift:** a switch beside **Depth colours** shows how deep a place lies by the colour of light that falls into it, from
-  red (700 nm) at the highest cost over orange, yellow, green and blue to violet (400 nm) at the lowest. Every colour has the same
-  share of the height, and the scale says both the cost and the wavelength.
+- **An introduction to scroll through:** a line learns from thirty points while one scrolls: a guess, its mistake, the surface of all
+  guesses, and the walk down it with different steps and algorithms. It is worked out on the page. The bare address leads there once.
+  Then it goes through all 58 simulations, topic by topic, and says what a lab is.
+- **Light and shadow on every surface:** a valley lies in the shade of its walls, both worked out from the heights themselves. A surface has
+  an edge and leaves a tinted shadow on the floor, and it hides its own folds, but never a path or a ball. The hills of *Two rivals*, the
+  bowls of *Finding groups* and the columns of *Learning agent* are lit in the same way. A flat place keeps the exact colour of the scale.
+- **Another typeface:** Barlow, drawn after the signs and plates of the roads, takes the place of Instrument Sans.
+- **Height as a redshift:** the places far above the lowest cost are red, and the closer a place comes to it, the shorter the wave, over
+  orange, yellow, green and blue down to violet. Every surface shows the whole scale, in the dark and in the light look.
 - **A guide to all simulations:** ten chapters lead from the first step downhill to networks, evolution and laws of nature, in an order
   where each part needs only the ones before it. An example opens with its part of the guide beside the picture. Most parts end
-  with a question to answer before looking, and a list at the end says where each word is explained.
+  with a question to answer before looking, and a list at the end says where each word is explained. The text is short and technical, the chapters follow the order of
+  the ten steps, and the panel beside a picture marks the example that is open.
 - **A new look for all pages:** still dark, with one lit picture in the middle, a typeface of its own, sliders like rulers and
   balls with light and shadow that roll from step to step. Every picture has the same colours for the same things, and a lab says
   in one line what its colours mean. Zooming is smoother, and paths keep their width on the screen.
@@ -23,6 +30,7 @@
   the colour goes through orange to crimson with the height. The learning agent shows its values with the same colours. The walks have
   colours there that stay apart from the ground, also for eyes that see red and green alike. The dark look keeps its purple.
 - **Numbers beside a step:** click the dot of a step, and its w0, w1 and cost stand beside it.
+  When the mouse comes near to a step, w0 and w1 fade in over it as a matrix.
 - **Step by step:** every page with steps has buttons for one step back and one on, and no page begins to play by itself any more.
   In **Log** a click on a row leads the picture to that step. Long walks can now be seen there as a whole.
 - **A plus in the picture** brings one more algorithm, model or surface in *Two numbers*, *The playground* and *Side by side*. Two
@@ -35,9 +43,16 @@
 - **Can this answer be trusted?** The playground says so when a network solves an equation: how far it is off a known solution, or, if there
   is none, whether the law is broken at some place, a condition is missed, or four more networks say something else. On laws it was
   not made with it found 84 % of the wrong answers and called no right one wrong.
-- **Three methods calculated wrongly, and do no more:** *Adafactor* counted its first slope twice and then went up to seven times too
+- **Five mistakes in methods, found by comparing and put right:** *Adafactor* counted its first slope twice and then went up to seven times too
   slowly for a while. *Tree search* counted a field it came back to again and again, so where nothing slips it ran into the wall for
   ever. Filling a table *one place at a time* asked a lower price for large numbers than the other method on the page did.
+  *JADE*, *SHADE* and *L-SHADE* took a place that was beaten before a little less often than published. The *black hole* let stars be
+  eaten by the old hole after one of them had already fallen lower.
+- **Nineteen more methods with a second source:** JADE, evolution strategies, the cross-entropy method, crossing and cooling of bits, Jaya,
+  salps, birds with noise, counting words and others are compared with mealpy, with a formula or by counting all cases. 288 of 331
+  methods now have something outside the app beside them.
+- **Where the data come from:** the digits, the places in Berlin and the furs are named with their collectors and their terms, and
+  the page with all simulations says which version it is.
 - **More methods checked from outside:** CMA-ES, the particle swarm, the self-organizing map and both Hopfield networks are now
   compared with other programs, a published energy or an exact chance. All of them agree. One thing came out: a neuron of the
   self-organizing map that hears of no point went to the middle, and now it stays where it is.
@@ -56,7 +71,7 @@
 - **Keeping the energy:** a new lab. An ordinary and a Hamiltonian network learn from the same measurements how a pendulum, a
   spring or a ball between two valleys moves. Left alone, the first one wins or loses energy with every swing, the second one
   keeps it. With friction, where energy is lost, the second one is wrong.
-- **Generation by generation:** a new lab on evolution, with sixteen methods from the genetic algorithm to CMA-ES. The first
+- **Generation by generation:** a new lab on evolution, with fifteen methods from the genetic algorithm to CMA-ES. The first
   generations are shown slowly: who the parents are, what the children take from them, what changes and who is dropped. Every
   method is run with 20 other seeds as well, and pure chance stands beside them.
 - **Ants find the way:** a new lab. Ants look for the shortest way through all cities, with three published rules for their scent.

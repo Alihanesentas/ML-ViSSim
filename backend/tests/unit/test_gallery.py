@@ -26,6 +26,7 @@ def test_every_page_is_in_the_list_and_has_a_picture():
         "lab.html",
         "simulations.html",
         "guide.html",
+        "intro.html",
     }
     assert {href for href, _ in LINES} == pages | {"playground.html?goal=solve"} | {
         f"lab.html?page={name}" for name in LABS
@@ -74,3 +75,21 @@ def test_the_line_of_adam_is_a_real_one():
     assert said("formula") == f"{line['name']} = {line['formula']}"
     assert said("numbers") == line["numbers"][0]
     assert said("value") == "= " + line["value"].strip("()").split(", ")[0]
+
+
+def test_the_version_on_the_page_is_the_newest_one():
+    """The workflow of a release compares it with the tag once more."""
+    changes = (WEB_CLIENT.parent / "CHANGELOG.md").read_text("utf-8")
+    first, *_ = re.findall(r"^## (.+)$", changes, re.M)
+    last = re.search(r"^## ([\d.]+)$", changes, re.M)[1]
+    here = re.search(r"<span>Version ([\d.]+)</span>", PAGE)[1]
+    if first == last:
+        assert here == last
+    else:
+        assert first == "Not released yet"
+        assert [int(n) for n in here.split(".")] > [int(n) for n in last.split(".")]
+
+
+def test_everything_that_others_collected_is_named():
+    notices = (WEB_CLIENT.parent / "THIRD_PARTY_NOTICES.md").read_text("utf-8")
+    assert all(name in notices for name in ("Alpaydin", "CC BY 4.0", "TSPLIB", "Hewitt"))

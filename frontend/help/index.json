@@ -101,8 +101,7 @@
       "log": "Low places are stretched and high ones pressed together, so that valleys can be seen in a steep landscape. Heights no longer compare by eye."
     }
   },
-  "#view .toggle:has(#depth)": "Colours the surface by its cost, so that heights can be compared at a glance. It adds nothing to the calculation.",
-  "#view .toggle:has(#redshift)": "Depth as the colour of light that falls in and gains energy: from red at the top to violet at the lowest place. Every colour has the same share of the height.",
+  "#view .toggle:has(#depth)": "Height as a redshift. Far above the lowest cost is red, and the closer a place comes to it, the shorter the wave, down to violet.",
   "#swarm-for": {
     "name": "Algorithm of the swarm",
     "text": "Which of your algorithms all 256 balls use.",

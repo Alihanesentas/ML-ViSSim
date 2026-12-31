@@ -1,6 +1,7 @@
 // Many small maps of the same surface, each with the way of one algorithm.
 import { prepare } from "../core/neurons.js";
 import { isLight } from "../core/theme.js";
+import { rgbLight } from "../core/spectrum.js";
 
 const GAP = 10, WORDS = 46, LEAST = 104, LEVELS = 9;
 
@@ -19,7 +20,7 @@ export function layOut(width, height, count) {
 
 /** The surface from above. Its colours follow the order of the heights, with lines of equal height. */
 export function groundOf({ cost }) {
-  const n = cost.length, colors = ["--depth-0", "--depth-1", "--depth-2", "--depth-3", "--depth-4"].map(colorOf);
+  const n = cost.length, colors = Array.from({ length: 49 }, (_, k) => rgbLight(1 - k / 48));
   const sorted = Float64Array.from(cost.flat()).sort();
   const rank = (value) => {
     let low = 0, high = sorted.length;
@@ -37,11 +38,6 @@ export function groundOf({ cost }) {
   }));
   pen.putImageData(image, 0, 0);
   return canvas;
-}
-
-function colorOf(name) {
-  const text = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return [1, 3, 5].map((k) => parseInt(text.slice(k, k + 2), 16));
 }
 
 const partOf = (axis, w) => (w - axis[0]) / (axis.at(-1) - axis[0]);

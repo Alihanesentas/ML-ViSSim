@@ -4,7 +4,8 @@ import { Cameras } from "../core/camera.js";
 import { mixed, palette, pointColors } from "./plane.js";
 import { clearOf, coversOf } from "../core/cover.js";
 import { element, short } from "../core/format.js";
-import { cssColor, onTheme } from "../core/theme.js";
+import { cssColor, isLight, onTheme } from "../core/theme.js";
+import { SUN, seeThrough, shadowOf } from "../surface/relief.js";
 import { rendererOf } from "../surface/scene.js";
 
 const TALL = 0.85;
@@ -36,9 +37,9 @@ export class ClusterSpace {
     this.labels = labels;
     this.renderer = rendererOf(canvas);
     this.scene = new THREE.Scene();
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xb4bcc4, 2.3));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-    sun.position.set(-2, 3, 1.2);
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x59606a, 1.5));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.6);
+    sun.position.copy(SUN);
     this.scene.add(sun);
     this.cameras = new Cameras(canvas, { ondraw: () => this.draw(), under: () => null });
     new ResizeObserver(() => this.#resize()).observe(canvas);
@@ -73,13 +74,19 @@ export class ClusterSpace {
     ground.setAttribute("position", new THREE.BufferAttribute(position, 3));
     ground.setAttribute("color", new THREE.BufferAttribute(new Float32Array(4 * side * side), 4));
     ground.setIndex(index);
-    this.ground = new THREE.Mesh(ground, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+    this.ground = new THREE.Mesh(ground, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.62, side: THREE.DoubleSide }));
     const net = new THREE.BufferGeometry();
     net.setAttribute("position", ground.attributes.position);
     net.setIndex(rules);
     this.net = new THREE.LineSegments(net, this.#thin(this.colors.net, 0.16));
     this.dots = this.#dots(run.points.length, 13);
-    this.world.add(this.ground, this.net, this.dots);
+    this.net.renderOrder = 1;
+    this.dots.renderOrder = 2;
+    seeThrough(this.net);
+    const shadow = shadowOf(() => [0, 0, 0], new THREE.Color(isLight() ? 0x2a3040 : 0x000000), 0, isLight() ? 0.16 : 0.36);
+    shadow.position.y = -0.03;
+    shadow.renderOrder = -1;
+    this.world.add(shadow, this.ground, this.net, this.dots);
     const edge = [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([x, z], i, all) => [x, 0, z, all[(i + 1) % 4][0], 0, all[(i + 1) % 4][1]]);
     this.world.add(this.#lines(edge, 0.35));
     if (method === "density") this.world.add(this.#lines(edge.map((v, i) => (i % 3 === 1 ? this.#height(run.enough) : v)), 0.6));
@@ -89,6 +96,7 @@ export class ClusterSpace {
       this.world.add(this.centres, this.ways);
     } else this.centres = this.ways = null;
     for (const thing of this.world.children) thing.frustumCulled = false;
+    if (this.centres) this.centres.renderOrder = 4, this.ways.renderOrder = 3;
   }
 
   #thin(color, opacity) {
@@ -136,7 +144,7 @@ export class ClusterSpace {
       if (method === "mixture") {
         const own = run.owners.subarray((from + at) * groups, (from + at + 1) * groups);
         paint(color.array, at, mixed(Array.from(own, (byte) => byte / 255), of), 0.04 + 0.82 * part ** 0.7);
-      } else if (method === "means") paint(color.array, at, of(run.owners[from + at]), 0.05 + 0.5 * (1 - part) ** 1.2);
+      } else if (method === "means") paint(color.array, at, of(run.owners[from + at]), 0.3 + 0.55 * (1 - part) ** 1.2);
       else {
         const owner = run.owners[at], known = owner !== 255 && reached.has(owner);
         paint(color.array, at, known ? of(owner) : colors.soft, (known ? 0.2 : 0.1) + 0.55 * part);
