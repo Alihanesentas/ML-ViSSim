@@ -4,6 +4,10 @@
 
 - **An introduction to scroll through:** a line learns from thirty points while one scrolls: a guess, its mistake, the surface of all
   guesses, and the walk down it with different steps and algorithms. It is worked out on the page. The bare address leads there once.
+  Then it goes through all 58 simulations, topic by topic, and says what a lab is.
+- **Light and shadow on every surface:** a valley lies in the shade of its walls, both worked out from the heights themselves. A surface has
+  an edge and leaves a tinted shadow on the floor, and it hides its own folds, but never a path or a ball. The hills of *Two rivals*, the
+  bowls of *Finding groups* and the columns of *Learning agent* are lit in the same way. A flat place keeps the exact colour of the scale.
 - **Another typeface:** Barlow, drawn after the signs and plates of the roads, takes the place of Instrument Sans.
 - **Height as a redshift:** the places far above the lowest cost are red, and the closer a place comes to it, the shorter the wave, over
   orange, yellow, green and blue down to violet. Every surface shows the whole scale, in the dark and in the light look.

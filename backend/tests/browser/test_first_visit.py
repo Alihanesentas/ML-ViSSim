@@ -185,7 +185,7 @@ def test_a_phone_shows_the_names_of_all_axes(browser, address, size, path):  # n
     page.goto(f"{address}{path}")
     page.get_by_role("button", name="Skip").tap()
     finished(page)
-    if path:
+    if path == "network.html":
         page.locator("#view label", has_text="Loss surface").tap()
     rest(page)
     # Every new picture brings new labels, and the page may still scroll. All is measured at once.

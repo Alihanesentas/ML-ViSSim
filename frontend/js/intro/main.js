@@ -1,7 +1,8 @@
 // The first page: whoever scrolls sees a line learn. How far the page is scrolled decides what is shown, so it also goes backwards.
 import { drawing, element, short } from "../core/format.js";
 import { calm } from "../core/page.js";
-import { onTheme } from "../core/theme.js";
+import { PAGES } from "../core/pages.js";
+import { isLight, onTheme } from "../core/theme.js";
 import { Scene } from "../surface/scene.js";
 import { BEST, POINTS, RULES, costOf, gridOf, walk } from "./learn.js";
 
@@ -23,8 +24,11 @@ const PARTS = [
   { big: "surface", runs: RATES, walk: true, names: true },
   { big: "surface", runs: THREE, walk: true, names: true, from: [-1.9, 3.9, 3.2] },
   { big: "surface", runs: THREE, end: true, from: [3.7, 2.0, 2.9] },
+  { big: "shelf", topics: true }, { big: "shelf", labs: true },
   { big: "surface", runs: THREE, end: true, from: [2.7, 2.5, 3.6] },
 ];
+
+const SHELF = PARTS.findIndex(({ big }) => big === "shelf");
 
 const scene = new Scene($("surface"), $("labels"), { names: ["first number", "second number", "cost"], bold: 1.3 });
 scene.setSurface(gridOf([-3, 4], [-2.2, 4]), { places: [BEST], cost: costOf(BEST) }, null, true);
@@ -43,6 +47,27 @@ function drawFit([w0, w1]) {
   mistakes.forEach((one, k) => { const [x, y] = POINTS[k]; set(one, at(x, y), at(x, say(x))); });
 }
 
+// ---- All simulations. The list is that of the menu, so it is never out of date.
+
+const topics = Object.entries(PAGES), all = topics.flatMap(([name, pages]) => pages.map(([href, , picture]) => ({ name, picture, lab: href.startsWith("lab.html") })));
+const pictures = all.map(() => element("img", { alt: "", width: 640, height: 400 }));
+$("shelf").append(...pictures);
+/** The pictures are fetched when somebody comes near them. */
+function hang() { pictures.forEach((one, k) => { one.src = `assets/gallery/${all[k].picture}${isLight() ? "-light" : ""}.webp`; }); }
+const light = (lit) => pictures.forEach((one, k) => one.classList.toggle("on", lit(all[k])));
+let topic = null;
+function speakOf(k) {
+  if (k === topic) return;
+  topic = k;
+  const [name, pages] = topics[k];
+  $("topic").textContent = name;
+  $("titles").replaceChildren(...pages.flatMap(([href, title], n) => [n ? ", " : "", element("a", { href }, title)]));
+  light((one) => one.name === name);
+  const columns = pages.length > 4 ? 3 : 2;
+  for (const [side, count] of [["--columns", columns], ["--rows", Math.ceil(pages.length / columns)]]) $("shelf").style.setProperty(side, count);
+}
+speakOf(0);
+
 // ---- From the place on the page to the picture
 
 const sections = [...document.querySelectorAll("article section")], ruler = $("ruler");
@@ -55,6 +80,14 @@ function show() {
     shown = k;
     document.body.dataset.part = k + 1;
     $("picture").classList.toggle("on-data", part.big === "fit");
+    $("picture").classList.toggle("on-shelf", part.big === "shelf");
+    $("shelf").classList.toggle("few", !!part.topics);
+    if (k >= SHELF - 1 && !pictures[0].src) hang();
+    if (part.labs) {
+      light(({ lab }) => lab);
+      $("shelf").removeAttribute("style");
+    }
+    topic = part.topics ? null : topic;
     $("fit").classList.toggle("with-mistakes", !!part.mistakes);
     $("fit").toggleAttribute("hidden", part.big !== "fit" && !part.fit);
     if (part.runs && part.runs !== runs) scene.setRuns(runs = part.runs);
@@ -63,6 +96,7 @@ function show() {
     [...ruler.children].forEach((one, n) => one.setAttribute("aria-current", n === k));
   }
   const { top, height } = sections[k].getBoundingClientRect(), room = height - innerHeight;
+  if (part.topics) speakOf(Math.min(Math.max(Math.floor((-top / room) * topics.length), 0), topics.length - 1));
   // The walk begins when the words stand still, and ends a little before they go.
   const way = part.walk ? Math.min(Math.max(-top / (room * 0.9), 0), 1) : part.end ? 1 : 0, time = way * STEPS;
   scene.setTime(time);
@@ -81,5 +115,8 @@ let waiting = 0;
 const later = () => { waiting ||= requestAnimationFrame(() => { waiting = 0; show(); }); };
 addEventListener("scroll", later, { passive: true });
 addEventListener("resize", later);
-onTheme(() => scene.recolour());
+onTheme(() => {
+  scene.recolour();
+  if (pictures[0].src) hang();
+});
 show();

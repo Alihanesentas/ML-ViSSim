@@ -35,9 +35,8 @@
   --net: #ddd9ea;
   /* The dark edge of a path on the surface */
   --edge: #15121d;
-  --contour: #f0eef6;
-  --contour-high: #f0eef6;
-  --contour-plain: #f0eef6;
+  /* Lines of equal height: dark under light paths, and light under dark ones */
+  --contour: #0b0d12;
   /* What is lent a colour of its own beside the runs */
   --violet: #8272b0;
   --lift: 0 0 0 1px var(--line);
@@ -82,9 +81,7 @@
   --wall: #e8dcd6;
   --net: #4b4a55;
   --edge: #ffffff;
-  --contour: #1b1e23;
-  --contour-high: #1b1e23;
-  --contour-plain: #2f3238;
+  --contour: #ffffff;
   --violet: #7566b0;
   --bad: #c22736;
   --rim: #ffffff;

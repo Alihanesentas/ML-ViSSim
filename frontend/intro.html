@@ -6,6 +6,13 @@
 <title>How does a machine learn? ML-ViSSim</title>
 <meta name="description" content="Scroll, and watch a model learn: a guess, a mistake, and a walk downhill. Calculated on the page.">
 <meta name="theme-color" content="#121417">
+<meta property="og:type" content="website">
+<meta property="og:title" content="How does a machine learn? ML-ViSSim">
+<meta property="og:description" content="Scroll, and watch a model learn: a guess, a mistake, and a walk downhill. Calculated on the page.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/intro.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
+<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg">
 <script src="js/theme-first.js"></script>
 <link rel="stylesheet" href="css/style.css">
@@ -18,6 +25,7 @@
 <div id="picture" aria-hidden="true">
   <canvas id="surface"></canvas><div id="labels"></div>
   <svg id="fit"></svg>
+  <div id="shelf"></div>
   <ul id="who"></ul>
 </div>
 <p id="message" role="status"></p>
@@ -56,6 +64,16 @@
   <section><div>
     <h2>A large network does the same</h2>
     <p>It has millions of numbers instead of two. Nobody can draw that surface, but the steps are these.</p>
+  </div></section>
+  <section class="longest"><div>
+    <h2>That was one of 58</h2>
+    <p>Networks, equations, mazes, swarms: each picture is a simulation of its own. All of them calculate while you watch.</p>
+    <p class="topic"><b id="topic"></b><span id="titles"></span></p>
+  </div></section>
+  <section><div>
+    <h2>45 of them are labs</h2>
+    <p>A lab takes one question and lets several methods answer it. Choose a method, change its settings, and play it step by step.</p>
+    <p>The other 13 have a page built for them alone, such as a network you can look into, a maze to rebuild, or a playground for your own formulas.</p>
   </div></section>
   <section class="last"><div>
     <h2>Now you</h2>

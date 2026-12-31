@@ -73,6 +73,27 @@ def test_what_the_words_say_is_worked_out(intro):
     assert max(found["adam"][-1], found["momentum"][-1]) < found["descent"][-1] / 5
 
 
+def test_it_goes_through_every_topic_and_names_all_simulations(intro):
+    pages = intro.evaluate("import('/js/core/pages.js').then(({ PAGES }) => PAGES)")
+    seen = []
+    for k, (topic, simulations) in enumerate(pages.items()):
+        go(intro, 8, (k + 0.5) / len(pages))
+        expect(intro.locator("#topic")).to_have_text(topic)
+        expect(intro.locator("#shelf img:visible")).to_have_count(len(simulations))
+        seen += [link.get_attribute("href") for link in intro.locator("#titles a").all()]
+    assert seen == [href for simulations in pages.values() for href, *_ in simulations]
+    assert intro.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    go(intro, 9)
+    labs = sum(href.startswith("lab.html") for href in seen)
+    expect(intro.locator("#shelf .on")).to_have_count(labs)
+    expect(intro.locator("#shelf img:visible")).to_have_count(len(seen))
+    # What the words say about their number.
+    words = [intro.locator("section").nth(k).inner_text() for k in (8, 9)]
+    assert f"one of {len(seen)}" in words[0]
+    assert f"{labs} of them are labs" in words[1]
+    assert f"The other {len(seen) - labs} " in words[1]
+
+
 def test_the_bare_address_leads_there_once(browser, address):  # noqa: F811
     page = browser.new_context().new_page()
     page.goto(address)
