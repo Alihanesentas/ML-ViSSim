@@ -35,6 +35,10 @@ def table(b, light):
     page.locator("#formula").evaluate("(e) => { e.value = 'h[i] = tanh(a1[i]*age + a2[i]*sex + a3[i]*bmi + a4[i]*bp + a5[i]*s1 + a6[i]*s2 + a7[i]*s3 + a8[i]*s4 + a9[i]*s5 + a10[i]*s6 + b[i])\\n150 + 60*(sum(i, 1, 3, v[i]*h[i]) + c)'; e.dispatchEvent(new Event('change')); }"); page.wait_for_timeout(1500); quiet(page); page.locator('#fold').click(); page.locator('#fold').click(); return page
 def add(page, name): page.click("#plus"); page.click(f"#menu button:text-is('{name}')"); page.wait_for_timeout(400)
 which = os.environ.get("WHICH", "made")
+from sklearn.datasets import load_diabetes
+d = load_diabetes(scaled=False)
+with open("/tmp/diabetes.csv", "w") as f:
+    w = csv.writer(f); w.writerow([*d.feature_names, "target"]); w.writerows([[*map(lambda v: round(float(v), 5), x), y] for x, y in zip(d.data, d.target)])
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
     if which.startswith("path"):
@@ -92,10 +96,6 @@ with sync_playwright() as p:
             page.evaluate("desk.layout = [['features', 6, 2, {}]]"); page.wait_for_timeout(500); s = page.locator(".profiles input").nth(0); s.evaluate("(e) => { e.value = 0.98; e.dispatchEvent(new Event('input')); }"); page.wait_for_timeout(200); shot(page, "drag"); s.evaluate("(e) => e.dispatchEvent(new Event('change'))")
         step("drag", drag)
     if which == "table":
-        from sklearn.datasets import load_diabetes
-        d = load_diabetes(scaled=False)
-        with open("/tmp/diabetes.csv", "w") as f:
-            w = csv.writer(f); w.writerow([*d.feature_names, "target"]); w.writerows([[*map(lambda v: round(float(v), 5), x), y] for x, y in zip(d.data, d.target)])
         for light in (False, True):
             tail = "-light" if light else ""; page = table(b, light); print("NOTE", page.locator("#read").text_content()[:200]); step("test", lambda: tested(page)); shot(page, "table" + tail)
             def plus():
