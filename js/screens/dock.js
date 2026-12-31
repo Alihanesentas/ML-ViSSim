@@ -23,10 +23,10 @@ export const sized = (node, ...sizes) => ({ ...node, sizes });
 export class Dock {
   /**
    * elementOf(id): what lies there, titleOf(id): its name on a tab
-   * onclose(id): the cross on a tab, onfront(id): somebody has chosen it, changed(): something lies elsewhere
+   * onclose(id): the cross on a tab, onfront(id): somebody has chosen it, changed(): something lies elsewhere, laid(): every element has its rectangle
    */
-  constructor(host, { elementOf, titleOf, onclose, onfront, changed }) {
-    Object.assign(this, { host, elementOf, titleOf, onclose, onfront, changed, tree: null, places: [], full: null });
+  constructor(host, { elementOf, titleOf, onclose, onfront, changed, laid = () => {} }) {
+    Object.assign(this, { host, elementOf, titleOf, onclose, onfront, changed, laid, tree: null, places: [], full: null });
     this.mark = element("div", { class: "landing", hidden: true });
     this.over = element("div", { class: "seams" });
     host.append(this.over, this.mark);
@@ -182,6 +182,7 @@ export class Dock {
       Object.assign(node.style, rect ? { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.width}px`, height: `${rect.height}px` } : { left: "", top: "", width: "", height: "" });
     }
     if (pulled) this.#seat(); else this.#draw(single);
+    this.laid();
   }
 
   #walk(node, { x, y, width, height }) {
