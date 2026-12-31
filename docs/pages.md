@@ -2,7 +2,7 @@
 
 [README](../README.md) · [List with pictures](https://alihanesentas.github.io/ML-ViSSim/simulations.html) · [Guide](https://alihanesentas.github.io/ML-ViSSim/guide.html)
 
-## All 58 pages
+## All pages
 
 ### Optimization
 
@@ -888,7 +888,7 @@ Every forecast fails eventually, but the networks continue to produce the correc
 
 ## Methods of the labs
 
-These 45 pages share one layout: a picture for every step, charts below it, and **All methods**, which runs every method on the same data. In *Regression and uncertainty*,
+These pages share one layout: a picture for every step, charts below it, and **All methods**, which runs every method on the same data. In *Regression and uncertainty*,
 *Hierarchical and spectral clustering* and several others a click adds data points.
 
 | Page | Methods |

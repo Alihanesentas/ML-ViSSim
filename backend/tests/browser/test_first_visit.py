@@ -98,25 +98,25 @@ def test_a_category_shows_its_pages_and_stands_in_the_address(visitor, address):
     page = visitor.new_page()
     page.goto(f"{address}simulations.html?view=pictures")
     links, cards = page.locator("#categories > a"), page.locator("#simulations .card:visible")
-    counts = [int(text) for text in links.locator("small").all_inner_texts()]
-    assert cards.count() == counts[0] == sum(counts[1:]) == 58
+    every = cards.count()
+    of_networks = page.locator("#simulations [data-category=neural-networks] .card").count()
+    assert every > of_networks > 1
     expect(page.locator("#categories [aria-current]")).to_contain_text("All")
     # With the keyboard.
     links.filter(has_text="Neural networks").focus()
     page.keyboard.press("Enter")
     expect(page.locator("#categories [aria-current]")).to_contain_text("Neural networks")
     assert page.url.endswith("?category=neural-networks")
-    shown = int(page.locator("#categories [aria-current] small").inner_text())
-    expect(cards).to_have_count(shown)
+    expect(cards).to_have_count(of_networks)
     expect(page.locator("#way")).to_be_hidden()
     assert page.evaluate("document.documentElement.scrollWidth") <= page.viewport_size["width"]
     page.go_back()
-    expect(cards).to_have_count(58)
+    expect(cards).to_have_count(every)
     # A link leads to every category, and an unknown one to all pages.
     page.goto(f"{address}simulations.html?category=optimization")
     expect(page.locator("#simulations h3:visible")).to_have_text("Optimization")
     page.goto(f"{address}simulations.html?category=nothing")
-    expect(page.locator("#index a[href*=html]:visible")).to_have_count(58)
+    expect(page.locator("#index a[href*=html]:visible")).to_have_count(every)
     expect(cards).to_have_count(0)
     page.wait_for_load_state("networkidle")
 
@@ -125,12 +125,12 @@ def test_the_names_show_their_picture_and_lead_to_their_category(visitor, addres
     page = visitor.new_page()
     page.goto(f"{address}simulations.html")
     names, shown = page.locator("#index a[href*=html]"), page.locator("#shown")
-    expect(names).to_have_count(58)
+    expect(names).to_have_count(page.locator("#simulations .card").count())
     names.filter(has_text="Clustering").first.focus()
     expect(shown).to_have_attribute("href", "clusters.html")
     expect(shown.locator("b")).to_have_text("Clustering")
     page.get_by_role("link", name="Pictures").click()
-    expect(page.locator("#simulations .card:visible")).to_have_count(58)
+    expect(page.locator("#simulations .card:visible")).to_have_count(names.count())
     page.get_by_role("link", name="Names").click()
     page.locator("#index h3 a", has_text="Neural networks").click()
     assert page.url.endswith("?category=neural-networks")

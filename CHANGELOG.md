@@ -26,6 +26,7 @@
   The choice is part of the address. [docs/pages.md](docs/pages.md) lists and describes all pages by category.
 - **Quieter info signs:** the sign beside a setting appears when the pointer is over its row or the keyboard reaches it. On a touch
   screen it is always there, but faint.
+- **No count of the simulations:** the pages and the README say what the simulations cover, not how many there are.
 - **A shorter README:** what the project is, how it is checked and how to run it. Everything else moved to `docs/pages.md`.
 - **An introduction to scroll through:** a line learns from thirty points while one scrolls: a guess, its mistake, the surface of all
   guesses, and the walk down it with different steps and algorithms. It is worked out on the page. The bare address leads there once.
