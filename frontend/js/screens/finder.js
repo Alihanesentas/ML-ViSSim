@@ -7,7 +7,7 @@ const color = (name) => `rgb(${cssColor(name)})`, percent = (v) => `${(100 * v).
 
 /** A formula for y, put together term by term. */
 export const finder = {
-  name: "finder", title: "Find a formula", group: "Methods on your table", takes: ["table", "target"], time: true, size: [2, 1],
+  name: "finder", title: "Find a formula", group: "Methods on your table", about: "Searches for a short formula that fits your table.", takes: ["table", "target"], time: true,
   acts: [{ label: "Use as my model", act: (does, _settings, screen) => screen.use(does) }],
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "What the formula says against the true y" });

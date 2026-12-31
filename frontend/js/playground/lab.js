@@ -1,5 +1,5 @@
 // The lab: brings what the page of the playground knows onto a desk of screens, and holds the one bar of steps.
-import { drawing, element } from "../core/format.js";
+import { element, short } from "../core/format.js";
 import { listed, worked } from "../core/formula.js";
 import { prepare } from "../core/neurons.js";
 import { $ } from "../core/page.js";
@@ -7,36 +7,72 @@ import { cssColor, onTheme } from "../core/theme.js";
 import { Desk } from "../screens/desk.js";
 import { LAYOUTS, SOLVING } from "../screens/index.js";
 import { summands, written } from "../core/algebra.js";
+import { Logs } from "./logs.js";
+import { Panels, icon, stripOf } from "./panels.js";
 import { middleRow } from "./profile.js";
+import { Shelf } from "./shelf.js";
 
-let page, desk, before, stepIn, undo;
+let page, desk, before, stepIn, undo, panels, shelf, logs, pictured;
 
 export function begin(given) {
   page = given;
-  document.body.dataset.lab = "";
-  const icon = drawing("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, drawing("path", { d: "M12 5v14M5 12h14" })), menu = element("div", { id: "menu", hidden: true });
-  const show = (on) => { menu.hidden = !on; plus.setAttribute("aria-expanded", on); if (!on) return; menu.replaceChildren(...desk.menu(() => show(false))); menu.scrollTop = 0; if (matchMedia("(hover: hover)").matches) menu.querySelector("input").focus(); };
-  const plus = element("button", { type: "button", id: "plus", "aria-label": "Add a screen", title: "Add a screen", "aria-expanded": "false", onclick: () => show(menu.hidden) }, icon);
-  $("bench").querySelector(".top").append(plus, menu);
-  document.addEventListener("click", ({ target }) => { if (!menu.contains(target) && !plus.contains(target)) show(false); });
-  menu.addEventListener("keydown", (event) => { if (event.key === "Escape") { event.stopPropagation(); show(false); plus.focus(); } });
+  const { body } = document, main = document.querySelector("main"), { state } = page;
+  body.dataset.lab = "";
+  // The panels: the settings at the left, the shelf at the right, and below what has happened.
+  const goods = element("aside", { id: "shelf", "aria-label": "What can be put on the desk" }), below = element("section", { id: "below", "aria-label": "Log, checks, problems and history" });
+  main.append(goods, below);
+  panels = new Panels(main);
+  panels.onlay = () => { if (matchMedia("(max-width: 1100px)").matches) goods.inert = !panels.open("right"); else goods.inert = false; };
+  const settings = (id) => () => { panels.set("left", true); $(id).scrollIntoView({ block: "start" }); $(id).focus({ preventScroll: true }); };
+  const offer = (name) => () => { panels.set("right", true); shelf.show(name); };
+  document.querySelector("#setup header").append(panels.fold("left"));
+  main.append(
+    stripOf("rail-left", "Settings, folded", panels.fold("left"), [["Examples", "M5 4h14v16l-7-4-7 4z", settings("example")], ["Weights", "M4 7h8M16 7h4M4 17h3M11 17h9M14 4.5v5M9 14.5v5", settings("weights")], ["Data", "M4 5h16v14H4zM4 10h16M10 5v14", settings("data-part")], ["Algorithms", "M4 6c6 0 5 12 16 12M20 18l-3-3M20 18l-3 3", settings("walkers")]]),
+    stripOf("rail-right", "Shelf, folded", panels.fold("right"), [["Screens", "M4 5h16v14H4zM12 5v14M12 12h8", offer("screens")], ["Layouts", "M4 5h7v14H4zM14 5h6v6h-6zM14 14h6v5h-6z", offer("layouts")], ["Examples", "M5 4h14v16l-7-4-7 4z", offer("examples")], ["Simulations", "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M4 12h16M12 4c-5 5-5 11 0 16M12 4c5 5 5 11 0 16", offer("simulations")]]),
+    element("button", { type: "button", id: "bring-back", title: "Bring the panels back (0)", "aria-label": "Bring the panels back", onclick: () => panels.hide(false) }, icon("M4 5h16v14H4zM9 5v14M9 14h11")));
+  const plus = element("button", { type: "button", id: "plus", "aria-label": "Add a screen", title: "Add a screen", onclick: () => { if (panels.open("right") && $("shelf").contains(document.activeElement)) return panels.set("right", false); panels.set("right", true); if (matchMedia("(hover: hover)").matches) shelf.show(); } }, icon("M12 5v14M5 12h14"));
+  $("bench").querySelector(".top").append(plus);
   const screens = element("section", { id: "screens", "aria-label": "Screens" });
   $("bench").after(screens, element("section", { id: "timeline", "aria-label": "Playback" }, element("canvas", { id: "way", "aria-hidden": "true" })));
   $("timeline").append($("player"));
   stepIn = element("button", { type: "button", id: "step-in", onclick: () => page.stepIn() });
   undo = element("button", { type: "button", id: "take-back", hidden: true, title: "Back to the model as it was", onclick: () => page.takeBack() });
   $("now").after(undo, stepIn);
-  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { page.state.plan.screens = desk.layout; page.remember(); } });
+  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { state.plan.screens = desk.layout; page.remember(); }, troubled: () => troubled() });
   desk.request = page.asked;
   desk.acts = page.acts;
+  shelf = new Shelf(goods, desk, { example: page.example, fold: panels.fold("right"), taken: () => { if (matchMedia("(max-width: 1100px)").matches) panels.set("right", false); } });
+  logs = new Logs(below, { go: page.go, point: (id) => { const one = desk.open.find((other) => other.id === id); if (one?.aside) { logs.open("Checks"); return; } desk.point(id); }, restore: page.restore, fold: panels.fold("bottom") });
+  logs.onopen = () => { if (!panels.open("bottom")) panels.set("bottom", true); };
+  desk.mount("checks", logs.panels.Checks);
+  // What the page itself says went wrong belongs to the problems as well.
+  const watch = new MutationObserver(() => troubled());
+  for (const id of ["message", "problem", "read"]) watch.observe($(id), { childList: true, characterData: true, subtree: true, attributes: true });
   onTheme(() => { desk.put({ ...desk.board }); drawWay(); });
   new ResizeObserver(drawWay).observe($("way"));
   Object.assign(window, { desk, page });
 }
 
+/** Everything that somebody should look at, with where it comes from. */
+function troubled() {
+  if (!logs) return;
+  const said = [["The model", $("problem").textContent], ["The page", $("message").classList.contains("bad") ? $("message").textContent : ""], ...(page.state.reading?.doubts ?? []).map((text) => ["The model", text])];
+  logs.troubles(desk.troubles, said.filter(([, text]) => text).map(([from, text]) => ({ from, text })));
+}
+
 export function layOut(plan) {
-  const wanted = Array.isArray(plan.screens) ? plan.screens : plan.law || plan.equations.length ? SOLVING : Object.values(LAYOUTS)[0];
-  if (JSON.stringify(wanted) !== JSON.stringify(desk.layout)) desk.layout = wanted;
+  const wanted = plan.screens && typeof plan.screens === "object" ? plan.screens : plan.law || plan.equations.length ? SOLVING : Object.values(LAYOUTS)[0];
+  if (JSON.stringify(wanted) !== JSON.stringify(desk.layout)) desk.layout = structuredClone(wanted);
+}
+
+/** The model as it stands goes into the history. What only belongs to the view does not count as a change. */
+function note() {
+  const { state } = page, { screens, show, sides, axes, mode, test, learns, spread, ...plan } = state.plan, [run] = state.result.runs;
+  if (plan.data.kind === "table") plan.table = state.table?.mark ?? 0;
+  const words = state.title ?? (state.earlier && pictured !== state.earlier ? state.earlier.label : undefined);
+  state.title = null;
+  pictured = state.earlier;
+  logs.note({ sign: JSON.stringify(plan), plan: structuredClone(plan), full: structuredClone(state.plan), table: state.table, words, score: `cost ${short(run.cost.at(-1), 3)}` });
 }
 
 /** What somebody has typed as a sum, term by term with its sign. */
@@ -105,7 +141,7 @@ export function showLab() {
   const first = said({ result }, runs[0], 0).predict(seen.columns, seen.y.length);
   // A colour that says how far off a row is keeps its meaning over all steps.
   const { earlier } = state;
-  const model = { used: Object.keys(seen.columns).filter((name) => result.used.includes(name)), truth: result.truth, off: seen.y.reduce((most, v, i) => Math.max(most, Math.abs(v - first[i])), 0) / 2 || 1, color: runs[0].color,
+  const model = { used: Object.keys(seen.columns).filter((name) => result.used.includes(name)), truth: result.truth, much: seen.y.reduce((most, v, i) => Math.max(most, Math.abs(v - first[i])), 0) / 2 || 1, color: runs[0].color,
     weights: [...result.learned, ...Object.keys(result.fixed)], off: plan.off ?? {}, earlier: earlier && { label: earlier.label, at: (step) => earlier.result.runs.map((run) => said(earlier, run, step)) },
     at: (step) => runs.map((run) => said({ result }, run, step)), before: (step) => earlier ? earlier.result.runs.map((run) => said(earlier, run, step)) : (plan.turn && step >= plan.turn.step ? old.map((run) => said({ result }, run, step)) : []) };
   // With y of only 0 and 1 the model says a chance, or a number that a cost with its own bend makes one of.
@@ -135,10 +171,14 @@ export function showLab() {
   }
   desk.put({ ...things, equation: equation || null, target: !result.solves || null, rows: !result.solves || null, model, training: wayOf(result), ...now() });
   drawWay();
+  shelf.fresh();
+  logs.steps(result, now().step);
+  note();
+  troubled();
 }
 
 const now = () => { const { time, playing, result } = page.state; return { step: Math.floor(time), time, playing, last: result.last }; };
-export function stepLab() { if (desk.board.table) desk.put(now()); showTurn(); }
+export function stepLab() { if (desk.board.table) desk.put(now()); if (page.state.result) logs.steps(page.state.result, now().step); showTurn(); }
 
 function showTurn() {
   const { turn } = page.state.plan, { step, last } = now(), able = step < last;

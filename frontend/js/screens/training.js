@@ -6,7 +6,7 @@ const AROUND = 72, REST = 160, FEW = 6;
 
 /** The cost over the plane in which the weights have moved most. */
 export const training = {
-  name: "training", title: "Training", group: "The model", takes: ["training", "model"], time: true, size: [2, 1],
+  name: "training", title: "Training", group: "The model", about: "The way of the weights over the ground of the cost.", takes: ["training", "model"], time: true,
   settings: [{ name: "lens", label: "How the cost bends here", usual: false, sign: "M4 8c4 11 12 11 16 0M12 16.2V5M9.5 7.5 12 5l2.5 2.5" }],
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", "aria-label": "The cost over the plane in which the weights have moved most" }), labels = element("div", { class: "labels", "aria-hidden": "true" });

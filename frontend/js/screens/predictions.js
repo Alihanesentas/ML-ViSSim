@@ -7,7 +7,7 @@ const color = (name) => `rgb(${cssColor(name)})`;
 
 /** What the model says against what is true. On the line it is right. */
 export const predictions = {
-  name: "predictions", title: "Predictions", group: "The model", takes: ["table", "model", "target"], time: true, follows: ["row", "held"], size: [2, 1],
+  name: "predictions", title: "Predictions", group: "The model", about: "What the model says against what is true.", takes: ["table", "model", "target"], time: true, follows: ["row", "held"],
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "What the model predicts against the true y" });
     host.append(canvas);

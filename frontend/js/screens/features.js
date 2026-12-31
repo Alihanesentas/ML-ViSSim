@@ -8,7 +8,7 @@ const color = (name) => `rgb(${cssColor(name)})`;
 
 /** What the model says along every column, while the others are held where one row has them. */
 export const features = {
-  name: "features", title: "Features", group: "The model", takes: ["table", "model"], time: true, follows: ["row", "held", "marked"], size: [4, 1],
+  name: "features", title: "Features", group: "The model", about: "What every feature does to the prediction.", takes: ["table", "model"], time: true, follows: ["row", "held", "marked"],
   open(host, desk) {
     const charts = new Profiles(host, { onmove: (name, value) => desk.put({ held: { ...now.held, [name]: value }, moved: true }), onpoint: (name) => desk.put({ marked: name && { name } }) });
     let now;

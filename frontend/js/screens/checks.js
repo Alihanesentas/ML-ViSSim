@@ -55,7 +55,7 @@ const CHECKS = [
 
 /** What speaks for the model somebody has built, what against it, and what nobody has looked at. */
 export const checks = {
-  name: "checks", title: "Checks", group: "The model", takes: ["table", "model"], size: [2, 1],
+  name: "checks", title: "Checks", group: "The model", about: "What speaks for the model, and what against it.", takes: ["table", "model"],
   open(host, desk) {
     const list = element("div", { class: "checks" });
     host.append(list);
@@ -71,6 +71,7 @@ export const checks = {
       one.node.classList.toggle("odd", !!told.odd);
       one.time.textContent = `${short((performance.now() - begun) / 1000, 2)} s`;
       one.done = true;
+      desk.trouble(one.name, told.odd ? `${one.asks} ${told.says}` : null);
       say();
     }
     const say = () => { const done = rows.filter((one) => one.done).length, odd = rows.filter(({ node }) => node.classList.contains("odd")).length; desk.say(`${done} of ${rows.length} done${odd ? `, ${odd} to look at` : ""}`); };
@@ -78,6 +79,7 @@ export const checks = {
       // Another model has other answers.
       if (board.model === model) return;
       model = board.model;
+      for (const { name } of rows) desk.trouble(name, null);
       rows = CHECKS.filter(({ when }) => when(board)).map((check) => {
         const out = element("p", {}), time = element("small", {}), button = element("button", { type: "button", onclick: () => run(one, board) }, "Check"), node = element("section", {}, element("h3", {}, check.asks), time, button, out), one = { ...check, node, out, time, button };
         button.hidden = !check.press;

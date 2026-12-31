@@ -8,7 +8,7 @@ const ONLY_NUMBERS = ["ridge", "polynomial"];
 
 /** A well-known model on the same rows, beside the model somebody has written, and the sum behind its answer. */
 export const ready = {
-  name: "ready", title: "Ready models", group: "Methods on your table", takes: ["table", "target"], time: true, counts: true, follows: ["model", "row", "held", "marked"], size: [3, 1],
+  name: "ready", title: "Ready models", group: "Methods on your table", about: "Ten ready models learn your table.", takes: ["table", "target"], time: true, counts: true, follows: ["model", "row", "held", "marked"],
   settings: [{ name: "kind", label: "Which model", usual: "tree", options: ({ model }) => Object.fromEntries(Object.entries(READY).filter(([name]) => !model?.classes || !ONLY_NUMBERS.includes(name)).map(([name, label]) => [name, name === "linear" && model?.classes ? "Logistic" : name === "guess" && model?.classes ? "Always the larger class" : label])) }],
   open(host, desk) {
     const charts = new Profiles(host, { onmove: (name, value) => desk.put({ held: { ...now.held, [name]: value }, moved: true }), onpoint: (name) => desk.put({ marked: name && { name } }) });

@@ -6,7 +6,7 @@ const KINDS = { means: "k-means", mixture: "Mixture of Gaussians", density: "DBS
 
 /** The groups of the rows in all columns at once. It hands on to which group each row belongs. */
 export const groups = {
-  name: "groups", title: "Groups", group: "The rows", takes: ["table", "rows"], gives: "group", time: true, follows: ["row", "marked"], size: [2, 1],
+  name: "groups", title: "Groups", group: "The rows", about: "Finds groups in the rows, and can make them columns.", takes: ["table", "rows"], gives: "group", time: true, follows: ["row", "marked"],
   settings: [
     { name: "kind", label: "How they are found", options: () => KINDS },
     { name: "count", label: "How many groups. DBSCAN decides by itself", usual: "3", options: () => Object.fromEntries([2, 3, 4, 5, 6].map((n) => [n, `${n} groups`])) },

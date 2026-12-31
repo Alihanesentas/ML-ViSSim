@@ -9,7 +9,7 @@ const value = (v) => short(v, 4);
 
 /** The equations of whatever screen was touched last, with the numbers of its step. It knows none of them. */
 export const maths = {
-  name: "maths", title: "Math", group: "The model", takes: [], reads: true, follows: ["marked", "chosen"], size: [2, 1],
+  name: "maths", title: "Math", group: "The model", about: "The equations of another screen with their numbers. Terms can be switched off.", takes: [], reads: true, follows: ["marked", "chosen"],
   open(host, desk) {
     const list = element("div", { class: "maths" }), opened = new Set();
     host.append(list);

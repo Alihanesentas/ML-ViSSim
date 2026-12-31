@@ -53,7 +53,7 @@ export const EXAMPLES = [
   }],
   ["Few rows and a law in one cost", "Twelve rows with noise, and a law that is known: what is there falls in proportion to itself. Both stand in one cost, and k, how fast it falls, is learned with them. The true k is 0.7. Give the law less weight in the Math of the Loss screen, and the network runs after the noise again.", {
     formula: "sum(i, 1, 4, v[i]*tanh(a[i]*t + b[i])) + c", loss: "(p - y)^2 / 2 + 1 * (diff(p, t) + k*p)^2", weights: { ...mixed([1, 2, 3, 4].flatMap((i) => [`v${i}`, `a${i}`, `b${i}`]), 0.384, 1.5), c: 0, k: 0.1 },
-    data: { formula: "2 exp(-0.7 t)", columns: [{ name: "t", low: 0, high: 5 }], rows: 12, noise: 0.1, seed: 2 }, walkers: [plain("LBFGS", { memory: 20 })], steps: 200, show: "fit", screens: [["loss", 3, 2], ["maths", 3, 1], ["features", 3, 1]],
+    data: { formula: "2 exp(-0.7 t)", columns: [{ name: "t", low: 0, high: 5 }], rows: 12, noise: 0.1, seed: 2 }, walkers: [plain("LBFGS", { memory: 20 })], steps: 200, show: "fit", screens: { row: ["loss", { column: ["maths", "features"] }] },
   }],
   ["A network with two layers", "Two columns, two layers of five neurons, and 51 weights, in three lines. The map shows what it says everywhere, and the dots are the data. Where they have the same colour as the ground, it is right.", {
     formula: "h[i] = tanh(sum(j, 1, 2, a[i, j]*x[j]) + b[i])\ng[k] = tanh(sum(i, 1, 5, w[k, i]*h[i]) + d[k])\nsum(k, 1, 5, v[k]*g[k]) + c", loss: SQUARED, data: { formula: "sin(x1) * cos(x2)", features: 2, noise: 0.05, rows: 400 },

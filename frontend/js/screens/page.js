@@ -15,7 +15,7 @@ const LEAST = { width: 620, height: 400 }, WIDER = 280;
 
 /** Any page of the site as a screen. It takes nothing from the desk but the step. */
 export const page = (name, title, address, group = "With their own example", about = "") => ({
-  name, title, group, about, takes: [], time: true, free: true, size: [2, 1],
+  name, title, group, about, takes: [], time: true, free: true,
   settings: [{ name: "beside", label: "Its settings", usual: false, sign: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" }],
   open(host, desk) {
     let bar, shown, last;
