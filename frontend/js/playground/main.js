@@ -910,8 +910,10 @@ function showSpans() {
 const same = (one, other) => one.replace(/\s/g, "") === other.replace(/\s/g, "");
 
 /** Whether somebody has made the part above the pictures small. */
+/** The lab begins with one line, and the page by itself with the open formula. Each remembers its own. */
+const FOLDED = alone ? "playground-alone-folded" : "playground-folded";
 function folds() {
-  try { const kept = localStorage.getItem("playground-folded"); return alone ? !!kept : kept !== ""; } catch { return !alone; /* Then the lab begins with one line. */ }
+  try { const kept = localStorage.getItem(FOLDED); return alone ? !!kept : kept !== ""; } catch { return !alone; /* Then the lab begins with one line. */ }
 }
 
 /** Makes the formula and its signs a single line, or opens them again. */
@@ -920,7 +922,7 @@ function folded(small) {
   $("fold").setAttribute("aria-expanded", !small);
   $("small-formula").hidden = !small;
   if (small) showSmall();
-  try { localStorage.setItem("playground-folded", small ? "1" : ""); } catch { /* Not every browser keeps things. */ }
+  try { localStorage.setItem(FOLDED, small ? "1" : ""); } catch { /* Not every browser keeps things. */ }
 }
 function showSmall() {
   if ($("small-formula").hidden) return;

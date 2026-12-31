@@ -152,8 +152,7 @@ def test_the_test_fits_on_every_screen(browser, address, width):  # noqa: F811
         for view in ("errors", "watch"):
             if view == "watch":
                 watched(page)
-            wide = "[...document.querySelectorAll('main *')].filter((one) => !one.closest('.scroll') && one.getBoundingClientRect().right > innerWidth + 1).map((one) => one.tagName + '#' + one.id + '.' + one.className + ' ' + one.getBoundingClientRect().right).slice(0, 12)"
-            assert page.evaluate("document.documentElement.scrollWidth") <= width, (view, page.evaluate(wide))
+            assert page.evaluate("document.documentElement.scrollWidth") <= width
             names = ("#test-stage", "#test-facts", "#test-record")
             boxes = [page.locator(name).bounding_box() for name in names]
             stage, facts, record = boxes

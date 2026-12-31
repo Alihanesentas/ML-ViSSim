@@ -78,7 +78,7 @@ def test_the_last_ball_lies_in_the_valley_and_in_sight(lab, example):
         assert ball["off"] == pytest.approx(lift, abs=1e-6)
     # The plane goes through the end of the first algorithm, so there the ball lies on the surface.
     assert end[0]["above"] == pytest.approx(lift, abs=2e-3)
-    assert not end[0]["hidden"], (end, page.evaluate(f"[{TRAINING}.cameras.space.position.toArray(), {TRAINING}.walkers[0].places.at(-1), {TRAINING}.heights.map((row) => row.map((v) => Math.round(1000 * v)).join(' ')).join('/')]"))
+    assert not end[0]["hidden"]
     for step in (0, 3, 20):
         for ball in page.evaluate(BALLS, step):
             assert ball["off"] == pytest.approx(lift, abs=1e-6)
@@ -93,7 +93,7 @@ def test_a_view_that_was_turned_by_hand_stays(lab):
     page.mouse.move(box["x"] + box["width"] / 2 + 90, box["y"] + box["height"] / 2, steps=5)
     page.mouse.up()
     # What an example brings is another surface. It is drawn from where the person has turned it to.
-    page.evaluate(f"{TRAINING}.face = () => {{ window.faced = true; }}")
+    page.evaluate(f"Object.assign({TRAINING}, {{ face: () => {{ window.faced = true; }} }})")
     chosen(page, 1)
     assert page.evaluate("window.faced") is None
 
