@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from core.told import equation, line, note, terms
 from labs.lab import Dial, Example, Frame, Lab, Method, cells, dots, lines, number
 
 R = 2.0
@@ -35,10 +36,10 @@ def make(s):
 
 
 def _frames(s, way, seen, steps):
-    """steps yields for every moment: the guess, layers, a sentence and facts."""
+    """steps yields for every moment: the guess, layers, a sentence, facts and equations."""
     guesses = []
     ok = ~np.isnan(seen).any(axis=1)
-    for t, (guess, layers, say, facts) in enumerate(steps):
+    for t, (guess, layers, say, facts, math) in enumerate(steps):
         guesses.append(guess)
         path = np.array(guesses)
         off = np.sqrt(((path - way[: t + 1]) ** 2).sum(axis=1))
@@ -70,6 +71,7 @@ def _frames(s, way, seen, steps):
             },
             {"Measurements": f"{ok[: t + 1].sum()} of {t + 1}", **facts},
             BOX,
+            math,
         )
 
 
@@ -100,13 +102,18 @@ def kalman(s):
     def steps():
         state, spread = np.append(seen[0], [0, 0]), np.diag([1, 1, 0.05, 0.05]) * 1.0
         for t, sight in enumerate(seen):
+            math = []
             if t:
+                old, wide = state, spread
                 state, spread = on @ state, on @ spread @ on.T + chance
+                math.append(_predicted(old, wide, state, spread, chance))
+            guess, given = state, spread
             before, gain = ellipse(state[:2], spread[:2, :2]), 0.0
             if not np.isnan(sight).any():
                 pull = spread @ look.T @ np.linalg.inv(look @ spread @ look.T + blur)
                 state = state + pull @ (sight - look @ state)
                 spread, gain = (np.eye(4) - pull @ look) @ spread, float(pull[0, 0])
+                math.append(_corrected(sight, guess, given, blur, pull, state, spread))
             layers = [
                 lines([before], "soft", alpha=0.7, width=1),
                 lines([ellipse(state[:2], spread[:2, :2])], 0, width=1.6),
@@ -120,9 +127,36 @@ def kalman(s):
                     "Kalman gain": f"{100 * gain:.0f} %",
                     "Width of the uncertainty": number(4 * np.sqrt(spread[0, 0])),
                 },
+                math,
             )
 
     yield from _frames(s, way, seen, steps())
+
+
+def _predicted(old, wide, state, spread, chance):
+    """Along x. Along y the same happens with other numbers, and the filter does not mix the two."""
+    return equation(
+        "Prediction, x",
+        line("x_prior = x_old + v_old", state[0], x_old=old[0], v_old=old[2]),
+        line(
+            "P_prior = P_old + 2*C_old + V_old + Q",
+            spread[0, 0],
+            P_old=wide[0, 0],
+            C_old=wide[0, 2],
+            V_old=wide[2, 2],
+            Q=chance[0, 0],
+        ),
+    )
+
+
+def _corrected(sight, guess, given, blur, pull, state, spread):
+    gain, prior = pull[0, 0], given[0, 0]
+    return equation(
+        "Measurement update, x",
+        line("K = P_prior/(P_prior + R)", gain, P_prior=prior, R=blur[0, 0]),
+        line("x = x_prior + K*(z - x_prior)", state[0], x_prior=guess[0], K=gain, z=sight[0]),
+        line("P = (1 - K)*P_prior", spread[0, 0], K=gain, P_prior=prior),
+    )
 
 
 def _likely(far, s):
@@ -152,6 +186,7 @@ def particles(s):
                 weight = _likely(((place - sight) ** 2).sum(axis=1), s)
                 weight /= weight.sum()
             guess, alive = weight @ place, 1 / (weight**2).sum()
+            math = _weighed(sight, place, weight, guess, alive, s)
             some = slice(0, 400)
             cloud = dots(
                 place[some], 0, alpha=0.35, size=np.clip(np.sqrt(weight[some] * n), 0.35, 2.2) * 0.6
@@ -161,6 +196,7 @@ def particles(s):
                 [cloud],
                 "Every blue dot is a particle. Particles that fit the measurement are kept and copied, the others are dropped (resampling).",
                 {"Effective particles": f"{alive:.0f} of {n}"},
+                math,
             )
             # Drawn anew with one throw for all, so that good guesses are not lost by chance.
             who = np.minimum(
@@ -169,6 +205,53 @@ def particles(s):
             place, speed = place[who], speed[who]
 
     yield from _frames(s, way, seen, steps())
+
+
+def _weighed(sight, place, weight, guess, alive, s):
+    """The heaviest particle, and what all of them say together."""
+    top, math = int(weight.argmax()), []
+    if not np.isnan(sight).any():
+        far = float(((place[top] - sight) ** 2).sum())
+        fit, blur = float(_likely(far, s)), max(s.believed, 1e-3)
+        every = float(_likely(((place - sight) ** 2).sum(axis=1), s).sum())
+        math.append(
+            equation(
+                f"Likelihood and weight, particle {top + 1}",
+                line(
+                    "d = (u - z_1)^2 + (v - z_2)^2",
+                    far,
+                    u=place[top, 0],
+                    z_1=sight[0],
+                    v=place[top, 1],
+                    z_2=sight[1],
+                ),
+                line(
+                    "L = (1 - ε)*exp(-d/(2*σ^2))/(2*pi*σ^2) + ε/16",
+                    fit,
+                    ε=s.doubt,
+                    d=far,
+                    σ=blur,
+                ),
+                line("w = L/S", weight[top], L=fit, S=every),
+            )
+        )
+    math.append(
+        terms(
+            "Estimate, first coordinate",
+            "w_{}*x_{}",
+            ((k + 1, weight[k], place[k, 0]) for k in range(len(weight))),
+            ("x", guess[0]),
+            most=12,
+        )
+    )
+    math.append(
+        equation(
+            "Effective sample size",
+            line("N_eff = 1/W", alive, W=float((weight**2).sum())),
+            note("particles", len(weight)),
+        )
+    )
+    return math
 
 
 def hidden(s):
@@ -190,17 +273,20 @@ def hidden(s):
         belief = np.full((FIELDS, FIELDS), 1 / FIELDS**2)
         best = np.zeros((FIELDS, FIELDS))
         for t, sight in enumerate(seen):
-            fit = fits(sight)
+            fit, before = fits(sight), None
             if t:
-                belief = step.T @ belief @ step
+                before, belief = belief, step.T @ belief @ step
                 # The best way to every field, one direction after the other.
                 first = best[:, None, :] + log_step[:, :, None]
                 from_x, best = first.argmax(axis=0), first.max(axis=0)
                 second = best[:, :, None] + log_step[None]
                 from_y, best = second.argmax(axis=1), second.max(axis=1)
                 history.append((from_x, from_y))
+            come = belief
             belief = belief * fit
-            belief /= belief.sum()
+            whole = belief.sum()
+            belief /= whole
+            math = _filtered(before, step, come, fit, whole, belief)
             best = best + np.log(fit)
             guess = np.array([belief.sum(axis=1) @ line, belief.sum(axis=0) @ line])
             sure = belief[belief > 0]
@@ -214,9 +300,35 @@ def hidden(s):
                 layers,
                 say,
                 {"Effective cells": f"{np.exp(-(sure * np.log(sure)).sum()):.0f} of {FIELDS**2}"},
+                math,
             )
 
     yield from _frames(s, way, seen, steps())
+
+
+def _filtered(before, step, come, fit, whole, belief):
+    """The likeliest cell: where the probability in it comes from, and what the measurement makes of it."""
+    i, j = np.unravel_index(belief.argmax(), belief.shape)
+    math = []
+    if before is not None:
+        # Down one direction first. What is left is a sum over the cells of a column.
+        column = before @ step[:, j]
+        math.append(
+            terms(
+                f"Prediction for cell ({i + 1}, {j + 1})",
+                "A_{}*b_{}",
+                ((k + 1, step[k, i], column[k]) for k in range(len(column))),
+                ("p_prior", come[i, j]),
+                most=8,
+            )
+        )
+    math.append(
+        equation(
+            f"Update of cell ({i + 1}, {j + 1})",
+            line("p = L*p_prior/S", belief[i, j], L=fit[i, j], p_prior=come[i, j], S=whole),
+        )
+    )
+    return math
 
 
 def _back(best, history, line):

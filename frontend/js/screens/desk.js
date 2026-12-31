@@ -100,7 +100,7 @@ export class Desk {
         const all = [...(chosen ? [chosen] : []), ...able.filter((one) => one !== chosen).sort((a, b) => b.kind.takes.includes("model") - a.kind.takes.includes("model"))];
         for (const other of all) {
           const board = this.#seenBy(other), equations = other.kind.takes.some((name) => !this.board[name]) ? null : other.screen.math(board);
-          if (equations?.length) return { title: other.kind.title, id: other.id, step: other.kind.time && !other.kind.counts ? board.step : null, equations };
+          if (equations?.length) return { title: other.kind.title, id: other.id, step: other.screen.step ? other.screen.step() : other.kind.time && !other.kind.counts ? board.step : null, equations };
         }
         return all.length ? { title: all[0].kind.title, id: all[0].id, step: null, equations: null } : null;
       },

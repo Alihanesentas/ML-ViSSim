@@ -1,0 +1,18 @@
+name: Equations in the lab
+on: {push: {branches: ["scratch/lab-equations"]}}
+permissions: {contents: read}
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1}
+      - run: git clone --depth 1 https://github.com/${{ github.repository }} /tmp/before
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
+      - run: pip install -r backend/requirements-browser.txt pillow
+      - run: playwright install --with-deps chromium
+      - run: python .github/shots.py $PWD sonra
+      - if: always()
+        run: python .github/shots.py /tmp/before once

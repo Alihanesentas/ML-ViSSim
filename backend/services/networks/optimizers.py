@@ -76,6 +76,8 @@ class Steps:
     def __init__(self, plan, net, most: int):
         self.plan, self.net, self.most = plan, net, max(most, 1)
         self.taken, self.speed, self.size, self.memory = 0, 0.0, 0.0, {}
+        # Whether the next step is kept with everything it was calculated with, and the one that was.
+        self.keep, self.kept = False, None
         self.chosen = OPTIMIZERS[plan.optimizer]
         self.shrinking = plan.penalty * net.is_weight
         name = self.chosen.algorithm
@@ -87,6 +89,33 @@ class Steps:
     def __call__(self, w: np.ndarray, loss_slope) -> np.ndarray:
         """One step. `loss_slope` gives the slope of the loss anywhere, without the penalty."""
         rate = self.rate()
+        if self.keep:
+            return self._kept(w, loss_slope, rate)
+        return self._step(w, loss_slope, rate)
+
+    def _kept(self, w, loss_slope, rate):
+        asked = []
+
+        def slope(at):
+            asked.append(loss_slope(at))
+            return asked[-1]
+
+        speed, size, memory = self.speed, self.size, dict(self.memory)
+        new_w = self._step(w, slope, rate)
+        self.kept = {
+            "w": w,
+            "new": new_w,
+            "rate": rate,
+            # Some algorithms ask at two places. The last one is what the step is made of.
+            "slope": asked[-1] + (0 if self.chosen.apart else self.shrinking * w),
+            "speed": (speed, self.speed),
+            "size": (size, self.size),
+            "memory": (memory, dict(self.memory)),
+            "taken": self.taken,
+        }
+        return new_w
+
+    def _step(self, w: np.ndarray, loss_slope, rate: float) -> np.ndarray:
         if self.chosen.apart:
             new_w = self._move(w, loss_slope, rate)
             return new_w - rate * self.shrinking * w
