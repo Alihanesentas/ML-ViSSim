@@ -21,7 +21,7 @@
   --large: "Barlow Condensed", "Arial Narrow", sans-serif;
 }
 :root[data-theme=light] {
-  --page: #b5b4b0;
+  --page: #cbcac6;
   --stage: #ffffff;
   --panel: #ecebe8;
   --field: #dad8d3;
@@ -189,9 +189,8 @@ button:hover:not(:disabled) { border-color: transparent; background: var(--part-
   #places button, #stages button { height: 40px; }
   #places > .info { margin-left: 4px; }
   #player #film { flex: 1 0 100px; }
-  main { overflow-x: clip; }
+  main { overflow-x: clip; padding-bottom: 64px !important; }
   #theme { width: 40px; }
-  #setup { padding-bottom: 64px; }
   body:has(#plan) #places { bottom: 144px; }
 }
 
