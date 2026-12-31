@@ -2,20 +2,15 @@ name: Scratch
 on: {push: {branches: ["scratch/lab-views"]}}
 permissions: {contents: read}
 jobs:
-  units:
+  sketch:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
-    strategy: {fail-fast: false, matrix: {part: [0, 1, 2, 3, 4, 5, 6, 7, 8]}}
-    defaults: {run: {working-directory: backend}}
+    timeout-minutes: 10
+    strategy: {fail-fast: false, matrix: {which: [start, start-light, data, data-light, only, drag, old]}}
+    env: {WHICH: "${{ matrix.which }}", ONLY: "basins"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
-      - run: pip install -q -r requirements-dev.txt
-      - if: matrix.part == 0
-        run: ruff format --check --diff . ; ruff check .
-      - if: matrix.part == 0
-        run: pytest -q tests/unit/test_many_features.py tests/unit/test_lab_screens.py
-      - if: matrix.part != 0
-        run: pytest -q
-        env: {PART: "${{ matrix.part }}/8"}
+      - run: pip install -q -r backend/requirements-browser.txt pillow openpyxl
+      - run: playwright install --with-deps chromium --only-shell > /dev/null 2>&1
+      - run: python .github/desk.py
