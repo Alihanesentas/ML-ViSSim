@@ -155,7 +155,7 @@ const VERDICTS = { worse: "worse than yours", better: "better than yours", uncle
 function show() {
   const { about, run: now } = state;
   showForm();
-  $("run-test").disabled = !about;
+  $("run-test").disabled = !about || (!now?.going && page.busy());
   $("run-test").textContent = now?.going ? "Stop" : now?.judged ? "Run it again" : "Run the test";
   const left = now?.going && now.done ? ((performance.now() - now.began) / now.done) * (about.splits - now.done) / 1000 : null;
   $("test-plan").textContent = !about ? "" : now?.going ? `Split ${now.done + 1} of ${about.splits}${left === null ? "" : `, about ${Math.max(1, Math.round(left))} s left`}`

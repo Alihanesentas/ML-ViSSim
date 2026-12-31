@@ -46,6 +46,10 @@ files can serve it.
 | `POST /set_up_equation` | from the `text` of a differential equation: the model, its first weights, the equations and conditions, and the columns |
 | `POST /read_table` | the columns with numbers in the `content` of a CSV |
 | `POST /run_playground` | up to four `walkers` learn the weights of a model of one's own, with a surface over two `axes`. With `equations` (a `text` and a `weight` each) they solve these instead of learning from a `loss`. The answer then has the `parts` of the cost and the `pulls` of each equation, and `inside` the formulas of the neurons, the slopes and the equations |
+| `POST /begin_test` | the request of `/run_playground` with a `test` (`folds`, `rounds`, `hold`, `starts`, `tuned`): how many splits it has, the rows, and which ready models fit |
+| `POST /test_split` | one `split` of that test: the error of the model and of each of the `rivals`, and how far off they are on every row held back |
+| `POST /judge_test` | from the `errors` of all models in all splits: means, and the interval of each difference to the first one |
+| `POST /watch_model` | how one model (`watch`) learns the first split: its curve over a `column` and its errors, at up to 40 steps |
 | `POST /check_equation` | the same request, with the weights that were `found`. Trains four more networks for the equations and says which of them speak `against` the answer, and at which `place` a law is `broken` most |
 | `POST /read_equations` | the unknowns, variables and numbers in the `text` of equations with functions of one's own |
 | `POST /set_up_physics` | from the `text` of equations: the unknowns, the numbers, and a loss as a list of `terms` with suggested weights. `data` says where the measurements come from, `world` which equations really hold if it is not the same ones |

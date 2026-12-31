@@ -28,6 +28,11 @@
   were set on 336 trainings with 24 laws and ranges, where they found 93 % of the wrong answers (more than 5 % off) and called no
   right one (less than 2 % off) wrong. On 128 trainings with 8 other laws they found 84 %, and again no right one was called wrong.
   Every answer was asked against four others, drawn four times. Three signs without other networks found 39 % and 45 %.
+- The test in the playground scales the columns and chooses settings from the rows that are learned from alone. Changing the rows that
+  are held back changes nothing in what is learned. The interval of a difference is the corrected one of Nadeau and Bengio, divided
+  among all others that are compared: splits share most of their rows, and the usual interval would be far too narrow. A typed-in
+  line gets the errors of the linear regression of scikit-learn in every split. Among models that are equally good a difference is
+  rarely claimed (`tests/unit/test_fair_test.py`).
 - A run says where it ended: `minimum`, `local_minimum`, `saddle`, `diverged`, `step_limit`,
   `finished` (a search has tried everything) or `outside` (a valley beyond the range of an own function).
 - Every step returns a `state` text to send back with the next one. It holds the exact position and
