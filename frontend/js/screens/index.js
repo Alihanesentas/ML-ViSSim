@@ -1,0 +1,17 @@
+// All screens of the lab. A new one is one file and one line here.
+import { compare } from "./compare.js";
+import { data } from "./data.js";
+import { features } from "./features.js";
+import { groups } from "./groups.js";
+import { maze } from "./maze.js";
+import { predictions } from "./predictions.js";
+import { training } from "./training.js";
+
+export const SCREENS = [features, training, predictions, data, groups, compare, maze];
+
+// The first one is there at the beginning.
+export const LAYOUTS = {
+  "Everything": [["features", 4, 1], ["training", 2, 1], ["data", 2, 1], ["predictions", 2, 1], ["compare", 2, 1]],
+  "What the model does": [["features", 4, 2], ["predictions", 2, 1], ["training", 2, 1]],
+  "The rows": [["data", 3, 1, { map: "pca" }], ["data", 3, 1, { map: "umap" }], ["groups", 3, 1], ["predictions", 3, 1]],
+};

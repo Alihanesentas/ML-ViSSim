@@ -4,6 +4,7 @@ import numpy as np
 
 from core.errors import InvalidInput
 from labs import dimensions
+from services.clusters import cluster_steps
 from services.playground.own_data import Rows
 from services.playground.own_model import OwnModel
 
@@ -95,3 +96,18 @@ def map_rows(rows: Rows, kind: str, neighbours: int = NEIGHBOURS, least: float =
     near = dimensions.nearest(x)
     kept = float((near & dimensions.nearest(places)).sum() / near.sum())
     return {"kind": kind, "places": places.tolist(), "kept": kept, "rows": len(x)} | told
+
+
+def groups(rows: Rows, count: int) -> list[list[int]]:
+    """The groups of the first rows after every step of k-means on all columns and all rows."""
+    x = even(rows.columns)
+    centres = cluster_steps.first_centres(x, min(count, len(x)), "spread", 0)
+    labels, _squares = cluster_steps.join(x, centres)
+    told = [labels]
+    for _ in range(100):
+        centres = cluster_steps.move(x, labels, centres)
+        labels, _squares = cluster_steps.join(x, centres)
+        if (labels == told[-1]).all():
+            break
+        told.append(labels)
+    return [one[:MOST_MAPPED].tolist() for one in told]

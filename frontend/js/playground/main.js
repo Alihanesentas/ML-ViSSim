@@ -23,7 +23,7 @@ import { colorOfEquation, drawFound, drawInside, drawShares, prepareInside } fro
 import { between } from "./table.js";
 import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
-import { begin, showLab, stepLab } from "./lab.js";
+import { begin, layOut, showLab, stepLab } from "./lab.js";
 import { connectTest, leaveTest, showTest, testOf } from "./test.js";
 
 const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
@@ -62,7 +62,7 @@ const columns = () => (state.plan.data.kind === "table" ? (state.table?.columns 
 
 /** What the backend gets of a plan. */
 function asked(plan) {
-  const { kind, ...data } = plan.data, { mode, test, ...rest } = plan;
+  const { kind, ...data } = plan.data, { mode, test, screens, ...rest } = plan;
   return { ...rest, data: kind === "table" ? { kind, content: state.table?.content ?? "", target: data.target, scaled: data.scaled, share: data.share, seed: data.seed } : { kind, ...data } };
 }
 
@@ -1009,7 +1009,8 @@ function open(plan) {
   state.plan = plan;
   state.names = Object.keys(plan.weights);
   showAll();
-  showMode(plan.loss && !plan.equations.length && !plan.law ? plan.mode : "build");
+  showMode("build");
+  layOut(plan);
 }
 
 /** Other columns need another formula: a weight for each of the first ones, and one alone. */
@@ -1078,7 +1079,7 @@ function recall() {
       ...training, formula: kept.formula, loss: kept.loss, weights: numbers(kept.weights), walkers: walkers.length ? walkers : [fresh("Adam")], data,
       fixed: Array.isArray(kept.fixed) ? kept.fixed.filter((name) => typeof name === "string") : [], axes: Array.isArray(kept.axes) ? kept.axes : null,
       steps: Number.isInteger(kept.steps) && kept.steps >= 10 && kept.steps <= 2000 ? kept.steps : 300, pieces: [3, 5, 10].includes(kept.pieces) ? kept.pieces : 1, show: ["fit", "map", "inside"].includes(kept.show) ? kept.show : "space", sides: Array.isArray(kept.sides) && kept.sides.length === 2 ? kept.sides : null,
-      mode: kept.mode === "test" ? "test" : "build", test: kept.test,
+      mode: kept.mode === "test" ? "test" : "build", test: kept.test, screens: kept.screens,
     });
   } catch {
     // An address from elsewhere, or none.
@@ -1096,7 +1097,7 @@ const TOUR = [
 showPages();
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
-begin({ state, valuesOf, asked: () => asked(state.plan) });
+begin({ state, valuesOf, asked: () => asked(state.plan), remember });
 connect();
 // The page list leads here twice: to the models, and to the equations.
 const first = new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;

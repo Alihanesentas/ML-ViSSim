@@ -1,0 +1,172 @@
+// The desk of the lab: it lays screens side by side and hands each of them what it has said it takes. It knows no screen.
+//
+// A screen is one file that says
+//   name, title, group
+//   takes:    what has to be there: "table" (the rows), "model", "training" (its steps). Nothing for one with a world of its own
+//   gives:    a word for what it hands on, one value for every row, or nothing
+//   follows:  what makes it draw again besides what it takes: "step", "row", "given"
+//   settings: [{ name, label, options(board) }], shown above it and kept with the layout
+//   size:     [columns, rows] on the desk at first
+//   open(host, desk): gives { show(board, { large, changed }), close() }
+// and nothing else about it is known here. The list of all screens is index.js.
+import { ApiError, post } from "../core/api.js";
+import { drawing, element } from "../core/format.js";
+import { say } from "../core/page.js";
+import { SCREENS, LAYOUTS } from "./index.js";
+
+const ACROSS = 6, FEWEST = 2, ROWS = 2;
+const icon = (d) => drawing("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, drawing("path", { d }));
+const WORDS = { table: "a table", model: "a model", training: "a training" };
+
+export class Desk {
+  /** changed(): the layout is another one, so the page can remember it. along(things, board): what else changes with them */
+  constructor(host, { changed, along = () => ({}) }) {
+    Object.assign(this, { host, changed, along, open: [], board: { given: {} }, answers: new Map(), latest: 0 });
+    this.watcher = new ResizeObserver((all) => this.#of(all, (one) => this.#show(one, ["size"])));
+    // What nobody sees is not drawn: on a phone that is most of it.
+    this.sight = new IntersectionObserver((all) => this.#of(all, (one, { isIntersecting }) => { one.seen = isIntersecting; if (isIntersecting && one.missed.size) this.#show(one, []); }));
+  }
+
+  #of(entries, act) { for (const entry of entries) { const one = this.open.find(({ host }) => host === entry.target); if (one) act(one, entry); } }
+
+  // ---- What the screens share
+
+  /** Puts things on the desk. Whoever takes or follows one of them draws again. */
+  put(some) {
+    const things = { ...some, ...this.along(some, this.board) };
+    if (things.table && things.table !== this.board.table) this.answers.clear();
+    Object.assign(this.board, things);
+    const names = Object.keys(things);
+    for (const one of this.open) if (names.some((name) => one.kind.takes.includes(name) || one.kind.follows?.includes(name))) this.#show(one, names);
+  }
+
+  /** What a screen can do besides drawing. */
+  #reach(one) {
+    return {
+      put: (things) => this.put(things),
+      say: (text) => { if (one.said.textContent !== text) one.said.textContent = text; },
+      settings: one.settings,
+      /** The same question is asked only once, whoever asks it. It carries only what the screen has said it takes. */
+      ask: (path, more = {}) => {
+        const { data, ...model } = this.request(), body = { data, ...(one.kind.takes.includes("model") ? model : {}), ...more }, key = JSON.stringify([path, body]);
+        if (!this.answers.has(key)) this.answers.set(key, post(path, body).catch((error) => { this.answers.delete(key); throw error; }));
+        return this.answers.get(key);
+      },
+      /** One value for every row. It is gone when the screen is closed. */
+      give: (values, label) => { this.board.given = { ...this.board.given, [one.id]: { label, values, from: one.id } }; this.put({ given: this.board.given }); },
+      again: () => this.#show(one, []),
+    };
+  }
+
+  #show(one, changed) {
+    for (const name of changed) one.missed.add(name);
+    const without = one.kind.takes.find((name) => !this.board[name]);
+    one.host.classList.toggle("without", !!without);
+    if (without) return void one.reach.say(`needs ${WORDS[without]}`);
+    if (!one.seen) return;
+    const all = [...one.missed];
+    one.missed.clear();
+    if (all.some((name) => name === "given" || name === "table" || name === "model")) this.#controls(one);
+    try { one.screen.show(this.board, { large: one.at[0] > 3 && one.at[1] > 1, changed: all }); } catch (error) { if (!(error instanceof ApiError)) throw error; say(error.message); }
+  }
+
+  #controls(one) {
+    one.more.replaceChildren(...(one.kind.settings ?? []).map(({ name, label, options }) => {
+      const list = Object.entries(options(this.board));
+      if (!list.some(([value]) => value === String(one.settings[name]))) one.settings[name] = list[0][0];
+      return element("select", { "aria-label": label, title: label, onchange: ({ target }) => { one.settings[name] = target.value; this.#show(one, [name]); this.changed(); } }, ...list.map(([value, text]) => element("option", { value, selected: value === String(one.settings[name]) }, text)));
+    }));
+  }
+
+  // ---- What lies where
+
+  fits(kind) { return kind.takes.every((name) => this.board[name]); }
+
+  add(name, { at, settings } = {}) {
+    const kind = SCREENS.find((one) => one.name === name);
+    if (!kind) return;
+    const id = `${name}-${++this.latest}`, button = (label, d, onclick) => element("button", { type: "button", "aria-label": `${label} ${kind.title}`, title: label, onclick }, icon(d));
+    const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...settings }, at: [...(at ?? kind.size)], said: element("p", {}), more: element("div", { class: "more" }) };
+    const body = element("div", { class: "body" }), corner = element("i", { class: "corner", "aria-hidden": "true" });
+    const head = element("header", {}, element("h2", {}, kind.title), one.said, one.more, button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.#large(one)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
+    one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, body, corner);
+    this.host.append(one.host);
+    this.open.push(one);
+    one.reach = this.#reach(one);
+    one.screen = kind.open(body, one.reach);
+    this.#movable(one, head, corner);
+    this.#lay(one);
+    this.watcher.observe(one.host);
+    this.sight.observe(one.host);
+    this.#show(one, []);
+    this.changed();
+    return one;
+  }
+
+  close(one) {
+    this.watcher.unobserve(one.host);
+    this.sight.unobserve(one.host);
+    one.screen.close?.();
+    one.host.remove();
+    this.open.splice(this.open.indexOf(one), 1);
+    if (one.id in this.board.given) { const { [one.id]: gone, ...given } = this.board.given; this.put({ given }); }
+    this.changed();
+  }
+
+  #lay(one) { one.host.style.gridColumn = `span ${one.at[0]}`; one.host.style.gridRow = `span ${one.at[1]}`; }
+
+  #large(one) {
+    const was = one.before;
+    for (const other of this.open) if (other.before) { other.at = other.before; other.before = null; this.#lay(other); }
+    if (!was) { one.before = one.at; one.at = [4, 2]; this.#lay(one); }
+    this.changed();
+  }
+
+  /** The head moves a screen to the place of another one, the corner makes it larger or smaller. */
+  #movable(one, head, corner) {
+    const drag = (grip, move) => {
+      grip.addEventListener("pointerdown", (event) => {
+        if (event.target.closest("button, select") || event.pointerType === "touch" || event.button) return;
+        grip.setPointerCapture(event.pointerId);
+        one.host.classList.add("moving");
+        const go = (now) => move(now), end = () => { grip.removeEventListener("pointermove", go); one.host.classList.remove("moving"); this.changed(); };
+        grip.addEventListener("pointermove", go);
+        grip.addEventListener("lostpointercapture", end, { once: true });
+        event.preventDefault();
+      });
+    };
+    drag(head, ({ clientX, clientY }) => {
+      const other = this.open.find(({ host }) => { const box = host.getBoundingClientRect(); return host !== one.host && clientX > box.left && clientX < box.right && clientY > box.top && clientY < box.bottom; });
+      if (!other) return;
+      const from = this.open.indexOf(one), to = this.open.indexOf(other);
+      this.open.splice(from, 1);
+      this.open.splice(to, 0, one);
+      other.host[to > from ? "after" : "before"](one.host);
+    });
+    drag(corner, ({ clientX, clientY }) => {
+      const box = one.host.getBoundingClientRect(), unit = this.host.clientWidth / ACROSS, tall = box.height / one.at[1];
+      const at = [Math.min(Math.max(Math.round((clientX - box.left) / unit), FEWEST), ACROSS), Math.min(Math.max(Math.round((clientY - box.top) / tall), 1), ROWS)];
+      if (at.join() === one.at.join()) return;
+      one.at = at;
+      this.#lay(one);
+    });
+  }
+
+  /** The layout as something that fits into an address. */
+  get layout() { return this.open.map(({ kind, at, before, settings }) => [kind.name, ...(before ?? at), settings]); }
+  set layout(list) {
+    for (const one of [...this.open]) this.close(one);
+    for (const [name, across, down, settings] of list) this.add(name, { at: [across, down], settings });
+  }
+
+  // ---- The plus
+
+  /** What can be added, in the words of the screens themselves. What does not fit the model does not appear. */
+  menu(chosen) {
+    const groups = new Map();
+    for (const kind of SCREENS) if (this.fits(kind)) groups.set(kind.group, [...(groups.get(kind.group) ?? []), kind]);
+    const list = (title, items) => element("div", { role: "group", "aria-label": title }, element("h3", {}, title), ...items);
+    return [...[...groups].map(([title, kinds]) => list(title, kinds.map((kind) => element("button", { type: "button", onclick: () => { chosen(); this.add(kind.name).host.scrollIntoView({ block: "nearest" }); } }, kind.title)))),
+      list("Layouts", Object.entries(LAYOUTS).map(([name, layout]) => element("button", { type: "button", onclick: () => { chosen(); this.layout = layout; } }, name)))];
+  }
+}

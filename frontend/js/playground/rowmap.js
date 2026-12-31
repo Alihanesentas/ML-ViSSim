@@ -3,7 +3,7 @@ import { prepare } from "../core/neurons.js";
 import { cssColor } from "../core/theme.js";
 import { colorOf } from "./map.js";
 
-const EDGE = 14, NEAR = 18;
+const EDGE = 14, NEAR = 18, COLORS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6"];
 
 export class RowMap {
   /** onpick(i): somebody has chosen a row */
@@ -16,7 +16,8 @@ export class RowMap {
   }
 
   /**
-   * places: [[x, y], ...], parts: for every row where its colour lies, from 0 to 1, chosen: the row that is marked
+   * places: [[x, y], ...], chosen: the row that is marked
+   * parts: for every row where its colour lies, from 0 to 1, or groups: the number of its group
    * ways: { column: [x, y] }, how far one step of a column leads. Only a straight map has them.
    */
   show(now) {
@@ -32,19 +33,20 @@ export class RowMap {
 
   draw() {
     if (!this.now || !this.canvas.isConnected) return;
-    const { places, parts, chosen, ways } = this.now, { pen, width, height } = prepare(this.canvas);
+    const { places, parts, groups, chosen, ways } = this.now, { pen, width, height } = prepare(this.canvas);
     if (width < 40 || height < 40) return;
     const ends = [0, 1].map((k) => places.reduce(([low, high], at) => [Math.min(low, at[k]), Math.max(high, at[k])], [Infinity, -Infinity]));
     const [[left, right], [bottom, top]] = ends, unit = Math.min((width - 2 * EDGE) / (right - left || 1), (height - 2 * EDGE) / (top - bottom || 1));
     const place = ([x, y]) => [width / 2 + (x - (left + right) / 2) * unit, height / 2 - (y - (bottom + top) / 2) * unit];
     this.at = places.map(place);
     const radius = Math.min(Math.max(Math.sqrt((width * height) / places.length) / 9, 2), 4.5);
+    const colors = groups && COLORS.map((name) => `rgb(${cssColor(name)})`);
     pen.strokeStyle = `rgb(${cssColor("--stage")})`;
     pen.lineWidth = 0.75;
     this.at.forEach(([x, y], i) => {
       pen.beginPath();
       pen.arc(x, y, radius, 0, 7);
-      pen.fillStyle = `rgb(${colorOf(parts[i])})`;
+      pen.fillStyle = groups ? colors[groups[i] % colors.length] : `rgb(${colorOf(parts[i])})`;
       pen.fill();
       pen.stroke();
     });

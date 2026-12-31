@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="css/maze.css">
 <script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
 <script type="module" src="js/maze/main.js"></script>
+<script>if (new URLSearchParams(location.search).get("screen")) document.documentElement.classList.add("screen-only");</script><style>.screen-only main { display: flex !important; flex-direction: column; height: 100vh; min-height: 0; padding: 0 !important; gap: 0; } .screen-only main > :not(#stage) { display: none !important; } .screen-only #stage { flex: 1; border-radius: 0; } .screen-only :is(#speed, #film) { display: none; } .screen-only body { min-height: 0; }</style>
 </head>
 <body>
 <main>
