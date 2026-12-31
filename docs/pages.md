@@ -142,7 +142,7 @@ to the section of the current page.
   surface can be generated as well.
 - Type an update rule of your own, line by line, and compare it with the known ones. The page writes back how it reads the rule and what
   the rule does.
-- Choose a transparent surface, a solid block or a contour map. Click a step to read its w0, w1 and cost.
+- Choose a transparent surface, a solid block or a contour map. Click a step to read its w0, w1 and cost. Move the pointer near a step to see its w0 and w1.
 - Double-click the surface to set the start, or double-tap on a phone.
 - Every built-in model has settings: loss, L1 and L2 penalty, power, activation, number of neurons, shape of the test functions and more.
 - Learning rate schedules: ten, from a constant rate to one cycle. **Steps** shows the rate next to the length of every step.

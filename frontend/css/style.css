@@ -1,8 +1,7 @@
 @import url(help.css);
-@font-face {
-  font-family: "Instrument Sans"; src: url(../vendor/instrument-sans.woff2) format("woff2"); font-weight: 400 700; font-display: swap;
-  unicode-range: U+0020-024F, U+2010-2027, U+2030-205E, U+20AC, U+2122, U+2212;
-}
+@font-face { font-family: Barlow; src: url(../vendor/barlow-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Barlow; src: url(../vendor/barlow-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: Barlow; src: url(../vendor/barlow-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
 :root {
   color-scheme: dark;
   /* Dark and without a colour of its own: a colour on the page always belongs to something calculated. */
@@ -23,30 +22,23 @@
   --run-4: #ff7cc0;
   --run-5: #ffcf57;
   --run-6: #5cdcf0;
-  /* The walks over a surface. The light look has its own, because its ground is yellow and red. */
-  --way-1: var(--run-1);
-  --way-2: var(--run-2);
-  --way-3: var(--run-3);
-  --way-4: var(--run-4);
-  --way-5: var(--run-5);
-  --way-6: var(--run-6);
+  /* The walks over a surface: light on a deep ground here, and dark on a pale one in the light look. */
+  --way-1: #f4f6fa;
+  --way-2: #ffc27d;
+  --way-3: #8ff0cf;
+  --way-4: #ffa3c7;
+  --way-5: #f3ec8f;
+  --way-6: #9fd4ff;
   --low: #2c3138;
   --high: #c6ccd4;
   --wall: #26223a;
   --net: #ddd9ea;
   /* The dark edge of a path on the surface */
   --edge: #15121d;
-  --contour: #f0eef6;
-  --contour-high: #f0eef6;
-  --contour-plain: #f0eef6;
+  /* Lines of equal height: dark under light paths, and light under dark ones */
+  --contour: #0b0d12;
   /* What is lent a colour of its own beside the runs */
   --violet: #8272b0;
-  /* From the lowest place to the highest. In the dark deep places are dark, in one hue that none of the paths has. */
-  --depth-0: #1d1737;
-  --depth-1: #382c63;
-  --depth-2: #5a4a8c;
-  --depth-3: #8272b0;
-  --depth-4: #aea1ce;
   --lift: 0 0 0 1px var(--line);
   --round: 3px;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -56,8 +48,8 @@
   --strong: #ffffff;
   /* Where a field of two colours says nothing */
   --none: #282c32;
-  --map: var(--depth-3);
-  font: 14px/1.45 "Instrument Sans", "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  --map: #8a909a;
+  font: 15px/1.4 Barlow, "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
 }
 /* The light look has the same colours for the same things. They are darker here, so that they can be read. */
 :root[data-theme=light] {
@@ -78,33 +70,24 @@
   --run-4: #b32673;
   --run-5: #856000;
   --run-6: #0a7086;
-  /* None of these is a colour of that ground, also for those who see red and green alike. */
-  --way-1: #1a66d8;
-  --way-2: #0b6b5e;
-  --way-3: #a63ccb;
-  --way-4: #15181c;
-  --way-5: #5b6675;
-  --way-6: #2c6e1f;
+  --way-1: #1b2a4a;
+  --way-2: #7a2e12;
+  --way-3: #0d4f45;
+  --way-4: #6b1d52;
+  --way-5: #4b4a12;
+  --way-6: #15181c;
   --low: #cfd4db;
   --high: #f4f5f7;
   --wall: #e8dcd6;
   --net: #4b4a55;
   --edge: #ffffff;
-  --contour: #4a0f0a;
-  --contour-high: #ffd9b0;
-  --contour-plain: #2f3238;
+  --contour: #ffffff;
   --violet: #7566b0;
-  /* Yellow, orange, crimson, like the bright heart of a nebula. The lightness falls evenly with the height. */
-  --depth-0: #fbe176;
-  --depth-1: #f7a623;
-  --depth-2: #e66003;
-  --depth-3: #b72728;
-  --depth-4: #7c0f26;
   --bad: #c22736;
   --rim: #ffffff;
   --strong: #15181c;
   --none: #eceef1;
-  --map: #c0563a;
+  --map: #7b828c;
 }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
@@ -252,6 +235,8 @@ canvas.on-step { cursor: pointer; }
 .step-line { width: 1px; height: 1px; margin-top: -.5px; transform-origin: 0 50%; background: color-mix(in srgb, var(--ink) 55%, transparent); }
 .step-words { position: absolute; left: 0; top: 0; margin: 0; display: grid; justify-items: start; gap: 2px; font-size: 11px; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--ink) 85%, transparent); text-shadow: 0 0 2px var(--stage), 0 0 3px var(--stage), 0 0 5px var(--stage); }
 .step-words b { display: grid; justify-items: end; padding: 1px 6px; font-weight: 500; font-size: 12px; color: color-mix(in srgb, var(--run) 55%, var(--ink)); --edge-of: linear-gradient(currentColor, currentColor); background: var(--edge-of) 0 0 / 4px 1px, var(--edge-of) 0 100% / 4px 1px, var(--edge-of) 100% 0 / 4px 1px, var(--edge-of) 100% 100% / 4px 1px; background-repeat: no-repeat; border: solid currentColor; border-width: 0 1px; }
+.near-step { justify-items: center; transition: opacity .12s linear; animation: near .18s var(--ease); }
+@keyframes near { from { opacity: 0; } }
 #view { position: absolute; left: 16px; right: 16px; top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; pointer-events: none; }
 #view > .switch + :is(.switch, .toggle) { padding-left: 18px; border-left: 1px solid var(--line); }
 #view > * { pointer-events: auto; }
@@ -263,7 +248,7 @@ canvas.on-step { cursor: pointer; }
 .toggle :focus-visible + i { outline: 2px solid var(--run-1); outline-offset: 2px; }
 input[type=checkbox] { accent-color: var(--ink); }
 #depth-scale { position: absolute; right: 16px; top: calc(28px + var(--company, 64px)); height: 150px; display: grid; grid-template-columns: auto 10px; grid-template-rows: auto 1fr auto; column-gap: 8px; justify-items: end; font-size: 13px; color: color-mix(in srgb, var(--ink) 80%, var(--soft)); font-variant-numeric: tabular-nums; pointer-events: none; text-shadow: 0 0 4px var(--stage), 0 0 2px var(--stage); }
-#depth-scale b { grid-area: 1 / 2 / -1 / 3; width: 10px; background: linear-gradient(to top, var(--depth-0), var(--depth-1), var(--depth-2), var(--depth-3), var(--depth-4)); }
+#depth-scale b { grid-area: 1 / 2 / -1 / 3; width: 10px; }
 #depth-scale span { grid-column: 1; align-self: center; }
 #places, #stages { position: absolute; left: 16px; bottom: 62px; display: flex; flex-wrap: wrap; gap: 0 18px; }
 /* Words over the picture: a dark edge keeps them readable, a frame each would hide it. */

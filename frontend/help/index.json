@@ -101,8 +101,7 @@
       "log": "Logarithmic: low values are stretched and high ones compressed, so minima in a steep surface become visible. Heights are no longer proportional."
     }
   },
-  "#view .toggle:has(#depth)": "Colours the surface by its cost. The computation stays the same.",
-  "#view .toggle:has(#redshift)": "Colours the surface like the redshift of light, from red at the highest cost to violet at the lowest. Every colour covers the same share of the height.",
+  "#view .toggle:has(#depth)": "Colours the surface by its cost like the redshift of light: red far above the minimum, violet close to it. The computation stays the same.",
   "#swarm-for": {
     "name": "Algorithm of the 256 starts",
     "text": "Which of your algorithms the 256 runs use.",
