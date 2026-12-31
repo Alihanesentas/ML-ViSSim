@@ -22,7 +22,7 @@ function show([href, name, picture, text]) {
   shown.replaceChildren(element("img", { src: sourceOf(picture), "data-picture": picture, alt: "", width: 640, height: 400 }), element("span", {}, element("b", {}, name), text));
 }
 show(groups[0][1][0]);
-document.querySelector("#index").replaceChildren(...groups.map(([group, pages]) => element("section", {}, element("h3", {}, group), ...pages.map(([href, name]) => element("a", { href }, name)))));
+document.querySelector("#index").replaceChildren(...groups.map(([group, pages]) => element("section", {}, element("h3", {}, element("a", { href: `?category=${slug(group)}` }, group, " ", element("small", {}, pages.length))), ...pages.map(([href, name]) => element("a", { href }, name)))));
 for (const kind of ["pointerover", "focusin"]) document.querySelector("#index").addEventListener(kind, ({ target }) => { const page = described[target.getAttribute?.("href")]; if (page) show(page); });
 
 // The chosen category stands in the address, so that a link leads to it and the button Back works.
@@ -47,7 +47,7 @@ function choose() {
   // On a phone the categories are one long line.
   document.querySelector("#categories [aria-current]").scrollIntoView({ block: "nearest", inline: "nearest" });
 }
-document.querySelector("#categories").addEventListener("click", (event) => {
+for (const list of document.querySelectorAll("#categories, #index h3")) list.addEventListener("click", (event) => {
   const to = event.target.closest("a");
   // A click that asks for a new tab gets one.
   if (!to || event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;

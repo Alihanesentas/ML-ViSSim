@@ -81,19 +81,23 @@ input[type=range]::-webkit-slider-thumb { width: 3px; height: 100%; margin: 0; b
 input[type=range]::-moz-range-thumb { width: 3px; height: 100%; border-radius: 0; box-shadow: none; }
 .setting { position: relative; display: flex; align-items: center; min-height: 32px; margin-top: 3px; padding: 3px 9px; line-height: 1.15; }
 .setting > input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; }
+.setting > :not([type=range]) { z-index: 1; }
 .setting > span { position: relative; flex: 0 1 auto; pointer-events: none; }
 .setting > input[type=number], .setting:has(> .info) input[type=number] { position: relative; order: 3; flex: none; width: 62px; height: 26px; margin: 0 0 0 auto; }
 .setting input[type=number]:is(:hover, :focus) { background: var(--panel); }
 .setting:has(> .info) > .info { position: relative; order: 2; right: auto; top: auto; translate: none; margin-left: 7px; }
-.row { gap: 0 8px; min-height: 32px; margin-top: 3px; padding: 0 9px; background: var(--field); }
-.row:has(> .info) { padding-right: 30px; }
-.row > .info { right: 8px; }
-.row :is(input, select) { height: 32px; border-color: transparent; }
-.row select { text-align: right; text-align-last: right; }
+#setup .row { display: flex; align-items: center; gap: 0; min-height: 32px; margin-top: 3px; padding: 0 9px; background: var(--field); }
+#setup .row > .info { position: relative; order: 1; right: auto; top: auto; translate: none; margin-left: 7px; }
+#setup .row > :is(input, select) { order: 2; flex: 0 1 auto; width: auto; max-width: 68%; height: 32px; margin-left: auto; border-color: transparent; background-color: transparent; font-weight: 400; }
+#setup .row > input { width: 84px; }
+.row select { padding: 0 16px 0 8px; text-align: right; text-align-last: right; background-position: right 0 center; }
 .row input { padding-right: 0; }
 .wide :is(input, textarea), .own-feature input, .range input { padding: 0 8px; background: var(--field); border-color: transparent; }
 :is(#setup, fieldset, .controls, [role=tabpanel]) > select, .walker select { height: 34px; padding: 0 24px 0 9px; background-color: var(--field); background-position: right 9px center; border-color: transparent; font-weight: 500; }
-#setup > select { width: 100%; }
+#setup > select, #setup #method, #setup > select:has(+ .info), fieldset > select:has(+ .info):not(label *) { display: inline-block; width: 100%; }
+:is(#setup, fieldset) > select + .info { z-index: 1; margin-left: -46px; background: var(--field); }
+#setup button:has(+ .info):not(.own-feature *, .buttons *, .pair *, .switch *) { width: 100%; }
+#setup button + .info:not(.own-feature *, .buttons *, .pair *, .switch *) { margin-left: -24px; }
 button { border-color: transparent; background: var(--field); }
 button:hover:not(:disabled) { border-color: transparent; background: var(--part-of); }
 .remove, .leave { background: none; }
@@ -106,6 +110,7 @@ button:hover:not(:disabled) { border-color: transparent; background: var(--part-
 .switch span:hover { background: var(--part-of); }
 .switch :checked + span, .switch [aria-current] span { background: var(--press); color: var(--on-press); }
 .switch > .info { margin-left: 7px; }
+#view > * { flex: none; }
 #view { left: 12px; top: 12px; right: 12px; gap: 6px 10px; }
 #view > .switch + :is(.switch, .toggle) { padding-left: 0; border: 0; }
 .toggle { padding: 5px 10px 5px 8px; background: var(--field); }
@@ -152,8 +157,8 @@ button:hover:not(:disabled) { border-color: transparent; background: var(--part-
   .pages > details > summary { font-size: 38px; }
   .pages > details > summary small { padding: 10px; margin-top: 0; }
   .pages details details summary, .pages > details > div > a, .pages details details a { padding: 12px 14px; }
-  #setup > select { height: 48px; padding: 0 40px 0 14px; background-color: var(--field); background-position: right 16px center; }
-  #setup > select + .info { margin-top: -54px; margin-right: 34px; background: none; }
+  #setup > select { flex: none; height: 48px; padding: 0 64px 0 14px; background-color: var(--field); background-position: right 16px center; }
+  #setup > select + .info { width: 22px; height: 48px; margin: -48px 34px 0 0; background: none; }
   #example-text:not(:empty) { padding: 10px 14px; }
   #setup > fieldset { margin: 0; padding: 0 14px 18px; border-top: 0; }
   #stage { margin: 0; }
@@ -166,28 +171,29 @@ button:hover:not(:disabled) { border-color: transparent; background: var(--part-
   .setting > input[type=number], .setting:has(> .info) input[type=number] { width: 76px; height: 40px; }
   .setting:has(> .info) > .info { margin: 0 0 0 4px; }
   .row { min-height: 46px; margin-top: 4px; }
-  .row :is(input, select) { height: 46px; }
+  #setup .row { min-height: 46px; }
+  #setup .row > :is(input, select) { height: 46px; }
   .switch span { padding: 11px 14px; }
   #view { left: 0; right: 0; top: 0; padding: 8px; gap: 8px; }
   .toggle { min-height: 40px; }
   #player { gap: 1px; }
-  #time { order: -2; flex: 1 0 100%; height: 40px; }
-  #player:has(> .info) #time { flex-basis: 100%; }
-  #player button, #player button:has(+ :not(button)), #player #reset { width: 50px; height: 46px; }
-  #player #play { width: 66px; }
-  #speed { order: 0; width: auto; margin: 0; }
+  #time { order: -2; flex: 1 0 100%; width: 100%; height: 40px; }
+  #player:has(> .info) #time { flex: 1 0 calc(100% - 44px); width: calc(100% - 44px); }
+  #player button, #player button:has(+ :not(button)), #player #reset { width: 44px; height: 46px; }
+  #player #play { width: 58px; }
+  #speed { order: 0; width: 104px; margin: 0; }
   #player select { height: 46px; }
-  #player > .info { order: 0; margin: 0 6px 0 0; }
-  #now { margin: 0 auto; min-width: 0; }
-  #places, #stages { left: 8px; right: 8px; bottom: 100px; }
+  #player > .info { order: -1; margin: 0 11px; }
+  #now { margin: 0 auto; padding: 0 4px; min-width: 0; font-size: 14px; }
+  #places, #stages { left: 8px; right: 8px; bottom: 98px; }
   #places button, #stages button { height: 40px; }
 }
 
 /* ---- The list of all simulations */
 body:has(> #index) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 740px); align-content: start; padding: 0 0 40px; }
 body:has(> #index) > * { grid-column: 1 / -1; margin-inline: 0; padding-inline: 28px; }
-body:has(> #index) > .top { grid-column: 1; display: flex; flex-direction: column; padding-block: 20px 26px; background: var(--panel); }
-body:has(> #index) > .top:not(:has(+ [hidden])) { min-height: 430px; }
+body:has(> #index) > .top { grid-column: 1; display: flex; flex-direction: column; align-items: flex-start; margin: 0; padding-block: 20px 26px; background: var(--panel); }
+body:has(> #index) > .top:not(:has(+ [hidden])) { min-height: 390px; }
 .in-pictures > .top { grid-column: 1 / -1 !important; }
 .top h1 { max-width: 7em; margin: 0 0 auto; font: 600 clamp(52px, 6.4vw, 92px)/.88 var(--large); letter-spacing: -.012em; }
 .in-pictures .top h1 { max-width: none; font-size: clamp(44px, 5vw, 72px); margin-bottom: 16px; }
@@ -198,7 +204,8 @@ body:has(> #index) > .top:not(:has(+ [hidden])) { min-height: 430px; }
 .actions a:hover { background: var(--part-of); }
 .actions .first:hover { background: var(--strong); }
 .top #theme { top: 20px; right: 20px; background: var(--field); }
-#shown { grid-column: 2 !important; position: relative; display: block; min-height: 430px; padding: 0 !important; border-left: 2px solid var(--seam); background: var(--stage); color: var(--ink); text-decoration: none; overflow: hidden; }
+#shown { grid-column: 2 !important; position: relative; display: block; min-height: 390px; padding: 0 !important; border-left: 2px solid var(--seam); background: #191c20; color: var(--ink); text-decoration: none; overflow: hidden; }
+:root[data-theme=light] #shown { background: #fbfcfd; }
 #shown[hidden] { display: none; }
 #shown img { position: absolute; inset: 0; width: 100%; height: calc(100% - 62px); object-fit: cover; }
 #shown span { position: absolute; inset: auto 0 0; display: block; height: 62px; padding: 9px 16px; background: var(--panel); border-top: 2px solid var(--seam); color: var(--soft); font-size: 14px; line-height: 1.3; overflow: hidden; }
@@ -209,9 +216,14 @@ body:has(> #index) > .top:not(:has(+ [hidden])) { min-height: 430px; }
 #categories .view { display: flex; gap: 1px; margin-left: auto; }
 #categories .view a { padding: 4px 10px; background: var(--field); color: var(--ink); font-size: 14px; }
 #categories .view [data-on] { background: var(--press); color: var(--on-press); }
-#index { columns: 5 210px; column-gap: 24px; padding-block: 20px 24px; background: var(--panel); border-top: 2px solid var(--seam); }
-#index section { break-inside: avoid; margin: 0 0 18px; }
+#index { columns: 5 210px; column-gap: 24px; padding-block: 16px 10px; background: var(--panel); border-top: 2px solid var(--seam); }
+#index section { break-inside: avoid; margin: 0 0 14px; }
 #index h3 { margin: 0 0 3px; font: 600 20px/1.1 var(--large); }
+#index h3 a { font: inherit; }
+#index h3 small { color: var(--soft); font: 400 13px/1 Barlow, sans-serif; }
+#index h3 a:is(:hover, :focus-visible) small { color: inherit; }
+/* Its headings are the categories already. */
+@media (min-width: 861px) { body:not(.in-pictures) #categories > a:not([data-category=""]) { display: none; } }
 #index a { display: block; margin: 0 -8px; padding: 2px 8px; color: var(--ink); font-size: 15px; line-height: 1.35; text-decoration: none; }
 #index a:is(:hover, :focus-visible) { background: var(--press); color: var(--on-press); outline: 0; }
 #way, .open { padding-block: 30px 0; }
@@ -246,7 +258,7 @@ body:has(> #index) > footer { margin-top: 40px; border-top: 2px solid var(--seam
   #shown { grid-column: 1 !important; min-height: 0; aspect-ratio: 1.35; border: 0; border-top: 2px solid var(--seam); }
   #categories { gap: 0 20px; padding-block: 0; background: var(--band); }
   #categories > a { padding: 13px 0; font-size: 16px; }
-  #categories .view { order: -1; position: sticky; left: 0; margin: 0; box-shadow: 0 0 0 8px var(--band); }
+  #categories .view { order: -1; flex: none; margin: 0; }
   #categories .view a { padding: 10px; }
   #index { columns: 1; padding-block: 16px; }
   #index h3 { font-size: 24px; margin-bottom: 4px; }
@@ -275,4 +287,43 @@ body:has(> #ruler) .number { padding: 10px 14px; background: var(--field); }
   body:has(> #ruler) article { width: 100%; padding: 0 20px; }
   article h1 { font-size: 60px; }
   article h2 { font-size: 40px; }
+}
+
+/* ---- The playground: its bench is a panel too, and what is written stands in the dark */
+#bench { --page: var(--panel); background: var(--panel); }
+#bench .editor, #setup .editor, #small-formula { border-color: transparent; background: var(--stage); }
+.sheet .top #fold { background: none; }
+#bench select { background-color: var(--field); padding-left: 9px; }
+#view select { height: 31px; padding: 0 22px 0 9px; border: 0; background-color: var(--field); background-position: right 8px center; }
+#weights .weight { margin-top: 6px; }
+
+/* ---- The slides */
+body:has(> #slides) { --page: var(--panel); background: var(--seam); }
+body:has(> #slides) > .top { min-height: 0; margin: 0; padding: 8px 10px 8px 20px; border: 0; border-bottom: 2px solid var(--seam); background: var(--band); }
+.slide { gap: 2px; padding: 0; grid-template-columns: minmax(300px, 34%) minmax(0, 1fr); }
+.slide .telling { display: flex; flex-direction: column; align-self: stretch; align-items: flex-start; padding: 22px 24px 24px; background: var(--panel); }
+.slide .telling h2 { margin: 0 0 18px; font: 600 clamp(38px, 4.2vw, 62px)/.92 var(--large); letter-spacing: -.01em; }
+.slide .telling > p { font-size: 17px; line-height: 1.4; }
+.slide .readout { width: 100%; margin-top: auto; border: 0; gap: 2px 0; }
+.slide :is(.readout dt, .readout dd) { padding: 7px 10px; border: 0; background: var(--field); }
+.slide .readout .unit { padding: 0 10px 2px; background: none; }
+.slide .stage .player { left: 0; right: 0; bottom: 0; gap: 0; background: var(--panel); border-top: 2px solid var(--seam); }
+.slide .player .play { width: 56px; height: 40px; border-radius: 0; }
+.slide .player input[type=range] { flex: 1; height: 40px; background: repeating-linear-gradient(90deg, var(--panel) 0 1px, transparent 1px 10%), linear-gradient(90deg, var(--part-of) var(--fill), var(--band) var(--fill)); }
+.slide .player output { padding: 0 14px; }
+body:has(> #slides) > footer { gap: 1px; margin: 0; padding: 0; border: 0; border-top: 2px solid var(--seam); background: var(--band); }
+body:has(> #slides) > footer nav { gap: 1px; margin: 0 auto 0 0; }
+body:has(> #slides) > footer nav button { height: 46px; padding: 0 16px; border: 0; background: var(--band); color: var(--soft); }
+body:has(> #slides) > footer nav button:hover { background: var(--field); }
+body:has(> #slides) > footer nav [aria-current] { background: var(--panel); color: var(--ink); font-weight: 600; }
+body:has(> #slides) > footer > button { margin: 0; height: 46px; min-width: 92px; }
+.slide.all { padding: 20px 24px; background: var(--panel); }
+.slide.all h2 { font: 600 clamp(38px, 4.2vw, 62px)/.92 var(--large); }
+.categories { columns: 5 210px; column-gap: 24px; }
+.categories h3 { font: 600 20px/1.1 var(--large); }
+.categories a { color: var(--ink) !important; font-size: 15px; }
+@media (max-width: 640px), (max-width: 1000px) and (orientation: portrait) {
+  .slide .telling { align-self: stretch; padding: 14px 16px 16px; border-top: 2px solid var(--seam); }
+  .slide .telling h2 { margin-bottom: 8px; font-size: 38px; }
+  .slide .telling > p { font-size: 16px; margin-bottom: 12px; }
 }
