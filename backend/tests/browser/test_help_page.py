@@ -103,3 +103,12 @@ def test_a_tap_opens_the_words_on_a_phone(browser, address):  # noqa: F811
         assert page.evaluate("document.documentElement.scrollWidth") <= 390
         sign.tap()
         expect(box).to_be_hidden()
+
+
+@pytest.mark.parametrize("place", ("index.html", "diffusion.html", "lab.html?page=swarms"))
+def test_the_sign_of_the_player_stands_in_the_line_of_the_time(browser, address, place):  # noqa: F811
+    with visited(browser, address + place, viewport={"width": 390, "height": 844}) as page:
+        sign = page.locator("#player > .info").bounding_box()
+        time = page.locator("#time").bounding_box()
+        assert sign["x"] >= time["x"] + time["width"]
+        assert sign["y"] < time["y"] + time["height"] / 2 < sign["y"] + sign["height"]
