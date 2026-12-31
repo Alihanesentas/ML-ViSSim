@@ -1,6 +1,6 @@
 <h1 align="center">ML-ViSSim</h1>
 
-<p align="center">58 interactive machine learning simulations that run in the browser: optimizers, neural networks, clustering, reinforcement learning, generative models and physics-informed networks.</p>
+<p align="center">Interactive machine learning simulations that run in the browser: optimizers, neural networks, clustering, reinforcement learning, generative models and physics-informed networks.</p>
 
 <p align="center">
   <a href="https://github.com/Alihanesentas/ML-ViSSim/actions/workflows/backend.yml"><img alt="Tests" src="https://github.com/Alihanesentas/ML-ViSSim/actions/workflows/backend.yml/badge.svg?branch=main"></a>
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html"><b>All 58 simulations</b></a>
+  <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html"><b>All simulations</b></a>
   &nbsp;·&nbsp;
   <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html#way"><b>Introduction in ten steps</b></a>
   &nbsp;·&nbsp;
@@ -29,7 +29,7 @@ values, and export the data and the algorithms as a notebook.
 | [![Diffusion model](frontend/assets/gallery/diffusion.webp)](https://alihanesentas.github.io/ML-ViSSim/diffusion.html) | [![Transformer attention](frontend/assets/gallery/attention.webp)](https://alihanesentas.github.io/ML-ViSSim/attention.html) | [![Q-learning and SARSA](frontend/assets/gallery/maze.webp)](https://alihanesentas.github.io/ML-ViSSim/maze.html) |
 | **[Diffusion model](https://alihanesentas.github.io/ML-ViSSim/diffusion.html)**<br>A denoising network generates a shape, a word or your own drawing from noise. | **[Transformer attention](https://alihanesentas.github.io/ML-ViSSim/attention.html)**<br>A small transformer trained in the browser, with the attention weights of every head. | **[Q-learning and SARSA](https://alihanesentas.github.io/ML-ViSSim/maze.html)**<br>Agents learn a maze. Click to place walls and see the values change. |
 
-The other 52 pages are listed by category in [docs/pages.md](docs/pages.md) and, with pictures, on the
+All pages are listed by category in [docs/pages.md](docs/pages.md) and, with pictures, on the
 [website](https://alihanesentas.github.io/ML-ViSSim/simulations.html).
 
 ## Verification
