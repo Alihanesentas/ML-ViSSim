@@ -847,7 +847,7 @@ def test_heights_go_from_red_to_violet(page):
 
     # Each look shows the whole scale, also where nearly all of the surface lies high or low.
     scale = page.locator("#depth-scale span")
-    for example in ("Stuck in the wrong valley", "A bent valley"):
+    for example in ("Stuck in a local minimum", "Rosenbrock valley"):
         page.select_option("#example", label=example)
         ready(page)
         for _ in range(2):

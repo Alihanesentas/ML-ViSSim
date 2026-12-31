@@ -239,6 +239,7 @@ def test_every_example_opens(page, site):
 def test_the_page_of_the_whole_network(page, site):
     page.goto(site)
     page.locator(".pages > details > summary").click()
+    page.locator(".pages details summary", has_text="Neural networks").click()
     page.get_by_role("link", name="Neural network (MLP)").click()
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
