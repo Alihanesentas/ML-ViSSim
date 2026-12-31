@@ -1830,7 +1830,7 @@ def _gradient_bandit():
     chances = np.exp(begin) / np.exp(begin).sum()
     for machine, chance in enumerate(chances):
         likes[:], usual[:] = begin, 0.7
-        learn(None, np.full(len(likes), machine), np.full(len(likes), pays[machine]), 3)
+        learn(SimpleNamespace(), np.full(len(likes), machine), np.full(len(likes), pays[machine]), 3)
         push += chance * (likes[0] - begin)
     return off(push, 0.3 * chances * (pays - chances @ pays))
 

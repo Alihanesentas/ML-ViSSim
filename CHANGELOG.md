@@ -14,6 +14,7 @@
 - **The plane of the training:** with more than two weights the cost surface is the plane through the final weights in which they moved most.
 - **Equations of every simulation in the lab:** the screen **Math** shows the equations of the selected simulation at its current step, with the
   numbers of that step. They come from the calculation itself, and a test puts them into every formula again.
+- **Bees Algorithm without scouts:** it ended with an error as soon as a patch was given up.
 - **Symbolic regression:** the error under the plot is called what it is, the mean absolute error.
 - **Test a model of your own:** `playground.html?alone` shows the Playground without the lab, with **Build** and **Test**. A typed-in model meets up to ten ready ones, from the mean to a
   neural network, on the same rows held back, again and again. The page says which differences are more than luck, how both learn
