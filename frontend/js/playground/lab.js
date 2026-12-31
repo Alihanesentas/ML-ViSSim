@@ -105,6 +105,10 @@ export function showLab() {
     // The penalties come last. If the others are as many as somebody has typed, each can go by itself.
     lossNames: () => lossParts.map(({ at, sign }, n) => { const penalty = n - (lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0)); return penalty < 0 ? { text: `${sign < 0 ? "-" : ""}${written(cost, at, sign < 0 ? 2 : 0)}` } : penalty === 0 && plan.l1 ? { text: "lambda*abs(w)", label: "penalty L1" } : { text: "lambda*abs(w)^2", label: "penalty L2" }; }),
     lossSwitch: (n) => { const own = lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0); return n >= own ? { [n === own && plan.l1 ? "l1" : "l2"]: 0 } : own > 1 && typed.length === own ? { loss: typed.filter((_, k) => k !== n).join(" ").replace(/^\+\s*/, "") } : null; },
+    // The number that somebody has written in front of a term, or 1.
+    lossFactor: (n) => { const own = lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0); if (n >= own || typed.length !== own) return null;
+      const [, sign, much = "1", rest] = typed[n].match(/^([+-]?)\s*(?:(\d*\.?\d+(?:e-?\d+)?)\s*\*\s*)?(.+)$/s);
+      return { value: Number(much), change: (v) => ({ loss: typed.map((one, k) => (k === n ? `${sign}${k ? " " : ""}${v} * ${rest}` : one)).join(" ").replace(/^\+\s*/, "") }) }; },
     equation: equation && { run, names: inside.names, texts: equation.texts, weights: result.equations.map(({ weight }) => weight) },
   });
   if (equation) {

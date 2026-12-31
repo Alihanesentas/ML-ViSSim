@@ -70,3 +70,13 @@ def test_every_start_knows_its_valley():
     lbfgs = ALGORITHMS.get("LBFGS")
     ends = checks.arrivals(model, seen, lambda: lbfgs({}), np.array([[1.9], [6.0]]), 60, 0)
     assert abs(ends[0]["mark"][0] - ends[1]["mark"][0]) > 1e-3 or ends[0]["cost"] < ends[1]["cost"]
+
+
+def test_every_term_of_a_cost_has_its_own_pull():
+    model, seen, _new = model_of("a*x1 + b", loss="(p - y)^2 + 0.5*a^2", rule="3 x1")
+    w = np.array([1.5, 0.5])
+    x, off = seen.columns["x1"], w[0] * seen.columns["x1"] + w[1] - seen.y
+    first = np.hypot(np.mean(2 * off * x), np.mean(2 * off))
+    assert np.array(checks.pulls(model, seen, w[None])) == pytest.approx(
+        np.array([[first], [1.5]]), rel=1e-9
+    )

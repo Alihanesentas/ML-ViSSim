@@ -41,6 +41,20 @@ with open("/tmp/diabetes.csv", "w") as f:
     w = csv.writer(f); w.writerow([*d.feature_names, "target"]); w.writerows([[*map(lambda v: round(float(v), 5), x), y] for x, y in zip(d.data, d.target)])
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+    if which.startswith("both"):
+        light = which == "both-light"; page = opened(b, "both", 1440, 900, light)
+        math = lambda: page.evaluate("[...document.querySelectorAll('.maths > *')].map((n) => n.innerText.replace(/\\s+/g, ' '))")
+        def both():
+            page.select_option("#example", label="Few rows and a law in one cost"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); print("NOTE both", page.evaluate("desk.board.model.ended.k"), math()); page.hover(".maths .term"); shot(page, "both-1")
+            page.locator("[data-screen=loss] select").select_option("pull"); page.wait_for_timeout(2500); shot(page, "both-2")
+            page.locator(".maths .factor").nth(1).fill("0.001"); page.keyboard.press("Enter"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); print("NOTE less", page.evaluate("[state.plan.loss, desk.board.model.ended.k]"), math()); shot(page, "both-3")
+            page.hover(".maths .term:nth-child(3)"); page.locator(".maths .term:nth-child(3) .switch").click(); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); print("NOTE dropped", page.evaluate("[state.plan.loss, Object.keys(desk.board.model.ended).length, document.querySelector('#take-back').textContent]"), math()); shot(page, "both-4")
+        step("both", both)
+        def saddle():
+            page.select_option("#example", label="A wave that dies away"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(1500)
+            page.evaluate("desk.layout = [['basins', 3, 2], ['maths', 3, 2]]"); page.wait_for_timeout(800); page.click("[data-screen=basins] .begin")
+            page.wait_for_function("/different ends|same answer/.test(document.querySelector('[data-screen=basins] header p').textContent)", timeout=170000); page.locator("[data-screen=basins] h2").click(); page.wait_for_timeout(300); print("NOTE basins", page.locator("[data-screen=basins] header p").inner_text(), math()); shot(page, "basins" + ("-light" if light else ""))
+        step("basins", saddle)
     if which.startswith("bend"):
         light = which == "bend-light"; page = opened(b, "bend", 1440, 900, light)
         math = lambda: page.evaluate("[...document.querySelectorAll('.maths > *')].map((n) => n.innerText.replace(/\\s+/g, ' '))")

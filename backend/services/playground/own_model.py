@@ -92,6 +92,13 @@ class Formulas:
                     total = graph.operate("+", total, form(graph.name(name)))
                 end = graph.operate("+", end, graph.times(graph.number(size), total))
             self.cost = Program(graph, end, squares)
+        self._sum = graph, end
+
+    def terms(self) -> list[Program]:
+        """What the cost adds up, every term by itself. The penalties come last."""
+        graph, end = self._sum
+        parts = graph.addends(end)
+        return [Program(graph, at) for at in parts] if len(parts) <= MOST_PARTS else []
 
     @property
     def work(self) -> int:
@@ -272,9 +279,14 @@ class OwnModel:
 
     def pulls(self, data, w) -> list[float]:
         """For every equation the length of the slope that it alone has in all weights."""
+        equations = zip(self.formulas.counts, self.formulas.equations, strict=True)
+        return self.slopes_of(equations, data, w)
+
+    def slopes_of(self, counted, data, w) -> list[float]:
+        """The length of the slope that each of some programs has, times how much it counts."""
         found = []
         with np.errstate(all="ignore"):
-            for much, one in zip(self.formulas.counts, self.formulas.equations, strict=True):
+            for much, one in counted:
                 _value, slopes = one.value_and_slopes(self._values(data, w), {*self.learned})
                 found.append(much * np.linalg.norm([np.mean(s) for s in slopes.values()]))
         return [float(one) for one in found]

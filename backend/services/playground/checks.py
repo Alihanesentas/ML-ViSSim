@@ -94,6 +94,15 @@ def bend(model: OwnModel, data: Rows, at: np.ndarray, directions=None) -> dict:
     return found
 
 
+def pulls(model: OwnModel, seen: Rows, places: np.ndarray) -> list[list[float | None]]:
+    """For every term of a written cost how hard it pulls at the weights, at some places."""
+    counted = [(1.0, one) for one in model.formulas.terms()]
+    if len(places) * seen.size * max(model.formulas.work, 1) > walks.MOST_WORK:
+        raise InvalidInput("This is too much work: use fewer rows or weights")
+    found = [model.slopes_of(counted, seen, w) for w in places]
+    return [[v if np.isfinite(v) else None for v in one] for one in zip(*found, strict=True)]
+
+
 def arrivals(model: OwnModel, seen: Rows, algorithm, places: np.ndarray, steps, batch) -> list:
     """Where a training ends from each place: its cost, and a mark that equal answers share.
 

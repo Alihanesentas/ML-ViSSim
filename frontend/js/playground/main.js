@@ -224,6 +224,9 @@ function switchEquation(n) {
   });
 }
 
+/** How much an equation counts. */
+function weighEquation(n, weight) { another(`${weight} × ${state.plan.equations[n].text}`, (plan) => { plan.equations[n].weight = weight; }); }
+
 /** The cost without one of its terms. */
 function dropLoss(change) { another("another cost", (plan) => Object.assign(plan, change)); }
 
@@ -1185,7 +1188,7 @@ const TOUR = [
 showPages();
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
-begin({ state, valuesOf, asked: (earlier) => asked(earlier ? state.earlier.plan : state.plan), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, dropLoss } });
+begin({ state, valuesOf, asked: (earlier) => asked(earlier ? state.earlier.plan : state.plan), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, weighEquation, dropLoss } });
 connect();
 // The page list leads here twice: to the models, and to the equations.
 const first = new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;

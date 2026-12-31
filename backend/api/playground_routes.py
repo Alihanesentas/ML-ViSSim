@@ -19,6 +19,11 @@ MOST_EQUATIONS = 16
 MOST_PIECES = 10
 
 
+def _plain(value) -> bool:
+    """Whether it is a number that can be calculated with."""
+    return isinstance(value, int | float) and abs(value) < 1e12
+
+
 def _objects(body: dict, key: str, most: int) -> list[dict]:
     found = body.get(key) or []
     good = isinstance(found, list) and len(found) <= most
@@ -326,9 +331,7 @@ def create_playground_api() -> Blueprint:
         plane, places = checks.plane_of(body.get("directions"), len(at)), body.get("places")
         good = isinstance(places, list) and 1 <= len(places) <= MOST_PLACES
         if not good or not all(
-            isinstance(one, list)
-            and len(one) == 2
-            and all(isinstance(v, int | float) and abs(v) < 1e12 for v in one)
+            isinstance(one, list) and len(one) == 2 and all(_plain(v) for v in one)
             for one in places
         ):
             raise InvalidInput(f"places must be up to {MOST_PLACES} pairs of numbers")
@@ -336,6 +339,20 @@ def create_playground_api() -> Blueprint:
         algorithm, steps, batch = _first(body, model)
         ends = checks.arrivals(model, seen, algorithm, starts, steps, batch)
         return jsonify({"ends": ends})
+
+    @api.post("/loss_pulls")
+    def loss_pulls():
+        """How hard every term of the cost pulls at the weights, at some steps of a training."""
+        body = read.json_body()
+        seen, _new, model, _start, at = _asked(body)
+        places = body.get("places")
+        good = isinstance(places, list) and 1 <= len(places) <= MOST_PLACES
+        if not good or not all(
+            isinstance(one, list) and len(one) == len(at) and all(_plain(v) for v in one)
+            for one in places
+        ):
+            raise InvalidInput(f"places must be up to {MOST_PLACES} lists, a number per weight")
+        return jsonify({"terms": checks.pulls(model, seen, np.array(places, dtype=float))})
 
     @api.post("/curvature")
     def curvature():

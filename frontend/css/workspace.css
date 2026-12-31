@@ -117,3 +117,10 @@
 .checks button { width: auto; height: 28px; padding: 0 12px; font-size: 13px; }
 .checks .open { padding: 10px 0; }
 .screen .begin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: auto; padding: 0 16px; }
+.maths .long > * { grid-row: 2; }
+.maths .long .of { grid-row: 1; }
+.maths .with { grid-column: 2; }
+.maths .size { grid-column: 3; }
+.maths .term b { grid-column: 4; }
+.maths .switch { grid-column: 5; }
+.maths .factor { grid-column: 1; width: 72px; height: 26px; margin: 2px 0 5px 12px; padding: 0 6px; font-size: 13px; }
