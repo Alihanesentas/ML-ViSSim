@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ML-ViSSim: the guide</title>
 <meta name="description" content="How machines learn, explained next to 58 simulations: from the first step downhill to attention, diffusion and evolution.">
-<meta name="theme-color" content="#121417">
+<meta name="theme-color" content="#1b1b1b">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ML-ViSSim: the guide">
 <meta property="og:description" content="How machines learn, explained next to 58 simulations: from the first step downhill to attention, diffusion and evolution.">
@@ -30,7 +30,7 @@
 <header class="top">
   <p class="home"><a href="simulations.html">All simulations</a></p>
   <h1>The guide</h1>
-  <p class="lead">The concepts behind the 58 simulations, in an order where each section needs only the earlier ones. Open an example and its section appears next to the simulation.</p>
+  <p class="lead">The concepts behind the simulations, in an order where each section needs only the earlier ones. Open an example and its section appears next to the simulation.</p>
 </header>
 
 <div id="book">
@@ -51,8 +51,8 @@
 </article>
 
 <article id="downhill">
-  <h2>Optimisation</h2>
-  <p>Training a model means minimising a number, the loss. This chapter covers what that number is and how algorithms reduce it. The rest of the guide builds on it.</p>
+  <h2>Optimization</h2>
+  <p>Training a model means minimizing a number, the loss. This chapter covers what that number is and how algorithms reduce it. The rest of the guide builds on it.</p>
 
   <section id="cost">
     <h3>The loss surface</h3>
@@ -60,7 +60,7 @@
     <p class="formula">loss = mean of (prediction − target)² / 2</p>
     <p>With two weights the loss can be drawn as a surface: the weights are the two horizontal axes, the loss is the height. Each point on it is one line through the data, and the lowest point is the best fit.</p>
     <ul class="open">
-      <li><a href="index.html">Three learning rates</a> Follow the ball with learning rate 0.1 and the fitted line under <b>Data and what the models say</b>.</li>
+      <li><a href="index.html">Three learning rates</a> Follow the iterates with learning rate 0.1 and the fitted line under <b>Data and what the models say</b>.</li>
     </ul>
     <details>
       <summary>Why not evaluate the whole surface and pick the minimum?</summary>
@@ -94,7 +94,7 @@
     <p class="formula">momentum: v ← β·v − η·∇L, w ← w + v</p>
     <ul class="open">
       <li><a href="index.html">Ill-conditioned valley</a> Gradient descent, momentum and Newton from one start.</li>
-      <li><a href="index.html">Local model of a step</a> The quadratic approximation each step uses, drawn under the ball.</li>
+      <li><a href="index.html">Local model of a step</a> The quadratic approximation each step uses, drawn at the current iterate.</li>
     </ul>
     <details>
       <summary>Newton needs one step here. Why is it not used for large networks?</summary>
@@ -130,23 +130,23 @@
   </section>
 
   <section id="race">
-    <h3>Comparing 34 optimisers</h3>
+    <h3>Comparing 34 optimizers</h3>
     <p>The page runs 34 algorithms from one start and groups them into four families: along the gradient, with a rate per weight, with curvature, and without a gradient. The last family only compares loss values. It is slower, but it also works when no gradient exists, for example when the loss is a simulation result or a game score.</p>
     <p>Steps are not equal work. One step of a swarm needs dozens of loss evaluations, one step of gradient descent a single gradient. <b>Same work</b> ranks by evaluations.</p>
     <ul class="open">
       <li><a href="race.html">Learning rate ten times too high</a> All learning rates times ten. Methods that set their own step length still converge.</li>
-      <li><a href="race.html">Many local minima</a> Only differential evolution and Bayesian optimisation find the global minimum.</li>
+      <li><a href="race.html">Many local minima</a> Only differential evolution and Bayesian optimization find the global minimum.</li>
     </ul>
-    <p>No optimiser is best on every surface. For neural networks Adam is the common default.</p>
+    <p>No optimizer is best on every surface. For neural networks Adam is the common default.</p>
   </section>
 
   <section id="ground">
-    <h3>Loss functions and regularisation</h3>
+    <h3>Loss functions and regularization</h3>
     <p>The surface depends on the data, the model and the loss function. A squared error gives a single <dfn>outlier</dfn> a large influence, a robust loss limits it.</p>
-    <p><dfn>Regularisation</dfn> adds a term that does not depend on the data. The usual one is an L2 <dfn>penalty</dfn> on the size of the weights. It makes the surface better conditioned and moves the minimum towards zero.</p>
+    <p><dfn>Regularization</dfn> adds a term that does not depend on the data. The usual one is an L2 <dfn>penalty</dfn> on the size of the weights. It makes the surface better conditioned and moves the minimum towards zero.</p>
     <p class="formula">L2: loss + ½ · λ · (w0² + w1²)</p>
     <ul class="open">
-      <li><a href="compare-surfaces.html">With and without an L2 penalty</a> The penalised run needs half the steps.</li>
+      <li><a href="compare-surfaces.html">With and without an L2 penalty</a> The penalized run needs half the steps.</li>
       <li><a href="compare-surfaces.html">Squared and robust loss</a> 10 % outliers.</li>
       <li><a href="compare-surfaces.html">Activation functions of one neuron</a> Same data, four activation functions, four surfaces.</li>
     </ul>
@@ -157,13 +157,13 @@
   </section>
 
   <section id="chance">
-    <h3>Sampling instead of optimising</h3>
-    <p>Optimisation returns one answer. <dfn>Sampling</dfn> returns many, each as often as its probability, which also shows the uncertainty. <dfn>Markov chain Monte Carlo</dfn> does this with a random walk: moves to more probable points are accepted, moves to less probable ones only sometimes.</p>
+    <h3>Sampling instead of optimizing</h3>
+    <p>Optimization returns one answer. <dfn>Sampling</dfn> returns many, each as often as its probability, which also shows the uncertainty. <dfn>Markov chain Monte Carlo</dfn> does this with a random walk: moves to more probable points are accepted, moves to less probable ones only sometimes.</p>
     <p class="formula">Metropolis: accept with probability min(1, p(new) / p(old))</p>
     <p>On this page high means probable, so the picture is turned upside down compared with a loss surface.</p>
     <ul class="open">
       <li><a href="lab.html?page=sampling">Metropolis sampling</a> Visits against the exact density (blue).</li>
-      <li><a href="lab.html?page=sampling">Without noise</a> Without noise the walk becomes plain optimisation and ends at the peak.</li>
+      <li><a href="lab.html?page=sampling">Without noise</a> Without noise the walk becomes plain optimization and ends at the peak.</li>
       <li><a href="lab.html?page=sampling">A missed mode</a> The chain misses the mode that holds 70 % of the probability.</li>
     </ul>
     <details>
@@ -209,7 +209,7 @@
   <section id="doubt-in-curves">
     <h3>Regression with uncertainty</h3>
     <p>A <dfn>Gaussian process</dfn> is a distribution over functions. Conditioned on the data it gives a mean curve and a confidence band that is narrow near data and wide in gaps.</p>
-    <p>The page also fits <dfn>ridge</dfn> and <dfn>lasso</dfn> regression. Ridge penalises squared weights and shrinks all of them. Lasso penalises absolute weights and sets some exactly to zero, which selects features.</p>
+    <p>The page also fits <dfn>ridge</dfn> and <dfn>lasso</dfn> regression. Ridge penalizes squared weights and shrinks all of them. Lasso penalizes absolute weights and sets some exactly to zero, which selects features.</p>
     <ul class="open">
       <li><a href="lab.html?page=curves">Gaussian process with a gap</a> Click into the gap to add a point.</li>
       <li><a href="lab.html?page=curves">Length scale too short</a> A length scale that is too short.</li>
@@ -237,8 +237,8 @@
   </section>
 
   <section id="holes">
-    <h3>Matrix factorisation</h3>
-    <p>A rating table of people and films is mostly empty. <dfn>Matrix factorisation</dfn> gives each row and each column a short vector and predicts an entry as their dot product. The vectors are fitted to the known entries only.</p>
+    <h3>Matrix factorization</h3>
+    <p>A rating table of people and films is mostly empty. <dfn>Matrix factorization</dfn> gives each row and each column a short vector and predicts an entry as their dot product. The vectors are fitted to the known entries only.</p>
     <p class="formula">rating(i, j) ≈ uᵢ · vⱼ</p>
     <ul class="open">
       <li><a href="lab.html?page=tables">A table of rank two</a> Rank 2 recovers the hidden entries.</li>
@@ -291,11 +291,11 @@
     <ul class="open">
       <li><a href="network.html">Vanishing gradients</a> Six sigmoid layers. Compare the layers in <b>Slope of every layer</b>.</li>
       <li><a href="network.html">Learning rate too high</a> Too high a learning rate, now on a network.</li>
-      <li><a href="network.html">Optimizers on two moons</a> 20 optimisers on the same network.</li>
+      <li><a href="network.html">Optimizers on two moons</a> 20 optimizers on the same network.</li>
     </ul>
     <details>
       <summary>How is the vanishing gradient avoided?</summary>
-      <p>With activations that do not saturate on both sides, such as ReLU, and an initialisation that keeps the signal size constant across layers, such as He. Residual connections help as well.</p>
+      <p>With activations that do not saturate on both sides, such as ReLU, and an initialization that keeps the signal size constant across layers, such as He. Residual connections help as well.</p>
     </details>
   </section>
 
@@ -304,7 +304,7 @@
     <p>Initial weights and the split into training and test data are random, and both change the score. One run is a sample, not a result.</p>
     <p>If many models are trained and the best one is chosen by its score on the <dfn>validation set</dfn>, that score is too optimistic. The test set must stay out of the choice.</p>
     <ul class="open">
-      <li><a href="network.html">16 random initializations</a> One architecture, 16 initialisations.</li>
+      <li><a href="network.html">16 random initializations</a> One architecture, 16 initializations.</li>
       <li><a href="network.html">Variance of a small test set</a> 16 similar networks whose scores on 12 test points range from 58 to 100 %.</li>
       <li><a href="network.html">Selection bias</a> Validation says 95 %, the test 85 %.</li>
       <li><a href="network.html">Overfitting</a> 50 points, 1,185 weights.</li>
@@ -384,7 +384,7 @@
       <li><a href="lab.html?page=patterns">The same eight, modern Hopfield network</a> A modern Hopfield network, whose update is an attention step.</li>
     </ul>
     <details>
-      <summary>In optimisation local minima were a problem. Why not here?</summary>
+      <summary>In optimization local minima were a problem. Why not here?</summary>
       <p>The nearest minimum is the wanted answer, not the lowest one.</p>
     </details>
   </section>
@@ -415,7 +415,7 @@
     </ul>
     <details>
       <summary>Why does it fail in the last example?</summary>
-      <p>All training tasks had the same frequency, so the initialisation has that assumption built in.</p>
+      <p>All training tasks had the same frequency, so the initialization has that assumption built in.</p>
     </details>
   </section>
 
@@ -425,11 +425,11 @@
     <p class="formula">softmax(z / T)</p>
     <ul class="open">
       <li><a href="lab.html?page=teacher">Soft targets against labels</a> 60 images: 81 % with labels, 87 % with the teacher (median of 12 students).</li>
-      <li><a href="lab.html?page=teacher">Recognizing a class it never saw</a> No 3 in the training data, and most of them are still recognised.</li>
+      <li><a href="lab.html?page=teacher">Recognizing a class it never saw</a> No 3 in the training data, and most of them are still recognized.</li>
       <li><a href="lab.html?page=teacher">Enough labelled data</a> With all 1,300 labelled images the teacher no longer helps.</li>
     </ul>
     <details>
-      <summary>How can the student recognise a digit it never saw?</summary>
+      <summary>How can the student recognize a digit it never saw?</summary>
       <p>From the teacher's probabilities for 3 on images of 8, 2 and 5.</p>
     </details>
   </section>
@@ -441,7 +441,7 @@
 
   <section id="forgetting">
     <h3>Catastrophic forgetting</h3>
-    <p>A network trained on task A and then on task B loses A, because the loss for B says nothing about A. This is <dfn>catastrophic forgetting</dfn>. Remedies penalise changes to important weights (EWC), keep the old outputs as targets (LwF) or replay stored examples.</p>
+    <p>A network trained on task A and then on task B loses A, because the loss for B says nothing about A. This is <dfn>catastrophic forgetting</dfn>. Remedies penalize changes to important weights (EWC), keep the old outputs as targets (LwF) or replay stored examples.</p>
     <ul class="open">
       <li><a href="lab.html?page=forgetting">Catastrophic forgetting</a> No protection: 83 % error at the end (median of 20 seeds).</li>
       <li><a href="lab.html?page=forgetting">Elastic weight consolidation</a> EWC: 21 % (median).</li>
@@ -652,7 +652,7 @@
     <ul class="open">
       <li><a href="lab.html?page=making">Normalizing flow on two moons</a> The grid shows the map.</li>
       <li><a href="lab.html?page=making">A flow cannot tear</a> Bridges remain between separate clusters.</li>
-      <li><a href="lab.html?page=making">Choosing the bandwidth</a> The kernel width that maximises the held-out likelihood.</li>
+      <li><a href="lab.html?page=making">Choosing the bandwidth</a> The kernel width that maximizes the held-out likelihood.</li>
     </ul>
     <details>
       <summary>How do you tell learning from memorising?</summary>
@@ -663,7 +663,7 @@
   <section id="rivals">
     <h3>Generative adversarial networks</h3>
     <p>A <dfn>GAN</dfn> trains two networks against each other. The generator turns noise into samples, the discriminator classifies samples as real or generated. The generator never sees the data, only the gradient of the discriminator.</p>
-    <p>This is a game and not a minimisation, because each network changes the loss of the other. It can oscillate, or the generator can cover only part of the data, which is called <dfn>mode collapse</dfn>.</p>
+    <p>This is a game and not a minimization, because each network changes the loss of the other. It can oscillate, or the generator can cover only part of the data, which is called <dfn>mode collapse</dfn>.</p>
     <ul class="open">
       <li><a href="gan.html">Stable training</a> At the end the discriminator outputs about 0.5 everywhere.</li>
       <li><a href="gan.html">Mode collapse</a> Only some of the eight clusters are generated.</li>
@@ -679,7 +679,7 @@
   <section id="diffusion">
     <h3>Diffusion models</h3>
     <p>A <dfn>diffusion model</dfn> is trained on one simple task: predict the noise that was added to a data point. Sampling starts from pure noise and removes the predicted noise in many small steps. Many image generators work this way.</p>
-    <p class="formula">training: xₜ = √aₜ · x₀ + √(1 − aₜ) · ε, minimise (ε − predicted ε)²</p>
+    <p class="formula">training: xₜ = √aₜ · x₀ + √(1 − aₜ) · ε, minimize (ε − predicted ε)²</p>
     <ul class="open">
       <li><a href="diffusion.html">Generating a heart</a> Sampling with DDIM, 100 steps.</li>
       <li><a href="diffusion.html">DDIM trajectories</a> The same paths with time as the third axis.</li>
@@ -728,8 +728,8 @@
   </section>
 
   <section id="swarms">
-    <h3>Particle swarm optimisation</h3>
-    <p>In <dfn>particle swarm optimisation</dfn> each particle keeps its velocity and is pulled towards its own best point and the best point it knows of from others. The communication topology matters: if everyone sees the global best, the swarm converges quickly to one minimum. If particles only see two neighbours, it is slower and explores more.</p>
+    <h3>Particle swarm optimization</h3>
+    <p>In <dfn>particle swarm optimization</dfn> each particle keeps its velocity and is pulled towards its own best point and the best point it knows of from others. The communication topology matters: if everyone sees the global best, the swarm converges quickly to one minimum. If particles only see two neighbours, it is slower and explores more.</p>
     <p class="formula">v ← w·v + c₁·r₁·(own best − x) + c₂·r₂·(shared best − x)</p>
     <ul class="open">
       <li><a href="lab.html?page=swarms">Global best PSO</a> Global topology: one of four minima.</li>
@@ -752,14 +752,14 @@
       <li><a href="lab.html?page=zoo">Harmony search</a> Harmony search works in both cases.</li>
     </ul>
     <details>
-      <summary>How should a new optimiser be tested?</summary>
+      <summary>How should a new optimizer be tested?</summary>
       <p>On shifted and rotated functions, with several seeds, and against random search with the same number of evaluations.</p>
     </details>
   </section>
 
   <section id="nobody">
-    <h3>Self-organisation</h3>
-    <p>In <dfn>self-organisation</dfn> global order comes from local rules without central control. Ants deposit pheromone, and ants on the shorter path return sooner, so its trail grows faster and attracts more ants. Slime mould and bird flocks work with similar feedback.</p>
+    <h3>Self-organization</h3>
+    <p>In <dfn>self-organization</dfn> global order comes from local rules without central control. Ants deposit pheromone, and ants on the shorter path return sooner, so its trail grows faster and attracts more ants. Slime mould and bird flocks work with similar feedback.</p>
     <ul class="open">
       <li><a href="lab.html?page=together">Double bridge</a> With 13 of 20 other seeds. The long way wins with 6.</li>
       <li><a href="lab.html?page=together">The short branch opens late</a> An established trail keeps the ants on the long path.</li>
@@ -774,7 +774,7 @@
 
   <section id="ants">
     <h3>Travelling salesman and ant colonies</h3>
-    <p>The <dfn>travelling salesman problem</dfn> asks for the shortest round trip through all cities. <dfn>Ant colony optimisation</dfn> builds tours at random, preferring short edges and edges with much pheromone, and reinforces the edges of good tours. The baseline is 2-opt: reverse a section of the tour whenever that shortens it.</p>
+    <p>The <dfn>travelling salesman problem</dfn> asks for the shortest round trip through all cities. <dfn>Ant colony optimization</dfn> builds tours at random, preferring short edges and edges with much pheromone, and reinforces the edges of good tours. The baseline is 2-opt: reverse a section of the tour whenever that shortens it.</p>
     <ul class="open">
       <li><a href="lab.html?page=ants">Ant system</a> 0.4 % above the best known tour (median of 20 maps).</li>
       <li><a href="lab.html?page=ants">Early stagnation</a> Too much reinforcement: early convergence to a worse tour.</li>
@@ -816,12 +816,12 @@
   </section>
 
   <section id="two-goals">
-    <h3>Multi-objective optimisation</h3>
+    <h3>Multi-objective optimization</h3>
     <p>With two conflicting objectives there is a set of best trade-offs, the <dfn>Pareto front</dfn>: points where neither objective can improve without the other getting worse. Population methods such as NSGA-II approximate the whole front in one run.</p>
     <ul class="open">
       <li><a href="lab.html?page=front">NSGA-II</a> NSGA-II on a convex front.</li>
       <li><a href="lab.html?page=front">The limits of a weighted sum</a> Weighted sums on a concave front find only its two ends.</li>
-      <li><a href="lab.html?page=front">Hypervolume selection</a> SMS-EMOA maximises the dominated area.</li>
+      <li><a href="lab.html?page=front">Hypervolume selection</a> SMS-EMOA maximizes the dominated area.</li>
     </ul>
     <details>
       <summary>Which point of the front is the right one?</summary>
@@ -926,11 +926,11 @@
 
   <section id="own-model">
     <h3>Write your own model</h3>
-    <p>The playground accepts any formula with weights, differentiates it and trains it with the optimisers of the first chapter. A neural network is just a longer formula.</p>
+    <p>The playground accepts any formula with weights, differentiates it and trains it with the optimizers of the first chapter. A neural network is just a longer formula.</p>
     <ul class="open">
       <li><a href="playground.html">A neural network as a formula</a> Three tanh neurons, ten weights, two lines.</li>
       <li><a href="playground.html">Damped oscillation</a> A model whose loss has several minima.</li>
-      <li><a href="playground.html">Custom model and custom optimizer</a> Type in the optimiser as well.</li>
+      <li><a href="playground.html">Custom model and custom optimizer</a> Type in the optimizer as well.</li>
     </ul>
     <details>
       <summary>How can it differentiate any formula?</summary>

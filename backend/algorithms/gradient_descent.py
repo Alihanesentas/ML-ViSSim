@@ -115,7 +115,7 @@ class AveragedSGD(StochasticGradientDescent):
     label = "Averaged SGD"
     formula = "v ← v − η · g of a batch at v\nw ← mean of all v"
     description = (
-        "The small ball is ordinary SGD. The large ball is the mean of all its positions, in "
+        "The small marker is ordinary SGD. The large marker is the mean of all its positions, in "
         "which the noise cancels out."
     )
     hyperparameters = (

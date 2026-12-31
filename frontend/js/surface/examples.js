@@ -20,7 +20,7 @@ export const EXAMPLES = [
   ),
   make(
     "Ill-conditioned valley",
-    "Steep walls, flat floor. Gradient descent has not converged after 300 steps. Momentum builds up velocity along the floor. Newton's method uses the curvature and needs one step.",
+    "The curvature is high across the valley and low along it. Gradient descent has not converged after 300 steps. Momentum builds up velocity along the valley. Newton's method uses the Hessian and needs one step.",
     "curve_regression", [-1.5, -0.6],
     [["GradientDescent", { learning_rate: 0.04 }], ["Momentum", { learning_rate: 0.04, momentum: 0.9 }], ["Newton"]],
     { pattern: "curve" },
@@ -28,7 +28,7 @@ export const EXAMPLES = [
   {
     ...make(
       "Local model of a step",
-      "Every step minimizes a quadratic model that touches the surface at the ball. Gradient descent only uses the gradient, so its bowl is round and the learning rate sets its width. Newton's method uses the curvature, so its bowl fits the valley. Press → for the next step. Then try a rate of 0.02: the ball lands on the other side, higher than before.",
+      "Every step minimizes a quadratic model that touches the surface at the current iterate. Gradient descent only uses the gradient, so its model is a round paraboloid and the learning rate sets its width. Newton's method uses the Hessian, so its model follows the valley. Press → for the next step. Then try a rate of 0.02: the step overshoots and the cost rises.",
       "himmelblau", [4.6, 0.6],
       [["GradientDescent", { learning_rate: 0.01 }], ["Newton"]],
       { "max-steps": "40" },
@@ -37,7 +37,7 @@ export const EXAMPLES = [
   },
   make(
     "Stuck in a local minimum",
-    "The gradient only contains local information. Gradient descent and Newton's method stop in the first local minimum. Momentum rolls through it into the global one, but only from this start: open Starts to see how often.",
+    "The gradient only contains local information. Gradient descent and Newton's method stop in the first local minimum. Momentum passes through it and reaches the global one, but only from this start: the tab Starting points shows how often.",
     "styblinski_tang", [-2, 4.3],
     [["GradientDescent", { learning_rate: 0.02 }], ["Momentum", { learning_rate: 0.02, momentum: 0.9 }], ["Newton"]],
   ),
@@ -70,7 +70,7 @@ export const EXAMPLES = [
   {
     ...make(
       "The cost of a single batch",
-      "A single row is fitted equally well by a whole line of parameters, so its cost surface is a trough instead of a bowl. The step goes towards the floor of this trough, wherever the true minimum is. Press → and the trough turns with the next row. With 25 rows the surface is already close to the full one. The rows of the current step are marked in the data.",
+      "A single row is fitted equally well by a whole line of parameters, so its cost surface is a trough without a unique minimum. The step goes towards the bottom of this trough, wherever the true minimum is. Press → and the trough turns with the next row. With 25 rows the surface is already close to the full one. The rows of the current step are marked in the data.",
       "linear_regression", [-4, -3],
       [["StochasticGradientDescent", { learning_rate: 0.2, batch_size: 1, seed: 4 }], ["StochasticGradientDescent", { learning_rate: 0.2, batch_size: 25, seed: 4 }]],
       { "max-steps": "60" },

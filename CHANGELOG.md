@@ -16,7 +16,14 @@
 - **Light and shadow on every surface:** a valley lies in the shade of its walls, both worked out from the heights themselves. A surface has
   an edge and leaves a tinted shadow on the floor, and it hides its own folds, but never a path or a ball. The hills of *Generative adversarial network*, the
   bowls of *Clustering* and the columns of *Q-learning and SARSA* are lit in the same way. A flat place keeps the exact colour of the scale.
-- **Another typeface:** Barlow, drawn after the signs and plates of the roads, takes the place of Instrument Sans.
+- **Two typefaces:** STIX Two, made for scientific journals, sets titles, formulas, axes and captions. Barlow sets the controls and the
+  numbers. Both come with the app, so formulas look the same on every system.
+- **The run as a spectrum:** on *Optimizers on a cost surface* the player shows every optimizer as a strip, and each step has the colour of its
+  cost on the surface.
+- **Terms of the literature on the surfaces:** iterate, trajectory, local model, gap to minimum and condition number κ, in place of ball, walk,
+  bowl, height above the minimum and length of the valley.
+- **The tour waits:** a first visit shows a small note that there is a tour, in place of the tour itself. The note comes once.
+- **The redshift on more pages:** the columns of *Q-learning and SARSA* and the points of *Diffusion model* have the colours of the surfaces.
 - **Height as a redshift:** the places far above the lowest cost are red, and the closer a place comes to it, the shorter the wave, over
   orange, yellow, green and blue down to violet. Every surface shows the whole scale, in the dark and in the light look.
 - **A guide to all simulations:** ten chapters lead from the first step downhill to networks, evolution and laws of nature, in an order

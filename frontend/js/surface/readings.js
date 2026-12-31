@@ -19,9 +19,9 @@ function showNumbers(step) {
     const at = Math.min(step, run.steps), ended = step >= run.steps, { walker } = run;
     const searched = algorithm(walker).name === "BruteForce" && ended;
     const rows = [
-      ["Above the minimum", short(run.excess_cost[at])], ["Gradient norm", short(run.gradient_norm[at])],
-      ["Angle of the next step to −gradient", run.turn[at] === null ? "–" : `${run.turn[at].toFixed(run.turn[at] < 9.95 ? 1 : 0)}°`],
-      ["w0", short(run.w0[at], 9)], ["w1", short(run.w1[at], 9)],
+      ["Gap to minimum", short(run.excess_cost[at])], ["Gradient norm", short(run.gradient_norm[at])],
+      ["Angle between step and −gradient", run.turn[at] === null ? "–" : `${run.turn[at].toFixed(run.turn[at] < 9.95 ? 1 : 0)}°`],
+      ["w₀", short(run.w0[at], 9)], ["w₁", short(run.w1[at], 9)],
     ];
     if (searched) rows.push([`Lowest cost, at step ${run.best_step}`, short(run.cost[run.best_step], 6)]);
     return element("section", { class: "run", style: `--run:var(${walker.color})` },
@@ -42,9 +42,9 @@ function showCost(step) {
   const at = (run, k) => (epochs ? run.epoch[k] : k), most = Math.max(...state.runs.map((run) => at(run, run.steps)));
   plot($("cost"), {
     x: { title: epochs ? "Epoch" : "Step", range: [0, epochs ? most : Math.max(lastStep(), 1)] },
-    y: { title: "Cost above the minimum", log: true },
+    y: { title: "Gap to minimum", log: true },
     lines: state.runs.map((run) => ({ name: nameOf(run.walker), color: `var(${run.walker.color})`, points: run.excess_cost.map((cost, k) => [at(run, k), cost]) })),
-    references: state.facts.uncertainty ? [{ axis: "y", at: state.facts.uncertainty.cost, name: "below this it only fits noise:" }] : [],
+    references: state.facts.uncertainty ? [{ axis: "y", at: state.facts.uncertainty.cost, name: "sampling error:" }] : [],
     cursor: epochs ? undefined : step, tooltip: true,
   });
 }
@@ -100,12 +100,12 @@ export function showFacts() {
   const { facts, grid } = state;
   const rows = [
     [facts.minimum.is_bottom ? "Minimum" : "Minimum in view", short(facts.minimum.cost, 6)],
-    ...facts.minimum.places.map((w) => ["at w0, w1", w.map((value) => short(value)).join(", ")]),
-    ...(facts.uncertainty ? [["95 % interval of w0", `± ${short(1.96 * facts.uncertainty.standard_error[0], 2)}`], ["95 % interval of w1", `± ${short(1.96 * facts.uncertainty.standard_error[1], 2)}`]] : []),
-    ["Valley, length to width", facts.condition_number ? `${short(Math.sqrt(facts.condition_number), 3)} : 1` : facts.minimum.is_bottom ? "flat" : "–"],
+    ...facts.minimum.places.map((w) => ["at w₀, w₁", w.map((value) => short(value)).join(", ")]),
+    ...(facts.uncertainty ? [["95 % interval of w₀", `± ${short(1.96 * facts.uncertainty.standard_error[0], 2)}`], ["95 % interval of w₁", `± ${short(1.96 * facts.uncertainty.standard_error[1], 2)}`]] : []),
+    ["Condition number κ", facts.condition_number ? short(facts.condition_number, 3) : facts.minimum.is_bottom ? "singular" : "–"],
     ["Largest stable learning rate", short(facts.learning_rate.largest_stable)],
-    ["Error of the drawn surface", grid.accuracy.max_error === null ? "–" : `≤ ${short(grid.accuracy.max_error, 2)}`],
-    ["Error of the gradient", `≤ ${short(facts.gradient_error, 2)}`],
+    ["Interpolation error", grid.accuracy.max_error === null ? "–" : `≤ ${short(grid.accuracy.max_error, 2)}`],
+    ["Gradient error", `≤ ${short(facts.gradient_error, 2)}`],
   ];
   $("about-edge").hidden = facts.minimum.is_bottom;
   $("about-note").hidden = !facts.uncertainty;

@@ -15,7 +15,9 @@ def open_step(page, step):  # noqa: F811
 
 def test_a_step_is_written_out_with_its_numbers(page):  # noqa: F811
     open_step(page, 3)
-    expect(page.locator("#worked-note")).to_have_text("Step 3: how the ball got here.")
+    expect(page.locator("#worked-note")).to_have_text(
+        "Step 3: the update that led to the current iterate."
+    )
     last = page.locator("#worked li").last
     expect(last).to_contain_text("w = w − rate · g")
     # The line ends where the ball stands.
@@ -26,10 +28,12 @@ def test_a_step_is_written_out_with_its_numbers(page):  # noqa: F811
 
 def test_the_lines_follow_the_ball_and_the_algorithm(page):  # noqa: F811
     open_step(page, 0)
-    expect(page.locator("#worked-note")).to_have_text("Step 1, which comes next.")
+    expect(page.locator("#worked-note")).to_have_text("Step 1, the next update.")
     page.locator("#step").click()
     page.locator("#step").click()
-    expect(page.locator("#worked-note")).to_have_text("Step 2: how the ball got here.")
+    expect(page.locator("#worked-note")).to_have_text(
+        "Step 2: the update that led to the current iterate."
+    )
     page.locator("#worked-for label").nth(1).click()
     expect(page.locator("#worked li").nth(1)).to_contain_text("momentum · v − rate · g")
 

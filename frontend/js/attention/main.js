@@ -421,7 +421,7 @@ function filmOf() {
   let over = false;
   const words = () => {
     const { step, exam } = state.reading.frames[state.frame], text = state.run.task === "text";
-    return [{ color: "--violet", text: `After ${grouped(step)} steps: ${percent(exam.answers ?? exam.right, 0)} of the ${text ? "characters" : "answers"} correct` }];
+    return [{ color: "--written", text: `After ${grouped(step)} steps: ${percent(exam.answers ?? exam.right, 0)} of the ${text ? "characters" : "answers"} correct` }];
   };
   const start = () => play("time", () => play("write", () => { over = true; }));
   return { scene: film, words, play: start, over: () => over || !state.playing, gone: () => state.job.id !== job.id };
@@ -585,7 +585,7 @@ function connect() {
 }
 
 const TOUR = [
-  ["#stage", "Attention weights", "The violet symbols are generated one at a time. Each line goes from the current position to the one it attends to. Line width is the attention weight, and each colour is one head."],
+  ["#stage", "Attention weights", "The blue-green symbols are generated one at a time. Each line goes from the current position to the one it attends to. Line width is the attention weight, and each colour is one head."],
   ["#player", "Training", "At first the attention is almost uniform. After a few dozen steps the pattern has formed. “Write” generates the answer symbol by symbol.", () => { if (state.job.state === "running") return; setPlace(begin(), true); setFrame(0); play("time"); }],
   ["#next-figure", "Prediction", "The probability of every symbol. The most likely one is generated. The tick marks the correct one.", () => goTo(setFrame, Infinity)],
   ["#heads-part", "Head ablation", "Switch off a head and everything is recomputed without it, including the accuracy.", () => goTo(setFrame, Infinity)],

@@ -103,7 +103,7 @@
 - **Save video** plays the run once and saves it as MP4 or WebM, depending on the browser, with the most important values in the
   picture. The view can be turned meanwhile.
 - A small icon beside every control explains what the setting does. It appears when the pointer or the keyboard is on the control.
-- **Tour** gives an overview of the page in half a minute. It opens on the first visit.
+- **Tour** gives an overview of the page in half a minute. A note on the first visit says that it is there.
 - The address stores all settings, so a reload or a copied link shows the same picture. Imported tables are not part of it and stay on
   your computer.
 - Between two steps the picture moves in a straight line, for readability only. All values shown belong to computed steps.

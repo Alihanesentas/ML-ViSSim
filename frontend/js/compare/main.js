@@ -236,8 +236,8 @@ function showScale() {
   const axes = new Set(all.map(({ grid }) => JSON.stringify([grid.w0[0], grid.w0.at(-1), grid.w1[0], grid.w1.at(-1)])));
   $("scale").textContent = [
     shared ? `Shared scale: ${between(one)}` : "Separate scales: heights cannot be compared between surfaces",
-    ...(plan.heights === "log" ? [shared ? `half way up ${short(one.costAt(0.5), 3)}` : "compressed"] : []),
-    ...(axes.size > 1 ? ["the ranges of w0 and w1 differ"] : []),
+    ...(plan.heights === "log" ? [shared ? `midpoint ${short(one.costAt(0.5), 3)}` : "compressed"] : []),
+    ...(axes.size > 1 ? ["the ranges of w₀ and w₁ differ"] : []),
   ].join(", ");
   all.forEach((_, i) => { panes[i].heights.textContent = shared ? "" : `Heights: ${between(panes[i].scene)}`; });
 }
@@ -249,12 +249,12 @@ const distance = ({ facts, run }) => Math.min(...facts.minimum.places.map((w) =>
 
 function showResults() {
   const { panes: all, plan } = state.shown, epochs = unit() === "epoch", dot = (i) => element("i", { class: "dot", style: `--run:var(${COLORS[i]})` });
-  const heads = ["Surface", "Final cost", "Steps", "Distance to minimum", "End", "Above the minimum", ...(epochs ? ["Epochs"] : [])];
+  const heads = ["Surface", "Final cost", "Steps", "Distance to minimum", "End", "Gap to minimum", ...(epochs ? ["Epochs"] : [])];
   $("results").replaceChildren(
-    element("thead", {}, element("tr", {}, ...heads.map((text) => element("th", { scope: "col", title: text === "Distance to minimum" ? "Distance in w0 and w1 between the final point and the nearest minimum" : null }, text)))),
+    element("thead", {}, element("tr", {}, ...heads.map((text) => element("th", { scope: "col", title: text === "Distance to minimum" ? "Distance in w₀ and w₁ between the final point and the nearest minimum" : null }, text)))),
     element("tbody", {}, ...all.map((pane, i) => {
       const { run } = pane, away = run.stopped === "step_limit" && run.cost.at(-1) > run.cost[0], bad = away || run.stopped === "diverged";
-      const end = away ? "diverging" : { minimum: "arrived", local_minimum: "other minimum", saddle: "at a saddle point", diverged: "diverged", step_limit: "still moving", finished: "finished" }[run.stopped] ?? run.stopped;
+      const end = away ? "diverging" : { minimum: "converged", local_minimum: "other minimum", saddle: "at a saddle point", diverged: "diverged", step_limit: "still moving", finished: "finished" }[run.stopped] ?? run.stopped;
       const cell = (text, more) => element("td", more, text);
       return element("tr", {}, element("td", { title: pane.name }, dot(i), LETTERS[i], element("span", {}, ` ${pane.name}`)), cell(short(run.cost.at(-1), 6)), cell(run.steps), cell(short(distance(pane), 3)),
         cell(end, { class: bad ? "bad" : null, title: ENDINGS[run.stopped] }), cell(short(run.excess_cost.at(-1), 3)), ...(epochs ? [cell(short(run.epoch.at(-1), 4))] : []));

@@ -549,7 +549,7 @@ def test_looking_through_the_surface(page):
     marks = page.locator("#labels span")
     expect(marks.filter(has_text="cost")).to_have_count(1)
     before = page.locator("#surface").screenshot()
-    page.click("text=Solid")
+    page.click("text=Opaque")
     page.wait_for_timeout(300)
     assert page.locator("#surface").screenshot() != before
     # A map has no height, so there is nothing to look through and no cost axis.
@@ -557,7 +557,7 @@ def test_looking_through_the_surface(page):
     expect(page.locator("#look")).to_be_hidden()
     expect(marks.filter(has_text="cost")).to_have_count(0)
     page.click("text=3D surface")
-    page.click("text=Clear")
+    page.click("text=Transparent")
     expect(marks.filter(has_text="cost")).to_have_count(1)
 
 
@@ -756,7 +756,7 @@ def test_settings_of_a_model_change_the_surface(page):
     page.get_by_label("Penalty λ (L2), slider").fill("0.5")
     ready(page)
     assert page.get_by_label("Penalty λ (L2)", exact=True).input_value() == "1.25"
-    expect(page.locator("#formula")).to_contain_text("0.625 (w0² + w1²)")
+    expect(page.locator("#formula")).to_contain_text("0.625 (w₀² + w₁²)")
     changed = about.inner_text()
     assert changed != before
     page.reload()
@@ -797,24 +797,24 @@ def test_the_start_follows_its_sliders(page):
 
 def test_moving_through_the_space(page):
     rest(page)
-    home = box_of(page, "lowest")
+    home = box_of(page, "minimum")
     page.locator("#surface").focus()
     # Short presses. On a busy computer a held key moves the label out of the picture.
     for _ in range(100):
         page.keyboard.press("d", delay=100)
         rest(page)
-        if box_of(page, "lowest")["x"] < home["x"] - 5:
+        if box_of(page, "minimum")["x"] < home["x"] - 5:
             break
-    assert box_of(page, "lowest")["x"] < home["x"] - 5
+    assert box_of(page, "minimum")["x"] < home["x"] - 5
     page.click("[data-place=whole]")
     rest(page)
-    assert box_of(page, "lowest")["x"] == pytest.approx(home["x"], abs=2)
+    assert box_of(page, "minimum")["x"] == pytest.approx(home["x"], abs=2)
     # The place under the pointer stays there while the wheel brings it closer.
     page.mouse.move(home["x"] + home["width"] / 2, home["y"] - 20)
     for _ in range(4):
         page.mouse.wheel(0, -100)
     rest(page)
-    near = box_of(page, "lowest")
+    near = box_of(page, "minimum")
     assert abs(near["x"] - home["x"]) < 60
     page.click("#follow")
     expect(page.locator("#follow")).to_have_attribute("aria-pressed", "true")
@@ -822,7 +822,7 @@ def test_moving_through_the_space(page):
     page.click("[data-place=whole]")
     expect(page.locator("#follow")).to_have_attribute("aria-pressed", "false")
     rest(page)
-    assert box_of(page, "lowest")["x"] == pytest.approx(home["x"], abs=2)
+    assert box_of(page, "minimum")["x"] == pytest.approx(home["x"], abs=2)
 
 
 def test_heights_go_from_red_to_violet(page):

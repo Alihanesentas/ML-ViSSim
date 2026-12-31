@@ -128,7 +128,7 @@ def test_it_fits_a_phone(browser, address):  # noqa: F811
     context = browser.new_context(viewport={"width": 360, "height": 640}, has_touch=True)
     page = context.new_page()  # noqa: F811
     page.goto(f"{address}network.html")
-    page.get_by_role("button", name="Skip").tap()
+    page.get_by_role("button", name="Close this note").tap()
     settled(page)
     page.locator("#view label:has([value=split][name=show])").tap()
     settled(page)

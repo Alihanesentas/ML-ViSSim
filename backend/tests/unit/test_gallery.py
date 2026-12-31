@@ -64,7 +64,7 @@ def test_the_numbers_on_the_page_are_right():
 def test_every_step_of_the_way_leads_to_an_example_that_is_there():
     way = (WEB_CLIENT / "js" / "core" / "way.js").read_text("utf-8")
     steps = re.findall(r'^  \["([^"]+)", "([^"]+)", "[^"]+", "[^"]+"\],$', way, re.M)
-    assert len(steps) == 10 and "Ten ideas" in PAGE
+    assert len(steps) == 10 and "Ten concepts" in PAGE
     folders = {"index": "surface"}
     for href, example in steps:
         assert href in {line[0] for line in LINES}

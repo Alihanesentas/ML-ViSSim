@@ -78,7 +78,7 @@ def test_another_algorithm_can_lead_the_swarm(page):  # noqa: F811
     assert sum(number for number, _ in counts(page)) == 256
 
 
-@pytest.mark.parametrize("view", ["2D map", "Solid", "Linear", "Logarithmic"])
+@pytest.mark.parametrize("view", ["2D map", "Opaque", "Linear", "Logarithmic"])
 def test_the_swarm_is_drawn_in_every_view(page, view):  # noqa: F811
     page.emulate_media(reduced_motion="reduce")
     page.select_option("#example", label="256 starts, four minima")

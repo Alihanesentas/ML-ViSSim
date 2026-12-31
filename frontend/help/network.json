@@ -123,7 +123,7 @@
     "text": "Changes only the drawing of the surface.",
     "options": {
       "clear": "Transparent, so the path is not hidden.",
-      "solid": "Solid. It shows the shape better."
+      "solid": "Opaque. It shows the shape better."
     }
   },
   "#view .toggle:has(#depth)": "Colours the surface by the loss. The training stays the same.",
@@ -139,7 +139,7 @@
     "name": "Camera",
     "options": {
       "whole": "Resets the camera.",
-      "follow": "Keeps the ball in the centre while it moves."
+      "follow": "Keeps the current iterate in the centre."
     }
   },
   "#player": {

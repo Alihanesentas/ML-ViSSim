@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Optimizer comparison – ML-ViSSim</title>
 <meta name="description" content="36 optimizers on the same surface from the same start: gradient descent, Adam, BFGS, swarms, evolution and more, ranked by steps or evaluations.">
-<meta name="theme-color" content="#121417">
+<meta name="theme-color" content="#1b1b1b">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Optimizer comparison – ML-ViSSim">
 <meta property="og:description" content="36 optimizers on the same surface from the same start: gradient descent, Adam, BFGS, swarms, evolution and more, ranked by steps or evaluations.">
@@ -36,7 +36,7 @@
       </div>
     </fieldset>
     <fieldset><legend>Start</legend>
-      <label class="row">w0 <input id="start0" type="number" step="any" required></label><label class="row">w1 <input id="start1" type="number" step="any" required></label>
+      <label class="row">w₀ <input id="start0" type="number" step="any" required></label><label class="row">w₁ <input id="start1" type="number" step="any" required></label>
       <p class="hint">Or click any map.</p>
     </fieldset>
     <fieldset><legend>Settings for all</legend><div id="race-controls"></div></fieldset>
@@ -71,7 +71,7 @@
       <button type="button" role="tab" id="tab-cost" aria-controls="panel-cost" aria-selected="true">Convergence</button>
       <button type="button" role="tab" id="tab-ranking" aria-controls="panel-ranking" aria-selected="false" tabindex="-1">Ranking</button>
     </div>
-    <div id="panel-cost" role="tabpanel" aria-labelledby="tab-cost"><div class="keys" id="keys"></div><svg id="cost" role="img" aria-label="Cost above the minimum, for every algorithm"></svg></div>
+    <div id="panel-cost" role="tabpanel" aria-labelledby="tab-cost"><div class="keys" id="keys"></div><svg id="cost" role="img" aria-label="Gap to the minimum, for every algorithm"></svg></div>
     <div id="panel-ranking" role="tabpanel" aria-labelledby="tab-ranking" class="scroll" hidden><table id="ranking"></table></div>
   </section>
 </main>

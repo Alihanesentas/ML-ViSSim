@@ -26,7 +26,7 @@ const EXAMPLES = [
   ["Many local minima", "Only one of the four minima is global, and the gradient at the start points elsewhere. Two algorithms still find it: differential evolution and Bayesian optimization, which also sample far from the start.", { surface: "styblinski_tang", start: [0.5, 0.5] }],
   ["Rosenbrock valley", "Reaching the valley is easy, following its floor is slow. Newton's method follows the curve in 5 steps. Gradient descent has not converged after 300.", { surface: "rosenbrock", start: [-1.5, 1.5] }],
   ["Learning rate ten times too high", "Ten times the default learning rate. Some algorithms diverge. Those that control their own step length are not affected.", { rate: 10 }],
-  ["Rastrigin-type function", "A bowl with many local minima, entered as a formula. Only three algorithms reach the global minimum, and all three are population methods. Replace the formula with your own.", { surface: "own", start: [2, 2] }],
+  ["Rastrigin-type function", "A convex trend with many local minima, entered as a formula. Only three algorithms reach the global minimum, and all three are population methods. Replace the formula with your own.", { surface: "own", start: [2, 2] }],
 ];
 const FAMILY = { "Gradient descent family": "--way-1", "Adaptive learning rates": "--way-2", "Second-order and line search": "--way-3", "Gradient-free": "--way-5" };
 
@@ -178,7 +178,7 @@ function drawChosen(steps) {
   const rate = run.settings.learning_rate;
   showAbout([
     ["Family", run.algorithm.family], ["Step", `${k} of ${run.steps}`], ["Function evaluations", short(run.looks[k], 4)],
-    ["Cost", short(run.cost[k], 6)], ["Above the minimum", short(run.excess_cost[k])], ["w0", short(run.w0[k], 6)], ["w1", short(run.w1[k], 6)],
+    ["Cost", short(run.cost[k], 6)], ["Gap to minimum", short(run.excess_cost[k])], ["w₀", short(run.w0[k], 6)], ["w₁", short(run.w1[k], 6)],
     ...(rate === undefined ? [] : [["Learning rate", short(run.rate?.[k] ?? rate)]]), ...(run.others ? [["Points per step", String(run.others.count)]] : []),
   ]);
   $("open3d").href = `index.html#${encodeURIComponent(JSON.stringify(linkOf(race, run)))}`;
@@ -198,7 +198,7 @@ function drawRecord(steps) {
   if (!$("panel-cost").hidden) {
     const at = (run, k) => (by === "steps" ? k : run.looks[k] + 1);
     plot($("cost"), {
-      x: { title: by === "steps" ? "Step" : "Function evaluations + 1", log: by === "looks", ...(by === "steps" && { range: [0, end()] }) }, y: { title: "Cost above the minimum", log: true },
+      x: { title: by === "steps" ? "Step" : "Function evaluations + 1", log: by === "looks", ...(by === "steps" && { range: [0, end()] }) }, y: { title: "Gap to minimum", log: true },
       lines: [...race.runs].sort((a, b) => (a.algorithm.name === chosen) - (b.algorithm.name === chosen)).map((run) => ({ name: run.algorithm.label, color: `var(${run.color})`, faded: run.algorithm.name === chosen ? undefined : 0.28, points: run.excess_cost.map((cost, k) => [at(run, k), cost]) })),
       references: [{ axis: "y", at: close, name: "convergence threshold:" }], cursor: by === "steps" ? Math.floor(state.time) : looksAt(state.time) + 1,
     });
@@ -208,7 +208,7 @@ function drawRecord(steps) {
   const work = ({ run, arrival }) => (arrival < 0 ? Infinity : by === "steps" ? arrival : run.looks[arrival]);
   rows.sort((a, b) => work(a) - work(b) || a.run.excess_cost.at(-1) - b.run.excess_cost.at(-1));
   $("ranking").replaceChildren(
-    element("thead", {}, element("tr", {}, ...["Algorithm", "Steps to converge", "Evaluations to converge", "Final cost above the minimum"].map((name) => element("th", {}, name)))),
+    element("thead", {}, element("tr", {}, ...["Algorithm", "Steps to converge", "Evaluations to converge", "Final gap to minimum"].map((name) => element("th", {}, name)))),
     element("tbody", {}, ...rows.map(({ run, arrival }) => element("tr", { "aria-selected": String(run.algorithm.name === chosen) },
       element("td", {}, element("button", { type: "button", onclick: () => choose(run.algorithm.name) }, element("i", { class: "dot", style: `--run:var(${run.color});display:inline-block;margin-right:8px` }), run.algorithm.label)),
       element("td", {}, arrival < 0 ? "–" : String(arrival)), element("td", {}, arrival < 0 ? "–" : short(run.looks[arrival], 4)), element("td", {}, short(run.excess_cost.at(-1)))))),

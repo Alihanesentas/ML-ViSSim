@@ -6,7 +6,7 @@ import { searchSettings, showMaps, showRates, showSearch, tryRates, walkAll, wal
 import { EXAMPLES } from "./examples.js";
 import { readTable, saveSteps } from "./files.js";
 import { filmButton } from "../core/film.js";
-import { drawing, element, short } from "../core/format.js";
+import { drawing, element, printed, short } from "../core/format.js";
 import { unpack } from "../core/neurons.js";
 import { connectOwn, defineOwn, isOwn, readOwn, showOwn } from "./own.js";
 import { showCompany } from "../core/company.js";
@@ -107,7 +107,7 @@ async function loadSurface(current, steady = false) {
   Object.assign(state, { model, own, draft: null, grid, facts, points });
   showOwn();
   // An own function is explained in its form.
-  $("formula").textContent = isOwn() ? "" : [model.formula, model.cost_formula].filter(Boolean).join("\n");
+  $("formula").textContent = isOwn() ? "" : printed([model.formula, model.cost_formula].filter(Boolean).join("\n"));
   // In a deep landscape almost everything is low. Compressed heights keep its valleys visible.
   const costs = grid.cost.flat().sort((a, b) => a - b), middle = costs[costs.length >> 1];
   const log = state.heightChosen ?? (steady ? heightNow() : middle - costs[0] < 0.12 * (costs.at(-1) - costs[0]) ? "log" : "linear");
@@ -146,6 +146,7 @@ async function runAll(current) {
   const last = Math.max(...runs.map((run) => run.steps));
   $("time").max = last;
   scene.setRuns(runs.map((run) => ({ ...run, color: run.walker.color })));
+  showCourse();
   showMembers();
   showBowlButton();
   showBatchButton();
@@ -229,7 +230,7 @@ function showWalkers() {
     }, drawing("svg", { viewBox: "0 0 24 24" }, drawing("path", { d: "M5 5l14 14M19 5 5 19" })));
     return element("div", { class: "walker", "data-of-kind": kind.name, style: `--run:var(${walker.color})` },
       element("div", { class: "top" }, element("i", { class: "dot" }), menu, ...(state.walkers.length > 1 ? [remove] : [])),
-      element("p", { class: "hint" }, kind.description), own ? ruleOf(walker, changeRule) : element("p", { class: "hint formula" }, kind.formula), ...settings);
+      element("p", { class: "hint" }, kind.description), own ? ruleOf(walker, changeRule) : element("p", { class: "hint formula" }, printed(kind.formula)), ...settings);
   }));
   $("add").hidden = state.walkers.length >= COLORS.length;
   showChecked(...state.walkers.map((walker) => ({ name: algorithm(walker).label, subject: `algorithm ${walker.algorithm}` })));
@@ -374,6 +375,7 @@ async function startSwarm(current, which = 0) {
   $("swarm-for").replaceChildren(...state.walkers.map((walker, k) => element("label", {},
     element("input", { type: "radio", name: "swarm-for", checked: k === which, onchange: () => refresh((now) => startSwarm(now, k)) }), element("span", {}, nameOf(walker, state.walkers)))));
   $("time").max = Math.max(...result.steps);
+  showCourse();
   state.shown = null;
   setTime(0);
 }
@@ -388,7 +390,7 @@ function setBowls(on) {
 const BOWL = $("bowl").title;
 function showBowlButton() {
   const some = !state.swarm && state.runs.some(({ bowl }) => bowl.some(Boolean));
-  Object.assign($("bowl"), { disabled: !some, title: some ? BOWL : state.swarm ? "Bowls are not available in swarm mode." : "These algorithms have no quadratic step model. Gradient descent, RMSProp and Newton's method do." });
+  Object.assign($("bowl"), { disabled: !some, title: some ? BOWL : state.swarm ? "Not available with 256 starts." : "These algorithms do not minimize a quadratic model. Gradient descent, RMSProp and Newton's method do." });
 }
 
 /** The ground that the rows of the next step show. */
@@ -409,10 +411,23 @@ function leaveSwarm() {
   state.swarm = state.shown = null;
   scene.setSwarm(null);
   $("swarm").setAttribute("aria-pressed", "false");
+  showCourse();
   showMembers();
   showBowlButton();
   showBatchButton();
   $("crowd").hidden = $("swarm-for").hidden = true;
+}
+
+/** The player shows the run as its spectrum: a strip for every optimizer, each step in the colour of its cost. */
+function showCourse() {
+  const time = $("time"), on = $("depth").checked && !state.swarm && state.runs.length > 0;
+  time.classList.toggle("course", on);
+  if (!on) return;
+  const last = Math.max(lastStep(), 1), count = 96, high = 100 / state.runs.length;
+  time.style.setProperty("--course", state.runs.map((run, k) => {
+    const stops = Array.from({ length: count + 1 }, (_, i) => cssLight(scene.toneOf(run.cost[Math.min(Math.round((i / count) * last), run.steps)])));
+    return `linear-gradient(90deg, ${stops.join(", ")}) 0 ${state.runs.length > 1 ? (100 * k) / (state.runs.length - 1) : 0}% / 100% calc(${high}% - 1px) no-repeat`;
+  }).join(", "));
 }
 
 /** How many have come to rest in every valley, and how many have not: [{ color, text }]. */
@@ -455,7 +470,8 @@ const rateChanged = () => { showWalkers(); refresh(runAll); };
 function showScale() {
   [0, 0.5, 1].forEach((part, i) => { $("depth-scale").children[i + 1].textContent = `${short(scene.costAt(1 - part), 3)} · ${Math.round(wavelengthAt(scene.toneAt(1 - part)))} nm`; });
   $("depth-scale").querySelector("b").style.background = `linear-gradient(to top, ${Array.from({ length: 65 }, (_, k) => cssLight(scene.toneAt(k / 64))).join(", ")})`;
-  $("scale").textContent = `Height: cost ${short(scene.costAt(0), 3)} to ${short(scene.costAt(1), 3)}${scene.log ? `, half way up ${short(scene.costAt(0.5), 3)}` : ""}`;
+  $("scale").textContent = `Cost axis: ${short(scene.costAt(0), 3)} to ${short(scene.costAt(1), 3)}${scene.log ? `, logarithmic, midpoint ${short(scene.costAt(0.5), 3)}` : ""}`;
+  showCourse();
 }
 
 // ---- The address holds the settings, so a reload or a shared link shows the same picture.
@@ -610,7 +626,7 @@ function connect() {
   for (const radio of document.getElementsByName("height")) {
     radio.addEventListener("change", () => { state.heightChosen = radio.value; scene.setHeight(radio.value === "log"); showScale(); });
   }
-  const showDepth = () => { scene.setDepth($("depth").checked); $("depth-scale").hidden = !$("depth").checked; };
+  const showDepth = () => { scene.setDepth($("depth").checked); $("depth-scale").hidden = !$("depth").checked; showCourse(); };
   $("depth").addEventListener("change", showDepth);
   for (const button of document.querySelectorAll("[data-place]")) button.addEventListener("click", () => { followBall(false); scene.cameras.visit(button.dataset.place); });
   $("follow").addEventListener("click", () => followBall($("follow").getAttribute("aria-pressed") !== "true"));
@@ -623,6 +639,7 @@ function connect() {
     play(false);
     leaveSwarm();
     $("time").max = Math.max(...state.runs.map((run) => run.steps));
+    showCourse();
     setTime(lastStep());
   });
   $("play").addEventListener("click", () => play(!state.playing));
@@ -631,7 +648,7 @@ function connect() {
   connectLog(goToStep);
   $("time").addEventListener("input", (event) => { const step = Math.round(event.target.valueAsNumber); play(false); setTime(step); });
 
-  onTheme(() => { scene.recolour(); redraw(); });
+  onTheme(() => { scene.recolour(); showScale(); redraw(); });
   connectTabs(redraw);
   $("try").addEventListener("click", () => refresh(async (current) => { await tryRates(current); if (current()) showRates(rateChanged); }));
   $("search").addEventListener("click", () => refresh(searchSettings));
@@ -690,10 +707,10 @@ async function begin(current) {
 }
 
 const TOUR = [
-  ["#stage", "The cost surface", "Every point is one choice of the parameters w0 and w1. The height is the cost: the lower, the better the model fits the data. Drag to rotate."],
-  ["#player", "The optimizers", "Each ball is an optimizer. It only knows the cost and the gradient at its position and takes one step after another.", () => { play(false); setTime(0); play(true); }],
+  ["#stage", "The cost surface", "Every point is one setting of the parameters w₀ and w₁. Its height is the cost J, so a lower point is a better fit to the data. Drag to rotate."],
+  ["#player", "The optimizers", "Each marker is the current iterate of one optimizer, and the line is its trajectory. The strips in the player show the cost of every step in the colours of the surface.", () => { play(false); setTime(0); play(true); }],
   ["#numbers .run", "Cost at this step", "The large number is the cost at the current step. The tab Formula shows how the step was computed."],
-  ["#places", "Bowl and Swarm", "Bowl shows the quadratic model behind the next step. Swarm starts 256 balls all over the surface."],
+  ["#places", "Local model and 256 starts", "Local model draws the quadratic approximation that the next step minimizes. 256 starts runs the optimizer from initial points all over the surface."],
   ["#example", "Examples", "Each example has a short explanation of what to look for, such as a learning rate that is too high or a local minimum."],
   [".pages", "More simulations", "This menu lists all pages: neural networks, clustering, reinforcement learning, generative models and more."],
 ];

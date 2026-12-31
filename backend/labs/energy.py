@@ -280,7 +280,7 @@ ENERGY = Lab(
         ),
         Example(
             "Double-well potential",
-            "The ball has just enough energy to cross the barrier. A network that loses a little stays in one well for good. One that gains energy leaves the region of the training data.",
+            "The particle has just enough energy to cross the barrier. A network that loses a little stays in one well for good. One that gains energy leaves the region of the training data.",
             "ordinary",
             {"land": "wells", "start": 0.95, "seed": 1},
         ),

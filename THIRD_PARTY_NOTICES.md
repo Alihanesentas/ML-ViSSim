@@ -9,6 +9,7 @@ keep their own terms.
 |---|---|---|
 | `frontend/vendor/` | [three.js](https://threejs.org) | MIT, see [`LICENSE-three`](frontend/vendor/LICENSE-three) |
 | `frontend/vendor/barlow-*.woff2` | [Barlow](https://github.com/jpt/barlow) | SIL Open Font License 1.1, see [`LICENSE-barlow`](frontend/vendor/LICENSE-barlow) |
+| `frontend/vendor/stix-two*.woff2` | [STIX Two](https://github.com/stipub/stixfonts), reduced to the characters the pages use | SIL Open Font License 1.1, see [`LICENSE-stix-two`](frontend/vendor/LICENSE-stix-two) |
 
 ## Data that other people collected
 

@@ -2,7 +2,7 @@
 import { element } from "./format.js";
 // The page, the example to open there, the idea behind it, and what to look for.
 export const WAY = [
-  ["index.html", "Three learning rates", "Gradient descent and the learning rate", "The height of the surface is the cost of the model. Three balls search for the minimum with different learning rates. Which one never converges?"],
+  ["index.html", "Three learning rates", "Gradient descent and the learning rate", "The height of the surface is the cost of the model. Gradient descent runs with three learning rates. Which run does not converge?"],
   ["index.html", "Stuck in a local minimum", "Local minima and momentum", "Three optimizers start at the same point, and two of them stop in a local minimum. Which one gets out, and why?"],
   ["race.html", "Learning rate ten times too high", "Comparing optimizers", "All optimizers run on the same surface with ten times their usual learning rate. Which ones diverge, and which ones still converge?"],
   ["borders.html", "Overfitting with k = 1", "Overfitting and test error", "All training points are classified correctly. Compare the test points (squares), then increase the number of neighbours."],

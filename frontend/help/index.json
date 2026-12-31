@@ -90,7 +90,7 @@
     "text": "Changes only the drawing of the surface.",
     "options": {
       "clear": "Transparent, so no path is hidden.",
-      "solid": "Solid. It shows the shape better but can hide what is behind."
+      "solid": "Opaque. It shows the shape better but can hide what is behind."
     }
   },
   "#view .switch:has([name=height])": {
@@ -113,7 +113,7 @@
       "whole": "Resets the camera.",
       "w0": "Looks along w1, so that w0 runs from left to right.",
       "w1": "Looks along w0, so that w1 runs from left to right.",
-      "follow": "Keeps the ball in the centre of the picture.",
+      "follow": "Keeps the current iterate in the centre of the picture.",
       "bowl": "The local quadratic model of the next step, with the same gradient as the surface. The step goes to its minimum. Where the model does not fit the surface, the step is poor.",
       "batch": "The cost surface of the next mini-batch, which is all that the step uses.",
       "swarm": "Starts 256 runs all over the surface at once. The colour shows the minimum in which each one ends.",
@@ -123,9 +123,9 @@
   "[role=tablist]": {
     "name": "Below the surface",
     "options": {
-      "tab-cost": "The gap between the cost of every ball and the lowest cost, step by step.",
+      "tab-cost": "The gap between the cost of every optimizer and the minimum, step by step.",
       "tab-worked": "The formula of the current step with its actual numbers, so you can check it with a calculator.",
-      "tab-slices": "Slices of the surface along w0 and w1 through every ball, and the cost of single rows there.",
+      "tab-slices": "Slices of the surface along w₀ and w₁ through every iterate, and the cost of single rows there.",
       "tab-sizes": "The length of every step and the learning rate used.",
       "tab-log": "A table of all steps. A click on a row goes to that step.",
       "tab-rates": "Runs one algorithm with 25 learning rates and shows the final cost of each.",

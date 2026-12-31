@@ -27,7 +27,7 @@ export function showRates(onpick) {
   // A diverged run ends anywhere. It is drawn at the top edge, as high as the walk began.
   const first = Math.max(state.rates.first, 1e-12), end = (run) => Math.min(Math.max(run.excess_cost ?? Infinity, 1e-14), first * 3);
   plot($("rates"), {
-    x: { title: "Learning rate", log: true }, y: { title: `Cost above the minimum after ${result.max_steps} steps`, log: true },
+    x: { title: "Learning rate", log: true }, y: { title: `Gap to minimum after ${result.max_steps} steps`, log: true },
     references: algorithm(walker).follows_slope ? [{ axis: "x", at: result.largest_stable, name: "gradient descent is stable up to" }] : [],
     dots: [{
       color: `var(${walker.color})`, radius: 5,

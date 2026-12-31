@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ML-ViSSim</title>
 <meta name="description" content="Gradient descent, Adam and 34 other optimizers on a 3D cost surface, step by step, in your browser.">
-<meta name="theme-color" content="#121417">
+<meta name="theme-color" content="#1b1b1b">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ML-ViSSim">
 <meta property="og:description" content="Gradient descent, Adam and 34 other optimizers on a 3D cost surface, step by step, in your browser.">
@@ -101,7 +101,7 @@
       </div>
       <input id="slide0" type="range" min="0" max="1" step="0.001" aria-label="Start, w0">
       <input id="slide1" type="range" min="0" max="1" step="0.001" aria-label="Start, w1">
-      <p class="hint">Drag, type, or double-click the surface (double-tap on a phone). The arrow on a ball is the negative gradient. The actual step may differ from it.</p>
+      <p class="hint">Drag, type, or double-click the surface (double-tap on a phone). The arrow on a marker is the negative gradient. The actual step may differ from it.</p>
       <label class="row">Maximum steps <input id="max-steps" type="number" required min="1" max="5000" step="1" value="300"></label>
     </fieldset>
   </form>
@@ -115,28 +115,32 @@
         <label><input type="radio" name="view" value="2d"><span>2D map</span></label>
       </div>
       <div class="switch" id="look">
-        <label><input type="radio" name="look" value="clear" checked><span>Clear</span></label>
-        <label><input type="radio" name="look" value="solid"><span>Solid</span></label>
+        <label><input type="radio" name="look" value="clear" checked><span>Transparent</span></label>
+        <label><input type="radio" name="look" value="solid"><span>Opaque</span></label>
       </div>
       <div class="switch">
         <label><input type="radio" name="height" value="linear"><span>Linear</span></label>
         <label><input type="radio" name="height" value="log"><span>Logarithmic</span></label>
       </div>
-      <label class="toggle"><input id="depth" type="checkbox" checked><i></i> Depth colours</label>
+      <label class="toggle"><input id="depth" type="checkbox" checked><i></i> Redshift colours</label>
       <div class="switch" id="swarm-for" role="group" aria-label="Swarm algorithm" hidden></div>
       <p id="scale"></p>
     </div>
     <div id="company"></div>
     <div id="depth-scale" aria-hidden="true"><b></b><span></span><span></span><span></span></div>
     <div id="crowd" hidden></div>
-    <div id="places" role="group" aria-label="Camera">
-      <button type="button" data-place="whole" title="The whole surface (0)">Whole</button>
-      <button type="button" data-place="w0" title="Look along w1, with w0 from left to right">w0 side</button>
-      <button type="button" data-place="w1" title="Look along w0, with w1 from left to right">w1 side</button>
-      <button type="button" id="follow" aria-pressed="false" title="Keep the ball in the middle (F)">Follow ball</button>
-      <button type="button" id="bowl" aria-pressed="false" title="The quadratic model behind the next step: a bowl with the same gradient. The step goes to its minimum.">Bowl</button>
-      <button type="button" id="batch" aria-pressed="false" hidden title="The cost surface of the current batch, the only data the next step sees.">Batch</button>
-      <button type="button" id="swarm" aria-pressed="false" title="256 balls start all over the surface. Their colour shows the minimum they converge to.">Swarm</button>
+    <div id="places" role="group" aria-label="View and overlays">
+      <span class="group" role="group" aria-label="Camera">
+        <button type="button" data-place="whole" title="Show the whole surface (0)">Reset view</button>
+        <button type="button" data-place="w0" title="Look along w₁, with w₀ from left to right">Along w₁</button>
+        <button type="button" data-place="w1" title="Look along w₀, with w₁ from left to right">Along w₀</button>
+        <button type="button" id="follow" aria-pressed="false" title="Keep the current iterate in the centre (F)">Follow iterate</button>
+      </span>
+      <span class="group" role="group" aria-label="Overlays">
+        <button type="button" id="bowl" aria-pressed="false" title="The quadratic approximation that the next step minimizes. It has the same value and gradient as the surface at the current iterate.">Local model</button>
+        <button type="button" id="batch" aria-pressed="false" hidden title="The cost surface of the current mini-batch, the only data the next step uses.">Mini-batch cost</button>
+        <button type="button" id="swarm" aria-pressed="false" title="Runs the optimizer from 256 initial points. The colour shows which minimum each one converges to.">256 starts</button>
+      </span>
       <button type="button" id="film" title="Plays the run once and saves it as a video. The surface can be rotated meanwhile.">Save video</button>
     </div>
     <div id="player" role="group" aria-label="Playback">
@@ -161,8 +165,8 @@
     <section id="analysis">
       <h2>Properties of this surface</h2>
       <dl id="about"></dl>
-      <p class="hint" id="about-edge">The surface continues to fall outside this range. Heights are measured from the lowest point in view.</p>
-      <p class="hint" id="about-note">New data from the same source would move the minimum. The ring is a 95 % confidence region for the true parameters.</p>
+      <p class="hint" id="about-edge">The cost keeps decreasing outside this range, so the gap is measured from the lowest point in view.</p>
+      <p class="hint" id="about-note">A new sample from the same distribution would shift the minimum. The ellipse is the 95 % confidence region of the true parameters.</p>
     </section>
   </aside>
 
@@ -182,7 +186,7 @@
         <label><input type="radio" name="cost-by" value="step" checked><span>Per step</span></label>
         <label><input type="radio" name="cost-by" value="epoch"><span>Per epoch</span></label>
       </div>
-      <svg id="cost" role="img" aria-label="Cost above the minimum at every step"></svg>
+      <svg id="cost" role="img" aria-label="Gap to the minimum at every step"></svg>
     </div>
     <div id="panel-worked" role="tabpanel" aria-labelledby="tab-worked" hidden>
       <div class="controls">
@@ -194,9 +198,9 @@
     </div>
     <div id="panel-slices" role="tabpanel" aria-labelledby="tab-slices" hidden>
       <div class="three" id="slices">
-        <svg id="cut0" role="img" aria-label="The cost as a function of w0 only, with the gradient at every ball"></svg>
-        <svg id="cut1" role="img" aria-label="The cost as a function of w1 only, with the gradient at every ball"></svg>
-        <svg id="row-loss" role="img" aria-label="The loss of single rows at the position of every ball"></svg>
+        <svg id="cut0" role="img" aria-label="The cost as a function of w0 only, with the gradient at every iterate"></svg>
+        <svg id="cut1" role="img" aria-label="The cost as a function of w1 only, with the gradient at every iterate"></svg>
+        <svg id="row-loss" role="img" aria-label="The loss of single rows at every iterate"></svg>
       </div>
     </div>
     <div id="panel-sizes" role="tabpanel" aria-labelledby="tab-sizes" hidden>

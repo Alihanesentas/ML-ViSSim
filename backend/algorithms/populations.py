@@ -37,7 +37,7 @@ class NelderMead(Blind):
     formula = "worst corner ← reflected through the others\nexpanded, contracted, or all shrunk"
     description = (
         "A simplex, here a triangle, moves by comparing the cost at its corners. It expands "
-        "on open ground and contracts near a minimum. The ball is its best corner."
+        "on open ground and contracts near a minimum. The marker is its best vertex."
     )
     hyperparameters = (REACH,)
     company_shape = "ring"
@@ -119,7 +119,7 @@ class ParticleSwarm(Blind):
     formula = "v ← ω · v + pull to own best + pull to global best\nx ← x + v"
     description = (
         "A swarm of particles. Each one keeps its velocity and is pulled towards its own "
-        "best position and the best of the swarm, where the ball is drawn."
+        "best position and the best of the swarm, where the marker is drawn."
     )
     hyperparameters = (
         Hyperparameter("birds", "Particles", 12, 2, 40, whole=True),

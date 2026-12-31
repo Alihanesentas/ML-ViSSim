@@ -54,7 +54,7 @@
     "text": "Changes only the drawing.",
     "options": {
       "clear": "Transparent surfaces.",
-      "solid": "Solid blocks, which show the shape better."
+      "solid": "Opaque blocks, which show the shape better."
     }
   },
   "#places": {

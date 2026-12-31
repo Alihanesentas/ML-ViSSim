@@ -26,7 +26,7 @@ import { Palette } from "./palette.js";
 
 const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
 const MORE = [...COLORS, "--way-5", "--way-6"].map((name) => `var(${name})`);
-const ENDS = { steps: "Not converged when the steps ran out", flat: "Gradient close to 0: converged", diverged: "Diverged: try a lower learning rate" };
+const ENDS = { steps: "Not converged: step limit reached", flat: "Gradient close to 0: converged", diverged: "Diverged: try a lower learning rate" };
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
 const MADE = [
   amount("features", "Columns x1, x2, …", 1, 12, { whole: true }), amount("rows", "Rows", 10, 2000, { whole: true, fine: true }), amount("noise", "Noise", 0, 3, { fine: true }),
@@ -159,7 +159,7 @@ function show(result, plan) {
     for (const [k, id] of ["axis0", "axis1"].entries()) $(id).replaceChildren(...learned.map((name) => element("option", { value: name, selected: name === axes[k], disabled: name === axes[1 - k] }, name)));
     const others = learned.filter((name) => !axes.includes(name));
     $("about-cut").textContent = [
-      others.length ? `2D slice: ${others.length === 1 ? others[0] : `the other ${others.length} weights`} ${others.length === 1 ? "is" : "are"} fixed ${state.through ? `at the current values of ${ready[0].name}` : result.calm === null ? "at the start values" : `at the result of ${ready[result.calm].name}`}. A ball is drawn at its actual cost, which can lie off this slice.` : "",
+      others.length ? `2D slice: ${others.length === 1 ? others[0] : `the other ${others.length} weights`} ${others.length === 1 ? "is" : "are"} fixed ${state.through ? `at the current values of ${ready[0].name}` : result.calm === null ? "at the start values" : `at the result of ${ready[result.calm].name}`}. The markers are drawn at their actual cost, which can lie off this slice.` : "",
       surface.without_value ? `${surface.without_value} points have no value and are drawn at the top.` : "",
     ].join(" ").trim();
   }

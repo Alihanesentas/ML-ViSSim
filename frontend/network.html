@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Neural network (MLP) – ML-ViSSim</title>
 <meta name="description" content="Train a multilayer perceptron in your browser and see the output of every neuron, epoch by epoch.">
-<meta name="theme-color" content="#121417">
+<meta name="theme-color" content="#1b1b1b">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Neural network (MLP) – ML-ViSSim">
 <meta property="og:description" content="Train a multilayer perceptron in your browser and see the output of every neuron, epoch by epoch.">
@@ -73,10 +73,10 @@
       </div>
       <label class="toggle in-net" title="Sends data points through the network. Click a point in the output to send that one."><input id="lights" type="checkbox"><i></i> Signals</label>
       <div class="switch in-space" hidden>
-        <label><input type="radio" name="look" value="clear" checked><span>Clear</span></label>
-        <label><input type="radio" name="look" value="solid"><span>Solid</span></label>
+        <label><input type="radio" name="look" value="clear" checked><span>Transparent</span></label>
+        <label><input type="radio" name="look" value="solid"><span>Opaque</span></label>
       </div>
-      <label class="toggle in-space" hidden><input id="depth" type="checkbox" checked><i></i> Depth colours</label>
+      <label class="toggle in-space" hidden><input id="depth" type="checkbox" checked><i></i> Redshift colours</label>
       <button type="button" id="next" class="in-split" title="Another one of the sixteen splits" hidden>Next split</button>
       <div class="switch in-split" hidden>
         <label title="The same points in 16 different splits"><input type="radio" name="vary" value="split" checked><span>16 splits</span></label>
@@ -89,7 +89,7 @@
     <div id="stages" class="in-fold" role="group" aria-label="Layer" hidden></div>
     <div id="places" class="in-space" role="group" aria-label="Camera" hidden>
       <button type="button" data-place="whole">Whole</button>
-      <button type="button" id="follow" aria-pressed="false">Follow ball</button>
+      <button type="button" id="follow" aria-pressed="false">Follow iterate</button>
     </div>
     <div id="player" role="group" aria-label="Playback">
       <button type="button" id="reset" title="Back to the start (R)" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>

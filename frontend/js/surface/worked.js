@@ -39,7 +39,7 @@ export async function showWorked(step) {
   if (state.runs !== runs || state.shown.step !== step || runs[chosenRun] !== run) return;
   if (!part.can_show) return say(`${algorithm(run.walker).label} evaluates many points per step, too many to list here. The notebook contains all of them.`);
   const lines = part.steps[k - 1 - part.first] ?? [];
-  $("worked-note").textContent = step ? `Step ${k}: how the ball got here.` : "Step 1, which comes next.";
+  $("worked-note").textContent = step ? `Step ${k}: the update that led to the current iterate.` : "Step 1, the next update.";
   $("worked").replaceChildren(...lines.map(written));
 }
 

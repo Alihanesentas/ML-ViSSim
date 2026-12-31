@@ -10,7 +10,7 @@ export const ENDINGS = {
   saddle: "Stopped at a saddle point",
   outside: "Converged to a deeper minimum outside the range",
   diverged: "Diverged: the learning rate is too high",
-  step_limit: "Not converged when the steps ran out",
+  step_limit: "Not converged: step limit reached",
   finished: "Grid completed",
 };
 

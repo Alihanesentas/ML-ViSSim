@@ -177,7 +177,7 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
 #written > .strip { display: flex; width: max-content; margin-bottom: .4em; }
 #values td:first-child, #values th:first-child { text-align: left; }
 #values .still { color: var(--soft); }
-@media (min-width: 1101px) { main { min-height: 100%; height: auto; } #setup { max-height: calc(100vh - 20px); position: sticky; top: 10px; } }
+@media (min-width: 1101px) { main { min-height: 100%; height: auto; } #setup { max-height: 100vh; position: sticky; top: 0; } }
 @media (max-width: 1300px) { #bench { grid-template-columns: minmax(0, 1fr) 340px; } }
 @media (max-width: 1100px) {
   main { grid-template: "bench bench" auto "stage stage" min(62vh, 560px) "setup facts" auto "record record" 300px / minmax(0, 1fr) minmax(0, 1fr); }

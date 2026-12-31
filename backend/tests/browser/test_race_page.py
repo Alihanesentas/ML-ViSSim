@@ -80,7 +80,7 @@ def test_every_algorithm_has_a_map_with_its_real_walk(page, address):  # noqa: F
     expect(page.locator("#chosen-name")).to_have_text("Adam")
     expect(page.locator("#about")).to_contain_text(f"{run['steps']} of {run['steps']}")
     # The numbers beside the maps are those of the last place of the walk.
-    shown = page.locator("#about dt:text-is('w0') + dd").inner_text().replace("−", "-")
+    shown = page.locator("#about dt:text-is('w₀') + dd").inner_text().replace("−", "-")
     assert float(shown) == pytest.approx(run["w0"][-1], rel=1e-5)
 
 

@@ -43,7 +43,7 @@ def test_an_example_opens_with_its_part_beside_it(visit):
     page.locator("#holes .open a").nth(1).click()
     page.wait_for_function(IDLE)
     beside = page.locator(".beside")
-    expect(beside.locator("h2")).to_have_text("Matrix factorisation")
+    expect(beside.locator("h2")).to_have_text("Matrix factorization")
     chosen = page.locator("#example option:checked")
     expect(chosen).to_have_text("Rank too high", timeout=30000)
     # The other example of the same page opens without leaving it.

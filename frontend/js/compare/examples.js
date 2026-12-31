@@ -9,12 +9,12 @@ const descent = (learning_rate, settings) => walk("GradientDescent", { learning_
 export const EXAMPLES = [
   {
     label: "With and without an L2 penalty",
-    text: "The penalty adds a bowl around zero. The surface becomes rounder and steeper, and the same optimizer needs fewer steps. In exchange the minimum moves towards zero, away from the best fit to the data.",
+    text: "The penalty adds a paraboloid centred at zero. The surface becomes rounder and steeper, and the same optimizer needs fewer steps. In exchange the minimum moves towards zero, away from the best fit to the data.",
     plan: { data: DATA, model: "linear_regression", start: [-3.5, 4], steps: 200, panes: [descent(0.1, { penalty: 0 }), descent(0.1, { penalty: 1 })] },
   },
   {
     label: "Two learning rates",
-    text: "One surface, two runs. With 0.1 the ball descends on one side, with 1.9 every step lands on the opposite wall. Both reduce the distance by a tenth per step, so their costs are equal at every step.",
+    text: "One surface, two runs. With 0.1 the iterates approach from one side, with 1.9 every step lands on the opposite wall. Both reduce the distance by a tenth per step, so their costs are equal at every step.",
     plan: { data: DATA, model: "linear_regression", start: [-3.5, 4], steps: 60, panes: [descent(0.1), descent(1.9)] },
   },
   {

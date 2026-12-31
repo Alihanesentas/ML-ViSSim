@@ -36,6 +36,7 @@ LABS = ["lab.html?page=curves", "lab.html?page=world"]
 def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps):  # noqa: F811
     page = visitor.new_page()
     page.goto(f"{address}{path}")
+    page.get_by_role("button", name="Start tour").click(timeout=30_000)
     card = page.get_by_role("dialog")
     for step in range(1, steps + 1):
         expect(card).to_contain_text(f"{step} of {steps}", timeout=30_000)
@@ -131,15 +132,23 @@ def test_the_names_show_their_picture_and_lead_to_their_category(visitor, addres
     page.wait_for_load_state("networkidle")
 
 
-def test_the_tour_comes_once_and_can_be_asked_for(visitor, address):  # noqa: F811
+def test_the_note_of_the_tour_comes_once_and_covers_nothing(visitor, address):  # noqa: F811
     page = visitor.new_page()
     page.goto(f"{address}index.html")
-    page.get_by_role("button", name="Skip").click()
+    note = page.locator("#tour-note")
+    expect(note).to_contain_text("There is a tour of this page.")
+    # The tour does not begin by itself, and the title stands below the note.
     expect(page.get_by_role("dialog")).to_have_count(0)
-    page.goto("about:blank")
-    page.goto(f"{address}index.html")
-    finished(page)
-    expect(page.get_by_role("dialog")).to_have_count(0)
+    box, title = note.bounding_box(), page.locator(".pages").bounding_box()
+    assert box["y"] + box["height"] <= title["y"] + 1
+    page.get_by_role("button", name="Close this note").click()
+    expect(note).to_have_count(0)
+    # Once is enough, also for the other pages.
+    for path in ("race.html", "index.html"):
+        page.goto("about:blank")
+        page.goto(f"{address}{path}")
+        finished(page)
+        expect(note).to_have_count(0)
     page.get_by_role("button", name="Tour").click()
     expect(page.get_by_role("dialog")).to_contain_text("1 of 6")
     page.keyboard.press("Escape")
@@ -149,14 +158,14 @@ def test_the_tour_comes_once_and_can_be_asked_for(visitor, address):  # noqa: F8
 def test_a_link_to_settings_shows_them_without_a_tour(visitor, address):  # noqa: F811
     page = visitor.new_page()
     page.goto(f"{address}index.html")
-    page.get_by_role("button", name="Skip").click()
+    page.get_by_role("button", name="Close this note").click()
     link = page.url
     assert "#" in link
     page.evaluate("localStorage.clear()")
     page.goto("about:blank")
     page.goto(link)
     finished(page)
-    expect(page.get_by_role("dialog")).to_have_count(0)
+    expect(page.locator("#tour-note")).to_have_count(0)
 
 
 @pytest.fixture
@@ -164,7 +173,7 @@ def phone(browser, address):  # noqa: F811
     context = browser.new_context(**PHONE)
     page = context.new_page()
     page.goto(f"{address}index.html")
-    page.get_by_role("button", name="Skip").tap()
+    page.get_by_role("button", name="Close this note").tap()
     yield page
     context.close()
 
@@ -228,7 +237,7 @@ def test_a_phone_shows_the_names_of_all_axes(browser, address, size, path):  # n
     context = browser.new_context(**PHONE | {"viewport": {"width": width, "height": height}})
     page = context.new_page()
     page.goto(f"{address}{path}")
-    page.get_by_role("button", name="Skip").tap()
+    page.get_by_role("button", name="Close this note").tap()
     finished(page)
     if path == "network.html":
         page.locator("#view label", has_text="Loss surface").tap()

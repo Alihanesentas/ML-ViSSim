@@ -54,7 +54,7 @@ const EXAMPLES = [
   ["Selection bias", "Sixteen networks are trained and the best one on the validation set is chosen. Its validation accuracy of 95 % is too optimistic, because it was selected for it. The test accuracy, which was not used for the choice, is close to the accuracy on new data.", { shape: "spirals", noise: 0.1, layers: [12, 12], rate: 0.02, seed: 14, validation: 10, split_seed: 1 }, "split", "start"],
   ["Optimizers on two moons", "Every optimizer with a suitable learning rate, the same initial weights and the same batches. Press play and compare how quickly the decision boundary bends. Click a picture to open that network.", { epochs: 60 }, "algorithms"],
   ["Custom activation function", "z * sigmoid(z) was typed in and is differentiated exactly for backpropagation. Enter another one below “Network”, for example sin(z) + z / 2 or exp(-z^2).", { shape: "circles", activation: "z * sigmoid(z)", rate: 0.02 }],
-  ["Learning rate too high", "Plain gradient descent with a high learning rate. The ball jumps between the walls of the valley instead of descending.", { optimizer: "sgd", rate: 8, batch: 200, layers: [6, 6], epochs: 150 }],
+  ["Learning rate too high", "Plain gradient descent with a high learning rate. The iterates jump between the walls of the valley instead of descending.", { optimizer: "sgd", rate: 8, batch: 200, layers: [6, 6], epochs: 150 }],
 ];
 
 const state = { plan: structuredClone(USUAL), view: "net", vary: "split", many: undefined, algorithms: undefined, split: undefined, choices: null, run: null, frame: 0, playing: false };
@@ -538,7 +538,7 @@ function connect() {
       }
       $("wall").hidden = view !== "many" && view !== "algorithms";
       fold.show(view === "fold");
-      $("scale").textContent = view === "space" ? "Logarithmic heights. The ball is at its true loss, which can lie off this slice." : "";
+      $("scale").textContent = view === "space" ? "Logarithmic height. The marker is drawn at its true loss, which can lie off this slice." : "";
       redraw();
       // While a training runs, it brings the other fifteen along.
       if (SIXTEEN[view] && !working && state.run) train();
