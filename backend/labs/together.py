@@ -467,20 +467,26 @@ def pulls(at, speed, s, wide=4.0):
     return apart, alike, middle
 
 
+_BIRD = "Bird 1: separation S, alignment A and cohesion C change its velocity, in x"
+
+
 def _flown(at, old, new, s):
     """The three rules for the first bird, and how much all of them fly the same way."""
     apart, alike, middle = (one[0] for one in pulls(at, old, s))
     v = old[0] + 0.05 * s.apart * apart * 0.3 + 0.15 * s.alike * alike + 0.15 * s.middle * middle
-    rows = []
+    sums = []
     for j, axis in enumerate("xy"):
-        names = {
-            f"v_{axis}": old[0, j],
-            f"S_{axis}": apart[j],
-            f"A_{axis}": alike[j],
-            f"C_{axis}": middle[j],
-        }
-        text = f"u_{axis} = v_{axis} + 0.015*w_s*S_{axis} + 0.15*w_a*A_{axis} + 0.15*w_c*C_{axis}"
-        rows.append(line(text, v[j], w_s=s.apart, w_a=s.alike, w_c=s.middle, **names))
+        rules = [
+            ("S", 0.015, s.apart, apart),
+            ("A", 0.15, s.alike, alike),
+            ("C", 0.15, s.middle, middle),
+        ]
+        rows = [line(f"v_{axis}", old[0, j])]
+        for letter, share, weight, pull in rules:
+            w, a = f"w_{letter.lower()}", f"{letter}_{axis}"
+            value = share * weight * pull[j]
+            rows.append(line(f"{share}*{w}*{a}", value, **{w: weight, a: pull[j]}))
+        sums.append(equation(_BIRD if not j else "The same in y", rows, total=(f"u_{axis}", v[j])))
     size = np.linalg.norm(v)
     speed = line("u = sqrt(u_x^2 + u_y^2)", size, u_x=v[0], u_y=v[1])
     held = [
@@ -488,7 +494,7 @@ def _flown(at, old, new, s):
         for j, axis in enumerate("xy")
     ]
     return [
-        equation("Bird 1: separation S, alignment A and cohesion C change its velocity", *rows),
+        *sums,
         equation(
             "Its new velocity in x and y, with the speed held between 0.025 and 0.05", speed, *held
         ),

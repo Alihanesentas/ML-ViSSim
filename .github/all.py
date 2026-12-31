@@ -3,7 +3,7 @@ import base64, io, json, os, re, subprocess, sys, time, urllib.request
 from PIL import Image
 from playwright.sync_api import sync_playwright
 where, prefix = sys.argv[1], sys.argv[2]
-want = json.load(open(os.path.dirname(os.path.abspath(__file__)) + "/some.json"))
+want = json.load(open(os.path.dirname(os.path.abspath(__file__)) + "/all.json"))
 port = 5311
 srv = subprocess.Popen([sys.executable, "-c", f"import sys; sys.path.insert(0,'.'); from app import create_app; create_app().run(port={port}, threaded=True)"], cwd=where + "/backend", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 home = f"http://127.0.0.1:{port}/"
