@@ -188,7 +188,7 @@ export class Desk {
     const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...Object.fromEntries((kind.settings ?? []).map((one) => [one.name, one.usual])), ...settings }, at: [...(at ?? kind.size)], said: element("p", { class: "said" }), more: element("div", { class: "more" }) };
     const body = element("div", { class: "body" }), corner = element("i", { class: "corner", "aria-hidden": "true" });
     const head = element("header", {}, element("h2", {}, kind.title), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Follows the shared bar. Let it go its own way", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.#large(one)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
-    one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, ...(kind.acts ? [one.strip = element("div", { class: "strip" }, one.said)] : []), body, ...(kind.time ? [one.bar = this.#barOf(one)] : []), corner);
+    one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, ...(kind.acts ? [one.strip = element("div", { class: "deeds" }, one.said)] : []), body, ...(kind.time ? [one.bar = this.#barOf(one)] : []), corner);
     this.host.append(one.host);
     this.open.push(one);
     one.reach = this.#reach(one);
