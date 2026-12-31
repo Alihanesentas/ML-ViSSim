@@ -176,6 +176,24 @@ def _test(body: dict) -> fair_test.Test:
     )
 
 
+def _learning(body: dict) -> tuple:
+    """Rows, test, splits and model, and how the model learns: algorithm, start, steps, batch."""
+    rows, test = _all_rows(body), _test(body)
+    model, start = _model(body, tuple(rows.columns))
+    first = _objects(body, "walkers", MOST_WALKERS)[:1]
+    if not first:
+        raise InvalidInput("walkers must begin with the algorithm that learns the model")
+    kind = walks.usable_kind(read.text(first[0], "algorithm"), model)
+    settings = read.table(first[0], "settings")
+    steps = read.whole_number(body, "steps", 300, 1, MOST_STEPS)
+    batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS) * walks.in_batches(kind)
+    work = steps * test.starts * (rows.size + walks.EXTRA) * model.formulas.work
+    if work > walks.MOST_WORK:
+        raise InvalidInput("This is too much work: use fewer steps, starts or rows")
+    cuts = fair_test.splits(rows.y, test)
+    return rows, test, cuts, model, (lambda: kind(settings), start, steps, batch)
+
+
 def _shown(rows: own_data.Rows) -> dict:
     some = rows.take(slice(0, SHOWN_ROWS))
     return {"columns": {n: x.tolist() for n, x in some.columns.items()}, "y": some.y.tolist()}
@@ -284,33 +302,40 @@ def create_playground_api() -> Blueprint:
     def test_split():
         """All models on one split of the test. The page asks for one after the other."""
         body = read.json_body()
-        rows, test = _all_rows(body), _test(body)
-        model, start = _model(body, tuple(rows.columns))
-        cuts = fair_test.splits(rows.y, test)
+        rows, test, cuts, model, learning = _learning(body)
         split = read.whole_number(body, "split", 0, 0, len(cuts) - 1)
-        first = _objects(body, "walkers", MOST_WALKERS)[:1]
-        if not first:
-            raise InvalidInput("walkers must begin with the algorithm that learns the model")
-        kind = walks.usable_kind(read.text(first[0], "algorithm"), model)
-        settings = read.table(first[0], "settings")
-        steps = read.whole_number(body, "steps", 300, 1, MOST_STEPS)
-        batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS)
-        work = steps * test.starts * (rows.size + walks.EXTRA) * model.formulas.work
-        if work > walks.MOST_WORK:
-            raise InvalidInput("This is too much work: use fewer steps, starts or rows")
         names = body.get("rivals")
         if not isinstance(names, list) or not all(n in ready_models.READY for n in names):
             raise InvalidInput(f"rivals must be a list of {', '.join(ready_models.READY)}")
-        cut, among = cuts[split], batch * walks.in_batches(kind)
+        cut = cuts[split]
         told = [
-            fair_test.timed(
-                fair_test.own,
-                *(model, lambda: kind(settings), start, steps, among),
-                *(rows, cut, split, test),
-            ),
+            fair_test.timed(fair_test.own, model, *learning, rows, cut, split, test),
             *(fair_test.timed(fair_test.ready, name, rows, cut, split, test) for name in names),
         ]
         return jsonify({"models": told, "seen": len(cut[0]), "unseen": cut[1].tolist()})
+
+    @api.post("/watch_model")
+    def watch_model():
+        """How one model of the test learns the first split: its curve over a column, step by step.
+
+        `watch` is "own" or a ready model, whose `values` are those it has used in the test.
+        """
+        body = read.json_body()
+        rows, test, cuts, model, learning = _learning(body)
+        column = read.one_of(body, "column", next(iter(rows.columns)), tuple(rows.columns))
+        name = read.one_of(body, "watch", "own", ("own", *ready_models.READY))
+        if name == "own":
+            told = fair_test.watch_own(model, *learning, rows, cuts[0], column, test)
+        else:
+            known, given = ready_models.READY[name], read.table(body, "values")
+            values = known.values_for(len(rows.columns))
+            if given and given not in values:
+                raise InvalidInput(f"{known.label} was not tested with these values")
+            told = fair_test.watch_ready(name, given or values[0], rows, cuts[0], column, 0)
+        if not told["frames"]:
+            raise InvalidInput("This model has no answer that is a number")
+        line = fair_test.across(rows, column).columns[column]
+        return jsonify(told | {"places": line.tolist(), "column": column})
 
     @api.post("/judge_test")
     def judge_test():

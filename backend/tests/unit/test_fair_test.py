@@ -16,7 +16,7 @@ from services.playground import fair_test
 from services.playground.fair_test import Test, judge, splits
 from services.playground.own_data import Rows, make
 from services.playground.own_model import Formulas, OwnModel
-from services.playground.ready_models import READY, fitting, predicted
+from services.playground.ready_models import READY, fitting, predicted, stages
 
 SQUARED = "(p - y)^2 / 2"
 # pytest would take it for a test.
@@ -212,6 +212,40 @@ def test_every_ready_model_learns_something(name, classes):
         assert error < 0.75 * guess or name == "guess"
 
 
+# ---- Watching them learn
+
+
+@pytest.mark.parametrize("classes", [False, True])
+@pytest.mark.parametrize("name", READY)
+def test_the_last_step_that_is_shown_is_the_model_that_was_tested(name, classes):
+    if not fitting(name, 2, classes):
+        return
+    rng = np.random.default_rng(0)
+    x = rng.uniform(-1, 1, (120, 2))
+    y = 2 * x[:, 0] * x[:, 1] + x[:, 1]
+    y = (y > 0).astype(float) if classes else y
+    for given in READY[name].values_for(2):
+        _word, steps = stages(name, given, classes, 0, x[:90], y[:90], x)
+        whole = predicted(name, given, classes, 0, x[:90], y[:90], x)
+        assert steps[-1][1] == pytest.approx(whole, abs=1e-9)
+        assert [at for at, _p in steps] == sorted(at for at, _p in steps)
+
+
+def test_the_learning_of_ones_own_model_ends_at_its_error(people):
+    model, test = linear(people.columns), Test()
+    cut, first = splits(people.y, test)[0], np.zeros(len(model.learned))
+    told = fair_test.watch_own(model, lbfgs, first, 80, 0, people, cut, "c2", test)
+    tested = fair_test.own(model, lbfgs, first, 80, 0, people, cut, 0, test)
+    last = told["frames"][-1]
+    assert last["new"] == pytest.approx(tested["error"]) and len(last["line"]) == fair_test.LINE
+    assert told["frames"][0]["at"] == 0 and len(told["frames"]) <= fair_test.FRAMES
+    # Over one column a plane is a line, whatever the scale of the columns is.
+    assert np.diff(last["line"], 2) == pytest.approx(0, abs=1e-8)
+    ready = fair_test.watch_ready("forest", {"min_samples_leaf": 3}, people, cut, "c2", 0)
+    errors = [one["new"] for one in ready["frames"]]
+    assert ready["word"] == "trees" and errors[-1] < errors[0]
+
+
 # ---- What is more than luck
 
 
@@ -285,6 +319,9 @@ def test_a_whole_test_over_http(client):
     parts = [client.post("/test_split", json=BODY | {"split": k}).get_json() for k in range(5)]
     assert sorted(i for one in parts for i in one["unseen"]) == list(range(150))
     errors = [[one["models"][m]["error"] for one in parts] for m in range(4)]
+    shown = client.post("/watch_model", json=BODY | {"watch": "own"}).get_json()
+    assert shown["frames"][-1]["new"] == pytest.approx(errors[0][0])
+    assert len(shown["places"]) == len(shown["frames"][0]["line"])
     body = {"errors": errors, "share": 30 / 120}
     mine, *others = client.post("/judge_test", json=body).get_json()["models"]
     assert mine["mean"] < 0.13
@@ -319,6 +356,8 @@ def test_a_table_is_tested_with_all_its_rows(client):
         ("test_split", {"split": 5}, "split must be"),
         ("test_split", {"rivals": ["magic"]}, "rivals must be"),
         ("test_split", {"walkers": []}, "walkers must begin"),
+        ("watch_model", {"watch": "tree", "values": {"max_depth": 77}}, "not tested with"),
+        ("watch_model", {"column": "z"}, "column must be"),
         ("judge_test", {"errors": [[1, 2], [1]]}, "same splits"),
         ("judge_test", {"errors": [[-1]]}, "error must be"),
     ],

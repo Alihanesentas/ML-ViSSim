@@ -22,7 +22,7 @@ from core.errors import InvalidInput
 from services.playground import walks
 from services.playground.own_data import Rows, read_table
 from services.playground.own_model import OwnModel
-from services.playground.ready_models import READY, predicted
+from services.playground.ready_models import READY, predicted, stages
 
 HOLDS = ("random", "last")
 FEWEST_ROWS = 20
@@ -31,6 +31,8 @@ MOST_SPLITS = 100
 MISTAKES = 0.05
 # A cost that fell by more than this part in the last tenth of the steps has not arrived.
 STILL = 0.01
+# How many places a picture of the learning has, and how many steps.
+LINE, FRAMES = 161, 40
 
 
 @dataclass(frozen=True)
@@ -184,6 +186,78 @@ def ready(name: str, rows: Rows, cut, split: int, test: Test) -> dict:
         return {"error": None, "off": None, "settings": given}
     off = p - rows.y[new]
     return {"error": error_of(p, rows.y[new], classes), "off": off.tolist(), "settings": given}
+
+
+def across(rows: Rows, column: str) -> Rows:
+    """Places over the whole range of one column, with all others in their middle."""
+    low, high = rows.columns[column].min(), rows.columns[column].max()
+    line = np.linspace(low, high, LINE)
+    return Rows(
+        {n: line if n == column else np.full(LINE, np.median(x)) for n, x in rows.columns.items()},
+        np.zeros(LINE),
+    )
+
+
+def watched(rows: Rows, cut, column: str, scale: bool) -> tuple:
+    """The rows of a split and the places of a picture, all with the scale of the learned rows."""
+    seen, new = cut
+    line, count = across(rows, column), rows.size
+    both = Rows(
+        {n: np.concatenate([x, line.columns[n]]) for n, x in rows.columns.items()},
+        np.concatenate([rows.y, line.y]),
+    )
+    ground = scaled(both, seen) if scale else both
+    return ground, seen, new, np.arange(count, count + LINE)
+
+
+def frames(steps, of: int, rows: Rows, seen, new, places) -> list[dict]:
+    """For some steps the curve, and the error on the learned and on the held-back rows.
+
+    `steps` gives the number of a step and what the model says at all rows and places then.
+    """
+    classes, found = two_classes(rows.y), []
+    for k in _shown(len(steps), of):
+        at, p = steps[k]
+        if np.isfinite(p).all():
+            told = {"at": int(at), "line": p[places].tolist()}
+            told |= {
+                name: error_of(p[some], rows.y[some], classes)
+                for name, some in (("seen", seen), ("new", new))
+            }
+            found.append(told)
+    return found
+
+
+def _shown(count: int, most: int) -> list[int]:
+    """The first steps, where most happens, and then wider and wider apart, up to the last."""
+    if count <= most:
+        return list(range(count))
+    every = np.unique(np.geomspace(1, count, 3 * most).round()).astype(int) - 1
+    return every[np.linspace(0, every.size - 1, most).round().astype(int)].tolist()
+
+
+def watch_own(model, algorithm, first, steps, batch, rows, cut, column, test) -> dict:
+    ground, seen, new, places = watched(rows, cut, column, test.scaled)
+    known, classes, found = ground.take(seen), two_classes(rows.y), []
+    for step, (w, _whole) in enumerate(
+        walks.moves(model, known, algorithm(), first, steps, batch, None)
+    ):
+        if not np.abs(w).max() < walks.FAR:
+            break
+        p = model.predict(ground, w)
+        if classes:
+            p = (p > border(p[seen], known.y)).astype(float)
+        found.append((step, p))
+    return {"word": "steps", "frames": frames(found, FRAMES, rows, seen, new, places)}
+
+
+def watch_ready(name, given, rows, cut, column, seed) -> dict:
+    ground, seen, new, places = watched(rows, cut, column, True)
+    classes, x = two_classes(rows.y), np.column_stack(list(ground.columns.values()))
+    shift, size = (0, 1) if classes else (rows.y[seen].mean(), rows.y[seen].std() or 1)
+    word, steps = stages(name, given, classes, seed, x[seen], (rows.y[seen] - shift) / size, x)
+    steps = [(at, p * size + shift) for at, p in steps]
+    return {"word": word, "frames": frames(steps, FRAMES, rows, seen, new, places)}
 
 
 def timed(work, *given) -> dict:
