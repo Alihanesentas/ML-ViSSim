@@ -28,7 +28,7 @@ class Denoiser(Layers):
 
     def noise(self, numbers: np.ndarray, x: np.ndarray, time: np.ndarray) -> np.ndarray:
         """The noise the network sees in every point."""
-        return self.run(numbers, self.look(x, time))[-1][0]
+        return self.ends(numbers, self.look(x, time))
 
     def slope(
         self, numbers: np.ndarray, x: np.ndarray, time: np.ndarray, noise: np.ndarray
