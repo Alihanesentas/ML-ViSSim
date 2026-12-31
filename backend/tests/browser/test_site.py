@@ -12,7 +12,7 @@ import sys
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urljoin
 
 import pytest
 from playwright.sync_api import TimeoutError, expect, sync_playwright
@@ -23,6 +23,22 @@ from labs import LABS
 from services.borders.border_steps import METHODS
 
 BUILD = Path(__file__).resolve().parents[3] / "standalone" / "build.py"
+sys.path.insert(0, str(BUILD.parent))
+import opening  # noqa: E402
+
+ASK_PYTHON = """async ([path, body]) => {
+    const { fromPython } = await import(new URL("js/core/transport.js", location.href).href);
+    const options = body && { method: "POST", body: JSON.stringify(body) };
+    return (await fromPython(path, options ?? {})).json();
+}"""
+# These trainings and searches make much of the last digit of a number, so a browser has never ended
+# where a server ends. Only the form of their answers can be compared.
+SENSITIVE = {
+    "borders.html",
+    "physics.html",
+    "playground.html?goal=solve",
+    *(f"lab.html?page={name}" for name in "ants curves dimensions family front making".split()),
+}
 # The first page has to load Python. A slow computer takes its time.
 PATIENCE = 120_000
 
@@ -79,12 +95,12 @@ def ready(page):
 
 
 def ask(page, path, body=None):
-    """One request to the backend inside the page."""
+    """One request to Python inside the page, also if the answer lies beside it."""
     options = {"method": "POST", "body": json.dumps(body)} if body is not None else {}
     status, content = page.evaluate(
         """async ([path, options]) => {
-            const { send } = await import(new URL("js/core/transport.js", location.href).href);
-            const answer = await send(path, options);
+            const way = await import(new URL("js/core/transport.js", location.href).href);
+            const answer = await way.fromPython(path, options);
             return [answer.status, await answer.json()];
         }""",
         [path, options],
@@ -92,18 +108,25 @@ def ask(page, path, body=None):
     return status, content
 
 
-def same(a, b, close=1e-6):
+def without_first_answers(page):
+    """A page that finds nothing beside it waits for Python, as after any change of its settings."""
+    page.route("**/first/*", lambda route: route.fulfill(status=404))
+
+
+def same(a, b, close=1e-6, least=1e-9):
     """Whether two answers agree. Other processors round differently in the last digits."""
     if isinstance(a, dict):
-        return a.keys() == b.keys() and all(same(a[key], b[key], close) for key in a)
+        return a.keys() == b.keys() and all(same(a[key], b[key], close, least) for key in a)
     if isinstance(a, list):
-        return len(a) == len(b) and all(map(functools.partial(same, close=close), a, b))
+        alike = functools.partial(same, close=close, least=least)
+        return len(a) == len(b) and all(map(alike, a, b))
     if isinstance(a, float) or isinstance(b, float):
-        return math.isclose(a, b, rel_tol=close, abs_tol=1e-9)
+        return math.isclose(a, b, rel_tol=close, abs_tol=least)
     return a == b
 
 
 def test_the_first_page_works_without_a_server(page, site):
+    without_first_answers(page)
     page.goto(site)
     expect(page.locator("#loading")).to_contain_text("There is no server")
     page.wait_for_function("document.querySelector('#loading progress')?.value > 0.9", polling=20)
@@ -125,6 +148,7 @@ def test_a_download_that_is_stuck_begins_again(page, site):
         };"""
     )
     page.clock.install()
+    without_first_answers(page)
     page.goto(site)
     expect(page.locator("#loading")).to_contain_text("Loading Python …")
     # Time also goes by on its own, so there is some room below the limit of 40 seconds.
@@ -137,6 +161,40 @@ def test_a_download_that_is_stuck_begins_again(page, site):
     # It runs now, and a long silence is no reason to stop it.
     page.clock.fast_forward(1_000_000)
     assert page.evaluate("started") == 2
+
+
+def test_every_page_opens_before_python_is_there(visitor, page, site):
+    """What a page asks first lies beside it. Python never comes here, so nobody else answers."""
+    page.route("**/worker.js", lambda route: None)
+    for name in opening.pages():
+        page.goto(site + name)
+        page.wait_for_function(
+            "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong,"
+            " #numbers .run, #results td, #off td, #ranking *, #answer *')",
+            timeout=20_000,
+        )
+        expect(page.locator("#message")).to_be_empty()
+        expect(page.locator("#loading")).to_have_count(0)
+
+
+@pytest.mark.parametrize("part", range(6))
+def test_python_agrees_with_the_first_answers(page, site, part):
+    page.goto(f"{site}simulations.html")
+    for name in sorted(opening.pages())[part::6]:
+        folder = urljoin(site, "first/")
+        kept = page.request.get(f"{folder}{opening.name_of(name)}.json").json()
+        for one in kept:
+            if one["path"] in opening.TRAINS:
+                break  # These have tests of their own.
+            content = one.get("content") or page.request.get(folder + one["file"]).json()
+            found = page.evaluate(ASK_PYTHON, [one["path"], one["body"]])
+            if one["path"] == "catalog":  # Pages before this one have made data of their own.
+                found["datasets"] = found["datasets"][:1]
+            if name in SENSITIVE:
+                assert content.keys() == found.keys(), (name, found)
+                continue
+            # Many numbers are sent with four decimals, and the last of them may round differently.
+            assert same(content, found, 1e-6, 1.1e-4), (name, one["path"])
 
 
 WALK = {
@@ -327,7 +385,9 @@ def test_formulas_and_notebooks_without_a_server(page, site):
     page.goto(site)
     ready(page)
     page.locator("#tab-worked").click()
-    expect(page.locator("#worked li").last).to_contain_text("w = w − rate · g")
+    # Nothing beside the page answers this, so it has to wait for Python.
+    worked = page.locator("#worked li").last
+    expect(worked).to_contain_text("w = w − rate · g", timeout=PATIENCE)
     with page.expect_download() as saved:
         page.locator("#notebook").click()
     assert len(json.loads(saved.value.path().read_text("utf-8"))["cells"]) > 10
@@ -490,7 +550,14 @@ def test_a_model_of_ones_own_is_tested_without_a_server(page, site):
 def test_a_visitor_without_the_internet_is_told(visitor, site):
     page = visitor.new_page()
     page.route("**/cdn.jsdelivr.net/**", lambda route: route.abort())
+    # What lies beside the page can be seen all the same. Everything else needs Python.
     page.goto(site)
+    ready(page)
+    expect(page.locator("#message")).to_be_empty()
+    page.locator("#tab-worked").click()
+    expect(page.locator("#worked-note")).to_contain_text("Python could not be loaded")
+    without_first_answers(page)
+    page.reload()
     expect(page.locator("#message")).to_contain_text("Python could not be loaded")
     expect(page.locator("#loading")).to_have_count(0)
     page.close()

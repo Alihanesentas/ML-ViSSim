@@ -19,11 +19,15 @@ The [page on the internet](https://alihanesentas.github.io/ML-ViSSim/) has no se
 runs inside the visitor's browser, with [Pyodide](https://pyodide.org). A table you import never leaves
 your computer.
 
+- What a page shows first is there at once: the backend calculated it when the site was made
+  (`standalone/opening.py`). Python follows behind it, and calculates everything else in the page.
 - The first visit loads about 11 MB. SciPy and scikit-learn follow only when a calculation needs them.
+- NumPy comes to the browser without a fast matrix product. `standalone/python/loops.c` brings one, and quicker loops for
+  exp, tanh, roots and the four signs. `loops.wasm` is made from it with the line at its top.
 - The numbers are those of the server: the tests compare both, in the engines of Chrome and Safari.
 - Long calculations take longer than on your own computer with `start.py`.
 
-`python standalone/build.py site` makes this version in the folder `site`. Any host for plain
+`backend/.venv/bin/python standalone/build.py site` makes this version in the folder `site`. Any host for plain
 files can serve it.
 
 ## Interface
@@ -134,6 +138,7 @@ frontend/             plain HTML, CSS and JavaScript, no build step
 
 standalone/           what it takes to run both without a server
   build.py            makes the site
+  opening.py          what every page asks first, answered beforehand
   python/             hands the requests of the page to the backend
   web/                files that take the place of those with the same name in frontend/
 ```
