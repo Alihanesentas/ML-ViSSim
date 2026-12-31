@@ -13,7 +13,7 @@
 
 ### Custom models and PINNs
 
-- [Playground](https://alihanesentas.github.io/ML-ViSSim/playground.html): Write any model as a formula, set its weights by hand, load your own table, and train it.
+- [Playground](https://alihanesentas.github.io/ML-ViSSim/playground.html): The lab. Write any model as a formula, bring your own table, train it, and see prediction, mathematics and cost surface side by side.
 - [PINN equation solver](https://alihanesentas.github.io/ML-ViSSim/playground.html?goal=solve): Type a differential equation. A physics-informed network is built from it, trained, and compared with a numerical solver.
 - [Physics-informed loss](https://alihanesentas.github.io/ML-ViSSim/physics.html): The same network trained with and without your equations: every loss term, and where the physics helps or hurts.
 
@@ -205,6 +205,19 @@ one coordinate. The gradient does not help there, because it leads back to the m
 
 ### Playground
 
+The Playground is the lab of the project. It shows one model on several screens, and every other simulation can be opened beside it.
+
+- The first three screens are **Features** (the prediction along each column), **Math** (the terms of the selected screen with their
+  values) and **Training** (the trajectory on the cost surface). The plus opens the library with all others.
+- Drag a screen by its title: to an edge to split, to the middle for a tab. Arrangements can be saved. The keys 1, 2 and 3 fold the panels.
+- All screens follow one time bar. The chain icon unlinks a screen, so that it plays by itself. **Change from here** continues the
+  training from a step with other settings.
+- In **Math** a term can be opened down to its factors and switched off. The weight of a loss term can be changed there.
+- Bring data by dropping a CSV or Excel file, pasting cells, drawing points or choosing a pattern. In your own table every cell can be edited.
+- **Checks**, below the screens, tests the model: gradient, convergence, generalization, other initializations and cross-validation.
+- `playground.html?alone` shows the page without the lab: a surface over two weights of your choice, the view into the neurons of an
+  equation, a video, and the values of every weight at every step.
+
 - Build a formula from symbols: fractions, powers, roots, sums, layers, conditions, derivatives and integrals. **Building blocks** insert whole
   models such as a hidden layer or a Fourier series.
 - Or type: `/` makes a fraction, `^` a power, `_` an index and `sum(` a sum. The arrow keys move in and out of every box, and **Text** shows the
@@ -230,9 +243,7 @@ one coordinate. The gradient does not help there, because it leads back to the m
 - Data settings: distribution and growth of the noise, distribution of the inputs, a gap without rows, correlated columns. Training settings: batch
   size, L2 and L1 penalty.
 - Up to four of 34 algorithms, or an update rule of your own, train the model. Unchecked weights stay fixed.
-- Drag a weight and the curve and its cost change immediately. **Continue from here** starts the next run at the current weights of the first algorithm.
-- **Cost surface** shows a 2D slice over any two weights, **Predictions** the model and the data, **Map** the prediction over two columns, and
-  **Every weight** a table that can be saved as CSV.
+- **Continue here** starts the next run at the current weights of the first algorithm.
 
 ### PINN equation solver
 
@@ -248,7 +259,7 @@ Type any differential equation. The network, its initial weights and the conditi
 | `u = y` | the solution has to fit measurements, and the parameters of the equation are estimated. With **Own table**, y is the target, and the variables have to be columns |
 
 - The generated network and all loss terms can be edited. The number beside an equation is its weight. The cost is the mean squared residual.
-- **Neurons** shows the training from inside, at every step: the output of each neuron and their sum, the residual at every position, and one step
+- **Neurons**, in `playground.html?goal=solve&alone`, shows the training from inside, at every step: the output of each neuron and their sum, the residual at every position, and one step
   with its numbers at a position you choose.
 - **Range** trains on the first part of the time range and extends it during the first half of the steps. On the whole range at once, a network can converge to a
   wrong solution that also satisfies the equation, such as 0. Six initializations each, correct means an error below 5 %:

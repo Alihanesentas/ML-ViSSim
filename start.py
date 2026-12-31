@@ -20,8 +20,7 @@ ENVIRONMENT = BACKEND / ".venv"
 PYTHON = ENVIRONMENT / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 # Written last, so that a setup that was interrupted is done again.
 DONE = ENVIRONMENT / "ready-for.txt"
-# Not the usual 5000, so that the trial can run beside another copy.
-USUAL_PORT = 5077
+USUAL_PORT = 5000
 
 
 def set_up() -> None:
@@ -68,7 +67,7 @@ def main() -> None:
         raise SystemExit(f"ML-ViSSim needs Python 3.12 or newer. This is {sys.version.split()[0]}.")
     if is_ready(USUAL_PORT):
         print("ML-ViSSim is running already.")
-        webbrowser.open(f"http://127.0.0.1:{USUAL_PORT}/playground.html")
+        webbrowser.open(f"http://127.0.0.1:{USUAL_PORT}")
         return
     try:
         set_up()
@@ -81,7 +80,7 @@ def main() -> None:
             if backend.poll() is not None:
                 raise SystemExit("The backend stopped. The lines above say why.")
             time.sleep(0.2)
-        address = f"http://127.0.0.1:{port}/playground.html"
+        address = f"http://127.0.0.1:{port}"
         print(f"ML-ViSSim runs at {address}\nPress Ctrl+C here to stop it.")
         webbrowser.open(address)
         backend.wait()

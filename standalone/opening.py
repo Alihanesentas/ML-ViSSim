@@ -143,9 +143,12 @@ window.fetch = (address, options) => {
 
 def without_repeats(asked: list) -> list:
     """Every request once. The ways at the earlier moments of the diffusion have a megabyte each.
-    They are for the row of small pictures, which fills up after the large one."""
+    They are for the row of small pictures, which fills up after the large one. The check of the
+    lab asks about the last weights, which end in other digits on every processor."""
     kept = []
     for one in asked:
+        if one[0] == "check_slope":
+            continue
         if one not in kept and not (one[0] == "walk_diffusion" and one[0] in dict(kept)):
             kept.append(one)
     return kept
