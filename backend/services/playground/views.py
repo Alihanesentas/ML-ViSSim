@@ -87,9 +87,7 @@ def map_rows(rows: Rows, kind: str, neighbours: int = NEIGHBOURS, least: float =
         x = x[:MOST_MAPPED]
         a, b = dimensions.fall(least)
         tied = dimensions.ties(x, neighbours)
-        for _k, y, _near, _push in dimensions.settle(
-            tied, dimensions.begin(x) * 1e5, a, b, STEPS
-        ):
+        for _k, y, _near, _push in dimensions.settle(tied, dimensions.begin(x) * 1e5, a, b, STEPS):
             places = y
         places = places - places.mean(axis=0)
     x = x[:MOST_MAPPED]
