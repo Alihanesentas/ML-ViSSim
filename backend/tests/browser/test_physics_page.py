@@ -5,7 +5,7 @@ from urllib.parse import quote, unquote
 
 import pytest
 from playwright.sync_api import expect
-from test_page import address, browser, stop  # noqa: F401
+from test_page import address, alone, browser, stop  # noqa: F401
 
 SPRING = "u'' + 0.6u' + 4u = 0\nu(0) = 1\nu'(0) = 0"
 QUICK = {"neurons": 8, "layers": 1, "seed": 0, "steps": 60, "algorithm": "L-BFGS", "rate": 0.01}
@@ -53,7 +53,7 @@ def page(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(place(address))
+    page.goto(alone(place(address)))
     rest(page)
     yield page
     page.close()
@@ -200,7 +200,7 @@ def test_every_example_runs_on_a_phone(browser, address, example):  # noqa: F811
     )
     page = context.new_page()
     page.add_init_script("localStorage.setItem('tour-physics', 'seen')")
-    page.goto(place(address))
+    page.goto(alone(place(address)))
     rest(page)
     after(page, lambda: page.select_option("#example", str(example)))
     stop(page)

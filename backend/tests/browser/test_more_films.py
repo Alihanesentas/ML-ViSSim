@@ -5,7 +5,7 @@ from playwright.sync_api import expect
 from test_film import saved
 from test_maze_page import trained as walked
 from test_network_page import trained
-from test_page import SEEN, address, browser  # noqa: F401
+from test_page import SEEN, address, alone, browser  # noqa: F401
 
 
 @pytest.mark.parametrize(
@@ -22,7 +22,7 @@ def test_every_view_can_be_filmed(browser, address, path, view, shown):  # noqa:
     page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(f"{address}{path}")
+    page.goto(alone(f"{address}{path}"))
     (walked if path == "maze.html" else trained)(page)
     if path == "maze.html":
         page.select_option("#speed", "episodes")
@@ -44,7 +44,7 @@ def test_every_view_can_be_filmed(browser, address, path, view, shown):  # noqa:
 def test_another_view_ends_the_film(browser, address):  # noqa: F811
     page = browser.new_page()  # noqa: F811
     page.add_init_script(SEEN)
-    page.goto(f"{address}network.html")
+    page.goto(alone(f"{address}network.html"))
     trained(page)
 
     def film():

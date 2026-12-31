@@ -443,7 +443,8 @@ export class Scene {
     net.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * corners.length), 3));
     this.net = { corners, lines: this.#lines(net, "--net", this.depth ? 0.04 : 0.16) };
     this.net.lines.frustumCulled = false;
-    seeThrough(this.net.lines);
+    // Where hidden things are to look hidden, the surface goes on covering what comes after it.
+    if (!this.honest) seeThrough(this.net.lines);
     this.surface.add(this.net.lines);
   }
 
@@ -570,6 +571,7 @@ export class Scene {
         const line = this.#lines(new THREE.BufferGeometry().setFromPoints(pieces), color, 1);
         line.renderOrder = 20;
         this.lens.add(line);
+        if (this.honest) { const hidden = this.#lines(line.geometry.clone(), color, 0.3); only(hidden.material); this.lens.add(Object.assign(hidden, { renderOrder: 19 })); }
       }
       this.world.add(this.lens);
     }
@@ -603,7 +605,7 @@ export class Scene {
       const color = this.#color(run.color), age = { value: 1 };
       const matrices = [], until = [0];
       // A solid surface would swallow half of a line that lies exactly on it.
-      const lift = this.clear ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0034 : 0.0038) * this.bold, rim = 1.9;
+      const lift = this.clear && !this.honest ? 0 : 0.006 + order * 0.002, thick = (this.clear ? 0.0034 : 0.0038) * this.bold, rim = 1.9;
       lengths.forEach((length, k) => {
         const count = Math.ceil(length / piece);
         const point = (part) => {
@@ -638,11 +640,15 @@ export class Scene {
         dots.instanceMatrix.needsUpdate = true;
       };
       part();
+      // What the surface hides is drawn once more, dotted and faint, so that nobody takes it for a place on its front.
+      const hidden = this.clear && this.honest ? new THREE.InstancedMesh(line.geometry, thinning(dotted(fading(color, age, 0.55)), this.thin), line.instanceMatrix.count) : null;
+      if (hidden) Object.assign(hidden, { instanceMatrix: line.instanceMatrix, frustumCulled: false, renderOrder: 1 });
       // A shadow and a dark rim set the ball off from its path, and a pin shows where it stands on the map.
       const ball = new THREE.Group(), shadow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color: 0x000000, opacity: 0.5, depthWrite: false }));
       shadow.scale.setScalar(BALL * SHADE);
       const ring = new THREE.Mesh(new THREE.SphereGeometry(BALL * RING, 40, 28), veil(this.#color("--edge"), 1)), core = new THREE.Mesh(new THREE.SphereGeometry(BALL, 48, 32), polished(color));
       ball.add(shadow, ring, core);
+      if (hidden) ball.add(Object.assign(new THREE.Mesh(core.geometry, only(veil(color, 0.35))), { renderOrder: 1 }));
       const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 1, 6), veil(this.#color("--ink"), 0.35));
       for (const mesh of [line, edge, dots]) mesh.frustumCulled = false;
       // Points down the steepest way. It is laid out along y and turned into place for every step.
@@ -658,9 +664,10 @@ export class Scene {
       const ground = run.ground && new Ground(color, 40 + 2 * order);
       if (ground) this.paths.add(ground.group);
       this.paths.add(line, edge, dots, ball, pin, arrow, bowl.group);
+      if (hidden) this.paths.add(hidden);
       const company = run.company && new Company(run, color, 60 + 2 * order);
       if (company) this.paths.add(company.group);
-      return { run, bowl, ground, company, arrow, ways, places, costs: run.cost, color: bytes(color), until, age, lines: [line, edge], middles, dots, part, ball, pin, steps: places.length - 1 };
+      return { run, bowl, ground, company, arrow, ways, places, costs: run.cost, color: bytes(color), until, age, lines: hidden ? [line, edge, hidden] : [line, edge], middles, dots, part, ball, pin, steps: places.length - 1 };
     });
   }
 
@@ -729,7 +736,45 @@ export class Scene {
   #lying([u, v], cost) { return this.morphing ? this.#ground(u, v) : this.height(cost); }
 
   /** How far the middle of a ball is above its cost: on a solid surface it lies on top. */
-  #under() { return this.clear ? 0 : BALL * RING; }
+  #under() { return this.clear && !this.honest ? 0 : BALL * RING; }
+
+  /**
+   * Turns the first view so that the end of every run can be seen, with as much of its way as possible. It stays as near to the
+   * usual view as that allows. A hill between the viewer and the end would make a valley look like its slope.
+   */
+  face() {
+    const { cameras } = this, target = cameras.turning.target.set(0, 0.36, 0), usual = new THREE.Spherical().setFromVector3(new THREE.Vector3(2.42, 4.06, 3.81));
+    // While the surface still moves, the view is chosen for the shape that it is going to have.
+    const { heights, morphing } = this;
+    Object.assign(this, { heights: this.goal ?? heights, morphing: false });
+    const ways = (this.walkers ?? []).map(({ places, costs }) => places.flatMap((at, k) => (Math.abs(at[0]) <= 1 && Math.abs(at[1]) <= 1 ? [[at[0], (k === places.length - 1 ? this.#lying(at, costs[k]) : this.#ground(...at)) + 0.03, -at[1]]] : []))).filter((way) => way.length);
+    let best;
+    for (const down of [1, 0.75, 0.5]) for (let k = -11; k <= 12 && ways.length; k++) {
+      const turn = (k * Math.PI) / 12, eye = new THREE.Vector3().setFromSpherical(new THREE.Spherical(usual.radius, usual.phi * down, usual.theta + turn)).add(target);
+      let score = -0.5 * Math.abs(turn) / Math.PI - 0.6 * (1 - down);
+      for (const way of ways) {
+        const some = way.filter((_, i) => i % Math.ceil(way.length / 40) === 0), end = way.at(-1);
+        score += (4 * !this.#between(eye, end, -0.03) + some.filter((at) => !this.#between(eye, at, 0)).length / some.length) / ways.length;
+      }
+      if (!best || score > best.score + 1e-9) best = { score, eye };
+    }
+    Object.assign(this, { heights, morphing });
+    if (!best || this.view === "2d") return;
+    cameras.space.position.copy(best.eye);
+    cameras.space.lookAt(target);
+    this.draw();
+  }
+
+  /** Whether the surface comes nearer to the line of sight to a place than this much below it. */
+  #between(eye, [x, y, z], room) {
+    const far = Math.hypot(eye.x - x, eye.y - y, eye.z - z);
+    for (let gone = 0.05; gone < far; gone += 0.04) {
+      const part = gone / far, ground = this.#ground(x + part * (eye.x - x), -(z + part * (eye.z - z)));
+      if (ground === null) return false;
+      if (ground > y + part * (eye.y - y) + room * Math.min(1, gone / 0.3)) return true;
+    }
+    return false;
+  }
 
   #aim({ arrow, ball, way }) {
     // From near it gets shorter and thinner, so that on the screen it stays about the same.
@@ -996,6 +1041,20 @@ function thinning(material, thin, round = false) {
   };
   material.customProgramCacheKey = () => `thin ${round} ${before}`;
   return material;
+}
+
+/** Only where something nearer hides it. */
+const only = (material) => Object.assign(material, { depthFunc: THREE.GreaterDepth });
+
+/** A path of many pieces where it is hidden: every other bit is left out. */
+function dotted(material) {
+  const before = material.onBeforeCompile;
+  material.onBeforeCompile = (shader) => {
+    before.call(material, shader);
+    shader.vertexShader = `varying float bit;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nbit = float(gl_InstanceID);");
+    shader.fragmentShader = `varying float bit;\n${shader.fragmentShader}`.replace("#include <color_fragment>", "#include <color_fragment>\nif (mod(floor(bit + 0.5), 4.0) > 1.5) discard;");
+  };
+  return only(material);
 }
 
 /** A path of many pieces, faint where it is old. `age` holds how many pieces are shown, `oldest` how much of the first one is left. */

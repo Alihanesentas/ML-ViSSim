@@ -2,7 +2,7 @@
 
 import pytest
 from playwright.sync_api import expect
-from test_page import SEEN, address, browser  # noqa: F401
+from test_page import SEEN, address, alone, browser  # noqa: F401
 
 PHONE = {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}
 DESK = {"viewport": {"width": 1440, "height": 900}}
@@ -19,7 +19,7 @@ def visit(browser, address):  # noqa: F811
         page = context.new_page()
         page.add_init_script(SEEN)
         page.on("pageerror", lambda error: problems.append(str(error)))
-        page.goto(f"{address}{place}")
+        page.goto(alone(f"{address}{place}"))
         page.wait_for_load_state("networkidle")
         return page
 

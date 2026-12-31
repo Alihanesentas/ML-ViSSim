@@ -6,7 +6,7 @@ from urllib.parse import quote, unquote
 import pytest
 from playwright.sync_api import expect
 from test_film import saved
-from test_page import SEEN, address, browser, stop  # noqa: F401
+from test_page import SEEN, address, alone, browser, stop  # noqa: F401
 
 from labs import LABS
 
@@ -41,7 +41,7 @@ def to_part(page, part):
 
 def open_lab(page, address, lab, **settings):  # noqa: F811
     wanted = f"#{quote(json.dumps(settings))}" if settings else ""
-    page.goto(f"{address}lab.html?page={lab}{wanted}")
+    page.goto(alone(f"{address}lab.html?page={lab}{wanted}"))
     ready(page)
 
 

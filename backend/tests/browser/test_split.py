@@ -7,7 +7,7 @@ from urllib.parse import unquote
 import pytest
 from playwright.sync_api import expect
 from test_network_page import colours, fact, page  # noqa: F401
-from test_page import address, browser, stop  # noqa: F401
+from test_page import address, alone, browser, stop  # noqa: F401
 
 
 def plan(page):  # noqa: F811
@@ -127,7 +127,7 @@ def test_the_example_of_the_choice(page, address):  # noqa: F811
 def test_it_fits_a_phone(browser, address):  # noqa: F811
     context = browser.new_context(viewport={"width": 360, "height": 640}, has_touch=True)
     page = context.new_page()  # noqa: F811
-    page.goto(f"{address}network.html")
+    page.goto(alone(f"{address}network.html"))
     page.get_by_role("button", name="Close this note").tap()
     settled(page)
     page.locator("#view label:has([value=split][name=show])").tap()

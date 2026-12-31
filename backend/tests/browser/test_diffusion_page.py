@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from playwright.sync_api import Error, expect
 from test_film import saved
-from test_page import address, browser, stop  # noqa: F401
+from test_page import address, alone, browser, stop  # noqa: F401
 
 from services.diffusion.diffusion_service import Plan
 from services.diffusion.diffusion_trainings import Training
@@ -51,7 +51,7 @@ def page(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(place(address))
+    page.goto(alone(place(address)))
     shown(page)
     yield page
     page.close()
@@ -163,7 +163,7 @@ def test_a_training_can_be_stopped(browser, address):  # noqa: F811
     # The page waits for every part, so the training stands still while this one is held back.
     held = []
     page.route("**/train_diffusion", lambda route: held.append(route))
-    page.goto(place(address, steps=10_000, neurons=100))
+    page.goto(alone(place(address, steps=10_000, neurons=100)))
     page.get_by_role("button", name="Stop").click()
     page.wait_for_function("document.querySelector('#scores strong')")
     for route in held:
@@ -225,7 +225,7 @@ def test_the_walk_can_be_saved_as_a_video(page):
 
 def test_small_screens_do_not_scroll_sideways(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 800})
-    page.goto(place(address))
+    page.goto(alone(place(address)))
     shown(page)
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     film, player = (page.locator(part).bounding_box() for part in ("#film", "#player"))
@@ -243,7 +243,7 @@ def test_a_graphics_card_learns_what_python_learns(browser, address):  # noqa: F
     except Error:
         pytest.skip("Chrome is not installed")
     page = chrome.new_page()
-    page.goto(place(address))
+    page.goto(alone(place(address)))
     assert page.evaluate("navigator.gpu.requestAdapter().then((card) => !!card)")
     ask = """async ([plan, imitated]) => {
         const { trainOnCard } = await import("/js/diffusion/card.js");

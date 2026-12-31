@@ -6,7 +6,7 @@ from urllib.parse import quote, unquote
 import pytest
 from playwright.sync_api import expect
 from test_film import saved
-from test_page import SEEN, address, browser  # noqa: F401
+from test_page import SEEN, address, alone, browser  # noqa: F401
 
 SMALL = {"task": "reverse", "length": 4, "symbols": 5, "steps": 60, "width": 16}
 
@@ -23,7 +23,7 @@ def page(browser, address):  # noqa: F811
 
 
 def opened(page, address, **plan):  # noqa: F811
-    page.goto(f"{address}attention.html#{quote(json.dumps(plan))}")
+    page.goto(alone(f"{address}attention.html#{quote(json.dumps(plan))}"))
     ready(page)
     return page
 
@@ -199,7 +199,7 @@ def test_a_text_of_your_own(page, address):  # noqa: F811
 
 def test_a_long_training_can_be_stopped(page, address):  # noqa: F811
     plan = {**SMALL, "length": 12, "symbols": 12, "layers": 4, "heads": 4, "steps": 3000}
-    page.goto(f"{address}attention.html#{quote(json.dumps(plan))}")
+    page.goto(alone(f"{address}attention.html#{quote(json.dumps(plan))}"))
     expect(page.locator("#learning-text")).to_contain_text("of 3,000", timeout=60_000)
     page.locator("#cancel").click()
     ready(page)

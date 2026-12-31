@@ -12,7 +12,10 @@ export const training = {
     const canvas = element("canvas", { class: "whole", "aria-label": "The cost surface with the trajectory" }), labels = element("div", { class: "labels", "aria-hidden": "true" });
     host.append(canvas, labels);
     const scene = new Scene(canvas, labels, { names: ["PC 1", "PC 2", "cost"], bold: 1.4 });
-    scene.tidy = true;
+    Object.assign(scene, { tidy: true, honest: true });
+    // Once somebody has turned the picture, it stays as they have left it.
+    let turned = false;
+    for (const what of ["pointerdown", "wheel"]) canvas.addEventListener(what, () => { turned = true; }, { passive: true });
     onTheme(() => scene.recolour());
     let last, bent, waiting, asked;
 
@@ -36,6 +39,7 @@ export const training = {
     }
 
     return {
+      scene,
       show(board) {
         const { training: now, time, playing } = board;
         if (now !== last) {
@@ -44,6 +48,7 @@ export const training = {
           scene.names = [...(now.names ?? ["PC 1", "PC 2"]), "cost"];
           scene.setSurface(ground, { places: [], cost: Math.min(...ground.cost.flat()) }, null, true);
           scene.setRuns(ground.ways.map((way, k) => { const { color, cost } = walks[k], none = cost.map(() => 0); return { ...way, color, cost, slope0: none, slope1: none, bare: true }; }));
+          if (!turned) scene.face();
         }
         scene.setTime(time, !playing);
         bend(board);

@@ -10,7 +10,7 @@ import pytest
 from playwright.sync_api import expect
 from test_diffusion_page import fact, go_to, plan_of
 from test_film import saved
-from test_page import address, browser, stop  # noqa: F401
+from test_page import address, alone, browser, stop  # noqa: F401
 
 QUICK = {"steps": 60, "g_neurons": 16, "d_neurons": 16, "g_layers": 2, "d_layers": 2, "batch": 32}
 
@@ -48,7 +48,7 @@ def page(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(place(address))
+    page.goto(alone(place(address)))
     shown(page)
     yield page
     page.close()
@@ -157,7 +157,7 @@ def test_a_game_can_be_stopped(browser, address):  # noqa: F811
     # The page waits for every part, so the game stands still while this one is held back.
     held = []
     page.route("**/train_gan", lambda route: held.append(route))
-    page.goto(place(address, steps=10_000, g_neurons=100))
+    page.goto(alone(place(address, steps=10_000, g_neurons=100)))
     page.get_by_role("button", name="Stop training").click()
     for route in held:
         route.continue_()
@@ -259,7 +259,7 @@ def test_a_phone_shows_everything_without_scrolling_sideways(browser, address): 
         viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True
     )
     page = context.new_page()
-    page.goto(place(address))
+    page.goto(alone(place(address)))
     shown(page)
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     small = page.evaluate(

@@ -7,7 +7,7 @@ from urllib.parse import quote, unquote
 import pytest
 from playwright.sync_api import expect
 from test_film import saved
-from test_page import SEEN, address, browser, ready, stop  # noqa: F401
+from test_page import SEEN, address, alone, browser, ready, stop  # noqa: F401
 
 
 @pytest.fixture
@@ -16,7 +16,7 @@ def page(browser, address):  # noqa: F811
     page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(f"{address}race.html")
+    page.goto(alone(f"{address}race.html"))
     settled(page)
     yield page
     page.close()
@@ -159,7 +159,7 @@ def test_a_formula_of_ones_own_and_its_way_into_space(page):
 
 def test_an_address_with_nonsense_is_no_problem(page, address):  # noqa: F811
     nonsense = {"rate": 1e9, "steps": 2.5, "surface": "none", "schedule": 3, "start": ["a", None]}
-    page.goto(f"{address}race.html#{quote(json.dumps(nonsense))}")
+    page.goto(alone(f"{address}race.html#{quote(json.dumps(nonsense))}"))
     page.reload()
     settled(page)
     assert (plan(page)["rate"], plan(page)["steps"]) == (1, 300)
@@ -176,7 +176,7 @@ def test_a_phone_shows_the_maps_without_scrolling_sideways(browser, address):  #
     )
     page = context.new_page()
     page.add_init_script(SEEN)
-    page.goto(f"{address}race.html")
+    page.goto(alone(f"{address}race.html"))
     settled(page)
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     assert page.locator("#names button").first.bounding_box()["width"] > 100

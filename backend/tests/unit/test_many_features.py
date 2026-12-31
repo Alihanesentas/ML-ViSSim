@@ -36,6 +36,22 @@ def test_the_plane_shows_the_cost_of_the_weights_it_stands_for(trained):
         assert found["cost"][i][j] == pytest.approx(model.calculate_cost(seen, there), rel=1e-12)
 
 
+def test_the_end_lies_on_the_drawn_surface_at_the_cost_of_the_last_step(trained):
+    model, seen, _paths = trained
+    start = np.random.default_rng(1).normal(size=len(model.learned))
+    for name, steps in (("LBFGS", 60), ("Adam", 25)):
+        run = walk(model, seen, seen, ALGORITHMS.get(name)({}), start, steps)
+        found = views.along_the_way(model, seen, [run["path"]], run["path"][-1])
+        i, j = (int(np.abs(found[axis]).argmin()) for axis in ("w1", "w0"))
+        assert abs(found["w0"][j]) < 1e-9 and abs(found["w1"][i]) < 1e-9
+        assert found["cost"][i][j] == pytest.approx(run["cost"][-1], rel=1e-12)
+        # The grid is still even and holds the whole way.
+        for axis in ("w0", "w1"):
+            way = found["ways"][0][axis]
+            assert found[axis][0] < min(way) and max(way) < found[axis][-1]
+            assert np.diff(found[axis]) == pytest.approx(np.diff(found[axis])[0])
+
+
 def test_the_plane_is_the_one_that_holds_most_of_the_way(trained):
     from sklearn.decomposition import TruncatedSVD
 
