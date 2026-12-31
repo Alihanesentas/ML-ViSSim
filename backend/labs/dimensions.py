@@ -154,34 +154,37 @@ def begin(x) -> np.ndarray:
     return places / places[:, 0].std() * 1e-4
 
 
-def neighbours_first(s):
-    """t-SNE: points that are likely neighbours pull at each other, all others push."""
-    m = _Map(s)
-    p, y = closeness(m.x, s.perplexity), begin(m.x)
-    n, speed, gain = len(y), np.zeros_like(y), np.ones_like(y)
-    early, seen = s.steps // 4, shown(s.steps, 90)
+def repel(x, perplexity, steps):
+    """t-SNE from a small picture on: after every step the places, and how near all pairs are."""
+    p, y = closeness(x, perplexity), begin(x)
+    n, speed, gain, early = len(y), np.zeros_like(y), np.ones_like(y), steps // 4
     rate = max(n / 12 / 4, 50)
-    for k in range(s.steps + 1):
+    for k in range(steps + 1):
         near = 1 / (1 + squares(y))
         np.fill_diagonal(near, 0)
         q = np.maximum(near / near.sum(), 1e-12)
-        if k in seen:
-            loss = float((p * np.log(p / q)).sum())
-            say = (
-                "Neighbours pull twelve times as strongly at first, so that groups can find together."
-                if k < early
-                else "Now they pull with their true strength, and the groups open."
-            )
-            yield m.frame(
-                k, say, y, (number(loss), "disagreement (KL)"), {"disagreement (KL)": loss}
-            )
-        if k == s.steps:
-            return
+        yield y, p, q
         force = ((12 if k < early else 1) * p - q) * near
         slope = 4 * (force.sum(axis=1)[:, None] * y - force @ y)
         gain = np.maximum(np.where(slope * speed < 0, gain + 0.2, gain * 0.8), 0.01)
         speed = (0.5 if k < early else 0.8) * speed - rate * gain * slope
         y = y + speed
+
+
+def neighbours_first(s):
+    """t-SNE: points that are likely neighbours pull at each other, all others push."""
+    m, seen = _Map(s), shown(s.steps, 90)
+    for k, (y, p, q) in enumerate(repel(m.x, s.perplexity, s.steps)):
+        if k in seen:
+            loss = float((p * np.log(p / q)).sum())
+            say = (
+                "Neighbours pull twelve times as strongly at first, so that groups can find together."
+                if k < s.steps // 4
+                else "Now they pull with their true strength, and the groups open."
+            )
+            yield m.frame(
+                k, say, y, (number(loss), "disagreement (KL)"), {"disagreement (KL)": loss}
+            )
 
 
 def ties(x, neighbours) -> np.ndarray:

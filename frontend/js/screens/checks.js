@@ -1,15 +1,11 @@
 import { element, short } from "../core/format.js";
 import { ApiError } from "../core/api.js";
+import { goodness, goodnessOf } from "./shared.js";
 
 const TEST = { folds: 5, rounds: 1, hold: "random", starts: 1, tuned: false };
 const part = (v) => `${short(100 * v, 2)} %`;
 const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
 
-/** How much of the ups and downs of y is explained. */
-function share({ columns, y }, run) {
-  const said = run.predict(columns, y.length), middle = mean(y);
-  return 1 - y.reduce((sum, v, i) => sum + (v - said[i]) ** 2, 0) / y.reduce((sum, v) => sum + (v - middle) ** 2, 0);
-}
 
 // Every check says what it asks, when it can be asked, and gives its answer in words: { says, odd }. odd marks what somebody should look at.
 // Those that are done at once run by themselves, the others wait for a press.
@@ -27,8 +23,8 @@ const CHECKS = [
     return fell > 0.05 && cost[last] > 1e-6 * cost[0] ? { odd: true, says: `Not yet. In the last tenth of the steps the cost still fell by ${part(fell)}. More steps can help.` } : { says: `Nearly. In the last tenth of the steps the cost changed by ${part(Math.abs(fell))}.` };
   } },
   { name: "rows", asks: "Does it know more than its own rows?", when: ({ target }) => target, run({ model, table }) {
-    const [run] = model.at(model.last), own = share(table, run), fresh = share(table.fresh, run);
-    const says = `R² is ${own.toFixed(2)} on the ${table.y.length} rows it learned from and ${fresh.toFixed(2)} on ${table.fresh.y.length} it has never seen.`;
+    const { classes, chance } = model, [run] = model.at(model.last), [own, fresh] = [table, table.fresh].map(({ columns, y }) => goodness(y, Array.from(run.predict(columns, y.length), chance), classes).share);
+    const says = `${goodnessOf(own, classes)} on the ${table.y.length} rows it learned from, and ${goodnessOf(fresh, classes)} on ${table.fresh.y.length} it has never seen.`;
     return own - fresh > 0.1 ? { odd: true, says: `${says} So it has learned some of its rows by heart.` } : { says };
   } },
   { name: "truth", asks: "Is it the solution?", when: ({ equation, model }) => equation && model.truth, run({ model, table, equation }) {
@@ -49,10 +45,10 @@ const CHECKS = [
     const { others } = await ask("check_equation", { found: model.ended }), offs = others.map(({ far }) => far), against = others.filter((one) => one.against).length;
     return offs.length ? { odd: against > 0, says: `${offs.length} others are ${part(Math.min(...offs))} to ${part(Math.max(...offs))} away from it.${against ? ` ${against} of them fulfil the equations as well as yours, so one of you is wrong.` : ""}` } : { odd: true, says: "No other network came to an end." };
   } },
-  { name: "splits", asks: "Was it luck with the rows?", press: true, when: ({ target }) => target, async run(_board, ask) {
+  { name: "splits", asks: "Was it luck with the rows?", press: true, when: ({ target }) => target, async run({ model: { classes } }, ask) {
     const { splits } = await ask("begin_test", { test: TEST }), own = [], usual = [];
     for (let split = 0; split < splits; split++) { const { models } = await ask("test_split", { test: TEST, split, rivals: ["guess"] }); own.push(models[0].error); usual.push(models[1].error); }
-    return { odd: Math.max(...own) > mean(usual), says: `Trained ${splits} times, each time without other rows: the error on those is ${short(Math.min(...own), 3)} to ${short(Math.max(...own), 3)}. Always saying the mean gives ${short(mean(usual), 3)}.` };
+    return { odd: Math.max(...own) > mean(usual), says: classes ? `Trained ${splits} times, each time without other rows: ${part(Math.min(...own))} to ${part(Math.max(...own))} of those are wrong. Always saying the larger class gives ${part(mean(usual))}.` : `Trained ${splits} times, each time without other rows: the error on those is ${short(Math.min(...own), 3)} to ${short(Math.max(...own), 3)}. Always saying the mean gives ${short(mean(usual), 3)}.` };
   } },
 ];
 

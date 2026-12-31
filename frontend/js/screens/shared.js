@@ -19,3 +19,19 @@ export function widths(table) {
 
 /** One row in these units. */
 export const evenRow = (table, row) => Object.entries(widths(table)).map(([name, { middle, wide }]) => [name, (table.columns[name][row] - middle) / wide]);
+
+/**
+ * How good answers are. With numbers it is R², the share of the ups and downs of y that is explained: 1 - left / all.
+ * With two classes it is the share that is right, if everything above one half counts as a 1.
+ */
+export function goodness(ys, said, classes) {
+  if (classes) return { share: ys.reduce((sum, v, i) => sum + ((said[i] > 0.5) === (v === 1) ? 1 : 0), 0) / ys.length };
+  const mean = ys.reduce((a, b) => a + b, 0) / ys.length, left = ys.reduce((sum, v, i) => sum + (v - said[i]) ** 2, 0), all = ys.reduce((sum, v) => sum + (v - mean) ** 2, 0);
+  return { left, all, share: 1 - left / all };
+}
+
+/** The same in words. */
+export const goodnessOf = (share, classes) => (classes ? `${(100 * share).toFixed(1)} % right` : `R² ${share < -9 ? "far below 0" : share.toFixed(2)}`);
+
+/** The first rows as the backend has sent them. */
+export const firstOf = (list, some) => (list.length > some.length ? list.slice(0, some.length) : list);

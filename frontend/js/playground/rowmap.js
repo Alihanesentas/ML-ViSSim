@@ -56,7 +56,7 @@ export class RowMap {
     this.at.forEach(([x, y], i) => {
       pen.beginPath();
       pen.arc(x, y, radius, 0, 7);
-      pen.fillStyle = colors[groups ? groups[i] % colors.length : Math.round(32 * Math.min(Math.max(parts[i], 0), 1))];
+      pen.fillStyle = groups?.[i] < 0 ? `rgb(${cssColor("--soft")})` : colors[groups ? groups[i] % colors.length : Math.round(32 * Math.min(Math.max(parts[i], 0), 1))];
       pen.globalAlpha = lit === null || groups[i] === lit ? 1 : 0.18;
       pen.fill();
       pen.stroke();

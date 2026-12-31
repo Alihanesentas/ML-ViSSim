@@ -16,9 +16,11 @@ export const features = {
       now = board;
       const { table, model, held, moved, row, step, marked } = board, [first] = model.at(step);
       const columns = model.used.map((name) => ({ name, low: table.spans[name][0], high: table.spans[name][1] }));
-      const lines = [...model.at(step).map((run) => ({ color: color(run.color), predict: run.predict })), ...model.before(step).map((run) => ({ color: color(run.color), predict: run.predict, faint: true }))];
+      // With two classes the curves are chances, as y is one.
+      const says = (predict) => (model.classes ? (given, count) => Array.from(predict(given, count), model.chance) : predict);
+      const lines = [...model.at(step).map((run) => ({ color: color(run.color), predict: says(run.predict) })), ...model.before(step).map((run) => ({ color: color(run.color), predict: says(run.predict), faint: true }))];
       if (model.truth) lines.push({ color: color("--soft"), dashed: true, predict: (given, count) => model.truth({ ...held, ...given }, count) });
-      if (marked?.term) lines.push({ color: color("--run-2"), predict: first.without(marked.term) });
+      if (marked?.term) lines.push({ color: color("--run-2"), predict: says(first.without(marked.term)) });
       charts.show({ columns, at: held, lines, heights: heights(table.y), marked: marked?.name });
       desk.say(marked?.term ? "orange: without the term you point at" : model.earlier ? `pale: the model before, now ${model.earlier.label}` : moved ? `row ${row + 1}, changed by hand. Click a row to go back` : board.rows ? `along each one, the others as in row ${row + 1}` : model.truth ? "what the network says. Dashed: the solution" : "what the network says");
     },
