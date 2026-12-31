@@ -11,6 +11,8 @@ STEP = 1e-5
 STARTS = 6
 # A matrix for more weights than this takes longer than anybody waits.
 MOST_BENT = 200
+# So many numbers tell two answers apart.
+MARKS = 6
 
 
 def slope(model: OwnModel, data: Rows, at: np.ndarray) -> dict:
@@ -65,6 +67,17 @@ def starts(model, seen: Rows, new: Rows, algorithm, start, at, steps: int, batch
     return {"own": own, "others": told}
 
 
+def plane_of(directions, count: int) -> np.ndarray:
+    """Two directions in the space of all weights, as the page has sent them."""
+    try:
+        plane = np.array(directions, dtype=float)
+    except (TypeError, ValueError):
+        plane = np.empty(0)
+    if plane.shape != (2, count) or not np.isfinite(plane).all():
+        raise InvalidInput("directions must be two lists with a number for every weight")
+    return plane
+
+
 def bend(model: OwnModel, data: Rows, at: np.ndarray, directions=None) -> dict:
     """The eigenvalues of the exact Hessian, and of the same matrix within a plane."""
     if len(at) > MOST_BENT:
@@ -75,12 +88,27 @@ def bend(model: OwnModel, data: Rows, at: np.ndarray, directions=None) -> dict:
     whole = (whole + whole.T) / 2
     found = {"values": np.linalg.eigvalsh(whole)[::-1].tolist()}
     if directions is not None:
-        try:
-            plane = np.array(directions, dtype=float)
-        except (TypeError, ValueError):
-            plane = np.empty(0)
-        if plane.shape != (2, len(at)) or not np.isfinite(plane).all():
-            raise InvalidInput("directions must be two lists with a number for every weight")
+        plane = plane_of(directions, len(at))
         size, ways = np.linalg.eigh(plane @ whole @ plane.T)
         found["plane"] = {"values": size[::-1].tolist(), "ways": ways[:, ::-1].T.tolist()}
     return found
+
+
+def arrivals(model: OwnModel, seen: Rows, algorithm, places: np.ndarray, steps, batch) -> list:
+    """Where a training ends from each place: its cost, and a mark that equal answers share.
+
+    Two sets of weights can be the same model, as when two neurons change places. So the mark comes
+    from what the model says, and not from its weights.
+    """
+    if steps * len(places) * (seen.size + walks.EXTRA) * model.formulas.work > walks.MOST_WORK:
+        raise InvalidInput("This is too much work for a map: use fewer steps, rows or weights")
+    looks = np.random.default_rng(0).normal(size=(MARKS, seen.size)) / np.sqrt(seen.size)
+    told = []
+    for place in places:
+        w = walks.arrive(model, seen, algorithm(), place, steps, batch, None)
+        if w is None:
+            told.append(None)
+            continue
+        said = np.broadcast_to(model.predict(seen, w), seen.size)
+        told.append({"cost": float(model.calculate_cost(seen, w)), "mark": (looks @ said).tolist()})
+    return told

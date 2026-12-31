@@ -24,7 +24,7 @@ const CHECKS = [
     const { cost, stop } = model.run, last = cost.length - 1, before = cost[Math.floor(0.9 * last)], fell = (before - cost[last]) / Math.abs(before || 1);
     if (stop === "diverged") return { odd: true, says: `No. The numbers ran away after step ${last}.` };
     if (stop === "flat") return { says: `Yes. After ${last} steps the cost is flat.` };
-    return fell > 0.02 ? { odd: true, says: `Not yet. In the last tenth of the steps the cost still fell by ${part(fell)}. More steps can help.` } : { says: `Nearly. In the last tenth of the steps the cost changed by ${part(Math.abs(fell))}.` };
+    return fell > 0.05 && cost[last] > 1e-6 * cost[0] ? { odd: true, says: `Not yet. In the last tenth of the steps the cost still fell by ${part(fell)}. More steps can help.` } : { says: `Nearly. In the last tenth of the steps the cost changed by ${part(Math.abs(fell))}.` };
   } },
   { name: "rows", asks: "Does it know more than its own rows?", when: ({ target }) => target, run({ model, table }) {
     const [run] = model.at(model.last), own = share(table, run), fresh = share(table.fresh, run);

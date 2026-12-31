@@ -61,6 +61,14 @@ function costOf({ program, cost }) {
   return root < 0 ? cost : cost.map((step, k) => (k === root ? ["name", "p"] : step));
 }
 
+/** The ground under the training. With two weights it is the whole one, and with more the plane in which most of the way lies. */
+function wayOf({ surface, axes, learned, runs, before }) {
+  if (!surface) return null;
+  if (surface.ways) return { runs, before, ground: surface };
+  const at = axes.map((name) => learned.indexOf(name));
+  return { runs, before: [], names: axes, ground: { ...surface, held: null, directions: at.map((one) => learned.map((_, k) => (k === one ? 1 : 0))), whose: runs.map((_, k) => [false, k]), ways: runs.map(({ path }) => ({ w0: path.map((w) => w[at[0]]), w1: path.map((w) => w[at[1]]) })) } };
+}
+
 /** What a run says after a step. */
 function said({ result }, run, step) {
   const w = run.path[Math.min(step, run.path.length - 1)], weights = { ...result.fixed, ...Object.fromEntries(result.learned.map((name, i) => [name, w[i]])) };
@@ -106,7 +114,7 @@ export function showLab() {
     const table = things.table ?? desk.board.table;
     if (!result.each.some((_, k) => equation.kinds[k] === "measured")) { const end = said({ result }, run, run.path.length - 1).predict(seen.columns, seen.y.length); things.table = { ...table, y: Array.from(result.truth ? result.truth(seen.columns, seen.y.length) : end) }; }
   }
-  desk.put({ ...things, equation: equation || null, target: !result.solves || null, rows: !result.solves || null, model, training: surface?.ways ? { runs, before: old, ground: surface } : null, ...now() });
+  desk.put({ ...things, equation: equation || null, target: !result.solves || null, rows: !result.solves || null, model, training: wayOf(result), ...now() });
   drawWay();
 }
 

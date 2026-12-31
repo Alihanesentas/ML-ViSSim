@@ -12,6 +12,7 @@ from services.playground import checks, fair_test, own_data, ready_models, trust
 from services.playground.own_model import Formulas, OwnModel
 
 MOST_WALKERS = 4
+MOST_PLACES = 30
 MOST_STEPS = 2000
 SHOWN_ROWS = 600
 MOST_EQUATIONS = 16
@@ -290,6 +291,19 @@ def create_playground_api() -> Blueprint:
         at = [read.number(given, name, 0, -1e13, 1e13) for name in model.learned]
         return seen, new, model, start, np.array(at)
 
+    def _first(body: dict, model: OwnModel) -> tuple:
+        """The first algorithm, ready to begin as often as somebody wants, and how long it learns."""
+        first = _objects(body, "walkers", MOST_WALKERS)[:1]
+        if not first:
+            raise InvalidInput("walkers must begin with the algorithm to check")
+        kind, settings = (
+            walks.usable_kind(read.text(first[0], "algorithm"), model),
+            read.table(first[0], "settings"),
+        )
+        steps = read.whole_number(body, "steps", 300, 1, MOST_STEPS)
+        batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS)
+        return lambda: kind(settings), steps, batch * walks.in_batches(kind)
+
     @api.post("/check_slope")
     def check_slope():
         """The slope the training follows, against the one measured with very small steps."""
@@ -301,17 +315,30 @@ def create_playground_api() -> Blueprint:
         """The same training from other first weights: whether it ends at the same answer."""
         body = read.json_body()
         seen, new, model, start, at = _asked(body)
-        first = _objects(body, "walkers", MOST_WALKERS)[:1]
-        if not first:
-            raise InvalidInput("walkers must begin with the algorithm to check")
-        kind = walks.usable_kind(read.text(first[0], "algorithm"), model)
-        settings, steps = (
-            read.table(first[0], "settings"),
-            read.whole_number(body, "steps", 300, 1, MOST_STEPS),
-        )
-        batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS) * walks.in_batches(kind)
+        algorithm, steps, batch = _first(body, model)
+        return jsonify(checks.starts(model, seen, new, algorithm, start, at, steps, batch))
+
+    @api.post("/basins")
+    def basins():
+        """Where the training ends from some places of the plane that is drawn."""
+        body = read.json_body()
+        seen, _new, model, _start, at = _asked(body)
+        plane, places = checks.plane_of(body.get("directions"), len(at)), body.get("places")
+        good = isinstance(places, list) and 1 <= len(places) <= MOST_PLACES
+        if not good or not all(
+            isinstance(one, list)
+            and len(one) == 2
+            and all(isinstance(v, int | float) and abs(v) < 1e12 for v in one)
+            for one in places
+        ):
+            raise InvalidInput(f"places must be up to {MOST_PLACES} pairs of numbers")
+        starts = at + np.array(places, dtype=float) @ plane
         return jsonify(
-            checks.starts(model, seen, new, lambda: kind(settings), start, at, steps, batch)
+            {
+                "ends": checks.arrivals(
+                    model, seen, _first(body, model)[0], starts, *_first(body, model)[1:]
+                )
+            }
         )
 
     @api.post("/curvature")

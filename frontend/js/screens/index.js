@@ -1,4 +1,5 @@
 // All screens of the lab. A new one is one file and one line here.
+import { basins } from "./basins.js";
 import { checks } from "./checks.js";
 import { compare } from "./compare.js";
 import { data } from "./data.js";
@@ -11,7 +12,7 @@ import { pages } from "./page.js";
 import { predictions } from "./predictions.js";
 import { training } from "./training.js";
 
-export const SCREENS = [features, training, loss, equation, maths, predictions, data, groups, compare, checks, ...pages];
+export const SCREENS = [features, training, basins, loss, equation, maths, predictions, data, groups, compare, checks, ...pages];
 
 /** What an equation begins with. It has no rows to look at. */
 export const SOLVING = [["features", 4, 1], ["maths", 2, 1], ["equation", 2, 1], ["loss", 2, 1], ["training", 2, 1]];

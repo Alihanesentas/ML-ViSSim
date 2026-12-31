@@ -55,3 +55,18 @@ def test_the_curvature_is_that_of_the_least_squares():
     assert turned.T @ np.diag(values) @ turned == pytest.approx(inner)
     with pytest.raises(InvalidInput):
         checks.bend(model, seen, np.zeros(3), [[1, 0]])
+
+
+def test_every_start_knows_its_valley():
+    model, seen, _new = model_of("w^4 / 4 - w^2 / 2 + v + 0*x1", loss="p", rule="x1")
+    algorithm = ALGORITHMS.get("GradientDescent")
+    model, seen, _new = model_of("a^2 * x1", rule="4 x1")
+    places = np.array([[-3.0], [-0.5], [0.5], [3.0]])
+    ends = checks.arrivals(model, seen, lambda: algorithm({"learning_rate": 0.02}), places, 400, 0)
+    # a = 2 and a = -2 are the same model, so all of them end at the same answer.
+    marks = np.array([one["mark"] for one in ends])
+    assert marks == pytest.approx(np.tile(marks[0], (4, 1)), abs=1e-6)
+    model, seen, _new = model_of("sin(a*x1)", rule="sin(2 x1)")
+    lbfgs = ALGORITHMS.get("LBFGS")
+    ends = checks.arrivals(model, seen, lambda: lbfgs({}), np.array([[1.9], [6.0]]), 60, 0)
+    assert abs(ends[0]["mark"][0] - ends[1]["mark"][0]) > 1e-3 or ends[0]["cost"] < ends[1]["cost"]

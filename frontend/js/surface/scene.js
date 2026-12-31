@@ -556,6 +556,23 @@ export class Scene {
     return [part(this.grid.w0, w0), part(this.grid.w1, w1)];
   }
 
+  /** Lines that lie on the surface: [{ color, points: [[w0, w1], ...] }]. What leaves the picture is cut off. */
+  setLens(lines) {
+    this.#clear("lens");
+    if (lines?.length && this.grid) {
+      this.lens = new THREE.Group();
+      for (const { color, points } of lines) {
+        const pieces = [], places = points.map(([a, b]) => { const [u, v] = this.#onMap(a, b), height = this.#ground(u, v); return height === null ? null : new THREE.Vector3(u, height + 0.012, -v); });
+        places.forEach((place, k) => { if (k && place && places[k - 1]) pieces.push(places[k - 1], place); });
+        const line = this.#lines(new THREE.BufferGeometry().setFromPoints(pieces), color, 1);
+        line.renderOrder = 20;
+        this.lens.add(line);
+      }
+      this.world.add(this.lens);
+    }
+    this.draw();
+  }
+
   /** The height of the drawn surface at a place on the map, or null outside. */
   #ground(u, v) {
     if (!(Math.abs(u) <= 1 && Math.abs(v) <= 1)) return null;

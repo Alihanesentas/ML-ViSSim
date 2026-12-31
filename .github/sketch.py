@@ -41,6 +41,19 @@ with open("/tmp/diabetes.csv", "w") as f:
     w = csv.writer(f); w.writerow([*d.feature_names, "target"]); w.writerows([[*map(lambda v: round(float(v), 5), x), y] for x, y in zip(d.data, d.target)])
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+    if which.startswith("bend"):
+        light = which == "bend-light"; page = opened(b, "bend", 1440, 900, light)
+        math = lambda: page.evaluate("[...document.querySelectorAll('.maths > *')].map((n) => n.innerText.replace(/\\s+/g, ' '))")
+        def lens(tag, ks):
+            page.evaluate("desk.layout = [['training', 3, 2, { lens: true }], ['maths', 3, 2]]"); page.wait_for_timeout(1500)
+            page.locator("[data-screen=training] h2").click()
+            for k in ks: at(page, k); page.wait_for_timeout(2500); print("NOTE bend", tag, k, page.locator("[data-screen=training] header p").inner_text(), math()); shot(page, f"bend-{tag}-{k}")
+        step("many", lambda: lens("many", (3, 200)))
+        def wave():
+            page.select_option("#example", label="A wave that dies away"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(1500); lens("wave", (300,))
+            page.evaluate("desk.layout = [['basins', 3, 2], ['maths', 3, 1], ['training', 3, 1]]"); page.wait_for_timeout(800); page.click("[data-screen=basins] .begin"); page.wait_for_timeout(9000); shot(page, "basins-rough"); print("NOTE rough", page.locator("[data-screen=basins] header p").inner_text())
+            page.wait_for_function("/different ends|same answer/.test(document.querySelector('[data-screen=basins] header p').textContent)", timeout=170000); page.locator("[data-screen=basins] h2").click(); page.wait_for_timeout(300); print("NOTE basins", page.locator("[data-screen=basins] header p").inner_text(), math()); shot(page, "basins")
+        step("wave", wave)
     if which.startswith("checks"):
         light = which == "checks-light"; page = opened(b, "checks", 1440, 900, light)
         said = lambda: page.evaluate("[...document.querySelectorAll('.checks section')].map((n) => n.innerText.replace(/\\s+/g, ' '))")
