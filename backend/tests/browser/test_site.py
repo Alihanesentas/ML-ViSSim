@@ -36,6 +36,7 @@ ASK_PYTHON = """async ([path, body]) => {
 SENSITIVE = {
     "borders.html",
     "physics.html",
+    "playground.html",
     "playground.html?goal=solve",
     *(f"lab.html?page={name}" for name in "ants curves dimensions family front making".split()),
 }
