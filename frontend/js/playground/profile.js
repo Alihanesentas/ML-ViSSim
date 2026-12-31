@@ -8,7 +8,7 @@ const PLACES = 61, GAP = 14, HEAD = 20, FOOT = 5;
 /** How wide a chart should be, as a part of its height. */
 const SHAPE = 1.7;
 /** On a phone two stand beside each other at most, on its side twice as many, each at least this high. More than fit are scrolled. */
-const LOWEST = 84;
+const LOWEST = 79;
 
 /** As many charts beside each other as makes them come nearest to that shape. */
 export function gridOf(count, width, height, most = count) {
