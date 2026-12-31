@@ -223,7 +223,7 @@ def cut(model: OwnModel, data: Rows, through: np.ndarray, axes: tuple[int, int],
     ranges = [_range([path[:, axis] for path in paths], through[axis]) for axis in axes]
     lines = []
     for (low, high), axis in zip(ranges, axes, strict=True):
-        # The place that everything goes through is one of the grid, so what stands there lies on it.
+        # The place that everything goes through is one of the grid, so a ball there lies on it.
         step = (high - low) / (SIDE - 1)
         lines.append(
             through[axis] + step * (np.arange(SIDE) - np.round((through[axis] - low) / step))

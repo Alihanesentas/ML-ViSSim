@@ -911,7 +911,7 @@ const same = (one, other) => one.replace(/\s/g, "") === other.replace(/\s/g, "")
 
 /** Whether somebody has made the part above the pictures small. */
 function folds() {
-  try { return localStorage.getItem("playground-folded") !== ""; } catch { return true; /* Then it begins as one line. */ }
+  try { const kept = localStorage.getItem("playground-folded"); return alone ? !!kept : kept !== ""; } catch { return !alone; /* Then the lab begins with one line. */ }
 }
 
 /** Makes the formula and its signs a single line, or opens them again. */
@@ -1128,7 +1128,7 @@ function open(plan) {
   state.plan = plan;
   state.names = Object.keys(plan.weights);
   showAll();
-  showMode("build");
+  showMode(alone ? plan.mode : "build");
   layOut(plan);
 }
 

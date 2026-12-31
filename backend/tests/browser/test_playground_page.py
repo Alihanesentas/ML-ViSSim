@@ -18,6 +18,8 @@ TABLE = "size,rooms,age,price\n" + "\n".join(
 @pytest.fixture
 def page(browser, address):  # noqa: F811
     with opened(browser, f"{address}playground.html", reduced_motion="reduce") as page:
+        page.select_option("#example", label="Linear regression with three columns")
+        settled(page)
         yield page
 
 
@@ -83,7 +85,7 @@ def test_what_cannot_be_read_is_explained_and_the_page_goes_on(page):
 def test_the_curve_is_what_the_model_predicts(page):
     """The page calculates the predictions itself. They have to be those of the backend."""
     with page.expect_response("**/run_playground") as answer:
-        page.select_option("#example", "2")
+        page.select_option("#example", label="A neural network as a formula")
     settle(page)
     seen = answer.value.json()
     assert len(seen["learned"]) == 10
@@ -104,7 +106,7 @@ def test_the_curve_is_what_the_model_predicts(page):
     expect(page.locator("#guess-plot path").first).to_be_visible()
 
 
-@pytest.mark.parametrize("example", range(19))
+@pytest.mark.parametrize("example", range(21))
 def test_every_example_works(page, example):
     page.select_option("#example", str(example))
     settle(page)
@@ -117,7 +119,7 @@ def test_a_table_brings_its_columns(page):
     page.locator("[name=source][value=table]").evaluate("radio => radio.click()")
     file = {"name": "homes.csv", "mimeType": "text/csv", "buffer": TABLE.encode()}
     page.set_input_files("#file", file)
-    expect(page.locator("#file-note")).to_contain_text("60 complete rows, 4 numeric columns")
+    expect(page.locator("#file-note")).to_contain_text("60 rows, 4 columns")
     settle(page)
     assert page.locator("#side0 option").all_inner_texts() == ["size", "rooms", "age"]
     assert weights(page) == ["w0", "w1", "w2", "w3"]
@@ -163,7 +165,7 @@ def test_algorithms_can_be_added_changed_and_removed(page):
     assert page.locator("#numbers .run").count() == 2
 
 
-@pytest.mark.parametrize("example", [0, 8])
+@pytest.mark.parametrize("example", [1, 10])
 def test_a_phone_shows_everything_without_sliding_sideways(browser, address, example):  # noqa: F811
     size = {"width": 390, "height": 844}
     with opened(browser, f"{address}playground.html", viewport=size) as page:
@@ -177,7 +179,7 @@ def test_a_phone_shows_everything_without_sliding_sideways(browser, address, exa
 
 
 def test_a_model_is_built_from_symbols_alone(page):
-    page.select_option("#example", "1")
+    page.select_option("#example", label="Damped oscillation")
     settle(page)
     page.click("#formula-field")
     page.keyboard.press("ControlOrMeta+a")
@@ -290,7 +292,7 @@ def test_boxes_and_text_mean_the_same(page):
 
 
 def test_a_dragged_weight_moves_the_curve_at_once(page):
-    page.select_option("#example", "9")
+    page.select_option("#example", label="Piecewise linear with a free breakpoint")
     settle(page)
     curve = page.locator("#guess-plot path").first
     slider = page.get_by_label("a, slider", exact=True)
@@ -314,7 +316,7 @@ def test_the_algorithms_can_go_on_from_where_they_stand(page):
 
 
 def test_the_map_shows_two_columns(page):
-    page.select_option("#example", "8")
+    page.select_option("#example", label="A network with two layers")
     settle(page)
     page.locator("[name=show][value=map]").evaluate("radio => radio.click()")
     page.locator("#time").evaluate("t => { t.value = 9; t.dispatchEvent(new Event('input')); }")
@@ -341,7 +343,7 @@ def test_the_formula_can_be_made_small_and_opened_again(page):
     expect(page.locator("#formula-field")).to_be_hidden()
     assert page.locator("#stage").bounding_box()["height"] > high + 100
     # Another example is shown in the small line, and it stays small on the next visit.
-    page.select_option("#example", "6")
+    page.select_option("#example", label="Fourier series")
     settle(page)
     expect(page.locator("#small-formula")).to_contain_text("sin")
     page.reload()
@@ -352,7 +354,7 @@ def test_the_formula_can_be_made_small_and_opened_again(page):
 
 
 def test_more_settings_change_the_data_and_the_cost_and_come_back_with_the_link(page):
-    page.select_option("#example", "9")
+    page.select_option("#example", label="Piecewise linear with a free breakpoint")
     settle(page)
     page.locator("summary", has_text="More about the data").click()
     page.locator("summary", has_text="More about the training").click()
@@ -427,7 +429,7 @@ def test_any_equation_makes_its_network_and_its_conditions(page):
 
 
 def test_a_system_shows_each_of_its_functions(page):
-    page.select_option("#example", "13")
+    page.select_option("#example", label="Lotka–Volterra")
     settle(page)
     assert page.locator("#shown option").all_inner_texts() == ["u", "v"]
     drawn = page.locator("#assembled").inner_html()
@@ -443,7 +445,7 @@ def test_a_system_shows_each_of_its_functions(page):
 
 
 def test_what_was_made_can_be_changed_by_hand(page):
-    page.select_option("#example", "12")
+    page.select_option("#example", label="Parameter estimation")
     settle(page)
     to_the_end(page)
     k, s = re.findall(r"= ([\d.]+)", page.locator(".sought").inner_text())
@@ -515,7 +517,7 @@ def card(page, number):
 
 
 def test_the_training_of_an_equation_can_be_seen_from_inside(page):
-    page.select_option("#example", "11")
+    page.select_option("#example", label="Damped spring")
     settle(page)
     assert page.locator("[name=show][value=inside]").is_checked()
     at_step(page, 0)
@@ -546,7 +548,7 @@ def test_the_training_of_an_equation_can_be_seen_from_inside(page):
 
 
 def test_a_long_range_can_grow_piece_by_piece(page):
-    page.select_option("#example", "14")
+    page.select_option("#example", label="Logistic growth")
     settle(page)
     page.get_by_label("End of t", exact=True).fill("5")
     page.get_by_label("End of t", exact=True).press("Tab")
@@ -570,7 +572,7 @@ def test_a_long_range_can_grow_piece_by_piece(page):
 
 
 def test_other_networks_say_whether_an_answer_can_be_trusted(page):
-    page.select_option("#example", "14")
+    page.select_option("#example", label="Logistic growth")
     settle(page)
     to_the_end(page)
     trust = page.locator("#trust")
@@ -602,7 +604,7 @@ def test_other_networks_say_whether_an_answer_can_be_trusted(page):
 
 
 def test_the_numbers_of_a_law_can_be_followed(page):
-    page.select_option("#example", "12")
+    page.select_option("#example", label="Parameter estimation")
     settle(page)
     page.click("#tab-found")
     # What is to come is drawn faintly, and what has been once more on top of it.
@@ -613,7 +615,7 @@ def test_the_numbers_of_a_law_can_be_followed(page):
 
 
 def test_two_variables_show_maps_and_a_system_lets_one_choose_the_law(page):
-    page.select_option("#example", "15")
+    page.select_option("#example", label="Heat equation")
     settle(page)
     assert page.locator("#inside-maps").is_visible() and page.locator("#tiles").is_visible()
     assert page.locator("#look-at input").count() == 2
@@ -631,7 +633,7 @@ def test_two_variables_show_maps_and_a_system_lets_one_choose_the_law(page):
 @pytest.mark.parametrize("width", [390, 760, 1000, 1280])
 def test_the_view_from_inside_covers_nothing_else(page, width):
     page.set_viewport_size({"width": width, "height": 900})
-    page.select_option("#example", "13")
+    page.select_option("#example", label="Lotka–Volterra")
     settle(page)
     boxes = [page.locator(name).bounding_box() for name in ("#one-step", "#player", "#record")]
     assert all(box["x"] >= 0 and box["x"] + box["width"] <= width for box in boxes)
