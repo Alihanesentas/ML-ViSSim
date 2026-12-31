@@ -82,14 +82,14 @@ def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F81
         expect(page.locator("#way .seen")).to_have_count(4)
         expect(page.locator("#go-on")).to_have_text("Continue with step 5")
     else:
-        expect(page.locator("#simulations .card").first).to_be_in_viewport()
+        expect(page.locator("#index a").first).to_be_in_viewport()
     page.wait_for_load_state("networkidle")
 
 
 def test_a_category_shows_its_pages_and_stands_in_the_address(visitor, address):  # noqa: F811
     page = visitor.new_page()
-    page.goto(f"{address}simulations.html")
-    links, cards = page.locator("#categories a"), page.locator("#simulations .card:visible")
+    page.goto(f"{address}simulations.html?view=pictures")
+    links, cards = page.locator("#categories > a"), page.locator("#simulations .card:visible")
     counts = [int(text) for text in links.locator("small").all_inner_texts()]
     assert cards.count() == counts[0] == sum(counts[1:]) == 58
     expect(page.locator("#categories [aria-current]")).to_contain_text("All")
@@ -108,7 +108,26 @@ def test_a_category_shows_its_pages_and_stands_in_the_address(visitor, address):
     page.goto(f"{address}simulations.html?category=optimization")
     expect(page.locator("#simulations h3:visible")).to_have_text("Optimization")
     page.goto(f"{address}simulations.html?category=nothing")
-    expect(cards).to_have_count(58)
+    expect(page.locator("#index a[href*=html]:visible")).to_have_count(58)
+    expect(cards).to_have_count(0)
+    page.wait_for_load_state("networkidle")
+
+
+def test_the_names_show_their_picture_and_lead_to_their_category(visitor, address):  # noqa: F811
+    page = visitor.new_page()
+    page.goto(f"{address}simulations.html")
+    names, shown = page.locator("#index a[href*=html]"), page.locator("#shown")
+    expect(names).to_have_count(58)
+    names.filter(has_text="Clustering").first.focus()
+    expect(shown).to_have_attribute("href", "clusters.html")
+    expect(shown.locator("b")).to_have_text("Clustering")
+    page.get_by_role("link", name="Pictures").click()
+    expect(page.locator("#simulations .card:visible")).to_have_count(58)
+    page.get_by_role("link", name="Names").click()
+    page.locator("#index h3 a", has_text="Neural networks").click()
+    assert page.url.endswith("?category=neural-networks")
+    expect(page.locator("#index")).to_be_hidden()
+    assert page.evaluate("document.documentElement.scrollWidth") <= page.viewport_size["width"]
     page.wait_for_load_state("networkidle")
 
 
