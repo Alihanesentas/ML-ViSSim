@@ -75,7 +75,7 @@ export class Profiles {
       pen.lineWidth = 1;
       pen.strokeStyle = grid;
       for (const v of ticks(low, high)) { pen.beginPath(); pen.moveTo(x0, Math.round(y(v)) + 0.5); pen.lineTo(x0 + wide, Math.round(y(v)) + 0.5); pen.stroke(); }
-      if (k % across === 0) { pen.fillStyle = soft; pen.textAlign = "right"; for (const v of ticks(low, high)) pen.fillText(short(v, 2), x0 - 6, y(v) + 4); }
+      if (k % across === 0) { pen.fillStyle = soft; pen.textAlign = "right"; let last = Infinity; for (const v of ticks(low, high)) if (last - y(v) > 13) { last = y(v); pen.fillText(short(v, 2), x0 - 6, last + 4); } }
       pen.save();
       pen.beginPath();
       pen.rect(x0, y0 - 2, wide, h + 4);
