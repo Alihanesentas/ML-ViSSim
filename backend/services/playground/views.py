@@ -1,0 +1,97 @@
+"""Pictures of a model with many weights and of rows with many columns, each on a plane of two."""
+
+import numpy as np
+
+from core.errors import InvalidInput
+from labs import dimensions
+from services.playground.own_data import Rows
+from services.playground.own_model import OwnModel
+
+SIDE = 45
+# UMAP compares every row with every other one, so it gets no more rows than the page shows.
+MOST_MAPPED = 600
+MAPS = {"pca": "PCA", "umap": "UMAP"}
+NEIGHBOURS, LEAST, STEPS = 15, 0.1, 300
+
+
+def along_the_way(model: OwnModel, data: Rows, paths: list[np.ndarray], end: np.ndarray) -> dict:
+    """The cost over the plane in which most of the training happened.
+
+    The plane goes through `end`, along the two directions in which the weights moved most on their
+    way there (Li et al. 2018). Every path counts the same, however long it is. All weights change
+    at once from place to place, so no axis belongs to one of them.
+    """
+    ways = [path - end for path in paths]
+    sizes = [np.linalg.norm(way) for way in ways]
+    if not any(size > 0 for size in sizes):
+        raise InvalidInput("The weights have not moved, so there is no way to show")
+    told = np.concatenate([way / size for way, size in zip(ways, sizes, strict=True) if size > 0])
+    _, _, directions = np.linalg.svd(told, full_matrices=False)
+    # The same picture on every computer: the largest part of a direction points forward.
+    directions = dimensions.upright(directions[:2].T)
+    if directions.shape[1] < 2:
+        # A single step has one direction. Any other one across it does for the second.
+        across = np.eye(len(end))[np.abs(directions[:, 0]).argmin()]
+        across = across - directions[:, 0] * (across @ directions[:, 0])
+        directions = np.column_stack([directions[:, 0], across / np.linalg.norm(across)])
+    places = [way @ directions for way in ways]
+    low = np.min([one.min(axis=0) for one in places], axis=0)
+    high = np.max([one.max(axis=0) for one in places], axis=0)
+    room = np.maximum(0.25 * (high - low), 0.15 * (high - low).max())
+    axes = [np.linspace(a, b, SIDE) for a, b in zip(low - room, high + room, strict=True)]
+    first, second = np.meshgrid(*axes)
+    flat = np.stack([first.ravel(), second.ravel()], axis=1)
+    cost = model.costs_at(data, end + flat @ directions.T)
+    good = np.isfinite(cost)
+    if not good.any():
+        raise InvalidInput("The cost is no number anywhere around the way")
+    return {
+        "w0": axes[0].tolist(),
+        "w1": axes[1].tolist(),
+        "cost": np.where(good, cost, cost[good].max()).reshape(SIDE, SIDE).tolist(),
+        "without_value": int((~good).sum()),
+        "ways": [{"w0": one[:, 0].tolist(), "w1": one[:, 1].tolist()} for one in places],
+        # The share of the squared way of every path that lies in this plane.
+        "held": [
+            float((one**2).sum() / size**2) if size > 0 else 1.0
+            for one, size in zip(places, sizes, strict=True)
+        ],
+        "directions": directions.T.tolist(),
+    }
+
+
+def even(columns: dict[str, np.ndarray]) -> np.ndarray:
+    """All columns around 0 and equally wide, or the one with the largest numbers would decide."""
+    x = np.column_stack(list(columns.values()))
+    wide = x.std(axis=0)
+    return (x - x.mean(axis=0)) / np.where(wide > 0, wide, 1)
+
+
+def map_rows(rows: Rows, kind: str, neighbours: int = NEIGHBOURS, least: float = LEAST) -> dict:
+    """A place on a plane for each of the first rows. It never sees y."""
+    if len(rows.columns) < 2:
+        raise InvalidInput("One column needs no map: there is nothing to lay out")
+    x = even(rows.columns)
+    told = {}
+    if kind == "pca":
+        # The two directions come from all rows, also from those that are not drawn.
+        size, ways = np.linalg.eigh(x.T @ x)
+        ways = dimensions.upright(ways[:, ::-1][:, :2])
+        places = x[:MOST_MAPPED] @ ways
+        told = {
+            "spread": (size[::-1][:2] / size.sum()).tolist(),
+            "ways": dict(zip(rows.columns, ways.tolist(), strict=True)),
+        }
+    else:
+        x = x[:MOST_MAPPED]
+        a, b = dimensions.fall(least)
+        tied = dimensions.ties(x, neighbours)
+        for _k, y, _near, _push in dimensions.settle(
+            tied, dimensions.begin(x) * 1e5, a, b, STEPS
+        ):
+            places = y
+        places = places - places.mean(axis=0)
+    x = x[:MOST_MAPPED]
+    near = dimensions.nearest(x)
+    kept = float((near & dimensions.nearest(places)).sum() / near.sum())
+    return {"kind": kind, "places": places.tolist(), "kept": kept, "rows": len(x)} | told

@@ -49,7 +49,8 @@ def squares(x) -> np.ndarray:
     return far
 
 
-def _nearest(x) -> np.ndarray:
+def nearest(x) -> np.ndarray:
+    """For every pair of points whether the second is one of the nearest to the first."""
     far = squares(x)
     np.fill_diagonal(far, np.inf)
     near = np.zeros(far.shape, dtype=bool)
@@ -63,10 +64,10 @@ class _Map:
 
     def __init__(self, s):
         self.x, self.color = make(s)
-        self.near = _nearest(self.x)
+        self.near = nearest(self.x)
 
     def kept(self, places) -> float:
-        return float((self.near & _nearest(places)).sum() / self.near.sum())
+        return float((self.near & nearest(places)).sum() / self.near.sum())
 
     def frame(self, step, say, places, score, marks=None, facts=None, under=()):
         places = places - places.mean(axis=0)
@@ -88,13 +89,13 @@ class _Map:
         )
 
 
-def _upright(ways) -> np.ndarray:
+def upright(ways) -> np.ndarray:
     """The same directions, each with its largest number above zero."""
     return ways * np.sign(ways[np.abs(ways).argmax(axis=0), range(ways.shape[1])])
 
 
 def main_directions(x) -> np.ndarray:
-    return _upright(np.linalg.svd(x, full_matrices=False)[2][:2].T)
+    return upright(np.linalg.svd(x, full_matrices=False)[2][:2].T)
 
 
 def widest(s):
@@ -109,7 +110,7 @@ def widest(s):
         if done:
             # Within the plane that was found, the widest direction comes first.
             size, turn = np.linalg.eigh(ways.T @ spread @ ways)
-            ways = _upright(ways @ turn[:, ::-1])
+            ways = upright(ways @ turn[:, ::-1])
         say = (
             "Done: no other two directions show more of the spread."
             if done
@@ -147,7 +148,7 @@ def closeness(x, perplexity) -> np.ndarray:
     return np.maximum((p + p.T) / (2 * n), 1e-12)
 
 
-def _begin(x) -> np.ndarray:
+def begin(x) -> np.ndarray:
     """A small picture along the two main directions."""
     places = x @ main_directions(x)
     return places / places[:, 0].std() * 1e-4
@@ -156,7 +157,7 @@ def _begin(x) -> np.ndarray:
 def neighbours_first(s):
     """t-SNE: points that are likely neighbours pull at each other, all others push."""
     m = _Map(s)
-    p, y = closeness(m.x, s.perplexity), _begin(m.x)
+    p, y = closeness(m.x, s.perplexity), begin(m.x)
     n, speed, gain = len(y), np.zeros_like(y), np.ones_like(y)
     early, seen = s.steps // 4, shown(s.steps, 90)
     rate = max(n / 12 / 4, 50)
@@ -217,50 +218,59 @@ def fall(least) -> tuple[float, float]:
     return a, b
 
 
-def net_first(s):
-    """UMAP, with the push of every pair instead of a few that are drawn by lot."""
-    m = _Map(s)
-    tied, (a, b) = ties(m.x, s.neighbours), fall(s.least)
-    y = _begin(m.x) * 1e5
+def settle(tied, y, a, b, steps):
+    """UMAP's search for places: yields them before every step and at the end, with their nearness.
+
+    `push` is how hard each pair is pushed apart. A point is pushed by as much as it is pulled, as
+    when five others are drawn for every tie.
+    """
     n, first, second = len(y), np.zeros_like(y), np.zeros_like(y)
-    seen, i, j = shown(s.steps, 90), *np.nonzero(np.triu(tied > 0.3))
-    # Each point is pushed by as much as it is pulled, as when five others are drawn for every tie.
     push = 5 * tied.sum() / (n * n)
-    for k in range(s.steps + 1):
+    for k in range(steps + 1):
         far = squares(y) + 1e-3
         near = 1 / (1 + a * far**b)
-        if k in seen:
-            real = np.clip(near, 1e-9, 1 - 1e-9)
-            loss = (
-                -(tied * np.log(real) + push * (1 - tied) * np.log(1 - real))[
-                    ~np.eye(n, dtype=bool)
-                ].sum()
-                / n
-            )
-            y_now = y - y.mean(axis=0)
-            yield m.frame(
-                k,
-                "Tied points pull at each other, all others push each other away.",
-                y,
-                (number(loss), "disagreement for a point"),
-                {"disagreement for a point": float(loss)},
-                {"Ties": str(np.count_nonzero(np.triu(tied)))},
-                [
-                    lambda wide, y=y_now: lines(
-                        np.stack([y[i], y[j]], axis=1) / wide, "soft", alpha=0.18, width=0.8
-                    )
-                ],
-            )
-        if k == s.steps:
+        yield k, y, near, push
+        if k == steps:
             return
         pull = tied * b * a * far ** (b - 1) * near - push * (1 - tied) * b * near / far
         np.fill_diagonal(pull, 0)
         slope = 4 * (pull.sum(axis=1)[:, None] * y - pull @ y) / n
         # Adam, so that the width of the picture does not decide how fast it goes.
         first, second = 0.9 * first + 0.1 * slope, 0.99 * second + 0.01 * slope**2
-        rate = 0.3 * (1 - k / s.steps)
+        rate = 0.3 * (1 - k / steps)
         y = y - rate * (first / (1 - 0.9 ** (k + 1))) / (
             np.sqrt(second / (1 - 0.99 ** (k + 1))) + 1e-9
+        )
+
+
+def net_first(s):
+    """UMAP, with the push of every pair instead of a few that are drawn by lot."""
+    m = _Map(s)
+    tied, (a, b) = ties(m.x, s.neighbours), fall(s.least)
+    n, seen, (i, j) = len(m.x), shown(s.steps, 90), np.nonzero(np.triu(tied > 0.3))
+    for k, y, near, push in settle(tied, begin(m.x) * 1e5, a, b, s.steps):
+        if k not in seen:
+            continue
+        real = np.clip(near, 1e-9, 1 - 1e-9)
+        loss = (
+            -(tied * np.log(real) + push * (1 - tied) * np.log(1 - real))[
+                ~np.eye(n, dtype=bool)
+            ].sum()
+            / n
+        )
+        y_now = y - y.mean(axis=0)
+        yield m.frame(
+            k,
+            "Tied points pull at each other, all others push each other away.",
+            y,
+            (number(loss), "disagreement for a point"),
+            {"disagreement for a point": float(loss)},
+            {"Ties": str(np.count_nonzero(np.triu(tied)))},
+            [
+                lambda wide, y=y_now: lines(
+                    np.stack([y[i], y[j]], axis=1) / wide, "soft", alpha=0.18, width=0.8
+                )
+            ],
         )
 
 

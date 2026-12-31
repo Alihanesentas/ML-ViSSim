@@ -7,7 +7,7 @@ from api import requests as read
 from core.errors import InvalidInput
 from services.equations.reference import NoReference, solve
 from services.equations.set_up import set_up
-from services.playground import fair_test, own_data, ready_models, trust, walks
+from services.playground import fair_test, own_data, ready_models, trust, views, walks
 from services.playground.own_model import Formulas, OwnModel
 
 MOST_WALKERS = 4
@@ -355,6 +355,20 @@ def create_playground_api() -> Blueprint:
         share = read.number(body, "share", 0.25, 1e-6, 1e6)
         return jsonify({"models": fair_test.judge(errors, share)})
 
+    @api.post("/map_rows")
+    def map_rows():
+        """The rows to learn from as places on a plane, near each other where they are alike."""
+        body = read.json_body()
+        seen, _new = _data(body)
+        return jsonify(
+            views.map_rows(
+                seen,
+                read.one_of(body, "kind", "pca", views.MAPS),
+                read.whole_number(body, "neighbours", views.NEIGHBOURS, 2, 100),
+                read.number(body, "least", views.LEAST, 0, 1),
+            )
+        )
+
     @api.post("/run_playground")
     def run_playground():
         """Up to four algorithms on the same model: every weight after every step."""
@@ -385,7 +399,12 @@ def create_playground_api() -> Blueprint:
         through = _through(body, model.learned, middle)
         # If all of them ran away, the first step alone says how wide the picture is.
         near = [one["path"] for one in found if one["stop"] != "diverged"] or [paths[0][:2]]
-        surface = walks.cut(model, seen, through, axes, near) if axes else None
+        # Two weights are a plane already. More of them have one in which most of the way lies.
+        whole = read.one_of(body, "ground", "weights", ("weights", "way")) == "way"
+        if whole and len(model.learned) > 2 and calm is not None:
+            surface, axes = views.along_the_way(model, seen, near, paths[calm][-1]), None
+        else:
+            surface = walks.cut(model, seen, through, axes, near) if axes else None
         ends = [walks.goodness(model, new, path[-1]) for path in paths]
         solves = bool(model.formulas.equations)
         signs = [trust.signs(model, seen, new, path[-1]) if solves else None for path in paths]

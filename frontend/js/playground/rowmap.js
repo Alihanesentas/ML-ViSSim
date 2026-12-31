@@ -1,0 +1,80 @@
+// The rows of a table as dots on a plane, near each other where they are alike. A click chooses one of them.
+import { prepare } from "../core/neurons.js";
+import { cssColor } from "../core/theme.js";
+import { colorOf } from "./map.js";
+
+const EDGE = 14, NEAR = 18;
+
+export class RowMap {
+  /** onpick(i): somebody has chosen a row */
+  constructor(canvas, { onpick }) {
+    this.canvas = canvas;
+    canvas.addEventListener("click", (event) => {
+      const box = canvas.getBoundingClientRect(), row = this.#nearest(event.clientX - box.left, event.clientY - box.top);
+      if (row !== null) onpick(row);
+    });
+  }
+
+  /**
+   * places: [[x, y], ...], parts: for every row where its colour lies, from 0 to 1, chosen: the row that is marked
+   * ways: { column: [x, y] }, how far one step of a column leads. Only a straight map has them.
+   */
+  show(now) {
+    this.now = now;
+    this.draw();
+  }
+
+  #nearest(left, top) {
+    let best = null, least = NEAR;
+    this.at?.forEach(([x, y], i) => { const far = Math.hypot(x - left, y - top); if (far < least) [best, least] = [i, far]; });
+    return best;
+  }
+
+  draw() {
+    if (!this.now || !this.canvas.isConnected) return;
+    const { places, parts, chosen, ways } = this.now, { pen, width, height } = prepare(this.canvas);
+    if (width < 40 || height < 40) return;
+    const ends = [0, 1].map((k) => places.reduce(([low, high], at) => [Math.min(low, at[k]), Math.max(high, at[k])], [Infinity, -Infinity]));
+    const [[left, right], [bottom, top]] = ends, unit = Math.min((width - 2 * EDGE) / (right - left || 1), (height - 2 * EDGE) / (top - bottom || 1));
+    const place = ([x, y]) => [width / 2 + (x - (left + right) / 2) * unit, height / 2 - (y - (bottom + top) / 2) * unit];
+    this.at = places.map(place);
+    const radius = Math.min(Math.max(Math.sqrt((width * height) / places.length) / 9, 2), 4.5);
+    pen.strokeStyle = `rgb(${cssColor("--stage")})`;
+    pen.lineWidth = 0.75;
+    this.at.forEach(([x, y], i) => {
+      pen.beginPath();
+      pen.arc(x, y, radius, 0, 7);
+      pen.fillStyle = `rgb(${colorOf(parts[i])})`;
+      pen.fill();
+      pen.stroke();
+    });
+    const ink = `rgb(${cssColor("--ink")})`;
+    if (ways) this.#ways(pen, ways, place, Math.min(width, height) * 0.36, ink);
+    if (chosen === null || !this.at[chosen]) return;
+    pen.beginPath();
+    pen.arc(...this.at[chosen], radius + 4, 0, 7);
+    Object.assign(pen, { strokeStyle: ink, lineWidth: 1.75 });
+    pen.stroke();
+  }
+
+  /** From the middle of all rows, where each column leads. Short ones have hardly a say in this picture. */
+  #ways(pen, ways, place, long, ink) {
+    const [x0, y0] = place([0, 0]), most = Math.max(...Object.values(ways).map(([x, y]) => Math.hypot(x, y))), told = [];
+    Object.assign(pen, { font: "12px Barlow, system-ui, sans-serif", lineWidth: 1 });
+    for (const [name, [x, y]] of Object.entries(ways).sort(([, a], [, b]) => Math.hypot(...b) - Math.hypot(...a))) {
+      const size = Math.hypot(x, y) / most;
+      if (size < 0.35) break;
+      const end = [x0 + (x / most) * long, y0 - (y / most) * long], at = [end[0] + (x < 0 ? -6 : 6), end[1] + 4];
+      Object.assign(pen, { strokeStyle: ink, fillStyle: ink, globalAlpha: 0.75 });
+      pen.beginPath(); pen.moveTo(x0, y0); pen.lineTo(...end); pen.stroke();
+      pen.globalAlpha = 1;
+      if (told.some(([a, b]) => Math.abs(a - at[0]) < 40 && Math.abs(b - at[1]) < 13)) continue;
+      told.push(at);
+      pen.textAlign = x < 0 ? "right" : "left";
+      Object.assign(pen, { strokeStyle: `rgb(${cssColor("--stage")})`, lineWidth: 3 });
+      pen.strokeText(name, ...at);
+      pen.fillText(name, ...at);
+      pen.lineWidth = 1;
+    }
+  }
+}
