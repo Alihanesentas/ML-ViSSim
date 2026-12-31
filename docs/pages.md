@@ -13,7 +13,7 @@
 
 ### Custom models and PINNs
 
-- [Playground](https://alihanesentas.github.io/ML-ViSSim/playground.html): The lab. Write any model as a formula, bring your own table, train it, and see prediction, mathematics and cost surface side by side.
+- [Playground](https://alihanesentas.github.io/ML-ViSSim/playground.html): Write any model as a formula, set its weights by hand, load your own table, and train it.
 - [PINN equation solver](https://alihanesentas.github.io/ML-ViSSim/playground.html?goal=solve): Type a differential equation. A physics-informed network is built from it, trained, and compared with a numerical solver.
 - [Physics-informed loss](https://alihanesentas.github.io/ML-ViSSim/physics.html): The same network trained with and without your equations: every loss term, and where the physics helps or hurts.
 
