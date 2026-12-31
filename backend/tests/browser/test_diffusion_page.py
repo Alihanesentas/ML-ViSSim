@@ -71,13 +71,13 @@ def test_the_page_shows_the_numbers_of_the_walk(page, address):  # noqa: F811
     expect(page.locator("#now")).to_have_text(
         f"t = 20 · {100 * (1 - walk['kept'][20]):.0f} % noise"
     )
-    assert float(fact(page, "Distance in this step")) == pytest.approx(
+    assert float(fact(page, "Distance moved in this step")) == pytest.approx(
         walk["distance"][20], rel=6e-3
     )
     # An earlier moment of the training shows the walk of that network.
     page.locator("#strip button").nth(2).click()
     expect(page.locator("#moment-text")).to_have_text(f"{job['moments'][2]['step']} steps")
-    assert float(fact(page, "Loss, own points")) == pytest.approx(
+    assert float(fact(page, "Training loss")) == pytest.approx(
         job["moments"][2]["loss_own"], rel=1e-3
     )
 
@@ -148,7 +148,7 @@ def test_a_word_and_a_walk_without_new_training(page):
     shown(page)
     asked = []
     page.on("request", lambda request: asked.append(request.url.split("/")[-1]))
-    page.get_by_label("Method").select_option("ddpm")
+    page.get_by_label("Sampler").select_option("ddpm")
     page.wait_for_function("location.hash.includes('ddpm')")
     shown(page)
     assert "walk_diffusion" in asked and "train_diffusion" not in asked
@@ -175,7 +175,7 @@ def test_a_training_can_be_stopped(browser, address):  # noqa: F811
     # Another walk needs no training, so it does not go on with it.
     asked = []
     page.on("request", lambda request: asked.append(request.url.split("/")[-1]))
-    page.get_by_label("Method").select_option("ddpm")
+    page.get_by_label("Sampler").select_option("ddpm")
     page.wait_for_function("location.hash.includes('ddpm')")
     shown(page)
     assert "walk_diffusion" in asked and "train_diffusion" not in asked
@@ -185,8 +185,8 @@ def test_a_training_can_be_stopped(browser, address):  # noqa: F811
 @pytest.mark.parametrize(
     ("example", "says"),
     [
-        ("Out of noise, a heart", "As close to the real points"),
-        ("Learned by heart", "by heart"),
+        ("Generating a heart", "As close to the real points"),
+        ("Memorization", "Overfitting"),
     ],
 )
 def test_the_examples_show_what_they_say(page, example, says):
@@ -197,7 +197,7 @@ def test_the_examples_show_what_they_say(page, example, says):
     expect(page.locator("#say")).to_contain_text(says)
     page.get_by_role("tab", name="Loss").click()
     assert page.locator("#loss path").count() >= 3
-    page.get_by_role("tab", name="Distance on the way").click()
+    page.get_by_role("tab", name="During sampling").click()
     assert page.locator("#distance path").count() >= 1
     expect(page.locator("#message")).to_be_empty()
 

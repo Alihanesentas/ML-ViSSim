@@ -48,7 +48,7 @@ export function rendererOf(canvas) {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     return renderer;
   } catch (error) {
-    Object.assign(document.getElementById("message"), { textContent: "This browser shows no 3D pictures: WebGL is missing or switched off. Try another browser, or switch on hardware acceleration in its settings.", className: "bad" });
+    Object.assign(document.getElementById("message"), { textContent: "3D is not available: WebGL is missing or disabled. Try another browser, or enable hardware acceleration in its settings.", className: "bad" });
     throw error;
   }
 }

@@ -98,14 +98,14 @@ def test_it_keeps_its_promise(name):
         ("u_t = u_x; u(0,t) = 0", None, "changes with the grid"),
         ("u_t = -u_x; u(1,t) = 0", None, "changes with the grid"),
         # A front far thinner than any grid here.
-        (STEEP.format(0.003), WIDE, "grid|runs away"),
+        (STEEP.format(0.003), WIDE, "grid|diverges"),
         # Close to a tone of its own the membrane answers to the last digit of the grid.
         ("u_xx + u_zz + 98.7*u = 0", None, "changes with the grid"),
         # Lorenz: after 40 moments an error of 1e-10 has grown to the size of everything.
         ("x' = 10*(y - x)\ny' = x*(28 - z) - y\nz' = x*y - 8/3*z\nx(0) = 1; y(0) = 1; z(0) = 1",
-         {"t": (0, 40)}, "smallest rounding"),
+         {"t": (0, 40)}, "rounding"),
         # Heat that flows back.
-        ("u_t = -0.2*u_xx", None, "runs away"),
+        ("u_t = -0.2*u_xx", None, "diverges"),
     ],
 )  # fmt: skip
 def test_what_it_cannot_follow_is_refused(text, spans, why):

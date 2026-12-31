@@ -185,7 +185,7 @@ function showControls() {
   $("method-controls").replaceChildren(...method().settings.map(control));
   $("data-controls").replaceChildren(...lab.settings.map(control));
   $("clear").hidden = !plan.added.length;
-  $("clear").textContent = lab.draws ? "Remove what I drew" : `Remove my ${plan.added.length === 1 ? "point" : `${plan.added.length} points`}`;
+  $("clear").textContent = lab.draws ? "Remove my drawing" : `Remove my ${plan.added.length === 1 ? "point" : `${plan.added.length} points`}`;
 }
 
 // ---- A table of a person
@@ -350,9 +350,9 @@ run(() => {
   setFrame(lastFrame());
   offerTour(`lab-${name}`, [
     ["#stage", state.lab.title, state.lab.about],
-    ["#player", "Watch every step", "Everything shown is really calculated, and nothing in between is made up.", () => { play(false); setFrame(0); play(true); }],
-    ["#method", "Other methods", `${state.lab.methods.length} of them work on the same data. Each has settings of its own.`],
-    ["#record", "Numbers and pictures", "The charts follow every step. “All methods” shows how each of them ends."],
-    ["#example", "Begin with an example", state.lab.draws ? "Or draw into the picture yourself." : state.lab.clicks ? "Or click into the picture to add points of your own." : "Each one says what there is to see."],
+    ["#player", "Playback", "Play, pause or move through the steps. Every frame is a real step of the computation.", () => { play(false); setFrame(0); play(true); }],
+    ["#method", "Methods", `${state.lab.methods.length} methods on the same data, each with its own settings.`],
+    ["#record", "Charts", "The charts follow every step. “All methods” compares the final results."],
+    ["#example", "Examples", state.lab.draws ? "Each example has a short explanation. You can also draw your own input in the picture." : state.lab.clicks ? "Each example has a short explanation. You can also click in the picture to add points." : "Each example has a short explanation of what to look for."],
   ], !shared);
 });

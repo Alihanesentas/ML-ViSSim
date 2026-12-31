@@ -27,13 +27,13 @@ const controls = () => {
   const { lengths, symbols } = TASKS[state.plan.task], whole = true;
   return {
     "task-controls": [
-      { name: "length", label: state.plan.task === "text" ? "Characters it looks back" : state.plan.task === "repeat" ? "Different symbols in a row" : "Symbols in a sequence", low: lengths[0], high: lengths[1], whole },
-      ...(symbols ? [{ name: "symbols", label: "Kinds of symbols", low: symbols[0], high: symbols[1], whole }] : []),
+      { name: "length", label: state.plan.task === "text" ? "Context length in characters" : state.plan.task === "repeat" ? "Distinct symbols in sequence" : "Sequence length", low: lengths[0], high: lengths[1], whole },
+      ...(symbols ? [{ name: "symbols", label: "Vocabulary size", low: symbols[0], high: symbols[1], whole }] : []),
     ],
     "net-controls": [
-      { name: "layers", label: "Layers", low: 1, high: 4, whole }, { name: "heads", label: "Heads in every layer", low: 1, high: 4, whole },
-      { name: "width", label: "Numbers per symbol", low: 4, high: 64, whole },
-      { name: "network", label: "Small network after attention", flag: true }, { name: "positions", label: "Positions", flag: true },
+      { name: "layers", label: "Layers", low: 1, high: 4, whole }, { name: "heads", label: "Heads per layer", low: 1, high: 4, whole },
+      { name: "width", label: "Embedding size", low: 4, high: 64, whole },
+      { name: "network", label: "Feed-forward network after attention", flag: true }, { name: "positions", label: "Positional encoding", flag: true },
     ],
     "training-controls": [
       { name: "rate", label: "Learning rate", low: 0.0001, high: 0.1, fine: true }, { name: "steps", label: "Steps", low: 10, high: 3000, whole },
@@ -94,7 +94,7 @@ async function watch(mine) {
     state.job = next;
   }
   $("learning").hidden = true;
-  if (state.job.state === "diverged") say("The numbers became too large. Try a smaller learning rate.");
+  if (state.job.state === "diverged") say("Training diverged. Try a lower learning rate.");
   document.body.removeAttribute("aria-busy");
 }
 
@@ -232,7 +232,7 @@ function placeTiles(at) {
     const k = n % now.length, tile = now[k], size = `${at.tile}px`;
     Object.assign(button.style, { left: `${at.x(k) - at.tile / 2}px`, top: `${at.y(Math.floor(n / now.length)) - at.tile / 2}px`, width: size, height: size });
     button.textContent = tile.text;
-    button.setAttribute("aria-label", `${tile.text}, place ${k + 1}${tile.wrong ? `, wrong, right is ${tile.right}` : ""}`);
+    button.setAttribute("aria-label", `${tile.text}, position ${k + 1}${tile.wrong ? `, wrong, correct is ${tile.right}` : ""}`);
     for (const name of ["told", "wrong", "reading", "next"]) button.classList.toggle(name, tile[name]);
   });
   box.dataset.task = run.task;
@@ -242,19 +242,19 @@ function drawFacts() {
   const { job, reading, frame, place, run: plan } = state, now = reading.frames[frame], { exam } = now;
   const size = job.alphabet.length, chances = [...now.chances.subarray(place * size, (place + 1) * size)];
   const next = tokens()[place + 1], right = place >= begin() ? reading.right?.[place - begin()] : undefined;
-  $("next-title").textContent = `Next symbol, behind “${sign(tokens()[place])}”`;
+  $("next-title").textContent = `Next symbol after “${sign(tokens()[place])}”`;
   let order = chances.map((_, k) => k);
   // What is never written needs no bar. Of many symbols only the likeliest ones are shown.
   if (plan.task === "brackets") order = order.slice(3);
   if (order.length > 13) order = order.sort((a, b) => chances[b] - chances[a]).slice(0, 8);
   $("next").replaceChildren(...order.map((k) => element("div", { role: "listitem", class: k === next && place >= begin() ? "chosen" : null, "data-sign": sign(k) },
-    element("b", {}, sign(k)), element("i", { style: `--share:${(100 * chances[k]).toFixed(3)}%` }), element("span", {}, percent(chances[k])), element("em", { title: k === right ? "the right one" : null }, k === right ? "✓" : ""))));
-  const pairs = [[exam.answers, "whole answers right"], [places() - begin() > 1 || plan.task === "text" ? exam.right : null, plan.task === "text" ? "of the characters guessed right" : "symbols right, each behind right ones"]];
+    element("b", {}, sign(k)), element("i", { style: `--share:${(100 * chances[k]).toFixed(3)}%` }), element("span", {}, percent(chances[k])), element("em", { title: k === right ? "correct symbol" : null }, k === right ? "✓" : ""))));
+  const pairs = [[exam.answers, "sequences fully correct"], [places() - begin() > 1 || plan.task === "text" ? exam.right : null, plan.task === "text" ? "of the characters predicted correctly" : "symbol accuracy (given a correct prefix)"]];
   showScores(pairs.filter(([value]) => value !== null).map(([value, text]) => [percent(value), text]));
   $("say").textContent = verdict(exam);
   const rows = [
-    [plan.task === "text" ? "Pieces of text tested" : "New sequences tested", grouped(job.tests)], ["Loss on them", short(exam.loss, 5)],
-    ["Numbers learned", grouped(job.numbers)],
+    [plan.task === "text" ? "Test text segments" : "Test sequences", grouped(job.tests)], ["Test loss", short(exam.loss, 5)],
+    ["Parameters", grouped(job.numbers)],
   ];
   showAbout(rows);
   showHeads();
@@ -264,20 +264,20 @@ function verdict(exam) {
   const { reading, place, off, run: plan, job, frame } = state, from = begin(), { step } = reading.frames[frame], end = job.moments[frame];
   if (off.size && end) {
     const [name, before, after] = plan.task === "text" ? ["characters", end.right, exam.right] : ["answers", end.answers, exam.answers];
-    return `With all heads ${percent(before)} of the ${name} are right, now ${percent(after)}.`;
+    return `With all heads, ${percent(before)} of the ${name} are correct, now ${percent(after)}.`;
   }
-  if (place < from && !state.all && plan.task !== "text") return "Here it is only reading. What it would write is not asked, so the bars mean nothing.";
-  if (step === 0) return "It has learned nothing yet: these are the random numbers it begins with.";
-  if (plan.task === "text") return "Tested on the end of the text, which it never reads in training.";
-  if (exam.answers > 0.98) return "It has found the rule: these sequences were not in its training.";
-  return exam.answers < 0.05 ? "It gets hardly any new sequence fully right." : "";
+  if (place < from && !state.all && plan.task !== "text") return "This position is part of the input. No prediction is evaluated here, so the bars have no meaning.";
+  if (step === 0) return "Untrained: the weights are still random.";
+  if (plan.task === "text") return "Tested on the end of the text, which is not used for training.";
+  if (exam.answers > 0.98) return "Solved: these sequences were not in the training data.";
+  return exam.answers < 0.05 ? "Hardly any test sequence is fully correct." : "";
 }
 
 // ---- Heads: where each one looks, and what is left without it
 
 function showKeys() {
   const { heads, layers } = state.run;
-  $("heads-hint").textContent = "Turn a head off, and everything is calculated again without it.";
+  $("heads-hint").textContent = "Switch off a head to see the predictions without it.";
   $("head-keys").replaceChildren(...Array.from({ length: heads }, (_, h) => element("span", { style: `--run:${color(h)}` }, element("i"), `head ${h + 1}`)));
   $("heads").replaceChildren(...Array.from({ length: layers * heads }, (_, n) => {
     const layer = Math.floor(n / heads), head = n % heads;
@@ -307,11 +307,11 @@ function writeHeads(frame) {
   heads.get(frame).forEach((row, l) => row.forEach(({ answer, before, without }, h) => {
     const [, strong, small] = $("heads").children[l * run.heads + h].children;
     strong.textContent = percent(without.answers ?? without.right);
-    const looks = run.task === "brackets" ? "" : `${percent(answer, 0)} on the right symbol, `;
-    small.textContent = `Looks ${looks}${percent(before, 0)}\u00a0one\u00a0back`;
+    const looks = run.task === "brackets" ? "" : `${percent(answer, 0)} on the correct symbol, `;
+    small.textContent = `Attends ${looks}${percent(before, 0)}\u00a0one\u00a0back`;
   }));
   $("heads").dataset.frame = frame;
-  $("heads-hint").textContent = `Measured after ${grouped(job.moments[frame].step)} steps. Turn a head off, and everything is calculated again without it.`;
+  $("heads-hint").textContent = `Measured after ${grouped(job.moments[frame].step)} steps. Switch off a head to recompute everything without it.`;
 }
 
 // ---- The tabs below
@@ -321,10 +321,10 @@ function drawRecord() {
   const x = { title: "Training step", range: [0, job.steps] };
   const line = (name, color, key, list = job.moments) => ({ name, color, points: list.map((m) => [m.step, (m.exam ?? m)[key]]) });
   if (!$("panel-right").hidden) {
-    const text = plan.task === "text", key = text ? "right" : "answers", names = text ? ["characters guessed right"] : ["whole answers right", "symbols right"];
+    const text = plan.task === "text", key = text ? "right" : "answers", names = text ? ["characters predicted correctly"] : ["sequences fully correct", "symbols right"];
     const lines = [line(names[0], "var(--run-1)", key), ...(text ? [] : [line(names[1], "var(--run-3)", "right")]), ...(off.size ? [line(`${names[0]}, with ${off.size} head${off.size > 1 ? "s" : ""} off`, "var(--run-2)", key, reading.frames)] : [])];
     $("right-keys").replaceChildren(...lines.map((l) => element("span", { style: `--run:${l.color}` }, element("i"), l.name)));
-    plot($("right"), { x, y: { title: "Share right, on sequences it has never seen", range: [0, 1] }, lines, cursor: step, tooltip: true });
+    plot($("right"), { x, y: { title: "Accuracy on test sequences", range: [0, 1] }, lines, cursor: step, tooltip: true });
   }
   if (!$("panel-loss").hidden) {
     plot($("loss"), { x, y: { title: "Loss", log: true }, lines: [{ name: "this step", color: "var(--soft)", points: loss.map((value, k) => [k + 1, value]), faded: true }, line("never seen", "var(--run-2)", "loss", reading.frames)], cursor: step, tooltip: true });
@@ -335,7 +335,7 @@ function drawRecord() {
 
 function drawWeights() {
   const { run: plan, reading, frame, place } = state, { attention } = reading.frames[frame], row = tokens(), count = places();
-  $("weights-title").textContent = `“${sign(row[place])}” at place ${place + 1} looks at:`;
+  $("weights-title").textContent = `“${sign(row[place])}” at position ${place + 1} attends to:`;
   const head = element("tr", {}, element("th", { scope: "col" }, "Percent"), ...row.slice(0, place + 1).map((k) => element("th", { scope: "col" }, sign(k))));
   const body = Array.from({ length: plan.layers * plan.heads }, (_, n) => {
     const layer = Math.floor(n / plan.heads), h = n % plan.heads, weights = [...attention.subarray((n * count + place) * count, (n * count + place) * count + place + 1)];
@@ -358,10 +358,10 @@ async function drawSpace() {
   }
   const { symbols, places: spots } = state.space;
   $("places-figure").hidden = !spots;
-  $("symbols-title").textContent = `Symbols: this plane shows ${percent(symbols.explained[frame])} of their spread`;
+  $("symbols-title").textContent = `Token embeddings: ${percent(symbols.explained[frame])} of the variance in 2D`;
   points($("symbols"), symbols.points, frame, (k) => sign(k), plan.task === "sort");
   if (!spots) return;
-  $("places-title").textContent = `Places: ${percent(spots.explained[frame])}`;
+  $("places-title").textContent = `Position embeddings: ${percent(spots.explained[frame])}`;
   points($("places-map"), spots.points, frame, (k) => k + 1, true);
 }
 
@@ -412,7 +412,7 @@ const film = { canvas: $("lines"), labels: $("names"), draw() { this.ondrawn?.()
 function filmOf() {
   const { job, reading } = state;
   if (!reading || document.body.hasAttribute("aria-busy")) {
-    say("A video can be saved when the training is over.", false);
+    say("A video can be saved when the training has finished.", false);
     return null;
   }
   play(null);
@@ -421,7 +421,7 @@ function filmOf() {
   let over = false;
   const words = () => {
     const { step, exam } = state.reading.frames[state.frame], text = state.run.task === "text";
-    return [{ color: "--violet", text: `After ${grouped(step)} steps: ${percent(exam.answers ?? exam.right, 0)} of the ${text ? "characters guessed" : "answers"} right` }];
+    return [{ color: "--violet", text: `After ${grouped(step)} steps: ${percent(exam.answers ?? exam.right, 0)} of the ${text ? "characters" : "answers"} correct` }];
   };
   const start = () => play("time", () => play("write", () => { over = true; }));
   return { scene: film, words, play: start, over: () => over || !state.playing, gone: () => state.job.id !== job.id };
@@ -464,11 +464,11 @@ function showControls() {
   $("task-hint").textContent = hint;
   $("text-field").hidden = plan.task !== "text";
   $("text").value = plan.text;
-  $("sequence-title").textContent = plan.task === "text" ? "Your beginning" : "Your sequence";
+  $("sequence-title").textContent = plan.task === "text" ? "Your prompt" : "Your sequence";
   $("sequence").value = state.sequence;
   $("sequence-problem").textContent = "";
   $("sequence").setAttribute("aria-invalid", false);
-  $("another").setAttribute("aria-label", `Another one: ${label}`);
+  $("another").setAttribute("aria-label", `New ${label}`);
 }
 
 /** Different symbols in a row need at least as many kinds of symbols. */
@@ -515,7 +515,7 @@ function point(event) {
   if (!spot) return;
   const { run: plan, reading, frame } = state, count = places(), row = tokens(), n = spot.layer * plan.heads + spot.head;
   const weight = reading.frames[frame].attention[(n * count + spot.from) * count + spot.to];
-  $("hover").textContent = spot.to > spot.from ? "It cannot look ahead" : `“${sign(row[spot.from])}” at ${spot.from + 1} looks at “${sign(row[spot.to])}” at ${spot.to + 1}: ${percent(weight, 2)}`;
+  $("hover").textContent = spot.to > spot.from ? "Masked: a position cannot attend to later ones" : `“${sign(row[spot.from])}” at ${spot.from + 1} attends to “${sign(row[spot.to])}” at ${spot.to + 1}: ${percent(weight, 2)}`;
   const wide = $("hover").offsetWidth;
   Object.assign($("hover").style, { left: `${Math.min(Math.max(spot.left - wide / 2, 8), $("stage").clientWidth - wide - 8)}px`, top: `${Math.max(spot.top - 46, 8)}px` });
 }
@@ -585,11 +585,11 @@ function connect() {
 }
 
 const TOUR = [
-  ["#stage", "Where a transformer looks", "It writes the violet symbols, one after the other. Every line leads from the place that reads to the one it looks at. A thick line is a strong look, and every colour is one head."],
-  ["#player", "Watch the pattern form", "At first it looks everywhere. After some dozen steps of training it has found the rule. “Write” goes through the answer symbol by symbol.", () => { if (state.job.state === "running") return; setPlace(begin(), true); setFrame(0); play("time"); }],
-  ["#next-figure", "What comes next?", "The chance it gives to every symbol. It writes the likeliest one. The tick marks the right one.", () => goTo(setFrame, Infinity)],
-  ["#heads-part", "What is each head good for?", "Turn one off. All is calculated again, and you see how many answers are still right without it.", () => goTo(setFrame, Infinity)],
-  ["#example", "Begin with an example", "Two layers build an induction head, which finds a pattern again. One layer does not manage that."],
+  ["#stage", "Attention weights", "The violet symbols are generated one at a time. Each line goes from the current position to the one it attends to. Line width is the attention weight, and each colour is one head."],
+  ["#player", "Training", "At first the attention is almost uniform. After a few dozen steps the pattern has formed. “Write” generates the answer symbol by symbol.", () => { if (state.job.state === "running") return; setPlace(begin(), true); setFrame(0); play("time"); }],
+  ["#next-figure", "Prediction", "The probability of every symbol. The most likely one is generated. The tick marks the correct one.", () => goTo(setFrame, Infinity)],
+  ["#heads-part", "Head ablation", "Switch off a head and everything is recomputed without it, including the accuracy.", () => goTo(setFrame, Infinity)],
+  ["#example", "Examples", "With two layers an induction head forms and continues repeated patterns. One layer cannot do this."],
 ];
 let welcomed = false;
 function welcome() {

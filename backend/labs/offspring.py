@@ -138,7 +138,7 @@ def single(search, s):
         yield Brood(
             here, here[None], born, after, gone,
             cloud=lambda here=here, width=width: [rounds(here, [width])],
-            facts={"Size of a step": low(width)},
+            facts={"Mutation step size": low(width)},
         )  # fmt: skip
         if won[-1]:
             here, height = born, new
@@ -166,7 +166,7 @@ def adapting(search, s):
         yield Brood(
             group, group[chosen], born, after, np.concatenate([group, born[order[few:]]]), crossed,
             cloud=lambda a=after, w=widths: [rounds(a, w)],
-            facts={"Size of a step, in the middle": low(np.median(widths))},
+            facts={"Mutation step size, median": low(np.median(widths))},
         )  # fmt: skip
         group = after
 
@@ -242,7 +242,7 @@ def learning_differential(search, s):
         yield Brood(
             group, group[:, None], born, after, gone, made,
             hints=lambda g=group, lead=lead: [ways(g, lead, 4, width=1.2, alpha=0.5, dash=True)],
-            facts={"Learned force": f"{force:.2f}", "Learned share of new numbers": f"{mix:.2f}"},
+            facts={"Learned scale factor F": f"{force:.2f}", "Learned crossover rate CR": f"{mix:.2f}"},
         )  # fmt: skip
         if better.any():
             old = np.concatenate([old, group[better]])
@@ -302,8 +302,8 @@ def remembering(search, s, shrinks):
             group, group[:, None], born, after[stay], np.concatenate([gone, np.delete(after, stay, axis=0)]), made,
             hints=lambda g=group, lead=lead: [ways(g, lead, 4, width=1.2, alpha=0.5, dash=True)],
             facts={
-                "Remembered forces": " ".join(f"{one:.2f}" for one in memory[:6, 0]),
-                **({"Still in the group": str(len(stay))} if shrinks else {}),
+                "Remembered scale factors": " ".join(f"{one:.2f}" for one in memory[:6, 0]),
+                **({"Population size": str(len(stay))} if shrinks else {}),
             },
         )  # fmt: skip
         if better.any():
@@ -353,7 +353,7 @@ def _cloud(before, here, born, kept, gone, spread):
 
     return Brood(
         group, np.repeat(group[None], len(born), axis=0), born, kept, gone, cloud=drawn,
-        facts={"Width of the cloud": low(float(np.sqrt(np.trace(spread) / len(spread))))},
+        facts={"Standard deviation of the distribution": low(float(np.sqrt(np.trace(spread) / len(spread))))},
     )  # fmt: skip
 
 
@@ -423,7 +423,7 @@ def cultural(search, s):
             return [lines([[(a, b), (c, b), (c, d), (a, d), (a, b)]], 4, width=1.8, alpha=0.8)]
 
         wide = right - left
-        facts = {"What the best agree on": f"{low(wide[0])} wide, {low(wide[1])} high"}
+        facts = {"Shared search range": f"{low(wide[0])} × {low(wide[1])}"}
         yield Brood(group, group[:, None], born, after, gone, cloud=box, facts=facts)
         group, heights = after, tall
 
@@ -511,22 +511,22 @@ def chance(search, s):
 
 
 SAYS = {
-    "genetic": ("Two parents for every child, each the better of two drawn at random. The child is made of both.", "Then some of their numbers change a little, by chance.", "The children take over. Only the best of the old ones stays."),
-    "sharing": ("Neighbours have children with each other. Who stands in a crowd has a smaller chance to be a parent.", "Then every child changes a little.", "All the old ones go. The group stays spread over several valleys."),
-    "single": ("", "One place, and one child near it. The circle is the size of its steps.", "The better one of the two stays."),
-    "adapting": ("Every child takes each of its numbers from one of two parents, and also the size of its steps.", "It changes the size of its steps first, and then takes one.", "Only the best children live on, with the sizes of steps that brought them there (circles)."),
-    "programming": ("", "Everyone has one child. Nobody is crossed.", "Old and young meet ten rivals each. Who wins most often stays."),
-    "differential": ("Everyone borrows the difference of two others (yellow) and lays it on a third one (orange).", "Some numbers of the new place are taken over, the rest stays.", "The new one replaces the old one only if it is lower."),
-    "jade": ("Everyone goes a part of the way to one of the best (yellow), and a difference of two others is added.", "Some numbers of the new place are taken over, the rest stays.", "What was a good size for the jumps is remembered."),
-    "matrix": ("", "A cloud of points is thrown around one place (yellow).", "The better half says where the cloud goes next (green), how wide it is and which way it lies."),
-    "natural": ("", "A cloud of points is thrown around one place (yellow).", "All of them vote with their rank on where the cloud goes (green), and on its shape."),
-    "entropy": ("", "A cloud of points is thrown around one place (yellow).", "The best fifth stays. Their middle and their spread are the next cloud."),
-    "cultural": ("", "Everyone jumps towards the best one, as far as the common box is wide (yellow).", "The better half of old and young stays, and the best of them draw the box anew."),
-    "islands": ("Every colour is an island. Parents are found only at home.", "Then every child changes a little.", "The children take over on every island. Now and then a boat brings the best one to the next island (yellow)."),
-    "clones": ("", "Everyone is copied. The copies of the good ones change little, those of the bad ones much (circles).", "The best of every family stays, and the worst families are replaced by new ones."),
-    "chance": ("", "New places, anywhere. Nothing is learned from the old ones.", "Only the best one is remembered."),
-    "shade": ("Everyone goes a part of the way to one of the best (yellow), and a difference of two others is added.", "Some numbers of the new place are taken over, the rest stays.", "What worked is written into one place of a small memory, and the jumps are drawn from all of it."),
-    "lshade": ("Everyone goes a part of the way to one of the best (yellow), and a difference of two others is added.", "Some numbers of the new place are taken over, the rest stays.", "The group shrinks as the tries run out. The worst ones have to go."),
+    "genetic": ("Selection and crossover: each parent is the better of two random individuals, and the child combines both.", "Mutation: some coordinates of the child get a small random change.", "Replacement: the children take over, and only the best of the old generation is kept (elitism)."),
+    "sharing": ("Selection with fitness sharing: individuals in crowded areas are less likely to become parents. Mating is local.", "Mutation: every child gets a small random change.", "Replacement: the whole old generation goes. The population stays spread over several minima."),
+    "single": ("", "One parent and one child drawn near it. The circle is the mutation step size.", "The better of the two is kept."),
+    "adapting": ("Recombination: every child takes each coordinate from one of two parents, and inherits their step sizes.", "Mutation: the step size is changed first, then used to move the child.", "Selection: only the best children survive, together with the step sizes that produced them (circles)."),
+    "programming": ("", "Mutation only: every individual has one child, without crossover.", "Tournament: parents and children are compared with ten random opponents each. Those with the most wins survive."),
+    "differential": ("Mutation: the difference of two individuals (yellow) is added to a third one (orange).", "Crossover: some coordinates come from the mutant, the rest from the old individual.", "Selection: the trial vector replaces the old individual only if its cost is lower."),
+    "jade": ("Mutation: a step towards one of the best individuals (yellow), plus the difference of two others.", "Crossover: some coordinates come from the mutant, the rest from the old individual.", "Selection, and the settings F and CR that led to improvements are remembered."),
+    "matrix": ("", "Sampling: points are drawn from a normal distribution around the mean (yellow).", "Update: the better half defines the new mean (green), the step size and the covariance matrix."),
+    "natural": ("", "Sampling: points are drawn from a normal distribution around the mean (yellow).", "Update: every sample contributes to the new mean (green) and covariance, weighted by its rank."),
+    "entropy": ("", "Sampling: points are drawn from a normal distribution around the mean (yellow).", "Update: mean and variance of the best fifth define the next distribution."),
+    "cultural": ("", "Variation: every individual moves towards the best one. The step is as wide as the shared range (yellow).", "Selection: the better half of old and new individuals survives, and the best of them redefine the range."),
+    "islands": ("Selection within each island (colours). Parents always come from the same island.", "Mutation: every child gets a small random change.", "Replacement on every island. From time to time the best individual migrates to the next island (yellow)."),
+    "clones": ("", "Cloning and mutation: copies of good individuals change little, copies of bad ones change a lot (circles).", "Selection: the best of every family is kept, and the worst families are replaced by random individuals."),
+    "chance": ("", "New random points. Nothing is learned from the previous ones.", "Only the best point is remembered."),
+    "shade": ("Mutation: a step towards one of the best individuals (yellow), plus the difference of two others.", "Crossover: some coordinates come from the mutant, the rest from the old individual.", "Selection. Successful settings are stored in one slot of a memory, and new settings are drawn from the whole memory."),
+    "lshade": ("Mutation: a step towards one of the best individuals (yellow), plus the difference of two others.", "Crossover: some coordinates come from the mutant, the rest from the old individual.", "Selection. The population shrinks as the evaluations run out, and the worst individuals are removed."),
 }  # fmt: skip
 
 
@@ -617,22 +617,22 @@ def _frames(way, s):
                 [
                     (
                         low(now) if np.isfinite(now) else "–",
-                        "above the lowest place",
+                        "above the global minimum",
                     ),
-                    (str(count), f"places tried, generation {k + 1}"),
+                    (str(count), f"evaluations, generation {k + 1}"),
                 ],
                 {
-                    "height (log)": {
+                    "cost above the minimum (log)": {
                         "best so far": power(best),
-                        "middle of the group": power(float(np.median(heights))),
+                        "population median": power(float(np.median(heights))),
                     }
                     if over
-                    else {"best so far": None, "middle of the group": None},
-                    "how far the group is spread": spread if over else None,
+                    else {"best so far": None, "population median": None},
+                    "spread of the population": spread if over else None,
                 },
                 {
-                    f"Of {OTHERS} other seeds": f"{there} arrive",
-                    "Their height, in the middle": low(middle),
+                    f"With {OTHERS} other seeds": f"{there} converge",
+                    "Their final cost, median": low(middle),
                     **_valleys(search.ground, brood.after, valleys),
                     **brood.facts,
                 },
@@ -644,8 +644,8 @@ def _valleys(ground, places, others):
     if len(ground.lowest) == 1 or ground.size > 2:
         return {}
     return {
-        "Valleys with somebody in them": f"{ground.found(places)} of {len(ground.lowest)}",
-        "Valleys, with the other seeds": f"{others:.1f} on average",
+        "Minima occupied": f"{ground.found(places)} of {len(ground.lowest)}",
+        "Minima occupied, other seeds": f"{others:.1f} on average",
     }
 
 
@@ -653,14 +653,14 @@ def _say(way, over, ground, at, spread, best, usual):
     if not over:
         return usual
     if ground.far(at) < NEAR:
-        return "It has arrived at a lowest place."
+        return "Converged to a global minimum."
     if spread < 0.02 and way not in ("single", "chance"):
-        return "All of them are nearly the same now, and not at a lowest place. Nothing new can come from them."
+        return "Premature convergence: all individuals are nearly identical, and not at a global minimum. No new variation can arise."
     if way == "single":
-        return "It has not arrived. One place alone has nobody to tell it of other valleys."
+        return "Not converged. A single individual gets no information about other minima."
     if way == "chance":
-        return "Close by chance, and no closer with time. It does not learn."
-    return "The tries are used up, and it has not arrived."
+        return "Close by chance. Random search does not improve with experience."
+    return "The evaluations are used up, and it has not converged."
 
 
 WAYS = {
@@ -688,162 +688,162 @@ def _method(way):
 
 
 def _members(value=24, low=8, high=60):
-    return Dial("members", "Points", value, low, high, whole=True)
+    return Dial("members", "Population size", value, low, high, whole=True)
 
 
-CHANGE = Dial("change", "Size of a change", 0.15, 0, 1)
-WIDTH = Dial("width", "Size of the first steps", 0.5, 0.01, 2)
-THROWS = Dial("throws", "Points in a cloud", 10, 6, 40, whole=True)
+CHANGE = Dial("change", "Mutation step size", 0.15, 0, 1)
+WIDTH = Dial("width", "Initial step size", 0.5, 0.01, 2)
+THROWS = Dial("throws", "Samples per generation", 10, 6, 40, whole=True)
 
-MEMORY = Dial("memory", "Settings it remembers", 5, 1, 20, whole=True)
+MEMORY = Dial("memory", "Memory size", 5, 1, 20, whole=True)
 
 OFFSPRING = Lab(
-    "Generation by generation",
-    "Points look for the lowest place, and none of them knows the way. The low ones have children, the children change a little, and the others are dropped. The first generations are shown slowly: who the parents are, what the children take from them, what changes, and who goes.",
+    "Evolutionary algorithms",
+    "A population searches for the minimum of a function without using gradients. Individuals with a lower cost are selected, recombined and mutated. The first generations are played slowly and show each step: selection, crossover, mutation and replacement.",
     {
         "genetic": Method(
             "Genetic algorithm",
-            "Two parents, a mixture of both, a small change. The best one always stays. The size of a change never shrinks, so it comes close quickly and then hovers.",
+            "Two parents, crossover, a small mutation, and the best individual always survives. The mutation size is constant, so it gets close quickly and then fluctuates around the minimum.",
             _method("genetic"),
             (
                 _members(),
-                Choice("how", "The child is", {"sbx": "close to one of its parents", "blend": "anywhere around both", "swap": "one number from each"}),
-                Dial("mixing", "Chance to be crossed", 0.9, 0, 1),
+                Choice("how", "Crossover", {"sbx": "near one of the parents", "blend": "blend of both parents", "swap": "coordinates from either parent"}),
+                Dial("mixing", "Crossover probability", 0.9, 0, 1),
                 CHANGE,
             ),
         ),
         "sharing": Method(
-            "Genetic algorithm with sharing",
-            "Points that stand close together have to share what their place is worth. So the group does not gather in one valley but settles in all of them.",
+            "Genetic algorithm with fitness sharing",
+            "Individuals close to each other share their fitness. This keeps the population spread over several minima instead of converging to one.",
             _method("sharing"),
-            (_members(40), Dial("radius", "How far neighbours are seen", 0.8, 0.1, 3), Dial("change", "Size of a change", 0.06, 0, 1)),
+            (_members(40), Dial("radius", "Sharing radius", 0.8, 0.1, 3), Dial("change", "Mutation step size", 0.06, 0, 1)),
         ),
         "single": Method(
-            "One and its child, (1+1)",
-            "The oldest evolution strategy (Rechenberg 1965). If more than a fifth of the children are better, the steps grow. If fewer are, they shrink.",
+            "(1+1) evolution strategy",
+            "The oldest evolution strategy (Rechenberg 1965), with the one-fifth rule: if more than a fifth of the children are better, the step size grows, otherwise it shrinks.",
             _method("single"),
             (WIDTH,),
         ),
         "adapting": Method(
-            "Evolution strategy, (μ/2, λ)",
-            "Everyone carries the size of its own steps and passes it on, with a small change. Sizes that work live on together with the places they found.",
+            "Evolution strategy (μ/2, λ)",
+            "Every individual carries its own step size, which is mutated and inherited. Step sizes that produce good children survive with them (self-adaptation).",
             _method("adapting"),
-            (Dial("parents", "Parents", 5, 2, 15, whole=True), Dial("each", "Children for each parent", 7, 3, 10, whole=True), WIDTH),
+            (Dial("parents", "Parents μ", 5, 2, 15, whole=True), Dial("each", "Children per parent", 7, 3, 10, whole=True), WIDTH),
         ),
         "programming": Method(
             "Evolutionary programming",
-            "Nobody is crossed. Everyone has one child, and old and young fight ten duels each. The sizes of the steps are passed on as well.",
+            "No crossover. Every individual has one child, and survivors are chosen by tournaments with ten opponents each. Step sizes are inherited as well.",
             _method("programming"),
             (_members(),),
         ),
         "differential": Method(
             "Differential evolution",
-            "The steps are made of the differences between the points themselves. A wide group jumps far, a narrow one jumps short, and along a valley they jump along it.",
+            "Mutation steps are differences between individuals. So the step size adapts to the spread of the population, and the direction to the shape of the valley.",
             _method("differential"),
-            (_members(20), Dial("force", "Force", 0.7, 0.1, 1.5), Dial("mix", "Share of new numbers", 0.9, 0, 1)),
+            (_members(20), Dial("force", "Scale factor F", 0.7, 0.1, 1.5), Dial("mix", "Crossover rate CR", 0.9, 0, 1)),
         ),
         "jade": Method(
-            "Differential evolution that sets itself (JADE)",
-            "It remembers which force and which share of new numbers led to something better, and draws the next ones close to them.",
+            "JADE (self-adapting DE)",
+            "Remembers which values of F and CR led to improvements and samples new ones around them.",
             _method("jade"),
             (_members(20),),
         ),
         "shade": Method(
-            "JADE with a memory (SHADE)",
-            "A near copy of JADE. It remembers several good settings instead of one average, so one bad generation spoils less.",
+            "SHADE",
+            "A variant of JADE. It keeps a memory of several successful settings instead of one mean, so a single bad generation does less damage.",
             _method("shade"),
             (_members(20), MEMORY),
         ),
         "lshade": Method(
-            "SHADE that shrinks (L-SHADE)",
-            "SHADE, but it begins with many and ends with four. Its descendants won several contests.",
+            "L-SHADE",
+            "SHADE with a population that shrinks linearly to four. Its descendants have won several CEC competitions.",
             _method("lshade"),
             (_members(36), MEMORY),
         ),
         "matrix": Method(
             "CMA-ES",
-            "A cloud that learns its own shape. It grows along the way it goes, and lies down along a narrow valley.",
+            "Samples from a normal distribution and adapts its mean, step size and full covariance matrix. It stretches along narrow valleys.",
             _method("matrix"),
             (THROWS, WIDTH),
         ),
         "natural": Method(
             "Natural evolution strategy (xNES)",
-            "Also a cloud that learns its shape, but its rule comes from a slope: which change of the cloud would make its throws better. It ends up close to CMA-ES.",
+            "Also adapts a normal distribution, but the update follows the natural gradient of the expected cost. The result is close to CMA-ES.",
             _method("natural"),
             (THROWS, WIDTH),
         ),
         "entropy": Method(
             "Cross-entropy method",
-            "The next cloud is as wide as the best fifth of this one. That is simple, and it often gets narrow too early.",
+            "Refits the distribution to the best fifth of the samples. Simple, but the variance often shrinks too early.",
             _method("entropy"),
-            (_members(40, 10), Dial("kept", "Share of the old cloud that is kept", 0, 0, 0.9)),
+            (_members(40, 10), Dial("kept", "Smoothing (share of the old distribution)", 0, 0, 0.9)),
         ),
         "cultural": Method(
             "Cultural algorithm",
-            "The best ones agree on a box in which good places lie. It belongs to all, outlives everybody, and says how far to jump.",
+            "The best individuals define a shared range of good values, the belief space. It guides the step sizes of the whole population.",
             _method("cultural"),
             (_members(20),),
         ),
         "islands": Method(
-            "Islands",
-            "Several small groups that know nothing of each other, except for a boat with the best one now and then.",
+            "Island model",
+            "Several small populations evolve separately. From time to time the best individual migrates to the next island.",
             _method("islands"),
-            (Dial("islands", "Islands", 4, 2, 6, whole=True), Dial("each", "Points on each", 8, 4, 16, whole=True), Dial("boat", "Generations between two boats", 5, 0, 20, whole=True), CHANGE),
+            (Dial("islands", "Islands", 4, 2, 6, whole=True), Dial("each", "Population per island", 8, 4, 16, whole=True), Dial("boat", "Generations between migrations", 5, 0, 20, whole=True), CHANGE),
         ),
         "clones": Method(
-            "Clonal selection (immune system)",
-            "Good ones are copied with small changes, bad ones with large changes, and nobody is crossed. Told with cells and antibodies, but it is an evolution strategy whose steps depend on the rank.",
+            "Clonal selection (CLONALG)",
+            "Good individuals are copied with small mutations, bad ones with large mutations, without crossover. Described in terms of immune cells, but effectively an evolution strategy whose step size depends on the rank.",
             _method("clones"),
-            (_members(12, 4, 30), Dial("each", "Copies of each", 5, 1, 10, whole=True), Dial("calm", "How calm the good ones are", 5, 0, 10), Dial("fresh", "New ones in every generation", 1, 0, 4, whole=True)),
+            (_members(12, 4, 30), Dial("each", "Clones per individual", 5, 1, 10, whole=True), Dial("calm", "Mutation decay for good individuals", 5, 0, 10), Dial("fresh", "Random newcomers per generation", 1, 0, 4, whole=True)),
         ),
         "chance": Method(
-            "Pure chance",
-            "New places anywhere. Whatever is not clearly better than this has not learned anything.",
+            "Random search",
+            "Baseline: uniformly random points. A method that is not clearly better has learned nothing.",
             _method("chance"),
             (_members(),),
         ),
     },
-    (GROUND, PAIRS, Dial("tries", "Places it may try", 600, 100, 3000, whole=True), SEED),
+    (GROUND, PAIRS, Dial("tries", "Evaluation budget", 600, 100, 3000, whole=True), SEED),
     (
         Example(
-            "One valley of four",
-            "Blue and orange lines lead from two parents to their child. All four valleys are equally deep, and still the whole group ends in one of them, with every one of 20 seeds. Whoever is ahead by chance has more children.",
+            "Four equal minima",
+            "Blue and orange lines connect two parents with their child. All four minima are equally deep, but the whole population ends in one of them with every one of 20 seeds. An individual that is ahead by chance gets more children, and the population follows.",
             "genetic",
             {"ground": "four"},
         ),
         Example(
-            "A place in every valley",
-            "Copies of the immune system do not compete with other families. After 1200 tries there is somebody in 3.8 of the four valleys, on average. Sharing keeps 3.4 of them, and an ordinary genetic algorithm one.",
+            "Keeping all four minima",
+            "In clonal selection the families do not compete with each other. After 1200 evaluations 3.8 of the four minima are occupied on average. Fitness sharing keeps 3.4, an ordinary genetic algorithm one.",
             "clones",
             {"ground": "four", "tries": 1200},
         ),
         Example(
-            "A cloud that lies down",
-            "The way leads through a bent valley that is a hundred times steeper across than along. The cloud of CMA-ES turns into the valley and walks along it. 16 of 20 seeds arrive with 600 tries. A cloud that only gets narrow, the cross-entropy method, arrives with one.",
+            "CMA-ES in a curved valley",
+            "The valley is a hundred times steeper across than along. CMA-ES adapts its covariance to the valley and follows it: 16 of 20 seeds converge within 600 evaluations. The cross-entropy method, which mainly shrinks, converges with one.",
             "matrix",
             {"ground": "valley", "seed": 2},
         ),
         Example(
-            "Steps that are inherited",
-            "Every circle is the size of somebody's steps, and it is passed on to the children. Nobody sets it. Good sizes stay because their owners do.",
+            "Self-adapting step sizes",
+            "Every circle is the step size of one individual, inherited by its children. It is not set by hand. Good step sizes survive because the individuals that carry them do.",
             "adapting",
             {"ground": "ditch"},
         ),
         Example(
-            "Differences as steps",
-            "Among many bowls the steps are drawn from the group itself, and most groups end in a wrong bowl: 10 of 20 arrive. JADE, which also learns how far to jump, arrives with all 20, and so does its shrinking descendant L-SHADE.",
+            "Differential evolution on Rastrigin",
+            "With many local minima most populations end in a wrong one: 10 of 20 runs converge. JADE, which also adapts the step size, converges in all 20, and so does L-SHADE.",
             "differential",
             {"ground": "bowls"},
         ),
         Example(
-            "Where chance is better",
-            "The wide valley leads away from the deep hole. Most that learn from what they found walk into it: a genetic algorithm finds the hole with 2 of 20 seeds, pure chance with 7. No method is good on every ground.",
+            "Random search wins",
+            "The wide valley leads away from the global minimum. Methods that learn from previous points follow it: the genetic algorithm finds the minimum with 2 of 20 seeds, random search with 7. No method is best on every problem.",
             "genetic",
             {"ground": "trap"},
         ),
         Example(
-            "Eight numbers at once",
-            "Four pairs of numbers, each in a narrow ditch. The picture shows the first pair. Now chance has no chance: it ends 5 above the lowest place, a genetic algorithm 0.4, and CMA-ES arrives with 20 of 20 seeds.",
+            "Eight dimensions",
+            "Four pairs of coordinates, each with a narrow valley. The picture shows the first pair. Random search ends 5 above the minimum, the genetic algorithm 0.4, and CMA-ES converges with 20 of 20 seeds.",
             "matrix",
             {"ground": "ditch", "pairs": 4, "tries": 2000},
         ),

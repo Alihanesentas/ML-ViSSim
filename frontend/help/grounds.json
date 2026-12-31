@@ -1,15 +1,15 @@
 {
   "ground": {
-    "text": "The surface on which the lowest place is looked for. The searchers only ever learn the height of places they ask for. They do not see the picture.",
+    "text": "The test function to be minimized. The methods only get the function values at the points they evaluate. They do not see the picture.",
     "options": {
-      "valley": "A curved, narrow valley. Its floor is found quickly, but it falls very slowly towards the lowest place.",
-      "ditch": "A straight, narrow valley that lies aslant. Changing one number at a time helps little here.",
-      "bowls": "One large bowl with many small ones in it. A search easily stays in a small one.",
-      "four": "Four places that are equally low. A search may find one or all of them.",
-      "trap": "A wide hollow draws everybody in, but the lowest place is a small, deep hole elsewhere."
+      "valley": "Rosenbrock function: a curved, narrow valley. The valley is found quickly, but it falls very slowly towards the minimum.",
+      "ditch": "A straight, narrow valley, not aligned with the axes. Changing one coordinate at a time helps little here.",
+      "bowls": "Rastrigin function: a large bowl with many local minima. A search easily gets stuck in one of them.",
+      "four": "Himmelblau function: four minima of equal value. A search may find one or all of them.",
+      "trap": "A wide basin attracts the search, but the global minimum is a small, deep hole elsewhere."
     }
   },
-  "pairs": "How many numbers a place has: two for each pair. The picture only shows the first pair, and the height is the mean of all. Every pair more makes the search much harder.",
-  "tries": "How often the height of a place may be asked, all searchers together. This is what makes methods comparable. More members use it up in fewer rounds.",
-  "seed": "The number that all chance is made from. The same seed gives the same run again. Try a few before you trust a result, a higher one is not better."
+  "pairs": "Two dimensions for each pair. The picture shows only the first pair, and the value is the mean over all pairs. Every additional pair makes the search much harder.",
+  "tries": "The budget of function evaluations, for the whole population together. It makes methods comparable: a larger population needs fewer iterations.",
+  "seed": "Random seed. The same seed gives the same run again. Try several seeds before you trust a result."
 }

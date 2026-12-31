@@ -77,13 +77,13 @@ def _answer(net, step, say, chances, marks, facts):
         say,
         layers,
         [
-            (percent(good), "of the others are right"),
-            (percent(known), "of the known ones are right"),
+            (percent(good), "test accuracy"),
+            (percent(known), "training accuracy"),
         ],
-        {"right in %": {"others": 100 * good, "known ones": 100 * known}, **marks},
+        {"accuracy, in %": {"others": 100 * good, "labelled nodes": 100 * known}, **marks},
         {
-            "Known": f"{net.told.sum()} of {len(net.ties)}",
-            "Ties": str(int(net.ties.sum() / 2)),
+            "Labelled": f"{net.told.sum()} of {len(net.ties)}",
+            "Edges": str(int(net.ties.sum() / 2)),
             **facts,
         },
         BOX,
@@ -108,7 +108,7 @@ def convolution(s):
             yield _answer(
                 net,
                 step,
-                "It only learns from the ringed ones. The others get their colour through their ties. A cross means: wrong.",
+                "Only the ringed nodes have a label. The others are classified through their edges. A cross marks a wrong prediction.",
                 np.exp(chances.data),
                 {"loss": float(loss.data)},
                 {"Weights": str(first.data.size + second.data.size)},
@@ -132,9 +132,9 @@ def spreading(s):
         yield _answer(
             net,
             step,
-            "Nothing changes any more."
+            "Converged."
             if done
-            else "Everyone takes over some colour from the friends. The ringed ones keep giving theirs.",
+            else "Every node takes the mean of its neighbours’ labels. The ringed nodes keep their own.",
             chances,
             {"largest change": moved},
             {},
@@ -160,23 +160,23 @@ def importance(s):
         if done or step in shown(200, 60):
             yield Frame(
                 step,
-                "It has settled: the walker's chance to be at each place stays the same."
+                "Converged: the probability of each node no longer changes."
                 if done
-                else "A walker begins at one place and follows a tie by chance each time. The size is the chance that it is there.",
+                else "A random walker follows edges and sometimes jumps to a random node. The size of a node is the probability of finding the walker there.",
                 [
                     net.lines,
                     dots(net.places, 0, size=np.clip(np.sqrt(rank * n) * 1.5, 0.25, 6)),
                     words(net.places[top], ["1", "2", "3"]),
                 ],
                 [
-                    (percent(float(rank[top[0]])), "of the time at the first place"),
-                    (number(alike), "agrees with the number of ties"),
+                    (percent(float(rank[top[0]])), "probability of the top node"),
+                    (number(alike), "correlation with the degree"),
                 ],
-                {"change in a step": moved},
+                {"change per step": moved},
                 {
-                    "First": f"{int(friends[top[0]])} ties",
-                    "Second": f"{int(friends[top[1]])} ties",
-                    "Third": f"{int(friends[top[2]])} ties",
+                    "First": f"{int(friends[top[0]])} edges",
+                    "Second": f"{int(friends[top[1]])} edges",
+                    "Third": f"{int(friends[top[2]])} edges",
                 },
                 BOX,
             )
@@ -186,62 +186,62 @@ def importance(s):
 
 
 TIES = Lab(
-    "Known by their friends",
-    "People and who knows whom. A few of them, ringed, tell which circle they belong to. The ties tell the rest.",
+    "Learning on graphs",
+    "A social network with several communities. Only the ringed nodes have a label. The edges are used to classify the others.",
     {
         "convolution": Method(
-            "Graph network (GCN)",
-            "Two layers. In each of them everyone mixes the numbers of the friends with the own ones. It learns from the few that are known.",
+            "Graph convolutional network (GCN)",
+            "Two layers. In each one, every node mixes its features with those of its neighbours. Trained on the few labelled nodes.",
             convolution,
             (
                 Dial("neurons", "Neurons", 8, 2, 32, whole=True),
                 Dial("rate", "Learning rate", 0.03, 0.001, 0.3, fine=True),
-                Dial("price", "Price of large weights", 0.0005, 0, 0.05, fine=True),
+                Dial("price", "Weight decay", 0.0005, 0, 0.05, fine=True),
                 Dial("steps", "Steps", 150, 10, 400, whole=True),
                 Dial("seed", "Seed of the weights", 0, 0, 99, whole=True),
             ),
         ),
         "spreading": Method(
             "Label spreading",
-            "No weights at all: the known colours flow along the ties, again and again, and grow weaker on the way.",
+            "No trained weights. The known labels are passed along the edges repeatedly and get weaker with distance.",
             spreading,
-            (Dial("far", "How far they flow", 0.9, 0.05, 0.99),),
+            (Dial("far", "Spreading factor α", 0.9, 0.05, 0.99),),
         ),
         "importance": Method(
             "PageRank",
-            "Asks something else: who is important? One is, if important ones are tied to one.",
+            "A different question: which nodes are important? A node is important if important nodes link to it.",
             importance,
-            (Dial("follow", "Share of steps along a tie", 0.85, 0, 0.99),),
+            (Dial("follow", "Damping factor", 0.85, 0, 0.99),),
         ),
     },
     (
-        Dial("people", "People", 80, 12, 150, whole=True),
-        Dial("circles", "Circles", 3, 2, 6, whole=True),
-        Dial("friends", "Friends of each", 6, 2, 15),
-        Dial("mixed", "Share of friends in other circles", 0.15, 0, 0.8),
-        Dial("told", "Known in each circle", 2, 1, 10, whole=True),
-        Dial("data_seed", "Seed of the net", 0, 0, 99, whole=True),
+        Dial("people", "Nodes", 80, 12, 150, whole=True),
+        Dial("circles", "Communities", 3, 2, 6, whole=True),
+        Dial("friends", "Mean degree", 6, 2, 15),
+        Dial("mixed", "Share of edges between communities", 0.15, 0, 0.8),
+        Dial("told", "Labelled nodes per community", 2, 1, 10, whole=True),
+        Dial("data_seed", "Seed of the graph", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Six are enough",
-            "Only two of each circle are known. The ties carry it to everyone else.",
+            "GCN with six labels",
+            "Two labelled nodes per community. The edges are enough to classify the rest.",
             "convolution",
         ),
         Example(
-            "The same without a network",
-            "Colours only flow. It has nothing to learn, and on a net like this it does no worse.",
+            "The same graph, label spreading",
+            "No training at all, and on a graph like this it is just as accurate.",
             "spreading",
         ),
         Example(
-            "Friends everywhere",
-            "When most friends are from other circles, the ties tell nothing any more, and it can only guess.",
+            "No community structure",
+            "If most edges lead to other communities, they carry no information about the label, and the prediction is a guess.",
             "convolution",
             {"mixed": 0.65},
         ),
         Example(
-            "Who is in the middle?",
-            "Many ties help, but ties to those with many ties help more.",
+            "PageRank",
+            "Many edges help. Edges to nodes that have many edges themselves help more.",
             "importance",
         ),
     ),

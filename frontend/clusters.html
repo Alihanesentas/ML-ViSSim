@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Finding groups – ML-ViSSim</title>
-<meta name="description" content="Watch k-means, a mixture of Gaussians and DBSCAN find groups in points without labels, step by step, in your browser.">
+<title>Clustering – ML-ViSSim</title>
+<meta name="description" content="k-means, Gaussian mixture and DBSCAN on 2D points, step by step, in your browser.">
 <meta name="theme-color" content="#121417">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Finding groups – ML-ViSSim">
-<meta property="og:description" content="Watch k-means, a mixture of Gaussians and DBSCAN find groups in points without labels, step by step, in your browser.">
+<meta property="og:title" content="Clustering – ML-ViSSim">
+<meta property="og:description" content="k-means, Gaussian mixture and DBSCAN on 2D points, step by step, in your browser.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/clusters.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
-<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta property="og:image:alt" content="Two optimizers on a cost surface">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg">
 <script src="js/theme-first.js"></script>
@@ -23,7 +23,7 @@
 <body>
 <main>
   <form id="setup" aria-label="Settings" autocomplete="off">
-    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="What is to be seen here, in 30 seconds">Tour</button></header>
+    <header><h1>ML-ViSSim</h1><button type="button" id="tour" title="Short introduction to this page">Tour</button></header>
     <nav class="pages" aria-label="Pages"></nav>
     <select id="example" aria-label="Examples"><option value="" disabled selected>Open an example</option></select>
     <p class="hint" id="example-text" role="status"></p>
@@ -40,8 +40,8 @@
     </fieldset>
   </form>
 
-  <section id="stage" inert aria-label="Points and groups">
-    <canvas id="plane" tabindex="0" role="application" aria-label="The points in the colour of their group. Arrow keys move a cross, Enter clicks there."></canvas>
+  <section id="stage" inert aria-label="Points and clusters">
+    <canvas id="plane" tabindex="0" role="application" aria-label="The points, coloured by cluster. Arrow keys move a cross, Enter clicks there."></canvas>
     <div id="space" hidden>
       <canvas id="surface" aria-label="The surface over the plane"></canvas>
       <div id="labels" aria-hidden="true"></div>
@@ -53,14 +53,14 @@
       </div>
       <div class="switch" id="clicks">
         <label><input type="radio" name="click" value="add" checked><span>Add points</span></label>
-        <label><input type="radio" name="click" value="move"><span>Move centres</span></label>
+        <label><input type="radio" name="click" value="move"><span>Move centroids</span></label>
       </div>
-      <button type="button" id="film" title="Plays what is shown here once and saves it as a video.">Save video</button>
+      <button type="button" id="film" title="Plays the run once and saves it as a video.">Save video</button>
       <p id="scale"></p>
     </div>
     <div id="places" role="group" aria-label="Camera" hidden>
       <button type="button" data-place="whole">Whole</button>
-      <button type="button" data-place="above">From above</button>
+      <button type="button" data-place="above">Top view</button>
     </div>
     <p id="tip" role="status" hidden></p>
     <div id="player" role="group" aria-label="Playback">
@@ -75,7 +75,7 @@
   <aside id="facts" inert aria-label="Result">
     <div class="pairs" id="scores"></div>
     <p id="say"></p>
-    <h2 id="groups-title">Groups</h2>
+    <h2 id="groups-title">Clusters</h2>
     <div id="groups"></div>
     <dl id="about"></dl>
   </aside>
@@ -84,8 +84,8 @@
     <div role="tablist" class="tabs">
       <button type="button" role="tab" id="tab-progress" aria-controls="panel-progress" aria-selected="true">Every step</button>
       <button type="button" role="tab" id="tab-starts" aria-controls="panel-starts" aria-selected="false" tabindex="-1">Many starts</button>
-      <button type="button" role="tab" id="tab-near" aria-controls="panel-near" aria-selected="false" tabindex="-1" hidden>How near is near?</button>
-      <button type="button" role="tab" id="tab-counts" aria-controls="panel-counts" aria-selected="false" tabindex="-1">How many groups?</button>
+      <button type="button" role="tab" id="tab-near" aria-controls="panel-near" aria-selected="false" tabindex="-1" hidden>Choosing the radius</button>
+      <button type="button" role="tab" id="tab-counts" aria-controls="panel-counts" aria-selected="false" tabindex="-1">Choosing k</button>
     </div>
     <div id="panel-progress" role="tabpanel" aria-labelledby="tab-progress"><svg id="progress" role="img" aria-label="The score after every step"></svg></div>
     <div id="panel-starts" role="tabpanel" aria-labelledby="tab-starts" hidden>
@@ -94,11 +94,11 @@
     </div>
     <div id="panel-near" role="tabpanel" aria-labelledby="tab-near" hidden>
       <p class="hint" id="near-text"></p>
-      <svg id="distances" role="img" aria-label="The distance of every point to the neighbour that would make it a core point, sorted"></svg>
+      <svg id="distances" role="img" aria-label="The distance of every point to its k-th neighbour, sorted"></svg>
     </div>
     <div id="panel-counts" role="tabpanel" aria-labelledby="tab-counts" hidden>
       <p class="hint" id="counts-text" role="status"></p>
-      <div class="thirds"><svg id="by-bic" role="img" aria-label="BIC for every number of groups"></svg><svg id="by-silhouette" role="img" aria-label="Silhouette for every number of groups"></svg><svg id="by-inertia" role="img" aria-label="Inertia for every number of groups"></svg></div>
+      <div class="thirds"><svg id="by-bic" role="img" aria-label="BIC for every number of clusters"></svg><svg id="by-silhouette" role="img" aria-label="Silhouette score for every number of clusters"></svg><svg id="by-inertia" role="img" aria-label="Inertia for every number of clusters"></svg></div>
     </div>
   </section>
 </main>

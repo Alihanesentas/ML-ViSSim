@@ -19,12 +19,12 @@ const CONTROLS = {
   "shape-controls": [pick("shape", "Shape"), TEXT, amount("thickness", "Thickness", 0, 0.3, fine)],
   "game-controls": [
     pick("loss", "Loss"), amount("penalty", "Penalty λ", 0, 20, { ...fine, when: (plan) => plan.loss === "wgan" }), amount("steps", "Steps", 10, 10000, many),
-    amount("batch", "Points per step", 8, 512, many), amount("momentum", "Momentum of both", 0, 0.99), amount("seed", "Seed", 0, 99, whole),
+    amount("batch", "Batch size", 8, 512, many), amount("momentum", "Momentum β₁ of both", 0, 0.99), amount("seed", "Seed", 0, 99, whole),
   ],
-  "generator-controls": [amount("noise", "Numbers of noise", 2, 16, whole), amount("g_layers", "Hidden layers", 1, 5, whole), amount("g_neurons", "Neurons per layer", 2, 128, whole), amount("g_rate", "Learning rate", 0.0001, 0.1, fine)],
+  "generator-controls": [amount("noise", "Noise dimensions", 2, 16, whole), amount("g_layers", "Hidden layers", 1, 5, whole), amount("g_neurons", "Neurons per layer", 2, 128, whole), amount("g_rate", "Learning rate", 0.0001, 0.1, fine)],
   "discriminator-controls": [
-    amount("d_steps", "Its steps per step", 1, 10, whole), amount("d_layers", "Hidden layers", 1, 5, whole), amount("d_neurons", "Neurons per layer", 2, 128, whole),
-    amount("d_rate", "Learning rate", 0.0001, 0.1, fine), amount("d_waves", "Waves of the position", 0, 4, whole),
+    amount("d_steps", "Discriminator steps per generator step", 1, 10, whole), amount("d_layers", "Hidden layers", 1, 5, whole), amount("d_neurons", "Neurons per layer", 2, 128, whole),
+    amount("d_rate", "Learning rate", 0.0001, 0.1, fine), amount("d_waves", "Fourier features of the position", 0, 4, whole),
   ],
 };
 const SHOWN = ["real", "arrows", "sheet", "trail"];
@@ -93,7 +93,7 @@ async function goOn(run, mine) {
     drawCharts();
   }
   $("cancel").hidden = true;
-  if (run.state === "diverged") say("The numbers became too large. Try smaller learning rates.");
+  if (run.state === "diverged") say("Training diverged. Try lower learning rates.");
 }
 
 /** Whether more moments are still to come. */
@@ -127,24 +127,24 @@ function drawFacts() {
   const { run, frame } = state, now = run.frames[frame], [d, g] = run.losses[now.step - 1] ?? [null, null], scores = run.plan.loss === "wgan";
   const close = now.counts.reduce((sum, count) => sum + count, 0) / (now.made.length / 2);
   const tiles = [
-    [now.distance.toFixed(3), "from made points to real ones"], [run.floor.toFixed(3), "from real points to other real ones"],
-    [`${now.covered} of ${run.parts}`, `${run.dots ? "dots" : "parts of the shape"} get points`], [percent(close), "of the made points lie close to it"],
+    [now.distance.toFixed(3), "from generated to real points"], [run.floor.toFixed(3), "between two samples of real points"],
+    [`${now.covered} of ${run.parts}`, `${run.dots ? "modes" : "parts of the shape"} covered`], [percent(close), "of the generated points lie close to it"],
   ];
   showScores(tiles);
   $("say").textContent = verdict(run, now, close);
   const answer = (value) => (scores ? short(value, 3) : percent(value));
   const rows = [
-    ["Loss of the generator", short(g, 3)], ["Loss of the discriminator", short(d, 3)],
-    [scores ? "Mean score of real points" : "It takes real points for real", answer(now.answer_real)], [scores ? "Mean score of made points" : "It takes made points for real", answer(now.answer_made)],
-    ["Mean push on a made point", short(now.pushed, 2)], ["Times round the middle", turns(run, frame).toFixed(1)],
-    ["Numbers learned", run.numbers.map(grouped).join(" and ")],
+    ["Generator loss", short(g, 3)], ["Discriminator loss", short(d, 3)],
+    [scores ? "Mean score of real points" : "Output for real points (mean)", answer(now.answer_real)], [scores ? "Mean score of generated points" : "Output for generated points (mean)", answer(now.answer_made)],
+    ["Mean gradient on a generated point", short(now.pushed, 2)], ["Revolutions of the mean", turns(run, frame).toFixed(1)],
+    ["Parameters", run.numbers.map(grouped).join(" and ")],
   ];
   showAbout(rows);
   $("ground-hint").textContent = scores
-    ? "The ground shows the scores. Only their differences mean something, so they count from the middle between both clouds."
-    : "The ground shows how sure the discriminator is. On the pale line it cannot tell.";
+    ? "Background: the critic score. Only differences matter, so it is centred between the two point sets."
+    : "Background: the discriminator output. On the pale line it is 0.5.";
   $("sheet-hint").hidden = !$("sheet").checked;
-  $("sheet-hint").textContent = `The net is a regular grid of noise from −1 to 1.${run.plan.noise > 2 ? ` It changes the first two numbers, the other ${run.plan.noise - 2} are 0.` : ""}`;
+  $("sheet-hint").textContent = `The grid is a regular grid in noise space from −1 to 1.${run.plan.noise > 2 ? ` It varies the first two noise dimensions, the other ${run.plan.noise - 2} are 0.` : ""}`;
 }
 
 /** How often the middle of the made points has gone round the origin, one way or the other. */
@@ -160,12 +160,12 @@ function turns(run, last) {
 
 function verdict(run, now, close) {
   const { floor, floor_worst: worst, parts, dots } = run, what = dots ? "dots" : "parts of the shape", ratio = now.distance / floor;
-  if (!now.step) return "Nothing is learned yet: the generator puts all its points into one small lump.";
-  if (now.pushed < 1e-3 && ratio > 3) return "The discriminator is sure of everything, so its answer is flat where the made points are. It pushes them nowhere, and the generator cannot learn.";
-  if (now.covered <= parts / 2 && close > 0.6) return `Mode collapse: the points lie well, but they reach only ${now.covered} of ${parts} ${what}.`;
-  if (now.covered < parts) return `${now.covered} of ${parts} ${what} get points, and ${percent(close)} of the points lie close to the shape.`;
-  if (now.distance <= worst) return `All ${parts} ${what} get points, and they are no further from the real ones than some clouds of real points are from each other.`;
-  return `All ${parts} ${what} get points. They are ${ratio.toFixed(1)} times as far from the real ones as other real points are.`;
+  if (!now.step) return "Untrained: the generator maps all noise to one small cluster.";
+  if (now.pushed < 1e-3 && ratio > 3) return "The discriminator separates the points perfectly. Its output is saturated, the gradient is almost zero, and the generator cannot learn.";
+  if (now.covered <= parts / 2 && close > 0.6) return `Mode collapse: the points are realistic but cover only ${now.covered} of ${parts} ${what}.`;
+  if (now.covered < parts) return `${now.covered} of ${parts} ${what} are covered, and ${percent(close)} of the points lie close to the shape.`;
+  if (now.distance <= worst) return `All ${parts} ${what} are covered, and the distance to the real points is as small as between two samples of real points.`;
+  return `All ${parts} ${what} are covered. The distance to the real points is ${ratio.toFixed(1)} times that between two samples of real points.`;
 }
 
 function drawCharts() {
@@ -179,14 +179,14 @@ function drawCharts() {
       const mean = every.map((value, k) => { sum += value - (every[k - MEAN] ?? 0); return [k + 1, sum / Math.min(k + 1, MEAN)]; });
       return [{ name: `${name}, this step`, color, points: every.map((value, k) => [k + 1, value]), faded: true }, { name: `${name}, mean of ${MEAN} steps`, color, points: mean }];
     });
-    const same = run.plan.loss === "wgan" ? [] : [{ axis: "y", at: 2 * Math.log(2), name: "discriminator that cannot tell" }];
+    const same = run.plan.loss === "wgan" ? [] : [{ axis: "y", at: 2 * Math.log(2), name: "discriminator output 0.5" }];
     plot($("loss"), { x, y: { title: "Loss" }, lines, references: same, cursor, tooltip: true });
   }
   if (!$("panel-distance").hidden) {
-    plot($("distance"), { x, y: { title: "Sliced Wasserstein distance", log: true }, lines: [{ name: "made points", color: "var(--run-2)", points: run.frames.map(({ step, distance }) => [step, distance]) }], references: [{ axis: "y", at: run.floor, name: "real points" }], cursor, tooltip: true });
+    plot($("distance"), { x, y: { title: "Sliced Wasserstein distance", log: true }, lines: [{ name: "generated points", color: "var(--run-2)", points: run.frames.map(({ step, distance }) => [step, distance]) }], references: [{ axis: "y", at: run.floor, name: "real points" }], cursor, tooltip: true });
   }
   if (!$("panel-shares").hidden) {
-    plot($("covered"), { x, y: { title: run.dots ? "Dots that get points" : "Parts that get points", range: [0, run.parts] }, lines: [{ name: "covered", color: "var(--run-2)", points: run.frames.map(({ step, covered }) => [step, covered]) }], cursor, tooltip: true });
+    plot($("covered"), { x, y: { title: run.dots ? "Modes covered" : "Parts covered", range: [0, run.parts] }, lines: [{ name: "covered", color: "var(--run-2)", points: run.frames.map(({ step, covered }) => [step, covered]) }], cursor, tooltip: true });
     drawShares(run, run.frames[frame]);
   }
 }
@@ -195,9 +195,9 @@ function drawCharts() {
 function drawShares(run, { counts, made }) {
   const total = made.length / 2, fair = total / run.parts, most = Math.max(2 * fair, ...counts);
   const bars = counts.map((count, i) => element("div", { class: count >= fair / 4 ? "bar" : "bar missed", title: `${count} points` }, element("i", { style: `height:${(100 * count) / most}%` }), element("span", {}, String(i + 1))));
-  $("shares").replaceChildren(element("p", { class: "title" }, "Made points close to each part"), ...bars, element("p", { class: "axis" }, run.dots ? "Dot, counted from the right" : "Part, along the strokes"));
+  $("shares").replaceChildren(element("p", { class: "title" }, "Generated points near each part"), ...bars, element("p", { class: "axis" }, run.dots ? "Mode, counted from the right" : "Part, along the strokes"));
   const { offsetHeight: high } = bars[0];
-  $("shares").append(element("div", { class: "fair", title: `An even share: ${Math.round(fair)} points`, style: `bottom:${34 + (high * fair) / most}px` }));
+  $("shares").append(element("div", { class: "fair", title: `Uniform share: ${Math.round(fair)} points`, style: `bottom:${34 + (high * fair) / most}px` }));
 }
 
 function redraw() {
@@ -241,7 +241,7 @@ function gameFilm() {
     const now = run.frames[state.frame];
     return [
       { color: "--run-2", text: `Generator, step ${grouped(now.step)}: ${now.covered} of ${run.parts} ${run.dots ? "dots" : "parts"}, distance ${now.distance.toFixed(3)}` },
-      { color: "--run-1", text: run.plan.loss === "wgan" ? `Discriminator: ${short(now.answer_real - now.answer_made, 2)} between the scores` : `Discriminator takes ${percent(now.answer_made)} of the made points for real` },
+      { color: "--run-1", text: run.plan.loss === "wgan" ? `Critic: score difference ${short(now.answer_real - now.answer_made, 2)}` : `Discriminator output for generated points: ${percent(now.answer_made)}` },
     ];
   };
   return { scene, words, play: () => play(true), over: () => !state.playing, gone: () => state.run !== run };
@@ -303,11 +303,11 @@ function connect() {
 }
 
 const TOUR = [
-  ["#stage", "Two networks, one game", "The generator makes the orange points out of noise. The discriminator has learned to tell them from the real, blue ones: it takes blue ground for real and orange ground for made."],
-  ["#player", "They learn from each other", "The generator moves its points to where they are taken for real, and the discriminator learns to see through that. The game is played right here, and you can go back in it."],
-  ["#view", "Look behind it", "“Hills” shows the discriminator as a landscape. “Pushes” are what the generator learns from, “Bent noise” is how it folds a square into the shape.", () => setLook("hills")],
-  ["#pad-frame", "Make your own real", "Draw something, choose a shape or type a word. Both networks begin anew."],
-  ["#example", "Watch it go wrong", "Such a game is hard to keep in balance. See a generator that leaves out most dots, one that stands still, and two that run round in circles.", () => setLook("flat")],
+  ["#stage", "Generator and discriminator", "The generator maps noise to the orange points. The discriminator is trained to separate them from the real, blue ones. Background: blue where it predicts real, orange where it predicts generated."],
+  ["#player", "Adversarial training", "Both networks are updated in turns: the generator moves its points to where the discriminator predicts real, and the discriminator adapts. You can go back to any step."],
+  ["#view", "Views", "“Hills” shows the discriminator output as a surface. “Gradients” shows the training signal of the generator, “Noise grid” how it deforms a square into the shape.", () => setLook("hills")],
+  ["#pad-frame", "Real data", "Draw a shape, choose one, or type a word. Both networks are then trained from scratch."],
+  ["#example", "Failure modes", "GAN training is unstable. The examples show mode collapse, a vanishing gradient, and oscillation.", () => setLook("flat")],
 ];
 
 showPages();

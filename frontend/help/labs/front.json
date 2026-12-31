@@ -1,10 +1,10 @@
 {
-  "kind": { "text": "How the border of best answers looks. The methods do not know it.", "options": {
-    "in": "Bends towards the corner. The easiest for all.",
-    "out": "Bulges away from the corner. Adding up both goals finds only its ends.",
-    "broken": "Five separate pieces with gaps between them." } },
-  "numbers": "How many numbers make one answer. More make it harder to get to the border at all.",
-  "tries": "How many answers may be tried, all together. It is the same for every method.",
-  "seed": "The number all chance is made from. Try a few before you trust a result.",
-  "members": "How many answers are kept at a time. They also have to cover the whole border, so a few leave gaps in it."
+  "kind": { "text": "The shape of the true Pareto front. The methods do not know it.", "options": {
+    "in": "A convex front. The easiest case.",
+    "out": "A concave front. A weighted sum of both objectives only finds its ends.",
+    "broken": "Five separate segments." } },
+  "numbers": "The number of variables. With more of them it is harder to reach the front.",
+  "tries": "The budget: the total number of evaluations. It is the same for every method.",
+  "seed": "Random seed. Try several seeds before you trust a result.",
+  "members": "Population size. The population also has to cover the whole front, so a small one leaves gaps."
 }

@@ -238,8 +238,8 @@ def test_every_example_opens(page, site):
 
 def test_the_page_of_the_whole_network(page, site):
     page.goto(site)
-    page.locator(".pages summary").click()
-    page.get_by_role("link", name="Whole network").click()
+    page.locator(".pages > details > summary").click()
+    page.get_by_role("link", name="Neural network (MLP)").click()
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
     )
@@ -292,7 +292,7 @@ def test_borders_are_learned_without_a_server(page, site):
     page.on("request", lambda request: loaded.append(request.url))
     plan = {"kind": "circles", "method": "street", "cost": 10, "narrow": 2, "tab": "all"}
     page.goto(f"{site}borders.html#{quote(json.dumps(plan))}")
-    expect(page.locator("#all-text")).to_contain_text("Best in this test", timeout=PATIENCE)
+    expect(page.locator("#all-text")).to_contain_text("Highest test accuracy", timeout=PATIENCE)
     expect(page.locator("#ends button")).to_have_count(10)
     client = create_app().test_client()
     marks = [
@@ -300,7 +300,7 @@ def test_borders_are_learned_without_a_server(page, site):
         for name in METHODS
     ]
     shown = page.locator("#ends small").all_inner_texts()
-    assert shown == [f"{100 * mark:.1f} % in the test" for mark in marks]
+    assert shown == [f"{100 * mark:.1f} % test accuracy" for mark in marks]
     expect(page.locator("#message")).to_be_empty()
     assert not any("scipy" in url or "scikit" in url for url in loaded)
 
@@ -345,7 +345,7 @@ def test_the_page_that_finds_groups(page, site):
             "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
         )
         expect(page.locator("#message")).to_be_empty()
-    page.select_option("#example", label="How many groups?")
+    page.select_option("#example", label="Choosing k with the elbow")
     expect(page.locator("#counts-text")).to_contain_text("best with 4", timeout=PATIENCE)
     page.get_by_role("tab", name="Many starts").click()
     expect(page.locator("#results button").first).to_contain_text("Best", timeout=PATIENCE)
@@ -451,7 +451,7 @@ def test_the_walk_can_be_saved_as_a_video(page, site):
     ready(page)
     button = page.locator("#film")
     if button.is_disabled():
-        return expect(button).to_have_text("No video here")
+        return expect(button).to_have_text("Video not supported")
     page.select_option("#speed", "120")
     with page.expect_download() as download:
         button.click()

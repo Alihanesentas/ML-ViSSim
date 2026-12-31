@@ -144,10 +144,10 @@ def _frames(s, steps):
                 words(at[seen] + [0, 0.13], [SHOWN[k] for k in seen], color=GROUP[seen]),
             ],
             [
-                (f"{right.sum()} of {len(right)}", "riddles like man : woman = king : ? are right"),
-                (percent(near), "of the words stand beside one of their kind"),
+                (f"{right.sum()} of {len(right)}", "analogies solved (man : woman = king : ?)"),
+                (percent(near), "of the words have a nearest neighbour of the same category"),
             ],
-            {"right": {"riddles": float(right.mean()), "beside their kind": near}, **marks},
+            {"right": {"riddles": float(right.mean()), "same category": near}, **marks},
             facts,
             BOX,
         )
@@ -204,16 +204,16 @@ def _learn(s, bag):
     examples = len(target) if bag else len(both)
 
     def tell(epoch, cost):
-        say = "Every word begins at a place drawn by lot."
+        say = "Every word starts at a random position."
         if epoch:
             say = (
-                "The words around a gap say together which word is missing. Words that fill the same gaps move together."
+                "CBOW: the context words together predict the missing word. Words that fit the same contexts move together."
                 if bag
-                else "Every word learns to say which words stand around it. Words with the same company move together."
+                else "Skip-gram: every word predicts its context. Words with similar contexts move together."
             )
         return (
-            epoch, into.copy(), say, {} if cost is None else {"cost of an example": cost},
-            {"Words": str(count), "Examples": f"{examples:,}", "Numbers for a word": str(s.size)},
+            epoch, into.copy(), say, {} if cost is None else {"loss per example": cost},
+            {"Words": str(count), "Training pairs": f"{examples:,}", "Embedding dimensions": str(s.size)},
         )  # fmt: skip
 
     first = np.log(2) * (1 + s.others)
@@ -241,7 +241,7 @@ def _learn(s, bag):
             else:
                 into -= _held(rate * (which[near].T @ d_center))
         if not np.abs(np.concatenate([into, out])).max() < 1e3:
-            raise InvalidInput("The numbers became too large. Try a smaller learning rate.")
+            raise InvalidInput("Training diverged. Try a smaller learning rate.")
         if epoch in seen:
             yield tell(epoch, float(np.mean(costs)))
 
@@ -272,71 +272,71 @@ def counting(s):
             kept = float((strong[: s.size] ** 2).sum() / max((strong**2).sum(), 1e-12))
             yield (
                 step, vectors,
-                f"{end} sentences are read. It counts who meets whom, and keeps the {s.size} strongest directions of that table.",
-                {}, {"Sentences read": str(end), "Of the table kept": percent(kept), "Words": str(len(names))},
+                f"{end} sentences read. The co-occurrences are counted, and the {s.size} largest singular vectors of the table are kept.",
+                {}, {"Sentences read": str(end), "Share of the table kept": percent(kept), "Words": str(len(names))},
             )  # fmt: skip
 
     yield from _frames(s, steps())
 
 
 COMMON = (
-    Dial("epochs", "Rounds through the text", 15, 2, 30, whole=True),
+    Dial("epochs", "Epochs", 15, 2, 30, whole=True),
     Dial("rate", "Learning rate", 0.1, 0.005, 0.2, fine=True),
-    Dial("others", "Wrong words for a right one", 5, 1, 10, whole=True),
-    Dial("size", "Numbers for a word", 16, 2, 32, whole=True),
+    Dial("others", "Negative samples per positive one", 5, 1, 10, whole=True),
+    Dial("size", "Embedding dimensions", 16, 2, 32, whole=True),
     Dial("seed", "Seed of the method", 0, 0, 99, whole=True),
 )
 
 MEANING = Lab(
-    "Words as places",
-    "A small text is read, and nobody says what a word means. Each word becomes a place in many directions, seen here from the side that shows most. Dashed lines join him and her, and a land and its city.",
+    "Word embeddings",
+    "Vectors for words, learned from a small text without any definitions. The picture shows the two principal components. Dashed lines connect male and female words, and countries with their cities.",
     {
         "skip": Method(
             "word2vec (skip-gram)",
-            "A word has to say which words stand around it, and to tell them from words drawn by lot (negative sampling).",
+            "A word predicts the words around it and learns to distinguish them from random ones (negative sampling).",
             lambda s: _frames(s, _learn(s, False)),
             COMMON,
         ),
         "bag": Method(
             "word2vec (CBOW)",
-            "The other way round: the words around a gap have to say together which word is missing.",
+            "The reverse: the surrounding words together predict the missing one.",
             lambda s: _frames(s, _learn(s, True)),
             COMMON,
         ),
         "counting": Method(
-            "Counting and folding (PMI and SVD)",
-            "Learns nothing step by step. It counts which words meet more often than by chance, and folds the large table into a few directions.",
+            "PMI and SVD",
+            "No iterative training. Counts how much more often two words occur together than by chance, and reduces that table with a singular value decomposition.",
             counting,
-            (Dial("size", "Numbers for a word", 16, 2, 32, whole=True),),
+            (Dial("size", "Embedding dimensions", 16, 2, 32, whole=True),),
         ),
     },
     (
-        Choice("look", "Words in the picture", {"people": "People", "lands": "Lands and cities", "all": "All"}),
-        Dial("sentences", "Sentences to read", 1200, 100, 2000, whole=True),
-        Dial("window", "Words on each side that count", 3, 1, 5, whole=True),
+        Choice("look", "Words in the picture", {"people": "People", "lands": "Countries and cities", "all": "All"}),
+        Dial("sentences", "Sentences", 1200, 100, 2000, whole=True),
+        Dial("window", "Context window", 3, 1, 5, whole=True),
         Dial("data_seed", "Seed of the text", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Man is to woman as king is to …",
-            "Go from man to woman, and take the same way from king: you arrive at queen. Nobody has told it so. In the end it solves all 24 such riddles.",
+            "king − man + woman = queen",
+            "The vector from man to woman is almost the same as from king to queen. No rule for this was given. At the end all 24 analogies of this kind are solved.",
             "skip",
         ),
         Example(
-            "Too little to read",
-            "After only 100 sentences most words stand beside one of their kind already, but few of the riddles come out right. Finer meaning needs more text.",
+            "Too little text",
+            "After 100 sentences most words already have a neighbour of the same category, but few analogies are solved. Finer relations need more text.",
             "skip",
             {"sentences": 100, "look": "all"},
         ),
         Example(
-            "Two numbers are too few",
-            "Each word has only two numbers, so the picture shows everything there is. It is too narrow for all that a word has in common with others.",
+            "Two dimensions",
+            "Every word has only two numbers, so the picture shows everything. This is not enough for all relations between the words.",
             "skip",
             {"size": 2, "look": "all"},
         ),
         Example(
-            "Without learning",
-            "Counting alone gets most of the riddles right. What word2vec learns step by step lies hidden in the table of who meets whom.",
+            "Counting instead of training",
+            "PMI and SVD alone solve most of the analogies. word2vec implicitly factorizes the same co-occurrence table.",
             "counting",
         ),
     ),

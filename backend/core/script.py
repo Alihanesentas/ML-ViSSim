@@ -343,5 +343,7 @@ class Script:
             return g.replaced(found, {own: now[by[1]]})
         at = self.write(by, now)
         if g.steps[at][0] != "name":
-            raise InvalidInput("A slope needs a column, a weight or the letter of a function")
+            raise InvalidInput(
+                "A derivative needs a column, a weight or the argument of a function"
+            )
         return g.slope(self.write(body, now), at)

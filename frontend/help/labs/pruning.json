@@ -1,8 +1,8 @@
 {
-  "left": "How much of all connections remains after the last cut.",
-  "rounds": "In how many cuts it gets there. Each one takes the same share of what is left. A single hard cut usually does more damage.",
-  "again": "How many steps the rest may go on learning after each cut. At 0 it has to live with the damage.",
-  "ticket.again": "For this method the number changes nothing. After each cut it always learns everything again, with 500 steps.",
-  "fresh.again": "For this method the number changes nothing. After each cut it always learns everything again, with 500 steps.",
-  "seed": "The number the first weights are made from."
+  "left": "The fraction of connections that remains at the end.",
+  "rounds": "The number of pruning rounds. Each one removes the same fraction of what is left. Pruning everything at once usually costs more accuracy.",
+  "again": "Training steps after each round (fine-tuning). At 0 the network is not trained again.",
+  "ticket.again": "This setting has no effect here. This method always retrains from the original initialization with 500 steps after each round.",
+  "fresh.again": "This setting has no effect here. This method always retrains from the original initialization with 500 steps after each round.",
+  "seed": "Seed of the initial weights."
 }

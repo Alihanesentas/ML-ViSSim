@@ -91,7 +91,7 @@ function fitModel() {
     state.model = state.catalog.models.find(fits);
     $("model").value = state.model.kind;
     showSettings(settingChanged);
-    if (changed) say(`${changed.label} cannot learn from this data. Changed to ${state.model.label.toLowerCase()}.`);
+    if (changed) say(`${changed.label} cannot be trained on this data. Changed to ${state.model.label.toLowerCase()}.`);
   }
 }
 
@@ -388,7 +388,7 @@ function setBowls(on) {
 const BOWL = $("bowl").title;
 function showBowlButton() {
   const some = !state.swarm && state.runs.some(({ bowl }) => bowl.some(Boolean));
-  Object.assign($("bowl"), { disabled: !some, title: some ? BOWL : state.swarm ? "A swarm has too many bowls to show." : "These algorithms do not step to the bottom of a bowl. Gradient descent, RMSProp and Newton's method do." });
+  Object.assign($("bowl"), { disabled: !some, title: some ? BOWL : state.swarm ? "Bowls are not available in swarm mode." : "These algorithms have no quadratic step model. Gradient descent, RMSProp and Newton's method do." });
 }
 
 /** The ground that the rows of the next step show. */
@@ -419,10 +419,10 @@ function leaveSwarm() {
 function crowdAt(step) {
   const { valley, valleys, steps } = state.swarm, resting = valley.map((k, i) => k !== null && steps[i] <= step);
   const lines = valleys.map(({ w, lowest }, k) => ({
-    color: VALLEYS[k % VALLEYS.length], text: `${resting.filter((rests, i) => rests && valley[i] === k).length} at ${w.map((x) => short(x, 2)).join(", ")}${lowest ? ", lowest" : ""}`,
+    color: VALLEYS[k % VALLEYS.length], text: `${resting.filter((rests, i) => rests && valley[i] === k).length} at ${w.map((x) => short(x, 2)).join(", ")}${lowest ? ", global minimum" : ""}`,
   }));
   const others = resting.filter((rests) => !rests).length;
-  return others ? [...lines, { color: "--soft", text: `${others} ${step < lastStep() ? "on their way" : "did not arrive"}` }] : lines;
+  return others ? [...lines, { color: "--soft", text: `${others} ${step < lastStep() ? "still moving" : "did not converge"}` }] : lines;
 }
 
 function showCrowd(step) {
@@ -675,13 +675,13 @@ function redraw() {
 async function begin(current) {
   state.catalog = await get("catalog");
   $("pattern").replaceChildren(...state.catalog.patterns.map((p) => element("option", { value: p.name }, p.label)));
-  $("model").replaceChildren(...state.catalog.models.map((m) => element("option", { value: m.name }, m.label)), element("option", { value: "own" }, "Own function"));
+  $("model").replaceChildren(...state.catalog.models.map((m) => element("option", { value: m.name }, m.label)), element("option", { value: "own" }, "Custom function"));
   $("other").replaceChildren(...state.catalog.tunables.map((t) => element("option", { value: t.name }, t.label)));
   $("pattern").value = "curve";
   state.model = state.catalog.models.find((m) => m.name === "curve_regression");
   addWalker("GradientDescent");
   addWalker("Momentum");
-  state.own = state.catalog.functions.find((f) => f.label === "Bowl with waves");
+  state.own = state.catalog.functions.find((f) => f.label === "Bowl with ripples");
   $("model").value = state.model.name;
   showSettings(settingChanged);
   if (location.hash.length > 1) recall();
@@ -690,12 +690,12 @@ async function begin(current) {
 }
 
 const TOUR = [
-  ["#stage", "This is a cost surface", "Every place on it is one choice of two numbers, w0 and w1. The lower the place, the better the model fits the data. Turn it with the mouse or a finger."],
-  ["#player", "The balls are learning", "Each ball is one algorithm on its way down. It does not know the whole surface, only the ground it stands on, and takes one step after the other.", () => { play(false); setTime(0); play(true); }],
-  ["#numbers .run", "How good is it now?", "The large number is the cost at this step: how wrong the model still is. Every number here is calculated exactly."],
-  ["#places", "Look deeper", "Bowl shows what the next step takes the ground for, and why it lands where it does. Swarm lets 256 balls start all over the surface at once."],
-  ["#example", "Begin with an example", "Each one shows one thing and says what to look for, such as steps that are too long or a walk that ends in the wrong valley."],
-  [".pages", "Many more simulations", "This list opens all of them: networks that read, groups that are found, agents that learn to act, and points made out of noise."],
+  ["#stage", "The cost surface", "Every point is one choice of the parameters w0 and w1. The height is the cost: the lower, the better the model fits the data. Drag to rotate."],
+  ["#player", "The optimizers", "Each ball is an optimizer. It only knows the cost and the gradient at its position and takes one step after another.", () => { play(false); setTime(0); play(true); }],
+  ["#numbers .run", "Cost at this step", "The large number is the cost at the current step. The tab Formula shows how the step was computed."],
+  ["#places", "Bowl and Swarm", "Bowl shows the quadratic model behind the next step. Swarm starts 256 balls all over the surface."],
+  ["#example", "Examples", "Each example has a short explanation of what to look for, such as a learning rate that is too high or a local minimum."],
+  [".pages", "More simulations", "This menu lists all pages: neural networks, clustering, reinforcement learning, generative models and more."],
 ];
 
 showPages();

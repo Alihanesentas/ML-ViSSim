@@ -58,7 +58,7 @@ def test_the_three_scores_are_those_of_the_backend(split, address):  # noqa: F81
     expect(split.locator("#panel-loss .keys")).to_have_text("TrainValidationTest2,000 new points")
     split.locator("#best").click()
     epoch = re.search(r"Epoch (\d+)", split.locator("#now").inner_text())[1]
-    assert fact(split, "Validation stops at") == f"epoch {epoch}"
+    assert fact(split, "Early stopping at") == f"epoch {epoch}"
     # The other views speak of the network that learned from all points again.
     split.locator("#view label", has_text="Neurons").click()
     expect(split.locator("#scores div")).to_have_count(2)
@@ -103,21 +103,21 @@ def test_another_share_makes_another_split(split):
 
 
 def test_the_example_of_the_score(page, address):  # noqa: F811
-    page.select_option("#example", label="What a score is worth")
+    page.select_option("#example", label="Variance of a small test set")
     settled(page)
     expect(page.locator("#say")).to_contain_text("from 58 % to 100 %", timeout=30000)
-    expect(page.locator("#say")).to_contain_text("12 test points, each one counts 8.3 %")
+    expect(page.locator("#say")).to_contain_text("With 12 test points, one point is 8.3 %")
     found = answer(page, address)
     world = [found["right"]["world"][k][i] for i, k in enumerate(found["best"])]
     assert 0.815 < min(world) and max(world) < 0.895
 
 
 def test_the_example_of_the_choice(page, address):  # noqa: F811
-    page.select_option("#example", label="Chosen by its score")
+    page.select_option("#example", label="Selection bias")
     settled(page)
     say = page.locator("#say")
-    expect(say).to_contain_text("chooses start 14 with 95 %", timeout=30000)
-    expect(say).to_contain_text("the test says 85 %, and 2,000 new points say 87 %")
+    expect(say).to_contain_text("selects initialization 14 with 95 %", timeout=30000)
+    expect(say).to_contain_text("the test accuracy is 85 %, and on 2,000 new points it is 87 %")
     page.locator("#next").click()
     settled(page)
     # Another start is another network, and the sixteen are known already.

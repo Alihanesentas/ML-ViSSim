@@ -410,7 +410,7 @@ export class MazeScene {
     };
     const { cells, start } = this.maze;
     if (start !== this.pointed) add("start", start);
-    cells.forEach((kind, cell) => { if ((kind === GOAL || kind === PRIZE) && cell !== this.pointed) add(kind === GOAL ? "goal" : "small prize", cell); });
+    cells.forEach((kind, cell) => { if ((kind === GOAL || kind === PRIZE) && cell !== this.pointed) add(kind === GOAL ? "goal" : "small reward", cell); });
     if (this.pointed !== null) add(this.nameOf?.(this.pointed) ?? "", this.pointed);
     this.labels.replaceChildren(...texts);
   }

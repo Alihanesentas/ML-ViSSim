@@ -22,7 +22,7 @@ class View:
 
 
 ERROR = "Prediction − y"
-CHANCE = "Chance of the right class"
+CHANCE = "Probability of the correct class"
 
 
 class BaseModel(ABC):

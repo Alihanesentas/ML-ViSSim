@@ -57,11 +57,11 @@ def _frames(s, x, odd, steps):
                 dots(x[found], 4, ring=True),
             ],
             [
-                (percent(score), "chance that an odd one is stranger than a usual one"),
-                (f"{right} of {int(odd.sum())}", "odd ones are among those it names"),
+                (percent(score), "ROC AUC"),
+                (f"{right} of {int(odd.sum())}", "anomalies detected"),
             ],
-            {"in the right order": {"this method": score, "by chance": 0.5}},
-            {"It names": f"{int(found.sum())} points", "Wrongly named": str(int((found & ~odd).sum())),
+            {"ROC AUC": {"this method": score, "random": 0.5}},
+            {"Flagged": f"{int(found.sum())} points", "False positives": str(int((found & ~odd).sum())),
              **facts},
             BOX,
         )  # fmt: skip
@@ -117,10 +117,10 @@ def forest(s):
                 strange[: len(x)],
                 strange[len(x) :],
                 [lines(cuts, "soft", alpha=0.45, width=1)],
-                f"Tree {tree} cuts the plane by chance (gray). A point that is alone after a few cuts is strange.",
+                f"Tree {tree} splits the plane at random (gray). Points that are isolated after few splits are anomalies.",
                 {
-                    "Cuts until alone, usual point": f"{(total / tree)[: len(x)][~odd].mean():.1f}",
-                    "Cuts until alone, odd point": f"{(total / tree)[: len(x)][odd].mean():.1f}",
+                    "Mean depth, normal points": f"{(total / tree)[: len(x)][~odd].mean():.1f}",
+                    "Mean depth, anomalies": f"{(total / tree)[: len(x)][odd].mean():.1f}",
                 },
             )
 
@@ -172,8 +172,8 @@ def local(s):
                 np.log(strange),
                 np.log(plane),
                 [lines(ways, 0, alpha=0.5, width=1)],
-                f"Every point is compared with its {k} nearest ones. If they stand much closer together than it does, it is strange.",
-                {"Strangest point": f"{strange[top]:.1f} times as thin as around its neighbours"},
+                f"The density at every point is compared with the density at its {k} nearest neighbours. A much lower density means an anomaly.",
+                {"Highest outlier factor": f"{strange[top]:.1f}"},
             )
 
     yield from _frames(s, x, odd, steps())
@@ -200,18 +200,18 @@ def gaussian(s):
             circle = np.column_stack([np.cos(turn), np.sin(turn)]) * np.sqrt(wide)
             rings = [middle + size * circle @ ways.T for size in (1, 2, 3)]
             settled = before is not None and (trusted == before).all()
-            say = "The usual points seem to make one cloud. All points say where it is, the odd ones as well."
+            say = "A single Gaussian, fitted to all points including the anomalies."
             if step:
-                say = f"The {kept} points nearest to its middle say again where the cloud is, without the others."
+                say = f"Refitted to the {kept} points closest to the centre, without the others."
             if settled:
-                say = "The same points are trusted as before, so it has arrived."
+                say = "Converged: the same points are used as before."
             yield (
                 step,
                 strange,
                 distance(GRID, middle, spread),
                 [lines(rings, 0, width=1.6, alpha=0.8)],
                 say,
-                {"Points it trusts": str(int(trusted.sum()))},
+                {"Points used for the fit": str(int(trusted.sum()))},
             )
             if settled:
                 break
@@ -223,59 +223,59 @@ def gaussian(s):
 
 
 UNUSUAL = Lab(
-    "Odd ones out",
-    "Most points follow a rule, and a few were thrown in from anywhere (orange). No method is told which. The yellow rings are those it names, and the ground is orange where a point would be strange.",
+    "Anomaly detection",
+    "Most points come from one distribution, a few are scattered at random (orange). No method is told which. Yellow rings mark the points it flags, and the background is orange where a point would be flagged.",
     {
         "forest": Method(
             "Isolation forest",
-            "Trees cut the plane at places drawn by lot until every point is alone. A point far from the others is alone soon, a point in a crowd needs many cuts.",
+            "Trees split the plane at random positions until every point is isolated. An outlier is isolated after few splits, a point inside a cluster needs many.",
             forest,
             (
                 Dial("trees", "Trees", 100, 2, 300, whole=True),
-                Dial("sample", "Points for each tree", 64, 4, 256, whole=True),
+                Dial("sample", "Points per tree", 64, 4, 256, whole=True),
                 Dial("seed", "Seed of the method", 0, 0, 99, whole=True),
             ),
         ),
         "local": Method(
             "Local outlier factor",
-            "Asks how thinly the points stand around a point, and compares that with its neighbours. So a point beside a tight group is strange at a distance that is usual elsewhere.",
+            "Compares the density around a point with the density around its neighbours. So a point next to a tight cluster can be an outlier at a distance that is normal elsewhere.",
             local,
             (Dial("neighbours", "Neighbours", 20, 2, 80, whole=True),),
         ),
         "gaussian": Method(
-            "One robust Gaussian",
-            "Believes that the usual points make one cloud, and looks for the ones that lie closest together (minimum covariance determinant).",
+            "Robust Gaussian (MCD)",
+            "Fits one Gaussian to the subset of points with the smallest covariance determinant and ignores the rest.",
             gaussian,
-            (Dial("trusted", "Share of the points it trusts", 0.75, 0.5, 1),),
+            (Dial("trusted", "Share of points used for the fit", 0.75, 0.5, 1),),
         ),
     },
     (
-        Choice("shape", "The usual points", {"clouds": "A tight and a loose cloud", "ring": "A ring", "one": "One long cloud"}),
-        Dial("rows", "Usual points", 200, 40, 400, whole=True),
-        Dial("odd", "Odd points", 12, 1, 60, whole=True),
-        Dial("named", "Share it names as strange", 0.06, 0.01, 0.4),
+        Choice("shape", "Normal points", {"clouds": "Tight and loose cluster", "ring": "Ring", "one": "One elongated cluster"}),
+        Dial("rows", "Number of normal points", 200, 40, 400, whole=True),
+        Dial("odd", "Number of anomalies", 12, 1, 60, whole=True),
+        Dial("named", "Share to flag (contamination)", 0.06, 0.01, 0.4),
         Dial("data_seed", "Seed of the points", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Alone after a few cuts",
-            "Every tree cuts at places drawn by lot. A point on its own is cut off early, and the average over a hundred trees tells who that is.",
+            "Isolation forest",
+            "Every tree splits at random positions. Isolated points are separated early, and the mean depth over a hundred trees gives the anomaly score.",
             "forest",
         ),
         Example(
-            "Strange beside whom?",
-            "One group is tight and one is loose. The local outlier factor measures each point by its own neighbours, so both groups get their own scale. A single Gaussian lays one large ellipse over both and does worse.",
+            "Clusters of different density",
+            "One cluster is tight and one is loose. The local outlier factor uses the neighbours of each point as its scale, so both are handled correctly. A single Gaussian covers both with one large ellipse and does worse.",
             "local",
         ),
         Example(
             "Inside the ring",
-            "In the empty middle of the ring a point is strange, but it lies in the very middle of everything. A single Gaussian finds it the most usual of all.",
+            "A point in the empty middle of the ring is an anomaly, but it is exactly at the mean of the data. A single Gaussian rates it as the most normal point of all.",
             "gaussian",
             {"shape": "ring"},
         ),
         Example(
-            "Whom to trust",
-            "Sixty odd points pull the ellipse wide. It trusts only the closest 60 % and settles on the real cloud. Set the share to 1 and the odd ones have their say again.",
+            "60 anomalies, robust fit",
+            "Sixty anomalies would stretch the ellipse. The robust fit uses only the closest 60 % and finds the real cluster. Set the share to 1 for the ordinary, non-robust fit.",
             "gaussian",
             {"shape": "one", "odd": 60, "named": 0.2, "trusted": 0.6},
         ),

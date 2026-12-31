@@ -73,7 +73,7 @@ def flock(search, s, ring):
             before, here,
             lambda known=known: [dots(known[:, :2], 4, size=0.6, alpha=0.8)],
             colors=np.where(news, 2, 1),
-            facts={"Know of the best place": f"{news.sum()} of {count}", "Speed, in the middle": low(float(np.median(np.linalg.norm(speed, axis=1))))},
+            facts={"Know the global best": f"{news.sum()} of {count}", "Velocity, median": low(float(np.median(np.linalg.norm(speed, axis=1))))},
         )  # fmt: skip
 
 
@@ -97,7 +97,7 @@ def archive(search, s):
         yield Move(
             before, born,
             lambda kept=kept, gone=gone: [crosses(gone, alpha=0.5), dots(kept[:, :2], 4, size=1.0)],
-            colors=1, facts={"Good places on the list": str(keep), "Width of the list": low(float(kept.std(axis=0).mean()))},
+            colors=1, facts={"Archive size": str(keep), "Spread of the archive": low(float(kept.std(axis=0).mean()))},
         )  # fmt: skip
         good, heights = kept, tall[order[:keep]]
 
@@ -136,7 +136,7 @@ def flowers(search, s):
         yield Move(
             before, here.copy(), lambda gone=gone: [crosses(gone, size=0.06, width=2.4)],
             sizes=(0.7 + 0.35 * np.bincount(looked, minlength=count)).round(2).tolist(),
-            facts={"Flowers given up so far": str(left), "Longest without luck": f"{waited.max()} visits"},
+            facts={"Food sources abandoned so far": str(left), "Longest without improvement": f"{waited.max()} visits"},
         )  # fmt: skip
 
 
@@ -174,7 +174,7 @@ def patches(search, s):
         yield Move(
             np.concatenate(homes), np.concatenate(sent),
             lambda boxes=boxes, fresh=fresh: [_squares(boxes), dots(fresh[:, :2], "soft", size=0.9)],
-            colors=1, facts={"Patches given up in this round": str(int((~keep).sum())), "Smallest patch": low(float(wide.min()))},
+            colors=1, facts={"Patches abandoned in this iteration": str(int((~keep).sum())), "Smallest patch": low(float(wide.min()))},
         )  # fmt: skip
         here, heights, wide, waited = all_[order], talls[order], widths[order], waits[order]
 
@@ -216,7 +216,7 @@ def bacteria(search, s):
                 np.repeat(heights[order], 2),
                 np.zeros(count),
             )
-            split = "The healthier half divides, the other half dies."
+            split = "Reproduction: the healthier half divides, the other half is removed."
         if k % 48 == 0:
             away = np.flatnonzero(rng.random(count) < s.washed)
             if len(away):
@@ -259,7 +259,7 @@ def lights(search, s):
                 *([ways(*zip(*f, strict=True), 4, width=1, alpha=0.35)] if f else []),
             ],
             colors=2, sizes=(0.6 + 1.1 * glow).round(2).tolist(),
-            facts={"Follow somebody": f"{len(follows)} of {count}", "They see as far as": low(float(np.median(sight)))},
+            facts={"Follow a neighbour": f"{len(follows)} of {count}", "Sensing range": low(float(np.median(sight)))},
         )  # fmt: skip
         here = after
 
@@ -293,7 +293,7 @@ def school(search, s):
         yield Move(
             before, here.copy(), lambda m=middle: [crosses([m], size=0.07, color=4, width=2.4, alpha=1)],
             sizes=(0.5 + weight / 25).round(2).tolist(),
-            facts={"say": "Many have eaten, so the school draws together." if ate else "Nobody has found anything better, so the school opens.", "Heaviest fish": f"{weight.max():.0f}"},
+            facts={"say": "Many fish have improved, so the school contracts." if ate else "No fish has improved, so the school expands.", "Heaviest fish": f"{weight.max():.0f}"},
         )  # fmt: skip
 
 
@@ -330,7 +330,7 @@ def rumour(search, s):
             lambda c=copied, lost=before[changed]: [
                 crosses(lost, alpha=0.4), *([ways(*zip(*c, strict=True), 4, width=1.2, alpha=0.6)] if c else []),
             ],
-            colors=np.where(glad, 2, 1), facts={"Content with their place": f"{glad.sum()} of {count}", "Told by another": str(len(copied))},
+            colors=np.where(glad, 2, 1), facts={"Active (satisfied)": f"{glad.sum()} of {count}", "Recruited by another": str(len(copied))},
         )  # fmt: skip
         here = after
 
@@ -355,16 +355,16 @@ WAYS = {
     "chance": chance,
 }
 SAYS = {
-    "flock": "Each one flies on, and is drawn to the best place it has seen itself (yellow) and to the best of all.",
-    "ring": "Each one hears only from its two neighbours. Green ones already know of the best place.",
-    "archive": "New places are thrown around those on the list (yellow). The worst ones drop out of it.",
-    "flowers": "The better a flower, the more bees come to look (large). One without luck for long is given up.",
-    "patches": "Most bees search the best patches. A patch without luck shrinks, and scouts (grey) look elsewhere.",
-    "bacteria": "Tumble, and swim on while it gets better.",
-    "lights": "Each one goes towards somebody brighter whom it can see. Far away ones do not count.",
-    "school": "Who finds something better eats and gets heavier.",
-    "rumour": "Everybody compares its place with one other. Who is content stays and is copied (yellow).",
-    "chance": "New places, anywhere. Nobody tells anybody anything.",
+    "flock": "Every particle keeps its velocity and is pulled towards its own best position (yellow) and the global best.",
+    "ring": "Every particle only knows the best position of its two neighbours. Green particles already know the global best.",
+    "archive": "New points are sampled around the entries of the archive (yellow). The worst entries are dropped.",
+    "flowers": "Better food sources attract more bees (large dots). A source without improvement for a while is abandoned.",
+    "patches": "Most bees search the best patches. A patch without improvement shrinks, and scouts (grey) search at random.",
+    "bacteria": "Chemotaxis: tumble in a random direction, and keep swimming while the cost decreases.",
+    "lights": "Every glowworm moves towards a brighter one within its range.",
+    "school": "Fish that improve gain weight.",
+    "rumour": "Every agent compares itself with one other. Satisfied agents stay, and others copy their position (yellow).",
+    "chance": "New random points, without any communication.",
 }
 
 
@@ -417,16 +417,16 @@ def _frames(way, s):
                 dots(move.after[:, :2], move.colors, size=move.sizes),
                 dots([at], 2, size=2.1, ring=True),
             ],
-            [(low(best), "above the lowest place"), (str(tries), f"places tried, round {k + 1}")],
+            [(low(best), "above the global minimum"), (str(tries), f"evaluations, iteration {k + 1}")],
             {
-                "height (log)": {"best so far": power(best), "middle of the swarm": power(float(np.median(heights)))},
-                "how far the swarm is spread": spread,
+                "cost above the minimum (log)": {"best so far": power(best), "swarm median": power(float(np.median(heights)))},
+                "spread of the swarm": spread,
             },
             {
-                f"Of {OTHERS} other seeds": f"{there} arrive",
-                "Their height, in the middle": low(middle),
+                f"With {OTHERS} other seeds": f"{there} converge",
+                "Their final cost, median": low(middle),
                 **(
-                    {"Valleys with somebody in them": f"{ground.found(move.after)} of {len(ground.lowest)}", "Valleys, with the other seeds": f"{valleys:.1f} on average"}
+                    {"Minima occupied": f"{ground.found(move.after)} of {len(ground.lowest)}", "Minima occupied, other seeds": f"{valleys:.1f} on average"}
                     if len(ground.lowest) > 1 and ground.size == 2
                     else {}
                 ),
@@ -438,13 +438,13 @@ def _frames(way, s):
 def _say(way, ground, at, spread, valleys):
     if ground.far(at) < NEAR:
         if valleys > 1:
-            return f"It has arrived, in {valleys} of the valleys at once."
-        return "It has arrived at a lowest place."
+            return f"Converged, with {valleys} minima occupied at once."
+        return "Converged to a global minimum."
     if way == "chance":
-        return "Close by chance, and no closer with time. It does not learn."
+        return "Close by chance. Random search does not improve with experience."
     if spread < 0.05:
-        return "They have all met, and not at a lowest place."
-    return "The tries are used up, and it has not arrived."
+        return "The swarm has collapsed to one point, which is not a global minimum."
+    return "The evaluations are used up, and it has not converged."
 
 
 def _method(way):
@@ -452,122 +452,122 @@ def _method(way):
 
 
 def _members(value, low=6, high=60):
-    return Dial("members", "How many", value, low, high, whole=True)
+    return Dial("members", "Swarm size", value, low, high, whole=True)
 
 
 PULLS = (
-    Dial("inertia", "Inertia", 0.7298, 0, 1),
-    Dial("own", "Pull of its own best", 1.4962, 0, 3),
-    Dial("others", "Pull of the others", 1.4962, 0, 3),
+    Dial("inertia", "Inertia weight", 0.7298, 0, 1),
+    Dial("own", "Cognitive weight (own best)", 1.4962, 0, 3),
+    Dial("others", "Social weight (best of the others)", 1.4962, 0, 3),
 )
 
 SWARMS = Lab(
-    "Swarms",
-    "Many simple ones look for the lowest place. None of them has a map. What makes them a swarm is what they tell each other: the best place of all, only what a neighbour knows, a light in the dark, or a mere rumour. The lines are the ways of the last rounds.",
+    "Swarm optimization",
+    "A group of simple agents searches for the minimum of a function. The methods differ in what the agents share: the global best, only the best of two neighbours, a visible brightness, or a random comparison. The lines are the paths of the last iterations.",
     {
         "flock": Method(
-            "Particle swarm",
-            "Everyone remembers its own best place and hears at once of the best one of all (Kennedy and Eberhart 1995).",
+            "Particle swarm (global best)",
+            "Every particle is pulled towards its own best position and the best position of the whole swarm (Kennedy and Eberhart 1995).",
             _method("flock"),
             (_members(20), *PULLS),
         ),
         "ring": Method(
-            "Particle swarm in a ring",
-            "The same, but everyone hears only from two neighbours. News travels slowly, so there is more time to look elsewhere.",
+            "Particle swarm (ring topology)",
+            "The same, but every particle only knows two neighbours. Information spreads slowly, which leaves more time for exploration.",
             _method("ring"),
             (_members(20), *PULLS),
         ),
         "archive": Method(
-            "Ants without ways (ACO_R)",
-            "Where there are no ways, scent becomes a list of good places, and ants set out near one of them. It is close to an evolution that learns a cloud.",
+            "Ant colony for continuous domains (ACO_R)",
+            "The pheromone is replaced by an archive of good solutions, and new points are sampled around them. Closely related to an evolution strategy.",
             _method("archive"),
-            (Dial("ants", "Ants", 10, 2, 40, whole=True), Dial("archive", "Places on the list", 20, 5, 50, whole=True), Dial("greed", "Chance for places far down the list", 0.3, 0.01, 1), Dial("spread", "Width of a throw", 0.85, 0.1, 2)),
+            (Dial("ants", "Ants", 10, 2, 40, whole=True), Dial("archive", "Archive size", 20, 5, 50, whole=True), Dial("greed", "Selection of lower ranks (q)", 0.3, 0.01, 1), Dial("spread", "Sampling width ξ", 0.85, 0.1, 2)),
         ),
         "flowers": Method(
             "Artificial bee colony",
-            "Bees look near a flower, in one direction at a time. Good flowers draw more bees, and one that does not get better is left for a new one anywhere.",
+            "Bees modify one coordinate of a food source at a time. Good sources attract more bees, and a source without improvement is replaced by a random one.",
             _method("flowers"),
-            (_members(12, 4, 40), Dial("patience", "Visits without luck before it is given up", 24, 2, 200, whole=True)),
+            (_members(12, 4, 40), Dial("patience", "Visits without improvement before abandoning", 24, 2, 200, whole=True)),
         ),
         "patches": Method(
             "Bees Algorithm",
-            "Another one with bees, of the same years. Many bees search around the best places, and the patch gets smaller when nothing better is found.",
+            "A different algorithm from the same years. Many bees search around the best sites, and a patch shrinks if nothing better is found.",
             _method("patches"),
-            (Dial("sites", "Patches", 4, 1, 12, whole=True), Dial("scouts", "Scouts", 8, 0, 30, whole=True), Dial("wide", "Width of a patch", 0.6, 0.05, 2)),
+            (Dial("sites", "Patches", 4, 1, 12, whole=True), Dial("scouts", "Scouts", 8, 0, 30, whole=True), Dial("wide", "Patch size", 0.6, 0.05, 2)),
         ),
         "bacteria": Method(
             "Bacterial foraging",
-            "A bacterium cannot steer. It tumbles into a random direction and swims on while things get better. The healthy ones divide.",
+            "A bacterium tumbles into a random direction and keeps swimming while the cost decreases. The healthier half divides.",
             _method("bacteria"),
-            (_members(20), Dial("step", "Length of a stroke", 0.1, 0.005, 0.5), Dial("washed", "Chance to be washed away", 0.1, 0, 1)),
+            (_members(20), Dial("step", "Swim length", 0.1, 0.005, 0.5), Dial("washed", "Elimination probability", 0.1, 0, 1)),
         ),
         "lights": Method(
             "Glowworm swarm",
-            "Low places make bright. Everyone follows somebody brighter in sight, and looks less far when it sees many. So the swarm falls apart into groups, one for each valley.",
+            "A low cost means high brightness. Every glowworm follows a brighter one in range, and the range shrinks if many are visible. So the swarm splits into groups, one per minimum.",
             _method("lights"),
-            (_members(40, 10, 80), Dial("sight", "How far they can see at most", 1.2, 0.2, 4), Dial("step", "Length of a step", 0.06, 0.01, 0.3)),
+            (_members(40, 10, 80), Dial("sight", "Maximum sensing range", 1.2, 0.2, 4), Dial("step", "Step size", 0.06, 0.01, 0.3)),
         ),
         "school": Method(
-            "Fish school",
-            "Fish that find better places get heavy, and the heavy ones say where the middle of the school is. It draws together when they have eaten, and opens when not.",
+            "Fish school search",
+            "Fish that improve gain weight, and heavier fish count more for the centre of the school. The school contracts after a successful iteration and expands otherwise.",
             _method("school"),
-            (_members(20), Dial("step", "Length of the first steps", 0.4, 0.01, 1)),
+            (_members(20), Dial("step", "Initial step size", 0.4, 0.01, 1)),
         ),
         "rumour": Method(
-            "Stochastic diffusion",
-            "Nobody measures anything exactly. Everyone judges a part of its place against one other, and who is not content asks somebody else. Good places spread like a rumour.",
+            "Stochastic diffusion search",
+            "Agents only do cheap partial comparisons. An agent that is not satisfied copies the position of another one or restarts at random, so good positions spread through the population.",
             _method("rumour"),
-            (_members(40, 10, 100), Dial("blur", "How exactly it is told", 0.1, 0, 0.5)),
+            (_members(40, 10, 100), Dial("blur", "Precision of the copy", 0.1, 0, 0.5)),
         ),
-        "chance": Method("Pure chance", "New places anywhere. A swarm has to be better than this.", _method("chance"), (_members(20),)),
+        "chance": Method("Random search", "Baseline: uniformly random points.", _method("chance"), (_members(20),)),
     },
-    (GROUND, PAIRS, Dial("tries", "Places it may try", 1200, 100, 5000, whole=True), SEED),
+    (GROUND, PAIRS, Dial("tries", "Evaluation budget", 1200, 100, 5000, whole=True), SEED),
     (
         Example(
-            "News travels at once",
-            "Four valleys of the same depth. Everybody hears of the best place in the same moment, so the whole swarm lands in one of them, with every one of 20 seeds. Yellow dots are the best places that each one has seen itself.",
+            "Global best PSO",
+            "Four equally deep minima. All particles know the global best immediately, so the whole swarm converges to one minimum with every one of 20 seeds. Yellow dots are the personal best positions.",
             "flock",
             {"ground": "four"},
         ),
         Example(
-            "News from neighbour to neighbour",
-            "Everyone hears only from two others. Turquoise ones know of the best place already. 2.8 of the four valleys are found on average, not one. It takes longer for that: in the bent valley 8 of 20 arrive, and 16 when news travels at once.",
+            "Ring topology",
+            "Every particle only knows two neighbours. Turquoise particles already know the global best. On average 2.8 of the four minima are found instead of one. The price is speed: in the curved valley 8 of 20 runs converge, against 16 with the global best.",
             "ring",
             {"ground": "four", "seed": 1},
         ),
         Example(
-            "A light for every valley",
-            "Glowworms follow a brighter one, but only as far as they can see. So the swarm falls apart into groups, and most valleys have one: 3.1 of four on average.",
+            "Glowworms find several minima",
+            "Glowworms follow a brighter one within their range only. The swarm splits into groups, and 3.1 of the four minima are occupied on average.",
             "lights",
             {"ground": "four"},
         ),
         Example(
-            "A swarm in the trap",
-            "The wide valley leads away from the deep hole. A swarm that shares everything runs into it together: 3 of 20 find the hole, fewer than by pure chance, where it is 7.",
+            "PSO in a deceptive landscape",
+            "The wide valley leads away from the global minimum. A swarm that shares everything follows it together: 3 of 20 runs find the minimum, against 7 with random search.",
             "flock",
             {"ground": "trap"},
         ),
         Example(
-            "A rumour finds the hole",
-            "The same ground. Nobody here remembers a best place. Who is not content asks somebody, or looks anywhere. Always some look elsewhere, and 18 of 20 find the hole.",
+            "Stochastic diffusion on the same landscape",
+            "No best position is stored. Unsatisfied agents copy another agent or restart at random, so exploration never stops, and 18 of 20 runs find the minimum.",
             "rumour",
             {"ground": "trap"},
         ),
         Example(
-            "Bees among many bowls",
-            "A bee changes one number at a time, and the bowls stand in rows and columns. That suits it: 20 of 20 arrive. In a narrow ditch that lies across, only 10 do.",
+            "Bee colony on Rastrigin",
+            "A bee changes one coordinate at a time, and the local minima lie on an axis-parallel grid. That fits: 20 of 20 runs converge. In a narrow diagonal valley only 10 do.",
             "flowers",
             {"ground": "bowls"},
         ),
         Example(
             "Tumble and swim",
-            "A bacterium does not know where it is better, only whether it is better than a moment ago. Long lines are those that swam on. Now and then the healthier half divides.",
+            "A bacterium has no gradient. It only knows whether the cost has decreased since the last step. Long straight lines are successful swims. From time to time the healthier half divides.",
             "bacteria",
             {"ground": "ditch"},
         ),
         Example(
-            "Fish that get heavy",
-            "Who finds something better eats and grows. The cross is the middle of the school, and heavy fish count more in it. All steps get shorter as the tries run out.",
+            "Fish school search",
+            "Fish that improve gain weight. The cross is the weighted centre of the school. All steps get shorter as the budget runs out.",
             "school",
             {"ground": "ditch"},
         ),

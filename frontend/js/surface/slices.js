@@ -51,13 +51,13 @@ function showCut(moved, runs) {
     lines.push({ name, color, points: axis.map((w, i) => [w, costs[i]]) });
     const w = run[`w${moved}`][at], cost = run.cost[at], slope = run[`slope${moved}`][at], half = TANGENT * (axis.at(-1) - axis[0]);
     if (!Number.isFinite(cost) || w < axis[0] || w > axis.at(-1)) continue;
-    dots.push({ points: [[w, cost, `${name}, slope ${slope}`]], color, radius: 5, above: true });
+    dots.push({ points: [[w, cost, `${name}, gradient ${slope}`]], color, radius: 5, above: true });
     if (slope !== null) tangents.push({ name, color: "var(--ink)", points: [[w - half, cost - slope * half], [w + half, cost + slope * half]] });
   }
   const costs = lines.flatMap(({ points }) => points.map((p) => p[1])).filter(Number.isFinite), low = Math.min(...costs), high = rounded(Math.max(...costs) - low) + low;
   const { minimum } = state.facts, axis = runs[0].part[`w${moved}`];
   plot($(`cut${moved}`), {
-    x: { title: `w${moved}, while w${1 - moved} stays`, range: [axis[0], axis.at(-1)] }, y: { title: "Cost", range: [low - 0.05 * (high - low), high] },
+    x: { title: `w${moved}, with w${1 - moved} fixed`, range: [axis[0], axis.at(-1)] }, y: { title: "Cost", range: [low - 0.05 * (high - low), high] },
     lines: [...lines, ...tangents], dots,
     references: [{ axis: "x", at: minimum.places[0][moved], name: "lowest at", top: true }],
   });

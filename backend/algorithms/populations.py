@@ -7,7 +7,7 @@ import numpy as np
 from algorithms.base_algorithm import BLIND, SEED, BaseAlgorithm, Hyperparameter
 
 TRIAL_JUMPS = 20
-REACH = Hyperparameter("reach", "Width at the start", 1.0, 1e-6, 1000)
+REACH = Hyperparameter("reach", "Initial spread", 1.0, 1e-6, 1000)
 
 
 class Blind(BaseAlgorithm):
@@ -34,10 +34,10 @@ def _keep(memory, name: str, places: np.ndarray) -> None:
 class NelderMead(Blind):
     name = "NelderMead"
     label = "Nelder–Mead"
-    formula = "worst corner ← mirrored through the others\nstretched, shortened or all pulled in"
+    formula = "worst corner ← reflected through the others\nexpanded, contracted, or all shrunk"
     description = (
-        "A triangle that flips downhill. It compares the costs of its three corners, grows on open "
-        "ground and folds up in the valley. The ball is its lowest corner."
+        "A simplex, here a triangle, moves by comparing the cost at its corners. It expands "
+        "on open ground and contracts near a minimum. The ball is its best corner."
     )
     hyperparameters = (REACH,)
     company_shape = "ring"
@@ -82,15 +82,15 @@ class NelderMead(Blind):
 class SimulatedAnnealing(Blind):
     name = "SimulatedAnnealing"
     label = "Simulated annealing"
-    formula = "w ← w + a random jump\nif it is lower, or with the chance exp(−rise / heat)"
+    formula = "w ← w + random step\nif the cost is lower, or with probability exp(−Δ / T)"
     description = (
-        "A random walk that cools down. While it is hot it also climbs, and so leaves valleys. "
-        "As it gets colder it only goes down."
+        "A random walk with a falling temperature T. At high T it accepts steps uphill and "
+        "can leave local minima, at low T it only goes down."
     )
     hyperparameters = (
         REACH,
-        Hyperparameter("heat", "Heat at the start", 0.3, 0, 1e6),
-        Hyperparameter("cooling", "Heat kept per step", 0.98, 0.5, 1),
+        Hyperparameter("heat", "Initial temperature", 0.3, 0, 1e6),
+        Hyperparameter("cooling", "Cooling factor per step", 0.98, 0.5, 1),
         SEED,
     )
 
@@ -116,17 +116,17 @@ class SimulatedAnnealing(Blind):
 class ParticleSwarm(Blind):
     name = "ParticleSwarm"
     label = "Particle swarm"
-    formula = "v ← inertia · v + pull to its own best + pull to the best of all\nx ← x + v"
+    formula = "v ← ω · v + pull to own best + pull to global best\nx ← x + v"
     description = (
-        "A flock of points. Each one flies on, and is drawn to the lowest place it has seen and to "
-        "the lowest any of them has seen. The ball stands there."
+        "A swarm of particles. Each one keeps its velocity and is pulled towards its own "
+        "best position and the best of the swarm, where the ball is drawn."
     )
     hyperparameters = (
-        Hyperparameter("birds", "Points", 12, 2, 40, whole=True),
-        Hyperparameter("reach", "Width at the start", 2.0, 1e-6, 1000),
-        Hyperparameter("inertia", "Inertia", 0.72, 0, 1),
-        Hyperparameter("own", "Pull to its own best", 1.5, 0, 4),
-        Hyperparameter("all", "Pull to the best of all", 1.5, 0, 4),
+        Hyperparameter("birds", "Particles", 12, 2, 40, whole=True),
+        Hyperparameter("reach", "Initial spread", 2.0, 1e-6, 1000),
+        Hyperparameter("inertia", "Inertia ω", 0.72, 0, 1),
+        Hyperparameter("own", "Cognitive weight (own best)", 1.5, 0, 4),
+        Hyperparameter("all", "Social weight (global best)", 1.5, 0, 4),
         SEED,
     )
     company_shape = "points"
@@ -166,16 +166,18 @@ class ParticleSwarm(Blind):
 class DifferentialEvolution(Blind):
     name = "DifferentialEvolution"
     label = "Differential evolution"
-    formula = "try = a + force · (b − c), with a, b, c from the group\nkeep it if it is lower"
+    formula = (
+        "trial = a + F · (b − c), with a, b, c from the population\nkeep it if the cost is lower"
+    )
     description = (
-        "Every point tries a jump made from the difference of two others. Far apart they jump far, "
-        "close together they jump short, so the steps fit the ground by themselves."
+        "Mutation steps are differences between population members, so their size adapts to "
+        "the spread of the population."
     )
     hyperparameters = (
-        Hyperparameter("members", "Points", 12, 4, 40, whole=True),
-        Hyperparameter("reach", "Width at the start", 2.0, 1e-6, 1000),
-        Hyperparameter("force", "Force", 0.7, 0, 2),
-        Hyperparameter("mix", "Chance to take over a number", 0.9, 0, 1),
+        Hyperparameter("members", "Population size", 12, 4, 40, whole=True),
+        Hyperparameter("reach", "Initial spread", 2.0, 1e-6, 1000),
+        Hyperparameter("force", "Scale factor F", 0.7, 0, 2),
+        Hyperparameter("mix", "Crossover rate CR", 0.9, 0, 1),
         SEED,
     )
     company_shape = "points"
@@ -209,16 +211,16 @@ class DifferentialEvolution(Blind):
 class GeneticAlgorithm(Blind):
     name = "GeneticAlgorithm"
     label = "Genetic algorithm"
-    formula = "parents: the lower of two at random\nchild = a mixture of both + a small change"
+    formula = "parents: tournament of two\nchild = blend of both + mutation"
     description = (
-        "Every step is a generation. Low points have more children, a child lies between its "
-        "parents, and small random changes bring in new places. The best one always survives."
+        "Each step is one generation: tournament selection, blend crossover and a small "
+        "mutation. The best individual always survives."
     )
     hyperparameters = (
-        Hyperparameter("members", "Points", 20, 4, 40, whole=True),
-        Hyperparameter("reach", "Width at the start", 2.0, 1e-6, 1000),
-        Hyperparameter("change", "Size of a change", 0.3, 0, 1000),
-        Hyperparameter("calm", "Change kept per step", 0.98, 0.5, 1),
+        Hyperparameter("members", "Population size", 20, 4, 40, whole=True),
+        Hyperparameter("reach", "Initial spread", 2.0, 1e-6, 1000),
+        Hyperparameter("change", "Mutation size", 0.3, 0, 1000),
+        Hyperparameter("calm", "Mutation decay per step", 0.98, 0.5, 1),
         SEED,
     )
     company_shape = "points"
@@ -251,14 +253,13 @@ class GeneticAlgorithm(Blind):
 class CMAES(Blind):
     name = "CMAES"
     label = "CMA-ES"
-    formula = "draw points from a Gaussian\nmove, stretch and turn it towards the better half"
+    formula = "sample from a Gaussian\nupdate mean, step size and covariance from the better half"
     description = (
-        "Throws a handful of points from a cloud and moves the cloud towards the good ones. The "
-        "cloud learns the shape of the valley: it stretches along it and shrinks at the bottom."
+        "Samples from a normal distribution and adapts its covariance to the shape of the valley."
     )
     hyperparameters = (
-        Hyperparameter("throws", "Points per step", 8, 4, 40, whole=True),
-        Hyperparameter("reach", "Width at the start", 1.0, 1e-6, 1000),
+        Hyperparameter("throws", "Samples per step", 8, 4, 40, whole=True),
+        Hyperparameter("reach", "Initial spread", 1.0, 1e-6, 1000),
         SEED,
     )
     company_shape = "points"
@@ -319,16 +320,16 @@ class CMAES(Blind):
 
 class BayesianSearch(Blind):
     name = "BayesianSearch"
-    label = "Bayesian optimisation"
-    formula = "guess the surface from the places tried\nw ← where the largest gain is expected"
+    label = "Bayesian optimization"
+    formula = "fit a Gaussian process to all evaluations\nw ← maximum of the expected improvement"
     description = (
-        "Draws a map of the surface from the few places it has tried, with how sure it is of every "
-        "place. It then tries where the most is to be gained. Made for costs that take hours."
+        "Fits a surrogate model with uncertainty to the few points evaluated so far and "
+        "picks the most promising next point. For cost functions that take hours to evaluate."
     )
     any_count = False
     hyperparameters = (
-        Hyperparameter("tries", "Places to try", 40, 5, 60, whole=True),
-        Hyperparameter("curious", "Curiosity", 0.01, 0, 10),
+        Hyperparameter("tries", "Candidate points", 40, 5, 60, whole=True),
+        Hyperparameter("curious", "Exploration ξ", 0.01, 0, 10),
         SEED,
     )
     company_shape = "points"

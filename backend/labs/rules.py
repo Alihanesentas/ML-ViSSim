@@ -12,9 +12,12 @@ SIDE = 40  # the plane is checked at so many places in each direction
 REWARD = 1000.0  # what a right answer is worth
 
 TASKS = {
-    "squares": ("nine squares", lambda x, y: (np.floor(3 * x) + np.floor(3 * y)) % 2 < 1),
-    "slope": ("a slanted line", lambda x, y: y > 0.75 * x + 0.12),
-    "ring": ("a ring", lambda x, y: np.abs(np.hypot(x - 0.5, y - 0.5) - 0.3) < 0.1),
+    "squares": (
+        "checkerboard, nine squares",
+        lambda x, y: (np.floor(3 * x) + np.floor(3 * y)) % 2 < 1,
+    ),
+    "slope": ("diagonal line", lambda x, y: y > 0.75 * x + 0.12),
+    "ring": ("ring", lambda x, y: np.abs(np.hypot(x - 0.5, y - 0.5) - 0.3) < 0.1),
     "corner": ("one box", lambda x, y: (x > 0.3) & (x < 0.8) & (y > 0.2) & (y < 0.6)),
 }
 
@@ -318,7 +321,7 @@ def _any_lists(s, rng, count):
 def _shown(lists, points, seen):
     best = lists[int(np.argmax(points))]
     boxes = [(one[:2], one[2:4], int(one[4]), 1 - 0.6 * k / len(best)) for k, one in enumerate(best)]  # fmt: skip
-    facts = {"Its examples right": percent(float(points.max()))}
+    facts = {"Training accuracy": percent(float(points.max()))}
     return Look(seen, obeyed(best[None], ALL)[0], boxes, len(best), facts)
 
 
@@ -452,16 +455,16 @@ def _frames(way, s):
             _say(way, part, share, gaps) if k == last else SAYS[way],
             [ground, *over],
             [
-                (percent(part), "of the plane right"),
+                (percent(part), "accuracy over the plane"),
                 (str(one.rules), COUNTS[way]),
             ],
-            {"of the plane right, in %": 100 * part, COUNTS[way]: one.rules},
+            {"accuracy over the plane, in %": 100 * part, COUNTS[way]: one.rules},
             {
                 SEEN[way]: str(one.seen),
                 **one.facts,
-                f"{OTHERS} other seeds, middle": percent(middle),
-                "The worst of them": percent(worst),
-                "Always the same answer": percent(share),
+                f"Median of {OTHERS} other seeds": percent(middle),
+                "Worst seed": percent(worst),
+                "Majority class": percent(share),
             },
             (-0.03, -0.03, 1.03, 1.03),
         )
@@ -470,40 +473,38 @@ def _frames(way, s):
 SEEN = {
     "xcs": "Examples seen",
     "zcs": "Examples seen",
-    "lists": "Lists tried",
-    "chance": "Lists tried",
-    "detectors": "Places tried",
+    "lists": "Rule sets evaluated",
+    "chance": "Rule sets evaluated",
+    "detectors": "Detectors tried",
 }
 COUNTS = {
-    "xcs": "different rules",
+    "xcs": "distinct rules",
     "zcs": "rules",
-    "lists": "rules in the best list",
-    "chance": "rules in the best list",
+    "lists": "rules in the best set",
+    "chance": "rules in the best set",
     "detectors": "detectors",
 }
 SAYS = {
-    "xcs": "Every box is a rule with an answer. A rule breeds if it is never wrong about what it is worth.",
-    "zcs": "Every box is a rule with an answer. A rule breeds if it earned much.",
-    "lists": "This is the best list of rules. The first box that holds a place decides, and outside of all it is blue.",
-    "chance": "This is the best of all lists that were thrown together so far.",
-    "detectors": "It only knows the orange dots. A detector grows until it nearly touches one.",
+    "xcs": "Every box is a rule with a class. Rules that predict their reward accurately are selected.",
+    "zcs": "Every box is a rule with a class. Rules with a high reward are selected.",
+    "lists": "The best rule set. The first box that contains a point decides, and outside all boxes the class is blue.",
+    "chance": "The best of all random rule sets so far.",
+    "detectors": "Trained on the orange points only. Every detector is as large as possible without covering one.",
 }
 
 
 def _say(way, part, share, gaps):
     if way == "detectors":
-        return "What no detector covers counts as normal. Nobody ever showed it what is not normal."
+        return (
+            "Points outside all detectors are classified as normal. No anomalous example was used."
+        )
     if part <= share + 0.02:
-        return (
-            f"No better than giving the same answer everywhere, which is right in {percent(share)}."
-        )
+        return f"No better than always predicting the majority class, which gives {percent(share)}."
     if gaps > 0.03:
-        return (
-            f"For {percent(gaps)} of the plane the rules don't agree on an answer or there is none."
-        )
+        return f"For {percent(gaps)} of the plane there is no rule, or the rules are tied."
     if part > 0.98:
-        return "Nearly the whole plane is right. The rules can be read one by one."
-    return "Most of the plane is right. What is still wrong lies along the borders."
+        return "Nearly the whole plane is classified correctly, and every rule is readable."
+    return "Most of the plane is correct. The remaining errors are along the class boundaries."
 
 
 def _method(way):
@@ -511,42 +512,42 @@ def _method(way):
 
 
 CROWD = (
-    Dial("examples", "Places to learn from", 5000, 200, 8000, whole=True),
-    Dial("crowd", "Rules at most", 400, 50, 800, whole=True),
-    Dial("box", "Size of a new box", 0.3, 0.05, 1.0),
+    Dial("examples", "Training points", 5000, 200, 8000, whole=True),
+    Dial("crowd", "Maximum number of rules", 400, 50, 800, whole=True),
+    Dial("box", "Initial box size", 0.3, 0.05, 1.0),
 )
 LISTS = (
-    Dial("rounds", "Rounds", 100, 5, 200, whole=True),
-    Dial("members", "Lists in a round", 60, 10, 100, whole=True),
-    Dial("long", "Rules in a list", 12, 2, 20, whole=True),
-    Dial("points", "Places to learn from", 300, 50, 600, whole=True),
-    Dial("box", "Size of a new box", 0.3, 0.05, 1.0),
+    Dial("rounds", "Training steps", 100, 5, 200, whole=True),
+    Dial("members", "Population size", 60, 10, 100, whole=True),
+    Dial("long", "Rules per set", 12, 2, 20, whole=True),
+    Dial("points", "Training points", 300, 50, 600, whole=True),
+    Dial("box", "Initial box size", 0.3, 0.05, 1.0),
 )
 RULES = Lab(
-    "Rules that fight",
-    "Here nobody has the whole answer. Each rule is a box on the plane and says orange or blue inside it. In a crowd the rules live next to each other, compete for the same places and breed. In the end they are an answer only together, and one that can be read.",
+    "Learning classifier systems",
+    "Classification with a set of rules. Each rule is a box in the plane that predicts orange or blue. In XCS and ZCS the rules form one population: they compete locally, are selected and recombined, and solve the task together. The result can be read rule by rule.",
     {
-        "xcs": Method("A crowd of accurate rules (XCS)", "A rule counts if it knows exactly what its answer is worth, even if that is nothing. So wide rules that are only often right die out, and wide ones that are always right swallow the small ones (Wilson 1995, with boxes as in Stone and Bull 2003).", _method("xcs"), CROWD),
-        "zcs": Method("A crowd of rich rules (ZCS)", "The one before it: a rule counts as much as it earns, and rules that are right at the same place share the pay (Wilson 1994).", _method("zcs"), CROWD),
-        "lists": Method("Whole lists breed", "Every member is a whole list of rules, and the lists compete, not the rules (Smith 1980, the way of Pittsburgh).", _method("lists"), LISTS),
-        "detectors": Method("Detectors for what is not normal", "As the body learns to tell itself from others: detectors that touch something of its own are thrown away. These may have any size (Forrest and others 1994, Ji and Dasgupta 2004).", _method("detectors"), (
+        "xcs": Method("XCS", "Fitness is the accuracy of the predicted reward, even if that reward is zero. Overgeneral rules die out, and accurate general rules absorb the specific ones (Wilson 1995, with boxes as in Stone and Bull 2003).", _method("xcs"), CROWD),
+        "zcs": Method("ZCS", "The predecessor of XCS. Fitness is the reward itself, shared among rules that are correct for the same point (Wilson 1994).", _method("zcs"), CROWD),
+        "lists": Method("Pittsburgh approach", "Every individual is a complete rule set, and whole sets compete (Smith 1980).", _method("lists"), LISTS),
+        "detectors": Method("Negative selection", "Inspired by the immune system: detectors that match normal data are discarded, and the rest cover what is not normal. The detectors have variable size (Forrest and others 1994, Ji and Dasgupta 2004).", _method("detectors"), (
             Dial("normal", "Normal examples", 200, 10, 600, whole=True),
-            Dial("near", "Distance to a normal one", 0.05, 0.0, 0.2),
-            Dial("cover", "Covered when it stops", 0.99, 0.5, 0.995),
+            Dial("near", "Distance to a normal example", 0.05, 0.0, 0.2),
+            Dial("cover", "Target coverage", 0.99, 0.5, 0.995),
         )),
-        "chance": Method("Lists by pure chance", "As many lists, but nobody breeds.", _method("chance"), LISTS),
+        "chance": Method("Random rule sets", "The same number of rule sets, without selection.", _method("chance"), LISTS),
     },
     (
-        Choice("task", "What is orange", {name: one[0] for name, one in TASKS.items()}),
+        Choice("task", "Target", {name: one[0] for name, one in TASKS.items()}),
         Dial("seed", "Seed", 1, 0, 99, whole=True),
     ),
     (
-        Example("Nine squares", "Orange boxes say orange, blue ones blue. Each rule only looks after its own place. At first there are far too many of them, and then a few good ones take over.", "xcs", {"task": "squares"}),
-        Example("One box", "The answer is a single box. The crowd finds it, and most of the other rules are swallowed.", "xcs", {"task": "corner"}),
-        Example("Boxes on a slope", "Boxes have to build a slanted line out of steps. It works, but it takes many of them.", "xcs", {"task": "slope"}),
-        Example("Rich is not right", "Here a rule breeds if it earned much. A huge box that is right most of the time earns a lot, and the small exact ones starve. In the end the answer is the same everywhere.", "zcs", {"task": "corner"}),
-        Example("Lists against lists", "Whole lists of twelve rules breed. The first box that holds a place decides, so the order counts too.", "lists", {"task": "squares"}),
-        Example("Only the normal ones", "These detectors have never seen a blue example. They fill up all the room that the normal ones leave.", "detectors", {"task": "ring"}),
+        Example("Checkerboard with XCS", "Orange boxes predict orange, blue ones blue. Each rule covers its own region. At first there are far too many rules, later a few accurate ones replace them.", "xcs", {"task": "squares"}),
+        Example("One box", "The target is a single box. XCS finds it, and most other rules are absorbed (subsumption).", "xcs", {"task": "corner"}),
+        Example("A diagonal boundary", "Axis-parallel boxes have to approximate the diagonal with steps. This works but needs many rules.", "xcs", {"task": "slope"}),
+        Example("Where ZCS fails", "Fitness is the reward. A huge box that is mostly right earns a lot, and the small accurate rules die out. In the end every point gets the same class.", "zcs", {"task": "corner"}),
+        Example("Pittsburgh approach", "Rule sets of twelve rules evolve as a whole. The first box that contains a point decides, so the order matters.", "lists", {"task": "squares"}),
+        Example("Negative selection", "The detectors never see an anomalous example. They fill the space that the normal points leave free.", "detectors", {"task": "ring"}),
     ),
     equal=False,
 )  # fmt: skip

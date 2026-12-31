@@ -7,167 +7,167 @@
   ],
   "#source": {
     "name": "Data",
-    "text": "What the model learns from: points made here, or a table of your own.",
+    "text": "The training data of the model: generated points, or a table of your own.",
     "options": {
-      "generate": "Draws random points around a rule that you choose.",
+      "generate": "Samples random points around a function that you choose.",
       "import": "Reads two columns of a CSV file. The file stays on this computer."
     }
   },
-  "#data-formula": "The rule the points are drawn around, as a formula of x. The noise comes on top of it.",
-  "#samples": "How many points are drawn. More points make the lowest place more certain. They do not make the noise smaller.",
-  "#noise": "How far the points scatter around the true rule. At 0 they lie exactly on it. With two classes, more noise mixes them more.",
-  "#outliers": "How many of 100 points are thrown far off the rule, by 4 to 8. With squared error a few of them can move the whole valley. Two classes have none.",
-  "#seed": "The number the random points are made from. The same seed gives the same points again. A higher seed is not better.",
-  "#import .file": "A CSV file with one row for each point. It is read in your browser and by the backend on this computer, and is sent nowhere else.",
+  "#data-formula": "The true function of x. Noise is added to it.",
+  "#samples": "The number of data points. With more points the estimated weights are more accurate, but the noise stays the same.",
+  "#noise": "Standard deviation of the noise. At 0 all points lie exactly on the function. With two classes, more noise makes them overlap.",
+  "#outliers": "Percentage of points with a large error of 4 to 8. With squared error a few of them can shift the whole surface. Data with two classes has none.",
+  "#seed": "Seed of the data. The same seed gives the same points again.",
+  "#import .file": "A CSV file with one row per point. It is read in your browser and by the backend on this computer, and is not uploaded anywhere.",
   "#x-column": {
-    "text": "The column the model predicts from.",
+    "text": "The input column.",
     "plain": true
   },
   "#y-column": {
-    "text": "The column it should predict. If it holds only two different values, they become two classes.",
+    "text": "The target column. If it has only two different values, they become two classes.",
     "plain": true
   },
-  "#standardize": "Moves both columns to mean 0 and stretches them to the same spread. Without it, a column with large numbers gives a long, narrow valley that is hard to walk.",
-  "#model-defaults": "Sets all numbers of this model back to what they were at the beginning. Data and algorithms stay.",
+  "#standardize": "Scales both columns to mean 0 and standard deviation 1. Without it, a column with large values gives a long, narrow valley that is hard to optimize.",
+  "#model-defaults": "Resets all settings of this model. Data and algorithms stay.",
   "#own-begin": {
-    "text": "Puts a finished function into the field below, to use or to change.",
+    "text": "Loads a prepared function that you can use or edit.",
     "plain": true
   },
-  "#own-random": "Makes up a hilly surface by chance. It is there to be explored and has no meaning.",
-  "#own-formula": "With an x in it, the formula predicts y, and the loss below turns that into a cost. Without an x it is the height of the surface itself.",
+  "#own-random": "Generates a random surface with several minima. It has no further meaning.",
+  "#own-formula": "If the formula contains x, it predicts y, and the loss below turns that into a cost. Without x it is the cost itself.",
   "#own-loss-part > .wide": {
-    "name": "Cost of one point",
-    "text": "What a prediction p costs when the truth is y. The height of the surface is the mean over all points. Choose one or type your own."
+    "name": "Loss of one point",
+    "text": "The loss for a prediction p and the true value y. The cost is its mean over all points. Choose one or type your own."
   },
   "#own-losses": {
     "options": {
       "Squared error": "Large errors count much more than small ones.",
-      "Absolute error": "Every error counts in proportion. It has a kink at 0.",
-      "Robust error": "Like the squared one for small errors, like the absolute one for large errors.",
-      "Log loss for classes": "For data with two classes: y is 0 or 1."
+      "Absolute error": "Every error counts linearly. It has a kink at 0.",
+      "Pseudo-Huber loss": "Quadratic for small errors, linear for large ones.",
+      "Logistic loss": "For data with two classes: y is 0 or 1."
     }
   },
   "#own .range:not(.range + .range)": {
     "name": "Range shown",
-    "text": "The part of the surface that is drawn and searched for the lowest place, here for w0. Walks may leave it, and valleys outside are not looked for."
+    "text": "The range of w0 that is drawn and searched for the minimum. Runs may leave it, but minima outside are not found."
   },
   "#own .range + .range": {
     "name": "Range shown",
-    "text": "The part of the surface that is drawn and searched for the lowest place, here for w1."
+    "text": "The range of w1 that is drawn and searched for the minimum."
   },
-  "#own-parameters > .parameter": "A name from your formula that is neither learned nor data, so you set it. Drag it, and the surface follows.",
+  "#own-parameters > .parameter": "A parameter of your formula that is neither trained nor data. Drag it, and the surface changes.",
   ".walker select[aria-label=Algorithm]": {
     "name": "Algorithm",
-    "text": "The rule that makes the next step out of what it knows about the ground. All of them walk on the same surface, so they can be compared."
+    "text": "The update rule. All algorithms run on the same surface, so they can be compared."
   },
   ".walker select[aria-label='Begin with a rule']": {
     "name": "Begin with",
-    "text": "Puts a finished rule into the field below, to use or to change.",
+    "text": "Loads a prepared rule that you can use or edit.",
     "plain": true
   },
   ".walker .wide:has(textarea)": {
     "name": "Rule",
-    "text": "One step, line by line. w is the position, g the slope there and t the number of the step. A name with a line of its own is remembered for the next step."
+    "text": "One step, line by line. w is the position, g the gradient there and t the step number. A name with a line of its own is stored for the next step."
   },
-  "#max-steps": "After how many steps a walk is stopped if it has not arrived. More steps do not change the ones before. Many algorithms arrive much earlier.",
+  "#max-steps": "The maximum number of steps if a run has not converged. More steps do not change the earlier ones. Many algorithms converge much sooner.",
   "fieldset:has(#walkers)": {
-    "text": "Up to four walks on the same surface, each from the same start and with its own colour. They do not know of each other. The button below adds one more.",
+    "text": "Up to four algorithms on the same surface, with the same start and one colour each. They run independently. The button below adds one more.",
     "covers": "#add"
   },
   "fieldset:has(#start0)": {
-    "text": "Where every walk begins: a value for w0 and one for w1. It decides which valley is found, so one start alone proves little. Random picks any place in view.",
+    "text": "The initial values of w0 and w1. They decide which minimum is found, so a single start proves little. Random picks any point in view.",
     "covers": "#start0, #start1, #slide0, #slide1, #random"
   },
   "#view .switch:has([name=view])": {
     "name": "View",
     "options": {
-      "3d": "The surface as a landscape. Height is the cost.",
-      "2d": "The same surface seen from above, with lines of equal height. Good for reading exact places."
+      "3d": "The surface in 3D. Height is the cost.",
+      "2d": "A contour plot of the same surface. It is easier to read exact positions here."
     }
   },
   "#look": {
     "name": "Look",
-    "text": "Only how the surface is drawn. No number changes.",
+    "text": "Changes only the drawing of the surface.",
     "options": {
-      "clear": "One can see through the surface, so nothing hides a path.",
-      "solid": "A closed block, which shows the shape better but can hide what lies behind."
+      "clear": "Transparent, so no path is hidden.",
+      "solid": "Solid. It shows the shape better but can hide what is behind."
     }
   },
   "#view .switch:has([name=height])": {
     "name": "Height",
-    "text": "How the cost is turned into height. The walks stay the same.",
+    "text": "How the cost is mapped to height. The runs stay the same.",
     "options": {
-      "linear": "Twice the cost is drawn twice as high.",
-      "log": "Low places are stretched and high ones pressed together, so that valleys can be seen in a steep landscape. Heights no longer compare by eye."
+      "linear": "Height is proportional to the cost.",
+      "log": "Logarithmic: low values are stretched and high ones compressed, so minima in a steep surface become visible. Heights are no longer proportional."
     }
   },
-  "#view .toggle:has(#depth)": "Height as a redshift. Far above the lowest cost is red, and the closer a place comes to it, the shorter the wave, down to violet.",
+  "#view .toggle:has(#depth)": "Colours the surface by its cost like the redshift of light: red far above the minimum, violet close to it. The computation stays the same.",
   "#swarm-for": {
-    "name": "Algorithm of the swarm",
-    "text": "Which of your algorithms all 256 balls use.",
+    "name": "Algorithm of the 256 starts",
+    "text": "Which of your algorithms the 256 runs use.",
     "plain": true
   },
   "#places": {
     "name": "Camera and extras",
     "options": {
-      "whole": "Turns back to the whole surface.",
-      "w0": "Looks along w1, so that w0 goes from left to right.",
-      "w1": "Looks along w0, so that w1 goes from left to right.",
-      "follow": "Keeps the ball in the middle of the picture while it moves.",
-      "bowl": "Shows what the next step takes the ground for: a bowl with the same slope. The step goes to its bottom. Where the bowl does not fit the ground, the step goes wrong.",
-      "batch": "Shows the ground as the few rows of the next step see it. The step knows nothing else.",
-      "swarm": "Lets 256 balls start all over the surface at once. Their colour is the valley they will arrive in.",
-      "film": "Plays the walk once and saves it as a video file on your computer."
+      "whole": "Resets the camera.",
+      "w0": "Looks along w1, so that w0 runs from left to right.",
+      "w1": "Looks along w0, so that w1 runs from left to right.",
+      "follow": "Keeps the ball in the centre of the picture.",
+      "bowl": "The local quadratic model of the next step, with the same gradient as the surface. The step goes to its minimum. Where the model does not fit the surface, the step is poor.",
+      "batch": "The cost surface of the next mini-batch, which is all that the step uses.",
+      "swarm": "Starts 256 runs all over the surface at once. The colour shows the minimum in which each one ends.",
+      "film": "Plays the run once and saves it as a video file on your computer."
     }
   },
   "[role=tablist]": {
     "name": "Below the surface",
     "options": {
-      "tab-cost": "How high every ball stands above the lowest cost, step by step.",
-      "tab-worked": "The formula of the step shown, with its real numbers, to check with a calculator.",
-      "tab-slices": "The surface cut along w0 and along w1 at every ball, and what single rows cost there.",
-      "tab-sizes": "How long every step was, and which learning rate it used.",
+      "tab-cost": "The gap between the cost of every ball and the lowest cost, step by step.",
+      "tab-worked": "The formula of the current step with its actual numbers, so you can check it with a calculator.",
+      "tab-slices": "Slices of the surface along w0 and w1 through every ball, and the cost of single rows there.",
+      "tab-sizes": "The length of every step and the learning rate used.",
       "tab-log": "A table of all steps. A click on a row goes to that step.",
-      "tab-rates": "Tries 25 learning rates for one algorithm and shows how far down each gets.",
-      "tab-starts": "Walks from 144 starts and shows from where each algorithm arrives.",
-      "tab-others": "Models without such a surface, tried with every value of their one setting."
+      "tab-rates": "Runs one algorithm with 25 learning rates and shows the final cost of each.",
+      "tab-starts": "Runs every algorithm from 144 starts and shows from which of them it converges to the global minimum.",
+      "tab-others": "Models without a cost surface, evaluated for every value of their one hyperparameter."
     }
   },
   "#cost-by": {
     "name": "Per step or per epoch",
     "options": {
-      "step": "One point for every step.",
-      "epoch": "One epoch has read every row once. This compares fairly when one algorithm reads few rows per step and another all of them."
+      "step": "One point per step.",
+      "epoch": "One epoch reads every row once. This gives a fair comparison when the batch sizes differ."
     }
   },
   "#worked-for": {
     "name": "Algorithm",
-    "text": "Whose step is written out.",
+    "text": "The algorithm whose step is shown.",
     "plain": true
   },
-  "#notebook": "Saves the data, the surface and the algorithms as plain Python. It opens in Jupyter, or in Google Colab with File, Upload notebook. Nothing is sent anywhere.",
+  "#notebook": "Saves the data, the surface and the algorithms as plain Python. It opens in Jupyter, or in Google Colab with File, Upload notebook. Nothing is uploaded.",
   "#log-by": {
     "name": "Rows of the table",
     "options": {
-      "step": "One row for every step.",
-      "epoch": "One row each time all data has been read once."
+      "step": "One row per step.",
+      "epoch": "One row per epoch."
     }
   },
-  "#save": "A table of every step with all its digits, for a spreadsheet or a program of your own.",
+  "#save": "A CSV table of every step with full precision.",
   "#rates-for": {
-    "text": "For which of your algorithms the learning rates are tried. Only those with a learning rate are in the list.",
+    "text": "The algorithm whose learning rate is varied. Only algorithms with a learning rate are listed.",
     "plain": true
   },
-  "#try": "Takes the same walk with 25 learning rates, up to 300 steps each. A click on a point then uses its rate.",
-  "#walk-all": "Walks from a grid of 12 by 12 starts with every algorithm. One start can be luck, this shows how often each one arrives.",
+  "#try": "Runs the same start with 25 learning rates, up to 300 steps each. A click on a point selects its rate.",
+  "#walk-all": "Runs every algorithm from a grid of 12 by 12 starts. This shows how much the result depends on the start.",
   "#other": {
     "name": "Model",
-    "text": "Models that have no surface to walk on. They have one setting, and trying all its values is the way to choose it.",
+    "text": "Models that are not trained by gradient descent. They have one hyperparameter, which is chosen by trying all its values.",
     "options": {
-      "knn": "Answers with the average of the nearest points. Few neighbours follow every point, many smooth it out.",
-      "decision_tree": "Cuts x into pieces and gives each one answer. Deeper trees make more pieces.",
-      "random_forest": "The average of 30 trees, each grown on a random part of the data."
+      "knn": "Predicts the mean of the nearest points. Few neighbours follow every point, many give a smooth curve.",
+      "decision_tree": "Splits x into intervals and predicts one constant in each. Deeper trees have more intervals.",
+      "random_forest": "The mean of 30 trees, each grown on a bootstrap sample of the data."
     }
   },
-  "#search": "Tries every value in turn. Each is judged on rows it has not learned from: the data is cut into five parts, and each part is predicted from the other four."
+  "#search": "Tries every value with 5-fold cross-validation: the data is split into five parts, and each part is predicted by a model trained on the other four."
 }

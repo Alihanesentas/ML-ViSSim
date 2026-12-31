@@ -1,15 +1,15 @@
 {
-  "people": "How many people there are.",
-  "circles": "In how many circles of friends they live. Each person belongs to one.",
-  "friends": "How many friends somebody has on average. With few some have no tie at all, and nothing can be said about them.",
-  "mixed": "How many of the friends belong to another circle. The more, the less a friend says about oneself.",
-  "told": "Of how many people in each circle it is known where they belong. All others have to be guessed.",
-  "data_seed": "The number the people and their ties are drawn from.",
-  "neurons": "How many numbers describe each person inside the network.",
-  "rate": "How large the training steps are.",
-  "price": "What large weights cost. It keeps the network from only learning the few known people by heart.",
-  "steps": "How long it is trained.",
-  "seed": "The number the first weights are made from.",
-  "far": "How much of a person's colour comes from the friends rather than from what was known at the start. Low stays close to the known ones, high reaches everybody.",
-  "follow": "How often one follows a tie, and otherwise jumps to anybody. At 0 all are equally important. High makes it slower to settle."
+  "people": "The number of people (nodes).",
+  "circles": "The number of communities. Each person belongs to one.",
+  "friends": "The mean number of friends (edges per node). With few, some people have no friends at all, and nothing can be predicted for them.",
+  "mixed": "The fraction of friendships between different communities. The higher it is, the less a friend says about a person.",
+  "told": "Labelled people per community. The community of all others is predicted.",
+  "data_seed": "Seed of the graph.",
+  "neurons": "The size of the hidden representation of each person.",
+  "rate": "The learning rate.",
+  "price": "Weight decay. It keeps the network from overfitting the few labelled people.",
+  "steps": "The number of training steps.",
+  "seed": "Seed of the initial weights.",
+  "far": "How much of a label comes from the friends instead of the initial label. Low values stay close to the labelled people, high values reach everybody.",
+  "follow": "The damping factor: the probability of following an edge instead of jumping to a random person. At 0 all are equally important. High values converge more slowly."
 }

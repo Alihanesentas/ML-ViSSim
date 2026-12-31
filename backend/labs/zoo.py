@@ -712,48 +712,48 @@ KNOWN = {
     "differential": _known(offspring.WAYS, offspring.OFFSPRING, "differential"),
     "chance": _known(swarms.WAYS, swarms.SWARMS, "chance"),
 }
-SWARM, EVOLUTION, OWN = "Particle swarm", "Evolution strategy", "None that is close"
+SWARM, EVOLUTION, OWN = "Particle swarm", "Evolution strategy", "No close relative"
 # The rule, its name, what it is close to, what is to be said about it, and whether everybody keeps its
 # place in the list, so that a line may lead from where it was.
 RULES = {
-    "harmony": (harmony, "Harmony search (2001)", EVOLUTION, "Every number of a new tune comes from somebody in the memory, or is new, and the worst tune is forgotten. An evolution strategy that has one child at a time.", False),
-    "fireflies": (fireflies, "Firefly algorithm (2009)", SWARM, "Everyone flies to all who are brighter, less to those far away, and trembles. A particle swarm that hears from many.", True),
-    "bats": (bats, "Bat algorithm (2010)", SWARM, "A simplified particle swarm that takes a new place only sometimes, like cooling metal. The paper has the sign of the speed the other way round, and so has this one.", True),
-    "cuckoos": (cuckoos, "Cuckoo search (2009)", EVOLUTION, "Short steps with a very long one now and then, and then steps made of the difference of two others, as in differential evolution.", True),
-    "wolves": (wolves, "Grey wolf optimizer (2014)", SWARM, "Three leaders instead of one. Everyone jumps around the middle of them, closer and closer.", True),
-    "whales": (whales, "Whale optimization (2016)", SWARM, "Half of the time as the grey wolf, but with one leader, half of the time in a spiral as the moths.", True),
-    "moths": (moths, "Moth-flame optimization (2015)", SWARM, "Everyone circles around one of the best places so far, and there are fewer and fewer of these.", True),
-    "antlions": (antlions, "Ant lion optimizer (2015)", EVOLUTION, "Children are thrown around a good parent and around the best one, and the best of old and young stay. The dice are only thrown in a roundabout way.", False),
-    "salps": (salps, "Salp swarm (2017)", SWARM, "Half of them jump around the best place, and the others follow the one in front of them.", True),
-    "waves": (waves, "Sine cosine algorithm (2016)", SWARM, "Steps around the best place whose length is that of a sine. Any other random number would do.", True),
-    "hawks": (hawks, "Harris hawks (2019)", SWARM, "Six kinds of attack on the best place, chosen by chance, most of them like those of the wolves and whales.", True),
-    "masses": (masses, "Gravitational search (2009)", SWARM, "Good places are heavy and pull. But the pull does not get weaker with distance, so it is not gravity.", True),
-    "lessons": (lessons, "Teaching and learning (2011)", "Differential evolution", "First all move by the difference between the best one and the middle, then by the difference to somebody else.", True),
-    "lands": (lands, "Biogeography (2008)", "Genetic algorithm", "Islands with a bad climate take over species of good ones, number by number. A genetic algorithm with many parents for one child.", False),
-    "jaya": (jaya, "Jaya (2016)", "Differential evolution", "Towards the best one and away from the worst. There is nothing to set.", True),
-    "pollen": (pollen, "Flower pollination (2012)", "Differential evolution", "The cuckoos once more: long flights to the best one, or a step made of the difference of two others.", True),
-    "hole": (hole, "Black hole (2013)", SWARM, "All fall towards the best one, and who comes too close is born anew somewhere else. A particle swarm without memory and speed.", True),
-    "weeds": (weeds, "Invasive weeds (2006)", EVOLUTION, "Good plants have more seeds, they fall closer and closer, and only the best stay.", False),
-    "empires": (empires, "Imperialist competition (2007)", SWARM, "Every colony moves towards the ruler of its empire. Weak empires lose their colonies until one is left.", True),
-    "cats": (cats, "Cat swarm (2006)", SWARM, "One in ten runs as a particle does. The others stay, look at four places nearby and go to one of them.", True),
-    "universes": (universes, "Multi-verse optimizer (2016)", "Genetic algorithm", "Numbers wander from good ones to bad ones, and some are replaced by one near the best place.", True),
-    "fireworks": (fireworks, "Fireworks algorithm (2010)", EVOLUTION, "Good ones make many sparks nearby, bad ones few far away. Some sparks are multiplied by a random number, and that pulls them to the middle.", False),
-    "storm": (storm, "Brain storm (2011)", EVOLUTION, "Ideas are put into five groups. A new one is an old one, or a mix of two, with some noise.", True),
-    "dragonflies": (dragonflies, "Dragonfly algorithm (2016)", SWARM, "The three rules for a flock of birds, and two more: to the food, and away from the enemy.", True),
-    "grasshoppers": (grasshoppers, "Grasshopper optimization (2017)", SWARM, "They push each other away when close and pull when far, all around the best place, in a space that shrinks.", True),
-    "slime": (slime, "Slime mould algorithm (2020)", SWARM, "Has little in common with the slime mould that finds short ways. Around the best place, or times a number that shrinks to zero.", True),
-    "arithmetic": (arithmetic, "Arithmetic optimization (2021)", OWN, "The best place is multiplied, divided, or a little is added. With a ground as wide on both sides, that little is nearly nothing, and what is multiplied by nothing is the middle.", True),
-    "balance": (balance, "Equilibrium optimizer (2020)", SWARM, "Everyone moves towards one of the four best or their middle.", True),
-    "predators": (predators, "Marine predators (2020)", SWARM, "Small steps, long steps, and both again, in three acts. The places themselves are part of the length of a step.", True),
-    "sparrows": (sparrows, "Sparrow search (2020)", OWN, "The leaders multiply their place by a number below one. That leads to the middle, whatever is there.", True),
-    "butterflies": (butterflies, "Butterfly optimization (2019)", "Differential evolution", "A difference in which one side is multiplied by a random number, so it also contains the place itself.", True),
-    "elephants": (elephants, "Elephant herding (2015)", SWARM, "The first of every clan goes to a tenth of its middle. That is next to the middle of the ground, wherever the clan is.", False),
+    "harmony": (harmony, "Harmony search (2001)", EVOLUTION, "Each coordinate of a new solution comes from a solution in the memory or is random, and the worst solution is dropped. An evolution strategy with one child per step.", False),
+    "fireflies": (fireflies, "Firefly algorithm (2009)", SWARM, "Every firefly moves towards all brighter ones, less to those far away, plus noise. Similar to a particle swarm with many leaders.", True),
+    "bats": (bats, "Bat algorithm (2010)", SWARM, "A simplified particle swarm with an acceptance probability as in simulated annealing. The paper has the sign of the velocity reversed, and so does this implementation.", True),
+    "cuckoos": (cuckoos, "Cuckoo search (2009)", EVOLUTION, "Short steps with an occasional very long one (Lévy flight), followed by difference steps as in differential evolution.", True),
+    "wolves": (wolves, "Grey wolf optimizer (2014)", SWARM, "Three leaders instead of one. Everyone jumps to positions around their mean, with a shrinking radius.", True),
+    "whales": (whales, "Whale optimization (2016)", SWARM, "Half of the moves as in the grey wolf optimizer with one leader, half on a spiral as in moth-flame optimization.", True),
+    "moths": (moths, "Moth-flame optimization (2015)", SWARM, "Everyone moves on a spiral around one of the best positions so far, and the number of these positions decreases.", True),
+    "antlions": (antlions, "Ant lion optimizer (2015)", EVOLUTION, "Children are sampled around a good parent and around the best one, and the best of old and new survive. The sampling itself is a detour through random walks.", False),
+    "salps": (salps, "Salp swarm (2017)", SWARM, "Half of the group jumps around the best position, the others follow the one in front of them.", True),
+    "waves": (waves, "Sine cosine algorithm (2016)", SWARM, "Steps around the best position, scaled by a sine or cosine. Any other random factor would work the same way.", True),
+    "hawks": (hawks, "Harris hawks (2019)", SWARM, "Six randomly chosen ways to move relative to the best position, most of them similar to the grey wolf and whale rules.", True),
+    "masses": (masses, "Gravitational search (2009)", SWARM, "Good positions have a large mass and attract the others. But the force does not decrease with distance, so it is not gravity.", True),
+    "lessons": (lessons, "Teaching and learning (2011)", "Differential evolution", "First everyone moves by the difference between the best and the mean, then by the difference to a random individual.", True),
+    "lands": (lands, "Biogeography (2008)", "Genetic algorithm", "Bad solutions take over coordinates from good ones. A genetic algorithm with many parents per child.", False),
+    "jaya": (jaya, "Jaya (2016)", "Differential evolution", "Moves towards the best solution and away from the worst. No parameters to tune.", True),
+    "pollen": (pollen, "Flower pollination (2012)", "Differential evolution", "Close to cuckoo search: Lévy flights towards the best solution, or a difference step between two others.", True),
+    "hole": (hole, "Black hole (2013)", SWARM, "Everyone moves towards the best one, and those that come too close restart at random. A particle swarm without velocity and memory.", True),
+    "weeds": (weeds, "Invasive weeds (2006)", EVOLUTION, "Better solutions get more offspring, the spread decreases over time, and only the best survive.", False),
+    "empires": (empires, "Imperialist competition (2007)", SWARM, "Colonies move towards the best solution of their empire. Weak empires lose colonies until one is left.", True),
+    "cats": (cats, "Cat swarm (2006)", SWARM, "One in ten moves like a particle. The others evaluate four nearby positions and move to one of them.", True),
+    "universes": (universes, "Multi-verse optimizer (2016)", "Genetic algorithm", "Coordinates are copied from good solutions to bad ones, and some are replaced by values near the best solution.", True),
+    "fireworks": (fireworks, "Fireworks algorithm (2010)", EVOLUTION, "Good solutions produce many sparks nearby, bad ones a few far away. Some sparks are the position times a random number, which biases them towards the origin.", False),
+    "storm": (storm, "Brain storm (2011)", EVOLUTION, "Solutions are clustered into five groups. A new one is an old solution or a mix of two, plus noise.", True),
+    "dragonflies": (dragonflies, "Dragonfly algorithm (2016)", SWARM, "The three flocking rules plus two more: towards the food and away from the enemy.", True),
+    "grasshoppers": (grasshoppers, "Grasshopper optimization (2017)", SWARM, "Pairs repel at short distance and attract at long distance, centred on the best position, with a shrinking range.", True),
+    "slime": (slime, "Slime mould algorithm (2020)", SWARM, "Has little in common with the slime mould that finds short paths. New positions are near the best one, or the old position times a factor that goes to zero.", True),
+    "arithmetic": (arithmetic, "Arithmetic optimization (2021)", OWN, "The best position is multiplied, divided, or shifted by a small amount. On a symmetric search range that amount is close to zero, and multiplying by zero gives the centre.", True),
+    "balance": (balance, "Equilibrium optimizer (2020)", SWARM, "Everyone moves towards one of the four best positions or their mean.", True),
+    "predators": (predators, "Marine predators (2020)", SWARM, "Three phases with small steps, long steps, and both. The step length depends on the position itself.", True),
+    "sparrows": (sparrows, "Sparrow search (2020)", OWN, "The leaders multiply their position by a number below one. This leads to the origin, whatever the cost function is.", True),
+    "butterflies": (butterflies, "Butterfly optimization (2019)", "Differential evolution", "A difference step in which one term is multiplied by a random number, so it depends on the position itself.", True),
+    "elephants": (elephants, "Elephant herding (2015)", SWARM, "The leader of every clan moves to a tenth of the clan mean. This is close to the origin, wherever the clan is.", False),
 }  # fmt: skip
 NAMES = {
-    "flock": ("Particle swarm (1995)", "For comparison: the one that most of these are close to."),
-    "genetic": ("Genetic algorithm", "For comparison: parents, crossing and change, as in Generation by generation."),
-    "differential": ("Differential evolution (1997)", "For comparison: steps made of the difference of two others."),
-    "chance": ("Pure chance", "For comparison: new places anywhere. Whoever is worse than this has learned nothing."),
+    "flock": ("Particle swarm (1995)", "Baseline: most methods here are close to this one."),
+    "genetic": ("Genetic algorithm", "Baseline: selection, crossover and mutation, as on the page Evolutionary algorithms."),
+    "differential": ("Differential evolution (1997)", "Baseline: steps are differences between two other individuals."),
+    "chance": ("Random search", "Baseline: uniformly random points. A method that is worse than this has learned nothing."),
 }  # fmt: skip
 GOALS = {"aside": np.array([0.9, -1.1]), "middle": np.zeros(2)}
 
@@ -818,19 +818,22 @@ def _frames(name, s):
                 dots(move.after[:, :2], "ink", size=1),
                 dots([at], 2, size=2.1, ring=True),
             ],
-            [(low(best), "above the lowest place"), (str(tries), f"places tried, round {k + 1}")],
+            [
+                (low(best), "above the global minimum"),
+                (str(tries), f"evaluations, iteration {k + 1}"),
+            ],
             {
-                "height (log)": {
+                "cost above the minimum (log)": {
                     "best so far": power(best),
-                    "middle of the group": power(float(np.median(heights))),
+                    "population median": power(float(np.median(heights))),
                 }
             },
             {
-                **({"Close relative": RULES[name][2]} if name in RULES else {}),
-                f"Goal in the middle, of {OTHERS} seeds": f"{results['middle'][0]} arrive",
-                f"Goal elsewhere, of {OTHERS} seeds": f"{results['aside'][0]} arrive",
-                "Height, goal in the middle": low(results["middle"][1]),
-                "Height, goal elsewhere": low(results["aside"][1]),
+                **({"Closest relative": RULES[name][2]} if name in RULES else {}),
+                f"Minimum at the centre, {OTHERS} seeds": f"{results['middle'][0]} converge",
+                f"Minimum elsewhere, {OTHERS} seeds": f"{results['aside'][0]} converge",
+                "Final cost, minimum at the centre": low(results["middle"][1]),
+                "Final cost, minimum elsewhere": low(results["aside"][1]),
             },
         )
 
@@ -838,10 +841,10 @@ def _frames(name, s):
 def _say(ground, at, results, goal):
     there, elsewhere = results["middle"][0], results["aside"][0]
     if there >= elsewhere + 8:
-        return "It finds the middle, not the lowest place. Move the goal, and most of its luck is gone."
+        return "It finds the centre, not the minimum. With the minimum elsewhere, most of the success is gone."
     if ground.far(at) < NEAR:
-        return "It has arrived, and it makes little difference to it where the goal is."
-    return "It has not arrived, and it makes little difference to it where the goal is."
+        return "Converged, and the position of the minimum makes little difference."
+    return "Not converged, and the position of the minimum makes little difference."
 
 
 def _method(name):
@@ -853,62 +856,62 @@ LABELS = {name: one[1] for name, one in RULES.items()} | {
     name: one[0] for name, one in NAMES.items()
 }
 ABOUT = {
-    name: one[3] if one[2] == OWN else f"Close to: {one[2].lower()}. {one[3]}"
+    name: one[3] if one[2] == OWN else f"Closest relative: {one[2].lower()}. {one[3]}"
     for name, one in RULES.items()
 } | {name: one[1] for name, one in NAMES.items()}
-MEMBERS = Dial("members", "How many", 20, 10, 50, whole=True)
+MEMBERS = Dial("members", "Population size", 20, 10, 50, whole=True)
 
 ZOO = Lab(
-    "New names, old ideas",
-    "Hundreds of searches carry the name of an animal. Most are near copies of a particle swarm or of an evolution, and many have a flaw: they are drawn to the exact middle of the ground (yellow ring), where most test problems have their lowest place. Move the goal and see who still finds it.",
+    "Nature-inspired metaheuristics",
+    "Hundreds of search methods are named after animals or other natural phenomena. Most are close variants of particle swarms or evolutionary algorithms, and many have a centre bias: they are drawn to the middle of the search range (yellow ring), where most benchmark functions have their minimum. Move the minimum to test this.",
     {name: Method(LABELS[name], ABOUT[name], _method(name), (MEMBERS,)) for name in [*RULES, *KNOWN]},
     (
-        Choice("goal", "The lowest place is", {"aside": "away from the middle", "middle": "exactly in the middle"}),
-        Choice("ground", "Ground", {name: GROUNDS[name][0] for name in ("bowls", "ditch", "valley", "trap")}),
-        Dial("pairs", "Pairs of numbers", 2, 1, 5, whole=True),
-        Dial("tries", "Places it may try", 1500, 100, 3000, whole=True),
+        Choice("goal", "Position of the minimum", {"aside": "away from the centre", "middle": "exactly at the centre"}),
+        Choice("ground", "Function", {name: GROUNDS[name][0] for name in ("bowls", "ditch", "valley", "trap")}),
+        Dial("pairs", "Pairs of coordinates", 2, 1, 5, whole=True),
+        Dial("tries", "Evaluation budget", 1500, 100, 3000, whole=True),
         SEED,
     ),
     (
         Example(
-            "Whales find the middle",
-            "The lowest place lies exactly in the middle of the ground, as in most test problems of the papers. The whales are there in no time, and end closer than a millionth with most seeds. It looks like a very good method.",
+            "Whale optimization, minimum at the centre",
+            "The minimum is exactly at the centre of the search range, as in most benchmarks of the original papers. The whales converge almost immediately, with most seeds to less than a millionth. It looks like an excellent method.",
             "whales",
             {"goal": "middle", "seed": 5},
         ),
         Example(
-            "The same whales, the goal moved",
-            "Nothing has changed but where the lowest place is. Now none of 20 seeds arrives, and they end as high as pure chance does. They had not found the goal but the middle.",
+            "The same with a shifted minimum",
+            "Only the position of the minimum has changed. Now none of 20 seeds converges, and the result is no better than random search. The method had found the centre, not the minimum.",
             "whales",
             {"goal": "aside"},
         ),
         Example(
-            "Multiplied by nearly nothing",
-            "The best place, times a number that is nearly zero, is the middle. So it hits it exactly, from the first moment on. With the goal elsewhere it ends about three times as high as pure chance.",
+            "Arithmetic optimization",
+            "The best position times a factor close to zero is the centre, so the centre is hit exactly from the first iteration. With the minimum elsewhere the final cost is about three times that of random search.",
             "arithmetic",
             {"goal": "middle"},
         ),
         Example(
-            "An old one that does not care",
-            "Harmony search is the oldest of these names. It is a small evolution strategy that changes one number at a time, which suits these bowls. Wherever the goal is, most seeds arrive: 16 of 20 in the middle, 20 elsewhere. No other method here comes close.",
+            "Harmony search",
+            "The oldest of these names: a small evolution strategy that changes one coordinate at a time, which suits this function. It converges wherever the minimum is: 16 of 20 seeds at the centre, 20 elsewhere. No other method here comes close.",
             "harmony",
             {"goal": "aside"},
         ),
         Example(
-            "Three wolves lead",
-            "Everyone jumps around the middle of the three best places. This too works better when the goal is in the middle: 4 of 20 arrive, and one when it is not.",
+            "Grey wolf optimizer",
+            "Everyone jumps around the mean of the three best positions. This also works better with the minimum at the centre: 4 of 20 seeds converge, against one with it elsewhere.",
             "wolves",
             {"goal": "aside"},
         ),
         Example(
-            "Gravity that is none",
-            "Heavy bodies pull, but at any distance equally strongly. So all of them fall towards the middle of the group.",
+            "Gravitational search",
+            "Heavy masses attract, but the force does not decrease with distance. So the whole group collapses towards its centre.",
             "masses",
             {"goal": "aside"},
         ),
         Example(
-            "Fireworks",
-            "Some sparks are the place of a firework times a random number. Around the middle these are small steps, and at the edge large ones. 14 of 20 arrive when the goal is in the middle, and none when it is not.",
+            "Fireworks algorithm",
+            "Some sparks are the position of a firework times a random number. Near the centre these are small steps, far from it large ones. 14 of 20 seeds converge with the minimum at the centre, and none with it elsewhere.",
             "fireworks",
             {"goal": "middle"},
         ),

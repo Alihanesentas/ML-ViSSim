@@ -4,100 +4,100 @@
     "schedule"
   ],
   "shape": {
-    "text": "How the points of the two classes lie. The network has to find a border between them.",
+    "text": "The distribution of the two classes. The network has to learn the decision boundary between them.",
     "options": {
-      "moons": "Two half circles that reach into each other. The border has to bend.",
-      "circles": "A core with a ring around it. The border has to close.",
-      "squares": "Opposite corners belong together. No single line can part them.",
-      "spirals": "Two arms wound around each other. The hardest of these.",
-      "clouds": "Two heaps. One line is enough, so even a tiny network can do it.",
-      "own": "Points you set yourself or read from a table. It begins with those that are there."
+      "moons": "Two interleaving half circles. The boundary has to be curved.",
+      "circles": "A cluster with a ring around it. The boundary has to be closed.",
+      "squares": "XOR: opposite corners belong to the same class. No single line separates them.",
+      "spirals": "Two interleaving spirals. The hardest of these data sets.",
+      "clouds": "Two Gaussian clusters. One line is enough, so even a tiny network can do it.",
+      "own": "Points you draw or read from a table. It starts with the current ones."
     }
   },
-  "rows": "How many points the network learns from. New points of the same kind test it, and they are not counted here.",
-  "noise": "How far the points are moved by chance. With much noise the classes overlap, and nobody can get all points right.",
-  "wrong": "Which part of the points carries the colour of the other class. A large network may learn these mistakes by heart.",
-  "data_seed": "The number the points are drawn from. The same seed gives the same points again, a higher one is not better.",
-  "validation": "Which part of the points is kept back to choose the best epoch or the best network. Nothing is learned from it, but choosing uses it up a little.",
-  "test": "Which part is kept back until the very end. Its score is the honest one, as long as nothing was chosen by it. A small part makes the score depend on luck.",
-  "split_seed": "Which points fall into which part. The sixteen splits are the ones whose seeds lie around this number.",
+  "rows": "The number of training points. The validation points are generated in addition.",
+  "noise": "How far the points are moved at random. With much noise the classes overlap, and no model can classify every point correctly.",
+  "wrong": "The fraction of training points with the wrong label. A large network may memorize them.",
+  "data_seed": "Seed of the data. The same seed gives the same points again.",
+  "validation": "The fraction held out to choose the best epoch or the best network. Nothing is trained on it, but choosing by it makes its score slightly too good.",
+  "test": "The fraction held out until the end. Its score is unbiased as long as nothing was chosen by it. A small test set gives a noisy score.",
+  "split_seed": "Decides which points are in which set. The sixteen splits use the seeds around this number.",
   ".own-feature:has(#own-feature)": {
-    "name": "A feature of your own",
-    "text": "A formula of x1 and x2. Its value is given to the network for each point, next to the others.",
+    "name": "Custom feature",
+    "text": "A formula of x1 and x2. Its value is an additional input of the network.",
     "covers": "#own-feature, #add-feature"
   },
-  "#add": "One more layer behind the others, up to eight. Depth lets it reuse what it found, but makes the training harder.",
+  "#add": "Adds a hidden layer, up to eight. Deeper networks can represent more complex functions but are harder to train.",
   "activation": {
-    "text": "How a neuron bends its sum. Without a bend, many layers could do no more than one straight line.",
+    "text": "The nonlinearity of the neurons. Without it, a network with many layers could only learn a straight boundary.",
     "options": {
-      "tanh": "An S from −1 to 1. Smooth, and flat at both ends.",
-      "sigmoid": "An S from 0 to 1. Its slope is small, so deep networks learn slowly with it.",
-      "relu": "0 below zero, straight above. Quick, makes borders with corners, and a neuron can stay at 0 for good.",
-      "softplus": "ReLU with a rounded corner.",
-      "sine": "A wave. It can draw stripes, and also ones that are not in the data."
+      "tanh": "S-shaped from −1 to 1. Smooth, and saturated at both ends.",
+      "sigmoid": "S-shaped from 0 to 1. Its derivative is small, so deep networks learn slowly with it.",
+      "relu": "0 below 0, x above. Trains quickly and gives boundaries with corners, but a neuron can get stuck at 0 (dead ReLU).",
+      "softplus": "A smooth version of ReLU.",
+      "sine": "Periodic. It can create stripes, also where the data has none."
     }
   },
   ".own-feature:has(#own-activation)": {
-    "name": "An activation of your own",
-    "text": "A formula of z, the sum that goes into a neuron. All hidden neurons use it, and it becomes one more choice in the list above.",
+    "name": "Custom activation",
+    "text": "A formula of z, the weighted input of a neuron. All hidden neurons use it, and it is added to the list above.",
     "covers": "#own-activation, #add-activation"
   },
   "beginning": {
-    "text": "How large the weights are at first. They are always random, or all neurons of a layer would learn the same.",
+    "text": "The size of the initial weights. They are always random, because otherwise all neurons of a layer would learn the same.",
     "options": {
-      "xavier": "Fitted to the size of both layers, so that signals keep their size. Made for tanh.",
-      "he": "A little larger, because ReLU cuts half of the signal away.",
-      "small": "So small that hardly any signal gets through. The training stands still for long.",
-      "large": "So large that the neurons are at their flat ends or react wildly."
+      "xavier": "Scaled by the size of both layers, so that the variance of the signals stays the same. Designed for tanh.",
+      "he": "Slightly larger, because ReLU sets half of the signal to 0.",
+      "small": "So small that hardly any signal gets through. The loss does not improve for a long time.",
+      "large": "So large that the neurons saturate or the training becomes unstable."
     }
   },
-  "seed": "The number the first weights and the order of the points are made from. It alone can decide between a good and a poor network.",
+  "seed": "Seed of the initial weights and of the order of the points. It alone can decide between a good and a poor result.",
   "optimizer": {
-    "text": "How the slope becomes a step. Choosing one also sets the learning rate that usually suits it.",
+    "text": "The update rule of the weights. Choosing one also sets its usual learning rate.",
     "options": {
-      "sgd": "Straight against the slope, and the same rate for every weight.",
-      "momentum": "Keeps a part of the last steps, like a rolling ball.",
-      "nesterov": "Momentum that measures the slope where it is about to be.",
-      "sam": "Looks a little uphill first and so prefers wide valleys. It needs two slopes for each step.",
-      "adagrad": "Shorter steps for weights that already had steep slopes. They only ever get shorter.",
-      "rmsprop": "Divides by the usual size of the slope of late, so all weights move alike.",
-      "adadelta": "Takes the length of its steps from the earlier ones.",
-      "rprop": "Uses only the sign of the slope. It needs all points at every step.",
-      "adam": "Momentum and RMSProp together. The usual choice.",
-      "adamw": "Adam that shrinks the weights by itself. It differs from Adam only with an L2 penalty.",
-      "nadam": "Adam that looks ahead as Nesterov does.",
-      "amsgrad": "Adam whose steps cannot grow again after a steep slope.",
-      "adamax": "Adam that divides by the largest slope of late.",
-      "radam": "Adam that is careful in the first steps, when it knows little.",
-      "adabelief": "Long steps where the slope is as expected, short ones where it surprises.",
-      "lion": "Every weight moves by exactly the learning rate, only the direction is learned.",
-      "lamb": "Adam whose steps are a part of the size of each layer.",
-      "adafactor": "Nearly RMSProp, but remembers far fewer numbers. Made for very large networks.",
-      "muon": "Momentum whose step turns a whole weight matrix evenly. New, and quick for hidden layers.",
-      "ftrl": "Looks back at all slopes at once. Known from predicting clicks."
+      "sgd": "Steps along the negative gradient, with the same rate for every weight.",
+      "momentum": "Adds a fraction of the previous steps to the current one.",
+      "nesterov": "Momentum with the gradient evaluated at the predicted next position.",
+      "sam": "Evaluates the gradient after a small ascent step and so prefers wide minima. It needs two gradients per step.",
+      "adagrad": "Smaller steps for weights that had large gradients. The steps can only shrink.",
+      "rmsprop": "Divides by a running root mean square of the gradient, so all weights move at a similar speed.",
+      "adadelta": "Derives the step size from the earlier steps.",
+      "rprop": "Uses only the sign of the gradient. It needs full batches.",
+      "adam": "Momentum combined with RMSProp. The usual choice.",
+      "adamw": "Adam with decoupled weight decay. It differs from Adam only with an L2 penalty.",
+      "nadam": "Adam with Nesterov momentum.",
+      "amsgrad": "Adam whose step size cannot grow again after a large gradient.",
+      "adamax": "Adam that divides by the largest recent gradient.",
+      "radam": "Adam with a correction for the first steps, when its estimates are still unreliable.",
+      "adabelief": "Large steps where the gradient is as predicted, small ones where it differs.",
+      "lion": "Every weight moves by exactly the learning rate. Only the sign is computed.",
+      "lamb": "Adam with steps scaled to the weight norm of each layer.",
+      "adafactor": "Similar to RMSProp, but stores far less. Made for very large networks.",
+      "muon": "Momentum with an orthogonalized update for each weight matrix. Recent, and fast for hidden layers.",
+      "ftrl": "Uses the sum of all past gradients. Known from click prediction."
     }
   },
-  "rate": "How long the steps are. Too small hardly learns, too large jumps around or runs away. What is right depends on the algorithm. With a plan it is the highest rate.",
-  "batch": "How many points are read for one step. Few make many cheap, trembling steps in an epoch, many make few calm ones.",
-  "penalty": "Large weights cost something. It keeps the border smooth and helps against learning noise by heart. Too much, and the network can say hardly anything.",
-  "epochs": "How often every point is read. More fits the learned points better, but from some epoch on often not the new ones.",
+  "rate": "The step size. If it is too small, the network hardly learns. If it is too large, training oscillates or diverges. The best value depends on the optimizer. With a schedule it is the highest rate.",
+  "batch": "Points per step. Small batches give many cheap, noisy steps per epoch, large ones few accurate steps.",
+  "penalty": "L2 penalty on the weights. It gives a smoother boundary and reduces overfitting. If it is too large, the network underfits.",
+  "epochs": "How many times all points are used. More epochs fit the training points better, but from some epoch on often not the validation points.",
   "#own-points .switch": {
-    "name": "Your points",
-    "text": "Click into the field for one point, or draw for many. The network learns from exactly these.",
+    "name": "Own points",
+    "text": "Click into the field to add a point, or drag to add many. The network is trained on exactly these.",
     "options": {
-      "0": "Sets blue points.",
-      "1": "Sets orange points.",
-      "erase": "Takes points away."
+      "0": "Adds blue points.",
+      "1": "Adds orange points.",
+      "erase": "Removes points."
     },
     "covers": "#board-empty"
   },
-  "#own-points .file": "A table with two columns of numbers and one with two classes. It is only read by the program on your computer, and each column is scaled to the picture.",
+  "#own-points .file": "A CSV table with two numeric columns and one with two classes. It is only read on your computer, and each column is scaled to the plot.",
   "x1": {
-    "text": "The column that goes from left to right.",
+    "text": "The column on the x axis.",
     "plain": true
   },
   "x2": {
-    "text": "The column that goes from bottom to top.",
+    "text": "The column on the y axis.",
     "plain": true
   },
   "label": {
@@ -106,66 +106,66 @@
   },
   "#view .switch:has([name=show])": {
     "name": "View",
-    "text": "All views show the same training.",
+    "text": "All views show the same training run.",
     "options": {
-      "net": "Every neuron with its answer for the whole plane.",
-      "fold": "The plane as each layer sees it, layer by layer. They fold it until one straight cut parts the colours.",
-      "space": "The loss around the path of the training, on the two directions in which it moved most.",
-      "many": "The same training with 16 other first weights. It shows how much was luck.",
-      "algorithms": "The same network with every algorithm, each at the rate that usually suits it.",
-      "split": "The points in train, validation and test, and how much the three scores can be trusted."
+      "net": "Every neuron with its output over the whole plane.",
+      "fold": "The input plane as transformed by each layer, until a straight line separates the classes.",
+      "space": "The loss surface around the training path, along the two directions with the most movement.",
+      "many": "The same training with 16 other initializations. It shows how much of the result was chance.",
+      "algorithms": "The same network with every optimizer, each with its usual learning rate.",
+      "split": "The training, validation and test sets, and how reliable the three scores are."
     },
     "covers": "#stages button"
   },
-  "#view .toggle:has(#lights)": "Sends points through the network one after the other, so you see what each neuron answers. A click on a point in the answer sends that one. It learns nothing from it.",
+  "#view .toggle:has(#lights)": "Sends points through the network one at a time and shows the output of each neuron. A click on a point in the output sends that one. Nothing is trained.",
   "#view .switch:has([name=look])": {
     "name": "Look",
-    "text": "Only how the surface is drawn.",
+    "text": "Changes only the drawing of the surface.",
     "options": {
-      "clear": "One can see through it, so nothing hides the path.",
-      "solid": "A closed block. It shows the shape better."
+      "clear": "Transparent, so the path is not hidden.",
+      "solid": "Solid. It shows the shape better."
     }
   },
-  "#view .toggle:has(#depth)": "Colours the surface by the loss. It changes nothing in the training.",
-  "#next": "Shows another one of the sixteen. The points move to the part they have there.",
+  "#view .toggle:has(#depth)": "Colours the surface by the loss. The training stays the same.",
+  "#next": "Shows another one of the sixteen splits.",
   "#view .switch:has([name=vary])": {
-    "name": "What differs",
+    "name": "What varies",
     "options": {
-      "split": "The same points parted in 16 ways. The spread of the scores is how far a single split can mislead.",
-      "start": "One split and 16 networks with other first weights. The best on validation is chosen, and its score there is usually too good."
+      "split": "The same points split in 16 ways. The spread of the scores shows how misleading a single split can be.",
+      "start": "One split and 16 networks with different initial weights. The best one on the validation set is chosen, and its score there is usually too good."
     }
   },
   "#places": {
     "name": "Camera",
     "options": {
-      "whole": "Turns back to the whole surface.",
-      "follow": "Keeps the ball in the middle while it moves."
+      "whole": "Resets the camera.",
+      "follow": "Keeps the ball in the centre while it moves."
     }
   },
   "#player": {
     "name": "Playback",
-    "text": "Goes through the epochs, which are already calculated. Space plays, ← and → go one step, R goes back to the start.",
+    "text": "Moves through the epochs, which are already computed. Space plays, ← and → move one step, R returns to the start.",
     "options": {
-      "best": "Jumps to the epoch with the lowest loss on new points, or on validation in the view Split. Stopping there is called early stopping."
+      "best": "Goes to the epoch with the lowest validation loss. Stopping there is called early stopping."
     },
     "covers": "#speed"
   },
   "[role=tablist]": {
     "name": "Below the picture",
     "options": {
-      "tab-loss": "How wrong the network is, with its sureness counted. The two lines part when it begins to learn by heart.",
-      "tab-right": "How many points are on the right side of the border. It can stand still while the loss still moves.",
-      "tab-slopes": "How strong the push for each layer is. If those of the first layers are tiny, they hardly learn."
+      "tab-loss": "The cross-entropy, which also accounts for the confidence of the predictions. The two curves separate when overfitting starts.",
+      "tab-right": "The fraction of points classified correctly. It can stay constant while the loss still changes.",
+      "tab-slopes": "The gradient norm of each layer. If it is tiny in the first layers (vanishing gradient), they hardly learn."
     }
   },
   "fieldset:has(> #features)": {
-    "text": "What the network is given of each point. It can only combine what goes in. A fitting one, such as x₁x₂ for the four corners, can replace a whole layer. One always stays.",
+    "text": "The inputs of the network. A suitable feature, such as x₁x₂ for XOR, can replace a whole layer. At least one always remains.",
     "covers": "#features button",
     "plain": true
   },
   "fieldset:has(> #layers)": {
-    "text": "Each layer combines what the one before found, and each neuron in it draws one bend. More of them can draw finer borders, but also learn noise by heart. The × takes a layer away.",
+    "text": "Hidden layers and their neurons. More neurons allow a more complex boundary, but also more overfitting. The × removes a layer.",
     "covers": "#layers input, #layers button"
   },
-  "#film": "Plays what is shown here once and saves it as a video file on your computer."
+  "#film": "Plays the run once and saves it as a video file on your computer."
 }

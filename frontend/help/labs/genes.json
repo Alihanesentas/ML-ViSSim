@@ -1,28 +1,28 @@
 {
-  "task": { "text": "What makes a row of bits good.", "options": {
-    "trap": "Blocks of four. All four ones are best, but otherwise every zero counts, so bit by bit one is led astray.",
-    "picture": "The 64 bits are a picture, and every right one counts by itself. The easiest.",
-    "ridge": "Only the right ones before the first wrong one count. So there is just one bit to be found at any time.",
-    "bag": "Every bit is a thing with a weight and a worth. The best things that still fit have to be packed." } },
-  "order": { "text": "Where the bits that belong together stand in the row. It matters for the blocks and for one bit after the other, not for the picture and the bag.", "options": {
-    "near": "Next to each other, so that a cut seldom tears them apart.",
-    "scattered": "Mixed all over the row. Only methods that find out what belongs together cope with this." } },
-  "blocks": "How long a row is: four bits for each block. The picture always has 64 bits.",
-  "tries": "How many rows may be looked at, all together. It is the same for every method, so that they can be compared.",
-  "seed": "The number all chance is made from, and also the things for the bag. Try a few before you trust a result.",
-  "members": "How many rows there are in one round. Large groups hold more good parts, but use up the tries in fewer rounds.",
-  "linkage.members": "How many rows there are in one round. It needs many to see which bits really go together and which only by chance.",
-  "arrows.members": "How many rows there are in one round. It needs many to see which bits really go together and which only by chance.",
-  "compact.members": "There is no group here. The larger this is, the smaller are the steps of the chances, as if a group of that size stood behind them.",
-  "cut": { "text": "How the rows of two parents are put together.", "options": {
-    "one": "The first part from one, the rest from the other. Neighbouring bits mostly stay together.",
-    "even": "Every bit from either one by lot. This tears groups apart, wherever they stand.",
-    "none": "No crossing. Children only differ by bits that flip." } },
-  "change": "How many bits of a child flip by chance on average. At 0 nothing new comes in this way, with many a good row is destroyed again.",
-  "looks": "How many bits a child tries to flip before it counts. Better ones are kept. Every look uses up one try.",
-  "together": "Only for the picture: how many tries are shown at once. The search does not change.",
-  "compact.together": "Only for the picture: how many tries are shown at once. The search does not change.",
-  "warm": "How readily a worse row is accepted at first. It cools down until the tries are used up. Cold gets stuck, hot wanders.",
-  "rest": "For how many rounds a bit that was just changed must stay. At 0 it steps back and forth between two rows.",
-  "rate": "How far the chances move towards the best row of each round. High decides quickly, and may fix wrong bits for good."
+  "task": { "text": "The fitness function.", "options": {
+    "trap": "Deceptive blocks of four bits (trap function). All ones are best, but otherwise every zero counts, so single bit flips lead away from the optimum.",
+    "picture": "OneMax on a 64-bit image: every correct bit counts independently. The easiest case.",
+    "ridge": "LeadingOnes: only the correct bits before the first wrong one count. So only one bit can improve the fitness at any time.",
+    "bag": "The knapsack problem: every bit is an item with a weight and a value. The selected items must not exceed the capacity." } },
+  "order": { "text": "Where the bits of a block are in the string. It matters for the blocks and for LeadingOnes, not for the image and the knapsack.", "options": {
+    "near": "Next to each other, so crossover rarely separates them.",
+    "scattered": "Spread over the whole string. Only methods that learn the dependencies between bits can deal with this." } },
+  "blocks": "The length of the string: four bits per block. The image always has 64 bits.",
+  "tries": "The budget: the total number of evaluations. It is the same for every method, so they can be compared.",
+  "seed": "Random seed, also of the knapsack items. Try several seeds before you trust a result.",
+  "members": "Population size. Large populations contain more good building blocks but get fewer generations.",
+  "linkage.members": "Population size. Many samples are needed to tell real dependencies between bits from random ones.",
+  "arrows.members": "Population size. Many samples are needed to tell real dependencies between bits from random ones.",
+  "compact.members": "The simulated population size. There is no actual population: the larger this value, the smaller the update steps of the probabilities.",
+  "cut": { "text": "How the strings of two parents are combined.", "options": {
+    "one": "One-point crossover: the first part from one parent, the rest from the other. Neighbouring bits mostly stay together.",
+    "even": "Uniform crossover: every bit from a random parent. It separates blocks wherever they are.",
+    "none": "No crossover. Children differ from the parent only by mutation." } },
+  "change": "The mean number of flipped bits per child. At 0 there is no mutation, high values destroy good strings.",
+  "looks": "The number of bit flips a child tries before it is evaluated. Improvements are kept. Every try uses one evaluation.",
+  "together": "Evaluations per frame of the animation. It does not affect the search.",
+  "compact.together": "Evaluations per frame of the animation. It does not affect the search.",
+  "warm": "The initial temperature: how easily a worse string is accepted. It decreases until the budget is used. If it is too low, the search gets stuck, if it is too high, it wanders.",
+  "rest": "The tabu tenure: for how many steps a changed bit must not change again. At 0 the search alternates between two strings.",
+  "rate": "The learning rate of the probabilities towards the best string of each generation. High values converge quickly and can fix wrong bits permanently."
 }

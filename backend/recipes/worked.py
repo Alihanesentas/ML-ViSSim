@@ -32,12 +32,12 @@ COMPARED = {ast.Lt: "<", ast.LtE: "≤", ast.Gt: ">", ast.GtE: "≥"}
 RAISED = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 # What a helper answers, in words.
 WORDS = {
-    "how_far": "as far along the way as the ground falls",
-    "to_the_bottom": "step to the bottom of the bowl with this slope and curvature",
-    "lowest_inside": "step to the lowest place of the parabola inside the circle",
-    "learned": "the guess of 1 / curvature, corrected by this step",
-    "from_the_last_steps": "slope / curvature, as the last steps say",
-    "share_kept": "share of the last direction that stays",
+    "how_far": "line search along the direction",
+    "to_the_bottom": "minimum of the quadratic model with this gradient and Hessian",
+    "lowest_inside": "minimum of the quadratic model inside the trust region",
+    "learned": "estimated inverse Hessian, updated by this step",
+    "from_the_last_steps": "quasi-Newton direction from the last steps",
+    "share_kept": "momentum coefficient of the last direction",
 }
 
 
@@ -256,7 +256,7 @@ def _call(node, at) -> tuple[str, int]:
         word = "larger" if name.startswith("max") else "smaller"
         return f"{word} of ({', '.join(_formula(a, at)[0] for a in node.args)})", 9
     if name == "slope_of":
-        return f"slope of a few rows at {_place(node.args[1], whole)}", 9
+        return f"gradient of a mini-batch at {_place(node.args[1], whole)}", 9
     if name in ("slope", "cost", "bend"):
         word = "curvature" if name == "bend" else name
         if at and at[1] is not None:  # inside a longer formula only the answer is of interest

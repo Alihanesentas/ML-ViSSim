@@ -5,13 +5,13 @@ import { $ } from "../core/page.js";
 export { $ };
 export const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
 export const ENDINGS = {
-  minimum: "Arrived at the lowest point",
-  local_minimum: "Stuck in a valley that is not the lowest",
-  saddle: "Stopped on a saddle: flat, but not a valley",
-  outside: "Arrived in a deeper valley outside the range",
-  diverged: "Diverged: the learning rate is too large",
-  step_limit: "Still moving when the steps ran out",
-  finished: "Tried every point",
+  minimum: "Converged to the global minimum",
+  local_minimum: "Stuck in a local minimum",
+  saddle: "Stopped at a saddle point",
+  outside: "Converged to a deeper minimum outside the range",
+  diverged: "Diverged: the learning rate is too high",
+  step_limit: "Not converged when the steps ran out",
+  finished: "Grid completed",
 };
 
 export const state = {

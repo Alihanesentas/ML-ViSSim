@@ -206,11 +206,11 @@ def _frames(way):
                 _practice(way, k),
                 picture(path[0], path[-1]),
                 [
-                    (percent(off(path[-1])), f"off on this wave after {_count(s.steps, 'step')}"),
-                    (str(k), "rounds of practice so far"),
+                    (percent(off(path[-1])), f"error on this sine after {_count(s.steps, 'step')}"),
+                    (str(k), "meta-training iterations"),
                 ],
-                {"off on this wave in %": {"after all its steps": 100 * off(path[-1]), "step by step": None}},
-                {"Waves it has practised on": str(k * WAVES), "Before its steps": percent(off(path[0]))},
+                {"error on this sine, in %": {"after all steps": 100 * off(path[-1]), "per step": None}},
+                {"Sines seen in meta-training": str(k * WAVES), "Before the first step": percent(off(path[0]))},
                 BOX,
             )  # fmt: skip
         last = max(ways)
@@ -225,18 +225,18 @@ def _frames(way):
                 _new(way, k, off(w), k == s.steps, s.pitch),
                 picture(path[0], w, [faint]),
                 [
-                    (percent(off(w)), f"off on this wave after {_count(k, 'step')}"),
-                    (percent(others[k]), f"off on {OTHERS} other new waves, in the middle"),
+                    (percent(off(w)), f"error on this sine after {_count(k, 'step')}"),
+                    (percent(others[k]), f"median error on {OTHERS} other new sines"),
                 ],
                 {
-                    "off on this wave in %": {
-                        "after all its steps": 100 * off(path[-1]),
-                        "step by step": 100 * off(w),
+                    "error on this sine, in %": {
+                        "after all steps": 100 * off(path[-1]),
+                        "per step": 100 * off(w),
                     }
                 },
                 {
-                    "Waves it has practised on": str(last * WAVES),
-                    "Points of the new wave": str(x.shape[1]),
+                    "Sines seen in meta-training": str(last * WAVES),
+                    "Points of the new sine": str(x.shape[1]),
                     "Weights": str(Many.count),
                 },
                 BOX,
@@ -251,106 +251,108 @@ def _count(k, what):
 
 def _practice(way, k):
     if way == "average":
-        return "It practises on one wave after the other. The blue curve is what it makes of the known points at this stage."
-    return "It practises how to begin. Each round asks: after a few steps on a new wave, how good would I be?"  # fmt: skip
+        return "Meta-training on one batch of sines after another. Blue: how the current initialization adapts to the known points."
+    return "Meta-training: the loss is measured after a few gradient steps on each task, and the initialization is updated to reduce it."  # fmt: skip
 
 
 def _new(way, k, off, over, pitch):
     if k == 0:
         return (
-            "A new wave, and a network that knows nothing."
+            "A new task and an untrained network."
             if way == "none"
-            else "Now a wave it has never seen, and only the known points of it. This is where it begins."
+            else "A new sine with only a few known points. The dashed line is the output before adaptation."
         )
     if not over:
-        return "One step after the other on the known points, with plain gradient descent."
+        return "Adaptation: plain gradient descent on the known points."
     if off < 0.35:
-        return "A few points and a few steps are enough. It knows what waves look like, and only had to find out which one this is."
+        return "A few points and a few steps are enough. The initialization already encodes what sines look like."
     if way == "none":
-        return "It comes closer to the points, and between them it has no idea."
+        return "It fits the points, but it is unconstrained between them."
     if way == "average":
-        return "It has learned the mean of all waves. From there it is still a long way to each single one."
+        return "It has learned the average of all sines, which is a poor initialization for any single one."
     if abs(pitch - 1) > 0.15:
-        return "Such a wave was never in its practice, and what it has learned to expect is wrong here."
-    return "Closer, but these points do not say enough about this wave."
+        return (
+            "This kind of task was not in the meta-training, and the learned prior is wrong here."
+        )
+    return "Better, but these points do not determine the sine."
 
 
-ROUNDS = Dial("rounds", "Rounds of practice, each with 16 waves", 1500, 50, 4000, whole=True)
+ROUNDS = Dial("rounds", "Meta-training iterations (16 tasks each)", 1500, 50, 4000, whole=True)
 
 QUICK = Lab(
-    "Learning to learn",
-    "Every task is a wave, and there are only a few points of it. The networks have practised on many other waves before. The gray wave is right. Dashed is where the network begins, blue what it says after a few steps on the known points. Click to choose the points yourself.",
+    "Meta-learning (MAML)",
+    "Every task is a sine wave with a few known points. The networks have been meta-trained on many other sines. Gray: target. Dashed: before adaptation. Blue: after a few gradient steps on the known points. Click to choose the points yourself.",
     {
         "maml": Method(
-            "The best place to begin (MAML)",
-            "It looks for first weights from which one step is enough. For that it has to calculate through the step, and so needs the bend of the cost.",
+            "MAML",
+            "Learns an initialization from which one gradient step gives a good fit. The gradient goes through the inner step, which requires second derivatives.",
             _frames("maml"),
         ),
         "first": Method(
-            "The same, the short way (FOMAML)",
-            "The slope after the step is taken as if it were the one before it. Half the work, and nearly as good.",
+            "First-order MAML (FOMAML)",
+            "Ignores the second derivatives. Half the computation, and nearly as good.",
             _frames("first"),
         ),
         "reptile": Method(
-            "Towards where it ends (Reptile)",
-            "Learn a wave for five steps and move the beginning a little to where that has led. Then the next wave.",
+            "Reptile",
+            "Takes five gradient steps on a task, moves the initialization a little towards the result, and goes on to the next task.",
             _frames("reptile"),
         ),
         "average": Method(
-            "Simply learn all of them",
-            "The usual training, on the points of all waves together. The same number of waves, but nobody asks what comes afterwards.",
+            "Joint training",
+            "Ordinary training on the points of all sines together, with the same number of tasks but without considering the adaptation.",
             _frames("average"),
         ),
         "none": Method(
-            "Without practice",
-            "Weights by lot, as with any new network.",
+            "No meta-training",
+            "Random initial weights.",
             _frames("none"),
         ),
     },
     (
-        Dial("high", "How high the new wave is", 1.5, 0.4, 2),
-        Dial("moved", "How far it is moved", 1.0, 0, 3.14),
-        Dial("pitch", "How fast it goes up and down. In practice always 1", 1, 0.5, 2),
+        Dial("high", "Amplitude of the new sine", 1.5, 0.4, 2),
+        Dial("moved", "Phase shift", 1.0, 0, 3.14),
+        Dial("pitch", "Frequency (always 1 in meta-training)", 1, 0.5, 2),
         ROUNDS,
-        Dial("points", "Points of it", 5, 1, 15, whole=True),
-        Dial("steps", "Steps on them", 10, 1, 40, whole=True),
+        Dial("points", "Known points", 5, 1, 15, whole=True),
+        Dial("steps", "Adaptation steps", 10, 1, 40, whole=True),
         Dial("seed", "Seed", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Five points are enough",
-            "After ten steps on five points it is 18 % off on a new wave, in the middle of 100 of them. Without practice it would be 107 %, worse than saying nothing at all.",
+            "MAML with five points",
+            "After ten steps on five points the median error over 100 new sines is 18 %. Without meta-training it would be 107 %, worse than predicting zero.",
             "maml",
         ),
         Example(
-            "Practice alone is not it",
-            "This network has seen just as many waves, but only learned to be right on average. Before the first step it is as good as the others: about 80 % off. After ten steps it still is 71 % off, and they are not.",
+            "Joint training is not enough",
+            "This network has seen the same number of sines, but was only trained for the average. Before adaptation it is as good as the others, about 80 % error. After ten steps it is still at 71 %.",
             "average",
         ),
         Example(
-            "Without the bend",
-            "Reptile only moves towards where five steps have led. It never looks back through a step, and comes nearly as far: 20 % off.",
+            "Reptile",
+            "Reptile only moves towards the weights reached after five steps, without second derivatives. It gets nearly as far: 20 % error.",
             "reptile",
         ),
         Example(
-            "A single point",
-            "One known point, and the whole wave moves with it. Many waves go through one point, so 52 % is about what can be had. Add points with a click and see how it falls.",
+            "One known point",
+            "A single point shifts the whole curve. Many sines pass through one point, so 52 % error is about the best possible. Click to add points and the error falls.",
             "maml",
             {"points": 1},
         ),
         Example(
-            "A wave it has never met",
-            "All its waves went up and down at the same speed. This one is faster, and practice has taught it something wrong: 127 % off, no better than a network that knows nothing.",
+            "Out of distribution",
+            "All sines in the meta-training had the same frequency. This one is higher, and the learned prior is wrong: 127 % error, no better than an untrained network.",
             "maml",
             {"pitch": 1.6},
         ),
         Example(
-            "Knowing nothing",
-            "A new network on the same five points. It meets them after a while, and between them it goes wherever it likes.",
+            "Without meta-training",
+            "An untrained network on the same five points. It fits them after a while, but between them its output is arbitrary.",
             "none",
             {"steps": 40},
         ),
     ),
-    clicks="Click to choose where the wave is measured",
+    clicks="Click to choose the known points",
     equal=False,
 )  # fmt: skip

@@ -88,7 +88,7 @@ class Training(InParts):
 
     def network(self, moment: int) -> np.ndarray:
         if moment >= len(self.moments):
-            raise InvalidInput(f"This training has {len(self.moments)} moments so far")
+            raise InvalidInput(f"This training has {len(self.moments)} snapshots so far")
         return self._networks[moment]
 
     def describe(self, since: int = 0) -> dict:

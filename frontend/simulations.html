@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ML-ViSSim: all simulations</title>
-<meta name="description" content="58 interactive simulations of how machines learn, from gradient descent to a transformer. Every number is really calculated, in your browser.">
+<meta name="description" content="58 interactive machine learning simulations: optimizers, neural networks, clustering, reinforcement learning, generative models and PINNs, in the browser.">
 <meta name="theme-color" content="#121417">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ML-ViSSim: all simulations">
-<meta property="og:description" content="58 interactive simulations of how machines learn, from gradient descent to a transformer. Every number is really calculated, in your browser.">
+<meta property="og:description" content="58 interactive machine learning simulations: optimizers, neural networks, clustering, reinforcement learning, generative models and PINNs, in the browser.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/simulations.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
-<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta property="og:image:alt" content="Two optimizers on a cost surface">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg">
 <script src="js/theme-first.js"></script>
@@ -21,43 +21,44 @@
 </head>
 <body>
 <header class="top">
-  <h1>See how a machine learns</h1>
-  <p class="lead">58 simulations that run in your browser. Change any number, play every step, and check the calculation yourself.</p>
+  <h1>Machine learning simulations</h1>
+  <p class="lead">58 interactive pages that run in the browser. Change any parameter, step through the computation, and export the results.</p>
   <p class="actions">
-    <a class="first" id="go-on" href="index.html?way=1">Start from nothing</a>
-    <a href="intro.html">How does a machine learn?</a>
-    <a href="guide.html">Read the guide</a>
-    <a href="https://github.com/Alihanesentas/ML-ViSSim">Code on GitHub</a>
+    <a class="first" id="go-on" href="index.html?way=1">Introduction in ten steps</a>
+    <a href="intro.html">Introduction</a>
+    <a href="guide.html">Guide</a>
+    <a href="https://github.com/Alihanesentas/ML-ViSSim">Source code</a>
   </p>
 </header>
 
+<nav id="categories" aria-label="Categories"></nav>
+
 <section id="way" aria-labelledby="way-title">
-  <h2 id="way-title">New here? One step after the other</h2>
-  <p>Ten ideas, each on a page of its own, with one thing to try. You need no mathematics to begin. Every other page looks more closely at one of them.</p>
+  <h2 id="way-title">Introduction in ten steps</h2>
+  <p>Ten ideas of machine learning, each with one example to run. No mathematics is required. The other pages cover each idea in more detail.</p>
   <ol></ol>
 </section>
 
 <h2 id="all">All simulations</h2>
 <div id="simulations"></div>
 
+<footer>
+  <span>Version 0.3.0</span>
+  <a href="https://github.com/Alihanesentas/ML-ViSSim/blob/main/CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/Alihanesentas/ML-ViSSim/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
+</footer>
+
 <section class="open" aria-labelledby="open-title">
-  <h2 id="open-title">Nothing is hidden</h2>
-  <p>No picture here is a prepared animation. This is one line of the third step of Adam, as the page writes it out. Type it into a calculator:</p>
+  <h2 id="open-title">Checking the results</h2>
+  <p>All results are computed while you watch. This is one line of the third step of Adam, as shown in the tab Formula. You can check it with a calculator:</p>
   <p class="sample"><span id="sample-formula">m = β₁ · m + (1 − β₁) · g</span><span id="sample-numbers">0.9 · 4.8056 + (1 − 0.9) · 28.61</span><b id="sample-value">= 7.186</b></p>
   <ul>
-    <li><b>Formula</b> A tab with every line of a step and the numbers it was worked out with.</li>
-    <li><b>Notebook</b> One click saves data, surface and algorithm as plain NumPy for Jupyter or Google Colab.</li>
-    <li><b>PyTorch</b> The notebook takes the same walk with PyTorch and prints the difference, for the twelve algorithms that both have.</li>
-    <li><b>Written twice</b> Each of the 36 algorithms exists in two versions, and a test makes both walk the same path.</li>
+    <li><b>Formula</b> Every line of a step with the numbers used.</li>
+    <li><b>Notebook</b> Export of the data, the surface and the algorithm as plain NumPy for Jupyter or Google Colab.</li>
+    <li><b>PyTorch</b> The notebook repeats the run with PyTorch and prints the difference, for the twelve algorithms that both have.</li>
+    <li><b>Two implementations</b> Each of the 36 algorithms is implemented twice, and a test compares their paths.</li>
   </ul>
-  <p class="limits">What it is not: a tool for training large models. The networks are small, so that every number in them can be shown. The code is open under the MIT license.</p>
+  <p class="limits">This is not a tool for training large models. The networks are small, so that all of their values can be shown. The code is available under the MIT license.</p>
 </section>
-
-<footer>
-  <span>made by <a href="https://github.com/Alihanesentas">relatone</a></span>
-  <span>Version 0.3.0</span>
-  <a href="https://github.com/Alihanesentas/ML-ViSSim/blob/main/CHANGELOG.md">What is new</a>
-  <a href="https://github.com/Alihanesentas/ML-ViSSim/blob/main/THIRD_PARTY_NOTICES.md">Data and work of others</a>
-</footer>
 </body>
 </html>

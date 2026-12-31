@@ -64,7 +64,7 @@ def test_the_page_shows_the_numbers_of_the_training(page, address):  # noqa: F81
     result = answer(page, address)
     agent = result["agents"][0]
     expect(page.locator("#now")).to_contain_text("Episode 300")
-    assert number(fact(page, "Error over all places")) == pytest.approx(
+    assert number(fact(page, "RMS error over all cells")) == pytest.approx(
         agent["history"]["error"][-1], rel=1e-3
     )
     assert number(fact(page, "Reward")) == pytest.approx(agent["history"]["reward"][-1], rel=1e-3)
@@ -136,12 +136,12 @@ def test_a_click_in_the_picture_changes_a_place_and_a_drag_does_not(page):
 @pytest.mark.parametrize(
     ("example", "says"),
     [
-        ("The cliff: Q-learning, SARSA", "No way from the start is better"),
-        ("No exploration gets stuck", "content with the small prize"),
-        ("Great expectations", "No way from the start is better"),
-        ("Slippery floor", "0.108 less than the best one"),
-        ("Backwards through a maze", "No way from the start is better"),
-        ("Believing only the last try", "3.09 less than the best one"),
+        ("Cliff walking: Q-learning and SARSA", "policy is optimal"),
+        ("No exploration gets stuck", "ends at the small reward"),
+        ("Optimistic initial values", "policy is optimal"),
+        ("Slippery floor", "0.108 less than the optimal one"),
+        ("Value propagation in a maze", "policy is optimal"),
+        ("Learning rate too high", "3.09 less than the optimal one"),
     ],
 )
 def test_the_examples_show_what_they_say(page, address, example, says):  # noqa: F811
@@ -149,21 +149,21 @@ def test_the_examples_show_what_they_say(page, address, example, says):  # noqa:
     expect(page.locator("#say")).to_contain_text(says)
     result = answer(page, address)
     start, first = result["maze"]["start"], result["agents"][0]
-    if example.startswith("The cliff"):
+    if example.startswith("Cliff walking"):
         quick, careful = (sum(a["history"]["reward"]) for a in result["agents"])
         assert careful > quick
         page.locator("#whose label", has_text="SARSA").click()
         expect(page.locator("#say")).to_have_text(
-            "It has found a way to the goal with 17 moves. The shortest has 13."
+            "It has learned a path to the goal with 17 moves. The shortest has 13."
         )
     if example == "Slippery floor":
         assert max(range(4), key=result["truth"][start].__getitem__) == 3
         assert max(range(4), key=first["frames"][-1]["table"][start].__getitem__) == 3
-    if example.startswith("Believing"):
+    if example.startswith("Learning rate"):
         calm = page.request.post(f"{address}train_agent", data=plan(page) | {"rate": 0.1}).json()
         gap = result["best"] - calm["agents"][0]["frames"][-1]["worth"]
         assert gap < 0.3
-    for tab in ("Moves", "Error of the values", "Learned way"):
+    for tab in ("Moves", "Value error", "Learned policy"):
         page.get_by_role("tab", name=tab).click()
         assert page.locator("[role=tabpanel]:visible svg path").count() >= len(result["agents"])
     expect(page.locator("#message")).to_be_empty()
@@ -180,7 +180,7 @@ def test_true_values_and_errors_can_be_shown(page):
 def test_too_much_work_is_explained(page):
     for name in ("SARSA", "Expected SARSA"):
         page.get_by_label(name, exact=True).check()
-    for name in ("Episodes", "Moves at most"):
+    for name in ("Episodes", "Maximum moves per episode"):
         page.get_by_label(name, exact=True).fill("1000")
         page.keyboard.press("Enter")
     expect(page.locator("#message")).to_contain_text("too long")

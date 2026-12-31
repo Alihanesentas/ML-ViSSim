@@ -1,24 +1,24 @@
 {
-  "law": { "text": "What has been measured. The method gets only the numbers and has to write down the equation itself. A table of your own replaces it.", "options": {
-    "spring": "Swings and slowly comes to rest.",
-    "hunters": "Two kinds of animals, one eats the other. Both numbers go up and down in turn.",
-    "pulse": "Swings that end in the same loop, wherever they begin.",
-    "pendulum": "Its law holds a sine, so powers alone can only come near it. Choose the candidates with sines.",
-    "growth": "One number that grows up to a limit.",
-    "butterfly": "The Lorenz system: three numbers, and tiny differences grow quickly.",
-    "furs": "Hares and lynxes in Canada, counted by furs from 1900 to 1920. Only 21 rows, and nobody knows the true law." } },
-  "noise": "How far the measurements are off, as a part of how much each variable varies. Noise hurts most where slopes are needed.",
-  "runs": "How many times it was measured from another start. More starts show more of the law than one long run.",
-  "moments": "How many times each run is measured. The run is not longer, only finer.",
-  "keep": "One candidate after another is left out, as long as the fit gets worse by less than this. High values give a short law, low ones keep terms that only fit noise.",
-  "power": "Up to which power the variables may be candidates, products such as x² y included. More candidates can hold more laws, but also more wrong ones.",
-  "waves": { "text": "What the law may be made of. A term that is not on the list can never be found.", "options": {
-    "powers": "Only the variables, their powers and products.",
+  "law": { "text": "The measured system. The method only sees the numbers and has to find the equation. A table of your own replaces it.", "options": {
+    "spring": "A damped oscillation.",
+    "hunters": "Lotka–Volterra: predator and prey populations that oscillate.",
+    "pulse": "An oscillator with a limit cycle: every start ends in the same loop.",
+    "pendulum": "A pendulum. Its equation contains a sine, so polynomials can only approximate it. Add trigonometric candidate functions.",
+    "growth": "Logistic growth.",
+    "butterfly": "The Lorenz system: three variables and a sensitive dependence on the initial state.",
+    "furs": "Hares and lynxes in Canada, estimated from fur records from 1900 to 1920. Only 21 rows, and the true equation is unknown." } },
+  "noise": "Standard deviation of the noise, relative to the spread of each variable. Noise is most harmful where derivatives are needed.",
+  "runs": "The number of runs with different initial states. More starts are more informative than one long run.",
+  "moments": "Samples per run. The runs do not get longer, only denser.",
+  "keep": "Terms are removed one by one while the error grows by less than this threshold. High values give a short equation, low values keep terms that only fit noise.",
+  "power": "The highest power of the candidate functions, products such as x² y included. More candidates can represent more equations, but also more wrong ones.",
+  "waves": { "text": "The library of candidate functions. A term that is not in it can never be found.", "options": {
+    "powers": "Only polynomials of the variables.",
     "waves": "Also sines and cosines of the variables." } },
-  "view": { "text": "Only how it is drawn. The law stays the same.", "options": {
-    "plane": "One variable against another, so that a swing becomes a loop.",
-    "time": "Every variable over the time, for one of the runs." } },
-  "data_seed": "The number the errors of the measurements are drawn from. The runs always begin at the same places.",
-  "slopes.window": "How many neighbouring moments are used to find one slope. Few leave the noise in, many smooth the movement away.",
-  "weak.window": "Over how many moments one sum goes. Wide ones average out noise, but blur quick changes. It never covers more than a third of a run."
+  "view": { "text": "Changes only the plot. The equation stays the same.", "options": {
+    "plane": "Phase portrait: one variable against another, so an oscillation becomes a loop.",
+    "time": "Every variable over time, for one of the runs." } },
+  "data_seed": "Seed of the measurement noise. The initial states stay the same.",
+  "slopes.window": "The window size for estimating a derivative. Small windows keep the noise, large ones smooth out the dynamics.",
+  "weak.window": "The width of the test functions in samples. Wide ones average out noise but blur fast changes. The width is limited to a third of a run."
 }
