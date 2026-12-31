@@ -23,6 +23,7 @@ import { colorOfEquation, drawFound, drawInside, drawShares, prepareInside } fro
 import { between } from "./table.js";
 import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
+import { begin, showLab, stepLab } from "./lab.js";
 import { connectTest, leaveTest, showTest, testOf } from "./test.js";
 
 const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
@@ -76,7 +77,7 @@ async function update(then) {
     again = false;
     try {
       if (!(await understand())) break;
-      const { plan } = state, body = { ...asked(plan), through: state.through };
+      const { plan } = state, body = { ...asked(plan), through: state.through, ground: "way" };
       const result = await post("run_playground", body);
       if (again) continue;
       state.asked = structuredClone(body);
@@ -154,7 +155,7 @@ function show(result, plan) {
   $("time").max = Math.max(state.result.last, 1);
   for (const id of ["stage", "facts", "record"]) $(id).inert = false;
   const { surface, axes } = result;
-  if (surface) {
+  if (surface && axes) {
     scene.names = [...axes, "cost"];
     const lowest = Math.min(...surface.cost.flat());
     const same = before?.surface && JSON.stringify(before.surface) === JSON.stringify(surface);
@@ -195,6 +196,7 @@ function show(result, plan) {
   setTime(state.playing ? state.time : state.result.last);
   showPieces();
   showHand();
+  if (result.seen) showLab();
 }
 
 // ---- Can the answer be trusted?
@@ -292,8 +294,8 @@ function setTime(time) {
   const end = askedUpTo(k);
   $("now").textContent = `Step ${k} of ${result.last}${end === null ? "" : `, ${result.begins} up to ${short(end, 3)}`}`;
   // Standing still, the balls glide to their step. They follow the clock while it runs.
-  if (!$("space").hidden) scene.setTime(state.time, !state.playing);
-  if (state.shown?.result === result && state.shown.k === k) return;
+  stepLab();
+  return;
   state.shown = { result, k };
   if (!$("map").hidden) showMap();
   else if (!$("inside").hidden) showInside();
@@ -1094,6 +1096,7 @@ const TOUR = [
 showPages();
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
+begin({ state, valuesOf, asked: () => asked(state.plan) });
 connect();
 // The page list leads here twice: to the models, and to the equations.
 const first = new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;
