@@ -32,7 +32,7 @@ def ahead(way, digits=0, learn=80, neurons=300, seeds=6, long=30.0):
     ends = []
     for seed in range(seeds):
         world = chaos._world(28, seed, long)
-        found, _cloud = chaos._foretold(way, 28, digits, long, learn, neurons, seed)
+        found, *_ = chaos._foretold(way, 28, digits, long, learn, neurons, seed)
         ends.append(chaos.right_until(found, world.truth, world.size))
     return np.median(ends)
 
@@ -50,7 +50,7 @@ def test_a_network_foretells_what_nobody_told_it():
 
 def test_the_climate_stays_right_when_the_weather_is_lost():
     world = chaos._world(28, 0, 30.0)
-    found, _cloud = chaos._foretold("echo", 28, 0, 30.0, 80, 300, 0)
+    found, *_ = chaos._foretold("echo", 28, 0, 30.0, 80, 300, 0)
     # The highest places and the average height of the last half.
     late, true = found[-750:, 2], world.past[:, 2]
     assert late.max() == pytest.approx(true.max(), abs=4)

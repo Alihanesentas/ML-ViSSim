@@ -1,10 +1,13 @@
 """Networks that grow: evolution chooses the weights of a network, its shape, or both, and no slope is used."""
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 
 import numpy as np
 
+from core.told import equation, largest, line
 from labs.lab import (
     Choice,
     Dial,
@@ -82,6 +85,8 @@ class Round:
     scores: list
     sketch: object  # a function that draws it
     facts: dict = field(default_factory=dict)
+    math: Callable = lambda _task: []  # how it answers for a point of the task
+    steps: list = field(default_factory=list)  # the equations of the change that led here
 
 
 def _soft(x):
@@ -138,8 +143,8 @@ class Genome:
     def copy(self):
         return Genome(self.book, {k: [*v] for k, v in self.links.items()}, dict(self.kinds))
 
-    def answer(self, inputs):
-        """The result for every row of inputs."""
+    def answer(self, inputs, told=None):
+        """The result for every row of inputs. `told` gets what went into the result: (from, weight, output)."""
         place, into = self.book.place, {k: ([], []) for k in self.kinds}
         for a, b, weight, on in self.links.values():
             if on:
@@ -152,6 +157,8 @@ class Genome:
         for k in order:
             from_, weights = into[k]
             total = np.array(weights) @ done[[row[a] for a in from_]] if from_ else 0 * done[0]
+            if told is not None and k == self.book.out:
+                told += [(a, w, done[row[a]]) for a, w in zip(from_, weights, strict=True)]
             done[row[k]] = KINDS[self.kinds[k]](total)
         return done[row[self.book.out]]
 
@@ -286,12 +293,43 @@ def _from_zero(at):
     return np.column_stack([(at[:, :2] + 1) / 2, np.ones(len(at))])
 
 
+def _worst(task, out):
+    """The point with the largest error."""
+    return int(np.abs(out - task.wanted).argmax())
+
+
+def _of_genome(one, _task, inputs_of, wanted, at=None):
+    """The output node for one point: weights times the outputs of the nodes before it."""
+    told, inputs = [], inputs_of(_task)
+    out = one.answer(inputs, told)
+    at = _worst(_task, out) if at is None else at
+    rows = [
+        line(f"w_{a + 1}*o_{a + 1}", w * o[at], **{f"w_{a + 1}": w, f"o_{a + 1}": o[at]})
+        for a, w, o in told
+    ]
+    total, kind = sum(row["value"] for row in rows), one.kinds[one.book.out]
+    text = {
+        "sigmoid": "sigmoid(4.9*z)",
+        "sine": "sin(2*z)",
+        "bell": "exp(-min(4*z^2, 50))",
+        "line": "z",
+    }[kind]
+    where = f"point {at + 1}" if wanted else "the connection it paints first"
+    found = (
+        [equation(f"Output node for {where}", largest(rows, 8, total), total=("z", total))]
+        if rows
+        else []
+    )
+    return [*found, equation("Its activation", line(f"p = {text}", out[at], z=total))]
+
+
 def growing(task, s):
     for best, group, species in neat(task, s):
         yield Round(
             lambda at, best=best: best.answer(_from_zero(at)), [one.score for one in group],
             lambda best=best, species=species: [*_genome(best), *_species(species, s.members)],
             {"Hidden nodes": str(best.hidden()), "Connections": str(sum(link[3] for link in best.links.values())), "Species": str(len(species))},
+            partial(_of_genome, best, inputs_of=lambda task: _from_zero(task.inputs), wanted=True),
         )  # fmt: skip
 
 
@@ -321,6 +359,34 @@ def _large(weights, inputs):
     return _soft(3 * np.tanh(inputs @ weights[:3]) @ weights[3])
 
 
+def _of_painting(best, weights, task):
+    """The first weight of the large network, and how that one answers for a point."""
+    k = int(np.abs(weights[0]).argmax())
+    painted_ = _of_genome(best, task, lambda _task: SHEET, False, at=k)
+    p = painted_[-1]["rows"][0]["value"]
+    text = "W = 5*sign(p)*max(min(abs(p), 1) - 0.2, 0)/0.8"
+    size = line(text, weights[0, k], p=p)
+    out = _large(weights, task.inputs)
+    at = _worst(task, out)
+    inner = np.tanh(task.inputs[at] @ weights[:3])
+    rows = [
+        line(f"3*V_{j}*h_{j}", 3 * v * h, **{f"V_{j}": v, f"h_{j}": h})
+        for j, (v, h) in enumerate(zip(weights[3], inner, strict=True), 1)
+        if v
+    ]
+    whole = 3 * inner @ weights[3]
+    answer = equation(
+        f"The large network at point {at + 1}", largest(rows, 6, whole), total=("s", whole)
+    )
+    last = equation("Its output", line("q = sigmoid(s)", out[at], s=whole))
+    return [
+        *painted_,
+        equation(f"Weight from x to hidden node {k + 1}", size),
+        *([answer] if rows else []),
+        last,
+    ]
+
+
 def painting(task, s):
     """HyperNEAT (Stanley, D'Ambrosio and Gauci 2009)."""
     kinds = ("sigmoid", "sine", "bell", "line")
@@ -331,6 +397,7 @@ def painting(task, s):
             lambda at, w=weights: _large(w, at), [one.score for one in group],
             lambda best=best, w=weights: [*_genome(best, low=-0.5), *_painting(w)],
             {"Hidden nodes of the CPPN": str(best.hidden()), "Weights it generates": str(4 * WIDE), "Species": str(len(species))},
+            partial(_of_painting, best, weights),
         )  # fmt: skip
 
 
@@ -394,14 +461,50 @@ class Shape:
         return np.concatenate(slopes[::-1])
 
 
+def _of_shape(shape, row, task):
+    """The output of a network with fixed layers for the point with the largest error."""
+    now, layers = task.inputs[:, :2], shape.layers(row)
+    for weights in layers[:-1]:
+        now = shape.bend(now @ weights[:-1] + weights[-1])
+    out = shape.answer(row, task.inputs)
+    at, last = _worst(task, out), layers[-1]
+    pairs = enumerate(zip(last[:-1, 0], now[at], strict=True), 1)
+    rows = [line(f"w_{j}*h_{j}", w * h, **{f"w_{j}": w, f"h_{j}": h}) for j, (w, h) in pairs]
+    whole = float(now[at] @ last[:-1, 0])
+    z = whole + last[-1, 0]
+    return [
+        equation(
+            f"Output neuron for point {at + 1}",
+            largest(rows, 8, whole),
+            line("b", last[-1, 0]),
+            total=("z", z),
+        ),
+        equation("Its activation", line("p = sigmoid(z)", out[at], z=z)),
+    ]
+
+
+def _adam(k, old, new, slow, fast, rate, up):
+    """The step of the first weight, with both averages of Adam."""
+    names = {"m": slow[0], "v": fast[0], "k": k}
+    m, v = slow[0] / (1 - 0.9**k), fast[0] / (1 - 0.999**k)
+    sign = "+" if up else "-"
+    text = f"W = W_old {sign} η*m_hat/(sqrt(v_hat) + 1e-8)"
+    return equation(
+        f"Step {k} of the first weight (Adam)",
+        line("m_hat = m/(1 - 0.9^k)", m, m=names["m"], k=k),
+        line("v_hat = v/(1 - 0.999^k)", v, v=names["v"], k=k),
+        line(text, new[0], W_old=old[0], η=rate, m_hat=m, v_hat=v),
+    )
+
+
 def _net(s):
     return Shape([s.nodes] * s.layers)
 
 
-def _fixed(shape, row, scores, **facts):
+def _fixed(shape, row, scores, steps=(), **facts):
     return Round(
         lambda at, row=row: shape.answer(row, at), scores,
-        lambda row=row: _layers(shape, row), {"Weights": str(shape.many), **facts},
+        lambda row=row: _layers(shape, row), {"Weights": str(shape.many), **facts}, partial(_of_shape, shape, row), steps,
     )  # fmt: skip
 
 
@@ -409,17 +512,25 @@ def weights(task, s):
     """Such and others 2017: no crossing, only noise on the weights, and the best twenty have children."""
     rng, shape = task.rng, _net(s)
     group = [shape.start(rng) for _ in range(s.members)]
-    scores = [task.score(shape.answer(row, task.inputs)) for row in group]
+    scores, steps = [task.score(shape.answer(row, task.inputs)) for row in group], []
     while True:
         order = np.argsort(-np.array(scores), kind="stable")
-        yield _fixed(shape, group[order[0]], scores)
+        yield _fixed(shape, group[order[0]], scores, steps)
         parents = order[: max(s.members // 5, 1)]
         born, new = [group[order[0]]], [scores[order[0]]]
         while len(born) < s.members and not task.over:
-            born.append(
-                group[parents[rng.integers(len(parents))]] + s.noise * rng.normal(size=shape.many)
-            )
+            parent, noise = group[parents[rng.integers(len(parents))]], rng.normal(size=shape.many)
+            born.append(parent + s.noise * noise)
             new.append(task.score(shape.answer(born[-1], task.inputs)))
+            if new[-1] > max(new[1:-1], default=-1):
+                change = line(
+                    "W = W_old + σ*z_1", born[-1][0], W_old=parent[0], σ=s.noise, z_1=noise[0]
+                )
+                costs = line("F_best", new[0]), line("F_new", new[-1])
+                steps = [
+                    equation("First weight of the best child", change),
+                    equation("Fitness of the best parent and of this child", costs, best="max"),
+                ]
         group, scores = born, new
 
 
@@ -429,25 +540,43 @@ def cloud(task, s):
     rng, shape = task.rng, _net(s)
     row, slow, fast, k = shape.start(rng), 0.0, 0.0, 0
     half = max(s.members // 2, 2)
-    middle = task.score(shape.answer(row, task.inputs))
+    middle, steps = task.score(shape.answer(row, task.inputs)), []
     while True:
         throws = rng.normal(size=(half, shape.many))
         throws = np.concatenate([throws, -throws])
         scores = [task.score(shape.answer(row + s.width * t, task.inputs)) for t in throws]
-        yield _fixed(shape, row, [middle, *scores])
+        yield _fixed(shape, row, [middle, *scores], steps)
         rank = np.empty(len(scores))
         rank[np.argsort(scores, kind="stable")] = np.arange(len(scores))
         way = (rank / (len(scores) - 1) - 0.5) @ throws / (len(scores) * s.width)
         k += 1
         slow, fast = 0.9 * slow + 0.1 * way, 0.999 * fast + 0.001 * way**2
+        old = row
         row = row + s.rate * (slow / (1 - 0.9**k)) / (np.sqrt(fast / (1 - 0.999**k)) + 1e-8)
+        many, ups = len(scores), rank / (len(scores) - 1) - 0.5
+        parts_ = [
+            line(
+                f"u_{i}*z_{i}/(n*σ)",
+                u * t / (many * s.width),
+                **{f"u_{i}": u, f"z_{i}": t, "n": many, "σ": s.width},
+            )
+            for i, (u, t) in enumerate(zip(ups, throws[:, 0], strict=True), 1)
+        ]
+        steps = [
+            equation(
+                "Gradient of the first weight, from ranks u and noise z",
+                largest(parts_, 6, way[0]),
+                total=("g", way[0]),
+            ),
+            _adam(k, old, row, slow, fast, s.rate, True),
+        ]
         middle = task.score(shape.answer(row, task.inputs))
 
 
 def slope(task, s):
     """For comparison: the same network, trained the usual way with Adam."""
     shape = _net(s)
-    row, slow, fast, k = shape.start(task.rng), 0.0, 0.0, 0
+    row, slow, fast, k, steps = shape.start(task.rng), 0.0, 0.0, 0, []
     while True:
         scores = []
         for _ in range(5):
@@ -457,8 +586,10 @@ def slope(task, s):
             way = shape.slope(row, task.inputs, task.orange.astype(float))
             k += 1
             slow, fast = 0.9 * slow + 0.1 * way, 0.999 * fast + 0.001 * way**2
+            old = row
             row = row - s.rate * (slow / (1 - 0.9**k)) / (np.sqrt(fast / (1 - 0.999**k)) + 1e-8)
-        yield _fixed(shape, row, scores)
+            steps = [_adam(k, old, row, slow, fast, s.rate, False)]
+        yield _fixed(shape, row, scores, steps)
 
 
 def _trained(task, plan, looks=40):
@@ -492,6 +623,7 @@ def aging(task, s):
             lambda at, b=best: b[0].answer(b[1], at), [one[2] for one in group],
             lambda b=best, g=tuple(group): [*_layers(b[0], b[1], low=-0.7), *_ages(g)],
             {"Best architecture": " – ".join(map(str, best[0].sizes)) + f", {best[0].kind}", "Architectures tried": str(age)},
+            partial(_of_shape, best[0], best[1]),
         )  # fmt: skip
         some = rng.choice(len(group), min(s.drawn, len(group)), replace=False)
         parent = group[max(some, key=lambda k: group[k][2])][0]
@@ -695,7 +827,16 @@ def _frames(way, s):
                 **one.facts,
             },
             BOX,
+            [*one.math(task), _fitness(task, one.answer(task.inputs)), *one.steps],
         )  # fmt: skip
+
+
+def _fitness(task, out):
+    off = np.abs(out - task.wanted).sum()
+    return equation(
+        "Fitness, from the errors of all points",
+        line("F = (1 - S/N)^2", (1 - off / len(out)) ** 2, S=off, N=len(out)),
+    )
 
 
 def _say(task):

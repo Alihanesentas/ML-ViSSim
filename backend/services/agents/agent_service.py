@@ -102,6 +102,10 @@ class AgentService:
                         "places": walk["places"],
                         "actions": walk["actions"],
                         "values": walk["values"],
+                        # What every move was calculated with, for the equations of the page.
+                        "before": walk["before"],
+                        "ahead": walk["ahead"],
+                        "aims": walk["aims"],
                         "slips": walk["slips"],
                         "worth": worth(world, table, habits.discount),
                     }
@@ -138,6 +142,7 @@ def learn(rule: str, world: World, habits: Habits):
         cell, total, end = maze.start, 0.0, FREE
         action = choose(cell)
         places, actions, values, slips = [cell], [], [], []
+        olds, aheads, aims = [], [], []
         for move in range(habits.limit):
             way = action
             if slip and rng.random() < slip:
@@ -145,17 +150,21 @@ def learn(rule: str, world: World, habits: Habits):
                 slips.append(move)
             there = targets[cell][way]
             reward, end = rewards[there], cells[there]
-            after = None
+            after = ahead = None
             if end != FREE:
                 aim = reward
             elif rule == "sarsa":
                 after = choose(there)
-                aim = reward + discount * table[there][after]
+                ahead = table[there][after]
+                aim = reward + discount * ahead
             else:
                 ahead = max(table[there])
                 if rule == "expected":
                     ahead = (1 - explore) * ahead + explore * sum(table[there]) / 4
                 aim = reward + discount * ahead
+            olds.append(table[cell][action])
+            aheads.append(ahead)
+            aims.append(aim)
             table[cell][action] += rate * (aim - table[cell][action])
             places.append(there)
             actions.append(action)
@@ -171,6 +180,9 @@ def learn(rule: str, world: World, habits: Habits):
             "places": places,
             "actions": actions,
             "values": values,
+            "before": olds,
+            "ahead": aheads,
+            "aims": aims,
             "slips": slips,
             "reward": total,
             "moves": len(actions),

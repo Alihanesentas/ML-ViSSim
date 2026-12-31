@@ -11,6 +11,7 @@ import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { plot } from "../core/plot.js";
+import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 
@@ -138,6 +139,7 @@ const way = (axis) => (axis ? "vertically" : "horizontally");
 
 function showFacts(run, k) {
   const now = run.frames?.[k];
+  tell(now?.math, now?.step);
   showScores([[percent(now?.test), "test accuracy"], [percent(now?.train), "training accuracy"]]);
   $("say").textContent = now ? words(run, k, now) : "Click in the plane to add points. Each class needs some before training can start.";
   const weights = run.method === "street" ? run.learned.map((i) => run.weightAt(k, i)) : [];

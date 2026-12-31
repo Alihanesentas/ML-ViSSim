@@ -27,7 +27,7 @@ class Log {
       this.result = result;
       const { runs, learned } = result, more = learned.length - MOST_WEIGHTS;
       this.columns = [["step", (k) => k],
-        ...runs.flatMap((run, i) => [[runs.length > 1 ? `cost, ${run.name}` : "cost", (k) => run.cost[k], run.color], ...(i ? [] : [["change", (k) => (k && k < run.cost.length ? run.cost[k] - run.cost[k - 1] : undefined)], ["test cost", (k) => run.new?.[k]], ["gradient norm", (k) => run.slope?.[k]]])]),
+        ...runs.flatMap((run, i) => [[runs.length > 1 ? `cost, ${run.name}` : "cost", (k) => run.cost[k], run.color], ...(i ? [] : [["change", (k) => (k && k < run.cost.length ? run.cost[k] - run.cost[k - 1] : undefined)], ...(run.valid ? [["validation cost", (k) => run.valid[k]]] : []), ["test cost", (k) => run.new?.[k]], ["gradient norm", (k) => run.slope?.[k]]])]),
         ...learned.slice(0, MOST_WEIGHTS).map((name, i) => [name, (k) => runs[0].path[k]?.[i]])];
       this.head.replaceChildren(...this.columns.map(([name, , color]) => element("span", { role: "columnheader", ...(color ? { style: `--run:var(${color})`, class: "ran" } : {}) }, name)), ...(more > 0 ? [element("span", { class: "rest" }, `and ${more} more weights`)] : []));
       this.body.style.height = `${(result.last + 1) * TALL}px`;

@@ -14,6 +14,7 @@ import { trainOnCard } from "./card.js";
 import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "../core/planform.js";
 import { drawPoints } from "../core/sketch.js";
 import { fill } from "../core/slider.js";
+import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 
@@ -199,6 +200,7 @@ function setFrame(frame) {
 
 function drawFacts(k) {
   const { job, walk, moment, way, noise } = state, now = played(), learned = job.moments[moment];
+  tell(now.math?.[k - 1], k);
   const { floor } = walk, end = walk.distance.at(-1);
   showScores([[end.toFixed(3), "from generated points"], [floor.mean.toFixed(3), "between two samples of real points"]]);
   $("say").textContent = verdict(walk, learned);

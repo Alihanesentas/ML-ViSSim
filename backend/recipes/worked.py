@@ -14,6 +14,7 @@ import numpy as np
 
 from algorithms import BaseAlgorithm
 from algorithms.own_rule import OwnRule
+from core.told import packed
 from models import BaseModel
 from recipes import RECIPES
 from recipes.own import rule_recipe, safe
@@ -43,6 +44,26 @@ WORDS = {
 
 def can_show(algorithm: BaseAlgorithm) -> bool:
     return algorithm.name not in TOO_MANY
+
+
+def told_steps(
+    model: BaseModel,
+    algorithm: BaseAlgorithm,
+    data: Dataset,
+    start: np.ndarray,
+    first: int,
+    many: int,
+) -> list[list[dict]]:
+    """For algorithms that work with many places at once: the equations that each step says."""
+    algorithm.telling, w, memory, steps = True, np.array(start, dtype=float), {}, []
+    with np.errstate(all="ignore"):
+        for t in range(first + many):
+            if algorithm.finished(t):
+                break
+            w = algorithm.step(model, data, w, t, memory)
+            if t >= first:
+                steps.append(packed(list(algorithm.told)))
+    return steps
 
 
 def recipe_text(algorithm: BaseAlgorithm) -> tuple[str, str]:
@@ -129,7 +150,17 @@ def _run(lines, names, shown, comments, ready) -> None:
             value = _value(names.get(entry["name"]))
             if value is not None:
                 name = entry["name"]
-                shown.append(entry | {"name": GREEK.get(name, name), "value": value})
+                parts = np.ravel(names[name]).astype(float)
+                shown.append(
+                    entry
+                    | {"name": GREEK.get(name, name), "value": value}
+                    # The same as numbers, for the equations of the lab.
+                    | {
+                        "parts": parts.tolist()
+                        if parts.size < 3 and np.isfinite(parts).all()
+                        else []
+                    }
+                )
 
 
 def _comments(text: str) -> dict[int, str]:
