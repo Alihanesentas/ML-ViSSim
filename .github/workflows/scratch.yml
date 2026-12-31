@@ -29,7 +29,7 @@ jobs:
       - run: pip install -q -r requirements-browser.txt
       - run: playwright install --with-deps chromium --only-shell
       - run: |
-          pytest -q --tb=short -rf tests/browser --ignore tests/browser/test_site.py 2>&1 | grep -E "^(FAILED|ERROR|E  |[0-9]+ (passed|failed)|tests/browser.*: in)" | cut -c1-500 | sed 's/^/RES /'
+          pytest -q --tb=short -rf tests/browser/test_first_visit.py tests/browser/test_look.py 2>&1 | grep -E "^(FAILED|ERROR|E  |[0-9]+ (passed|failed)|tests/browser.*: in)" | cut -c1-500 | sed 's/^/RES /'
         env: {PART: "${{ matrix.part }}/6"}
   shots:
     if: "!contains(github.event.head_commit.message, 'noshots')"
