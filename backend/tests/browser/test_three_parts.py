@@ -138,10 +138,10 @@ def test_the_loss_shows_both_curves_and_the_lowest_validation_cost(lab):
     lab.wait_for_timeout(400)
     screen = lab.locator("[data-screen=loss]")
     expect(screen).to_be_visible()
-    expect(screen.locator("select")).to_have_value("split")
+    expect(screen.get_by_label("Shown")).to_have_value("split")
     expect(screen.locator("tspan")).to_have_text(["train", "validation"])
     best = lab.evaluate(f"{RUN}.valid.indexOf(Math.min(...{RUN}.valid))")
-    expect(screen.locator(".said")).to_contain_text(f"at step {best} of")
+    expect(screen.locator(".said")).to_contain_text(f"step {best} of")
     expect(screen.locator("svg.plot")).to_contain_text(f"lowest validation cost, step {best}")
     # A click on the mark goes to that step.
     screen.locator("svg.plot circle[fill=transparent]").click(force=True)

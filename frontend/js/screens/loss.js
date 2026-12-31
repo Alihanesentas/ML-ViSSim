@@ -57,7 +57,7 @@ export const loss = {
       plot(chart, { x: { title: "Step", range: [0, Math.max(last, 1)] }, y: { title: alone ? "Cost" : "Cost, dashed: validation", log }, legend: true, cursor: step, lines: drawn,
         references: alone && end !== null ? [{ axis: "x", at: end, name: "lowest validation cost, step", top: true }] : [],
         dots: curves.map((one, i) => ({ color: colorOf(one), radius: 5, onpick: desk.does.goTo, points: ends[i] === null ? [] : [[ends[i], one.valid[ends[i]], `Step ${ends[i]}, validation cost ${short(one.valid[ends[i]])}. Click to go there`, true]] })) });
-      desk.say(end === null ? "" : alone ? `lowest validation cost at step ${end} of ${curves[0].valid.length - 1}` : `lowest validation cost: ${curves.map(({ name }, i) => `${name} step ${ends[i]}`).join(", ")}`);
+      desk.say(end === null ? "" : alone ? `lowest validation: step ${end} of ${curves[0].valid.length - 1}` : `lowest validation: ${curves.map(({ name }, i) => `${name} step ${ends[i]}`).join(", ")}`);
     }
 
     /** The two costs at this step, and the lowest one of every run. */
