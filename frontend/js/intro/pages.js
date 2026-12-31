@@ -58,7 +58,8 @@ function paint({ part, canvas, labels, time }, numbers) {
   if (!source.clientWidth) return;
   if (part.runs !== runs) scene.setRuns(runs = part.runs);
   const { space, turning } = scene.cameras;
-  space.position.set(...(part.from ?? [2.1, 3.9, 3.4]));
+  // A little further away than in a wide window: the names at the axes need the room.
+  space.position.set(...(part.from ?? [2.1, 3.9, 3.4])).multiplyScalar(1.1);
   turning.target.set(0, 0.3, 0);
   space.lookAt(turning.target);
   scene.setTime(time);
