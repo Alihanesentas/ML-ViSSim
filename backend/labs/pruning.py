@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.told import equation, line, note
 from labs.digits import SIDE, pictures
 from labs.flat import Flat, Steps, chances
 from labs.lab import (
@@ -19,6 +20,7 @@ from labs.lab import (
     percent,
     words,
 )
+from labs.losses import cross_entropy, share
 
 LEARN, ROWS, STEPS, RATE = 1300, 48, 500, 0.01
 NEURONS = 32
@@ -34,13 +36,15 @@ def data():
 def learn(net, mask, steps, rng):
     """Goes on learning. What was cut stays cut."""
     x, y, *_ = data()
-    adam = Steps(len(net.w), RATE)
+    adam, last = Steps(len(net.w), RATE), None
     net.w = net.w * mask
     for _ in range(steps):
         some = rng.integers(0, len(x), ROWS)
         seen = net.through(x[some])
+        last = chances(seen[-1])[np.arange(ROWS), y[some]]
         pull = (chances(seen[-1]) - ANSWERS[y[some]]) / ROWS
         net.w = (net.w + adam.step(net.slopes(seen, pull) * mask)) * mask
+    return last
 
 
 def right(net):
@@ -106,24 +110,28 @@ def _whole(seed):
     return start, net.w
 
 
-def _rounds(way, s):
+def _rounds(way, s, math=None):
     """After every cut, and after learning on: (share left, was it only just cut, weights, mask, right)."""
     rng = np.random.default_rng([s.seed, 22])
     start, learned = _whole(s.seed)
     net = Flat(SIZES, np.random.default_rng([s.seed, 23]))
     other = net.w.copy()
     net.w, mask = learned.copy(), np.ones(len(start))
+    math = [] if math is None else math
+    math.append([])
     yield 1.0, False, net.w, mask, right(net)
     worth = {"slope": by_slope, "harm": by_harm, "chance": by_chance, "neurons": by_neuron}.get(
         way, by_size
     )
     for k in range(1, s.rounds + 1):
         left = (s.left / 100) ** (k / s.rounds)
-        mask = cut(net, mask, worth(net, rng), left)
+        old, points = mask, worth(net, rng)
+        mask = cut(net, mask, points, left)
+        math.append(_weighed(way, net, points, old, mask, s, k))
         if way in ("ticket", "fresh"):
             net.w = (start if way == "ticket" else other) * mask
             yield left, True, net.w, mask, right(net)
-            learn(net, mask, STEPS, rng)
+            math.append(_trained(learn(net, mask, STEPS, rng)))
             yield left, False, net.w, mask, right(net)
             if way == "fresh":
                 # The connections are those of the ticket, so the next cut needs its weights.
@@ -132,8 +140,72 @@ def _rounds(way, s):
             continue
         net.w = net.w * mask
         yield left, True, net.w, mask, right(net)
-        learn(net, mask, s.again, rng)
+        math.append(_trained(learn(net, mask, s.again, rng)))
         yield left, False, net.w, mask, right(net)
+
+
+def _trained(last):
+    """The loss of the last step of learning."""
+    if last is None:
+        return []
+    return [
+        cross_entropy(last, f"Loss of the last fine-tuning step, batch of {ROWS} (cross-entropy)")
+    ]
+
+
+def _weighed(way, net, points, old, mask, s, k):
+    """How many weights stay, and what the last one that stays and the first one that goes are worth."""
+    free = ~net.shifts
+    count, whole = int(mask[free].sum()), int(free.sum())
+    part = (s.left / 100) ** (k / s.rounds)
+    found = [
+        equation(
+            f"Weights that stay after round {k} of {s.rounds}",
+            line("q = r^(k/R)", part, r=s.left / 100, k=k, R=s.rounds),
+            line("K = floor(q*N + 0.5)", count, q=part, N=whole) if count > 1 else line("K", count),
+        )
+    ]
+    stays = np.flatnonzero(free & (mask > 0))
+    goes = np.flatnonzero(free & (old > 0) & (mask == 0))
+    names = {"weakest that stays": stays[points[stays].argmin()]}
+    if len(goes):
+        names["strongest that goes"] = goes[points[goes].argmax()]
+    x, y, *_ = data()
+    seen, sure, rows = net.through(x), None, []
+    if way == "harm":
+        sure = by_harm(net, None)
+    if way == "slope":
+        sure = net.slopes(seen, (chances(seen[-1]) - ANSWERS[y]) / len(x))
+    for name, i in names.items():
+        letter = "ab"[len(rows)]
+        w = {f"w_{letter}": net.w[i]}
+        if way == "harm":
+            row = line(
+                f"h_{letter}*w_{letter}^2/2",
+                points[i],
+                **w,
+                **{f"h_{letter}": 2 * sure[i] / net.w[i] ** 2 if net.w[i] else 0},
+            )
+        elif way == "slope":
+            row = line(f"abs(w_{letter}*g_{letter})", points[i], **w, **{f"g_{letter}": sure[i]})
+        elif way == "neurons":
+            (into, _), (out, _) = net.parts()
+            at = i % NEURONS if i < SIDE**2 * NEURONS else (i - (SIDE**2 + 1) * NEURONS) // 10
+            a, b = np.linalg.norm(into[:, at]), np.linalg.norm(out[at])
+            row = line(f"u_{letter}*v_{letter}", a * b, **{f"u_{letter}": a, f"v_{letter}": b})
+        elif way == "chance":
+            row = note(name, points[i])
+        else:
+            row = line(f"abs(w_{letter})", points[i], **w)
+        rows.append(row)
+    leads = {
+        "harm": "Estimated increase of the loss, h is the second derivative",
+        "slope": "Weight times gradient",
+        "neurons": "Norm of the input weights u times norm of the output weights v of a neuron",
+        "chance": "Random number of each weight",
+    }
+    lead = leads.get(way, "Magnitude")
+    return [*found, equation(f"{lead}: {', '.join(names)}", *rows)]
 
 
 BOX = (0, 1.6, 16, 9)
@@ -166,10 +238,11 @@ def _frames(way):
             words([(4.6, 2.85), (LEFT + WIDE / 2, 2.55)], ["32 neurons", "remaining weights"], color="soft", size=12),
         ]  # fmt: skip
         free = ~Flat(SIZES, np.random.default_rng(0)).shifts
-        x, *_ = data()
+        x, *_, fresh = data()
         dark = np.repeat(x.mean(axis=0) < 0.01, NEURONS)
         cuts, after, big, whole = [], [], None, None
-        rounds = list(_rounds(way, s))
+        math = []
+        rounds = list(_rounds(way, s, math))
         for step, (left, just, w, mask, good) in enumerate(rounds):
             net = Flat(SIZES, np.random.default_rng(0))
             net.w = w
@@ -217,6 +290,7 @@ def _frames(way):
                     "Remaining weights on pixels that are nearly always dark": percent(idle),
                 },
                 BOX,
+                [*math[step], share(round(good * len(fresh)), len(fresh), "Test accuracy")],
             )
 
     return run
