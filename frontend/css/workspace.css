@@ -1,8 +1,8 @@
 /* The lab: a desk of screens with a panel at three of its sides. Each panel is open, a thin strip, or away. */
-[data-lab] { --at-left: var(--left); --at-right: var(--right); --at-bottom: var(--bottom); }
-[data-lab][data-left=strip] { --at-left: 40px; }
-[data-lab][data-right=strip] { --at-right: 40px; }
-[data-lab][data-bottom=strip] { --at-bottom: 36px; }
+[data-lab] main { --at-left: var(--left); --at-right: var(--right); --at-bottom: var(--bottom); }
+[data-lab][data-left=strip] main { --at-left: 40px; }
+[data-lab][data-right=strip] main { --at-right: 40px; }
+[data-lab][data-bottom=strip] main { --at-bottom: 36px; }
 [data-lab] main { height: 100vh; min-height: 0; padding: 10px; gap: 8px; grid-template: "setup bench shelf" auto "setup screens shelf" minmax(0, 1fr) "setup timeline shelf" 62px "setup below shelf" var(--at-bottom) / var(--at-left) minmax(0, 1fr) var(--at-right); }
 [data-lab][data-left=away] main { grid-template: "bench" auto "screens" minmax(0, 1fr) "timeline" 62px / minmax(0, 1fr); }
 [data-lab] :is(#stage, #facts, #record, #modes, #company) { display: none !important; }

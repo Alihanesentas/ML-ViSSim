@@ -283,7 +283,7 @@ export class Desk {
   /** The layout as something that fits into an address. A screen is its name, or [name, settings, how it goes in time]. */
   get layout() {
     const told = (id) => { const { kind, settings, clock } = this.open.find((one) => one.id === id), free = clock ? "free" : kind.free ? "linked" : null, own = Object.keys(settings).some((name) => settings[name] !== kind.settings.find((one) => one.name === name)?.usual); return own || (free && free !== "free") || (clock && !kind.free) ? [kind.name, settings, ...(free ? [free] : [])] : kind.name; };
-    const walk = (node) => (node.tabs ? { tabs: node.tabs.map(told), front: node.front } : { [node.row ? "row" : "column"]: (node.row ?? node.column).map(walk), sizes: node.sizes.map((size) => Number(size.toPrecision(3))) });
+    const walk = (node) => (node.tabs?.length === 1 ? told(node.tabs[0]) : node.tabs ? { tabs: node.tabs.map(told), front: node.front } : { [node.row ? "row" : "column"]: (node.row ?? node.column).map(walk), sizes: node.sizes.map((size) => Number(size.toPrecision(3))) });
     return this.dock.tree && walk(this.dock.tree);
   }
   set layout(plan) {
