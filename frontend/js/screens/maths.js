@@ -1,0 +1,84 @@
+import { element, short } from "../core/format.js";
+import { read } from "../playground/boxes.js";
+import { draw } from "../playground/draw.js";
+
+// More terms than this are a list nobody reads. The largest stay, and the others are one row until somebody opens it.
+const MOST = 11;
+const symbol = (text) => { try { return draw(read(text)[0]); } catch { return element("span", {}, text); } };
+const value = (v) => short(v, 4);
+
+/** The equations of whatever screen was touched last, with the numbers of its step. It knows none of them. */
+export const maths = {
+  name: "maths", title: "Math", group: "The model", takes: [], reads: true, follows: ["marked", "chosen"], size: [2, 1],
+  open(host, desk) {
+    const list = element("div", { class: "maths" }), opened = new Set();
+    host.append(list);
+    let nodes = new Map(), shape, told, whose;
+
+    /** The rows of a sum as they are to be seen now, each with the path that leads to it. */
+    function* seen(rows, total, path, deep) {
+      let shown = rows, rest;
+      if (rows.length > MOST + 1 && !opened.has(`${path}…`)) {
+        const large = [...rows].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, MOST);
+        shown = rows.filter((row) => large.includes(row));
+        rest = rows.filter((row) => !large.includes(row));
+      }
+      const most = Math.max(...rows.map((row) => Math.abs(row.value)), 1e-300);
+      for (const row of shown) {
+        const key = `${path}/${row.key}`;
+        yield { key, row, deep, most, opens: !!row.below };
+        if (row.below && opened.has(key)) for (const [k, inner] of row.below().entries()) yield* seen(inner.rows, inner.total, `${key}/${k}`, deep + 1);
+      }
+      if (rest) yield { key: `${path}…`, row: { text: `${rest.length} more, together`, words: true, numbers: "", value: rest.reduce((sum, one) => sum + one.value, 0) }, deep, most, opens: true };
+      if (total) yield { key: `${path}=`, row: total, deep, most, total: true };
+    }
+
+    function build(lines) {
+      nodes = new Map();
+      list.replaceChildren(...lines.map(({ key, lead, row, deep, opens, total }) => {
+        if (lead !== undefined) { const node = element("h3", {}, lead); nodes.set(key, { node }); return node; }
+        const name = element("span", { class: "of" }), numbers = element("span", { class: "with" }), bar = element("i"), out = element("b");
+        const node = element(opens ? "button" : "div", { ...(opens ? { type: "button", "aria-expanded": String(opened.has(key)) } : {}), class: total ? "term total" : "term", style: `--deep:${deep}` }, name, numbers, element("span", { class: "size", "aria-hidden": "true" }, bar), out);
+        name.append(row.words ? row.text : symbol(row.text));
+        if (opens) node.addEventListener("click", () => { if (!opened.delete(key)) opened.add(key); render(); });
+        node.addEventListener("pointerenter", ({ pointerType }) => { const { row: now } = nodes.get(key); if (pointerType !== "touch" && now.mark) desk.put({ marked: now.mark }); });
+        node.addEventListener("pointerleave", ({ pointerType }) => { if (pointerType !== "touch" && nodes.get(key)?.row.mark) desk.put({ marked: null }); });
+        nodes.set(key, { node, numbers, bar, out });
+        return node;
+      }));
+    }
+
+    function render() {
+      const lines = (told?.equations ?? []).flatMap(({ lead, rows, total }, k) => [{ key: `${k}`, lead }, ...seen(rows, total, `${k}`, 0)]);
+      // The rows stay while only the numbers change, so nothing jumps under the hand.
+      const now = lines.map(({ key, lead, row, opens }) => `${key}|${lead ?? row.text}|${opens}|${opened.has(key)}`).join("\n");
+      if (now !== shape) { shape = now; const { scrollTop } = list, { activeElement } = document, held = [...nodes].find(([, { node }]) => node === activeElement)?.[0]; build(lines); list.scrollTop = scrollTop; nodes.get(held)?.node.focus({ preventScroll: true }); }
+      for (const { key, row, most, total } of lines) {
+        const at = nodes.get(key);
+        at.row = row;
+        if (!row) continue;
+        const says = [total ? row.numbers ?? "" : row.numbers, value(row.value)];
+        if (at.numbers.textContent !== says[0]) at.numbers.textContent = says[0] ?? "";
+        if (at.out.textContent !== says[1]) at.out.textContent = says[1];
+        const part = total || row.bare ? 0 : row.value / most;
+        at.bar.style.cssText = `left:${50 * Math.min(1, 1 + part)}%;width:${50 * Math.abs(part)}%`;
+        at.node.classList.toggle("best", !!row.best);
+      }
+    }
+
+    /** What is pointed at elsewhere, by the key of a row or by a name that a row needs. */
+    function light(marked) {
+      for (const { node, row } of nodes.values()) if (row) node.classList.toggle("lit", !!marked && ((!!marked.key && row.key === marked.key) || (!row.below && !!row.uses?.has(marked.name))));
+    }
+
+    return { show({ marked }, { changed }) {
+      if (changed.length !== 1 || changed[0] !== "marked" || !told) {
+        told = desk.told();
+        if (told?.id !== whose) { whose = told?.id; opened.clear(); }
+        render();
+        desk.say(!told ? "" : told.equations ? `of ${told.title}${told.step === null ? "" : `, step ${told.step}`}` : `${told.title} has no equation here yet`);
+      }
+      light(marked);
+    } };
+  },
+};

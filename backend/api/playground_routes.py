@@ -372,10 +372,10 @@ def create_playground_api() -> Blueprint:
 
     @api.post("/group_rows")
     def group_rows():
-        """k-means on all columns: to which group each row belongs, after every step."""
+        """k-means on all columns: the groups and their centres, after every step."""
         body = read.json_body()
         seen, _new = _data(body)
-        return jsonify({"labels": views.groups(seen, read.whole_number(body, "count", 3, 1, 12))})
+        return jsonify(views.groups(seen, read.whole_number(body, "count", 3, 1, 12)))
 
     @api.post("/run_playground")
     def run_playground():

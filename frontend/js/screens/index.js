@@ -3,15 +3,16 @@ import { compare } from "./compare.js";
 import { data } from "./data.js";
 import { features } from "./features.js";
 import { groups } from "./groups.js";
+import { maths } from "./maths.js";
 import { pages } from "./page.js";
 import { predictions } from "./predictions.js";
 import { training } from "./training.js";
 
-export const SCREENS = [features, training, predictions, data, groups, compare, ...pages];
+export const SCREENS = [features, training, maths, predictions, data, groups, compare, ...pages];
 
 // The first one is there at the beginning.
 export const LAYOUTS = {
-  "Everything": [["features", 4, 1], ["training", 2, 1], ["data", 2, 1], ["predictions", 2, 1], ["compare", 2, 1]],
-  "What the model does": [["features", 4, 2], ["predictions", 2, 1], ["training", 2, 1]],
-  "The rows": [["data", 3, 1, { map: "pca" }], ["data", 3, 1, { map: "umap" }], ["groups", 3, 1], ["predictions", 3, 1]],
+  "Everything": [["features", 4, 1], ["maths", 2, 1], ["training", 2, 1], ["data", 2, 1], ["predictions", 2, 1]],
+  "What the model does": [["features", 4, 2], ["maths", 2, 2]],
+  "The rows": [["data", 3, 1, { map: "pca" }], ["data", 3, 1, { map: "umap" }], ["groups", 3, 1], ["maths", 3, 1]],
 };

@@ -1,5 +1,6 @@
 // The lab: brings what the page of the playground knows onto a desk of screens, and holds the one bar of steps.
 import { drawing, element } from "../core/format.js";
+import { listed } from "../core/formula.js";
 import { prepare } from "../core/neurons.js";
 import { $ } from "../core/page.js";
 import { cssColor, onTheme } from "../core/theme.js";
@@ -40,7 +41,10 @@ const rowOf = ({ columns }, row) => Object.fromEntries(Object.entries(columns).m
 /** What a run says after a step. */
 function said({ result }, run, step) {
   const w = run.path[Math.min(step, run.path.length - 1)], weights = { ...result.fixed, ...Object.fromEntries(result.learned.map((name, i) => [name, w[i]])) };
-  return { color: run.color, predict: (given, count) => result.predict({ ...weights, ...given }, count) };
+  const { program } = result, kept = (given, count) => result.steps({ ...weights, ...given }, count);
+  return { color: run.color, weights, program, kept, predict: (given, count) => result.predict({ ...weights, ...given }, count),
+    // The same model with one of its terms left out.
+    without: ({ at, sign }) => (given, count) => { const all = kept(given, count), part = listed(all[at], count); return listed(all.at(-1), count).map((v, i) => v - sign * part[i]); } };
 }
 
 /** A new answer of the backend. All of it is put down at once, or a new table would meet an old model. */

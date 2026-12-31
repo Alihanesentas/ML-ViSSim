@@ -1,5 +1,6 @@
-import { element } from "../core/format.js";
+import { element, short } from "../core/format.js";
 import { RowMap } from "../playground/rowmap.js";
+import { evenRow } from "./shared.js";
 
 const COLOURS = { y: "true y", off: "how far off" };
 
@@ -14,16 +15,24 @@ export const data = {
     const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Every row as a dot, near each other where they are alike" });
     host.append(canvas);
     const map = new RowMap(canvas, { onpick: (row) => desk.put({ row }) });
-    let turn = 0;
+    let turn = 0, lead;
     return { async show({ table, model, row, given, step }, { large }) {
       const mine = ++turn, { places, ways } = await desk.ask("map_rows", { kind: desk.settings.map });
       if (mine !== turn) return;
+      lead = ways;
       const { colour } = desk.settings, { y } = table;
       let parts, groups;
       if (given[colour]) groups = given[colour].values;
       else if (colour === "off") { const said = model.at(step)[0].predict(table.columns, y.length); parts = y.map((v, i) => 0.5 + (0.5 * (said[i] - v)) / model.off); }
       else { const low = Math.min(...y), high = Math.max(...y); parts = y.map((v) => (v - low) / (high - low || 1)); }
       map.show({ places, parts, groups, chosen: row, ways: large ? ways : null });
+    },
+    math({ table, row }) {
+      if (!lead) return null;
+      return ["across", "up"].map((word, k) => {
+        const rows = evenRow(table, row).map(([name, v], j) => ({ key: name, uses: new Set([name]), text: `u${k + 1}_${j + 1}*${name}`, numbers: `${short(lead[name][k], 3)} × ${v < 0 ? `(${short(v, 3)})` : short(v, 3)}`, value: lead[name][k] * v }));
+        return { lead: `Where row ${row + 1} lies on the map, ${word}. x counts in standard deviations from its mean`, rows, total: { text: `z${k + 1}`, value: rows.reduce((sum, one) => sum + one.value, 0) } };
+      });
     } };
   },
 };

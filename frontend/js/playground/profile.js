@@ -18,9 +18,9 @@ export function gridOf(count, width, height) {
 }
 
 export class Profiles {
-  /** onmove(name, value): somebody drags the value of a column */
-  constructor(host, { onmove }) {
-    Object.assign(this, { host, onmove, names: [], before: null });
+  /** onmove(name, value): somebody drags the value of a column. onpoint(name or null): somebody points at its chart */
+  constructor(host, { onmove, onpoint = () => {} }) {
+    Object.assign(this, { host, onmove, onpoint, names: [], before: null });
     this.canvas = element("canvas", { "aria-hidden": "true" });
     host.classList.add("profiles");
     host.append(this.canvas);
@@ -31,6 +31,7 @@ export class Profiles {
    * lines: [{ color, predict(values, count), dashed, faint }], heights: [lowest, highest] of the charts
    */
   show(now) {
+    // marked: the column that is spoken of elsewhere
     this.now = now;
     const names = now.columns.map(({ name }) => name);
     if (names.join("\n") !== this.names.join("\n")) this.#sliders(names);
@@ -42,6 +43,8 @@ export class Profiles {
     this.names = names;
     this.sliders = names.map((name, k) => {
       const slider = element("input", { type: "range", step: "any", "aria-label": name });
+      slider.addEventListener("pointerenter", ({ pointerType }) => { if (pointerType !== "touch") this.onpoint(name); });
+      slider.addEventListener("pointerleave", ({ pointerType }) => { if (pointerType !== "touch") this.onpoint(null); });
       const keep = () => { this.before ??= { ...this.now.at }; };
       slider.addEventListener("input", () => { keep(); this.held = name; this.onmove(name, slider.valueAsNumber); });
       for (const kind of ["change", "pointerup", "blur"]) slider.addEventListener(kind, () => { this.before = this.held = null; this.draw(); });
@@ -53,7 +56,7 @@ export class Profiles {
 
   draw() {
     if (!this.now || !this.canvas.isConnected) return;
-    const { columns, at, lines, heights: [low, high] } = this.now, { pen, width, height } = prepare(this.canvas);
+    const { columns, at, lines, heights: [low, high], marked } = this.now, { pen, width, height } = prepare(this.canvas);
     if (width < 80 || height < 60) return;
     const [ink, soft, grid] = ["--ink", "--soft", "--grid"].map((name) => `rgb(${cssColor(name)})`), left = 34;
     const { across, down } = gridOf(columns.length, width - left, height), wide = (width - left + GAP) / across - GAP, tall = height / down;
@@ -107,6 +110,7 @@ export class Profiles {
       pen.textAlign = "right";
       pen.fillText(short(at[name], 3), x0 + wide, y0 - 7);
       if (large) { pen.textAlign = "left"; pen.fillText(short(from, 3), x0, y0 + h + 18); pen.textAlign = "right"; pen.fillText(short(to, 3), x0 + wide, y0 + h + 18); }
+      if (marked === name) { pen.fillStyle = ink; pen.fillRect(x0, y0 - 3, Math.min(pen.measureText(name).width, wide - 44) + 2, 1); }
       if (this.focus === k) { pen.strokeStyle = ink; pen.strokeRect(x0 - 4.5, y0 - HEAD + 0.5, wide + 9, tall - 6); }
     });
   }
