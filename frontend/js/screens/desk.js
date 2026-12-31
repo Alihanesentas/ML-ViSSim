@@ -15,6 +15,7 @@
 //   math(board): its equations with the numbers of this step, or nothing: [{ lead, rows, total }], as in core/algebra.js.
 //             A row can say what it means in the picture as `mark`. While somebody points at it, that is board.marked, and the
 //             other way round: a screen that puts { marked } on the desk lights up the rows with that key or that name
+//   step():   the step these equations belong to, if it is not the one on the board
 // and nothing else about it is known here. The list of all screens is index.js.
 import { ApiError, post } from "../core/api.js";
 import { drawing, element } from "../core/format.js";
@@ -100,7 +101,7 @@ export class Desk {
         const all = [...(chosen ? [chosen] : []), ...able.filter((one) => one !== chosen).sort((a, b) => b.kind.takes.includes("model") - a.kind.takes.includes("model"))];
         for (const other of all) {
           const board = this.#seenBy(other), equations = other.kind.takes.some((name) => !this.board[name]) ? null : other.screen.math(board);
-          if (equations?.length) return { title: other.kind.title, id: other.id, step: other.kind.time && !other.kind.counts ? board.step : null, equations };
+          if (equations?.length) return { title: other.kind.title, id: other.id, step: other.screen.step ? other.screen.step() : other.kind.time && !other.kind.counts ? board.step : null, equations };
         }
         return all.length ? { title: all[0].kind.title, id: all[0].id, step: null, equations: null } : null;
       },

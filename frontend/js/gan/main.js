@@ -11,6 +11,7 @@ import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "../
 import { plot } from "../core/plot.js";
 import { RivalScene } from "./scene.js";
 import { fill } from "../core/slider.js";
+import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 
@@ -125,6 +126,7 @@ const percent = (part) => `${Math.round(100 * part)} %`;
 
 function drawFacts() {
   const { run, frame } = state, now = run.frames[frame], [d, g] = run.losses[now.step - 1] ?? [null, null], scores = run.plan.loss === "wgan";
+  tell(now.math, now.step);
   const close = now.counts.reduce((sum, count) => sum + count, 0) / (now.made.length / 2);
   const tiles = [
     [now.distance.toFixed(3), "from generated to real points"], [run.floor.toFixed(3), "between two samples of real points"],

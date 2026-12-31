@@ -1,10 +1,12 @@
 """Bits that breed: evolution on rows of zeros and ones, by crossing or by learning a model of the good ones."""
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import numpy as np
 
+from core.told import equation, largest, line
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, cells, dots, lines, shown
 
 OTHERS = 10  # so many other seeds show whether it is chance
@@ -104,9 +106,21 @@ class Round:
     chances: np.ndarray | None = None  # of a one, for every bit
     groups: list = field(default_factory=list)  # which bits go together
     facts: dict = field(default_factory=dict)
+    math: Callable[[], list] = list  # the equations of the method in this round
 
 
 # ---- The methods
+
+
+def _asked(old, new):
+    """The last try: what the row was worth before, and what the new one is worth."""
+    return equation(
+        "Last evaluation of the round", line("f_old", old), line("f_new", new), best="max"
+    )
+
+
+def _flips(s, bits):
+    return equation("Chance that a bit flips", line("p = c/n", s.change / bits, c=s.change, n=bits))
 
 
 def _children(rng, rows, values, count, cut):
@@ -154,7 +168,7 @@ def genetic(search, s, polish=False):
         if values[top] > tall[worst]:
             after[worst], tall[worst] = rows[top], values[top]
         yield Round(
-            after, tall, born, other,
+            after, tall, born, other, math=lambda: [_flips(s, bits)],
             facts={"Bits improved by local search": str(climbed)} if polish else {},
         )  # fmt: skip
         rows, values = after, tall
@@ -170,13 +184,27 @@ def single(search, s):
         for _ in range(s.together):
             born = row ^ (rng.random((1, bits)) < s.change / bits)
             new = search.ask(born)
+            last = value[0], new[0]
             if new[0] >= value[0]:
                 row, value = born, new
             rows.append(row[0])
             tall.append(value[0])
             if search.over:
                 break
-        yield Round(np.array(rows), np.array(tall))
+        yield Round(
+            np.array(rows), np.array(tall), math=lambda last=last: [_flips(s, bits), _asked(*last)]
+        )
+
+
+def _cooled(s, task, warm, share, old, new):
+    heat = line("T = w*m/n*0.01^t", warm, w=s.warm, m=task.most, n=task.bits, t=share)
+    chance = min(math.exp(min((new - old) / warm, 0)), 1)
+    accepts = line("A = min(1, exp((f_new - f_old)/T))", chance, f_new=new, f_old=old, T=warm)
+    return [
+        equation("Temperature at the share t of the run", heat),
+        _asked(old, new),
+        equation("Chance that it is accepted", accepts),
+    ]
 
 
 def cooling(search, s):
@@ -190,14 +218,31 @@ def cooling(search, s):
             warm = s.warm * search.task.most / bits * 0.01 ** (search.tries / search.most)
             born = row.copy()
             born[0, rng.integers(bits)] ^= True
-            new = search.ask(born)
+            share, new = search.tries / search.most, search.ask(born)
+            last = warm, share, value[0], new[0]
             if new[0] >= value[0] or rng.random() < math.exp((new[0] - value[0]) / warm):
                 row, value = born, new
             rows.append(row[0])
             tall.append(value[0])
             if search.over:
                 break
-        yield Round(np.array(rows), np.array(tall), facts={"Temperature": f"{warm:.2f}"})
+        yield Round(
+            np.array(rows),
+            np.array(tall),
+            facts={"Temperature": f"{warm:.2f}"},
+            math=lambda last=last: _cooled(s, search.task, *last),
+        )
+
+
+def _rested(s, j, k, value, most):
+    until = line("k_free = k + r", k + s.rest, k=k, r=s.rest)
+    values = equation(
+        "Best of all neighbors, and best allowed one",
+        line("f_max", most),
+        line("f_new", value),
+        best=1,
+    )
+    return [values, equation(f"Bit {j + 1} was flipped in move k and is tabu until", until)]
 
 
 def tabu(search, s):
@@ -218,11 +263,17 @@ def tabu(search, s):
             j = int(np.argmax(allowed)) if np.isfinite(allowed).any() else int(rng.integers(bits))
             row = near[j]
             free[j], k = k + 1 + s.rest, k + 1
+            last = j, k, values[j], values.max()
             rows.append(row)
             tall.append(values[j])
             if search.over:
                 break
-        yield Round(np.array(rows), np.array(tall), facts={"Tabu bits": str(int((free > k).sum()))})
+        yield Round(
+            np.array(rows),
+            np.array(tall),
+            facts={"Tabu bits": str(int((free > k).sum()))},
+            math=lambda last=last: _rested(s, *last),
+        )
 
 
 def vector(search, s):
@@ -231,7 +282,17 @@ def vector(search, s):
     while True:
         rows = search.rng.random((s.members, len(chances))) < chances
         values = search.ask(rows)
-        yield Round(rows, values, chances=chances)
+
+        def math(p=chances, rows=rows, values=values):
+            best = rows[np.argmax(values)]
+            new = (1 - s.rate) * p + s.rate * best
+            j = int(np.abs(new - p).argmax())
+            step = line("p_new = (1 - η)*p + η*b", new[j], η=s.rate, p=p[j], b=best[j])
+            return [
+                equation(f"Probability of a one at bit {j + 1}, b is the bit of the best row", step)
+            ]
+
+        yield Round(rows, values, chances=chances, math=math)
         chances = (1 - s.rate) * chances + s.rate * rows[np.argmax(values)]
 
 
@@ -242,8 +303,18 @@ def margins(search, s):
     while True:
         rows = search.rng.random((s.members, bits)) < chances
         values = search.ask(rows)
-        yield Round(rows, values, chances=chances)
         good = rows[np.argsort(-values, kind="stable")[: s.members // 2]]
+
+        def math(p=chances, good=good):
+            new = np.clip(good.mean(axis=0), 1 / bits, 1 - 1 / bits)
+            j = int(np.abs(new - p).argmax())
+            share = line("q = S/N", good[:, j].mean(), S=good[:, j].sum(), N=len(good))
+            step = line("p_new = max(1/n, min(1 - 1/n, q))", new[j], n=bits, q=good[:, j].mean())
+            return [
+                equation(f"Probability of a one at bit {j + 1}, from the better half", share, step)
+            ]
+
+        yield Round(rows, values, chances=chances, math=math)
         chances = np.clip(good.mean(axis=0), 1 / bits, 1 - 1 / bits)
 
 
@@ -256,13 +327,32 @@ def compact(search, s):
             two = search.rng.random((2, len(chances))) < chances
             values = search.ask(two)
             won, lost = two if values[0] >= values[1] else two[::-1]
+            old = chances
             chances = chances + (won.astype(float) - lost) / s.members
             chances = np.minimum(np.maximum(chances, 0), 1)
+            last = old, won, lost, chances, values
             rows += [*two]
             tall += [*values]
             if search.over:
                 break
-        yield Round(np.array(rows), np.array(tall), chances=before)
+
+        def math(last=last):
+            old, won, lost, new, values = last
+            j = int((won != lost).argmax())
+            text = "p_new = max(0, min(1, p + (w - l)/N))"
+            step = line(text, new[j], p=old[j], w=won[j], l=lost[j], N=s.members)
+            worth = equation(
+                "Two sampled rows compete",
+                line("f_1", values[0]),
+                line("f_2", values[1]),
+                best="max",
+            )
+            return [
+                worth,
+                equation(f"Probability of a one at bit {j + 1}, winner w and loser l", step),
+            ]
+
+        yield Round(np.array(rows), np.array(tall), chances=before, math=math)
 
 
 def _bits_of(count, total):
@@ -317,6 +407,28 @@ def together(good):
         save[k, others] = save[others, k] = gains(k, others)
 
 
+def _described(good, groups):
+    """How many bits it takes to write down the largest group: its patterns, and their chances."""
+    group = max(groups, key=len)
+    code = good[:, group] @ (2 ** np.arange(len(group))[::-1])
+    count, total = np.bincount(code, minlength=2 ** len(group)), len(good)
+    rows = [
+        line(f"-c_{k}*log(c_{k}/N)/log(2)", -c * math.log2(c / total), **{f"c_{k}": c, "N": total})
+        for k, c in enumerate(count, 1)
+        if c
+    ]
+    model = (len(count) - 1) * math.log2(total + 1)
+    parts = largest(rows, 8, _bits_of(count, total))
+    size = line("(2^k - 1)*log(N + 1)/log(2)", model, k=len(group), N=total)
+    names = ", ".join(str(j + 1) for j in sorted(group))
+    lead = (
+        f"Description length of the group of bits {names}"
+        if len(group) > 1
+        else f"Description length of bit {names}"
+    )
+    return equation(lead, parts, size, total=("C", _bits_of(count, total) + model))
+
+
 def linkage(search, s):
     """ECGA: whole groups are drawn as they occur among the good ones."""
     rng, count = search.rng, s.members
@@ -337,6 +449,7 @@ def linkage(search, s):
         yield Round(
             after, tall, chances=good.mean(axis=0), groups=[g for g in groups if len(g) > 1],
             facts={"Linkage groups found": str(sum(len(g) > 1 for g in groups))},
+            math=lambda good=good, groups=groups: [_described(good, groups)],
         )  # fmt: skip
         rows, values = after, tall
 
@@ -383,6 +496,16 @@ def network(good, most=3):
         save[i, parents[i]] = -np.inf
 
 
+def _conditional(i, parents, ones, whole):
+    """The chance of a one, if all the bits it is asked about are ones."""
+    if parents:
+        names = ", ".join(str(j + 1) for j in parents)
+        lead = f"Bit {i + 1} given that bit{'s' * (len(parents) > 1)} {names} {'are' if len(parents) > 1 else 'is'} one"
+    else:
+        lead = f"Bit {i + 1}, which depends on no other one"
+    return equation(lead, line("p = (S + 1)/(N + 2)", (ones + 1) / (whole + 2), S=ones, N=whole))
+
+
 def arrows(search, s):
     """BOA (Pelikan, Goldberg and Cantú-Paz 1999)."""
     rng, count = search.rng, s.members
@@ -393,7 +516,7 @@ def arrows(search, s):
         good = rows[order[: count // 2]]
         parents = network(good)
         born = np.zeros((count - count // 2, rows.shape[1]), dtype=bool)
-        done, left = set(), list(range(rows.shape[1]))
+        done, left, told = set(), list(range(rows.shape[1])), None
         while left:
             i = next(one for one in left if done.issuperset(parents[one]))
             seen, asked = np.zeros(len(good), dtype=int), np.zeros(len(born), dtype=int)
@@ -403,6 +526,8 @@ def arrows(search, s):
             all_ = np.bincount(seen, minlength=wide)
             ones = np.bincount(seen, weights=good[:, i], minlength=wide)
             born[:, i] = rng.random(len(born)) < ((ones + 1) / (all_ + 2))[asked]
+            if told is None or len(parents[i]) > len(parents[told[0]]):
+                told = i, parents[i], ones[-1], all_[-1]
             done.add(i)
             left.remove(i)
         new = search.ask(born)
@@ -412,6 +537,7 @@ def arrows(search, s):
             after, tall, chances=good.mean(axis=0),
             groups=[[i, j] for i, some in enumerate(parents) for j in some],
             facts={"Edges in the network": str(sum(map(len, parents)))},
+            math=lambda told=told: [_conditional(*told)],
         )  # fmt: skip
         rows, values = after, tall
 
@@ -475,6 +601,31 @@ def ends(way, s):
         parts.append(search.best / search.task.most)
     there = [one for one in found if one]
     return len(there), float(np.median(there)) if there else None, float(np.median(parts))
+
+
+def _worth(task, row, best):
+    """What the best row so far is worth, as the task counts it."""
+    row, found = np.asarray(row, dtype=bool), []
+    if task.name == "trap":
+        right = row[task.order].reshape(-1, 4).sum(axis=1)
+        rows = [
+            line(f"n_{u}*v_{u}", n * v, **{f"n_{u}": n, f"v_{u}": v})
+            for u, v in ((4, 4), (0, 3), (1, 2), (2, 1), (3, 0))
+            for n in [int((right == u).sum())]
+        ]
+        lead = "Fitness of the best row: blocks with u ones times their value"
+        found = [equation(lead, rows, total=("f", best))]
+    elif task.name == "bag":
+        heavy, worth = task.weights[row].sum(), task.worth[row].sum()
+        text = "f = V - 3*max(W - C, 0)"
+        found = [
+            equation("Fitness of the best row", line(text, best, V=worth, W=heavy, C=task.room))
+        ]
+    elif task.name == "picture":
+        off = (row != task.goal).sum()
+        found = [equation("Fitness of the best row", line("f = n - d", best, n=task.bits, d=off))]
+    share = line("P = 100*f/M", 100 * best / task.most, f=best, M=task.most)
+    return [*found, equation("In percent of the optimum M", share)]
 
 
 def _matrix(rows, values, source=None):
@@ -575,6 +726,7 @@ def _frames(way, s):
                 "Their final fitness, median": f"{100 * part:.1f} %",
                 **one.facts,
             },
+            "math": [*one.math(), *_worth(task, at, best)],
             "box": (-0.02, -0.28 if way in ("linkage", "arrows") else -0.09, wide, 1.23),
         }
         scores = [

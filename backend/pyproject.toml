@@ -9,7 +9,8 @@ per-file-ignores = { "labs/*.py" = ["E501"], "recipes/notebook.py" = ["E501"], "
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]
-pythonpath = ["."]
+# The tests in a browser calculate the shown formulas again with those of the backend.
+pythonpath = [".", "tests/unit"]
 filterwarnings = [
     "error",
     # When a browser leaves a page while a picture loads, the server for development does not close its file.

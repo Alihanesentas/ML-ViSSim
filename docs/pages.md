@@ -212,6 +212,7 @@ The Playground is the lab of the project. It shows one model on several screens,
 - Drag a screen by its title: to an edge to split, to the middle for a tab. Arrangements can be saved. The keys 1, 2 and 3 fold the panels.
 - All screens follow one time bar. The chain icon unlinks a screen, so that it plays by itself. **Change from here** continues the
   training from a step with other settings.
+- **Math** also shows the equations of any other simulation beside it, with the numbers of the step it stands at. Click the simulation first.
 - In **Math** a term can be opened down to its factors and switched off. The weight of a loss term can be changed there.
 - Bring data by dropping a CSV or Excel file, pasting cells, drawing points or choosing a pattern. In your own table every cell can be edited.
 - **Checks**, below the screens, tests the model: gradient, convergence, generalization, other initializations and cross-validation.

@@ -5,6 +5,7 @@ import math
 import numpy as np
 
 from algorithms.base_algorithm import BLIND, SEED, BaseAlgorithm, Hyperparameter
+from core.told import equation, line, note, terms
 
 TRIAL_JUMPS = 20
 REACH = Hyperparameter("reach", "Initial spread", 1.0, 1e-6, 1000)
@@ -58,19 +59,39 @@ class NelderMead(Blind):
             return place, costs_at(model, data, place[None])[0]
 
         mirrored, cost = at(-1.0)
+        before, worst, center = costs.copy(), corners[-1].copy(), middle.copy()
+        done = "reflected"
         if cost < costs[0]:
             further, lower = at(-2.0)
             corners[-1], costs[-1] = (further, lower) if lower < cost else (mirrored, cost)
+            done = "expanded" if lower < cost else done
         elif cost < costs[-2]:
             corners[-1], costs[-1] = mirrored, cost
         else:
             nearer, lower = at(-0.5 if cost < costs[-1] else 0.5)
             if lower < min(cost, costs[-1]):
                 corners[-1], costs[-1] = nearer, lower
+                done = "contracted"
             else:
+                done = "all corners shrunk towards the best"
                 corners[1:] = (corners[1:] + corners[0]) / 2
                 costs[1:] = costs_at(model, data, corners[1:])
         _keep(memory, "corner", corners)
+        self.tell(
+            lambda: [
+                equation(
+                    "Cost at the corners of the simplex",
+                    *(line(f"f(x_{k + 1})", v) for k, v in enumerate(before)),
+                    best="max",
+                ),
+                equation(
+                    "Reflection of the worst corner",
+                    line("r_0 = m_0 - (x_0 - m_0)", mirrored[0], m_0=center[0], x_0=worst[0]),
+                    line("r_1 = m_1 - (x_1 - m_1)", mirrored[1], m_1=center[1], x_1=worst[1]),
+                    note(f"f(r), {done}", cost),
+                ),
+            ]
+        )
         return corners[int(np.argmin(costs))].copy()
 
     def company(self, memory):
@@ -145,6 +166,8 @@ class ParticleSwarm(Blind):
         lowest = costs_at(model, data, best)
         leader = best[int(np.argmin(lowest))]
         own, everyone = rng.random((2, count, current_w.size))
+        old_way, old = ways[0, 0], birds[0, 0]
+        aim = best[0, 0]
         ways = (
             settings["inertia"] * ways
             + settings["own"] * own * (best - birds)
@@ -155,6 +178,38 @@ class ParticleSwarm(Blind):
         better = costs < lowest
         best = np.where(better[:, None], birds, best)
         lowest = np.where(better, costs, lowest)
+        self.tell(
+            lambda: [
+                equation(
+                    "Velocity of particle 1, w0",
+                    line(
+                        "ω*v_old",
+                        settings["inertia"] * old_way,
+                        ω=settings["inertia"],
+                        v_old=old_way,
+                    ),
+                    line(
+                        "c_1*r_1*(p - x_old)",
+                        settings["own"] * own[0, 0] * (aim - old),
+                        c_1=settings["own"],
+                        r_1=own[0, 0],
+                        p=aim,
+                        x_old=old,
+                    ),
+                    line(
+                        "c_2*r_2*(g - x_old)",
+                        settings["all"] * everyone[0, 0] * (leader[0] - old),
+                        c_2=settings["all"],
+                        r_2=everyone[0, 0],
+                        g=leader[0],
+                        x_old=old,
+                    ),
+                    total=("v", ways[0, 0]),
+                ),
+                equation("Position", line("x = x_old + v", birds[0, 0], x_old=old, v=ways[0, 0])),
+                equation("Best cost", note("particle 1", lowest[0]), note("swarm", lowest.min())),
+            ]
+        )
         for name, places in (("bird", birds), ("way", ways), ("best", best)):
             _keep(memory, name, places)
         return best[int(np.argmin(lowest))].copy()
@@ -200,6 +255,30 @@ class DifferentialEvolution(Blind):
         tried = np.where(taken, tried, group)
         new = costs_at(model, data, tried)
         better = new <= costs
+        k, j = 0, int(taken[0].argmax())
+        old, before, crossed = group[k, j], costs[k], tried[k, j]
+        self.tell(
+            lambda: [
+                equation(
+                    f"Trial vector of member 1, w{j}",
+                    line(
+                        "u = a + F*(b - c)",
+                        crossed,
+                        a=a[k, j],
+                        F=settings["force"],
+                        b=b[k, j],
+                        c=c[k, j],
+                    ),
+                    line("x", old),
+                ),
+                equation(
+                    "Selection, the lower cost stays",
+                    line("f(u)", new[k]),
+                    line("f(x)", before),
+                    best="min",
+                ),
+            ]
+        )
         group, costs = np.where(better[:, None], tried, group), np.where(better, new, costs)
         _keep(memory, "member", group)
         return group[int(np.argmin(costs))].copy()
@@ -238,9 +317,40 @@ class GeneticAlgorithm(Blind):
         one, other = rivals[..., 0], rivals[..., 1]
         winners = np.where(costs[one] <= costs[other], one, other)
         share = rng.random((count, current_w.size))
+        first, second = group[winners[0]], group[winners[1]]
         group = share * group[winners[0]] + (1 - share) * group[winners[1]]
         size = settings["change"] * settings["calm"] ** iteration
-        group = group + size * rng.normal(size=(count, current_w.size))
+        push = rng.normal(size=(count, current_w.size))
+        group = group + size * push
+        child, duel = group[1, 0], [costs[k] for k in rivals[0, 1]]
+        self.tell(
+            lambda: [
+                equation(
+                    "Tournament for the first parent of child 2, the lower cost wins",
+                    *(line(f"f(x_{k + 1})", v) for k, v in zip(rivals[0, 1], duel, strict=True)),
+                    best="min",
+                ),
+                equation(
+                    "Child 2, w0",
+                    line(
+                        "σ = σ_0*c^t",
+                        size,
+                        σ_0=settings["change"],
+                        c=settings["calm"],
+                        t=iteration,
+                    ),
+                    line(
+                        "x = u*a + (1 - u)*b + σ*z",
+                        child,
+                        u=share[1, 0],
+                        a=first[1, 0],
+                        b=second[1, 0],
+                        σ=size,
+                        z=push[1, 0],
+                    ),
+                ),
+            ]
+        )
         group[0] = best
         costs = costs_at(model, data, group)
         _keep(memory, "member", group)
@@ -305,7 +415,46 @@ class CMAES(Blind):
             + rank_one * np.outer(path, path)
             + rank_many * (throws[order].T * weights) @ throws[order]
         )
+        old_width = width
         width *= math.exp(min((size_share / damping) * (long / usual - 1), 1.0))
+        self.tell(
+            lambda: [
+                terms(
+                    "Weighted mean of the best samples, w0",
+                    "λ_{}*y_{}",
+                    zip(weights, throws[order][:, 0], strict=True),
+                    ("y", moved[0]),
+                ),
+                equation(
+                    "Mean",
+                    line(
+                        "m = m_old + σ_old*y",
+                        new_w[0],
+                        m_old=current_w[0],
+                        σ_old=old_width,
+                        y=moved[0],
+                    ),
+                ),
+                equation(
+                    "Step size",
+                    line(
+                        "σ = σ_old*exp(min(c/d*(L/E - 1), 1))",
+                        width,
+                        σ_old=old_width,
+                        c=size_share,
+                        d=damping,
+                        L=long,
+                        E=usual,
+                    ),
+                ),
+                equation(
+                    "Covariance matrix",
+                    line("C_00", (shape[0, 0] + shape[0, 0]) / 2),
+                    line("C_01", (shape[0, 1] + shape[1, 0]) / 2),
+                    line("C_11", shape[1, 1]),
+                ),
+            ]
+        )
         shape = (shape + shape.T) / 2
         memory.update(
             width=np.array([width]), path=path, trend=trend, taken=np.array([taken]),
@@ -343,8 +492,8 @@ class BayesianSearch(Blind):
         places = (_group(memory, "place", tried) - center) / half
         rng = self.chance(iteration)
         # Fixed places all over the view, and new ones around the best one so far.
-        line = (np.arange(20) + 0.5) / 10 - 1
-        grid = np.stack(np.meshgrid(line, line), axis=-1).reshape(-1, 2)
+        axis = (np.arange(20) + 0.5) / 10 - 1
+        grid = np.stack(np.meshgrid(axis, axis), axis=-1).reshape(-1, 2)
         costs = costs_at(model, data, center + half * places)
         finite = np.isfinite(costs)
         costs = np.where(finite, costs, costs[finite].max() if finite.any() else 0.0)
@@ -358,7 +507,37 @@ class BayesianSearch(Blind):
         gain = heights.min() - self.settings["curious"] - guess
         part = gain / doubt
         expected = gain * _below(part) + doubt * np.exp(-(part**2) / 2) / math.sqrt(2 * math.pi)
-        w = center + half * grid[int(np.argmax(expected))]
+        at = int(np.argmax(expected))
+        self.tell(
+            lambda: [
+                equation(
+                    "Expected improvement at the chosen point",
+                    line(
+                        "d = f_min - ξ - μ",
+                        gain[at],
+                        f_min=heights.min(),
+                        ξ=self.settings["curious"],
+                        μ=guess[at],
+                    ),
+                    line("z = d/σ", part[at], d=gain[at], σ=doubt[at]),
+                    note("Φ, normal distribution function at z", _below(part)[at]),
+                    line(
+                        "φ = exp(-z^2/2)/sqrt(2*pi)",
+                        np.exp(-(part[at] ** 2) / 2) / math.sqrt(2 * math.pi),
+                        z=part[at],
+                    ),
+                    line(
+                        "EI = d*Φ + σ*φ",
+                        expected[at],
+                        d=gain[at],
+                        Φ=_below(part)[at],
+                        σ=doubt[at],
+                        φ=np.exp(-(part[at] ** 2) / 2) / math.sqrt(2 * math.pi),
+                    ),
+                ),
+            ]
+        )
+        w = center + half * grid[at]
         memory[f"place{tried}"], memory["count"] = w, np.array([tried + 1.0])
         return w
 

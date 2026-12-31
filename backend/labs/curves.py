@@ -3,6 +3,7 @@
 import numpy as np
 
 from core.errors import InvalidInput
+from core.told import equation, line, note, terms
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, band, curve, dots, number, shown
 from services.borders.border_trees import answers, grow, last
 
@@ -48,7 +49,7 @@ def _sure(s, prior, solve):
     truth, z = _truth(s), np.random.default_rng(s.seed).normal(size=(len(LINE), 5))
     count = len(x)
     for k in sorted(shown(count, 60)):
-        mean, spread = solve(x[:k], y[:k]) if k else (np.zeros(len(LINE)), prior)
+        mean, spread, tell = solve(x[:k], y[:k]) if k else (np.zeros(len(LINE)), prior, None)
         wide = np.sqrt(np.maximum(np.diag(spread), 0))
         # Five curves drawn from the belief itself.
         size, way = np.linalg.eigh(spread)
@@ -59,6 +60,8 @@ def _sure(s, prior, solve):
         layers += [curve(LINE, mean, 0, width=2.5), dots(np.column_stack([x[:k], y[:k]]), 1)]
         if k:
             layers.append(dots([[x[k - 1], y[k - 1]]], 1, ring=True))
+            # The equations are those of the place on the line next to the newest point.
+            at = int(np.abs(LINE - x[k - 1]).argmin())
         away = _away(s, mean)
         say = "The prior: before any data, all curves of this kind are possible."
         if k:
@@ -77,7 +80,15 @@ def _sure(s, prior, solve):
                 "True function inside the band": f"{100 * inside.mean():.0f} %",
             },
             BOX,
+            [*tell(at, mean[at]), _wide(at, spread, wide)] if k else [],
         )
+
+
+def _wide(at, spread, wide):
+    return equation(
+        f"Standard deviation at x = {number(LINE[at])}",
+        line("σ = sqrt(V)", wide[at], V=spread[at, at]),
+    )
 
 
 def bayes(s):
@@ -86,14 +97,32 @@ def bayes(s):
     def powers(x):
         return x[:, None] ** np.arange(s.degree + 1)
 
-    line, noise = powers(LINE), max(s.believed, 1e-3) ** 2
+    over, noise = powers(LINE), max(s.believed, 1e-3) ** 2
 
     def solve(x, y):
         a = powers(x)
         spread = np.linalg.inv(np.eye(s.degree + 1) / s.prior**2 + a.T @ a / noise)
-        return line @ (spread @ a.T @ y / noise), line @ spread @ line.T
+        middle = spread @ a.T @ y / noise
 
-    yield from _sure(s, s.prior**2 * line @ line.T, solve)
+        def tell(at, mean):
+            place = number(LINE[at])
+            return [
+                terms(
+                    f"Posterior mean at x = {place}",
+                    "m_{}*x_{}",
+                    ((j, m, v) for j, (m, v) in enumerate(zip(middle, over[at], strict=True))),
+                    ("m(x)", mean),
+                ),
+                equation(
+                    "Posterior precision of weight 1",
+                    line("A_11 = 1/τ^2 + S/σ_n^2", 1 / s.prior**2 + (a.T @ a)[1, 1] / noise,
+                         τ=s.prior, S=(a.T @ a)[1, 1], σ_n=np.sqrt(noise)),
+                ),
+            ]  # fmt: skip
+
+        return over @ middle, over @ spread @ over.T, tell
+
+    yield from _sure(s, s.prior**2 * over @ over.T, solve)
 
 
 def _smooth(far, s):
@@ -118,7 +147,28 @@ def gaussian_process(s):
     def solve(x, y):
         known = kernel(x, x) + (s.believed**2 + 1e-8) * np.eye(len(x))
         cross = kernel(LINE, x)
-        return cross @ np.linalg.solve(known, y), prior - cross @ np.linalg.solve(known, cross.T)
+        weights, less = np.linalg.solve(known, y), cross @ np.linalg.solve(known, cross.T)
+        spread = prior - less
+
+        def tell(at, mean):
+            return [
+                terms(
+                    f"Posterior mean at x = {number(LINE[at])}",
+                    "k_{}*α_{}",
+                    (
+                        (i + 1, k, a)
+                        for i, (k, a) in enumerate(zip(cross[at], weights, strict=True))
+                    ),
+                    ("m(x)", mean),
+                    most=11,
+                ),
+                equation(
+                    "Posterior variance",
+                    line("V = k_0 - r", spread[at, at], k_0=prior[at, at], r=less[at, at]),
+                ),
+            ]
+
+        return cross @ weights, spread, tell
 
     yield from _sure(s, prior, solve)
 
@@ -127,16 +177,16 @@ def _path(s, solve, least):
     """The same curve with a weaker and weaker penalty."""
     x, y = _points(s)
     powers = np.arange(1, s.degree + 1)
-    table, line = x[:, None] ** powers, LINE[:, None] ** powers
+    table, over = x[:, None] ** powers, LINE[:, None] ** powers
     middle, wide = table.mean(axis=0), table.std(axis=0)
     if np.any(wide < 1e-9):
         raise InvalidInput("The points need at least two different x values")
-    table, line = (table - middle) / wide, (line - middle) / wide
+    table, over = (table - middle) / wide, (over - middle) / wide
     truth, cloud = _truth(s), dots(np.column_stack([x, y]), 1)
     weights = np.zeros(s.degree)
     for k, price in enumerate(np.geomspace(s.most, least, 61)):
-        weights = solve(table, y - y.mean(), price, weights)
-        fit = y.mean() + line @ weights
+        weights, math = solve(table, y - y.mean(), price, weights)
+        fit = y.mean() + over @ weights
         away, error = _away(s, fit), float(np.std(y - y.mean() - table @ weights))
         yield Frame(
             k,
@@ -153,6 +203,7 @@ def _path(s, solve, least):
             },
             {"Penalty λ": number(price), "Norm of the weights": number(np.abs(weights).sum())},
             BOX,
+            math,
         )
 
 
@@ -160,7 +211,21 @@ def ridge(s):
     """Least squares with a price on the squares of the weights."""
 
     def solve(table, y, price, _):
-        return np.linalg.solve(table.T @ table + price * np.eye(table.shape[1]), table.T @ y)
+        weights = np.linalg.solve(table.T @ table + price * np.eye(table.shape[1]), table.T @ y)
+        rest, j = y - table @ weights, int(np.abs(weights).argmax())
+        own = table[:, j] @ (rest + table[:, j] * weights[j])
+        return weights, [
+            equation(
+                f"Largest weight, x^{j + 1}, with the others fixed",
+                line(f"w_{j + 1} = ρ/(n + λ)", weights[j], ρ=own, n=len(y), λ=price),
+            ),
+            equation(
+                "Cost",
+                line("SSE", rest @ rest),
+                line("λ*W", price * (weights @ weights), λ=price, W=weights @ weights),
+                total=("J", rest @ rest + price * (weights @ weights)),
+            ),
+        ]
 
     yield from _path(s, solve, 1e-4)
 
@@ -169,19 +234,35 @@ def lasso(s):
     """Least squares with a price on the size of the weights: one weight after the other."""
 
     def solve(table, y, price, weights):
-        weights, rest = weights.copy(), y - table @ weights
+        weights, rest, wishes = weights.copy(), y - table @ weights, np.zeros(len(weights))
         for _ in range(3000):
             most = 0.0
             for j in range(len(weights)):
                 # Every column has the length √rows, so one weight alone is solved at once.
-                wish = weights[j] + table[:, j] @ rest / len(y)
+                wishes[j] = wish = weights[j] + table[:, j] @ rest / len(y)
                 new = np.sign(wish) * max(abs(wish) - price / len(y), 0.0)
                 if new != weights[j]:
                     rest -= (new - weights[j]) * table[:, j]
                     most, weights[j] = max(most, abs(new - weights[j])), new
             if most < 1e-6:
                 break
-        return weights
+        large = np.sort(np.argsort(-np.abs(wishes))[:3])
+        return weights, [
+            equation(
+                "Coordinate descent, soft threshold",
+                *(
+                    line(f"w_{j + 1} = sign(ρ_{j + 1})*max(abs(ρ_{j + 1}) - λ/n, 0)", weights[j],
+                         **{f"ρ_{j + 1}": wishes[j]}, λ=price, n=len(y))
+                    for j in large
+                ),
+            ),
+            equation(
+                "Cost",
+                line("SSE/2", rest @ rest / 2, SSE=rest @ rest),
+                line("λ*W", price * np.abs(weights).sum(), λ=price, W=np.abs(weights).sum()),
+                total=("J", rest @ rest / 2 + price * np.abs(weights).sum()),
+            ),
+        ]  # fmt: skip
 
     yield from _path(s, solve, 1e-2)
 
@@ -206,6 +287,10 @@ def tube(s):
         i, j = np.argmax(np.where(up, wish, -np.inf)), np.argmin(np.where(down, wish, np.inf))
         gap = wish[i] - wish[j]
         done = gap < 1e-3 or step == most
+        a, b = rows[i], rows[j]
+        move = wanted = gap / max(known[a, a] + known[b, b] - 2 * known[a, b], 1e-12)
+        move = min(move, s.cost - pull[i] if side[i] > 0 else pull[i])
+        move = min(move, pull[j] if side[j] > 0 else s.cost - pull[j])
         if step in seen or done:
             weights = pull[:n] - pull[n:]
             free = (pull > 1e-9 * s.cost) & (pull < s.cost * (1 - 1e-9))
@@ -231,13 +316,32 @@ def tube(s):
                 {"error to the true function": away},
                 {"Largest KKT violation": number(max(gap, 0)), "Points": str(n)},
                 BOX,
-            )
+                [
+                    equation(
+                        f"Next pair (SMO), points {a + 1} and {b + 1}",
+                        line("g = m_i - m_j", gap, m_i=wish[i], m_j=wish[j]),
+                        line("t = g/(K_ii + K_jj - 2*K_ij)", wanted, g=gap, K_ii=known[a, a],
+                             K_jj=known[b, b], K_ij=known[a, b]),
+                        note("t, clipped to 0 ≤ α ≤ C", move),
+                    ),
+                    terms(
+                        f"Curve at x = {number(LINE[80])}",
+                        "β_{}*k_{}",
+                        ((p + 1, weights[p], cross[80, p]) for p in np.flatnonzero(held)),
+                        ("f(x) - b", cross[80] @ weights),
+                        most=10,
+                    ),
+                ]
+                if held.any()
+                else [
+                    equation(
+                        f"Next pair (SMO), points {a + 1} and {b + 1}",
+                        line("g = m_i - m_j", gap, m_i=wish[i], m_j=wish[j]),
+                    )
+                ],
+            )  # fmt: skip
         if done:
             return
-        a, b = rows[i], rows[j]
-        move = gap / max(known[a, a] + known[b, b] - 2 * known[a, b], 1e-12)
-        move = min(move, s.cost - pull[i] if side[i] > 0 else pull[i])
-        move = min(move, pull[j] if side[j] > 0 else s.cost - pull[j])
         pull[i] += side[i] * move
         pull[j] -= side[j] * move
         slope += side * move * (known[a] - known[b])[rows]
@@ -246,9 +350,10 @@ def tube(s):
 def boosting(s):
     """Small trees in a row, each for what is still missing."""
     x, y = _points(s)
-    flat, line = np.column_stack([x, 0 * x]), np.column_stack([LINE, 0 * LINE])
+    flat, over = np.column_stack([x, 0 * x]), np.column_stack([LINE, 0 * LINE])
     fit, own = np.full(len(LINE), y.mean()), np.full(len(x), y.mean())
     truth, cloud, seen = _truth(s), dots(np.column_stack([x, y]), 1), shown(s.trees, 70)
+    math = []
     for k in range(s.trees + 1):
         rest = y - own
         if k in seen:
@@ -270,13 +375,30 @@ def boosting(s):
                 {"distance": {"to the true function": away, "to the points": error}},
                 {"Trees": f"{k} of {s.trees}"},
                 BOX,
+                math
+                + [
+                    equation(
+                        "Mean squared error",
+                        line("MSE = S/n", np.mean(rest**2), S=rest @ rest, n=len(x)),
+                    )
+                ],
             )
         if k == s.trees:
             return
         tree = last(grow(flat, rest, np.ones(len(x)), s.depth, 1, WIDE, lambda: (0,)))
         value = lambda leaf: rest[leaf].mean()  # noqa: B023, E731 - used in this round only
-        fit = fit + s.rate * answers(tree, line, WIDE, value)
-        own = own + s.rate * answers(tree, flat, WIDE, value)
+        fit = fit + s.rate * answers(tree, over, WIDE, value)
+        given, old = answers(tree, flat, WIDE, value), own
+        own = own + s.rate * given
+        i = int(np.abs(given).argmax())
+        math = [
+            equation(
+                f"Tree {k + 1}, point {i + 1}",
+                line("r = y - F_old", rest[i], y=y[i], F_old=old[i]),
+                note("h, mean residual of its leaf", given[i]),
+                line("F = F_old + ν*h", own[i], F_old=old[i], ν=s.rate, h=given[i]),
+            )
+        ]
 
 
 DEGREE = Dial("degree", "Polynomial degree", 9, 1, 12, whole=True)

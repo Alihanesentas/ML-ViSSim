@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.told import equation, relative
 from labs.lab import (
     Choice,
     Dial,
@@ -18,6 +19,7 @@ from labs.lab import (
     percent,
     shown,
 )
+from services.physics.equations import told
 from services.physics.loss import Equations, Loss, Term, alike
 from services.physics.network import Network, Scales
 from services.physics.training import train
@@ -171,6 +173,7 @@ def _frames(s, knows, say):
                 "Weights of the network": str(task.network.count),
             },
             (0, low - strip, FAR, high),
+            [*told(task.loss, theta), equation(f"Error at k = {number(s.k)}", relative("E", found, truth, here))],
         )  # fmt: skip
 
 
