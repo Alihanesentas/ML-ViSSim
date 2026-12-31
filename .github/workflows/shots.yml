@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: {part: [before, phone, small, tall, side, desk, video]}
+      matrix: {part: [phone, small, side, video]}
     env: {PART: "${{ matrix.part }}"}
     steps:
       - uses: actions/checkout@v4
@@ -32,4 +32,4 @@ jobs:
       - if: contains(matrix.files, 'browser')
         run: playwright install --with-deps chromium --only-shell
       - if: matrix.files != 'lint'
-        run: cd backend && (pytest -q --tb=short $(ls ${{ matrix.files }}) 2>&1 | tail -70 | sed "s/^/CHECK T /") || true
+        run: cd backend && (pytest -q --tb=short $(ls ${{ matrix.files }}) 2>&1 | grep -v werkzeug | tail -60 | sed "s/^/CHECK T /") || true

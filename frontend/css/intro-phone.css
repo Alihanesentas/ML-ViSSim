@@ -29,7 +29,7 @@ article h1 { margin: 0 0 10px; font-size: clamp(32px, 10vw, 44px); }
 article h2 { margin: 0 0 8px; font-size: clamp(25px, 7.4vw, 32px); }
 article p { margin: 0 0 10px; }
 .number:not(#none) { padding: 6px 12px; font-size: 15px; }
-.number b { font-size: 27px; }
+.number b { min-width: 2.2em; margin-right: 8px; font-size: 27px; }
 
 .player { display: flex; align-items: center; gap: 14px; padding: 0 20px 0 12px; background: var(--stage); }
 .player .play { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
@@ -47,13 +47,15 @@ article p { margin: 0 0 10px; }
 .shelf .on { opacity: 1; }
 .shelf img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .topic { font-size: 16px; min-height: 0; }
-.chips { display: flex; gap: 6px; margin: 0 -20px 6px; padding: 0 20px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
-.chips::-webkit-scrollbar { display: none; }
-.chips button { flex: none; height: 42px; padding: 0 13px; white-space: nowrap; background: var(--field); border: 0; }
-.chips [aria-pressed=true] { background: var(--press); color: var(--on-press); }
+.topics-row { display: flex; gap: 6px; margin: 0 -20px 6px; padding: 0 20px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.topics-row::-webkit-scrollbar { display: none; }
+.topics-row button { flex: none; height: 42px; padding: 0 13px; white-space: nowrap; background: var(--field); border: 0; }
+.topics-row [aria-pressed=true] { background: var(--press); color: var(--on-press); }
 #titles { display: flex; flex-wrap: wrap; gap: 0 18px; }
 #titles a { padding: 5px 0; }
-.actions .first { padding: 11px 18px; }
+.actions:not(#none) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.actions a:not(#none) { width: auto; height: auto; margin: 0; padding: 11px 16px; text-align: center; }
+.actions .first { grid-column: 1 / -1; }
 .maker { margin-top: 14px; }
 
 #turn { grid-row: 3; display: flex; align-items: center; gap: 8px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)) 20px; background: var(--panel); border-top: 2px solid var(--seam); }
