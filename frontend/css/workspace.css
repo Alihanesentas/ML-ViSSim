@@ -41,7 +41,7 @@
 #timeline #reset { margin-left: 14px; }
 #timeline #now { margin-right: 14px; }
 .sheet .top { position: relative; }
-#menu { position: absolute; right: 0; top: 40px; z-index: 9; display: flex; gap: 26px; padding: 14px 18px 16px; background: var(--panel); box-shadow: var(--lift), 0 14px 40px rgb(0 0 0 / .35); border-radius: var(--round); }
+#menu { position: absolute; right: 0; top: calc(100% + 10px); z-index: 9; display: flex; gap: 26px; padding: 14px 18px 16px; background: var(--panel); box-shadow: var(--lift), 0 14px 40px rgb(0 0 0 / .35); border-radius: var(--round); }
 #menu[hidden] { display: none; }
 #menu h3 { margin: 0 0 6px; font-size: 13px; color: var(--soft); font-weight: 500; }
 #menu button { display: block; width: auto; padding: 0; height: 28px; border: 0; background: none; text-align: left; white-space: nowrap; }

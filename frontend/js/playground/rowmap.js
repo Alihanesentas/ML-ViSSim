@@ -1,9 +1,14 @@
 // The rows of a table as dots on a plane, near each other where they are alike. A click chooses one of them.
 import { prepare } from "../core/neurons.js";
 import { cssColor } from "../core/theme.js";
-import { colorOf } from "./map.js";
 
 const EDGE = 14, NEAR = 18, COLORS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6"];
+
+/** From blue over grey to orange. Its middle can be seen as well, because a dot lies alone on the ground. */
+function tones() {
+  const [low, middle, high] = ["--run-1", "--soft", "--run-2"].map(cssColor);
+  return Array.from({ length: 33 }, (_, k) => { const p = k / 16 - 1, end = p < 0 ? low : high; return `rgb(${middle.map((none, c) => Math.round(none + (end[c] - none) * Math.abs(p) ** 0.8))})`; });
+}
 
 export class RowMap {
   /** onpick(i): somebody has chosen a row */
@@ -40,13 +45,13 @@ export class RowMap {
     const place = ([x, y]) => [width / 2 + (x - (left + right) / 2) * unit, height / 2 - (y - (bottom + top) / 2) * unit];
     this.at = places.map(place);
     const radius = Math.min(Math.max(Math.sqrt((width * height) / places.length) / 9, 2), 4.5);
-    const colors = groups && COLORS.map((name) => `rgb(${cssColor(name)})`);
+    const colors = groups ? COLORS.map((name) => `rgb(${cssColor(name)})`) : tones();
     pen.strokeStyle = `rgb(${cssColor("--stage")})`;
     pen.lineWidth = 0.75;
     this.at.forEach(([x, y], i) => {
       pen.beginPath();
       pen.arc(x, y, radius, 0, 7);
-      pen.fillStyle = groups ? colors[groups[i] % colors.length] : `rgb(${colorOf(parts[i])})`;
+      pen.fillStyle = colors[groups ? groups[i] % colors.length : Math.round(32 * Math.min(Math.max(parts[i], 0), 1))];
       pen.fill();
       pen.stroke();
     });
