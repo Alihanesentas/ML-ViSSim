@@ -23,7 +23,7 @@ def step(name, act):
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]); page = b.new_page(viewport={"width": 1440, "height": 900}); page.set_default_timeout(15000)
     page.on("pageerror", lambda e: print("ERROR", e, (e.stack or "")[:400].replace("\n", " ~ "))); page.on("response", lambda r: print("CON", r.status, r.url, r.text()[:200]) if r.status >= 400 else None)
-    page.goto(base); page.wait_for_timeout(5000); print("NOTE the bare address leads to", page.url[:60]); page.goto(base + "playground.html"); page.wait_for_timeout(6000); shot("w0-first")
+    page.goto(base); page.wait_for_timeout(3000); page.goto(base); page.wait_for_timeout(3000); print("NOTE the bare address the second time", page.url[:60]); page.goto(base + "playground.html"); page.wait_for_timeout(6000); shot("w0-first")
     def tour():
         page.click("#tour"); page.wait_for_timeout(700)
         for k in range(7): shot(f"w0-tour{k + 1}") if k in (0, 1, 2) else None; page.locator("#card .next").click(); page.wait_for_timeout(700)

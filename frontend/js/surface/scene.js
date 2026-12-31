@@ -951,9 +951,10 @@ export class Scene {
       else add("minimum", u, ground + (flat ? 0 : 0.13), -v - (flat ? 0.08 : 0), "mark");
     }
     // In a small picture the numbers at the corners meet. A name stays, and of two numbers the first.
-    if (this.tidy) for (let k = texts.length - 1; k >= 0; k--) {
-      const { box, word } = texts[k];
-      if (!word.className && texts.some((other, i) => (other.word.className ? i !== k : i < k) && box.left < other.box.right && box.right > other.box.left && box.top < other.box.bottom - 3 && box.bottom > other.box.top + 3)) texts.splice(k, 1);
+    if (this.tidy) {
+      const kept = texts.filter(({ word }) => word.className), free = ({ box }) => !kept.some((other) => box.left < other.box.right && box.right > other.box.left && box.top < other.box.bottom - 3 && box.bottom > other.box.top + 3);
+      for (const one of texts) if (!one.word.className && free(one)) kept.push(one);
+      texts.splice(0, texts.length, ...kept);
     }
     // The numbers of the steps keep away from these words.
     this.said = texts.map(({ box }) => box);
