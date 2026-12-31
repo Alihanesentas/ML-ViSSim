@@ -31,7 +31,7 @@ export function goodness(ys, said, classes) {
 }
 
 /** The same in words. */
-export const goodnessOf = (share, classes) => (classes ? `${(100 * share).toFixed(1)} % right` : `R² ${share < -9 ? "far below 0" : share.toFixed(2)}`);
+export const goodnessOf = (share, classes) => (classes ? `${(100 * share).toFixed(1)} % right` : `R² ${share < -9 ? "far below 0" : (Math.round(100 * share) / 100 || 0).toFixed(2).replace("-", "−")}`);
 
 /** The first rows as the backend has sent them. */
 export const firstOf = (list, some) => (list.length > some.length ? list.slice(0, some.length) : list);

@@ -124,3 +124,7 @@
 .maths .term b { grid-column: 4; }
 .maths .switch { grid-column: 5; }
 .maths .factor { grid-column: 1; text-align: left; width: 72px; height: 26px; margin: 2px 0 5px 12px; padding: 0 6px; font-size: 13px; }
+.screen .more { flex: none; }
+.strip { display: flex; align-items: center; gap: 10px; min-height: 26px; padding: 0 14px 4px; }
+.strip p { flex: 1; margin: 0; color: var(--soft); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strip .text { flex: none; width: auto; height: 24px; padding: 0; border: 0; background: none; font-size: 13px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }

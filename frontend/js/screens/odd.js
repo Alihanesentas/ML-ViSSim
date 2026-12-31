@@ -6,7 +6,7 @@ const KINDS = { forest: "Isolation forest", local: "Local outlier factor", gauss
 
 /** How little a row belongs to the others. No y is looked at. */
 export const odd = {
-  name: "odd", title: "Odd rows", group: "Methods on your table", takes: ["table", "rows"], gives: "how odd", time: true, follows: ["row"], size: [2, 1],
+  name: "odd", title: "Odd rows", group: "Methods on your table", takes: ["table", "rows"], gives: "how odd", time: true, counts: true, follows: ["row"], size: [2, 1],
   settings: [{ name: "kind", label: "How they are found", options: () => KINDS }],
   acts: [{ label: "Show the oddest row", act: (_does, _settings, screen) => screen.oddest() }],
   open(host, desk) {

@@ -16,7 +16,7 @@ from services.playground.own_data import Rows
 from services.playground.ready_models import LOOKS, READY, fitted, fitting
 
 # A picture has no more rows than the map, no more places along a column, and no more steps.
-MOST, LINE, FRAMES = views.MOST_MAPPED, 41, 40
+MOST, LINE, FRAMES = views.MOST_MAPPED, 81, 40
 # These are at their best only if y is neither tiny nor huge.
 PLAIN_Y = ("guess", "linear", "neighbours", "tree", "forest", "boosting")
 
@@ -34,7 +34,7 @@ def plain(values) -> list:
 
 
 def one(text: str, numbers: str, value: float) -> dict:
-    return {"text": text, "numbers": numbers, "value": float(value)}
+    return {"text": text, "numbers": numbers, "value": float(value) if abs(value) > 1e-12 else 0.0}
 
 
 def short(v: float) -> str:
