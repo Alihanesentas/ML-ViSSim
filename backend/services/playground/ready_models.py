@@ -98,9 +98,8 @@ def _vectors(classes, seed, **given):
 def _network(classes, seed, **given):
     from sklearn.neural_network import MLPClassifier, MLPRegressor
 
-    return (MLPClassifier if classes else MLPRegressor)(
-        hidden_layer_sizes=(32, 32), solver="lbfgs", max_iter=200, random_state=seed, **given
-    )
+    usual = {"hidden_layer_sizes": (32, 32), "solver": "lbfgs", "max_iter": 200}
+    return (MLPClassifier if classes else MLPRegressor)(random_state=seed, **(usual | given))
 
 
 def _degrees(columns: int) -> tuple[dict, ...]:
@@ -158,12 +157,56 @@ def label_of(name: str, classes: bool) -> str:
     return (classes and READY[name].classes) or READY[name].label
 
 
-def predicted(name, given, classes, seed, x, y, places) -> np.ndarray:
-    """Learns from x and y, and says what it expects at other places."""
+def fitted(name, given, classes, seed, x, y):
     if name == "neighbours":
         given = {"n_neighbors": min(given["n_neighbors"], len(x))}
-    model = READY[name].make(classes, seed, **given)
     with warnings.catch_warnings(), np.errstate(all="ignore"):
         # One that stops before it has fully arrived is still a model, and is judged as it is.
         warnings.simplefilter("ignore")
-        return np.asarray(model.fit(x, y).predict(places), dtype=float)
+        return READY[name].make(classes, seed, **given).fit(x, y)
+
+
+def predicted(name, given, classes, seed, x, y, places) -> np.ndarray:
+    """Learns from x and y, and says what it expects at other places."""
+    return np.asarray(fitted(name, given, classes, seed, x, y).predict(places), dtype=float)
+
+
+# How deep a tree is shown at most while it grows, and at how many steps a network.
+DEEPEST = 20
+LOOKS = (1, 2, 3, 5, 8, 12, 18, 25, 35, 50, 70, 100, 140, 200)
+
+
+def stages(name, given, classes, seed, x, y, places) -> tuple[str, list[tuple[int, np.ndarray]]]:
+    """What a model says at some places while it learns: the word for a step, and the steps.
+
+    A model that is solved at once has one step alone. The last step is the model of `predicted`.
+    """
+    if name == "tree":
+        # A tree of a smaller depth is the upper part of a deeper one.
+        whole = fitted(name, given, classes, seed, x, y)
+        depths = range(min(whole.get_depth(), DEEPEST) + 1)
+        found = [
+            (d, predicted(name, {"max_depth": d}, classes, seed, x, y, places)) for d in depths if d
+        ]
+        return "depth", [*found[:-1], (whole.get_depth(), whole.predict(places).astype(float))]
+    if name == "forest":
+        trees = fitted(name, given, classes, seed, x, y).estimators_
+        # For classes every tree gives a chance, and the forest takes their mean.
+        each = [t.predict_proba(places)[:, 1] if classes else t.predict(places) for t in trees]
+        means = np.cumsum(each, axis=0) / np.arange(1, len(each) + 1)[:, None]
+        return "trees", [
+            (k + 1, (one > 0.5).astype(float) if classes else one) for k, one in enumerate(means)
+        ]
+    if name == "boosting":
+        steps = fitted(name, given, classes, seed, x, y).staged_predict(places)
+        return "trees", [(k + 1, np.asarray(one, dtype=float)) for k, one in enumerate(steps)]
+    if name == "network":
+        # The same first weights every time, so a longer training goes on where a short one ended.
+        found = []
+        for most in LOOKS:
+            net = fitted(name, given | {"max_iter": most}, classes, seed, x, y)
+            found.append((net.n_iter_, np.asarray(net.predict(places), dtype=float)))
+            if net.n_iter_ < most:
+                break
+        return "steps", found
+    return "", [(1, predicted(name, given, classes, seed, x, y, places))]

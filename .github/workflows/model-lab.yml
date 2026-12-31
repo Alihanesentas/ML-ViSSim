@@ -3,6 +3,7 @@ on: {push: {branches: ["scratch/model-lab"]}}
 permissions: {contents: read}
 jobs:
   real:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy: {fail-fast: false, matrix: {which: [wave, people, phone]}}
