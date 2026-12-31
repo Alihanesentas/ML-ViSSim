@@ -11,9 +11,12 @@ here = root / "frontend"
 if what == "before":
     subprocess.run("git fetch -q --depth 1 origin main && git worktree add /tmp/before FETCH_HEAD", shell=True, cwd=root, check=True); here = Path("/tmp/before/frontend")
 subprocess.Popen([sys.executable, "-m", "http.server", "5000", "--bind", "127.0.0.1"], cwd=here, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-def swipe(page, far, speed=1100):
-    w, h = page.viewport_size["width"], page.viewport_size["height"]
-    page.context.new_cdp_session(page).send("Input.synthesizeScrollGesture", {"x": w * .7, "y": h * (.75 if far > 0 else .3), "yDistance": -far, "gestureSourceType": "touch", "speed": speed})
+def swipe(page, far, ms=16):
+    w, h = page.viewport_size["width"], page.viewport_size["height"]; c = page.context.new_cdp_session(page); x, y = w * .8, h * (.75 if far > 0 else .3)
+    f = lambda kind, *ys: c.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": q} for q in ys]})
+    f("touchStart", y)
+    for k in range(1, 13): f("touchMove", y - far * k / 12); page.wait_for_timeout(ms)
+    f("touchEnd"); c.detach()
 def keep(name, page):
     im = Image.open(io.BytesIO(page.screenshot())).convert("RGB"); out = io.BytesIO(); im.save(out, "WEBP", quality=80); put(name + ".webp", out.getvalue())
 LOOK = """() => { const s = document.querySelectorAll('article section')[document.body.dataset.part - 1], a = document.querySelector('article');
@@ -31,7 +34,7 @@ with sync_playwright() as p:
     elif what == "video":
         g = phone(390, 760, motion="no-preference", record_video_dir="/tmp/v", record_video_size={"width": 390, "height": 760})
         for k in range(1, 11):
-            g.wait_for_timeout(6500 if k - 1 in (4, 5, 6) else 1500); swipe(g, 330, 700); print("CHECK", g.evaluate(LOOK))
+            g.wait_for_timeout(6500 if k - 1 in (4, 5, 6) else 1500); swipe(g, 330, 25); print("CHECK", g.evaluate(LOOK))
         g.wait_for_timeout(1500); g.context.close()
         subprocess.run("ffmpeg -loglevel error -i /tmp/v/*.webm -c:v libx264 -crf 24 -pix_fmt yuv420p -movflags +faststart /tmp/v.mp4", shell=True, check=True); put("phone.mp4", Path("/tmp/v.mp4").read_bytes())
     elif what == "desk":
