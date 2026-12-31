@@ -47,7 +47,7 @@ class Growing:
 
 @dataclass(frozen=True)
 class Turn:
-    """Somebody steps in before a step: some weights are put elsewhere, or another algorithm goes on.
+    """Somebody steps in before a step: some weights go elsewhere, or another algorithm goes on.
 
     Up to there everything is as it was. An algorithm of the same kind keeps what it remembers.
     """
