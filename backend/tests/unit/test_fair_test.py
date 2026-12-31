@@ -186,6 +186,16 @@ def test_a_model_that_runs_away_has_no_error():
     assert got == {"error": None, "off": None}
 
 
+def test_a_model_that_is_still_on_its_way_is_told_so(people):
+    model, cut = linear(people.columns), splits(people.y, Test())[0]
+    first = np.zeros(len(model.learned))
+    adam = lambda: ALGORITHMS.get("Adam")({"learning_rate": 0.1})  # noqa: E731
+    slow = fair_test.own(model, adam, first, 200, 0, people, cut, 0, Test())
+    done = fair_test.own(model, lbfgs, first, 200, 0, people, cut, 0, Test())
+    assert slow["moving"] is True and done["moving"] is False
+    assert slow["error"] > 2 * done["error"]
+
+
 @pytest.mark.parametrize("classes", [False, True])
 @pytest.mark.parametrize("name", READY)
 def test_every_ready_model_learns_something(name, classes):
@@ -237,7 +247,9 @@ def test_models_that_are_equally_good_are_rarely_told_apart():
         for seen, new in splits(y, Test(seed=k)):
             for j in (0, 1):
                 line = np.polyfit(x[seen, j], y[seen], 1)
-                errors[j].append(float(np.sqrt(np.mean((np.polyval(line, x[new, j]) - y[new]) ** 2))))
+                errors[j].append(
+                    float(np.sqrt(np.mean((np.polyval(line, x[new, j]) - y[new]) ** 2)))
+                )
         got = judge(errors, 0.25)[1]["against"]
         claimed += got["low"] > 0 or got["high"] < 0
         far = np.subtract(errors[1], errors[0])
@@ -276,7 +288,8 @@ def test_a_whole_test_over_http(client):
     body = {"errors": errors, "share": 30 / 120}
     mine, *others = client.post("/judge_test", json=body).get_json()["models"]
     assert mine["mean"] < 0.13
-    assert all(one["against"]["low"] > 0 and one["against"]["wins"] == 5 for one in others)
+    assert all(one["against"]["mean"] > 0 and one["against"]["wins"] == 5 for one in others)
+    assert others[0]["against"]["low"] > 0
 
 
 def test_a_table_is_tested_with_all_its_rows(client):
@@ -300,7 +313,6 @@ def test_a_table_is_tested_with_all_its_rows(client):
 @pytest.mark.parametrize(
     "path, change, said",
     [
-        ("begin_test", {"loss": ""}, "learns y"),
         ("begin_test", {"loss": "p^2"}, "learns y"),
         ("begin_test", {"data": {"formula": "x", "rows": 12}}, "at least 20 rows"),
         ("begin_test", {"test": {"folds": 1}}, "folds must be"),

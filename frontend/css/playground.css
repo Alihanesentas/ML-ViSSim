@@ -12,7 +12,7 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
 #fold[aria-expanded=false] svg { rotate: -90deg; }
 /* Made small, only the formula stays, and the pictures get the room. */
 .folded#bench { grid-template-columns: minmax(0, 1fr); }
-.folded .palette, .folded .sheet > :not(.top), .folded .top > :not(h2, #small-formula) { display: none !important; }
+.folded .palette, .folded .sheet > :not(.top), .folded .top > :not(h2, #small-formula, #modes) { display: none !important; }
 .folded .sheet { padding: 8px 16px; }
 .folded .sheet h2 { margin: 0; flex: none; }
 #small-formula { flex: 1; display: flex; align-items: center; gap: 28px; overflow-x: auto; scrollbar-width: none; cursor: pointer; font: 18px "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif; border-radius: var(--round); padding: 2px 10px; background: var(--page); min-height: 34px; }
@@ -195,7 +195,8 @@ body:not([data-tested]) #test-record { visibility: hidden; }
 .entry:disabled { opacity: 1; }
 .entry:is(.mine, [aria-pressed=true]) { background: color-mix(in srgb, var(--run) 9%, transparent); }
 .entry.mine > span:first-child { font-weight: 600; }
-.entry svg { width: 100%; height: 100%; overflow: visible; background: var(--marks, none); }
+/* Its height is that of the line, and does not make the line higher. */
+.entry svg { width: 100%; height: 0; min-height: 100%; overflow: visible; background: var(--marks, none); }
 .entry circle { fill: var(--run); opacity: .6; }
 .entry line { stroke: var(--strong); stroke-width: 2.5; }
 .entry .said { text-align: right; color: var(--soft); }

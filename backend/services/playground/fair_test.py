@@ -29,6 +29,8 @@ FEWEST_ROWS = 20
 MOST_SPLITS = 100
 # How sure the interval is. With 5 % one of twenty tests without a difference would claim one.
 MISTAKES = 0.05
+# A cost that fell by more than this part in the last tenth of the steps has not arrived.
+STILL = 0.01
 
 
 @dataclass(frozen=True)
@@ -107,13 +109,35 @@ def begin(first: np.ndarray, split: int, k: int, test: Test) -> np.ndarray:
     return rng.uniform(-test.spread, test.spread, first.size)
 
 
+def learned(model: OwnModel, algorithm, first, steps, batch, known: Rows) -> tuple:
+    """The weights at the end and what they cost, and whether that was still falling.
+
+    Without weights the model ran away.
+    """
+    w = early = first
+    for step, (w, _whole) in enumerate(
+        walks.moves(model, known, algorithm(), first, steps, batch, None)
+    ):
+        if not np.abs(w).max() < walks.FAR:
+            return None, np.inf, False
+        if step == round(0.9 * steps):
+            early = w
+    begun, before, cost = (model.calculate_cost(known, at) for at in (first, early, w))
+    if not np.isfinite(cost):
+        return None, np.inf, False
+    # A cost that is already next to nothing falls on for ever.
+    return w, cost, before - cost > max(STILL * abs(cost), 1e-6 * abs(begun))
+
+
 def own(model: OwnModel, algorithm, first, steps, batch, rows: Rows, cut, split, test) -> dict:
     """The typed-in model on one split. An answer that is no number counts as none."""
     seen, new = cut
     ground = scaled(rows, seen) if test.scaled else rows
     known, best, lowest = ground.take(seen), None, np.inf
     for k in range(test.starts):
-        w = walks.arrive(model, known, algorithm(), begin(first, split, k, test), steps, batch, None)
+        w = walks.arrive(
+            model, known, algorithm(), begin(first, split, k, test), steps, batch, None
+        )
         cost = np.inf if w is None else model.calculate_cost(known, w)
         if cost < lowest:
             best, lowest = w, cost
@@ -124,7 +148,8 @@ def own(model: OwnModel, algorithm, first, steps, batch, rows: Rows, cut, split,
         return {"error": None, "off": None}
     if classes:
         p = (p > border(model.predict(known, best), known.y)).astype(float)
-    return {"error": error_of(p, rows.y[new], classes), "off": (p - rows.y[new]).tolist()}
+    error, off = error_of(p, rows.y[new], classes), p - rows.y[new]
+    return {"error": error, "off": off.tolist(), "moving": bool(moving)}
 
 
 def border(p: np.ndarray, y: np.ndarray) -> float:
@@ -149,7 +174,9 @@ def ready(name: str, rows: Rows, cut, split: int, test: Test) -> dict:
             inner = Test(folds=4, rounds=1, hold=test.hold, seed=test.seed + 1)
             some, rest = (seen[part] for part in splits(rows.y[seen], inner)[-1])
             tried = [
-                error_of(predicted(name, v, classes, split, x[some], y[some], x[rest]), y[rest], classes)
+                error_of(
+                    predicted(name, v, classes, split, x[some], y[some], x[rest]), y[rest], classes
+                )
                 for v in values
             ]
             given = values[int(np.argmin(tried))]

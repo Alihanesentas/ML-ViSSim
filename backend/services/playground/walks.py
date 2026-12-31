@@ -73,7 +73,7 @@ def walk(
     """
     path, costs, fresh, slopes, parts = [], [], [], [], []
     stopped = "steps"
-    for w, whole in _moves(model, seen, algorithm, start, steps, batch, growing):
+    for w, whole in moves(model, seen, algorithm, start, steps, batch, growing):
         if model.formulas.equations:
             cost, each = model.calculate_parts(seen, w)
         else:
@@ -99,7 +99,7 @@ def walk(
     return found | _by_equation(model, seen, path, parts)
 
 
-def _moves(model, seen: Rows, algorithm, start, steps: int, batch: int, growing: Growing | None):
+def moves(model, seen: Rows, algorithm, start, steps: int, batch: int, growing: Growing | None):
     """The weights before every step and after the last one, and whether all rows are asked."""
     w, memory, asked = start, {}, seen
     ends = dict(growing.ends(steps)) if growing else {}
@@ -118,7 +118,7 @@ def _moves(model, seen: Rows, algorithm, start, steps: int, batch: int, growing:
 
 def arrive(model, seen: Rows, algorithm, start, steps: int, batch: int, growing: Growing | None):
     """The last weights of a walk alone, or None if it ran away."""
-    for w, _whole in _moves(model, seen, algorithm, start, steps, batch, growing):
+    for w, _whole in moves(model, seen, algorithm, start, steps, batch, growing):
         if not np.abs(w).max() < FAR:
             return None
     return w if np.isfinite(model.calculate_cost(seen, w)) else None

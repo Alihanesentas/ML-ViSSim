@@ -10,7 +10,7 @@ const OWN = "var(--run-1)", OTHER = "var(--run-2)", MANY_ROWS = 2000, PLACES = 1
 const HOLDS = [{ name: "random", label: "Random rows" }, { name: "last", label: "The last rows" }];
 const RIVALS = [{ name: "tuned", label: "Best of a few" }, { name: "usual", label: "As they come" }];
 const number = (name, label, low, high) => ({ name, label, low, high, whole: true });
-const FOLDS = number("folds", "Parts of the rows", 2, 10), ROUNDS = number("rounds", "Rounds", 1, 10), STARTS = number("starts", "Starts of your model per split", 1, 10);
+const FOLDS = number("folds", "Parts of the rows", 2, 10), ROUNDS = number("rounds", "Rounds", 1, 10), STARTS = number("starts", "Starts per split", 1, 10);
 
 /** The settings of a test, as far as what was kept of them makes sense. `rounds` is null until somebody chooses. */
 export function testOf(kept) {
@@ -74,7 +74,7 @@ const rivals = () => (state.about?.ready ?? []).filter(({ name }) => name === "g
 async function run() {
   const { about, sign } = state;
   if (!about) return;
-  const body = request(), others = rivals(), models = [{ name: "own", label: "Your model" }, ...others].map((one) => ({ ...one, errors: [], square: new Float64Array(about.rows), said: new Float64Array(about.rows), seconds: 0, settings: new Map(), failed: 0 }));
+  const body = request(), others = rivals(), models = [{ name: "own", label: "Your model" }, ...others].map((one) => ({ ...one, errors: [], square: new Float64Array(about.rows), said: new Float64Array(about.rows), seconds: 0, settings: new Map(), failed: 0, moving: 0 }));
   const now = { going: true, models, done: 0, times: new Uint16Array(about.rows), share: 0, began: performance.now(), judged: false, sign };
   state.run = now;
   state.chosen = null;
@@ -85,10 +85,11 @@ async function run() {
       if (!now.going || state.run !== now) return;
       now.share += unseen.length / seen / about.splits;
       for (const row of unseen) now.times[row]++;
-      told.forEach(({ error, off, seconds, settings }, k) => {
+      told.forEach(({ error, off, seconds, settings, moving }, k) => {
         const model = models[k];
         model.errors.push(error);
         model.seconds += seconds;
+        if (moving) model.moving++;
         if (settings) { const key = JSON.stringify(settings); model.settings.set(key, (model.settings.get(key) ?? 0) + 1); }
         if (!off) { model.failed++; return; }
         unseen.forEach((row, i) => { model.square[row] += off[i] ** 2; model.said[row] += off[i]; });
@@ -121,7 +122,14 @@ function stop() {
 // ---- What is shown
 
 const mean = (list) => { const good = list.filter((value) => value !== null); return good.length ? good.reduce((sum, value) => sum + value, 0) / good.length : null; };
-const figure = (value) => (value === null || value === undefined ? "–" : state.about.classes ? `${(100 * value).toFixed(1)} %` : short(value, 3));
+/** All errors of a test have the same number of digits, so that they can be compared at a glance. */
+function figure(value) {
+  if (value === null || value === undefined) return "–";
+  const { about, run: now } = state;
+  if (about.classes) return `${(100 * value).toFixed(1).replace("-", "−")} %`;
+  const size = Math.max(...now.models.slice(0, 2).map(({ errors }) => mean(errors) ?? 0)) || 1, digits = 2 - Math.floor(Math.log10(size));
+  return size >= 1e6 || size < 1e-3 ? short(value, 3) : value.toFixed(Math.max(digits, 0)).replace("-", "−");
+}
 const lower = (label) => label[0].toLowerCase() + label.slice(1);
 /** What the test says of another model: only what is more than luck counts. */
 const verdictOf = ({ against }) => (!against ? null : against.low > 0 ? "worse" : against.high < 0 ? "better" : "unclear");
@@ -220,7 +228,8 @@ function showFacts() {
 /** What somebody has to know who wants to believe the numbers. */
 function notesOf(own, rival, now) {
   const { about } = state, { test, data } = page.plan(), notes = [];
-  if (rival?.against && verdictOf(rival) === "unclear") notes.push([`The difference to ${lower(rival.label)} can be luck: its interval contains 0. More rows make it narrower, more rounds hardly do.`, true]);
+  if (own.moving) notes.push([`In ${own.moving} of ${about.splits} splits the cost of your model was still falling when the steps ran out. Take more steps, or L-BFGS.`, true]);
+  if (rival?.against && verdictOf(rival) === "unclear") notes.push([`${rival.label}: the difference can be luck, because the interval contains 0. More rows make it narrower, more rounds hardly do.`, true]);
   if (about.seen < 10 * about.weights) notes.push([`${about.seen} rows for ${about.weights} weights are few. Such a model can learn the noise.`, true]);
   if (about.twice) notes.push([`${about.twice === 1 ? "One row is" : `${grouped(about.twice)} rows are`} in the table twice. The same row can be learned from and tested on, which makes errors too small.`, true]);
   if (now.tried > 1) notes.push([`This is model ${now.tried} on these rows. The more one tries, the better the best one looks by chance.`, now.tried > 5]);

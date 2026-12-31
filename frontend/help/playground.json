@@ -187,7 +187,11 @@
       "tab-found": "The numbers of the law that were looked for.",
       "tab-paths": "How each weight moves.",
       "tab-slope": "How steep the ground is. Near 0 the walk has arrived somewhere flat.",
-      "tab-values": "All weights as a table. It can be saved as a file with every step."
+      "tab-values": "All weights as a table. It can be saved as a file with every step.",
+      "tab-splits": "Both marked models were tested on the same rows, so their errors are compared split by split.",
+      "tab-places": "The error over the values of one column. Where the lines are apart, one of the models has understood something.",
+      "tab-missed": "Where your model is furthest off, and what the other one says there.",
+      "tab-all": "Every model with the interval of its difference to yours."
     },
     "covers": "#save"
   },
@@ -204,5 +208,34 @@
   ".walker .wide:has(textarea)": {
     "name": "Rule",
     "text": "One step, line by line. w is the position, g the slope there and t the number of the step. A name with a line of its own is remembered for the next step."
+  },
+  "#modes": {
+    "name": "Build or test",
+    "options": {
+      "build": "Write a model and watch it learn.",
+      "test": "Compare it with well-known models on rows none of them has learned from."
+    }
+  },
+  "fieldset:has(> #rivals)": {
+    "text": "Models from scikit-learn that get the same rows as yours. Always the mean learns nothing: who is not better than that has found nothing.",
+    "plain": true,
+    "covers": "#rivals .check input"
+  },
+  "tuned": {
+    "text": "How the settings of the other models are chosen.",
+    "options": {
+      "tuned": "Each tries a few values on a quarter of the rows it learns from, in every split, and keeps the best.",
+      "usual": "The usual values of scikit-learn. Faster, but some models are far worse with them."
+    }
+  },
+  "folds": "Into how many parts the rows are cut. Each part is held back once, while the models learn from all others.",
+  "rounds": "How often the rows are cut anew. More rounds make the means steadier, but they are no new rows.",
+  "starts": "From how many first weights your model learns in every split. The one with the lowest cost on the rows it learned from is taken.",
+  "hold": {
+    "text": "Which rows the models are tested on.",
+    "options": {
+      "random": "Drawn by chance. Right if the rows do not depend on each other.",
+      "last": "Always the ones after those that were learned from. Right for anything that goes on in time."
+    }
   }
 }
