@@ -1497,7 +1497,7 @@ _torch(
 )
 _torch(
     "fooled",
-    "Fooling a network",
+    "Adversarial examples",
     "the direction that hurts the most, for 6 pictures",
     _labs("fooled", "small", "once", "another", "dots"),
     "the direction that fools it most",
