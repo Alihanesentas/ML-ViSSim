@@ -65,9 +65,9 @@ def test_the_right_law_beats_the_ready_models(lab):
     lab.click("[data-model=linear]")
     assert "Linear regression" in lab.inner_text("#two-runs")
     assert "linear regression minus yours" in lab.inner_text("#splits-text")
-    for tab, found in (("places", "#places-plot path"), ("missed", "#missed td"), ("all", "td")):
+    for tab, found, least in (("places", "path", 2), ("missed", "tbody tr", 30), ("all", "td", 40)):
         lab.click(f"#tab-{tab}")
-        assert lab.locator(f"#panel-{tab} {found.split()[-1]}").count() > 4 - 3 * (tab == "places")
+        assert lab.locator(f"#panel-{tab} {found}").count() >= least
     assert lab.locator("#all-numbers tbody tr").count() == 5
     # Every control says what it is.
     assert not lab.evaluate("import('/js/core/help.js').then((help) => help.missing())")
@@ -80,7 +80,9 @@ def test_both_are_seen_learning_step_by_step(lab):
     assert "60 of 60" in lab.inner_text("#watch-own .at")
     assert "of 100 trees" in lab.inner_text("#watch-rival .at")
     end = lab.locator("#own-curve path").first.get_attribute("d")
-    lab.locator("#watch-time").evaluate("t => { t.value = 0; t.dispatchEvent(new Event('input')); }")
+    lab.locator("#watch-time").evaluate(
+        "t => { t.value = 0; t.dispatchEvent(new Event('input')); }"
+    )
     assert "step 0 of" in lab.inner_text("#watch-own .at")
     assert lab.locator("#own-curve path").first.get_attribute("d") != end
     lab.click("#watch-play")

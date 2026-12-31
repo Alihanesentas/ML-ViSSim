@@ -1,27 +1,17 @@
-name: Model lab
-on: {push: {branches: ["scratch/model-lab"]}}
+name: Scratch
+on: {push: {branches: [scratch/model-lab]}}
 permissions: {contents: read}
 jobs:
-  real:
+  page:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy: {fail-fast: false, matrix: {which: [wave, people, phone]}}
-    env: {WHICH: "${{ matrix.which }}"}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
-      - run: pip install -r backend/requirements-browser.txt pillow
-      - run: playwright install --with-deps chromium --only-shell
-      - run: python .github/real.py
-  unit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    strategy: {fail-fast: false, matrix: {k: ["right or both or stopped", "stays or another_way", "fits"]}}
     defaults: {run: {working-directory: backend}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
-      - run: pip install -r requirements-dev.txt
-      - run: ruff format -q . ; git diff > /tmp/fmt; python -c "import base64,zlib;print('PART fmt.patch.z',base64.b64encode(zlib.compress(open('/tmp/fmt','rb').read())).decode())"; ruff check --output-format concise . | sed 's/^/NOTE /'
-      - run: pytest -q tests/unit/test_fair_test.py tests/unit/test_help.py 2>&1 | tail -40 | sed 's/^/NOTE /' ; exit ${PIPESTATUS[0]}
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: backend/requirements*.txt}
+      - run: pip install -q -r requirements-browser.txt -r requirements-dev.txt
+      - run: playwright install --with-deps chromium --only-shell >/dev/null 2>&1
+      - run: ruff format . -q; git diff > /tmp/fmt.patch; echo "FILE"; sed 's/^/NOTE P|/' /tmp/fmt.patch; ruff check . | sed 's/^/NOTE /'
+      - run: pytest -q tests/browser/test_playground_test.py -k "${{ matrix.k }}" 2>&1 | tail -60 | sed 's/^/NOTE /'; exit ${PIPESTATUS[0]}

@@ -846,7 +846,7 @@ function connectFormulas() {
   $("small-formula").addEventListener("click", () => { if (state.plan.mode === "test") return showMode("build"); folded(false); editors.formula.host.focus(); });
   if (folds()) folded(true);
   for (const radio of document.getElementsByName("mode")) radio.addEventListener("change", () => showMode(radio.value));
-  connectTest({ plan: () => state.plan, body: () => asked(state.plan), learner: () => nameOf(state.plan.walkers[0], state.plan.walkers), busy: () => working || waiting !== null, changed: remember,
+  connectTest({ plan: () => state.plan, body: () => asked(state.plan), learner: () => nameOf(state.plan.walkers[0], [state.plan.walkers[0]]), busy: () => working || waiting !== null, changed: remember,
     learnWith: (name) => { state.plan.walkers[0] = fresh(name); showWalkers(); changed(); } });
   for (const radio of document.getElementsByName("writing")) radio.addEventListener("change", () => {
     writing(radio.value);

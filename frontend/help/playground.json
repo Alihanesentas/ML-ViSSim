@@ -215,7 +215,7 @@
       "build": "Write a model and watch it learn.",
       "test": "Compare it with well-known models on rows none of them has learned from."
     },
-    "covers": "#run-test, .entry"
+    "covers": "#run-test, .entry, #test-notes button"
   },
   "fieldset:has(> #rivals)": {
     "text": "Models from scikit-learn that get the same rows as yours. Always the mean learns nothing: who is not better than that has found nothing.",

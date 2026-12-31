@@ -31,7 +31,7 @@
 - The test in the playground scales the columns and chooses settings from the rows that are learned from alone. Changing the rows that
   are held back changes nothing in what is learned. The interval of a difference is the corrected one of Nadeau and Bengio, divided
   among all others that are compared: splits share most of their rows, and the usual interval would be far too narrow. A typed-in
-  line gets the errors of the linear regression of scikit-learn in every split. Among models that are equally good a difference is
+  line gets the errors of the linear regression of scikit-learn. Among models that are equally good a difference is
   rarely claimed (`tests/unit/test_fair_test.py`).
 - A run says where it ended: `minimum`, `local_minimum`, `saddle`, `diverged`, `step_limit`,
   `finished` (a search has tried everything) or `outside` (a valley beyond the range of an own function).
