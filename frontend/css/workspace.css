@@ -116,3 +116,4 @@
 .checks small { color: var(--soft); font-size: 13px; }
 .checks button { width: auto; height: 28px; padding: 0 12px; font-size: 13px; }
 .checks .open { padding: 10px 0; }
+.screen .begin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: auto; padding: 0 16px; }
