@@ -220,7 +220,8 @@ def patches(search, s):
     wide, waited = np.full(sites, s.wide), np.zeros(sites, dtype=int)
     while True:
         before, sent, homes, tries = here.copy(), [], [], []
-        for k in range(sites):
+        # Without scouts nobody takes the place of a patch that was given up.
+        for k in range(len(here)):
             noise = rng.uniform(-1, 1, (7 if k < elite else 3, n))
             bees = held(here[k] + wide[k] * noise)
             tall = search.ask(bees)
@@ -231,7 +232,7 @@ def patches(search, s):
                 here[k], heights[k], waited[k] = bees[np.argmin(tall)], tall.min(), 0
             else:
                 wide[k], waited[k] = 0.8 * wide[k], waited[k] + 1
-        boxes = [(here[k, :2].copy(), wide[k]) for k in range(sites)]
+        boxes = [(here[k, :2].copy(), wide[k]) for k in range(len(here))]
         fresh = search.anywhere(scouts)
         tall = search.ask(fresh)
         # A patch without luck for long is given up. Scouts that found something better take its place.
