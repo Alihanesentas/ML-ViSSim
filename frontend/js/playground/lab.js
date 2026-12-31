@@ -69,7 +69,8 @@ export function layOut(plan) {
 function note() {
   const { state } = page, { screens, show, sides, axes, mode, test, learns, spread, ...plan } = state.plan, [run] = state.result.runs;
   if (plan.data.kind === "table") plan.table = state.table?.mark ?? 0;
-  const words = state.earlier && pictured !== state.earlier ? state.earlier.label : undefined;
+  const words = state.title ?? (state.earlier && pictured !== state.earlier ? state.earlier.label : undefined);
+  state.title = null;
   pictured = state.earlier;
   logs.note({ sign: JSON.stringify(plan), plan: structuredClone(plan), full: structuredClone(state.plan), table: state.table, words, score: `cost ${short(run.cost.at(-1), 3)}` });
 }

@@ -36,6 +36,7 @@ say = lambda name, *more: print("NOTE", name, *more)
 def lay(page): return page.evaluate("JSON.stringify(desk.layout)")
 def boxes(page): return page.evaluate("[...document.querySelectorAll('#screens > .screen')].map((n) => [n.dataset.screen, n.hidden, ...['offsetLeft','offsetTop','offsetWidth','offsetHeight'].map((k) => n[k])].join(' '))")
 def drag(page, frm, to, name=None, grab=(40, 12)):
+    frm.scroll_into_view_if_needed()
     a = frm.bounding_box(); page.mouse.move(a["x"] + grab[0], a["y"] + grab[1]); page.mouse.down(); page.mouse.move(a["x"] + grab[0] + 12, a["y"] + grab[1] + 9, steps=3); page.mouse.move(*to, steps=12); page.wait_for_timeout(250)
     if name: shot(page, name)
     page.mouse.up(); page.wait_for_timeout(600)
@@ -85,7 +86,7 @@ with sync_playwright() as p:
         step("edges", edges)
         def past():
             page.evaluate("page.state.plan.weights.c = 1.5"); page.locator("#weights input[type=number]").last.evaluate("(e) => { e.value = 2.5; e.dispatchEvent(new Event('change')); }"); page.wait_for_timeout(600); quiet(page); page.locator("#steps-control input").first.evaluate("(e) => { e.value = 100; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }"); page.wait_for_timeout(600); quiet(page)
-            page.evaluate("document.querySelector('#example').value = 2; document.querySelector('#example').dispatchEvent(new Event('change'))"); page.wait_for_timeout(1200); quiet(page); page.click("#below [role=tab]:has-text('History')"); page.wait_for_timeout(200); say("history", page.locator(".history").inner_text().replace("\n", " | ")); shot(page, "history" + tag); page.locator(".history .entry-row").last.click(); page.wait_for_timeout(1500); quiet(page); say("back", page.evaluate("page.state.plan.formula"), page.locator(".history .now").inner_text().replace("\n", " | "))
+            page.evaluate("document.querySelector('#example').value = 2; document.querySelector('#example').dispatchEvent(new Event('change'))"); page.wait_for_timeout(1200); quiet(page); page.click("#below [role=tab]:has-text('History')"); page.wait_for_timeout(200); say("history", page.locator("#pane-history").inner_text().replace("\n", " | ")); shot(page, "history" + tag); page.locator("#pane-history .entry-row").last.click(); page.wait_for_timeout(1500); quiet(page); say("back", page.evaluate("page.state.plan.formula"), page.locator("#pane-history .now").inner_text().replace("\n", " | "))
         step("past", past)
     if kind == "old":
         old = FRIEDMAN | {"screens": [["groups", 3, 1, {"count": "4"}, "free"], ["data", 3, 1, {"map": "umap", "colour": "y"}], ["features", 6, 1, {}]]}

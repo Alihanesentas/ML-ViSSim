@@ -83,11 +83,10 @@ export class Logs {
   /** go(step), point(id): shows a screen, restore(entry): the model as it was */
   constructor(host, { go, point, restore, fold }) {
     Object.assign(this, { host, point, restore, entries: [], at: -1 });
-    this.panels = Object.fromEntries(["Log", "Checks", "Problems", "History"].map((name) => [name, element("div", { role: "tabpanel", "aria-label": name, class: `pane ${name.toLowerCase()}`, hidden: true })]));
+    this.panels = Object.fromEntries(["Log", "Checks", "Problems", "History"].map((name) => [name, element("div", { id: `pane-${name.toLowerCase()}`, role: "tabpanel", "aria-label": name, class: "pane", hidden: true })]));
     this.count = element("em", { hidden: true });
-    this.tabs = Object.fromEntries(Object.keys(this.panels).map((name) => [name, element("button", { type: "button", role: "tab", onclick: () => { this.open(name); this.onopen?.(); } }, name, ...(name === "Problems" ? [this.count] : []))]));
+    this.tabs = Object.fromEntries(Object.keys(this.panels).map((name) => [name, element("button", { type: "button", role: "tab", "aria-controls": `pane-${name.toLowerCase()}`, onclick: () => { this.open(name); this.onopen?.(); } }, name, ...(name === "Problems" ? [this.count] : []))]));
     const list = element("div", { role: "tablist", "aria-label": "Below the desk" }, ...Object.values(this.tabs));
-    list.addEventListener("keydown", (event) => { const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key], names = Object.keys(this.tabs); if (!by) return; event.preventDefault(); event.stopPropagation(); const next = names[(names.indexOf(this.shown) + by + names.length) % names.length]; this.open(next); this.tabs[next].focus(); });
     host.append(element("div", { class: "pane-head" }, list, fold), ...Object.values(this.panels));
     this.log = new Log(this.panels.Log, go);
     this.troubles(new Map(), []);
@@ -95,7 +94,6 @@ export class Logs {
   }
 
   open(name) {
-    this.shown = name;
     for (const [one, panel] of Object.entries(this.panels)) { panel.hidden = one !== name; this.tabs[one].setAttribute("aria-selected", String(one === name)); this.tabs[one].tabIndex = one === name ? 0 : -1; }
   }
 
@@ -120,6 +118,6 @@ export class Logs {
       if (this.entries.length > KEPT) this.entries.shift();
       this.at = this.entries.length - 1;
     }
-    this.panels.History.replaceChildren(...this.entries.map((one, k) => element("button", { type: "button", class: `entry-row${k === this.at ? " now" : ""}`, title: k === this.at ? "This is on the desk" : "Go back to it. Nothing is lost", onclick: () => { if (k !== this.at) this.restore(one); } }, element("time", {}, one.when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })), element("span", {}, one.words[0].toUpperCase() + one.words.slice(1)), element("b", {}, one.score))).reverse());
+    this.panels.History.replaceChildren(...this.entries.map((one, k) => element("button", { type: "button", class: `entry-row${k === this.at ? " now" : ""}`, title: k === this.at ? "This is on the desk" : "Go back to it. Nothing is lost", onclick: () => { if (k !== this.at) this.restore(one); } }, element("time", {}, one.when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })), element("span", {}, /^\w+ = /.test(one.words) ? one.words : one.words[0].toUpperCase() + one.words.slice(1)), element("b", {}, one.score))).reverse());
   }
 }

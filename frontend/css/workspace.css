@@ -85,10 +85,11 @@
 .pane-head [role=tab] { height: 34px; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--soft); font-size: 14px; }
 .pane-head [role=tab]:hover { color: var(--ink); }
 [data-bottom=open] .pane-head [aria-selected=true] { color: var(--ink); border-color: currentColor; }
+.pane-head .info { display: none; }
 .pane-head em { margin-left: 6px; font-style: normal; font-variant-numeric: tabular-nums; color: var(--run-2); }
 .pane { flex: 1; min-height: 0; position: relative; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.pane.log { overflow: hidden; }
-.log > .log { position: absolute; inset: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; font-size: 13px; font-variant-numeric: tabular-nums; }
+#pane-log { overflow: hidden; }
+.steps-table { position: absolute; inset: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; font-size: 13px; font-variant-numeric: tabular-nums; }
 .log-head, .log-row { display: grid; grid-template-columns: 52px repeat(calc(var(--columns) - 1), minmax(76px, 104px)) auto; gap: 0 10px; min-width: max-content; padding: 0 6px; line-height: 24px; height: 24px; }
 .log-head { position: sticky; top: 0; z-index: 1; background: var(--page); color: var(--soft); }
 .log-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
@@ -100,13 +101,13 @@
 .log-row.now, .entry-row.now { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 .entry-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 14px; width: 100%; height: auto; padding: 6px 8px; border: 0; border-bottom: 1px solid var(--grid); border-radius: 0; background: none; text-align: left; font-size: 14px; line-height: 1.35; font-variant-numeric: tabular-nums; }
 .entry-row b { font-weight: 500; }
-.history .entry-row { grid-template-columns: 48px minmax(0, 1fr) auto; }
-.history .entry-row :is(time, b) { color: var(--soft); }
+#pane-history .entry-row { grid-template-columns: 48px minmax(0, 1fr) auto; }
+#pane-history .entry-row :is(time, b) { color: var(--soft); }
 button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.pane.checks > .screen { position: static; background: none; height: 100%; }
-.pane.checks > .screen > header { display: none; }
-.pane.checks > .screen .body { margin: 0 6px; }
-.pane.checks .checks section { padding: 7px 0; }
+#pane-checks > .screen { position: static; background: none; height: 100%; }
+#pane-checks > .screen > header { display: none; }
+#pane-checks > .screen .body { margin: 0 6px; }
+#pane-checks .checks section { padding: 7px 0; }
 [data-lab] :is(#stage, #facts, #record, #modes) { display: none !important; }
 .screen { position: absolute; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--stage); border-radius: var(--round); overflow: hidden; }
 .folded .top > #plus { display: block !important; }
@@ -198,6 +199,8 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 .maths .size { grid-column: 3; }
 .maths .term b { grid-column: 4; }
 .maths .switch { grid-column: 5; }
+.screen .body { container-type: size; }
+@container (max-width: 350px) { .maths .size { display: none; } .maths .term { grid-template-columns: minmax(0, 1fr) auto 0 62px 14px; gap: 0 5px; } }
 .maths .factor { grid-column: 1; text-align: left; width: 72px; height: 26px; margin: 2px 0 5px 12px; padding: 0 6px; font-size: 13px; }
 .screen h2 { flex: none; }
 .screen .more { min-width: 0; }

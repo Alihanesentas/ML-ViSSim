@@ -21,7 +21,7 @@ export const SCREENS = [features, training, basins, loss, equation, maths, predi
 export const SOLVING = { row: ["features", { column: ["equation", "loss"] }, { column: ["maths", "training"] }], sizes: [3, 2, 2] };
 // The first one is there at the beginning.
 export const LAYOUTS = {
-  "Everything": { row: [{ column: ["features", { row: ["data", "predictions"] }], sizes: [3, 2] }, { column: ["maths", "training"], sizes: [3, 2] }], sizes: [2, 1] },
+  "Everything": { row: [{ column: ["features", { row: ["data", "predictions"] }], sizes: [3, 2] }, { column: ["maths", "training"], sizes: [3, 2] }], sizes: [5, 3] },
   "What the model does": { row: ["features", "maths"], sizes: [2, 1] },
   "Can I trust it": { row: ["checks", { column: ["predictions", "compare"] }] },
   "The cost": { row: [{ column: ["loss", "training"] }, { column: ["maths", "features"] }] },

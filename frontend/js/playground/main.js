@@ -1048,7 +1048,8 @@ function connect() {
   $("example").append(...groups.map(([label, fits]) => element("optgroup", { label }, ...EXAMPLES.flatMap((one, i) => (fits(one) ? [element("option", { value: i }, one[0])] : [])))));
   $("example").addEventListener("change", (event) => {
     state.earlier = null;
-    const [, text, plan] = EXAMPLES[event.target.value];
+    const [name, text, plan] = EXAMPLES[event.target.value];
+    state.title = name;
     open(planOf(plan));
     $("example-text").textContent = text;
     play(false);
