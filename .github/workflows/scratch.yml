@@ -5,12 +5,12 @@ jobs:
   live:
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    strategy: {fail-fast: false, matrix: {which: [desk, phone]}}
-    env: {WHICH: "${{ matrix.which }}"}
+    strategy: {fail-fast: false, matrix: {which: ["360", "412"]}}
+    env: {WHICH: "${{ matrix.which }}", BASE: "https://alihanesentas.github.io/ML-ViSSim/"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
       - run: pip install -q -r backend/requirements-browser.txt pillow
       - run: playwright install --with-deps chromium --only-shell > /dev/null 2>&1
-      - run: python .github/live.py
+      - run: python .github/phone0.py
