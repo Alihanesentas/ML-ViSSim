@@ -99,7 +99,7 @@ def test_one_screen_fills_the_window_and_nothing_else_scrolls(lab):
 
 
 def test_the_charts_stand_two_beside_each_other(lab):
-    places = lab.locator("[data-screen=features] input[type=range]").evaluate_all(
+    places = lab.locator("[data-screen=features] .profiles input").evaluate_all(
         "all => all.map((one) => one.getBoundingClientRect().x)"
     )
     assert len(places) == 10 and len(set(places)) == 2
