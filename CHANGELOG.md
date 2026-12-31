@@ -10,9 +10,21 @@
 - **Quieter info signs:** the sign beside a setting appears when the pointer is over its row or the keyboard reaches it. On a touch
   screen it is always there, but faint.
 - **A shorter README:** what the project is, how it is checked and how to run it. Everything else moved to `docs/pages.md`.
+<<<<<<< HEAD
 - **Depth as a redshift:** a switch beside **Depth colours** shows how deep a place lies by the colour of light that falls into it, from
   red (700 nm) at the highest cost over orange, yellow, green and blue to violet (400 nm) at the lowest. Every colour has the same
   share of the height, and the scale says both the cost and the wavelength.
+=======
+- **An introduction to scroll through:** a line learns from thirty points while one scrolls: a guess, its mistake, the surface of all
+  guesses, and the walk down it with different steps and algorithms. It is worked out on the page. The bare address leads there once.
+  Then it goes through all 58 simulations, topic by topic, and says what a lab is.
+- **Light and shadow on every surface:** a valley lies in the shade of its walls, both worked out from the heights themselves. A surface has
+  an edge and leaves a tinted shadow on the floor, and it hides its own folds, but never a path or a ball. The hills of *Generative adversarial network*, the
+  bowls of *Clustering* and the columns of *Q-learning and SARSA* are lit in the same way. A flat place keeps the exact colour of the scale.
+- **Another typeface:** Barlow, drawn after the signs and plates of the roads, takes the place of Instrument Sans.
+- **Height as a redshift:** the places far above the lowest cost are red, and the closer a place comes to it, the shorter the wave, over
+  orange, yellow, green and blue down to violet. Every surface shows the whole scale, in the dark and in the light look.
+>>>>>>> feat/plain-names
 - **A guide to all simulations:** ten chapters lead from the first step downhill to networks, evolution and laws of nature, in an order
   where each part needs only the ones before it. An example opens with its part of the guide beside the picture. Most parts end
   with a question to answer before looking, and a list at the end says where each word is explained. The text is short and technical, the chapters follow the order of
