@@ -32,11 +32,11 @@ export const box = (value, text) => element("div", {}, element("strong", {}, val
 export const showScores = (pairs) => $("scores").replaceChildren(...pairs.map(([value, text]) => box(value, text)));
 export const showAbout = (rows) => $("about").replaceChildren(...rows.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)]));
 
-const tabs = () => [...document.querySelectorAll("[role=tab]")];
+const tabs = (list) => [...list.querySelectorAll("[role=tab]")];
 
-/** Opens the panel of one tab and closes the others. */
+/** Opens the panel of one tab and closes the others of its list. */
 export function openTab(tab) {
-  for (const other of tabs()) {
+  for (const other of tabs(tab.closest("[role=tablist]"))) {
     other.setAttribute("aria-selected", other === tab);
     other.tabIndex = other === tab ? 0 : -1;
     $(other.getAttribute("aria-controls")).hidden = other !== tab;
@@ -46,14 +46,14 @@ export function openTab(tab) {
 /** Makes the tabs work, with the arrow keys as well. `onopen` is called when somebody has opened one. */
 export function connectTabs(onopen) {
   const open = (tab) => { openTab(tab); onopen(); };
-  for (const tab of tabs()) {
+  for (const tab of tabs(document)) {
     tab.tabIndex = tab.getAttribute("aria-selected") === "true" ? 0 : -1;
     tab.addEventListener("click", () => open(tab));
     tab.addEventListener("keydown", (event) => {
       const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
       if (!by) return;
       event.stopPropagation();
-      const shown = tabs().filter((other) => !other.hidden), next = shown[(shown.indexOf(tab) + by + shown.length) % shown.length];
+      const shown = tabs(tab.closest("[role=tablist]")).filter((other) => !other.hidden), next = shown[(shown.indexOf(tab) + by + shown.length) % shown.length];
       open(next);
       next.focus();
     });

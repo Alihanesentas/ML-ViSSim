@@ -7,7 +7,7 @@ from api import requests as read
 from core.errors import InvalidInput
 from services.equations.reference import NoReference, solve
 from services.equations.set_up import set_up
-from services.playground import own_data, trust, walks
+from services.playground import fair_test, own_data, ready_models, trust, walks
 from services.playground.own_model import Formulas, OwnModel
 
 MOST_WALKERS = 4
@@ -153,6 +153,29 @@ def _axes(body: dict, learned: tuple[str, ...]) -> tuple[int, int] | None:
     return learned.index(chosen[0]), learned.index(chosen[1])
 
 
+def _all_rows(body: dict) -> own_data.Rows:
+    """The rows of a test. Of a table all of them, also those that are held back while building."""
+    given = read.table(body, "data")
+    if given.get("kind") == "table":
+        return fair_test.whole_table(read.text(given, "content"), read.text(given, "target"))
+    return _data(body)[0]
+
+
+def _test(body: dict) -> fair_test.Test:
+    given, data = read.table(body, "test"), read.table(body, "data")
+    return fair_test.Test(
+        read.whole_number(given, "folds", 5, 2, 10),
+        read.whole_number(given, "rounds", 4, 1, 20),
+        read.one_of(given, "hold", "random", fair_test.HOLDS),
+        read.whole_number(given, "seed", 0, 0, 2**31 - 2),
+        read.whole_number(given, "starts", 1, 1, 10),
+        read.number(body, "spread", 2, 0.1, 10),
+        read.flag(given, "tuned", True),
+        # What a rule makes is learned from as it is, as while building.
+        data.get("kind") == "table" and read.flag(data, "scaled", True),
+    )
+
+
 def _shown(rows: own_data.Rows) -> dict:
     some = rows.take(slice(0, SHOWN_ROWS))
     return {"columns": {n: x.tolist() for n, x in some.columns.items()}, "y": some.y.tolist()}
@@ -228,6 +251,83 @@ def create_playground_api() -> Blueprint:
             model, seen, new, lambda: kind(settings), found, starts, steps, rows, ways
         )
         return jsonify(checked | trust.signs(model, seen, new, found) | {"begins": begins})
+
+    @api.post("/begin_test")
+    def begin_test():
+        """What a test has to do: its rows, its splits, and the ready models that fit the data."""
+        body = read.json_body()
+        rows, test = _all_rows(body), _test(body)
+        model, _start = _model(body, tuple(rows.columns))
+        if not model.formulas.uses_y or model.formulas.equations:
+            raise InvalidInput("Only a model that learns y from data can be tested")
+        classes, columns = fair_test.two_classes(rows.y), len(rows.columns)
+        cuts = fair_test.splits(rows.y, test)
+        return jsonify(
+            {
+                "rows": rows.size,
+                "columns": {n: x.tolist() for n, x in rows.columns.items()},
+                "y": rows.y.tolist(),
+                "classes": classes,
+                "splits": len(cuts),
+                "seen": len(cuts[0][0]),
+                "twice": fair_test.twice(rows),
+                "weights": len(model.learned),
+                "ready": [
+                    {"name": name, "label": ready_models.label_of(name, classes)}
+                    for name in ready_models.READY
+                    if ready_models.fitting(name, columns, classes)
+                ],
+            }
+        )
+
+    @api.post("/test_split")
+    def test_split():
+        """All models on one split of the test. The page asks for one after the other."""
+        body = read.json_body()
+        rows, test = _all_rows(body), _test(body)
+        model, start = _model(body, tuple(rows.columns))
+        cuts = fair_test.splits(rows.y, test)
+        split = read.whole_number(body, "split", 0, 0, len(cuts) - 1)
+        first = _objects(body, "walkers", MOST_WALKERS)[:1]
+        if not first:
+            raise InvalidInput("walkers must begin with the algorithm that learns the model")
+        kind = walks.usable_kind(read.text(first[0], "algorithm"), model)
+        settings = read.table(first[0], "settings")
+        steps = read.whole_number(body, "steps", 300, 1, MOST_STEPS)
+        batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS)
+        work = steps * test.starts * (rows.size + walks.EXTRA) * model.formulas.work
+        if work > walks.MOST_WORK:
+            raise InvalidInput("This is too much work: use fewer steps, starts or rows")
+        names = body.get("rivals")
+        if not isinstance(names, list) or not all(n in ready_models.READY for n in names):
+            raise InvalidInput(f"rivals must be a list of {', '.join(ready_models.READY)}")
+        cut, among = cuts[split], batch * walks.in_batches(kind)
+        told = [
+            fair_test.timed(
+                fair_test.own,
+                *(model, lambda: kind(settings), start, steps, among),
+                *(rows, cut, split, test),
+            ),
+            *(fair_test.timed(fair_test.ready, name, rows, cut, split, test) for name in names),
+        ]
+        return jsonify({"models": told, "seen": len(cut[0]), "unseen": cut[1].tolist()})
+
+    @api.post("/judge_test")
+    def judge_test():
+        """The means of a test, and which differences are more than luck."""
+        body = read.json_body()
+        errors = body.get("errors")
+        good = isinstance(errors, list) and 1 <= len(errors) <= 1 + len(ready_models.READY)
+        if not good or not all(isinstance(one, list) and one for one in errors):
+            raise InvalidInput("errors must hold a list of numbers for every model")
+        if len({len(one) for one in errors}) > 1 or len(errors[0]) > fair_test.MOST_SPLITS:
+            raise InvalidInput("Every model needs an error for the same splits")
+        errors = [
+            [None if e is None else read.number({"error": e}, "error", 0, 0, 1e300) for e in one]
+            for one in errors
+        ]
+        share = read.number(body, "share", 0.25, 1e-6, 1e6)
+        return jsonify({"models": fair_test.judge(errors, share)})
 
     @api.post("/run_playground")
     def run_playground():

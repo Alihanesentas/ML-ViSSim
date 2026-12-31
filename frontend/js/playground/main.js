@@ -23,6 +23,7 @@ import { colorOfEquation, drawFound, drawInside, drawShares, prepareInside } fro
 import { between } from "./table.js";
 import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
+import { connectTest, leaveTest, showTest, testOf } from "./test.js";
 
 const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
 const MORE = [...COLORS, "--way-5", "--way-6"].map((name) => `var(${name})`);
@@ -49,7 +50,7 @@ const FIRST = [0.5, -0.3, 0.8, -0.6, 0.2, -0.9, 0.4];
 const firstOf = (k) => FIRST[k] ?? Number((((k * 0.618) % 1) * 2 - 1).toFixed(2));
 const WAIT = 600; // milliseconds after the last change of a formula
 
-const planOf = (plan) => structuredClone({ law: null, constants: {}, equations: [], fixed: [], axes: null, steps: 300, pieces: 1, batch: 0, l1: 0, l2: 0, spread: 2, show: "space", sides: null, weights: {}, ...plan, data: { ...DATA, ...plan.data } });
+const planOf = (plan) => structuredClone({ law: null, constants: {}, equations: [], fixed: [], axes: null, steps: 300, pieces: 1, batch: 0, l1: 0, l2: 0, spread: 2, show: "space", sides: null, weights: {}, mode: "build", ...plan, test: testOf(plan.test), data: { ...DATA, ...plan.data } });
 const state = { catalog: null, plan: planOf(EXAMPLES[0][2]), names: [], table: null, result: null, time: 0, playing: false, through: null, reading: null, field: null, look: {} };
 const scene = new Scene($("surface"), $("labels"), { names: ["", "", "cost"], notes: true });
 const algorithm = (walker) => state.catalog.algorithms.find((a) => a.name === walker.algorithm);
@@ -57,6 +58,12 @@ const columns = () => (state.plan.data.kind === "table" ? (state.table?.columns 
   : state.plan.data.columns ? state.plan.data.columns.map(({ name }) => name) : state.plan.data.features === 1 ? ["x"] : Array.from({ length: state.plan.data.features }, (_, k) => `x${k + 1}`));
 
 // ---- Asking the backend
+
+/** What the backend gets of a plan. */
+function asked(plan) {
+  const { kind, ...data } = plan.data, { mode, test, ...rest } = plan;
+  return { ...rest, data: kind === "table" ? { kind, content: state.table?.content ?? "", target: data.target, scaled: data.scaled, share: data.share, seed: data.seed } : { kind, ...data } };
+}
 
 let working = false, again = false;
 async function update(then) {
@@ -69,7 +76,7 @@ async function update(then) {
     again = false;
     try {
       if (!(await understand())) break;
-      const { plan } = state, { kind, ...data } = plan.data, body = { ...plan, through: state.through, data: kind === "table" ? { kind, content: state.table?.content ?? "", target: data.target, scaled: data.scaled, share: data.share, seed: data.seed } : { kind, ...data } };
+      const { plan } = state, body = { ...asked(plan), through: state.through };
       const result = await post("run_playground", body);
       if (again) continue;
       state.asked = structuredClone(body);
@@ -86,6 +93,7 @@ async function update(then) {
   const { then: next } = update;
   update.then = null;
   if (state.result) next?.();
+  if (state.plan.mode === "test") showTest();
 }
 
 /** Which names are weights. New ones get a first value, and those that are gone are forgotten. */
@@ -633,6 +641,24 @@ function showGoal() {
   $("losses").value = state.catalog.losses.some((loss) => same(loss.formula, plan.loss)) ? state.catalog.losses.find((loss) => same(loss.formula, plan.loss)).formula : "";
   $("formula-field").querySelector(".line:last-child .front")?.replaceChildren(learn ? "p =" : "cost =");
   $("rule-field").querySelector(".front").replaceChildren(goal === "solve" ? "p =" : "y =");
+  $("modes").hidden = goal !== "learn";
+  if (goal !== "learn" && plan.mode === "test") showMode("build");
+}
+
+/** Building a model, or testing it against ready ones. */
+function showMode(mode) {
+  const test = mode === "test", { plan } = state;
+  plan.mode = mode;
+  if (test) play(false);
+  document.body.dataset.mode = mode;
+  for (const radio of document.getElementsByName("mode")) radio.checked = radio.value === mode;
+  const small = test || folds();
+  $("bench").classList.toggle("folded", small);
+  $("small-formula").hidden = !small;
+  showSmall();
+  $("small-formula").title = test ? "Back to building it" : "Open it to change the formula";
+  if (test) showTest(); else { leaveTest(); if (state.result) redraw(); }
+  remember();
 }
 // ---- Equations that the prediction has to fulfil
 
@@ -768,6 +794,11 @@ function showSpans() {
 
 const same = (one, other) => one.replace(/\s/g, "") === other.replace(/\s/g, "");
 
+/** Whether somebody has made the part above the pictures small. */
+function folds() {
+  try { return localStorage.getItem("playground-folded") === "1"; } catch { return false; /* Then it begins open. */ }
+}
+
 /** Makes the formula and its signs a single line, or opens them again. */
 function folded(small) {
   $("bench").classList.toggle("folded", small);
@@ -811,8 +842,10 @@ function connectFormulas() {
     editor.host.focus();
   });
   $("fold").addEventListener("click", () => folded(!$("bench").classList.contains("folded")));
-  $("small-formula").addEventListener("click", () => { folded(false); editors.formula.host.focus(); });
-  try { if (localStorage.getItem("playground-folded") === "1") folded(true); } catch { /* Then it begins open. */ }
+  $("small-formula").addEventListener("click", () => { if (state.plan.mode === "test") return showMode("build"); folded(false); editors.formula.host.focus(); });
+  if (folds()) folded(true);
+  for (const radio of document.getElementsByName("mode")) radio.addEventListener("change", () => showMode(radio.value));
+  connectTest({ plan: () => state.plan, body: () => asked(state.plan), learner: () => nameOf(state.plan.walkers[0], state.plan.walkers), busy: () => working, changed: remember });
   for (const radio of document.getElementsByName("writing")) radio.addEventListener("change", () => {
     writing(radio.value);
     for (const field of FIELDS) bring(field);
@@ -961,8 +994,8 @@ function connect() {
   $("save").addEventListener("click", save);
   filmButton($("film"), story, say);
   onTheme(() => { scene.recolour(); redraw(); });
-  connectTabs(redraw);
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); } }, () => state.result, (key, down) => (!down || !$("space").hidden) && scene.cameras.press(key, down));
+  connectTabs(() => (state.plan.mode === "test" ? showTest() : redraw()));
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); } }, () => state.result && state.plan.mode !== "test", (key, down) => (!down || (!$("space").hidden && state.plan.mode !== "test")) && scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "space"]) watcher.observe($(id));
 }
@@ -972,6 +1005,7 @@ function open(plan) {
   state.plan = plan;
   state.names = Object.keys(plan.weights);
   showAll();
+  showMode(plan.loss && !plan.equations.length && !plan.law ? plan.mode : "build");
 }
 
 /** Other columns need another formula: a weight for each of the first ones, and one alone. */
@@ -1040,6 +1074,7 @@ function recall() {
       ...training, formula: kept.formula, loss: kept.loss, weights: numbers(kept.weights), walkers: walkers.length ? walkers : [fresh("Adam")], data,
       fixed: Array.isArray(kept.fixed) ? kept.fixed.filter((name) => typeof name === "string") : [], axes: Array.isArray(kept.axes) ? kept.axes : null,
       steps: Number.isInteger(kept.steps) && kept.steps >= 10 && kept.steps <= 2000 ? kept.steps : 300, pieces: [3, 5, 10].includes(kept.pieces) ? kept.pieces : 1, show: ["fit", "map", "inside"].includes(kept.show) ? kept.show : "space", sides: Array.isArray(kept.sides) && kept.sides.length === 2 ? kept.sides : null,
+      mode: kept.mode === "test" ? "test" : "build", test: kept.test,
     });
   } catch {
     // An address from elsewhere, or none.
