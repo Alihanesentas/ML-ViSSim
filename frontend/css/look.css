@@ -188,7 +188,7 @@ button:hover:not(:disabled) { border-color: transparent; background: var(--part-
   #places, #stages { left: 8px; right: 8px; bottom: 98px; }
   #places button, #stages button { height: 40px; }
   #places > .info { margin-left: 4px; }
-  #speed, #player #film { flex: 1; }
+  #speed, #player #film { flex: 1 0 100px; }
   #player:not(:has(#film)) #speed { flex: none; }
 }
 
@@ -255,7 +255,7 @@ body:has(> #index) > footer { margin-top: 40px; border-top: 2px solid var(--seam
   .top h1 { max-width: 5.4em; font-size: 58px; }
   .top .lead { font-size: 17px; }
   .top #theme { top: 16px; right: 16px; width: 44px; height: 44px; }
-  .actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .actions { width: 100%; display: grid; grid-template-columns: auto auto auto; }
   .actions a { padding: 12px 14px; }
   .actions .first { grid-column: 1 / -1; }
   #shown { grid-column: 1 !important; min-height: 0; aspect-ratio: 1.35; border: 0; border-top: 2px solid var(--seam); }
@@ -315,7 +315,7 @@ body:has(> #slides) > .top { min-height: 0; margin: 0; padding: 8px 10px 8px 20p
 .slide .player .play { width: 56px; height: 40px; border-radius: 0; }
 .slide .player input[type=range] { flex: 1; height: 40px; background: repeating-linear-gradient(90deg, var(--panel) 0 1px, transparent 1px 10%), linear-gradient(90deg, var(--part-of) var(--fill), var(--band) var(--fill)); }
 .slide .player output { padding: 0 14px; }
-body:has(> #slides) > footer { gap: 1px; margin: 0; padding: 0; border: 0; border-top: 2px solid var(--seam); background: var(--band); }
+body:has(> #slides) > footer { align-items: center; gap: 1px; margin: 0; padding: 0; border: 0; border-top: 2px solid var(--seam); background: var(--band); }
 body:has(> #slides) > footer nav { gap: 1px; margin: 0 auto 0 0; }
 body:has(> #slides) > footer nav button { height: 46px; padding: 0 16px; border: 0; background: var(--band); color: var(--soft); }
 body:has(> #slides) > footer nav button:hover { background: var(--field); }
