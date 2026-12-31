@@ -210,7 +210,7 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 .deeds .text { flex: none; width: auto; height: 24px; padding: 0; border: 0; background: none; font-size: 13px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 1100px) {
   [data-lab] main, [data-lab][data-left=away] main { display: grid; height: auto; min-height: 100%; grid-template: "bench" auto "screens" 72vh "timeline" 52px "below" auto "setup" auto / minmax(0, 1fr); }
-  [data-lab] #setup { display: block !important; margin: 0; padding: 4px 0; }
+  [data-lab] #setup { display: block !important; margin: 0; padding: 0 14px 20px; }
   .rail, .edge, #setup header .fold { display: none !important; }
   #below { display: flex !important; height: 260px; }
   [data-bottom=strip] #below { height: 36px; }

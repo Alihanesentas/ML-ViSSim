@@ -59,9 +59,11 @@ export const maths = {
       const walk = (rows, path) => {
         const folded = rows.filter((row) => row.below);
         if (folded.length !== 1) return;
-        const [row] = folded, key = `${path}/${row.key}`;
+        const [row] = folded, key = `${path}/${row.key}`, inside = row.below();
+        // A penalty adds up every weight there is, and nobody wants to read all of them first.
+        if (inside.some((inner) => inner.rows.length > MOST + 1)) return;
         opened.add(key);
-        row.below().forEach((inner, k) => walk(inner.rows, `${key}/${k}`));
+        inside.forEach((inner, k) => walk(inner.rows, `${key}/${k}`));
       };
       told?.equations?.forEach(({ rows }, k) => walk(rows, `${k}`));
     }

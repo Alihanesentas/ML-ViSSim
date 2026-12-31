@@ -218,7 +218,7 @@
     "covers": "#run-test, .entry, #test-notes button"
   },
   "fieldset:has(> #rivals)": {
-    "text": "Models from scikit-learn that get the same rows as yours. Always the mean learns nothing: who is not better than that has found nothing.",
+    "text": "Models from scikit-learn that get the same rows as yours. The mean baseline learns nothing: a model that is not better than that has found nothing.",
     "plain": true,
     "covers": "#rivals .check input"
   },
