@@ -7,7 +7,7 @@ const ONLY = `
   main { display: flex !important; height: 100vh !important; min-height: 0 !important; padding: 0 !important; gap: 0 !important; }
   main > :not(#stage), #player, #view, #company, #places { display: none !important; }
   #stage { flex: 1; min-width: 0; min-height: 0 !important; margin: 0 !important; border-radius: 0 !important; }
-  .settings main > #setup { display: block !important; flex: none; width: 280px; max-height: none !important; overflow-y: auto; position: static !important; }
+  .settings main > #setup { display: block !important; flex: none; width: 280px; max-height: none !important; overflow-y: auto; position: static !important; padding: 0 14px 14px !important; box-sizing: border-box; }
   .settings #setup > :is(.brand, .pages, h1, header) { display: none; }
   html, body { height: 100%; min-height: 0 !important; overflow: hidden; }`;
 // The pages leave fixed room for their own words. In a smaller screen they are drawn at this size and shown smaller.

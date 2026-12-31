@@ -30,8 +30,8 @@ export const data = {
     math({ table, row }) {
       if (!lead) return null;
       return ["across", "up"].map((word, k) => {
-        const rows = evenRow(table, row).map(([name, v]) => ({ key: name, uses: new Set([name]), text: `u${k + 1}*${name}`, numbers: `${short(lead[name][k], 3)} × ${v < 0 ? `(${short(v, 3)})` : short(v, 3)}`, value: lead[name][k] * v }));
-        return { lead: `Where row ${row + 1} lies on the map, ${word}`, rows, total: { text: `z${k + 1}`, value: rows.reduce((sum, one) => sum + one.value, 0) } };
+        const rows = evenRow(table, row).map(([name, v], j) => ({ key: name, uses: new Set([name]), text: `u${k + 1}_${j + 1}*${name}`, numbers: `${short(lead[name][k], 3)} × ${v < 0 ? `(${short(v, 3)})` : short(v, 3)}`, value: lead[name][k] * v }));
+        return { lead: `Where row ${row + 1} lies on the map, ${word}. x counts in standard deviations from its mean`, rows, total: { text: `z${k + 1}`, value: rows.reduce((sum, one) => sum + one.value, 0) } };
       });
     } };
   },
