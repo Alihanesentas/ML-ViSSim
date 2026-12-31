@@ -106,7 +106,7 @@ def test_the_example_of_the_score(page, address):  # noqa: F811
     page.select_option("#example", label="Variance of a small test set")
     settled(page)
     expect(page.locator("#say")).to_contain_text("from 58 % to 100 %", timeout=30000)
-    expect(page.locator("#say")).to_contain_text("12 test points, each one counts 8.3 %")
+    expect(page.locator("#say")).to_contain_text("With 12 test points, one point is 8.3 %")
     found = answer(page, address)
     world = [found["right"]["world"][k][i] for i, k in enumerate(found["best"])]
     assert 0.815 < min(world) and max(world) < 0.895

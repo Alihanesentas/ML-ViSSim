@@ -86,6 +86,32 @@ def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F81
     page.wait_for_load_state("networkidle")
 
 
+def test_a_category_shows_its_pages_and_stands_in_the_address(visitor, address):  # noqa: F811
+    page = visitor.new_page()
+    page.goto(f"{address}simulations.html")
+    links, cards = page.locator("#categories a"), page.locator("#simulations .card:visible")
+    counts = [int(text) for text in links.locator("small").all_inner_texts()]
+    assert cards.count() == counts[0] == sum(counts[1:]) == 58
+    expect(page.locator("#categories [aria-current]")).to_contain_text("All")
+    # With the keyboard.
+    links.filter(has_text="Neural networks").focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#categories [aria-current]")).to_contain_text("Neural networks")
+    assert page.url.endswith("?category=neural-networks")
+    shown = int(page.locator("#categories [aria-current] small").inner_text())
+    expect(cards).to_have_count(shown)
+    expect(page.locator("#way")).to_be_hidden()
+    assert page.evaluate("document.documentElement.scrollWidth") <= page.viewport_size["width"]
+    page.go_back()
+    expect(cards).to_have_count(58)
+    # A link leads to every category, and an unknown one to all pages.
+    page.goto(f"{address}simulations.html?category=optimization")
+    expect(page.locator("#simulations h3:visible")).to_have_text("Optimization")
+    page.goto(f"{address}simulations.html?category=nothing")
+    expect(cards).to_have_count(58)
+    page.wait_for_load_state("networkidle")
+
+
 def test_the_tour_comes_once_and_can_be_asked_for(visitor, address):  # noqa: F811
     page = visitor.new_page()
     page.goto(address)

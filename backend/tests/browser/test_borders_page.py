@@ -106,7 +106,7 @@ def test_the_colour_of_a_place_is_the_answer_there(page, address):  # noqa: F811
         red, _, other, _ = page.evaluate(pixels, at)
         assert (other > red) == blue
         page.mouse.move(*at)
-        expect(page.locator("#tip")).to_contain_text(f"Answer: {'blue' if blue else 'orange'}")
+        expect(page.locator("#tip")).to_contain_text(f"Prediction: {'blue' if blue else 'orange'}")
 
 
 def test_a_click_adds_a_point_of_the_chosen_class(page, address):  # noqa: F811
@@ -120,7 +120,7 @@ def test_a_click_adds_a_point_of_the_chosen_class(page, address):  # noqa: F811
     page.reload()
     learned(page)
     page.mouse.move(to[0] + 1, to[1])
-    expect(page.locator("#tip")).to_contain_text("It is blue")
+    expect(page.locator("#tip")).to_contain_text("True class: blue")
     page.mouse.click(*to)
     expect(page.locator("#clear")).to_be_hidden()
     learned(page)
@@ -154,7 +154,7 @@ def test_all_ten_next_to_each_other(page, address):  # noqa: F811
     shown = cards.locator("small").all_inner_texts()
     for name, text in zip(METHODS, shown, strict=True):
         right = answer(page, address, method=name)["frames"][-1]["test"]
-        assert text == f"{100 * right:.1f} % in the test"
+        assert text == f"{100 * right:.1f} % test accuracy"
     cards.nth(6).click()
     page.wait_for_function('decodeURIComponent(location.hash).includes(\'"method":"tree"\')')
     learned(page)
@@ -177,7 +177,7 @@ def test_a_perceptron_never_settles_on_a_ring(page):
     expect(page.locator("#say")).to_contain_text("without converging")
     example(page, "The same data with an RBF kernel")
     assert min(marks_of(page)) >= 95
-    assert int(fact(page, "Support vector machine")) < int(fact(page, "Training points")) / 2
+    assert int(fact(page, "Support vectors")) < int(fact(page, "Training points")) / 2
 
 
 def test_one_neighbour_learns_by_heart(page):

@@ -166,7 +166,7 @@ def test_an_example_brings_its_settings_and_its_text(page, address):  # noqa: F8
     expect(page.get_by_label("Patterns to store", exact=True)).to_have_value("8")
     page.wait_for_function("decodeURIComponent(location.hash).includes('\"count\":8')")
     ready(page)
-    expect(page.locator("#say")).to_contain_text("never stored")
+    expect(page.locator("#say")).to_contain_text("not a stored pattern")
 
 
 def test_a_slider_changes_the_solution_without_training(page, address):  # noqa: F811
@@ -193,7 +193,7 @@ def test_a_table_of_ones_own_gives_its_law(page, address):  # noqa: F811
     )
     expect(page.locator("#about")).to_contain_text("rabbits′")
     ready(page)
-    expect(page.locator("#say")).to_contain_text("The law is rabbits′ = rabbits − rabbits².")
+    expect(page.locator("#say")).to_contain_text("Result: rabbits′ = rabbits − rabbits².")
     expect(page.locator("#file-note")).to_have_text("own.csv")
     # It stays here: not even the address speaks of it.
     assert "#" not in page.url
@@ -220,6 +220,7 @@ def test_the_list_leads_to_every_page(page, address):  # noqa: F811
     page.keyboard.press("Escape")
     expect(links.first).to_be_hidden()
     page.locator(".pages > details > summary").click()
+    page.locator(".pages details", has_text="Reinforcement learning").locator("summary").click()
     links.get_by_text("Multi-armed bandits").click()
     expect(page).to_have_title("Multi-armed bandits – ML-ViSSim")
 

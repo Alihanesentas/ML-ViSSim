@@ -76,7 +76,7 @@ def test_every_algorithm_has_a_map_with_its_real_walk(page, address):  # noqa: F
     )
     assert walk["start"] == [1, -4]
     run = page.request.post(f"{address}run_simulation", data=walk).json()
-    page.locator("#names button", has_text=re.compile("^Adam(there|[0-9])")).click()
+    page.locator("#names button", has_text=re.compile("^Adam(converged|[0-9])")).click()
     expect(page.locator("#chosen-name")).to_have_text("Adam")
     expect(page.locator("#about")).to_contain_text(f"{run['steps']} of {run['steps']}")
     # The numbers beside the maps are those of the last place of the walk.
@@ -95,7 +95,7 @@ def test_the_same_work_is_another_race_than_the_same_steps(page):
     assert by_work.index("Differential evolution") > by_work.index("Momentum")
     # At the start nobody has looked anywhere.
     page.click("#reset")
-    expect(page.locator("#now")).to_have_text("0 looks")
+    expect(page.locator("#now")).to_have_text("0 evaluations")
     expect(page.locator("#scores strong").first).to_have_text(re.compile("^0 of"))
 
 

@@ -92,6 +92,35 @@ def test_the_words_come_with_pointer_and_keys_beside_the_control(browser, addres
         assert row.locator("select").get_attribute("aria-label") == "Cost function"
 
 
+OPACITY = "(sign) => Number(getComputedStyle(sign).opacity)"
+
+
+def test_a_sign_appears_with_the_pointer_or_the_keyboard(browser, address):  # noqa: F811
+    with visited(browser, f"{address}lab.html?page=swarms") as page:
+        row = page.locator("[data-name=ground]")
+        sign, other = row.locator(".info"), page.locator("[data-name=seed] .info").first
+        page.mouse.move(800, 5)
+        page.wait_for_function(
+            "(e) => getComputedStyle(e).opacity === '0'", arg=sign.element_handle()
+        )
+        assert sign.is_visible() and sign.evaluate("(e) => e.tabIndex") == 0
+        row.hover()
+        page.wait_for_function(
+            "(e) => getComputedStyle(e).opacity > 0.7", arg=sign.element_handle()
+        )
+        assert other.evaluate(OPACITY) == 0
+        page.mouse.move(800, 5)
+        row.locator("select").focus()
+        page.wait_for_function(
+            "(e) => getComputedStyle(e).opacity > 0.7", arg=sign.element_handle()
+        )
+    # A finger cannot hover: there every sign is seen, but faintly.
+    phone = {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}
+    with visited(browser, f"{address}lab.html?page=swarms", **phone) as page:
+        found = page.locator("main .info").evaluate_all(f"(all) => all.map({OPACITY})")
+        assert found and all(0.3 < value < 0.6 for value in found)
+
+
 def test_a_tap_opens_the_words_on_a_phone(browser, address):  # noqa: F811
     phone = {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}
     with visited(browser, f"{address}index.html", **phone) as page:

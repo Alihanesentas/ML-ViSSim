@@ -559,11 +559,11 @@ def test_a_table_brings_measurements_and_a_push_from_outside(post):
 @pytest.mark.parametrize(
     ("change", "why"),
     [
-        ({"text": "u + 1 = 2"}, "no slope"),
+        ({"text": "u + 1 = 2"}, "no derivative"),
         ({"data": {"until": 9}}, "have to end between"),
         ({"data": {"until": 3, "gap": [2, 5]}}, "gap in t has to lie"),
         ({"data": {"kind": "table", "content": "a,b\n" + "1,2\n" * 9}}, "Choose the column"),
-        ({"sought": {"z": 1}}, "no number z"),
+        ({"sought": {"z": 1}}, "no parameter z"),
         ({"world": "v' = -v"}, "do not say what u is"),
         ({"text": "u' = u^2\nu(0) = 1"}, "Type the true solution"),
         ({"network": HUGE}, "too much work"),

@@ -296,7 +296,7 @@ function showControls(from) {
   showChecked({ subject: `groups ${plan.method}` });
   for (const [id, controls] of Object.entries(CONTROLS)) {
     // A slider that is being dragged must stay the same element.
-    if (from === "groups" && plan.start !== "own" && $("search-controls").querySelector("[aria-label='First centres']")?.value === plan.start) break;
+    if (from === "groups" && plan.start !== "own" && $("search-controls").querySelector("[aria-label='Initialization']")?.value === plan.start) break;
     $(id).replaceChildren(...controls.filter(({ only }) => !only || only(plan)).map((control) => {
       const { name } = control;
       return row(control, plan[name], choices[name], (value) => set(name, value));

@@ -300,7 +300,7 @@ def test_borders_are_learned_without_a_server(page, site):
         for name in METHODS
     ]
     shown = page.locator("#ends small").all_inner_texts()
-    assert shown == [f"{100 * mark:.1f} % in the test" for mark in marks]
+    assert shown == [f"{100 * mark:.1f} % test accuracy" for mark in marks]
     expect(page.locator("#message")).to_be_empty()
     assert not any("scipy" in url or "scikit" in url for url in loaded)
 

@@ -141,7 +141,7 @@ def test_the_solutions_for_every_k_are_those_of_runge_kutta(law, k):
 def average(method, **other):
     s = settings("family", method, **other)
     last = list(LABS["family"].methods[method].run(s))[-1]
-    return last.marks["error, in %"]["for all k from 0 to 2"]
+    return last.marks["error, in %"]["over k from 0 to 2"]
 
 
 @pytest.mark.parametrize("law", family.LAWS)
@@ -278,7 +278,7 @@ def test_a_table_of_ones_own(client):
         body = {"method": method, "table": content, "power": 2}
         answer = client.post("/run_lab/law", json=body).get_json()
         said = answer["frames"][-1]["say"]
-        rate = re.fullmatch(r"No other term can go. The law is heat′ = −([\d.]+) heat\.", said)
+        rate = re.fullmatch(r"No more terms can be removed. Result: heat′ = −([\d.]+) heat\.", said)
         assert float(rate[1]) == pytest.approx(0.7, abs=0.01)
     for wrong in ("time;heat\n1;2", "a;b\n" + "\n".join(f"{k};1" for k in range(20))):
         answer = client.post("/run_lab/law", json={"table": wrong})

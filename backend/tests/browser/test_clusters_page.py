@@ -100,7 +100,7 @@ def test_dbscan_goes_from_point_to_point(page, address):  # noqa: F811
     page.locator("#say").click()
     page.keyboard.press("ArrowRight")
     expect(page.locator("#now")).to_contain_text("Step 2 of")
-    expect(page.locator("#say")).to_contain_text(f"Point {result['events'][1][0] + 1} is near")
+    expect(page.locator("#say")).to_contain_text(f"Point {result['events'][1][0] + 1} is within the radius")
     to_step(page, "t.max")
     assert int(fact(page, "Noise points")) <= alone
     expect(page.locator("#tab-starts")).to_be_hidden()
@@ -150,7 +150,7 @@ def test_a_centre_can_be_dragged_to_another_start(page, address):  # noqa: F811
 
 def test_only_own_points(page):
     page.get_by_label("Shape", exact=True).select_option("own")
-    expect(page.locator("#say")).to_contain_text("5 more points are needed")
+    expect(page.locator("#say")).to_contain_text("5 more are needed")
     for x, y in ((500, 200), (520, 220), (800, 400), (700, 200), (700, 450)):
         page.mouse.click(x, y)
     page.wait_for_function("document.querySelector('#say').textContent.includes('Converged')")
@@ -171,7 +171,7 @@ def test_many_starts_and_the_way_to_each_of_them(page, address):  # noqa: F811
     expect(results.first).to_contain_text("Best", timeout=20000)
     tried = answer(page, address, "try_group_starts")
     stuck = round(100 * tried["starts"]["random"]["stuck"])
-    expect(page.locator("#starts-text")).to_contain_text(f"{stuck} of 100 starts from random")
+    expect(page.locator("#starts-text")).to_contain_text(f"{stuck} of 100 starts with random")
     assert stuck > 50 and score(page) > 2 * tried["best"]
     results.first.click()
     page.wait_for_function(

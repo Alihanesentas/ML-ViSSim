@@ -2,6 +2,14 @@
 
 ## Not released yet
 
+- **Established names for all pages:** every page, method, example and setting is called what the literature calls it, for example
+  *Q-learning and SARSA*, *Kalman and particle filters* or *Network pruning*. The texts on the pages are shorter and use the usual terms.
+  The addresses of the pages have not changed, so old links still work.
+- **Categories:** the list of simulations can be narrowed to one of eleven categories, and the menu on every page is sorted in the same way.
+  The choice is part of the address. [docs/pages.md](docs/pages.md) lists and describes all pages by category.
+- **Quieter info signs:** the sign beside a setting appears when the pointer is over its row or the keyboard reaches it. On a touch
+  screen it is always there, but faint.
+- **A shorter README:** what the project is, how it is checked and how to run it. Everything else moved to `docs/pages.md`.
 - **Depth as a redshift:** a switch beside **Depth colours** shows how deep a place lies by the colour of light that falls into it, from
   red (700 nm) at the highest cost over orange, yellow, green and blue to violet (400 nm) at the lowest. Every colour has the same
   share of the height, and the scale says both the cost and the wavelength.
@@ -22,7 +30,7 @@
 - **Numbers beside a step:** click the dot of a step, and its w0, w1 and cost stand beside it.
 - **Step by step:** every page with steps has buttons for one step back and one on, and no page begins to play by itself any more.
   In **Log** a click on a row leads the picture to that step. Long walks can now be seen there as a whole.
-- **A plus in the picture** brings one more algorithm, model or surface in *Two numbers*, *The playground* and *Side by side*. Two
+- **A plus in the picture** brings one more algorithm, model or surface in *Optimizers on a cost surface*, *Playground* and *Cost surface comparison*. Two
   numbers can now compare four.
 - **Less to wait for:** a page reads only the lab it shows and no longer all 45 of them, which matters most without a server,
   where every page starts Python anew. A lab keeps its last runs, so going back to a method or an example takes no time.
@@ -47,77 +55,77 @@
   self-organizing map that hears of no point went to the middle, and now it stays where it is.
 - **A way from nothing:** the gallery begins with ten steps through the pages that are there, from walking downhill to a model of one's own.
   Each has an example to open and one thing to look for, and every other page says after which step it is easy to follow.
-- **When a PINN goes wrong:** a new lab. Ten networks with other first weights learn the same equation. With growth up to a
+- **PINN failure modes:** a new lab. Ten networks with other first weights learn the same equation. With growth up to a
   limit most of them get stuck at zero with a low cost, and a short push falls between the times at which the law is asked.
   Two ways help, each where it fits: letting the range grow piece by piece, and moving the times to where the law is
   broken most. The cost everywhere stands beside the cost of the training.
-- **One network for every setting:** a new lab. A network takes a number of the equation, such as a friction, as an input and
+- **Parametric PINN:** a new lab. A network takes a number of the equation, such as a friction, as an input and
   learns the law for all its values at once. Then a slider changes the solution without a step of training. Beside it stand a
   network that is trained anew for each value, and one that copies finished solutions instead of learning the law.
-- **Finding the law:** a new lab. From measurements over time it writes down the equation behind them (SINDy): of all candidate
+- **Equation discovery (SINDy):** a new lab. From measurements over time it writes down the equation behind them (SINDy): of all candidate
   terms one after the other goes, until the rest is needed. It works from slopes or, better with noise, from sums over some
   moments (the weak form), with six made laws, with the furs of hares and lynx from 1900 to 1920, and with a table of your own.
-- **Keeping the energy:** a new lab. An ordinary and a Hamiltonian network learn from the same measurements how a pendulum, a
+- **Hamiltonian neural network:** a new lab. An ordinary and a Hamiltonian network learn from the same measurements how a pendulum, a
   spring or a ball between two valleys moves. Left alone, the first one wins or loses energy with every swing, the second one
   keeps it. With friction, where energy is lost, the second one is wrong.
-- **Generation by generation:** a new lab on evolution, with fifteen methods from the genetic algorithm to CMA-ES. The first
+- **Evolutionary algorithms:** a new lab on evolution, with fifteen methods from the genetic algorithm to CMA-ES. The first
   generations are shown slowly: who the parents are, what the children take from them, what changes and who is dropped. Every
   method is run with 20 other seeds as well, and pure chance stands beside them.
-- **Ants find the way:** a new lab. Ants look for the shortest way through all cities, with three published rules for their scent.
+- **Ant colony optimization (TSP):** a new lab. Ants look for the shortest way through all cities, with three published rules for their scent.
   Beside them tours have children, cool down or are simply untied. Click to add cities, or take 52 places in Berlin.
-- **Swarms:** a new lab with nine kinds of swarm: particles, ants, two kinds of bees, bacteria, glowworms, fish and a rumour. The
+- **Swarm optimization:** a new lab with nine kinds of swarm: particles, ants, two kinds of bees, bacteria, glowworms, fish and a rumour. The
   lines show the ways of the last rounds, and pure chance stands beside them.
-- **New names, old ideas:** a new lab with 32 searches that are named after animals and other things. Each one says which older method
+- **Nature-inspired metaheuristics:** a new lab with 32 searches that are named after animals and other things. Each one says which older method
   it is a near copy of. Move the goal out of the middle, and many of them do not find it any more.
-- **Bits that breed:** a new lab with evolution on zeros and ones. One sees which bits of a child come from which parent, how the
+- **Genetic algorithms on bit strings:** a new lab with evolution on zeros and ones. One sees which bits of a child come from which parent, how the
   chances of a bit are learned, and how two methods find out which bits belong together.
-- **No one in charge:** a new lab with what the swarm methods were inspired by: ants that choose between two bridges, slime mould that finds the
+- **Swarm intelligence:** a new lab with what the swarm methods were inspired by: ants that choose between two bridges, slime mould that finds the
   shortest way, and birds that fly as one. Close the short bridge for a while, and the ants stay on the long one.
-- **Formulas that breed:** a new lab where evolution looks for a formula through points. On the right one sees how each method writes a
+- **Symbolic regression:** a new lab where evolution looks for a formula through points. On the right one sees how each method writes a
   formula down: a tree whose branches wander, a net with unused nodes, a small program, a row of signs. Click to add points.
-- **Networks that grow:** a new lab that trains networks by evolution. NEAT begins without hidden nodes and adds them, HyperNEAT lets a small
+- **Neuroevolution:** a new lab that trains networks by evolution. NEAT begins without hidden nodes and adds them, HyperNEAT lets a small
   network paint a large one, and in another method the shapes breed. The usual way with the slope stands beside them.
-- **Many best answers:** a new lab for two goals at once. Six methods look for the whole border of answers that nobody beats, on three
+- **Multi-objective optimization:** a new lab for two goals at once. Six methods look for the whole border of answers that nobody beats, on three
   tests with a known border. Adding both goals up is there too, to see why it fails if the border bulges outwards.
-- **Looking for the new:** a new lab in which robots learn to drive through a maze by evolution. Whoever rewards the way to the goal gets
+- **Novelty search:** a new lab in which robots learn to drive through a maze by evolution. Whoever rewards the way to the goal gets
   stuck in front of a wall. Novelty search asks only for new places and arrives. MAP-Elites and two mixtures are there too.
-- **An arms race:** a new lab in which two sides breed at the same time. Sorting networks are up against tests that try to break them, as with
+- **Coevolution:** a new lab in which two sides breed at the same time. Sorting networks are up against tests that try to break them, as with
   Hillis in 1990, and hunters are up against prey. A table shows every hunter against every prey of all rounds.
-- **Rules that fight:** a new lab for learning with rules that can be read. In XCS and ZCS every rule is a box, and they compete for the places.
+- **Learning classifier systems:** a new lab for learning with rules that can be read. In XCS and ZCS every rule is a box, and they compete for the places.
   In another method whole lists breed. Detectors as in the immune system learn from normal examples only.
-- **What is forgotten:** a new lab. A network learns a curve piece by piece, or ten digits two at a time, and loses what it knew before. EWC, SI,
+- **Catastrophic forgetting:** a new lab. A network learns a curve piece by piece, or ten digits two at a time, and loses what it knew before. EWC, SI,
   a full table of springs, LwF and a few kept examples stand against that, side by side.
-- **Fooling a network:** a new lab. Small changes to a handwritten digit turn the answer of a network around, while you still see the same digit.
+- **Adversarial examples:** a new lab. Small changes to a handwritten digit turn the answer of a network around, while you still see the same digit.
   Five ways to find them stand beside pure chance, and a network that was hardened against them shows what that costs and where it does not help.
-- **Cutting a network down:** a new lab. Connections of a network that reads digits are cut away until it breaks, the smallest first, by the harm they
+- **Network pruning:** a new lab. Connections of a network that reads digits are cut away until it breaks, the smallest first, by the harm they
   do, neuron by neuron or by chance. The lottery ticket is tried as well, and against another start it wins nothing here.
-- **Walking a hill by chance:** a new lab about Markov chain Monte Carlo, next to gradient descent. Walkers visit each place of a hill as often as it
+- **MCMC sampling:** a new lab about Markov chain Monte Carlo, next to gradient descent. Walkers visit each place of a hill as often as it
   is high. Their visits are held against the exact shares, also where a method fails and does not notice.
-- **Learning to learn:** a new lab. Networks practise on many waves, and then get five points of a new one. MAML, its short form and Reptile
+- **Meta-learning (MAML):** a new lab. Networks practise on many waves, and then get five points of a new one. MAML, its short form and Reptile
   look for a good place to begin. A click chooses where the new wave is measured.
-- **Which one to ask:** a new lab about active learning. The learner sees all points but has to ask for every colour. Where it asks well it needs
+- **Active learning:** a new lab about active learning. The learner sees all points but has to ask for every colour. Where it asks well it needs
   half as many answers, and where it is sure of something wrong it never finds out. A click asks a question of your own.
-- **Learning without names:** a new lab about contrastive learning. A network sees two views of each digit and never its name, and still sorts them
+- **Self-supervised learning:** a new lab about contrastive learning. A network sees two views of each digit and never its name, and still sorts them
   into groups. Without the push everything falls onto one spot, and what the views leave out it does not learn to overlook.
-- **Teacher and student:** a new lab. A small network learns from how sure a large one is of every answer. With few pictures that helps, and a student
+- **Knowledge distillation:** a new lab. A small network learns from how sure a large one is of every answer. With few pictures that helps, and a student
   that has never seen a three reads most of them.
-- **Layers that flow:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
+- **Neural ODE and ResNet:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
   network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
   the steps of the training are too large.
-- **The error that falls twice:** a new lab. Networks with 1 to 1000 neurons learn the same points. With as many weights as points
+- **Double descent:** a new lab. Networks with 1 to 1000 neurons learn the same points. With as many weights as points
   the error has a peak, and with many more it falls again (double descent). A penalty, an early end or an ordinary training
   takes the peak away.
-- **How far ahead:** a new lab. A drop of 300 nearly equal starts is torn apart on the butterfly of Lorenz, and two methods that were
+- **Forecasting chaos (Lorenz):** a new lab. A drop of 300 nearly equal starts is torn apart on the butterfly of Lorenz, and two methods that were
   never told the law foretell it from its past. It shows how little a more exact start buys, and what stays right in the end.
-- **Draw it, solved at once:** a new lab. Draw a push, and a DeepONet answers at once what follows from it, without any new training.
+- **Operator learning (DeepONet):** a new lab. Draw a push, and a DeepONet answers at once what follows from it, without any new training.
   Beside it the best table of numbers and the most similar example, and a push that it has never seen anything like.
-- **Where to measure next:** a new lab. A physics-informed network draws how unsure it is, and chooses the place of the next
+- **PINN uncertainty:** a new lab. A physics-informed network draws how unsure it is, and chooses the place of the next
   measurement, or you click on one. It shows how much a law is worth, that networks that agree can all be wrong, and what
   happens when the law does not know everything.
-- **Keeping it upright:** a new lab. A network learns to hold a pole on a cart, once by following the slope through the physics and
+- **Cart-pole control:** a new lab. A network learns to hold a pole on a cart, once by following the slope through the physics and
   once only by trying, beside the formula of control theory. All of them are pushed, and a map shows from where each can still
   save the pole. Only the one that tries learns to swing it up.
-- **What physics adds:** a new page on which the same network learns from measurements alone and from measurements and typed-in
+- **Physics-informed loss:** a new page on which the same network learns from measurements alone and from measurements and typed-in
   equations, from the same first weights, on the same rows and with the same number of steps. The loss is a list of any
   length: each term has a name, an equation, a weight and points of its own. The errors are measured where there were
   measurements, in a gap, and behind the last one, against a solution no network has a part in. The network without

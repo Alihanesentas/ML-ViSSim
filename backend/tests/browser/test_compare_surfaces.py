@@ -156,7 +156,7 @@ def test_the_examples_say_what_happens(page, address):  # noqa: F811
 def test_one_scale_covers_all_surfaces_and_own_scales_say_so(page, address):  # noqa: F811
     found = calculated(page, address, plan_of(page))
     tops = [max(map(max, one["grid"]["cost"])) for one in found]
-    expect(page.locator("#scale")).to_have_text(f"All heights: cost 0.036 to {max(tops):.3g}")
+    expect(page.locator("#scale")).to_have_text(f"Shared scale: cost 0.036 to {max(tops):.3g}")
     # The cost axis of both surfaces goes up to the same number, which only B reaches.
     ends = [
         page.locator(".pane").nth(i).locator(".labels span").get_by_text("30", exact=True)
@@ -214,7 +214,7 @@ def test_a_change_belongs_to_one_surface_and_the_address_keeps_it(page):
     expect(page.locator(".pane .head").nth(1)).to_contain_text("Penalty λ (L2) 5")
     page.get_by_role("button", name="Add").click()
     expect(page.locator(".pane:not([hidden])")).to_have_count(3)
-    page.get_by_label("Algorithm").select_option(label="Newton's method")
+    page.get_by_label("Algorithm", exact=True).select_option(label="Newton's method")
     expect(page.locator(".pane .head").nth(2)).to_contain_text("Newton's method")
     settled(page)
     rows = table(page)

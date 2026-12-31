@@ -104,7 +104,7 @@ class Reverse(Task):
 
 
 class Sort(Task):
-    label = "Sort digits"
+    label = "Sorting digits"
     hint = "Output the digits in ascending order."
     signs = "0123456789"
     most_symbols = 10
@@ -167,7 +167,7 @@ class Repeat(Task):
 
 
 class Brackets(Task):
-    label = "Count brackets"
+    label = "Counting brackets"
     hint = "Output the number of brackets that are still open."
     signs = "()"
     least_symbols = most_symbols = 2

@@ -117,7 +117,7 @@ def test_a_table_brings_its_columns(page):
     page.locator("[name=source][value=table]").evaluate("radio => radio.click()")
     file = {"name": "homes.csv", "mimeType": "text/csv", "buffer": TABLE.encode()}
     page.set_input_files("#file", file)
-    expect(page.locator("#file-note")).to_contain_text("60 complete rows, 4 columns")
+    expect(page.locator("#file-note")).to_contain_text("60 complete rows, 4 numeric columns")
     settle(page)
     assert page.locator("#side0 option").all_inner_texts() == ["size", "rooms", "age"]
     assert weights(page) == ["w0", "w1", "w2", "w3"]
@@ -157,7 +157,7 @@ def test_algorithms_can_be_added_changed_and_removed(page):
     assert page.locator("#numbers .run").count() == 3
     page.locator("#walkers select[aria-label=Algorithm]").first.select_option("OwnRule")
     settle(page)
-    assert re.search("own", page.locator("#numbers .run").first.inner_text(), re.I)
+    assert re.search("custom rule", page.locator("#numbers .run").first.inner_text(), re.I)
     page.locator("#walkers .remove").last.click()
     settle(page)
     assert page.locator("#numbers .run").count() == 2
@@ -385,7 +385,7 @@ def type_law(page, text):
 
 def off(page):
     to_the_end(page)
-    return number(re.search(r"solution by up to (\S+)", page.locator("#numbers").inner_text())[1])
+    return number(re.search(r"solution up to (\S+)", page.locator("#numbers").inner_text())[1])
 
 
 def test_any_equation_makes_its_network_and_its_conditions(page):
@@ -406,8 +406,8 @@ def test_any_equation_makes_its_network_and_its_conditions(page):
     page.locator("[name=show][value=map]").evaluate("radio => radio.click()")
     assert page.locator("#map").is_visible() and page.locator("#inside").is_hidden()
     # Another range moves the condition at its end.
-    page.get_by_label("To x").fill("2")
-    page.get_by_label("To x").blur()
+    page.get_by_label("To x", exact=True).fill("2")
+    page.get_by_label("To x", exact=True).blur()
     settle(page)
     assert "at(u, x, 2) = 0" in page.locator("#equation-list").evaluate(
         "list => [...list.querySelectorAll('input.as-text')].map(i => i.value)"
@@ -547,8 +547,8 @@ def test_the_training_of_an_equation_can_be_seen_from_inside(page):
 def test_a_long_range_can_grow_piece_by_piece(page):
     page.select_option("#example", "14")
     settle(page)
-    page.get_by_label("To t").fill("5")
-    page.get_by_label("To t").press("Tab")
+    page.get_by_label("To t", exact=True).fill("5")
+    page.get_by_label("To t", exact=True).press("Tab")
     settle(page)
     to_the_end(page)
     assert "up to 1" in page.locator("#numbers").inner_text()
@@ -560,7 +560,7 @@ def test_a_long_range_can_grow_piece_by_piece(page):
     assert "collocation points up to 2" in page.locator("#broken").text_content()
     to_the_end(page)
     assert "up to" not in page.locator("#now").inner_text()
-    assert re.search(r"by up to (0\.00|.*10⁻)", page.locator("#numbers").inner_text())
+    assert re.search(r"solution up to (0\.00|.*10⁻)", page.locator("#numbers").inner_text())
     page.reload()
     settle(page)
     assert page.locator("#pieces").input_value() == "5"
@@ -575,8 +575,8 @@ def test_other_networks_say_whether_an_answer_can_be_trusted(page):
     trust = page.locator("#trust")
     assert "error against the numerical solution" in trust.inner_text()
     assert "bad" not in (trust.get_attribute("class") or "")
-    page.get_by_label("To t").fill("5")
-    page.get_by_label("To t").press("Tab")
+    page.get_by_label("To t", exact=True).fill("5")
+    page.get_by_label("To t", exact=True).press("Tab")
     settle(page)
     to_the_end(page)
     assert "Not reliable" in trust.inner_text() and "of the terms" in trust.inner_text()
