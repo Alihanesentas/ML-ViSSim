@@ -2,10 +2,15 @@ name: Scratch
 on: {push: {branches: ["scratch/lab-views"]}}
 permissions: {contents: read}
 jobs:
-  look:
+  see:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 8
+    strategy: {fail-fast: false, matrix: {where: [raw], what: [prev4]}}
+    env: {BASE: "${{ matrix.where == 'raw' && 'https://raw.githack.com/Alihanesentas/ML-ViSSim/preview/all/' || format('https://rawcdn.githack.com/Alihanesentas/ML-ViSSim/{0}/', '882dcf4ad45bce4c87150b6753220fcfd58aaeae') }}"}
     steps:
-      - run: |
-          for f in js/playground/lab.js js/playground/shelf.js js/screens/jobs.js js/screens/desk.js css/lab-phone.css js/playground/back.js; do
-            curl -s -D /tmp/h -o /tmp/f "https://raw.githack.com/Alihanesentas/ML-ViSSim/preview/all/$f"; echo "NOTE $f $(head -1 /tmp/h | tr -d '\r') bearer=$(grep -c 'bearer\|byJob\|own-time\|looked' /tmp/f) $(grep -i '^cache-control\|^age\|cf-cache\|^x-cache' /tmp/h | tr -d '\r' | tr '\n' ' ')"; done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install -q playwright pillow
+      - run: playwright install --with-deps chromium --only-shell > /dev/null 2>&1
+      - run: python .github/${{ matrix.what }}.py
