@@ -1128,7 +1128,7 @@ function open(plan) {
   state.plan = plan;
   state.names = Object.keys(plan.weights);
   showAll();
-  showMode(alone ? plan.mode : "build");
+  showMode(alone && plan.loss && !plan.equations.length && !plan.law ? plan.mode : "build");
   layOut(plan);
 }
 

@@ -751,7 +751,7 @@ export class Scene {
     Object.assign(this, { heights: this.goal ?? heights, morphing: false });
     const ways = (this.walkers ?? []).map(({ places, costs }) => places.flatMap((at, k) => (Math.abs(at[0]) <= 1 && Math.abs(at[1]) <= 1 ? [[at[0], (k === places.length - 1 ? this.#lying(at, costs[k]) : this.#ground(...at)) + BALL * RING, -at[1]]] : []))).filter((way) => way.length);
     let best;
-    for (const down of [1, 0.75, 0.5]) for (let k = -11; k <= 12 && ways.length; k++) {
+    for (const down of [1, 0.75, 0.5, 0.25]) for (let k = -11; k <= 12 && ways.length; k++) {
       const turn = (k * Math.PI) / 12, eye = new THREE.Vector3().setFromSpherical(new THREE.Spherical(usual.radius, usual.phi * down, usual.theta + turn)).add(target);
       let score = -0.5 * Math.abs(turn) / Math.PI - 0.6 * (1 - down);
       for (const way of ways) {

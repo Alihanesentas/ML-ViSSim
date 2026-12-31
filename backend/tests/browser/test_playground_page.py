@@ -273,7 +273,8 @@ def test_boxes_and_text_mean_the_same(page):
             const plans = EXAMPLES.map(([, , plan]) => plan).filter((plan) => !plan.law)
                 .map((plan) => [plan.formula, plan.loss]);
             for (const [formula, loss] of [...plans, ...more.map((text) => [text, "(p-y)^2"])]) {
-                const columns = /x1|x\[/.test(formula) ? ["x1", "x2", "x3"] : ["x"];
+                const ten = Array.from({ length: 10 }, (_, k) => `x${k + 1}`);
+                const columns = /x1|x\[/.test(formula) ? ten : ["x"];
                 const [a, b] = await Promise.all([(text) => text, again].map(
                     async (way) => {
                         const body = { formula: way(formula), loss: way(loss), columns };
@@ -477,7 +478,7 @@ def test_the_list_of_pages_leads_to_the_equations(page):
     page.locator(".pages > details > summary").click()
     page.get_by_role("link", name="PINN equation solver").click()
     page.wait_for_url("**goal=solve*")
-    page.goto(alone(page.url.split("#")[0]))
+    page.goto(alone(f"{page.url.split('playground.html')[0]}playground.html?goal=solve"))
     settle(page)
     assert page.locator("#law").is_visible() and page.locator("#law").input_value()
     assert (
