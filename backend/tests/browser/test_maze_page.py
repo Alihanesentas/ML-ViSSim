@@ -5,7 +5,7 @@ from urllib.parse import unquote
 
 import pytest
 from playwright.sync_api import expect
-from test_page import SEEN, address, browser, stop  # noqa: F401
+from test_page import SEEN, address, alone, browser, stop  # noqa: F401
 
 
 @pytest.fixture
@@ -14,7 +14,7 @@ def page(browser, address):  # noqa: F811
     page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(f"{address}maze.html")
+    page.goto(alone(f"{address}maze.html"))
     trained(page)
     yield page
     page.close()
@@ -189,7 +189,7 @@ def test_too_much_work_is_explained(page):
 def test_small_screens_do_not_scroll_sideways(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 800})
     page.add_init_script(SEEN)
-    page.goto(f"{address}maze.html")
+    page.goto(alone(f"{address}maze.html"))
     trained(page)
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     assert page.locator("#surface").bounding_box()["height"] > 250

@@ -6,7 +6,7 @@ from urllib.parse import quote, unquote
 import pytest
 from playwright.sync_api import expect
 from test_film import saved
-from test_page import SEEN, address, browser, stop  # noqa: F401
+from test_page import SEEN, address, alone, browser, stop  # noqa: F401
 
 from labs import LABS
 
@@ -41,7 +41,7 @@ def to_part(page, part):
 
 def open_lab(page, address, lab, **settings):  # noqa: F811
     wanted = f"#{quote(json.dumps(settings))}" if settings else ""
-    page.goto(f"{address}lab.html?page={lab}{wanted}")
+    page.goto(alone(f"{address}lab.html?page={lab}{wanted}"))
     ready(page)
 
 
@@ -222,7 +222,8 @@ def test_the_list_leads_to_every_page(page, address):  # noqa: F811
     page.locator(".pages > details > summary").click()
     page.locator(".pages details summary", has_text="Reinforcement learning").click()
     links.get_by_text("Multi-armed bandits").click()
-    expect(page).to_have_title("Multi-armed bandits – ML-ViSSim")
+    # The lab opens it, as large as the window.
+    expect(page.locator("#screens .full h2")).to_have_text("Multi-armed bandits")
 
 
 def test_a_lab_is_saved_as_a_video(page, address):  # noqa: F811

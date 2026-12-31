@@ -99,6 +99,6 @@ def test_the_bare_address_leads_there_once(browser, address):  # noqa: F811
     expect(page).to_have_url(re.compile("intro.html$"))
     expect(page.locator("body")).to_have_attribute("data-part", "1")
     page.goto(address)
+    expect(page).to_have_url(re.compile(r"/playground\.html(#.*)?$"))
     page.wait_for_function("!document.body.hasAttribute('aria-busy')")
-    assert page.url.startswith(f"{address}#")
     page.context.close()

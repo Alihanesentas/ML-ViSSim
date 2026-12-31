@@ -5,7 +5,7 @@ from urllib.parse import unquote
 
 import pytest
 from playwright.sync_api import expect
-from test_page import SEEN, address, browser, stop  # noqa: F401
+from test_page import SEEN, address, alone, browser, stop  # noqa: F401
 
 
 @pytest.fixture
@@ -14,7 +14,7 @@ def page(browser, address):  # noqa: F811
     page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(f"{address}network.html")
+    page.goto(alone(f"{address}network.html"))
     trained(page)
     yield page
     page.close()
@@ -100,17 +100,20 @@ def test_the_two_pages_link_to_each_other(page):
     page.locator(".pages > details > summary").click()
     page.locator(".pages details summary", has_text="Optimization").click()
     page.get_by_role("link", name="Optimizers on a cost surface").click()
+    title = page.locator("#screens .full h2")
+    expect(title).to_have_text("Optimizers on a cost surface", timeout=30_000)
+    page.goto(alone(f"{page.url.split('playground.html')[0]}index.html"))
     page.wait_for_selector("#numbers .run")
     page.locator(".pages > details > summary").click()
     page.locator(".pages details summary", has_text="Neural networks").click()
     page.get_by_role("link", name="Neural network (MLP)").click()
-    trained(page)
+    expect(title).to_have_text("Neural network (MLP)", timeout=30_000)
 
 
 def test_small_screens_do_not_scroll_sideways(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 800})
     page.add_init_script(SEEN)
-    page.goto(f"{address}network.html")
+    page.goto(alone(f"{address}network.html"))
     trained(page)
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     assert page.locator("#net").bounding_box()["height"] > 250

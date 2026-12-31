@@ -6,7 +6,7 @@ from urllib.parse import unquote
 import pytest
 from playwright.sync_api import expect
 from test_network_page import page, trained  # noqa: F401
-from test_page import SEEN, address, browser  # noqa: F401
+from test_page import SEEN, address, alone, browser  # noqa: F401
 
 
 @pytest.mark.parametrize("layers", [[6, 5, 4], [1], [2, 3]])
@@ -85,7 +85,7 @@ def test_the_other_views_come_back(page):  # noqa: F811
 def test_without_movement_the_last_layer_is_there_at_once(browser, address):  # noqa: F811
     page = browser.new_page(reduced_motion="reduce")  # noqa: F811
     page.add_init_script(SEEN)
-    page.goto(f"{address}network.html")
+    page.goto(alone(f"{address}network.html"))
     trained(page)
     page.locator("label", has_text="Folding").click()
     page.wait_for_timeout(1500)

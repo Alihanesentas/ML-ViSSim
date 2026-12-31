@@ -5,7 +5,7 @@ from urllib.parse import unquote
 
 import pytest
 from playwright.sync_api import expect
-from test_page import address, browser  # noqa: F401
+from test_page import address, alone, browser  # noqa: F401
 
 SETTLED = "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
 
@@ -21,7 +21,7 @@ def page(browser, address):  # noqa: F811
     page.add_init_script("Storage.prototype.getItem = () => 'seen'")
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(f"{address}network.html")
+    page.goto(alone(f"{address}network.html"))
     settled(page)
     yield page
     page.close()
@@ -127,7 +127,7 @@ def test_a_table_brings_points_and_stays_private(page):
 def test_a_phone_has_room_for_all_of_it(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 844})
     page.add_init_script("Storage.prototype.getItem = () => 'seen'")
-    page.goto(f"{address}network.html")
+    page.goto(alone(f"{address}network.html"))
     settled(page)
     page.get_by_label("Shape", exact=True).select_option("own")
     settled(page)

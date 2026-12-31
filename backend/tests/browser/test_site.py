@@ -16,7 +16,7 @@ from urllib.parse import quote, urljoin
 
 import pytest
 from playwright.sync_api import TimeoutError, expect, sync_playwright
-from test_page import SEEN
+from test_page import SEEN, alone
 
 from app import create_app
 from labs import LABS
@@ -127,7 +127,7 @@ def same(a, b, close=1e-6, least=1e-9):
 
 def test_the_first_page_works_without_a_server(page, site):
     without_first_answers(page)
-    page.goto(site)
+    page.goto(alone(site))
     expect(page.locator("#loading")).to_contain_text("There is no server")
     page.wait_for_function("document.querySelector('#loading progress')?.value > 0.9", polling=20)
     ready(page)
@@ -149,7 +149,7 @@ def test_a_download_that_is_stuck_begins_again(page, site):
     )
     page.clock.install()
     without_first_answers(page)
-    page.goto(site)
+    page.goto(alone(site))
     expect(page.locator("#loading")).to_contain_text("Loading Python …")
     # Time also goes by on its own, so there is some room below the limit of 40 seconds.
     page.clock.fast_forward(20_000)
@@ -167,7 +167,7 @@ def test_every_page_opens_before_python_is_there(visitor, page, site):
     """What a page asks first lies beside it. Python never comes here, so nobody else answers."""
     page.route("**/worker.js", lambda route: None)
     for name in opening.pages():
-        page.goto(site + name)
+        page.goto(alone(site + name))
         page.wait_for_function(
             "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong,"
             " #numbers .run, #results td, #off td, #ranking *, #answer *')",
@@ -250,7 +250,7 @@ WALK = {
     ],
 )
 def test_the_answers_are_those_of_the_server(page, site, path, body):
-    page.goto(site)
+    page.goto(alone(site))
     ready(page)
     client = create_app().test_client()
     right = client.get(path) if body is None else client.post(path, json=body)
@@ -263,7 +263,7 @@ def test_the_answers_are_those_of_the_server(page, site, path, body):
 
 
 def test_a_formula_that_is_too_deep_does_no_harm(page, site):
-    page.goto(site)
+    page.goto(alone(site))
     ready(page)
     window = {"w0": [-1, 1], "w1": [-1, 1]}
     for deep in ("(" * 190 + "w0" + ")" * 190, "-" * 380 + "w0", "sin(" * 78 + "w0" + ")" * 78):
@@ -276,7 +276,7 @@ def test_a_formula_that_is_too_deep_does_no_harm(page, site):
 def test_large_packages_come_when_they_are_needed(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
-    page.goto(site)
+    page.goto(alone(site))
     ready(page)
     assert not any("scipy" in url or "scikit" in url for url in loaded)
     page.select_option("#model", "network")
@@ -286,7 +286,7 @@ def test_large_packages_come_when_they_are_needed(page, site):
 
 
 def test_every_example_opens(page, site):
-    page.goto(site)
+    page.goto(alone(site))
     ready(page)
     for option in page.locator("#example option:not([disabled])").all():
         page.select_option("#example", option.get_attribute("value"))
@@ -295,7 +295,7 @@ def test_every_example_opens(page, site):
 
 
 def test_the_page_of_the_whole_network(page, site):
-    page.goto(site)
+    page.goto(alone(site))
     page.locator(".pages > details > summary").click()
     page.locator(".pages details summary", has_text="Neural networks").click()
     page.get_by_role("link", name="Neural network (MLP)").click()
@@ -315,7 +315,7 @@ def test_the_page_of_the_whole_network(page, site):
 def test_the_page_of_the_learning_agent(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
-    page.goto(f"{site}maze.html")
+    page.goto(alone(f"{site}maze.html"))
     options = page.locator("#example option:not([disabled])")
     for example in [None, *range(options.count())]:
         if example is not None:
@@ -331,7 +331,7 @@ def test_the_page_of_the_learning_agent(page, site):
 def test_the_page_with_several_surfaces(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
-    page.goto(f"{site}compare-surfaces.html")
+    page.goto(alone(f"{site}compare-surfaces.html"))
     options = page.locator("#example option:not([disabled])")
     for example in [None, *range(options.count())]:
         if example is not None:
@@ -350,7 +350,7 @@ def test_borders_are_learned_without_a_server(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
     plan = {"kind": "circles", "method": "street", "cost": 10, "narrow": 2, "tab": "all"}
-    page.goto(f"{site}borders.html#{quote(json.dumps(plan))}")
+    page.goto(alone(f"{site}borders.html#{quote(json.dumps(plan))}"))
     expect(page.locator("#all-text")).to_contain_text("Highest test accuracy", timeout=PATIENCE)
     expect(page.locator("#ends button")).to_have_count(10)
     client = create_app().test_client()
@@ -383,7 +383,7 @@ def test_the_labs_run_without_a_server(page, site):
 
 
 def test_formulas_and_notebooks_without_a_server(page, site):
-    page.goto(site)
+    page.goto(alone(site))
     ready(page)
     page.locator("#tab-worked").click()
     # Nothing beside the page answers this, so it has to wait for Python.
@@ -397,7 +397,7 @@ def test_formulas_and_notebooks_without_a_server(page, site):
 def test_the_page_that_finds_groups(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
-    page.goto(f"{site}clusters.html")
+    page.goto(alone(f"{site}clusters.html"))
     options = page.locator("#example option:not([disabled])")
     for example in [None, *range(options.count())]:
         if example is not None:
@@ -419,7 +419,7 @@ def test_the_page_of_the_diffusion_model(page, site):
     page.on("request", lambda request: loaded.append(request.url))
     # A small training: here Python calculates several times slower than on a server.
     plan = {"steps": 300, "neurons": 24, "noise_steps": 30, "walk_steps": 30, "points": 300}
-    page.goto(f"{site}diffusion.html#{quote(json.dumps(plan))}")
+    page.goto(alone(f"{site}diffusion.html#{quote(json.dumps(plan))}"))
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
     )
@@ -439,7 +439,7 @@ def test_the_page_of_the_two_rivals(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
     plan = {"shape": "ring", "loss": "wgan", "steps": 40, "batch": 32, "seed": 4}
-    page.goto(f"{site}gan.html#{quote(json.dumps(plan))}")
+    page.goto(alone(f"{site}gan.html#{quote(json.dumps(plan))}"))
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
     )
@@ -470,7 +470,7 @@ def test_the_page_of_the_two_rivals(page, site):
 def test_the_page_of_attention(page, site):
     loaded = []
     page.on("request", lambda request: loaded.append(request.url))
-    page.goto(f"{site}attention.html")
+    page.goto(alone(f"{site}attention.html"))
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
     )
@@ -502,13 +502,13 @@ def test_the_page_of_attention(page, site):
 
 
 def test_every_algorithm_walks_without_a_server(page, site):
-    page.goto(f"{site}race.html")
+    page.goto(alone(f"{site}race.html"))
     expect(page.locator("#scores strong").first).to_have_text("30 of 34", timeout=PATIENCE)
     expect(page.locator("#message")).to_be_empty()
 
 
 def test_the_walk_can_be_saved_as_a_video(page, site):
-    page.goto(site)
+    page.goto(alone(site))
     ready(page)
     button = page.locator("#film")
     if button.is_disabled():
@@ -522,7 +522,7 @@ def test_the_walk_can_be_saved_as_a_video(page, site):
 
 
 def test_networks_with_and_without_equations_work_without_a_server(page, site):
-    page.goto(f"{site}physics.html")
+    page.goto(alone(f"{site}physics.html"))
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#off td')"
     )
@@ -552,7 +552,7 @@ def test_a_visitor_without_the_internet_is_told(visitor, site):
     page = visitor.new_page()
     page.route("**/cdn.jsdelivr.net/**", lambda route: route.abort())
     # What lies beside the page can be seen all the same. Everything else needs Python.
-    page.goto(site)
+    page.goto(alone(site))
     ready(page)
     expect(page.locator("#message")).to_be_empty()
     page.locator("#tab-worked").click()
