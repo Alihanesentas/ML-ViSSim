@@ -49,7 +49,7 @@ files can serve it.
 | `POST /read_model` | a model as it was understood: `formula`, `loss` and the names of the `columns` give its weights and its steps, for the page to calculate with. Without a `loss` it is a cost of the weights alone |
 | `POST /set_up_equation` | from the `text` of a differential equation: the model, its first weights, the equations and conditions, and the columns |
 | `POST /read_table` | the columns with numbers in the `content` of a CSV |
-| `POST /run_playground` | up to four `walkers` learn the weights of a model of one's own, with a surface over two `axes`. With `equations` (a `text` and a `weight` each) they solve these instead of learning from a `loss`. The answer then has the `parts` of the cost and the `pulls` of each equation, and `inside` the formulas of the neurons, the slopes and the equations |
+| `POST /run_playground` | up to four `walkers` learn the weights of a model of one's own, with a surface over two `axes`. With `equations` (a `text` and a `weight` each) they solve these instead of learning from a `loss`. The answer then has the `parts` of the cost and the `pulls` of each equation, and `inside` the formulas of the neurons, the slopes and the equations. With a `validation` share in `data` every run has the cost of those rows as `valid` |
 | `POST /check_slope`, `/check_starts` | the gradient against finite differences, and the same training from other first weights |
 | `POST /basins` | where trainings from many `places` of a plane end |
 | `POST /curvature` | the eigenvalues of the Hessian at some weights, and those within the drawn plane |

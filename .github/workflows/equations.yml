@@ -1,16 +1,94 @@
-name: Equations in the lab
+name: Equations tests
 on: {push: {branches: ["scratch/lab-equations"]}}
-permissions: {contents: read}
+
+permissions:
+  contents: read
+
 jobs:
-  shots:
+  # Eight computers share these tests, and five the ones in a browser: every test runs in exactly one part.
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy: {fail-fast: false, matrix: {part: [0, 1, 2, 3]}}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 1}
       - uses: actions/setup-python@v5
-        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
-      - run: pip install -r backend/requirements-browser.txt pillow
-      - run: playwright install --with-deps chromium
-      - run: python .github/all.py $PWD sonra ${{ matrix.part }}
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff format --check . ../standalone ../.github --config pyproject.toml
+      - run: ruff check .
+      - run: ruff check ../standalone ../.github --config pyproject.toml
+      - run: pytest -q
+        env:
+          PART: ${{ matrix.part }}/8
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-browser.txt
+      # A download that hangs is given up after a moment and begun again.
+      - run: echo 'Acquire::Retries "5"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-hanging
+      # Some downloads neither end nor fail. After four minutes they are stopped and begun again.
+      - run: |
+          packages() { sudo env "PATH=$PATH" "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" timeout 240 playwright install-deps chromium; }
+          packages || packages || packages
+      - run: playwright install chromium --only-shell
+      - run: pytest -q tests/browser --ignore tests/browser/test_site.py
+        env:
+          PART: ${{ matrix.part }}/5
+
+  # The version without a server, in the engines of Chrome and Safari. All pages take 15 to 25 minutes.
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements*.txt
+            standalone/requirements.txt
+      - run: pip install -r requirements-browser.txt
+      # A download that hangs is given up after a moment and begun again.
+      - run: echo 'Acquire::Retries "5"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-hanging
+      # Some downloads neither end nor fail. After four minutes they are stopped and begun again.
+      - run: |
+          packages() { sudo env "PATH=$PATH" "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" timeout 240 playwright install-deps ${{ matrix.engine }}; }
+          packages || packages || packages
+      - run: playwright install ${{ matrix.engine }}
+      - run: pytest -q tests/browser/test_site.py
+        env:
+          SITE_BROWSER: ${{ matrix.engine }}
+

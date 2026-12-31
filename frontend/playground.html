@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="css/playground.css">
 <link rel="stylesheet" href="css/look.css">
 <link rel="stylesheet" href="css/workspace.css">
+<link rel="stylesheet" href="css/lab-phone.css">
 <script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
 <script type="module" src="js/playground/main.js"></script>
 </head>
@@ -50,6 +51,7 @@
         <div id="spans" role="group" aria-label="The columns with their ranges"></div>
         <button type="button" id="name-columns">Name the columns and their ranges</button>
         <div id="data-controls"></div>
+        <div id="made-split"></div>
         <details><summary>More about the data</summary><div id="more-controls"></div></details>
       </div>
       <div id="table" hidden>
@@ -58,6 +60,7 @@
         <div id="table-more" hidden>
           <label class="row">Target y <select id="target"></select></label>
           <label class="check"><input id="scaled" type="checkbox" checked> Standardize the input columns</label>
+          <div id="table-split"></div>
           <div id="table-controls"></div>
         </div>
       </div>

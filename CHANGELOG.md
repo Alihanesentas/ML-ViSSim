@@ -7,10 +7,15 @@
   trajectory on the cost surface. Screens are added with the plus or dragged in, split, stacked and closed. There are 16 of them, among
   them the loss and its terms, the residual of an equation, basins of attraction, a projection by PCA, UMAP or t-SNE, clusters, outliers,
   baseline models, cross-validation and a formula search. All other simulations open in the lab as well, with their old addresses.
+- **The lab on a phone:** one screen at a time fills the window, with the names of the others above it. The time, the settings, the library
+  and the log stand at the foot, and the last three come from below and are pulled down again.
 - **Data of your own in the lab:** drop a CSV or Excel file, paste cells, draw points or begin with a pattern. Cells can be edited. Nothing is
   uploaded.
 - **Checks:** a gradient check, convergence, generalization, other initializations, cross-validation, and for equations the error against a
   solver, the residual at new points and the agreement with other networks.
+- **Training, validation and test rows in the lab:** one bar shares them out, by its borders or by typed percentages. The screen **Loss** draws the
+  cost of the training and the validation rows side by side and marks the step with the lowest validation cost. A table of at least 50
+  rows begins with 60, 20 and 20 %. The test rows have no part in the training, the mark or the scale of the columns.
 - **The plane of the training:** with more than two weights the cost surface is the plane through the final weights in which they moved most.
 - **Equations of every simulation in the lab:** the screen **Math** shows the equations of the selected simulation at its current step, with the
   numbers of that step. They come from the calculation itself, and a test puts them into every formula again.

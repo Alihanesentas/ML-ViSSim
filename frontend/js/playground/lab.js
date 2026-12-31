@@ -7,6 +7,7 @@ import { cssColor, onTheme } from "../core/theme.js";
 import { Desk } from "../screens/desk.js";
 import { LAYOUTS, LOWEST, SOLVING } from "../screens/index.js";
 import { screenAt } from "../screens/page.js";
+import { phone } from "../screens/phone.js";
 import { summands, written } from "../core/algebra.js";
 import { bringing } from "./bring.js";
 import { Logs } from "./logs.js";
@@ -29,8 +30,8 @@ export function begin(given) {
   main.append(goods, below);
   panels = new Panels(main);
   panels.onlay = () => { if (matchMedia("(max-width: 1100px)").matches) goods.inert = !panels.open("right"); else goods.inert = false; };
-  const unfold = order();
-  const settings = (id) => () => { panels.set("left", true); if (id === "weights") unfold(); $(id).scrollIntoView({ block: "start" }); $(id).focus({ preventScroll: true }); };
+  const unfold = order(), parts = { weights: "weights", walkers: "training", "data-part": "data" };
+  const settings = (id) => () => { panels.set("left", true); unfold(parts[id]); $(id).scrollIntoView({ block: "start" }); $(id).focus({ preventScroll: true }); };
   const offer = (name) => () => { panels.set("right", true); shelf.show(name); };
   $("tour").before(element("a", { href: "guide.html" }, "Guide"), element("a", { href: "intro.html" }, "Intro"));
   document.querySelector("#setup header").append(panels.fold("left"));
@@ -43,15 +44,19 @@ export function begin(given) {
   const screens = element("section", { id: "screens", "aria-label": "Screens" });
   $("bench").after(screens, element("section", { id: "timeline", "aria-label": "Playback" }, element("canvas", { id: "way", "aria-hidden": "true" })));
   $("timeline").append($("player"));
-  stepIn = element("button", { type: "button", id: "step-in", onclick: () => { page.stepIn(); if (state.plan.turn) unfold(); } });
+  stepIn = element("button", { type: "button", id: "step-in", onclick: () => { page.stepIn(); if (state.plan.turn) unfold("weights"); } });
   undo = element("button", { type: "button", id: "take-back", hidden: true, title: "Restore the previous model", onclick: () => page.takeBack() });
-  $("now").after(undo, stepIn);
+  // On a phone what changes a run stands with the settings, and the foot has the time and the ways to the panels.
+  const acts = element("div", { id: "run-acts" }), seat = () => { if (phone.matches) { $("example-text").after(acts); acts.append(undo, stepIn); } else { acts.remove(); $("now").after(undo, stepIn); } };
+  seat();
+  phone.addEventListener("change", seat);
   desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { state.plan.screens = desk.layout; ways?.empty(!desk.dock.tree); page.remember(); }, troubled: () => troubled() });
   desk.request = page.asked;
   desk.acts = page.acts;
   ways = bringing(desk, page, { open: (id) => settings(id)(), taken: (name) => offer(name)() });
   shelf = new Shelf(goods, desk, { data: ways.goods, example: page.example, fold: panels.fold("right"), taken: () => { if (matchMedia("(max-width: 1100px)").matches) panels.set("right", false); } });
   logs = new Logs(below, { go: page.go, point: (id) => { const one = desk.open.find((other) => other.id === id); if (one?.aside) { logs.open("Checks"); return; } desk.point(id); }, restore: page.restore, fold: panels.fold("bottom") });
+  $("player").append(panels.foot({ left: [$("setup"), document.querySelector("#setup header")], right: [goods, goods.querySelector(".find")], bottom: [below, below.querySelector(".pane-head")] }));
   logs.onopen = () => { if (!panels.open("bottom")) panels.set("bottom", true); };
   desk.mount("checks", logs.panels.Checks);
   // What the page itself says went wrong belongs to the problems as well.
@@ -85,6 +90,15 @@ export function visit(address) {
   return true;
 }
 
+/** Brings a screen to the front, and puts it on the desk if it is not there. */
+export function showScreen(name, settings) {
+  const one = desk.open.find(({ kind, aside }) => kind.name === name && !aside) ?? desk.add(name);
+  Object.assign(one.settings, settings);
+  desk.put({ model: desk.board.model });
+  if (matchMedia("(max-width: 640px), (max-width: 950px) and (max-height: 480px)").matches) panels.set("left", false);
+  desk.point(one.id);
+}
+
 /** Whoever brings a table wants to see it. Only a desk that nobody has arranged yet makes room for it by itself. */
 export function forTable() {
   if (alone) return null;
@@ -92,15 +106,21 @@ export function forTable() {
   return there === names(Object.values(LAYOUTS)[0]) || there === names(SOLVING) || there === names(LOWEST) ? structuredClone(LAYOUTS["Own data"]) : null;
 }
 
-/** The settings in the order of the work. The weights come last and begin folded, because few set them by hand. */
+/** On a phone: opens this panel and closes the others, or with "none" all of them. */
+export const unfolded = (name) => panels.show(name);
+
+/** The settings in the order of the work. The weights come last and begin folded, because few set them by hand. On a phone all begin folded, so that one sees what there is. */
 function order() {
-  const weights = $("weights").closest("fieldset"), training = $("walkers").closest("fieldset"), legend = weights.querySelector("legend");
+  const weights = $("weights").closest("fieldset"), training = $("walkers").closest("fieldset"), folding = { weights, ...(phone.matches ? { data: $("data-part"), training } : {}) }, turns = {};
   training.querySelector("legend").textContent = "Training";
   training.after(weights);
-  weights.classList.add("shut");
-  const turn = (open) => { weights.classList.toggle("shut", !open); button.setAttribute("aria-expanded", String(open)); }, button = element("button", { type: "button", "aria-expanded": "false", onclick: () => turn(weights.classList.contains("shut")) }, icon("m9 6 6 6-6 6"), legend.textContent);
-  legend.replaceChildren(button);
-  return () => turn(true);
+  for (const [name, part] of Object.entries(folding)) {
+    const legend = part.querySelector("legend"), button = element("button", { type: "button", "aria-expanded": "false", onclick: () => turns[name](part.classList.contains("shut")) }, icon("m9 6 6 6-6 6"), legend.textContent);
+    turns[name] = (open) => { part.classList.toggle("shut", !open); button.setAttribute("aria-expanded", String(open)); };
+    part.classList.add("shut");
+    legend.replaceChildren(button);
+  }
+  return (name) => turns[name]?.(true);
 }
 
 /** The table somebody has brought is on the desk at once, before the model has learned from it. */
@@ -178,7 +198,7 @@ export function showLab() {
   if (sign !== before || columns.length !== Object.keys(desk.board.table.columns).length) {
     const same = sign === before;
     before = sign;
-    const table = { ...seen, fresh: result.new, own: columns.slice(0, columns.length - added.reduce((sum, { count }) => sum + count - 1, 0)), spans: Object.fromEntries(Object.entries(seen.columns).map(([name, xs]) => [name, [Math.min(...xs), Math.max(...xs)]])) }, row = same ? desk.board.row : middleRow(seen.columns, seen.y.length);
+    const table = { ...seen, fresh: result.new, rows: result.rows, valid: result.valid && { ...result.valid, count: result.valid_rows }, own: columns.slice(0, columns.length - added.reduce((sum, { count }) => sum + count - 1, 0)), spans: Object.fromEntries(Object.entries(seen.columns).map(([name, xs]) => [name, [Math.min(...xs), Math.max(...xs)]])) }, row = same ? desk.board.row : middleRow(seen.columns, seen.y.length);
     Object.assign(things, { table, ...(same ? {} : { given: {} }), row, held: rowOf(table, row), moved: false });
   }
   const first = said({ result }, runs[0], 0).predict(seen.columns, seen.y.length);
@@ -193,7 +213,7 @@ export function showLab() {
   const lossParts = summands(cost, cost.length - 1), typed = topTerms(plan.loss);
   Object.assign(model, {
     // Where the first run ended, by name, for whoever wants to look closer at it.
-    run, ended: Object.fromEntries(result.learned.map((name, i) => [name, run.path.at(-1)[i]])), last: run.path.length - 1, weightsAt: (step) => Object.fromEntries(result.learned.map((name, i) => [name, run.path[Math.min(step, run.path.length - 1)][i]])),
+    run, ended: Object.fromEntries(result.learned.map((name, i) => [name, run.path.at(-1)[i]])), last: run.path.length - 1, curves: runs.map(({ name, color, cost, valid }) => ({ name, color, cost, valid })), weightsAt: (step) => Object.fromEntries(result.learned.map((name, i) => [name, run.path[Math.min(step, run.path.length - 1)][i]])),
     costs: run.cost, cost: (step) => ({ program: cost, kept: () => result.costs({ ...said({ result }, run, step).weights, ...seen.columns, y: seen.y }, seen.y.length) }),
     // The penalties come last. If the others are as many as somebody has typed, each can go by itself.
     lossNames: () => lossParts.map(({ at, sign }, n) => { const penalty = n - (lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0)); return penalty < 0 ? { text: typed.length === n - penalty ? factorOf(typed[n]).whole : `${sign < 0 ? "-" : ""}${written(cost, at, sign < 0 ? 2 : 0)}` } : penalty === 0 && plan.l1 ? { text: "lambda*abs(w)", label: "penalty L1" } : { text: "lambda*abs(w)^2", label: "penalty L2" }; }),
