@@ -40,7 +40,7 @@ export async function textOfExcel(buffer) {
     for (const cell of all(row, "c")) {
       const kind = cell.getAttribute("t"), value = all(cell, "v")[0]?.textContent ?? "";
       let said = kind === "s" ? shared[Number(value)] ?? "" : kind === "inlineStr" ? all(cell, "t").map((part) => part.textContent).join("") : value;
-      if (!kind && value && days.has(Number(cell.getAttribute("s")))) said = new Date(Math.round((Number(value) - 25569) * 86400000)).toISOString().slice(0, 10);
+      if ((!kind || kind === "n") && value && days.has(Number(cell.getAttribute("s")))) said = new Date(Math.round((Number(value) - 25569) * 86400000)).toISOString().slice(0, 10);
       cells[columnOf(cell.getAttribute("r") ?? `${"A"}1`)] = said.replace(/[\t\n\r]+/g, " ");
     }
     return Array.from(cells, (one) => one ?? "").join("\t");

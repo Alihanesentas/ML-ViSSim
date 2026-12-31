@@ -21,11 +21,11 @@ export const data = {
     const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Rows in two dimensions" });
     host.append(canvas);
     const map = new RowMap(canvas, { onpick: (row) => desk.put({ row }) });
-    let turn = 0, lead;
+    let turn = 0, lead, of;
     return { async show({ table, model, row, given, step }, { large }) {
       const mine = ++turn, { places, ways, names } = await placesOf(desk, table, desk.settings.map);
       if (mine !== turn) return;
-      lead = ways;
+      [lead, of] = [ways, table];
       const { colour } = desk.settings, { y } = table;
       let parts, groups;
       if (given[colour]?.scale) { const { values } = given[colour], sorted = [...values].sort((a, b) => a - b), low = sorted[0], high = sorted[Math.floor(0.995 * (sorted.length - 1))]; parts = values.map((v) => (v - low) / (high - low || 1)); }
@@ -35,7 +35,7 @@ export const data = {
       map.show({ places, names, parts, groups, chosen: row, ways: large ? ways : null, curve: names && model && Object.keys(table.columns).length === 1 ? { color: model.color, points: alongOf(model.at(step)[0], names[0], table.spans[names[0]]) } : null });
     },
     math({ table, row }) {
-      if (!lead) return null;
+      if (!lead || of !== table) return null;
       return ["across", "up"].map((word, k) => {
         const rows = evenRow(table, row).map(([name, v], j) => ({ key: name, uses: new Set([name]), text: `u${k + 1}_${j + 1}*${name}`, numbers: `${short(lead[name][k], 3)} × ${v < 0 ? `(${short(v, 3)})` : short(v, 3)}`, value: lead[name][k] * v }));
         return { lead: `${["First", "Second"][k]} component, row ${row + 1}, standardized`, rows, total: { text: `z${k + 1}`, value: rows.reduce((sum, one) => sum + one.value, 0) } };
