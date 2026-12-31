@@ -8,7 +8,7 @@ const mean = (found) => (typeof found === "number" ? found : found.reduce((a, b)
 
 /** The cost as it was written, taken apart into what is added up in it. */
 export const loss = {
-  name: "loss", title: "Loss", group: "The model", takes: ["table", "model"], time: true, size: [2, 1],
+  name: "loss", title: "Loss", group: "The model", about: "The cost, term by term, and how hard each one pulls.", takes: ["table", "model"], time: true,
   settings: [{ name: "look", label: "What is shown", usual: "value", options: () => ({ value: "value", pull: "pull" }) }],
   open(host, desk) {
     const chart = drawing("svg", { class: "whole", role: "img", "aria-label": "How much every term of the cost adds, step by step" });

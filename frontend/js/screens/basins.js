@@ -11,7 +11,7 @@ const SAME = 0.02;
 
 /** From every place of the plane one training: which end it comes to. */
 export const basins = {
-  name: "basins", title: "Basins", group: "The model", takes: ["training", "model"], time: true, follows: ["marked"], size: [2, 1],
+  name: "basins", title: "Basins", group: "The model", about: "Where trainings from other first weights end.", takes: ["training", "model"], time: true, follows: ["marked"],
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Every place coloured by the end that a training from there comes to" }), button = element("button", { type: "button", class: "begin" }, "Begin from everywhere");
     host.append(canvas, button);

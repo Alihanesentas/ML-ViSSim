@@ -192,6 +192,15 @@ function takeBack() {
   changed();
 }
 
+/** Back to an entry of the history. The screens stay where they are. */
+function restore({ full, table }) {
+  play(false);
+  state.earlier = null;
+  state.table = table;
+  open({ ...structuredClone(full), screens: state.plan.screens });
+  changed();
+}
+
 /** Every group but the first gets a column and a weight of its own. They begin at 0, so the model begins as it was. */
 function addGroups({ count }) {
   another(`with ${count} groups`, (plan) => {
@@ -1038,6 +1047,7 @@ function connect() {
   const groups = [["Models", ([, , plan]) => !plan.law], ["Equations, solved by a network", ([, , plan]) => plan.law]];
   $("example").append(...groups.map(([label, fits]) => element("optgroup", { label }, ...EXAMPLES.flatMap((one, i) => (fits(one) ? [element("option", { value: i }, one[0])] : [])))));
   $("example").addEventListener("change", (event) => {
+    state.earlier = null;
     const [, text, plan] = EXAMPLES[event.target.value];
     open(planOf(plan));
     $("example-text").textContent = text;
@@ -1181,8 +1191,9 @@ function recall() {
 }
 
 const TOUR = [
-  ["#screens", "Every thing has a screen", "What the model does, its mathematics, its cost, its rows. Point at something on one screen, and the others show the same. Drag a screen by its head, or make it larger at its corner."],
-  ["#plus", "Add what you need", "Loss, checks, groups, ready models, and all other simulations. The cross on a screen takes it away again."],
+  ["#screens", "Every thing has a screen", "What the model does, its mathematics, its cost, its rows. Point at something on one screen, and the others show the same. Drag a screen by its head: at an edge it makes a place of its own, in the middle a tab. The lines between them move."],
+  ["#shelf", "Take what you need", "Screens, whole layouts, examples and all simulations. Drag one onto the desk, or click it twice."],
+  ["#below", "What has happened", "Every step with its numbers, the checks, what went wrong, and everything you have changed. Click a change to go back to it. 1, 2 and 3 fold the panels, 0 takes all of them away."],
   ["#bench", "Write your own model", "Open this line and click into the formula. Every name you make up is a weight that is learned. The cost beside it is yours to write as well, also with an equation in it."],
   ["#data-part", "On your own data", "Make rows from a rule, or open a table of your own with any number of columns. It stays on this computer."],
   ["#timeline", "One clock for all of them", "Play the training or go to any step. The chain on a screen lets it go its own way, and Step in here changes something in the middle."],
@@ -1192,7 +1203,7 @@ const TOUR = [
 showPages();
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
-begin({ state, valuesOf, asked: (earlier) => asked(earlier ? state.earlier.plan : state.plan), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula } });
+begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, asked: (earlier) => asked(earlier ? state.earlier.plan : state.plan), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula } });
 connect();
 // The page list leads here twice: to the models, and to the equations.
 const first = new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;

@@ -6,7 +6,7 @@ const color = (name) => `rgb(${cssColor(name)})`, TEST = { folds: 5, rounds: 1, 
 
 /** The model against ready ones, on rows none of them has learned from. */
 export const compare = {
-  name: "compare", title: "Compare", group: "The model", takes: ["table", "model", "target"], size: [2, 1],
+  name: "compare", title: "Compare", group: "The model", about: "Your model against ready ones, on rows none of them has seen.", takes: ["table", "model", "target"],
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "The error of every model on rows it has not learned from" }), button = element("button", { type: "button", class: "begin" }, "Test it against ready models");
     host.append(canvas, button);

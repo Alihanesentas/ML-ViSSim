@@ -7,7 +7,7 @@ const color = (k) => `rgb(${cssColor(colorOfEquation(k).slice(4, -1))})`;
 
 /** Where the equations are still broken: left minus right side along every variable. A solution has 0 everywhere. */
 export const equation = {
-  name: "equation", title: "Equation", group: "The model", takes: ["table", "model", "equation"], time: true, follows: ["held", "marked"], size: [2, 1],
+  name: "equation", title: "Equation", group: "The model", about: "Whether the law holds, place by place.", takes: ["table", "model", "equation"], time: true, follows: ["held", "marked"],
   open(host, desk) {
     const charts = new Profiles(host, { onmove: (name, value) => desk.put({ held: { ...now.held, [name]: value }, moved: true }), onpoint: (name) => desk.put({ marked: name && { name } }) });
     let now;
