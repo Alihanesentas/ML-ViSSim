@@ -292,7 +292,7 @@ def create_playground_api() -> Blueprint:
         return seen, new, model, start, np.array(at)
 
     def _first(body: dict, model: OwnModel) -> tuple:
-        """The first algorithm, ready to begin as often as somebody wants, and how long it learns."""
+        """The first algorithm, ready to begin as often as wanted, and how long it learns."""
         first = _objects(body, "walkers", MOST_WALKERS)[:1]
         if not first:
             raise InvalidInput("walkers must begin with the algorithm to check")
@@ -333,13 +333,9 @@ def create_playground_api() -> Blueprint:
         ):
             raise InvalidInput(f"places must be up to {MOST_PLACES} pairs of numbers")
         starts = at + np.array(places, dtype=float) @ plane
-        return jsonify(
-            {
-                "ends": checks.arrivals(
-                    model, seen, _first(body, model)[0], starts, *_first(body, model)[1:]
-                )
-            }
-        )
+        algorithm, steps, batch = _first(body, model)
+        ends = checks.arrivals(model, seen, algorithm, starts, steps, batch)
+        return jsonify({"ends": ends})
 
     @api.post("/curvature")
     def curvature():
