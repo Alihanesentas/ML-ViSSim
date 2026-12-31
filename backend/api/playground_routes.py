@@ -325,7 +325,8 @@ def create_playground_api() -> Blueprint:
         column = read.one_of(body, "column", next(iter(rows.columns)), tuple(rows.columns))
         name = read.one_of(body, "watch", "own", ("own", *ready_models.READY))
         if name == "own":
-            told = fair_test.watch_own(model, *learning, rows, cuts[0], column, test)
+            begun = read.whole_number(body, "begun", 0, 0, test.starts - 1)
+            told = fair_test.watch_own(model, *learning, rows, cuts[0], column, test, begun)
         else:
             known, given = ready_models.READY[name], read.table(body, "values")
             values = known.values_for(len(rows.columns))

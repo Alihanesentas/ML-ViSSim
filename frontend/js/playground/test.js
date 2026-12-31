@@ -5,8 +5,11 @@ import { $, grouped, say } from "../core/page.js";
 import { plot } from "../core/plot.js";
 import { slider } from "../core/slider.js";
 import { choice } from "../surface/settings.js";
+import { connectWatch, pause, showWatch } from "./watch.js";
 
 const OWN = "var(--run-1)", OTHER = "var(--run-2)", MANY_ROWS = 2000, PLACES = 12, SHOWN = 30;
+/** Where a difference comes from is said if this part of it lies in a third of the rows. */
+const MOSTLY = 0.5, THIRD = PLACES / 3;
 const HOLDS = [{ name: "random", label: "Random rows" }, { name: "last", label: "The last rows" }];
 const RIVALS = [{ name: "tuned", label: "Best of a few" }, { name: "usual", label: "As they come" }];
 const number = (name, label, low, high) => ({ name, label, low, high, whole: true });
@@ -24,17 +27,27 @@ export function testOf(kept) {
 
 let page;
 // about: what there is to test. run: the splits so far, with the numbers of all models.
-const state = { about: null, sign: "", run: null, chosen: null, column: null, tried: new Map() };
+const state = { about: null, sign: "", run: null, chosen: null, column: null, view: "errors", tried: new Map() };
 
 export function connectTest(given) {
   page = given;
   $("run-test").addEventListener("click", () => (state.run?.going ? stop() : run()));
-  $("place-column").addEventListener("change", (event) => { state.column = event.target.value; drawPlaces(); });
+  const choose = (column) => { state.column = column; show(); };
+  $("place-column").addEventListener("change", (event) => choose(event.target.value));
+  $("views").addEventListener("change", (event) => { state.view = event.target.value; show(); });
+  connectWatch({ choose, now: () => {
+    const { about, run: now } = state;
+    return watching() ? { run: now, about, own: now.models[0], rival: chosenOf(other()), column: state.column, body: request(), figure } : null;
+  } });
   new ResizeObserver(() => { if (page.plan().mode === "test" && state.run) drawRecord(); }).observe($("test-record"));
 }
 
 /** A model that is changed does not have the result of the one before. */
-export function leaveTest() { stop(); }
+export function leaveTest() { stop(); pause(); }
+
+const watching = () => state.view === "watch" && !!state.run?.judged;
+/** A model with the settings it has taken most often. */
+const chosenOf = (model) => model && { ...model, values: JSON.parse(usualOf(model)) };
 
 const rounds = () => page.plan().test.rounds ?? (state.about?.rows > MANY_ROWS ? 1 : 4);
 function request() {
@@ -74,7 +87,7 @@ const rivals = () => (state.about?.ready ?? []).filter(({ name }) => name === "g
 async function run() {
   const { about, sign } = state;
   if (!about) return;
-  const body = request(), others = rivals(), models = [{ name: "own", label: "Your model" }, ...others].map((one) => ({ ...one, errors: [], square: new Float64Array(about.rows), said: new Float64Array(about.rows), seconds: 0, settings: new Map(), failed: 0, moving: 0 }));
+  const body = request(), others = rivals(), models = [{ name: "own", label: "Your model" }, ...others].map((one) => ({ ...one, errors: [], square: new Float64Array(about.rows), said: new Float64Array(about.rows), seconds: 0, settings: new Map(), failed: 0, moving: 0, alike: 0 }));
   const now = { going: true, models, done: 0, times: new Uint16Array(about.rows), share: 0, began: performance.now(), judged: false, sign };
   state.run = now;
   state.chosen = null;
@@ -85,11 +98,13 @@ async function run() {
       if (!now.going || state.run !== now) return;
       now.share += unseen.length / seen / about.splits;
       for (const row of unseen) now.times[row]++;
-      told.forEach(({ error, off, seconds, settings, moving }, k) => {
+      if (!split) Object.assign(now, { held: unseen, begun: told[0].begun ?? 0 });
+      told.forEach(({ error, off, seconds, settings, moving, alike }, k) => {
         const model = models[k];
         model.errors.push(error);
         model.seconds += seconds;
         if (moving) model.moving++;
+        model.alike += alike ?? 0;
         if (settings) { const key = JSON.stringify(settings); model.settings.set(key, (model.settings.get(key) ?? 0) + 1); }
         if (!off) { model.failed++; return; }
         unseen.forEach((row, i) => { model.square[row] += off[i] ** 2; model.said[row] += off[i]; });
@@ -104,6 +119,7 @@ async function run() {
     const data = dataOf(body), tried = state.tried.get(data) ?? new Set();
     state.tried.set(data, tried.add(body.formula + JSON.stringify([body.loss, body.l1, body.l2])));
     now.tried = tried.size;
+    now.starts = body.test.starts;
     say("");
   } catch (error) {
     if (state.run === now) { state.run = null; words(error); }
@@ -145,6 +161,14 @@ function show() {
     : `${about.splits} splits: learned from ${grouped(about.seen)} rows, tested on ${grouped(about.rows - about.seen)}.${page.plan().test.hold === "last" ? " Later splits learn from more." : ""}`;
   $("test-says").textContent = !about ? "" : `${about.classes ? "Share of wrong answers" : "Root of the mean squared error, in the unit of y"}. A dot is one split, the line is the mean. Lower is better.`;
   document.body.toggleAttribute("data-tested", !!now?.done);
+  const rival = other(), names = Object.keys(about?.columns ?? {});
+  if (now?.judged && rival && !("from" in rival)) rival.from = sourceOf(now.models[0], rival);
+  if (!names.includes(state.column)) state.column = rival?.from?.column ?? names[0];
+  $("views").querySelector("[value=watch]").disabled = !now?.judged;
+  for (const input of $("views").querySelectorAll("input")) input.checked = input.value === (watching() ? "watch" : "errors");
+  $("errors").hidden = watching();
+  $("watch").hidden = !watching();
+  if (watching()) showWatch(); else pause();
   showEntries();
   showFacts();
   if (now?.done) drawRecord();
@@ -203,6 +227,7 @@ function showFacts() {
   if (!now?.done) {
     $("verdict").textContent = about ? "Not tested yet." : "";
     $("two-runs").replaceChildren();
+    $("why").textContent = "";
     $("notes-title").hidden = true;
     $("test-notes").replaceChildren();
     return;
@@ -218,17 +243,49 @@ function showFacts() {
   const block = (one, color, facts) => element("div", { class: "run", style: `--run:${color}` }, element("div", { class: "top" }, element("i", { class: "dot" }), one.label), element("div", { class: "value" }, figure(mean(one.errors)), " ", element("small", {}, about.classes ? "wrong" : "error")), element("dl", {}, ...facts.flatMap(([name, value]) => [element("dt", {}, name), element("dd", {}, value)])));
   const sign = (value) => `${value > 0 ? "+" : ""}${figure(value)}`, { against } = rival ?? {};
   $("two-runs").replaceChildren(
-    block(own, OWN, [...(own.spread ? [["Spread over the splits", `± ${figure(own.spread)}`]] : []), ["Weights that learn", about.weights], ["Learned by", page.learner()]]),
+    block(own, OWN, [...(own.spread ? [["Spread over the splits", `± ${figure(own.spread)}`]] : []), ["Weights that learn", about.weights], ["Learned by", page.learner()], ...(now.judged && now.starts > 1 ? [["Starts that end as low", `${own.alike} of ${about.splits * now.starts}`]] : [])]),
     ...(rival ? [block(rival, OTHER, against ? [["Difference to yours", sign(against.mean)], ["95 % interval", `${sign(against.low)} to ${sign(against.high)}`], ["Yours is better in", `${against.wins} of ${about.splits} splits`]] : [])] : []));
+  $("why").textContent = now.judged ? whyOf(own, rival) : "";
   const notes = now.judged ? notesOf(own, rival, now) : [];
   $("notes-title").hidden = !notes.length;
   $("test-notes").replaceChildren(...notes.map(([text, bad]) => element("li", { class: bad ? "bad" : null }, text)));
+}
+
+/**
+ * Where most of the difference between two models comes from: a third of the rows, in the order of one column.
+ * It is looked for in one half of the rows and measured in the other, because among many places one looks good by chance.
+ */
+function sourceOf(own, rival) {
+  if (!["worse", "better"].includes(verdictOf(rival)) || own.failed || rival.failed) return null;
+  const { run: { times }, about } = state, rows = about.y.map((_, i) => i).filter((i) => times[i]), halves = [0, 1].map((k) => rows.filter((_, i) => i % 2 === k));
+  const far = (some) => some.reduce((sum, i) => sum + (rival.square[i] - own.square[i]) / times[i], 0), sign = Math.sign(rival.against.mean), whole = halves.map(far);
+  if (rows.length < 4 * PLACES || whole.some((sum) => Math.sign(sum) !== sign)) return null;
+  let best = null;
+  for (const [column, xs] of Object.entries(about.columns)) {
+    const order = halves[0].map((i) => xs[i]).sort((a, b) => a - b), at = (part) => order[Math.min(Math.round((part * order.length) / PLACES), order.length - 1)];
+    for (let k = 0; k + THIRD <= PLACES; k++) {
+      const low = k ? at(k) : -Infinity, high = k + THIRD < PLACES ? at(k + THIRD) : Infinity, inside = halves.map((half) => half.filter((i) => xs[i] >= low && xs[i] < high));
+      if (inside[0].length > halves[0].length / 2) continue;
+      const share = far(inside[0]) / whole[0];
+      if (share > (best?.share ?? 0)) best = { column, low, high, share, told: far(inside[1]) / whole[1], rows: inside[1].length / halves[1].length };
+    }
+  }
+  return best && best.told >= MOSTLY && best.told > 1.5 * best.rows ? best : null;
+}
+
+/** The same in words. */
+function whyOf(own, rival) {
+  if (!rival?.from) return "";
+  const { column, low, high, told, rows } = rival.from, [first, second] = verdictOf(rival) === "worse" ? ["Yours", lower(rival.label)] : [rival.label, "yours"];
+  const where = low === -Infinity ? `below ${short(high, 3)}` : high === Infinity ? `from ${short(low, 3)} on` : `from ${short(low, 3)} to ${short(high, 3)}`;
+  return `${first} beats ${second} mostly where ${column} is ${where}: ${told >= 0.995 ? "all" : `${Math.round(100 * told)} %`} of the difference comes from these ${Math.round(100 * rows)} % of the rows.`;
 }
 
 /** What somebody has to know who wants to believe the numbers. */
 function notesOf(own, rival, now) {
   const { about } = state, { test, data } = page.plan(), notes = [];
   if (own.moving) notes.push([`In ${own.moving} of ${about.splits} splits the cost of your model was still falling when the steps ran out. Take more steps, or L-BFGS.`, true]);
+  if (now.starts > 1 && own.alike < 0.5 * about.splits * now.starts) notes.push(["Most starts of your model end at a higher cost than the best one. With a single start it can be much worse.", true]);
   if (rival?.against && verdictOf(rival) === "unclear") notes.push([`${rival.label}: the difference can be luck, because the interval contains 0. More rows make it narrower, more rounds hardly do.`, true]);
   if (about.seen < 10 * about.weights) notes.push([`${about.seen} rows for ${about.weights} weights are few. Such a model can learn the noise.`, true]);
   if (about.twice) notes.push([`${about.twice === 1 ? "One row is" : `${grouped(about.twice)} rows are`} in the table twice. The same row can be learned from and tested on, which makes errors too small.`, true]);
@@ -267,7 +324,6 @@ function drawSplits() {
 /** The error of both over the values of one column, in parts with equally many rows. */
 function drawPlaces() {
   const { run: { models: [own], times }, about } = state, rival = other(), names = Object.keys(about.columns);
-  if (!names.includes(state.column)) state.column = names[0];
   if ($("place-column").options.length !== names.length || $("place-column").value !== state.column) $("place-column").replaceChildren(...names.map((name) => element("option", { value: name, selected: name === state.column }, name)));
   const xs = about.columns[state.column], rows = xs.map((_, i) => i).filter((i) => times[i]).sort((a, b) => xs[a] - xs[b]), count = Math.max(1, Math.min(PLACES, Math.floor(rows.length / 8)));
   const line = (model, color) => ({ name: model.label, color, points: Array.from({ length: count }, (_, p) => {
@@ -289,10 +345,9 @@ function showMissed() {
     element("tbody", {}, ...(own.failed ? [] : rows).map((i) => element("tr", {}, ...[i + 1, ...names.map((name) => short(about.columns[name][i], 4)), short(about.y[i], 4), says(own, i), ...(rival ? [says(rival, i)] : [])].map((text) => element("td", {}, String(text)))))));
 }
 
-const settingsOf = ({ settings }) => {
-  const [text] = [...settings].reduce((best, one) => (one[1] > best[1] ? one : best), ["{}", 0]), given = Object.entries(JSON.parse(text));
-  return given.map(([name, value]) => `${name} ${value ?? "none"}`).join(", ") || "–";
-};
+/** The settings a model has taken in most of the splits, as text. */
+const usualOf = ({ settings }) => [...settings].reduce((best, one) => (one[1] > best[1] ? one : best), ["{}", 0])[0];
+const settingsOf = (model) => Object.entries(JSON.parse(usualOf(model))).map(([name, value]) => `${name} ${value ?? "none"}`).join(", ") || "–";
 
 function showAll() {
   const { run: { models } } = state;

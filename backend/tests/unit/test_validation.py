@@ -97,3 +97,13 @@ def test_certified_nonlinear_fits(name):
     # 11 certified digits: half of the last one of a number that begins with 1.
     assert found["cost"] < 5e-11
     assert tuple(np.array(found["weights"]) < 1e-6) == page.NIST_FOUND[name]
+
+
+def test_the_first_page_counts_the_methods_rightly():
+    readme = (page.PAGE.parents[1] / "README.md").read_text(encoding="utf-8")
+    lines = [text for text, _row in page.said().values()]
+    inside = sum(text.startswith("Only tested inside") for text in lines)
+    open_ = sum(text.startswith("Not checked") for text in lines)
+    assert f"{len(lines) - inside - open_} of the {len(lines)} methods" in readme
+    assert f"{inside} are only tested inside the app" in readme
+    assert f"{open_} are not checked" in readme

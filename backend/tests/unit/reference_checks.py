@@ -14,6 +14,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+from mealpy_cases import HEIGHTS, HERD, SHARE, averages
+from mealpy_numbers import MEALPY_NUMBERS
 from pytorch_cases import CASES, numbers
 from pytorch_numbers import PYTORCH_NUMBERS
 
@@ -23,8 +25,24 @@ from algorithms.populations import _below, _guess
 from core.expressions import FUNCTIONS
 from core.graph import Program
 from core.script import Script
-from labs import LABS, bandits, dimensions, forecast, memory, tables, tracking, world
+from labs import (
+    LABS,
+    bandits,
+    dimensions,
+    forecast,
+    front,
+    genes,
+    meaning,
+    memory,
+    offspring,
+    tables,
+    together,
+    tracking,
+    world,
+    zoo,
+)
 from labs.digits import Convolution
+from labs.grounds import EDGE, GROUNDS, Ground
 from labs.lab import Dial
 from labs.making import Coder
 from labs.patterns import KNOWN, Machine, shares_of, tied
@@ -1882,3 +1900,385 @@ def _one_by_one():
         for start, *_, end in passes
     )
     return float(last / first)
+
+
+# ---- Searches that live on chance
+
+
+def told_by(outcome, wanted, spread, many):
+    """The largest difference in standard errors, for averages over `many` draws."""
+    return float((np.abs(outcome - wanted) / (spread / np.sqrt(many) + 1e-12)).max())
+
+
+def from_mealpy(name):
+    """The rule of the app from the same places, many times, whether they are lower or not."""
+    rng, many, found = np.random.default_rng(2), 40_000, []
+    search = SimpleNamespace(rng=rng, at=HERD[np.argmin(HEIGHTS)], most=1000, tries=SHARE * 1000)
+    herd = zoo.Herd.__new__(zoo.Herd)
+    herd.search, herd.rng, herd.count, herd.size, herd.memo = search, rng, *HERD.shape, {}
+    herd.here, herd.heights = HERD, HEIGHTS
+    herd.go = herd.try_ = found.append
+    for _ in range(many):
+        zoo.RULES[name][0](herd)
+    found = np.array(found)
+    wanted = np.array(MEALPY_NUMBERS[name])
+    spread = np.stack([found.std(axis=0), (found**2).std(axis=0)])
+    # The other program has its own chance: 200,000 draws.
+    return told_by(averages(found), wanted, spread * np.sqrt(1 + many / 200_000), many)
+
+
+for _name, _title in (("jaya", "Jaya"), ("salps", "Salp swarm")):
+    check(
+        _title,
+        "mealpy 3.1.0, 200,000 draws",
+        "where 6 of them go, on average, and the average square, 40,000 draws",
+        4.5,
+        "standard errors; the largest of 24 is above 4.5 once in 6,000 times",
+        kind=CHANCE,
+        covers=(f"lab zoo {_name}",),
+        short="the program mealpy",
+        part="where everybody goes",
+    )(lambda name=_name: from_mealpy(name))
+
+
+@check(
+    "Cooling a row of bits",
+    "the law of Boltzmann, over all 256 rows",
+    "how often each worth is seen while the warmth stays, 400,000 tries",
+    0.01,
+    "one try depends on the one before, so chance is larger here than for so many draws",
+    kind=CHANCE,
+    covers=("lab genes cooling",),
+    short="the law of Boltzmann",
+    part="while the warmth stays",
+)
+def _cooling():
+    task = genes.Task("trap", 2, True, 3)
+    search = genes.Search(task, np.random.default_rng(5), 1e12)
+    task.most += 1  # so that it does not stop at the best one
+    s = settings_of("genes", "cooling", warm=1.0, together=1000)
+    warm = task.most / task.bits
+    run = genes.cooling(search, s)
+    tall = np.concatenate([next(run).values for _ in range(400)])
+    every = task.values(np.array(list(product((0, 1), repeat=task.bits)), dtype=bool))
+    chances = np.exp(every / warm)
+    chances /= chances.sum()
+    return max(abs((tall == v).mean() - chances[every == v].sum()) for v in np.unique(every))
+
+
+@check(
+    "Crossing rows of bits",
+    "the chance of every child, over all pairs of parents, cuts and changes (after Vose, 1999)",
+    "how often each of 16 children is born, 300,000 births",
+    4.8,
+    "standard errors; the largest of 48 is above 4.8 once in 13,000 times",
+    kind=CHANCE,
+    covers=("lab genes genetic", "lab genes memetic"),
+    short="the chance of every child, counted over all pairs",
+    part="who is born",
+)
+def _bit_children():
+    rows = np.array([[1, 0, 0, 1], [0, 1, 1, 1], [1, 1, 0, 0], [0, 0, 1, 0], [1, 1, 1, 0]], bool)
+    values, bits, many, worst = np.array([3.0, 1, 5, 2, 4]), 4, 300_000, 0.0
+    # The better of two drawn at random: the r-th worst of n wins 2r - 1 of n^2 draws.
+    lot = (2 * np.argsort(np.argsort(values)) + 1) / len(rows) ** 2
+    change, all_ = 1.0 / bits, np.array(list(product((0, 1), repeat=bits)), dtype=bool)
+    masks = {
+        "one": [np.arange(bits) >= cut for cut in range(1, bits)],
+        "even": list(all_),
+        "none": [np.zeros(bits, dtype=bool)],
+    }
+    for cut, some in masks.items():
+        wanted = np.zeros(len(all_))
+        for (i, a), (j, b), mask in product(enumerate(rows), enumerate(rows), some):
+            away = (np.where(mask, b, a) != all_).sum(axis=1)
+            chance = change**away * (1 - change) ** (bits - away)
+            wanted += lot[i] * lot[j] / len(some) * chance
+        found = _first_children(rows, values, cut, many)
+        seen = np.bincount(found @ (1 << np.arange(bits)[::-1]), minlength=len(all_)) / many
+        worst = max(worst, told_by(seen, wanted, np.sqrt(wanted * (1 - wanted)), many))
+    return worst
+
+
+def _first_children(rows, values, cut, many):
+    """What the lab makes of these parents: its own loop, with a group that is given."""
+    born = []
+
+    def ask(some):
+        born.append(some.copy())
+        return np.tile(values, len(some) // len(values) + 1)[: len(some)]
+
+    search = SimpleNamespace(
+        rng=np.random.default_rng(6), task=SimpleNamespace(bits=rows.shape[1]), ask=ask,
+        any_=lambda count: np.tile(rows, (count // len(rows), 1)),
+    )  # fmt: skip
+    next(genes.genetic(search, settings_of("genes", "genetic", members=many, change=1.0, cut=cut)))
+    return born[1]
+
+
+@check(
+    "One place and one child",
+    "the chance to land inside a ball, integrated numerically",
+    "how often a child is nearer to the middle, 200,000 children",
+    4.5,
+    "standard errors; the largest of 3 is above 4.5 once in 50,000 times",
+    kind=CHANCE,
+    covers=("lab offspring single",),
+    short="the chance to land lower, integrated numerically",
+    part="how often a child is better",
+)
+def _single():
+    many, worst, n = 200_000, 0.0, 4
+    for width in (0.1, 0.3, 0.8):
+        asked = []
+
+        def ask(places, asked=asked):
+            asked.append(places)
+            return (places**2).sum(axis=1)
+
+        class Tile:
+            """Every call of the loop is one child, so this one hands out many at once."""
+
+            def __init__(self):
+                self.rng = np.random.default_rng(7)
+
+            def normal(self, size):
+                return self.rng.normal(size=(many, size[1]))
+
+        search = SimpleNamespace(rng=Tile(), ask=ask, anywhere=lambda _count: np.full((1, n), 0.5))
+        next(offspring.single(search, SimpleNamespace(width=width)))
+        found = ((asked[1] ** 2).sum(axis=1) <= 1).mean()
+        # The step along the way to the middle is one bell, the three beside it a squared length.
+        along = np.linspace(-8, 8, 200_001)
+        room = np.maximum(1 - (1 + width * along) ** 2, 0) / width**2
+        # The chance that the squared length of three bells stays below that room.
+        inside = np.array([math.erf(math.sqrt(one / 2)) for one in room])
+        inside -= np.sqrt(2 * room / np.pi) * np.exp(-room / 2)
+        bell = np.exp(-(along**2) / 2) / math.sqrt(2 * math.pi)
+        wanted = float((inside * bell).sum() * (along[1] - along[0]))
+        worst = max(worst, told_by(found, wanted, math.sqrt(wanted * (1 - wanted)), many))
+    return worst
+
+
+def broods(way, count, ask, **changes):
+    """The generations of a method where nobody is stopped at the edge, on a ground of one's own."""
+    usual = offspring.held
+    search = SimpleNamespace(
+        rng=np.random.default_rng(8), ground=SimpleNamespace(size=4), ask=ask, at=np.zeros(4),
+        anywhere=lambda many: np.tile([0.5, -0.3, 0.2, 0.9], (many, 1)),
+    )  # fmt: skip
+    offspring.held = lambda places: places
+    try:
+        course = way(search, SimpleNamespace(**changes))
+        return [next(course) for _ in range(count)]
+    finally:
+        offspring.held = usual
+
+
+@check(
+    "Steps that are inherited",
+    "the published law: the logarithm of a step moves by a bell",
+    "how wide the children stand around their parents, 400,000 numbers",
+    4.5,
+    "standard errors; the largest of 4 is above 4.5 once in 37,000 times",
+    kind=CHANCE,
+    covers=("lab offspring adapting", "lab offspring programming"),
+    short="the published law of the steps",
+    part="how the steps change",
+)
+def _inherited():
+    n, many, flat = 4, 100_000, lambda places: np.zeros(len(places))
+    worst = 0.0
+
+    def compare(steps, inside, first):
+        """The mean square is w^2 e^(2 t t) for a bell of width t, the fourth 3 w^4 e^(8 t t)."""
+        nonlocal worst
+        for power, wanted in (
+            (2, first**2 * math.exp(2 * inside)),
+            (4, 3 * first**4 * math.exp(8 * inside)),
+        ):
+            each = (steps**power).mean(axis=1)
+            worst = max(worst, told_by(each.mean(), wanted, each.std(), len(each)))
+
+    one = broods(offspring.adapting, 1, flat, parents=10, each=many // 10, width=0.3)[0]
+    compare(one.born - one.group[0], 1 / (2 * n), 0.3)
+    # Here a child has the step of its parent, and hands on a new one. All are equally good, so that
+    # those who stay are drawn by lot. The children of children show the new steps.
+    first, second = broods(offspring.programming, 2, flat, members=many)
+    child = (second.group != first.group[0]).any(axis=1)
+    compare((second.born - second.group)[child], 1 / (2 * n) + 1 / (2 * math.sqrt(n)), 0.5)
+    return worst
+
+
+@check(
+    "Cross-entropy method",
+    "the mean and the spread of the best fifth of a bell, as a formula",
+    "the next cloud on a slope, 200,000 points",
+    0.01,
+    "the noise of 40,000 points that stay",
+    kind=CHANCE,
+    covers=("lab offspring entropy",),
+    short="the best fifth of a bell, as a formula",
+    part="where the cloud goes",
+)
+def _entropy():
+    # z cuts off the lowest fifth.
+    z = 0.8416212335729143
+    height = math.exp(-z * z / 2) / math.sqrt(2 * math.pi) / 0.2
+    first, second = broods(offspring.entropy, 2, lambda x: x[:, 0], members=200_000, kept=0.3)
+    width = float(EDGE)
+    middle = np.array([-0.7 * height * width, 0, 0, 0])
+    spread = 0.3 * width + 0.7 * width * np.array([math.sqrt(1 + z * height - height**2), 1, 1, 1])
+    found = second.born.mean(axis=0), second.born.std(axis=0)
+    assert np.allclose(first.born.mean(axis=0), 0, atol=0.03)
+    return float(max(np.abs(found[0] - middle).max(), np.abs(found[1] - spread).max()) / width)
+
+
+@check(
+    "JADE",
+    "the published formula, over all it can draw",
+    "the average place of 12 children, and its square, 60,000 draws",
+    4.8,
+    "standard errors; the largest of 48 is above 4.8 once in 13,000 times",
+    kind=CHANCE,
+    covers=("lab offspring jade", "lab offspring shade", "lab offspring lshade"),
+    short="the published formula, over all it can draw",
+    part="where the children stand",
+)
+def _jade():
+    rng, count, n, many = np.random.default_rng(9), 12, 2, 60_000
+    group, old = rng.uniform(-0.4, 0.4, (count, n)), rng.uniform(-0.4, 0.4, (5, n)) + 0.3
+    heights, forces, mixes = rng.random(count), rng.uniform(0.3, 1, count), rng.random(count)
+    born = np.array([
+        offspring._to_the_best(rng, group, heights, old, forces, mixes, 0.25)[2]
+        for _ in range(many)
+    ])  # fmt: skip
+    best, pool = group[np.argsort(heights)[:3]], np.concatenate([group, old])
+    wanted = np.zeros((2, count, n))
+    for i in range(count):
+        made = np.array([
+            group[i] + forces[i] * (lead - group[i] + group[a] - pool[b])
+            for lead in best
+            for a in range(count) if a != i
+            for b in range(len(pool)) if b not in (i, a)
+        ])  # fmt: skip
+        # One number is taken over in any case.
+        share = 1 / n + (1 - 1 / n) * mixes[i]
+        for power in (1, 2):
+            wanted[power - 1, i] = (
+                share * (made**power).mean(axis=0) + (1 - share) * group[i] ** power
+            )
+    spread = np.stack([born.std(axis=0), (born**2).std(axis=0)])
+    return told_by(averages(born), wanted, spread, many)
+
+
+@check(
+    "New places, anywhere",
+    "the share of the ground that is lower, counted on a fine grid",
+    "how often 300 tries get below a height, 4,000 runs",
+    4.5,
+    "standard errors; the largest of 5 is above 4.5 once in 30,000 times",
+    kind=CHANCE,
+    covers=("lab offspring chance", "lab swarms chance", "lab zoo chance"),
+    short="the share of the ground that is lower",
+    part="how low it gets",
+)
+def _anywhere():
+    line, tries, runs = (np.arange(2000) + 0.5) / 1000 * EDGE - EDGE, 300, 4000
+    at, worst = np.stack(np.meshgrid(line, line), axis=-1), 0.0
+    for kind in GROUNDS:
+        all_ = Ground(kind).heights(at)
+        level = np.quantile(all_, 1 / tries)
+        share = float((all_ <= level).mean())
+        s = SimpleNamespace(ground=kind, pairs=1, tries=tries, members=30)
+        hits = 0
+        for seed in range(runs):
+            search, course = offspring._made("chance", s, seed)
+            next(one for one in course if search.over)
+            hits += search.best <= level
+        wanted = 1 - (1 - share) ** tries
+        worst = max(worst, told_by(hits / runs, wanted, math.sqrt(wanted * (1 - wanted)), runs))
+    return worst
+
+
+@check(
+    "Order and noise (Vicsek)",
+    "the mean of a cosine over the noise, as a formula",
+    "order of 200,000 birds that all see each other",
+    0.005,
+    "the noise of 200 groups of 1000 birds",
+    kind=CHANCE,
+    covers=("lab together noisy",),
+    short="the mean of a cosine over the noise",
+    part="how much order the noise leaves",
+)
+def _vicsek():
+    rng, worst = np.random.default_rng(10), 0.0
+    for noise in (0.1, 0.35, 0.7):
+        found = []
+        for _ in range(40):
+            at, turn = rng.uniform(-2, 2, (1000, 2)), rng.normal(1.0, 0.3, 1000)
+            turn = together.noisy_step(rng, at, turn, SimpleNamespace(sight=9, noise=noise))[1]
+            found.append(together.order(np.column_stack([np.cos(turn), np.sin(turn)])))
+        half = noise * math.pi
+        worst = max(worst, abs(np.mean(found) - math.sin(half) / half))
+    return float(worst)
+
+
+@check(
+    "Counting and folding words",
+    "a table counted word by word, and the best narrow table there is (Eckart and Young)",
+    "surprise of all pairs of words, and what folding it to 16 numbers loses",
+    1e-9,
+    "a table of a few dozen words, folded",
+    covers=("lab meaning counting",),
+    short="a table counted word by word",
+)
+def _counting():
+    s = settings_of("meaning", "counting", sentences=400)
+    kept, usual = [], meaning._frames
+    meaning._frames = lambda s, steps: iter([kept.extend(steps)])
+    try:
+        next(meaning.counting(s))
+    finally:
+        meaning._frames = usual
+    vectors = kept[-1][1]
+    names, text = meaning.read(s)
+    meets, seen, total = {}, {}, 0
+    for line in ([names[k] for k in one] for one in text):
+        for i, word in enumerate(line):
+            for j, other in enumerate(line):
+                if i != j and abs(i - j) <= s.window:
+                    meets[word, other] = meets.get((word, other), 0) + 1
+                    seen[word], total = seen.get(word, 0) + 1, total + 1
+    table = np.zeros((len(names), len(names)))
+    for (a, b), times in meets.items():
+        likely = Fraction(times * total, seen[a] * seen[b])
+        table[names.index(a), names.index(b)] = max(math.log(likely), 0)
+    # The vectors times themselves are the strongest part of the root of table x table.
+    strong, ways = np.linalg.eigh(table @ table.T)
+    ways, strong = ways[:, -s.size :], np.sqrt(strong[-s.size :])
+    return off(vectors @ vectors.T, (ways * strong) @ ways.T)
+
+
+@check(
+    "A sum of both goals",
+    "the lowest place of every sum, as a formula",
+    "the sum that each of its searches reaches, as a part of the lowest one",
+    0.02,
+    "each search has only its share of the tries",
+    kind=METHOD,
+    covers=("lab front sums",),
+    short="the lowest place of every sum, as a formula",
+)
+def _sums():
+    s = settings_of("front", "sums", kind="in", numbers=5, tries=40_000)
+    task = front.Task(s, np.random.default_rng(11))
+    last = next(one for one in front.sums(task, s) if task.over)
+    worst = 0.0
+    for a, found in zip(np.linspace(0.05, 0.95, front.MIXES), last.goals, strict=True):
+        # a f + (1 - a)(1 - sqrt f) is lowest where f = ((1 - a) / 2a)^2, or at the edge.
+        first = min(((1 - a) / (2 * a)) ** 2, 1)
+        lowest = a * first + (1 - a) * (1 - math.sqrt(first))
+        worst = max(worst, float((found @ [a, 1 - a] - lowest) / lowest))
+    return worst

@@ -4,7 +4,8 @@ import * as THREE from "three";
 import { Cameras } from "../core/camera.js";
 import { Flow, waysOf } from "./flow.js";
 import { element } from "../core/format.js";
-import { fading, polished, rendererOf, soft, veil } from "../surface/scene.js";
+import { polished } from "../surface/relief.js";
+import { fading, rendererOf, soft, veil } from "../surface/scene.js";
 import { isLight } from "../core/theme.js";
 
 const REACH = 1.1;
@@ -29,9 +30,15 @@ export class MazeScene {
     Object.assign(this, { canvas, labels, onhover, view: "3d", arrows: true, routes: true, pointed: null, leader: 0, spent: [] });
     this.renderer = rendererOf(canvas);
     this.scene = new THREE.Scene();
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xcfc8e0, 2.3));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-    sun.position.set(-2, 3, 1.2);
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8f88a4, 1.9));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.3);
+    sun.position.set(-2, 3.2, 1);
+    // High places throw a shadow on the low ones beside them.
+    sun.castShadow = true;
+    Object.assign(sun.shadow, { radius: 5, intensity: 0.7, bias: -0.0006, normalBias: 0.006 });
+    Object.assign(sun.shadow.camera, { left: -1.7, right: 1.7, top: 1.7, bottom: -1.7, near: 1.5, far: 6.5 });
+    sun.shadow.mapSize.set(1536, 1536);
+    Object.assign(this.renderer.shadowMap, { enabled: true, type: THREE.PCFSoftShadowMap });
     this.scene.add(sun);
     this.cameras = new Cameras(canvas, { ondraw: () => this.draw(), under: (event) => this.#hit(event)?.point ?? null });
     this.home = null;
@@ -200,10 +207,12 @@ export class MazeScene {
     const plate = new THREE.Mesh(tile(columns * size + 0.07, rows * size + 0.07, size * 0.22, 0.01), new THREE.MeshStandardMaterial({ ...PAINT, color: this.paint.floor }));
     plate.scale.y = 0.03;
     plate.position.y = -0.031;
+    plate.receiveShadow = true;
     this.world.add(plate);
     // A tile is a column as high as its value, with a top whose edges are rounded.
     this.blocks = this.#many(tile(size * 0.93, size * 0.93, size * 0.16), new THREE.MeshStandardMaterial(PAINT), cells.length);
     this.caps = this.#many(tile(size * 0.93, size * 0.93, size * 0.16, CAP), new THREE.MeshStandardMaterial(PAINT), cells.length);
+    for (const part of [this.blocks, this.caps]) part.castShadow = part.receiveShadow = true;
 
     const tip = new THREE.Shape([[0, 0.27], [0.085, 0.13], [0.02, 0.15], [0.02, -0.25], [-0.02, -0.25], [-0.02, 0.15], [-0.085, 0.13]].map(([x, y]) => new THREE.Vector2(x * size, y * size)));
     this.tips = this.#many(new THREE.ShapeGeometry(tip).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), 4 * cells.length);

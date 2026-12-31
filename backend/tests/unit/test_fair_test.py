@@ -241,6 +241,14 @@ def test_the_learning_of_ones_own_model_ends_at_its_error(people):
     assert told["frames"][0]["at"] == 0 and len(told["frames"]) <= fair_test.FRAMES
     # Over one column a plane is a line, whatever the scale of the columns is.
     assert np.diff(last["line"], 2) == pytest.approx(0, abs=1e-8)
+    # The start that was best in the test is the one that is shown.
+    waves = Rows(people.columns, np.sin(3 * people.columns["c2"]))
+    formulas = Formulas("a * sin(b * c2 + c)", SQUARED, tuple(people.columns))
+    bent = OwnModel(formulas, formulas.weights, {})
+    many = Test(starts=6, spread=4)
+    one = fair_test.own(bent, lbfgs, np.ones(3), 80, 0, waves, cut, 0, many)
+    seen = fair_test.watch_own(bent, lbfgs, np.ones(3), 80, 0, waves, cut, "c2", many, one["begun"])
+    assert seen["frames"][-1]["new"] == pytest.approx(one["error"]) and 1 <= one["alike"] <= 6
     ready = fair_test.watch_ready("forest", {"min_samples_leaf": 3}, people, cut, "c2", 0)
     errors = [one["new"] for one in ready["frames"]]
     assert ready["word"] == "trees" and errors[-1] < errors[0]

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { Cameras, left } from "../core/camera.js";
 import { DOTS, RIM } from "../clusters/space.js";
 import { element } from "../core/format.js";
+import { LIGHT } from "../surface/relief.js";
 import { rendererOf } from "../surface/scene.js";
 
 const UNIT = 2.2; // so many units of the plane are one unit of the space
@@ -13,14 +14,17 @@ const LONGEST = 0.17; // an arrow
 const TRAIL = 45; // moments
 
 const GROUND = {
-  vertexShader: `attribute float side; attribute float edge; varying float vSide; varying float vEdge; varying vec3 vNormal2;
-    void main() { vSide = side; vEdge = edge; vNormal2 = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  vertexShader: `attribute float side; attribute float edge; varying float vSide; varying float vEdge; varying vec3 vUp; varying vec3 vEye;
+    void main() { vSide = side; vEdge = edge; vUp = normal; vEye = cameraPosition - (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `uniform vec3 real; uniform vec3 made; uniform vec3 pale; uniform vec3 page; uniform float hills;
-    varying float vSide; varying float vEdge; varying vec3 vNormal2;
+    varying float vSide; varying float vEdge; varying vec3 vUp; varying vec3 vEye;
+    ${LIGHT}
     void main() {
-      float sure = abs(vSide), light = mix(1.0, 0.55 + 0.6 * max(dot(normalize(vNormal2), normalize(vec3(-0.5, 0.75, 0.35))), 0.0), hills);
+      float sure = abs(vSide);
+      vec3 up = normalize(mix(vec3(0.0, 1.0, 0.0), vUp, hills));
       // Orange that is only dimmed would be brown, so it turns a little on its way.
-      vec3 paint = mix(page, vSide > 0.0 ? real : made * vec3(0.78, 0.52, 0.9), 0.03 + 0.12 * pow(sure, 0.75)) * light;
+      vec3 paint = mix(page, vSide > 0.0 ? real : made * vec3(0.78, 0.52, 0.9), (0.03 + 0.12 * pow(sure, 0.75)) * (1.0 + 1.6 * hills));
+      paint = paint * mix(1.0, pow(lightOn(up, vec2(1.0)), 1.2), hills) + hills * 0.1 * shineOn(up, normalize(vEye), vec2(1.0));
       // Thin lines join places of the same opinion, and a stronger one those where it cannot tell.
       float width = max(fwidth(vSide), 1e-5), level = vSide * 4.0;
       float thin = 1.0 - smoothstep(0.0, 1.1, abs(fract(level - 0.5) - 0.5) / (4.0 * width));
@@ -31,6 +35,17 @@ const GROUND = {
       #include <colorspace_fragment>
     }`,
 };
+
+/** The ground is made of few places, and a steep ridge across them would look like a saw. So every place leans as its neighbours do. */
+function smooth({ array, count }, columns) {
+  for (const step of [1, columns, 1, columns]) {
+    const from = array.slice();
+    for (let i = step; i < count - step; i++) {
+      if (step === 1 && (i % columns === 0 || i % columns === columns - 1)) continue;
+      for (let k = 3 * i; k < 3 * i + 3; k++) array[k] = (from[k - 3 * step] + 2 * from[k] + from[k + 3 * step]) / 4;
+    }
+  }
+}
 
 export class RivalScene {
   constructor(canvas, labels) {
@@ -123,7 +138,10 @@ export class RivalScene {
     side.array.set(frame.ground);
     for (let i = 0; i < side.count; i++) position.array[3 * i + 1] = TALL * frame.ground[i];
     position.needsUpdate = side.needsUpdate = true;
-    if (!this.flat) this.ground.geometry.computeVertexNormals();
+    if (!this.flat) {
+      this.ground.geometry.computeVertexNormals();
+      smooth(this.ground.geometry.attributes.normal, run.grid[0]);
+    }
     this.#put(this.made, frame.made, frame.made_opinion);
     this.#put(this.real, run.real, frame.real_opinion);
     for (const name of Object.keys(shown)) this[name].visible = shown[name];
