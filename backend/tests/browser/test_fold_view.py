@@ -50,13 +50,13 @@ def picture(page):  # noqa: F811
 def test_the_sheet_folds_on_request(page):  # noqa: F811
     page.locator("label", has_text="Folding").click()
     note, stages = page.locator("#fold-note"), page.locator("#stages")
-    expect(note).to_contain_text("One flat cut is left", timeout=10000)
+    expect(note).to_contain_text("Now linearly separable", timeout=10000)
     expect(stages.get_by_role("button")).to_have_text(["Fold", "Data", "Layer 1", "Layer 2"])
     expect(stages.locator("[aria-pressed=true]")).to_have_text("Layer 2")
     page.wait_for_timeout(4500)
     folded = picture(page)
     stages.get_by_role("button", name="Data").click()
-    expect(note).to_contain_text("The plane of the data")
+    expect(note).to_contain_text("The input plane")
     page.wait_for_timeout(4500)
     flat = picture(page)
     assert flat != folded

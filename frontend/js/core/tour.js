@@ -9,12 +9,24 @@ const remember = (name) => { try { localStorage.setItem(`tour-${name}`, "seen");
 
 /**
  * steps: [selector, title, text, what to do when it is shown]
- * unasked: whether a first visit begins with the tour. The button in the title opens it at any time.
+ * unasked: whether a first visit is told that there is a tour. The button in the title opens it at any time.
  * Who comes along the way or from the guide is told one thing already, so there it waits to be asked.
  */
 export function offerTour(name, steps, unasked) {
-  document.getElementById("tour").addEventListener("click", () => show(name, steps));
-  if (unasked && !onTheWay() && !reading && !seen(name)) show(name, steps);
+  const button = document.getElementById("tour");
+  button.addEventListener("click", () => show(name, steps));
+  if (unasked && !onTheWay() && !reading && !seen(name) && !seen("note")) tell(button);
+}
+
+/** Says once, on the first page somebody opens, that every page has a tour. It takes no focus and covers nothing. */
+function tell(button) {
+  remember("note");
+  const note = element("aside", { id: "tour-note", "aria-label": "Tour of this page" },
+    element("p", {}, "There is a tour of this page."),
+    element("button", { type: "button", onclick: () => button.click() }, "Start tour"),
+    element("button", { type: "button", "aria-label": "Close this note", onclick: () => note.remove() }, "×"));
+  button.addEventListener("click", () => note.remove(), { once: true });
+  button.closest("header").after(note);
 }
 
 let close = () => {};

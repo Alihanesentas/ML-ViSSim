@@ -20,34 +20,34 @@ const amount = (name, label, low, high, only, more = {}) => ({ name, label, low,
 const whole = { whole: true }, fine = { fine: true };
 const CONTROLS = {
   "method-controls": [
-    amount("rounds", "Rounds at most", 1, 50, of("perceptron"), whole),
-    pick("kernel", "Kernel", of("street")), amount("cost", "Price of a mistake (C)", 0.01, 1000, of("street"), fine),
-    amount("narrow", "Narrowness (gamma)", 0.05, 50, (p) => p.method === "street" && p.kernel !== "line", fine),
+    amount("rounds", "Maximum iterations", 1, 50, of("perceptron"), whole),
+    pick("kernel", "Kernel", of("street")), amount("cost", "Penalty C", 0.01, 1000, of("street"), fine),
+    amount("narrow", "Kernel width γ", 0.05, 50, (p) => p.method === "street" && p.kernel !== "line", fine),
     amount("degree", "Degree", 2, 6, (p) => p.method === "street" && p.kernel === "power", whole),
-    amount("neighbours", "Neighbours to ask", 1, 100, of("nearest"), whole),
-    amount("trees", "Trees", 1, 200, of("forest", "gradient"), whole), amount("trees", "Cuts that vote", 1, 200, of("ada"), whole),
-    amount("depth", "Cuts in a row at most", 1, 12, of("tree", "forest", "gradient"), whole),
-    amount("least", "Points left at least", 1, 50, of("tree", "forest", "gradient"), whole),
-    amount("axes", "Directions to choose from", 1, 2, of("forest"), whole),
+    amount("neighbours", "Neighbours k", 1, 100, of("nearest"), whole),
+    amount("trees", "Trees", 1, 200, of("forest", "gradient"), whole), amount("trees", "Number of stumps", 1, 200, of("ada"), whole),
+    amount("depth", "Maximum depth", 1, 12, of("tree", "forest", "gradient"), whole),
+    amount("least", "Minimum points per leaf", 1, 50, of("tree", "forest", "gradient"), whole),
+    amount("axes", "Features per split", 1, 2, of("forest"), whole),
     amount("rate", "Learning rate", 0.01, 1, of("gradient"), fine),
     amount("seed", "Seed of the method", 0, 99, of("perceptron", "forest"), whole),
   ],
   "data-controls": [
     pick("kind", "Shape"), amount("rows", "Points", 10, 400, made, whole), amount("noise", "Noise", 0, 1, made, fine),
-    amount("wrong", "With the wrong label", 0, 0.5, made), amount("apart", "Kept for the test", 0, 0.8, made), amount("data_seed", "Seed of the points", 0, 99, made, whole),
+    amount("wrong", "Label noise", 0, 0.5, made), amount("apart", "Share of test points", 0, 0.8, made), amount("data_seed", "Seed of the points", 0, 99, made, whole),
   ],
 };
 const ABOUT = {
-  perceptron: "One neuron, from 1958. It looks at one point after the other and turns its line whenever the point is on the wrong side.",
-  street: "Looks for the widest street between the classes. Points on its edges and inside hold it; a kernel lets it bend.",
-  naive: "Gives each class a Gaussian that is as wide as its points in each direction, and asks which one fits better. Both directions count for themselves.",
-  linear: "Each class is a Gaussian, and both have the same shape. The border between them is always a straight line.",
-  square: "Each class is a Gaussian with a shape of its own. The border is an ellipse, a parabola or a hyperbola.",
-  nearest: "Only remembers the points. A new place gets the class that most of its nearest points have.",
-  tree: "Cuts the plane in two where both sides become purest, then cuts the sides. The most useful cut comes first.",
-  forest: "Many trees, each from points that are drawn anew, and with only one direction to choose from at each cut. All of them vote.",
-  ada: "Single straight cuts in a row. Points that were judged wrong grow heavier for the next cut, and good cuts have a stronger vote.",
-  gradient: "Small trees in a row. Each learns what the sum of all before it still misses.",
+  perceptron: "A single neuron (Rosenblatt 1958). It goes through the points and moves its line after every misclassified one.",
+  street: "Maximizes the margin between the classes. Only the points on or inside the margin matter. Kernels make the boundary nonlinear.",
+  naive: "Fits a Gaussian per class and feature and assumes that the features are independent.",
+  linear: "One Gaussian per class with a shared covariance matrix. The boundary is always a straight line.",
+  square: "One Gaussian per class with its own covariance matrix. The boundary is an ellipse, parabola or hyperbola.",
+  nearest: "Stores the training points. A new point gets the majority class of its k nearest neighbours.",
+  tree: "Splits the plane recursively where the classes become purest, with the most useful split first.",
+  forest: "Many trees on bootstrap samples, with a random choice of features at each split. The prediction is their majority vote.",
+  ada: "A sequence of single splits (stumps). Misclassified points get a higher weight for the next one, and accurate stumps get a larger vote.",
+  gradient: "A sequence of small trees. Each one is fitted to the errors of the sum of all previous ones.",
 };
 const CLASSES = ["orange", "blue"];
 
@@ -134,23 +134,23 @@ function nearest(run, k, [x, y]) {
 
 const percent = (part) => (part === null || part === undefined ? "–" : `${(100 * part).toFixed(1)} %`);
 const place = (at) => at.map((v) => short(Number(v.toFixed(3)))).join(", ");
-const way = (axis) => (axis ? "up and down" : "left and right");
+const way = (axis) => (axis ? "vertically" : "horizontally");
 
 function showFacts(run, k) {
   const now = run.frames?.[k];
-  showScores([[percent(now?.test), "right in the test"], [percent(now?.train), "right on the learned points"]]);
-  $("say").textContent = now ? words(run, k, now) : "Click into the plane: each class needs points before anything can be learned.";
+  showScores([[percent(now?.test), "test accuracy"], [percent(now?.train), "training accuracy"]]);
+  $("say").textContent = now ? words(run, k, now) : "Click in the plane to add points. Each class needs some before training can start.";
   const weights = run.method === "street" ? run.learned.map((i) => run.weightAt(k, i)) : [];
   const rows = {
-    perceptron: () => [["Corrections", String(now.step)], ["Round", String(now.round)], ["Line", `${short(now.line[0], 3)} x + ${short(now.line[1], 3)} y + ${short(now.line[2], 3)}`]],
-    street: () => [["Support vectors", String(weights.filter((w) => w > 0).length)], ["At the full price", String(weights.filter((w) => w >= run.plan.cost).length)], ["Furthest disagreement", short(now.gap, 3)]],
-    nearest: () => [["Points remembered", `${now.read} of ${run.learned.length}`]],
-    tree: () => [["Parts of the plane", String(now.leaves)], ["Impurity taken away", now.cut ? short(now.cut.gain, 3) : "–"]],
-    forest: () => [["Trees", String(now.trees)], ["Right on points a tree has not seen", percent(now.unseen)], ["Parts of the newest tree", String(now.leaves)]],
-    ada: () => [["Cuts", String(now.trees)], ["Weight this cut gets wrong", percent(now.error)], ["Strength of its vote", short(now.word, 3)]],
+    perceptron: () => [["Updates", String(now.step)], ["Iteration", String(now.round)], ["Line", `${short(now.line[0], 3)} x + ${short(now.line[1], 3)} y + ${short(now.line[2], 3)}`]],
+    street: () => [["Support vectors", String(weights.filter((w) => w > 0).length)], ["At the limit C", String(weights.filter((w) => w >= run.plan.cost).length)], ["Largest KKT violation", short(now.gap, 3)]],
+    nearest: () => [["Stored points", `${now.read} of ${run.learned.length}`]],
+    tree: () => [["Leaves", String(now.leaves)], ["Impurity removed", now.cut ? short(now.cut.gain, 3) : "–"]],
+    forest: () => [["Trees", String(now.trees)], ["Out-of-bag accuracy", percent(now.unseen)], ["Leaves of the newest tree", String(now.leaves)]],
+    ada: () => [["Stumps", String(now.trees)], ["Weighted error of this stump", percent(now.error)], ["Weight of its vote", short(now.word, 3)]],
     gradient: () => [["Trees", String(now.trees)], ["Loss", short(now.loss)]],
-  }[run.method] ?? (() => (now ? [["Points read", `${now.read} of ${run.learned.length}`], ["Middle of orange", place(now.centres[0])], ["Middle of blue", place(now.centres[1])]] : []));
-  showAbout([...rows(), ["Points learned from", String(run.learned.length)], ["Points for the test", String(run.points.length - run.learned.length)]]);
+  }[run.method] ?? (() => (now ? [["Points used", `${now.read} of ${run.learned.length}`], ["Mean of orange", place(now.centres[0])], ["Mean of blue", place(now.centres[1])]] : []));
+  showAbout([...rows(), ["Training points", String(run.learned.length)], ["Test points", String(run.points.length - run.learned.length)]]);
 }
 
 function words(run, k, now) {
@@ -158,25 +158,25 @@ function words(run, k, now) {
   const wrong = run.learned.filter((i) => run.wrongAt(k, i)).length;
   return {
     perceptron: () => {
-      if (end && !wrong) return "Settled: every point it learns from is on its side of the line.";
-      if (end) return `Stopped after ${now.round} rounds. The line was still turning: ${wrong} points are on the wrong side.`;
+      if (end && !wrong) return "Converged: all training points are classified correctly.";
+      if (end) return `Stopped after ${now.round} iterations without converging: ${wrong} points are misclassified.`;
       if (first) return "No line yet.";
       const i = run.learned[now.point];
-      return `Point ${i + 1} was on the wrong side, so the line has turned towards it.`;
+      return `Point ${i + 1} was misclassified, so the line moves towards it.`;
     },
-    street: () => (first ? "Nothing holds the street yet." : end ? "Done: no two points disagree any more about where the border is." : `Points ${now.pair.map((i) => run.learned[i] + 1).join(" and ")} disagreed most, so their weights have changed.`),
-    naive: () => `Two Gaussians from ${now.read} points. Neither may lean, for each direction counts for itself.`,
-    linear: () => `Two middles and one shape for both, from ${now.read} points.`,
-    square: () => `Two middles and two shapes, from ${now.read} points.`,
-    nearest: () => `${now.read} points are remembered. Point at a place to see whom it asks.`,
+    street: () => (first ? "No support vectors yet." : end ? "Converged: the optimality (KKT) conditions hold for all points." : `Points ${now.pair.map((i) => run.learned[i] + 1).join(" and ")} violated the optimality conditions most, so their weights were updated.`),
+    naive: () => `Two axis-aligned Gaussians from ${now.read} points, because the features are treated as independent.`,
+    linear: () => `Two means and one shared covariance, from ${now.read} points.`,
+    square: () => `Two means and two covariances, from ${now.read} points.`,
+    nearest: () => `${now.read} points stored. Point at a position to see its nearest neighbours.`,
     tree: () => {
-      if (first) return "No cut yet: every place gets the class that more points have.";
+      if (first) return "No split yet: every position gets the majority class.";
       const { axis, at, rows } = now.cut;
-      return `The newest cut parts ${rows} points, ${way(axis)} of ${short(at, 3)}.${end ? " No further cut is allowed or useful." : ""}`;
+      return `The newest split divides ${rows} points, ${way(axis)} at ${short(at, 3)}.${end ? " No further split is allowed or useful." : ""}`;
     },
-    forest: () => `${now.trees} ${now.trees === 1 ? "tree has" : "trees vote. The newest has"} ${now.leaves} parts.`,
-    ada: () => `Cut ${now.trees}, ${way(now.cut.axis)} of ${short(now.cut.at, 3)}: blue ${now.cut.up > 0 ? (now.cut.axis ? "above" : "on the right") : (now.cut.axis ? "below" : "on the left")}. The size of a point is its weight for this cut.`,
-    gradient: () => (first ? "It begins with the share of both classes, the same for every place." : `${now.trees} ${now.trees === 1 ? "tree" : "trees"} added up. The large points are still answered badly.`),
+    forest: () => `${now.trees} ${now.trees === 1 ? "tree has" : "trees. The newest has"} ${now.leaves} leaves.`,
+    ada: () => `Stump ${now.trees}, split ${way(now.cut.axis)} at ${short(now.cut.at, 3)}: blue ${now.cut.up > 0 ? (now.cut.axis ? "above" : "on the right") : (now.cut.axis ? "below" : "on the left")}. The size of a point is its weight for this stump.`,
+    gradient: () => (first ? "The initial prediction is the class frequency, the same everywhere." : `${now.trees} ${now.trees === 1 ? "tree" : "trees"} summed. Large points still have a large error.`),
   }[method]();
 }
 
@@ -190,8 +190,8 @@ function drawCharts(k) {
 
 function drawProgress(run, k) {
   const frames = run.frames ?? [], line = (key, name, color) => ({ name, color, points: frames.filter((f) => f[key] !== null).map((f) => [f.step, 100 * f[key]]) });
-  const lines = [line("train", "learned points", "var(--run-5)"), line("test", "test", "var(--run-3)")].filter((l) => l.points.length);
-  plot($("progress"), { x: { title: "Step", range: [0, Math.max(run.steps ?? 1, 1)] }, y: { title: "Right answers in %" }, lines, dots: frames.length <= 60 ? lines.map(({ points, color }) => ({ points, color, radius: 2.5 })) : [], cursor: frames[k]?.step ?? 0, tooltip: true, legend: true });
+  const lines = [line("train", "training points", "var(--run-5)"), line("test", "test", "var(--run-3)")].filter((l) => l.points.length);
+  plot($("progress"), { x: { title: "Step", range: [0, Math.max(run.steps ?? 1, 1)] }, y: { title: "Accuracy in %" }, lines, dots: frames.length <= 60 ? lines.map(({ points, color }) => ({ points, color, radius: 2.5 })) : [], cursor: frames[k]?.step ?? 0, tooltip: true, legend: true });
 }
 
 function redraw() {
@@ -214,7 +214,7 @@ function filmOf() {
   setFrame(0);
   const name = state.choices.method.find((m) => m.name === run.method).label;
   const words = () => {
-    const now = run.frames[Math.floor(state.frame)], test = now.test === null ? "" : `, ${percent(now.test)} right in the test`;
+    const now = run.frames[Math.floor(state.frame)], test = now.test === null ? "" : `, ${percent(now.test)} test accuracy`;
     return [{ color: "--run-1", text: `${name}, step ${now.step}${test}` }];
   };
   return { scene: flat, words, play: () => play(true), over: () => !state.playing, gone: () => state.run !== run };
@@ -304,10 +304,10 @@ function showTip(at) {
   tip.hidden = score === null;
   if (tip.hidden) return;
   const said = CLASSES[score > 0 ? 1 : 0], sure = (1 + Math.abs(score)) / 2;
-  rows.push(`Answer: ${said}${CHANCE.includes(run.method) ? `, ${percent(sure)} sure` : ""}`);
+  rows.push(`Prediction: ${said}${CHANCE.includes(run.method) ? `, probability ${percent(sure)}` : ""}`);
   if (run.method === "street" && Math.abs(score) < 1) rows.push(`Score ${short(2 * score, 3)}`);
   if (i >= 0) {
-    rows.push(`It is ${CLASSES[run.made[i]]}${run.test[i] ? ", only for the test" : ""}`);
+    rows.push(`True class: ${CLASSES[run.made[i]]}${run.test[i] ? " (test point)" : ""}`);
     const weight = run.weightAt?.(k, i);
     if (weight !== null && weight !== undefined) rows.push(`Weight ${short(weight, 3)}`);
   }
@@ -387,11 +387,11 @@ function connect() {
 }
 
 const TOUR = [
-  ["#stage", "Two classes, one border", "The round points are orange or blue, and the method learns from them which places belong to which. The stronger the colour of a place, the surer the answer there."],
-  ["#player", "Watch it learn", "Every step is really calculated, and nothing in between is made up.", () => { play(false); setFrame(0); play(true); }],
-  ["#facts", "Learned, or only remembered?", "The squares are kept for the test: the method never sees them. When it is right on the points it has learned and wrong on the squares, it has only learned them by heart."],
-  ["#record", "Ten ways to draw it", "“All ten” draws the border of every method on the same points, from a single line to many trees that vote. “One setting” shows what becomes of the test when it is changed."],
-  ["#example", "Begin with an example", "Or choose a colour above the picture and add points of your own."],
+  ["#stage", "Binary classification", "Round points are the training data in two classes. The background is the prediction, and a stronger colour means higher confidence."],
+  ["#player", "Training", "Play or step through the training. Every frame is a real step of the algorithm.", () => { play(false); setFrame(0); play(true); }],
+  ["#facts", "Test points", "Squares are test points, which are not used for training. High training accuracy with low test accuracy means overfitting."],
+  ["#record", "Comparison", "“All ten” trains every method on the same points. “One setting” shows the test accuracy for different values of a hyperparameter."],
+  ["#example", "Examples", "Or choose a colour above the picture and add your own points."],
 ];
 
 showPages();

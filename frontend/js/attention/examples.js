@@ -17,11 +17,11 @@ export const USUAL = { task: "reverse", ...TASKS.reverse.plan, width: 32, positi
 export const FIRST = { reverse: "badcafeh", text: "The keeper cl" };
 
 export const EXAMPLES = [
-  ["Read it backwards", "One head is enough. At the arrow it looks at the last symbol, then at the one before, and so on: the lines cross like in a mirror.", { task: "reverse", heads: 1 }],
-  ["An induction head", "The last symbol was there before. A head in layer 2 finds the place right behind it, with the help of layer 1. Turn the heads of layer 2 off one by one: one does the work, the other is hardly missed.", { task: "repeat" }],
-  ["One layer is too few", "The same task with one layer. No head can look for “the symbol behind this one”, so far fewer whole answers are right.", { task: "repeat", layers: 1 }],
-  ["Sort digits", "At every place the heads look mostly at the digits that may come next. Open “Symbols as points” to see where the digits went.", { task: "sort" }],
-  ["Without positions", "Without positions all symbols lie in one heap: it knows which ones there were, not in which order. Turn positions on again and it learns the task in a few dozen steps.", { task: "reverse", positions: false }],
-  ["Count brackets", "The answer is one number. No single place holds it, so the heads spread their weight over all brackets and count that way.", { task: "brackets" }],
-  ["Learn a text", "Now it guesses characters. The last fifth of the text is kept back to see what it can do with sentences it has not read. Put in a text of your own.", { task: "text" }],
+  ["Reversing a sequence", "One head is enough. At the arrow it attends to the last symbol, then to the one before, and so on, so the lines cross.", { task: "reverse", heads: 1 }],
+  ["Induction head", "The last symbol has occurred before. A head in layer 2 attends to the position right after that occurrence, using information from layer 1. Switch off the heads of layer 2 one by one: one is essential, the other is hardly missed.", { task: "repeat" }],
+  ["One layer is not enough", "The same task with one layer. An induction head needs two layers, so far fewer answers are completely correct.", { task: "repeat", layers: 1 }],
+  ["Sorting digits", "At each position the heads attend mostly to the digits that may come next. Open “Embeddings” to see how the digits are arranged.", { task: "sort" }],
+  ["Without positional encoding", "Without positions the network knows which symbols occurred, but not in which order. Switch positions on again, and it learns the task in a few dozen steps.", { task: "reverse", positions: false }],
+  ["Counting brackets", "The answer is a single number that no single position contains. The heads spread their attention over all brackets, which amounts to counting.", { task: "brackets" }],
+  ["Character language model", "Predicts the next character. The last fifth of the text is held out for testing. You can paste your own text.", { task: "text" }],
 ];

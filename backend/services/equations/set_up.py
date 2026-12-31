@@ -70,7 +70,7 @@ def read_law(text: str, spans=(), table: bool = False, own: bool = False) -> Law
     unknowns, variables = meet("\n".join(lines))
     unknowns = [name for name in unknowns if name not in short]
     if not unknowns:
-        raise InvalidInput("There is no slope in it. Write one as u', u_t, u_xx or du/dt")
+        raise InvalidInput("There is no derivative in it. Write one as u', u_t, u_xx or du/dt")
     if len(unknowns) > MOST_UNKNOWNS or len(variables) > MOST_VARIABLES:
         raise InvalidInput(
             f"At most {MOST_UNKNOWNS} unknown functions of {MOST_VARIABLES} variables"
@@ -103,7 +103,7 @@ def read_law(text: str, spans=(), table: bool = False, own: bool = False) -> Law
                     raise InvalidInput(f"{one} is no variable of {name}")
                 orders[name][one] = max(orders[name][one], by.count(one))
     if max(max(some.values()) for some in orders.values()) > HIGHEST:
-        raise InvalidInput(f"Slopes of slopes go up to the order {HIGHEST}")
+        raise InvalidInput(f"Derivatives are supported up to the order {HIGHEST}")
     for one, line in zip(told, lines, strict=True):
         one.wrote = line
     marks = marks_of(unknowns) if own else ("y",)

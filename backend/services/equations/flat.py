@@ -61,7 +61,7 @@ class Flat(Script):
         for name, along in self.series.items():
             if along == word and g._known.get(("name", name)) in g._below([end]):
                 raise InvalidInput(
-                    f"{name} comes from a table, so its slope in {word} is not known"
+                    f"{name} comes from a table, so its derivative in {word} is not known"
                 )
         found = g.slope(end, column)
         for at, (name, letters, place) in self._met_below(end):

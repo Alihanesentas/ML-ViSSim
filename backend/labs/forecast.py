@@ -26,7 +26,7 @@ def _frames(s, method):
     y, ahead = make(s), s.ahead
     first = max(3 * SEASON, round(0.6 * s.moments))
     if first + ahead > s.moments:
-        raise InvalidInput("The series is too short to look so far ahead")
+        raise InvalidInput("The series is too short for this horizon")
     room = 0.12 * np.ptp(y) + 0.5
     box = (0, float(y.min() - room), s.moments - 1, float(y.max() + room))
     errors, plain, inside = [], [], []
@@ -50,11 +50,11 @@ def _frames(s, method):
                 dots(np.column_stack([when, truth]), 1, size=0.8),
             ],
             [
-                (number(np.mean(errors)), "off on average, over all its forecasts"),
-                (number(np.mean(plain)), "off by saying the same as a season ago"),
+                (number(np.mean(errors)), "mean absolute error of all forecasts"),
+                (number(np.mean(plain)), "error of the seasonal naive forecast"),
             ],
-            {"off now": {"this method": errors[-1], "a season ago": plain[-1]}},
-            {"Truth within the band": f"{percent(float(np.mean(inside)))}, 95 % wanted", **facts},
+            {"error of this forecast": {"this method": errors[-1], "seasonal naive": plain[-1]}},
+            {"Inside the 95 % interval": f"{percent(float(np.mean(inside)))}", **facts},
             box,
         )  # fmt: skip
 
@@ -144,13 +144,13 @@ def arima(s):
         at, off = fit(w, s.p, s.q, at, 60 if at is None else 4)
         guess, unsure = go_on(past, at, off, lags, s.p, ahead)
         size = len(off) * np.log(off @ off / len(off) + 1e-300) + 2 * (at.size + 1)
-        names = [f"echo {i + 1}" for i in range(s.p)] + [f"shock {i + 1}" for i in range(s.q)]
+        names = [f"AR {i + 1}" for i in range(s.p)] + [f"MA {i + 1}" for i in range(s.q)]
         said = ", ".join(f"{n} {number(v)}" for n, v in zip(names, at[1:], strict=True))
         return (
             guess,
             unsure,
-            "It has found from the past how much of a value and of a surprise lives on, and lets both go on from here.",
-            {"Found": said or "only a constant", "AIC": f"{size:.1f}".replace("-", "−")},
+            "The coefficients are estimated from the past and extrapolate the last values and errors.",
+            {"Estimated": said or "constant only", "AIC": f"{size:.1f}".replace("-", "−")},
         )
 
     yield from _frames(s, method)
@@ -215,9 +215,9 @@ def smoothing(s):
         return (
             guess,
             unsure,
-            "It keeps a level, a slope and twelve numbers for the season. Every new value corrects all of them a little.",
-            {"Weight for the level": number(found[0]), "for the slope": number(found[1]),
-             "for the season": number(found[2])},
+            "Level, trend and twelve seasonal values. Every new observation updates all of them a little.",
+            {"Smoothing α (level)": number(found[0]), "β (trend)": number(found[1]),
+             "γ (season)": number(found[2])},
         )  # fmt: skip
 
     yield from _frames(s, method)
@@ -244,8 +244,8 @@ def regression(s):
         return (
             new @ found,
             np.sqrt(spread * (1 + np.einsum("ij,jk,ik->i", new, inverse, new))),
-            "One straight line and a few waves are laid through all of the past, and drawn on from there.",
-            {"Rise in a season": number(found[1]), "Echo it does not see": number(
+            "A linear trend and a few sine waves are fitted to the whole past and extrapolated.",
+            {"Trend per season": number(found[1]), "Autocorrelation it ignores": number(
                 float(off[1:] @ off[:-1] / (off @ off)))},
         )  # fmt: skip
 
@@ -253,69 +253,69 @@ def regression(s):
 
 
 FORECAST = Lab(
-    "What comes next",
-    "A series goes on, and at every moment a method says how, from the past alone. The blue band should hold the truth 95 times in 100. The dashed line is what really came.",
+    "Time series forecasting",
+    "At every time step the method forecasts the next values from the past only. The blue band is the 95 % prediction interval. The dashed line shows the actual values.",
     {
         "arima": Method(
             "ARIMA",
-            "Takes differences until the series stands still. What is left is explained by its own last values (p) and by the last surprises (q).",
+            "Differencing makes the series stationary. The rest is modelled by its own last values (AR, p) and the last forecast errors (MA, q).",
             arima,
             (
-                Dial("p", "Last values (p)", 1, 0, 4, whole=True),
-                Dial("d", "Differences (d)", 0, 0, 2, whole=True),
-                Dial("q", "Last surprises (q)", 0, 0, 3, whole=True),
-                Choice("seasonal", "Difference to the last season", {"yes": "Yes", "no": "No"}),
+                Dial("p", "AR order p", 1, 0, 4, whole=True),
+                Dial("d", "Differencing d", 0, 0, 2, whole=True),
+                Dial("q", "MA order q", 0, 0, 3, whole=True),
+                Choice("seasonal", "Seasonal differencing", {"yes": "Yes", "no": "No"}),
             ),
         ),
         "smoothing": Method(
             "Exponential smoothing (Holt–Winters)",
-            "Keeps a level, a slope and a season, and corrects them with every new value. What is long ago counts less and less.",
+            "Tracks level, trend and season, and updates them with every observation. Older data has exponentially decreasing weight.",
             smoothing,
             (
-                Choice("weights", "Weights of what is new", {"found": "Found from the past", "set": "As set below"}),
-                Dial("level", "For the level", 0.4, 0, 1),
-                Dial("slope", "For the slope, as a part of that", 0.1, 0, 1),
-                Dial("again", "For the season, of the rest", 0.2, 0, 1),
+                Choice("weights", "Smoothing parameters", {"found": "Estimated from the past", "set": "As set below"}),
+                Dial("level", "α (level)", 0.4, 0, 1),
+                Dial("slope", "β, relative to α", 0.1, 0, 1),
+                Dial("again", "γ, relative to 1 − α", 0.2, 0, 1),
             ),
         ),
         "regression": Method(
-            "Line and waves (least squares)",
-            "Believes that the rule never changes: a straight line and waves that repeat every season. The whole past counts the same.",
+            "Trend and Fourier terms (least squares)",
+            "Assumes a fixed linear trend and a fixed seasonal pattern. All past data has the same weight.",
             regression,
-            (Dial("waves", "Waves in a season", 3, 0, 6, whole=True),),
+            (Dial("waves", "Fourier terms", 3, 0, 6, whole=True),),
         ),
     },
     (
-        Dial("moments", "Moments", 120, 72, 180, whole=True),
-        Dial("ahead", "How far to look ahead", 12, 1, 24, whole=True),
-        Dial("trend", "Rise in a season", 0.6, -2, 2),
-        Dial("season", "Strength of the season", 1.5, 0, 4),
-        Dial("noise", "Chance", 0.4, 0.05, 2),
-        Dial("echo", "Echo of chance", 0.7, 0, 0.98),
-        Dial("jump", "A sudden jump late in the series", 0, -5, 5),
+        Dial("moments", "Time steps", 120, 72, 180, whole=True),
+        Dial("ahead", "Forecast horizon", 12, 1, 24, whole=True),
+        Dial("trend", "Trend per season", 0.6, -2, 2),
+        Dial("season", "Seasonal amplitude", 1.5, 0, 4),
+        Dial("noise", "Noise", 0.4, 0.05, 2),
+        Dial("echo", "Autocorrelation of the noise", 0.7, 0, 0.98),
+        Dial("jump", "Level shift late in the series", 0, -5, 5),
         Dial("data_seed", "Seed of the series", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "A year ahead",
-            "The model takes the difference to the last season and finds how long chance echoes. The band grows fast at first and then hardly any more, because every echo dies away.",
+            "Seasonal ARIMA",
+            "The model takes seasonal differences and estimates the autocorrelation of the rest. The interval widens quickly at first and then levels off, because the autocorrelation decays.",
             "arima",
         ),
         Example(
-            "The world changes",
-            "Late in the series everything jumps up by 4. Holt–Winters follows within a few moments, because what is new counts most. Compare it with the line and waves, which believe in one rule for ever.",
+            "Level shift",
+            "Late in the series the level jumps up by 4. Holt–Winters adapts within a few time steps because recent data has the highest weight. Compare it with the least squares fit, which assumes a constant pattern.",
             "smoothing",
             {"jump": 4, "ahead": 6},
         ),
         Example(
-            "Too sure of itself",
-            "Chance echoes for a long time here, and the straight line knows nothing of that. Its band should hold the truth 95 times in 100 and holds it far less often.",
+            "Intervals that are too narrow",
+            "The noise is strongly autocorrelated, and the least squares model ignores that. Its 95 % interval contains the actual value far less often than 95 % of the time.",
             "regression",
             {"echo": 0.95},
         ),
         Example(
-            "When the rule is right",
-            "Without an echo the series is just what this method believes in: a line, waves and pure chance. Now nothing else is needed, and the band keeps its word.",
+            "When the assumptions hold",
+            "Without autocorrelation the series is exactly what this model assumes: trend, season and white noise. The interval now has the correct coverage.",
             "regression",
             {"echo": 0},
         ),

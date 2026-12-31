@@ -23,10 +23,10 @@ class Rosenbrock(Landscape):
     """A bent, narrow valley: easy to find, slow to follow."""
 
     name = "rosenbrock"
-    label = "Curved valley (Rosenbrock)"
+    label = "Rosenbrock (curved valley)"
     hyperparameters = (
-        Hyperparameter("a", "Lowest at w0 = a", 1.0, -3, 3),
-        Hyperparameter("b", "Steepness of the walls", 20.0, 0.5, 200, fine=True),
+        Hyperparameter("a", "Minimum at w0 = a", 1.0, -3, 3),
+        Hyperparameter("b", "Steepness of the walls b", 20.0, 0.5, 200, fine=True),
     )
 
     def describe(self) -> None:
@@ -57,10 +57,10 @@ class Himmelblau(Landscape):
     """Four valleys of the same depth. The start decides which one is reached."""
 
     name = "himmelblau"
-    label = "Four valleys (Himmelblau)"
+    label = "Himmelblau (four minima)"
     hyperparameters = (
-        Hyperparameter("a", "Number a", 11.0, 1, 25),
-        Hyperparameter("b", "Number b", 7.0, 1, 25),
+        Hyperparameter("a", "Parameter a", 11.0, 1, 25),
+        Hyperparameter("b", "Parameter b", 7.0, 1, 25),
     )
 
     def describe(self) -> None:
@@ -106,9 +106,9 @@ class StyblinskiTang(Landscape):
     """Four valleys of different depth. Only one is the lowest."""
 
     name = "styblinski_tang"
-    label = "Local minima (Styblinski–Tang)"
+    label = "Styblinski–Tang (local minima)"
     hyperparameters = (
-        Hyperparameter("depth", "Depth of the valleys", 16.0, 4, 40),
+        Hyperparameter("depth", "Depth of the minima", 16.0, 4, 40),
         Hyperparameter("tilt", "Difference between them", 5.0, 0, 20),
     )
 

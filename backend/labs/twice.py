@@ -160,7 +160,7 @@ def _frames(s, way, much, count):
         curve(X, right(X), "ink", width=5, alpha=0.3),
         lines([[(-1, _strip(v)), (1, _strip(v))] for v in levels], "soft", width=1, alpha=0.25),
         lines([[(edge, FOOT), (edge, FOOT + TALL + 0.15)]], "bad", width=1.5, dash=True, alpha=0.8),
-        words([(edge, FOOT + TALL + 0.38)], ["as many weights as points"], color="bad", size=12),
+        words([(edge, FOOT + TALL + 0.38)], ["weights = points"], color="bad", size=12),
         words(np.column_stack([places, np.full(len(marks), FOOT - 0.28)]), [str(k) for k in marks], color="soft", size=12),
         words([(0, FOOT - 0.62)], ["neurons"], color="soft", size=12),
     ]  # fmt: skip
@@ -191,21 +191,21 @@ def _frames(s, way, much, count):
             _say(width / enough, errors[k], peak, errors[-1], k == len(wide) - 1),
             layers,
             [
-                (percent(errors[k] / SIZE), "off at new places"),
+                (percent(errors[k] / SIZE), "test error"),
                 (str(width), f"neurons, for {s.points} points"),
             ],
             {
-                "error, as a power of ten": {
-                    "new places": float(np.log10(errors[k])),
-                    "the points": float(np.log10(max(missed[k], 1e-6))),
+                "error (log10)": {
+                    "test": float(np.log10(errors[k])),
+                    "train": float(np.log10(max(missed[k], 1e-6))),
                 },
-                "length of the last weights, as a power of ten": float(np.log10(max(sizes[k], 1e-6))),
+                "norm of the output weights (log10)": float(np.log10(max(sizes[k], 1e-6))),
             },
             {
-                "Error at the points": percent(missed[k] / SIZE),
-                f"In the middle of {count} collections": f"{percent(middle[k] / SIZE)} off",
+                "Training error": percent(missed[k] / SIZE),
+                f"Median of {count} datasets": f"{percent(middle[k] / SIZE)}",
                 "Best so far": f"{wide[int(np.argmin(errors[: k + 1]))]} neurons",
-                "Best of all": f"{wide[best]} neurons",
+                "Best overall": f"{wide[best]} neurons",
             },
             (-1, FOOT - 0.8, 1, HIGH),
         )  # fmt: skip
@@ -214,22 +214,20 @@ def _frames(s, way, much, count):
 def _say(part, now, peak, end, over):
     """`part` is how many weights there are for each point."""
     if part < 0.45:
-        return "Too few neurons. The curve cannot follow the points."
+        return "Underfitting: too few neurons to follow the points."
     if peak < 3 * end:
         if over:
-            return "No peak this time. Whatever keeps the weights small takes it away."
-        return (
-            "It has weights enough to hit every point, and is held back from doing so at any price."
-        )
+            return "No peak this time. The regularization removes it."
+        return "Enough weights to fit every point, but the penalty keeps it from doing so exactly."
     if part < 0.8:
-        return "About right, one would say. This is where one used to stop."
+        return "The first minimum. Classical advice says to stop here."
     if part <= 1.3 and now < 2 * end:
-        return "Just enough weights to hit every point, and hardly a choice how. Here it still goes well."
+        return "Interpolation threshold: just enough weights to fit every point, with almost no freedom left. Here the result is still good."
     if part <= 1.3:
-        return "Just enough weights to hit every point, and hardly a choice how. Between the points the curve goes wild."
+        return "Interpolation threshold: just enough weights to fit every point, with almost no freedom left. Between the points the curve oscillates."
     if over:
-        return "Many times more weights than points, and the curve is calm again."
-    return "Now there are many ways to hit all points, and the one with the smallest weights is taken. It is a calmer one."
+        return "Many more weights than points, and the curve is smooth again."
+    return "Overparametrized: many solutions fit all points, and the one with the smallest norm is taken. It is smoother."
 
 
 def smallest(s):
@@ -249,29 +247,29 @@ def whole(s):
 
 
 TWICE = Lab(
-    "The error that falls twice",
-    "The same points, and networks with more and more neurons. Above you see the curve that each one draws, below its error at new places. First it falls, then it rises, as everybody expects. Then it falls a second time. The pale lines are other collections of points.",
+    "Double descent",
+    "The same points, fitted by networks with more and more neurons. Top: the fitted curve. Bottom: the test error, which falls, rises to a peak, and falls a second time. The pale lines are other datasets.",
     {
         "smallest": Method(
-            "Smallest weights that fit",
-            "The inner weights stay as they began, and the last ones are calculated: they hit the points as well as they can, and if there are many ways to do so, the smallest ones are taken.",
+            "Minimum-norm least squares",
+            "The hidden weights stay random. The output weights are solved by least squares, and if many solutions fit, the one with the smallest norm is used.",
             smallest,
         ),
         "penalty": Method(
-            "With a penalty",
-            "Large weights cost something (ridge). Then it need not hit every point exactly.",
+            "Ridge regression",
+            "An L2 penalty on the output weights. The points no longer have to be fitted exactly.",
             penalty,
-            (Dial("much", "Penalty, as a power of ten", -2, -8, 1),),
+            (Dial("much", "Penalty (log10)", -2, -8, 1),),
         ),
         "descent": Method(
             "Gradient descent",
-            "The last weights walk downhill from zero. Few steps leave them small. After very many it hits every point, and the peak is there.",
+            "The output weights are trained from zero by gradient descent. After few steps they are small. After very many steps the points are fitted exactly and the peak appears.",
             descent,
-            (Dial("long", "Steps, as a power of ten", 3, 1, 12),),
+            (Dial("long", "Steps (log10)", 3, 1, 12),),
         ),
         "whole": Method(
             "All weights trained",
-            "An ordinary training with Adam, in which also the inner weights learn. Up to 80 neurons, with three weights each.",
+            "Ordinary training with Adam, including the hidden weights. Up to 80 neurons with three weights each.",
             whole,
             (Dial("steps", "Steps", 2000, 100, 4000, whole=True),),
         ),
@@ -283,30 +281,30 @@ TWICE = Lab(
     ),
     (
         Example(
-            "Down, up, and down again",
-            "With 12 neurons the curve is good, and one would stop here. With 20 neurons for 20 points it has to hit every point in the only way there is, and goes wild between them. With 1000 neurons it hits them all as well, and is calm. In the middle of 20 collections it is 15 % off, then 380 %, then 17 %.",
+            "Double descent",
+            "With 12 neurons the fit is good. With 20 neurons for 20 points there is exactly one way to fit them all, and the curve oscillates between them. With 1000 neurons all points are fitted too, by a smooth curve. Median test error over 20 datasets: 15 %, then 380 %, then 17 %.",
             "smallest",
         ),
         Example(
             "Without noise",
-            "The points now lie exactly on the curve. The second valley is much deeper than the first: 1 % off with 1000 neurons, and at best 6 % with fewer neurons than points. Here larger is simply better.",
+            "The points lie exactly on the true curve. The second minimum is now much lower: 1 % error with 1000 neurons, against 6 % for the best network with fewer neurons than points.",
             "smallest",
             {"noise": 0, "seed": 26},
         ),
         Example(
             "A small penalty",
-            "Large weights now cost a little. It need not hit every point any more, and the peak is gone. This is why one seldom meets it: most trainings hold the weights small in some way, often without anybody having asked for it.",
+            "With a small L2 penalty the points are no longer fitted exactly and the peak is gone. This is why it is rarely seen in practice: most training includes some regularization, often implicit.",
             "penalty",
         ),
         Example(
-            "How long it learns",
-            "Gradient descent, for ten billion steps. The peak is back. With only 1000 steps there is none, and 1000 neurons are 12 % off, better than anything else here. Move the steps and watch. To stop early does the same as a penalty.",
+            "Early stopping",
+            "Gradient descent for ten billion steps: the peak is back. After only 1000 steps there is none, and 1000 neurons give 12 % error, the best result here. Early stopping acts like a penalty. Change the number of steps to see it.",
             "descent",
             {"long": 10, "seed": 5},
         ),
         Example(
-            "An ordinary training",
-            "Now every weight learns, with Adam, as one would really do it. The error falls once and then hardly changes: no peak, in the middle of 20 collections 14 % with 7 neurons and 17 % with 80. The training ends long before the weights grow large.",
+            "Ordinary training",
+            "All weights are trained with Adam. The error falls once and then hardly changes, without a peak: median 14 % with 7 neurons and 17 % with 80 over 20 datasets. Training ends long before the weights become large.",
             "whole",
         ),
     ),

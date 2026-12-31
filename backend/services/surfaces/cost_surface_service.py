@@ -37,7 +37,9 @@ class CostSurfaceService:
         )
         cost = model.cost_map(data, *np.meshgrid(w0, w1))
         if not np.isfinite(cost).all():
-            raise InvalidInput("The cost is no number in a part of this range. Choose another one.")
+            raise InvalidInput(
+                "The cost is not a number in a part of this range. Choose another one."
+            )
         return {
             "w0": w0.tolist(),
             "w1": w1.tolist(),

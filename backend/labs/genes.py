@@ -155,7 +155,7 @@ def genetic(search, s, polish=False):
             after[worst], tall[worst] = rows[top], values[top]
         yield Round(
             after, tall, born, other,
-            facts={"Bits improved by practice": str(climbed)} if polish else {},
+            facts={"Bits improved by local search": str(climbed)} if polish else {},
         )  # fmt: skip
         rows, values = after, tall
 
@@ -222,9 +222,7 @@ def tabu(search, s):
             tall.append(values[j])
             if search.over:
                 break
-        yield Round(
-            np.array(rows), np.array(tall), facts={"Bits that rest": str(int((free > k).sum()))}
-        )
+        yield Round(np.array(rows), np.array(tall), facts={"Tabu bits": str(int((free > k).sum()))})
 
 
 def vector(search, s):
@@ -338,7 +336,7 @@ def linkage(search, s):
         tall = np.concatenate([values[order[: count // 2]], new])
         yield Round(
             after, tall, chances=good.mean(axis=0), groups=[g for g in groups if len(g) > 1],
-            facts={"Groups of bits it sees": str(sum(len(g) > 1 for g in groups))},
+            facts={"Linkage groups found": str(sum(len(g) > 1 for g in groups))},
         )  # fmt: skip
         rows, values = after, tall
 
@@ -413,7 +411,7 @@ def arrows(search, s):
         yield Round(
             after, tall, chances=good.mean(axis=0),
             groups=[[i, j] for i, some in enumerate(parents) for j in some],
-            facts={"Arrows between bits": str(sum(map(len, parents)))},
+            facts={"Edges in the network": str(sum(map(len, parents)))},
         )  # fmt: skip
         rows, values = after, tall
 
@@ -445,17 +443,17 @@ WAYS = {
 SLOW = 5  # so many rounds are shown in two pictures: the children, and who is left
 ROWS = 60
 SAYS = {
-    "genetic": ("A child is made of two parents: blue bits come from one, orange ones from the other. A few flip by chance.", "The children take over, the best on top."),
-    "memetic": ("A child is made of two parents, blue and orange, and then tries out some of its bits itself.", "The children take over, the best on top."),
-    "single": ("", "One row, try after try from top to bottom. A child takes over if it is at least as good."),
-    "cooling": ("", "One row, try after try from top to bottom. Worse ones are taken too, as long as it is warm."),
-    "tabu": ("", "One row, change after change from top to bottom. It always takes the best single change, even a bad one, and what was changed has to rest."),
-    "vector": ("", "All rows are drawn from the chances above them. These move a little towards the best row."),
-    "margins": ("", "All rows are drawn from the chances above them. The better half says what they are next."),
-    "compact": ("", "Two rows compete, again and again. Where they differ, the chance moves a little towards the winner."),
-    "linkage": ("", "Bits of one colour below go together. A group is taken over as a whole."),
-    "arrows": ("", "A line below says that one bit is asked about before the other. So good patterns stay whole."),
-    "chance": ("", "New rows, anywhere. Nothing is learned."),
+    "genetic": ("Crossover and mutation: blue bits come from one parent, orange ones from the other. A few bits flip at random.", "Replacement: the children take over, sorted by fitness."),
+    "memetic": ("Crossover (blue and orange), then local search: every child tries to flip some of its bits.", "Replacement: the children take over, sorted by fitness."),
+    "single": ("", "One solution at a time, evaluations from top to bottom. A child replaces the parent if it is at least as good."),
+    "cooling": ("", "One solution at a time, evaluations from top to bottom. While the temperature is high, worse solutions are accepted too."),
+    "tabu": ("", "One solution at a time, moves from top to bottom. The best single flip is always taken, even if it is worse, and that bit then becomes tabu."),
+    "vector": ("", "All rows are sampled from the probabilities above them, which move a little towards the best row."),
+    "margins": ("", "All rows are sampled from the probabilities above them, which are then re-estimated from the better half."),
+    "compact": ("", "Two sampled rows compete. Where they differ, the probability moves a little towards the winner."),
+    "linkage": ("", "Bits with the same colour below form a linkage group and are copied together."),
+    "arrows": ("", "Lines below show which bit depends on which other one. This keeps useful patterns together."),
+    "chance": ("", "New random rows. Nothing is learned."),
 }  # fmt: skip
 
 
@@ -565,23 +563,23 @@ def _frames(way, s):
         open_ = np.minimum(one.rows.mean(axis=0), 1 - one.rows.mean(axis=0)) > 0.05
         more = {
             "marks": {
-                "percent of the best possible": {
+                "percent of the optimum": {
                     "best so far": 100 * best / task.most,
-                    "middle of all": 100 * float(np.median(one.values)) / task.most,
+                    "population median": 100 * float(np.median(one.values)) / task.most,
                 },
-                "bits on which they still differ": float(open_.sum()),
+                "bits that still differ": float(open_.sum()),
             },
             "facts": {
-                f"Of {OTHERS} other seeds": f"{there} find the best",
-                "Tries that takes, in the middle": "–" if tries_ is None else f"{tries_:.0f}",
-                "How good they end, in the middle": f"{100 * part:.1f} %",
+                f"With {OTHERS} other seeds": f"{there} find the optimum",
+                "Evaluations needed, median": "–" if tries_ is None else f"{tries_:.0f}",
+                "Their final fitness, median": f"{100 * part:.1f} %",
                 **one.facts,
             },
             "box": (-0.02, -0.28 if way in ("linkage", "arrows") else -0.09, wide, 1.23),
         }
         scores = [
-            (f"{100 * best / task.most:.1f} %", "of the best possible"),
-            (str(tries), f"rows tried, round {i + 1}"),
+            (f"{100 * best / task.most:.1f} %", "of the optimum"),
+            (str(tries), f"evaluations, iteration {i + 1}"),
         ]
         making, staying = SAYS[way]
         if slow and i < SLOW:
@@ -610,10 +608,10 @@ def _frames(way, s):
 
 def _say(search, way):
     if search.found:
-        return f"The best row is found, after {search.found} tries."
+        return f"Optimum found after {search.found} evaluations."
     if search.task.name == "trap" and way != "chance":
-        return "It sits in the trap: many blocks are all zeros, and one step away from there everything gets worse."
-    return "The tries are used up, and the best row is not found."
+        return "Stuck in the deceptive optimum: many blocks are all zeros, and every single flip from there makes them worse."
+    return "The evaluations are used up without finding the optimum."
 
 
 def _method(way):
@@ -621,75 +619,75 @@ def _method(way):
 
 
 def _members(value, low=10, high=2000):
-    return Dial("members", "Rows", value, low, high, whole=True, fine=True)
+    return Dial("members", "Population size", value, low, high, whole=True, fine=True)
 
 
-CUT = Choice("cut", "Crossing", {"one": "one cut", "even": "every bit by itself", "none": "none"})
-CHANGE = Dial("change", "Bits that flip in a child, on average", 1, 0, 10)
-TOGETHER = Dial("together", "Tries in one picture", 60, 10, 200, whole=True)
+CUT = Choice("cut", "Crossover", {"one": "one-point", "even": "uniform", "none": "none"})
+CHANGE = Dial("change", "Expected bit flips per child", 1, 0, 10)
+TOGETHER = Dial("together", "Evaluations per frame", 60, 10, 200, whole=True)
 GENES = Lab(
-    "Bits that breed",
-    "Evolution as it was thought of first: rows of zeros (empty) and ones (blue). Every line of the picture is one row, the best on top and strongest. The row above without a colour is the one that is looked for, and green dots below say which bits the best row has right. Some methods cross rows, others learn how often each bit is a one, and the last ones learn which bits belong together.",
+    "Genetic algorithms on bit strings",
+    "Solutions are strings of zeros (empty) and ones (blue). Each row of the picture is one solution, the best on top. The gray row above is the optimum, and green dots mark the bits the best row has right. Some methods recombine rows, others estimate the probability of a one at each position, and the last ones also learn which bits depend on each other.",
     {
-        "genetic": Method("Genetic algorithm", "The classic one (Holland 1975). The better of two has children, the rows of two parents are cut and put together, and a few bits flip.", _method("genetic"), (_members(60), CUT, CHANGE)),
-        "memetic": Method("Memetic algorithm", "The same, but every child practises before it counts: it flips some bits one after the other and keeps what is better (Moscato 1989). Practice costs tries too.", _method("memetic"), (_members(20), CUT, CHANGE, Dial("looks", "Bits a child tries out", 16, 0, 64, whole=True))),
-        "single": Method("One and its child, (1+1)", "No group and no crossing. Is a group needed at all?", _method("single"), (CHANGE, TOGETHER)),
-        "cooling": Method("Simulated annealing", "One row, one bit at a time. While it is warm it also goes to worse ones.", _method("cooling"), (Dial("warm", "Warmth in the beginning", 1.5, 0.1, 10), TOGETHER)),
-        "tabu": Method("Tabu search", "Looks at all rows that differ in one bit and takes the best, even if it is worse. It may not go back at once.", _method("tabu"), (Dial("rest", "Rounds a changed bit has to rest", 7, 0, 20, whole=True), TOGETHER)),
-        "vector": Method("Chances that learn (PBIL)", "No parents. There is only a chance for every bit (the row above), and rows are drawn from it.", _method("vector"), (_members(60), Dial("rate", "Learning rate", 0.1, 0.01, 1))),
-        "margins": Method("Counting the good ones (UMDA)", "A near copy of PBIL: the chances are counted anew among the better half.", _method("margins"), (_members(100),)),
-        "compact": Method("Compact genetic algorithm (cGA)", "A near copy of PBIL that keeps no group at all. Two rows are drawn, and the chances take one small step.", _method("compact"), (Dial("members", "Size of the group it stands for", 60, 10, 500, whole=True), TOGETHER)),
-        "linkage": Method("Groups that stay whole (ECGA)", "It looks for groups of bits that occur together among the good rows, and draws whole groups.", _method("linkage"), (_members(1000, 50),)),
-        "arrows": Method("A network of bits (BOA)", "A near copy of ECGA: a Bayesian network in place of groups. Every bit may depend on up to three others.", _method("arrows"), (_members(1000, 50),)),
-        "chance": Method("Pure chance", "Rows without any parents.", _method("chance"), (_members(60),)),
+        "genetic": Method("Genetic algorithm", "The classic version (Holland 1975): tournament selection, crossover of two parents, and a few random bit flips.", _method("genetic"), (_members(60), CUT, CHANGE)),
+        "memetic": Method("Memetic algorithm", "A genetic algorithm with local search: every child flips some bits one at a time and keeps improvements (Moscato 1989). These trials count as evaluations.", _method("memetic"), (_members(20), CUT, CHANGE, Dial("looks", "Bits tried in the local search", 16, 0, 64, whole=True))),
+        "single": Method("(1+1) evolutionary algorithm", "One parent and one child, no population and no crossover. A baseline for whether a population helps at all.", _method("single"), (CHANGE, TOGETHER)),
+        "cooling": Method("Simulated annealing", "One solution, one bit flip at a time. At high temperature worse solutions are accepted too.", _method("cooling"), (Dial("warm", "Initial temperature", 1.5, 0.1, 10), TOGETHER)),
+        "tabu": Method("Tabu search", "Evaluates all solutions that differ in one bit and moves to the best one, even if it is worse. Recently flipped bits are tabu.", _method("tabu"), (Dial("rest", "Tabu tenure", 7, 0, 20, whole=True), TOGETHER)),
+        "vector": Method("PBIL", "Population-based incremental learning. No parents: one probability per bit (row above), from which new rows are sampled.", _method("vector"), (_members(60), Dial("rate", "Learning rate", 0.1, 0.01, 1))),
+        "margins": Method("UMDA", "Univariate marginal distribution algorithm. Like PBIL, but the probabilities are re-estimated from the better half in every generation.", _method("margins"), (_members(100),)),
+        "compact": Method("Compact genetic algorithm (cGA)", "Like PBIL, but without a population. Two rows are sampled, and the probabilities take one small step towards the better one.", _method("compact"), (Dial("members", "Simulated population size", 60, 10, 500, whole=True), TOGETHER)),
+        "linkage": Method("ECGA", "Extended compact GA. Finds groups of bits that occur together in good rows and samples whole groups.", _method("linkage"), (_members(1000, 50),)),
+        "arrows": Method("Bayesian optimization algorithm (BOA)", "Like ECGA, but with a Bayesian network. Every bit may depend on up to three others.", _method("arrows"), (_members(1000, 50),)),
+        "chance": Method("Random search", "Independent random rows.", _method("chance"), (_members(60),)),
     },
     (
-        Choice("task", "What is looked for", {"trap": "blocks with a trap", "picture": "a picture", "ridge": "one right bit after the other", "bag": "the best things for a bag"}),
-        Choice("order", "The bits of a block stand", {"near": "side by side", "scattered": "anywhere"}),
-        Dial("blocks", "Blocks of four bits (not for the picture)", 8, 3, 15, whole=True),
-        Dial("tries", "Rows it may try", 10000, 200, 20000, whole=True),
+        Choice("task", "Problem", {"trap": "deceptive blocks", "picture": "match a picture", "ridge": "leading ones", "bag": "knapsack"}),
+        Choice("order", "Bits of a block", {"near": "adjacent", "scattered": "anywhere"}),
+        Dial("blocks", "Number of blocks (not for the picture)", 8, 3, 15, whole=True),
+        Dial("tries", "Evaluation budget", 10000, 200, 20000, whole=True),
         Dial("seed", "Seed", 1, 0, 99, whole=True),
     ),
     (
         Example(
-            "A picture grows",
-            "Every right dot counts, and nothing else. The first rounds are shown slowly: blue bits of a child come from one parent, orange ones from the other. All methods find the picture, and one row with its child is fastest of all.",
+            "A simple problem",
+            "Fitness is the number of correct pixels. The first iterations are played slowly: blue bits of a child come from one parent, orange ones from the other. All methods solve it, and the (1+1) algorithm is the fastest.",
             "genetic",
             {"task": "picture"},
         ),
         Example(
-            "Caught in a trap",
-            "Four bits that are all ones are worth most. But with three, two or one of them it is better to have fewer. So every small step leads to zeros. A genetic algorithm with one cut gets most blocks right, but only one of 10 seeds finds the best row.",
+            "Deceptive blocks",
+            "A block of four ones is worth most. But with three, two or one of them, fewer ones score higher, so single flips lead towards zeros. The genetic algorithm with one-point crossover solves most blocks, but only one of 10 seeds finds the optimum.",
             "genetic",
             {"task": "trap"},
         ),
         Example(
-            "Scattered blocks",
-            "The same trap, but the bits of a block no longer stand side by side. One cut now tears almost every block apart. No seed finds the best row, and they end at 89 percent of it, not at 94.",
+            "Loose linkage",
+            "The same problem with the bits of each block scattered over the row. One-point crossover now breaks almost every block. No seed finds the optimum, and the runs end at 89 percent of it instead of 94.",
             "genetic",
             {"task": "trap", "order": "scattered"},
         ),
         Example(
-            "Learning what belongs together",
-            "The same scattered blocks. The coloured groups below are what the method has learned from the good rows: which bits occur together. With whole groups it finds the best row with 10 of 10 seeds.",
+            "Linkage learning with ECGA",
+            "The same scattered blocks. The coloured groups below are the dependencies learned from the good rows. By copying whole groups, it finds the optimum with 10 of 10 seeds.",
             "linkage",
             {"task": "trap", "order": "scattered"},
         ),
         Example(
-            "Every bit for itself",
-            "Without parents: there is only a chance for each bit, the grey line above the rows. It moves towards what was good. In the trap that is zeros, and no seed gets out.",
+            "Independent probabilities",
+            "PBIL has one probability per bit, shown as the grey line above the rows, and moves it towards good rows. On deceptive blocks these lead to zeros, and no seed escapes.",
             "vector",
             {"task": "trap"},
         ),
         Example(
-            "Looking around and not going back",
-            "Tabu search has no group at all. It takes the best single change, even if everything gets worse, and may not undo it for seven rounds. So it walks out of the traps: 9 of 10 seeds find the best row.",
+            "Tabu search",
+            "Always takes the best single flip, even if it is worse, and may not undo it for seven moves. This gets it out of the local optima: 9 of 10 seeds find the best row. No population is needed.",
             "tabu",
             {"task": "trap", "order": "scattered"},
         ),
         Example(
-            "What goes into the bag",
-            "Every bit is a thing with a weight and a worth. The bag holds half of the weight. The best choice is known, because it can be calculated. It is hard for all. Chance ends 5 percent below, most others within one, and only a few seeds find the very best.",
+            "Knapsack problem",
+            "Every bit is an item with a weight and a value, and the capacity is half of the total weight. The optimum is computed exactly. It is hard for all methods: random search ends 5 percent below it, most others within one percent, and only a few seeds reach it.",
             "margins",
             {"task": "bag"},
         ),

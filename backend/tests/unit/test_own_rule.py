@@ -72,7 +72,7 @@ def test_a_line_of_its_own_beats_the_dictionary(post):
         ("w = w - lr grda", "grad?"),
         ("w = w - lr sqr(g)", "sqrt?"),
         ("w = w - rateg", "rate * g?"),
-        ("w = w - lr", "The slope g does not appear"),
+        ("w = w - lr", "The gradient g does not appear"),
     ],
 )
 def test_doubts_are_said(post, rule, meant):
@@ -82,12 +82,15 @@ def test_doubts_are_said(post, rule, meant):
 @pytest.mark.parametrize(
     ("rule", "does"),
     [
-        ("w = w - rate g", ["downhill", "ten times the step"]),
-        ("w = w + rate g", ["uphill", "ten times the step"]),
-        ("w = w - rate g / (abs(g) + 1e-12)", ["downhill", "equally long"]),
-        ("v = m v - rate g; w = w + v", ["downhill", "ten times the step", "keeps moving"]),
+        ("w = w - rate g", ["downhill", "proportional to the gradient"]),
+        ("w = w + rate g", ["uphill", "proportional to the gradient"]),
+        ("w = w - rate g / (abs(g) + 1e-12)", ["downhill", "the same length"]),
+        (
+            "v = m v - rate g; w = w + v",
+            ["downhill", "proportional to the gradient", "keeps moving"],
+        ),
         ("w = w - rate g^3", ["downhill"]),
-        ("w = w", ["stays where it is"]),
+        ("w = w", ["does not move"]),
         ("w = w / 0", []),
     ],
 )
@@ -114,12 +117,12 @@ def test_the_examples_leave_no_doubts(post):
     ("rule", "message"),
     [
         ("\n;", "is empty"),
-        ("v = g", "begins with w ="),
-        ("w - g", "must look like"),
+        ("v = g", "starts with w ="),
+        ("w - g", "must have the form"),
         ("w = w - ", "ends too early"),
         ("w = w - [g]", "is not allowed"),
-        ("g = 1\nw = w", "cannot change g"),
-        ("sin = 1\nw = w", "cannot change sin"),
+        ("g = 1\nw = w", "cannot assign to g"),
+        ("sin = 1\nw = w", "cannot assign to sin"),
         ("w = w\n" * 9, "more than 8 lines"),
         ("w = a+b+c+d+f+h+i+j+k", "More than 8 parameters"),
         ("w = w - 0,1 g", "write 0.1 with a point"),

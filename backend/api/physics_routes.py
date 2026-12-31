@@ -134,7 +134,7 @@ class Asked:
             if not low <= gap[0] < gap[1] <= until:
                 raise InvalidInput(f"The gap in {by} has to lie between {low:g} and {until:g}")
             if gap[0] <= low and gap[1] >= until:
-                raise InvalidInput("The gap leaves nothing to learn from")
+                raise InvalidInput("The gap leaves no measurements to train on")
         if not low < until <= high:
             raise InvalidInput(f"The measurements have to end between {low:g} and {high:g}")
         return measuring.Split(by, low, until, gap)
@@ -143,7 +143,7 @@ class Asked:
         given = read.table(self.body, "sought")
         known = self.own.numbers()
         if odd := [name for name in given if name not in known]:
-            raise InvalidInput(f"There is no number {odd[0]} in the equations to look for")
+            raise InvalidInput(f"There is no parameter {odd[0]} in the equations to estimate")
         return {name: read.number(given, name, 1, -1e6, 1e6) for name in given}
 
     def _choices(self) -> Choices:
@@ -454,16 +454,16 @@ def create_physics_api() -> Blueprint:
             count = int(value)
         elif axis == "noise":
             if asked.table:
-                raise InvalidInput("The noise in a table is what it is")
+                raise InvalidInput("The noise in a table cannot be changed")
             noise = min(value, 10.0)
         elif axis == "weight":
             factor = value
         else:
             name = read.text(body, "number")
             if name not in asked.own.numbers():
-                raise InvalidInput(f"There is no number {name} in the equations")
+                raise InvalidInput(f"There is no parameter {name} in the equations")
             if name in asked.sought:
-                raise InvalidInput(f"{name} is looked for, so it cannot be told wrongly")
+                raise InvalidInput(f"{name} is estimated, so it cannot be set to a wrong value")
             numbers[name] = asked.own.numbers()[name] * value
         plan, truth = asked.plan(numbers=numbers), asked.truth()
         seen = [asked.measured(plan, truth, seed, count, noise) for seed in seeds]

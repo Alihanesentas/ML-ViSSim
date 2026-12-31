@@ -17,7 +17,7 @@ export function showCompany({ members, what, menu, join }) {
   }, element("option", { value: "", disabled: true, selected: true }, what), ...(menu ?? [])));
   host.replaceChildren(element("div", { class: "keys-of" }, plus), ...(members.length ? [element("ul", {}, ...members.map(({ name, color, leave }) => element("li", { style: `--run:var(${color})` },
     element("span", {}, name), element("i", { class: "dot" }),
-    leave ? element("button", { type: "button", class: "leave", "aria-label": `Take ${name} out`, title: "Take it out", onclick: leave }, icon("M7 7l10 10M17 7 7 17")) : element("i", { class: "none" }))))] : []));
+    leave ? element("button", { type: "button", class: "leave", "aria-label": `Remove ${name}`, title: "Remove it", onclick: leave }, icon("M7 7l10 10M17 7 7 17")) : element("i", { class: "none" }))))] : []));
   document.getElementById("stage").style.setProperty("--company", `${host.offsetHeight}px`);
   if (kept) host.querySelector(`[data-part=${kept}]`)?.focus();
 }

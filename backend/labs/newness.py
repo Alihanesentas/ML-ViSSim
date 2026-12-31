@@ -37,18 +37,18 @@ BOX = [(0, 0, 1, 0), (1, 0, 1, 1), (0, 1, 1, 1), (0, 0, 0, 1)]
 # Every wall runs along the picture or up in it: from x, y to x, y.
 MAZES = {
     "bowl": (
-        "a bowl in the way",
+        "U-shaped trap",
         (0.5, 0.35),
         (0.5, 0.9),
         [(0.14, 0.7, 0.86, 0.7), (0.14, 0.2, 0.14, 0.7), (0.86, 0.2, 0.86, 0.7), (0.14, 0.2, 0.4, 0.2), (0.6, 0.2, 0.86, 0.2)],
     ),
     "corners": (
-        "a way round many corners",
+        "winding corridors",
         (0.1, 0.1),
         (0.1, 0.9),
         [(0, 0.62, 0.85, 0.62), (0.2, 0.32, 1, 0.32), (0.55, 0.8, 0.55, 1), (0.3, 0.62, 0.3, 0.84), (0.5, 0.45, 0.5, 0.62)],
     ),
-    "open": ("nothing but two posts", (0.1, 0.1), (0.88, 0.9), [(0.4, 0.2, 0.4, 0.5), (0.65, 0.5, 0.65, 0.8)]),
+    "open": ("open, two posts", (0.1, 0.1), (0.88, 0.9), [(0.4, 0.2, 0.4, 0.5), (0.65, 0.5, 0.65, 0.8)]),
 }  # fmt: skip
 
 
@@ -344,71 +344,71 @@ def _frames(way, s):
                 *marks,
             ],
             [
-                (f"{reached} of {FIELDS**2}", "fields where somebody ended"),
-                (str(tried), f"robots tried, round {k + 1}"),
+                (f"{reached} of {FIELDS**2}", "cells reached"),
+                (str(tried), f"evaluations, iteration {k + 1}"),
             ],
             {
-                "nearest so far, distance to the goal": near,
-                "this round, distance in the middle": mean,
+                "smallest distance to the goal so far": near,
+                "median distance, this iteration": mean,
             },
             {
-                "Somebody at the goal": f"after {found} robots" if found else "not yet",
-                f"Of {OTHERS} other seeds": f"{there} get there",
-                "Robots needed, in the middle": str(tries) if tries else f"more than {s.tries}",
-                "Fields, in the middle": f"{fields} of {FIELDS**2}",
+                "Goal reached": f"after {found} evaluations" if found else "not yet",
+                f"With {OTHERS} other seeds": f"{there} reach the goal",
+                "Evaluations needed, median": str(tries) if tries else f"more than {s.tries}",
+                "Cells reached, median": f"{fields} of {FIELDS**2}",
             },
             (0, 0, 1, 1),
         )  # fmt: skip
 
 
 SAYS = {
-    "goal": "The nearest ones to the goal have children. The pink dots are where the robots of this round end.",
-    "new": "Whoever ends where nobody was before has children. The grey dots are remembered places.",
-    "both": "Half the points are for being near to the goal and half for being new.",
-    "local": "New places count, and next to it a shorter way than that of the neighbours.",
-    "elites": "Every field keeps the robot with the shortest way there. All of them may have children.",
-    "chance": "Every robot gets its numbers by chance. Nobody learns anything.",
+    "goal": "The robots that end closest to the goal are selected. Pink dots: final positions in this iteration.",
+    "new": "Robots that end far from all previous final positions are selected. Grey dots: the archive of past positions.",
+    "both": "The score is a weighted sum of goal distance and novelty.",
+    "local": "Two objectives: novelty, and a shorter path than nearby solutions.",
+    "elites": "Every cell keeps the robot with the shortest path to it. Parents are drawn from all cells.",
+    "chance": "Random weights for every robot, without selection.",
 }
 
 
 def _say(found, near, reached):
     if found:
-        return f"Robot {found} was the first one at the goal. The green line is the shortest way so far."
+        return f"Robot {found} was the first to reach the goal. Green: the shortest path so far."
     if reached < 0.5 * FIELDS**2:
-        return "Nobody reached the goal. Most of them end at the same wall, and half of the maze was never seen."
-    return "Nobody reached the goal, though much of the maze was seen."
+        return "The goal was not reached. Most robots end at the same wall, and half of the maze was never visited."
+    return "The goal was not reached, although much of the maze was explored."
 
 
 def _method(way):
     return lambda s: _frames(way, s)
 
 
-JUMP = Dial("jump", "Size of a change", 0.3, 0.05, 1.0)
-KEPT = Dial("kept", "Places remembered each round", 5, 0, 20, whole=True)
+JUMP = Dial("jump", "Mutation size", 0.3, 0.05, 1.0)
+KEPT = Dial("kept", "Positions archived per iteration", 5, 0, 20, whole=True)
 NEWNESS = Lab(
-    "Looking for the new",
-    "A robot with five eyes and a small network has to find its way through a maze. It also feels in which direction the goal lies. The obvious way is to let those have children that end nearest to the goal. But the way there first leads away from it. The other methods don't ask for the goal, or not only: they reward what nobody did before.",
+    "Novelty search",
+    "A robot with five distance sensors and a small neural network has to cross a maze. It also senses the direction of the goal. Selecting the robots that end closest to the goal is the obvious objective, but the correct path first leads away from it. The other methods reward behaviour that has not been seen before.",
     {
-        "goal": Method("Nearest to the goal", "Ordinary evolution: the smaller the distance at the end, the better.", _method("goal"), (JUMP, KEPT)),
-        "new": Method("Novelty search", "The goal counts for nothing. Whoever ends far from all places known so far is good (Lehman and Stanley 2011).", _method("new"), (JUMP, KEPT)),
-        "both": Method("Newness and goal together", "Both of them on one scale, added up with weights.", _method("both"), (JUMP, KEPT, Dial("new", "Share of the newness", 0.5, 0.0, 1.0))),
-        "local": Method("New, and better than the neighbours", "Novelty search with local competition: two goals, the newness and a short way compared with those that end nearby (Lehman and Stanley 2011).", _method("local"), (JUMP, KEPT)),
-        "elites": Method("A map of the best (MAP-Elites)", "The maze is a map of fields. Each field keeps the best robot that ends in it, here that with the shortest way (Mouret and Clune 2015).", _method("elites"), (JUMP,)),
-        "chance": Method("Pure chance", "Robots with random numbers.", _method("chance"), ()),
+        "goal": Method("Objective-based search", "An ordinary evolutionary algorithm: fitness is the final distance to the goal.", _method("goal"), (JUMP, KEPT)),
+        "new": Method("Novelty search", "Ignores the goal. Fitness is the mean distance to the nearest known final positions (Lehman and Stanley 2011).", _method("new"), (JUMP, KEPT)),
+        "both": Method("Weighted sum of novelty and goal", "Both criteria on one scale, added with weights.", _method("both"), (JUMP, KEPT, Dial("new", "Weight of novelty", 0.5, 0.0, 1.0))),
+        "local": Method("Novelty search with local competition", "Two objectives: novelty, and a shorter path than solutions that end nearby (Lehman and Stanley 2011).", _method("local"), (JUMP, KEPT)),
+        "elites": Method("MAP-Elites", "The maze is divided into cells. Each cell stores the best robot that ends in it, here the one with the shortest path (Mouret and Clune 2015).", _method("elites"), (JUMP,)),
+        "chance": Method("Random search", "Robots with random weights.", _method("chance"), ()),
     },
     (
-        Choice("maze", "The maze has", {name: one[0] for name, one in MAZES.items()}),
-        Dial("tries", "Robots", 5000, 200, 8000, whole=True),
-        Dial("members", "Robots in a round", 50, 10, 100, whole=True),
+        Choice("maze", "Maze", {name: one[0] for name, one in MAZES.items()}),
+        Dial("tries", "Evaluation budget", 5000, 200, 8000, whole=True),
+        Dial("members", "Robots per iteration", 50, 10, 100, whole=True),
         Dial("seed", "Seed", 1, 0, 99, whole=True),
     ),
     (
-        Example("Nearer is not better", "Every round those have children that end nearest to the goal. The goal is behind a wall, and all of them gather right in front of it. To go away from the wall would be worse at first, and so nobody ever does.", "goal", {"maze": "corners"}),
-        Example("Go where nobody was", "Nobody tells these robots about the goal. Whoever ends at a new place has children, and so they fill the maze field by field. All 5 other seeds get to the goal in the end, without looking for it.", "new", {"maze": "corners"}),
-        Example("Inside the bowl", "The start is inside a bowl and the goal just behind it. The best at the goal is the one that leaves through the back.", "new", {"maze": "bowl"}),
-        Example("A little of both", "Half for the goal, half for being new. It sounds like the best of both, and is not on every maze: move the share and see.", "both", {"maze": "corners"}),
-        Example("A map of the best", "Every field of the map remembers the robot with the shortest way there. In the end there is not one answer but a whole collection of them.", "elites", {"maze": "bowl"}),
-        Example("Nothing in the way", "Here the way to the goal is no trap. Then all of this is not needed, and pure chance is there after a few robots too.", "goal", {"maze": "open"}),
+        Example("A deceptive objective", "The robots that end closest to the goal are selected. The goal is behind a wall, and all of them gather in front of it. Moving away from the wall would first lower the fitness, so the search is stuck.", "goal", {"maze": "corners"}),
+        Example("Novelty instead of the objective", "The goal is ignored. Robots that end in new places are selected, and the population fills the maze cell by cell. All 5 other seeds reach the goal without searching for it.", "new", {"maze": "corners"}),
+        Example("Starting inside the trap", "The start is inside a U-shaped wall with the goal right behind it. The solution has to leave through the open side first.", "new", {"maze": "bowl"}),
+        Example("Half novelty, half goal", "Equal weights for both criteria. This is not the best choice on every maze. Change the weight to compare.", "both", {"maze": "corners"}),
+        Example("MAP-Elites archive", "Every cell stores the robot with the shortest path to it. The result is a whole collection of solutions instead of a single one.", "elites", {"maze": "bowl"}),
+        Example("No deception", "Here the goal distance is a good guide, and even random search finds the goal after a few robots.", "goal", {"maze": "open"}),
     ),
     equal=False,
 )  # fmt: skip

@@ -26,13 +26,13 @@ def _warm(part):
 # The part of the learning rate that is used, after a part of the steps in the plan.
 PLANS = {
     CONSTANT: ("Constant", lambda part: 1.0),
-    "steps": ("Halved four times", lambda part: 0.5 ** np.floor(4 * part + 1e-9)),
-    "linear": ("Falls in a line", lambda part: max(1 - (1 - LEAST) * part, LEAST)),
-    "exponential": ("Exponential", lambda part: LEAST**part),
-    "inverse": ("One over the step", lambda part: 1 / (1 + 9 * part)),
+    "steps": ("Step decay (halved four times)", lambda part: 0.5 ** np.floor(4 * part + 1e-9)),
+    "linear": ("Linear decay", lambda part: max(1 - (1 - LEAST) * part, LEAST)),
+    "exponential": ("Exponential decay", lambda part: LEAST**part),
+    "inverse": ("1 / t decay", lambda part: 1 / (1 + 9 * part)),
     "cosine": ("Cosine", _cosine),
-    "restarts": ("Cosine with restarts", lambda part: _cosine(4 * part % 1)),
-    "triangle": ("Up and down", lambda part: 0.1 + 0.9 * (1 - abs((4 * part) % 1 * 2 - 1))),
+    "restarts": ("Cosine with warm restarts", lambda part: _cosine(4 * part % 1)),
+    "triangle": ("Cyclical", lambda part: 0.1 + 0.9 * (1 - abs((4 * part) % 1 * 2 - 1))),
     "warmup": ("Warm-up", _warm),
     "warmup_cosine": ("Warm-up, then cosine",
                       lambda part: _warm(part) if part < 0.1 else _cosine((part - 0.1) / 0.9)),
@@ -41,12 +41,18 @@ PLANS = {
 
 SCHEDULE = Choice(
     "schedule",
-    "Rate over time",
+    "Learning rate schedule",
     CONSTANT,
     tuple((name, label) for name, (label, _plan) in PLANS.items()),
 )
 SPAN = Hyperparameter(
-    "span", "Steps of this plan", 300, 1, 100_000, whole=True, unless=("schedule", CONSTANT)
+    "span",
+    "Length of the schedule in steps",
+    300,
+    1,
+    100_000,
+    whole=True,
+    unless=("schedule", CONSTANT),
 )
 
 

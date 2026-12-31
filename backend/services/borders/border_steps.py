@@ -239,7 +239,7 @@ def ada_boost(x, y, places, learner: Learner, reach: float):
         error = float(used[wrong].sum())
         if error >= 0.5 - 1e-12:
             if number == 1:
-                raise InvalidInput("No single cut is better than guessing on these points")
+                raise InvalidInput("No single split is better than guessing on these points")
             return
         word = np.log((1 - error) / max(error, 1e-10))
         total, sum_of_words = (
@@ -292,14 +292,14 @@ def gradient_boosting(x, y, places, learner: Learner, reach: float):
 
 METHODS = {
     "perceptron": ("Perceptron", perceptron),
-    "street": ("Support vectors", support_vectors),
+    "street": ("Support vector machine", support_vectors),
     "naive": ("Naive Bayes", shapes),
-    "linear": ("One shape for both (LDA)", shapes),
-    "square": ("A shape for each (QDA)", shapes),
-    "nearest": ("Nearest neighbours", neighbours),
+    "linear": ("Linear discriminant analysis (LDA)", shapes),
+    "square": ("Quadratic discriminant analysis (QDA)", shapes),
+    "nearest": ("k-nearest neighbours", neighbours),
     "tree": ("Decision tree", one_tree),
     "forest": ("Random forest", forest),
     "ada": ("AdaBoost", ada_boost),
     "gradient": ("Gradient boosting", gradient_boosting),
 }
-KERNELS = {"line": "Straight", "power": "Polynomial", "round": "Round (RBF)"}
+KERNELS = {"line": "Linear", "power": "Polynomial", "round": "RBF"}

@@ -136,7 +136,7 @@ def _learn(kind, sees, does):
         paper.append(
             words(
                 [[2.3, 4.3], [10.2, 8.8], [10.2, 5.55], [8, 0.18]],
-                [f"a new digit, it is a {new_y[one]}", sees, does, "how sure it is of every digit"],
+                [f"test digit, true class {new_y[one]}", sees, does, "class probabilities"],
                 color="soft",
             )
         )
@@ -165,22 +165,22 @@ def _learn(kind, sees, does):
                 )
                 yield Frame(
                     step,
-                    f"It takes this for a {guess}"
+                    f"Predicted: {guess}"
                     + (
-                        ". That is right."
+                        ", correct."
                         if guess == new_y[one]
-                        else f", but it is a {new_y[one]}."
+                        else f", but the true class is {new_y[one]}."
                     ),
                     [*paper, *first, *second, bars, names],
                     [
-                        (percent(good), "of new digits are right"),
-                        (percent(learned), "of the learned ones"),
+                        (percent(good), "test accuracy"),
+                        (percent(learned), "training accuracy"),
                     ],
-                    {"right in %": {"new digits": 100 * good, "learned digits": 100 * learned}},
+                    {"accuracy, in %": {"test": 100 * good, "training": 100 * learned}},
                     {
                         "Weights": str(sum(w.data.size for w in net.weights)),
-                        "Sure of its answer": percent(float(mine[guess])),
-                        "New digits": str(len(new_y)),
+                        "Probability of the prediction": percent(float(mine[guess])),
+                        "Test digits": str(len(new_y)),
                     },
                     BOX,
                 )
@@ -193,73 +193,71 @@ def _learn(kind, sees, does):
 
 
 RATE = Dial("rate", "Learning rate", 0.01, 0.0005, 0.1, fine=True)
-STEPS = Dial("steps", "Steps", 250, 10, 500, whole=True)
+STEPS = Dial("steps", "Training steps", 250, 10, 500, whole=True)
 SEED = Dial("seed", "Seed of the weights", 0, 0, 99, whole=True)
 
 DIGITS = Lab(
-    "Reading digits",
-    "Real digits, written by hand. Above are the patterns a network looks for, below where it finds them in this digit, and at the bottom how sure it is.",
+    "Digit recognition (CNN)",
+    "Handwritten digits, 8 × 8 pixels. Top: the learned filters. Middle: their response to this digit. Bottom: the class probabilities.",
     {
         "convolution": Method(
             "Convolutional network (CNN)",
-            "Small windows slide over the picture. Each looks for one pattern, everywhere. Of four places next to each other only the strongest answer counts.",
+            "Small filters slide over the image, and each one detects the same pattern everywhere. Max pooling keeps the strongest response of each 2 × 2 block.",
             _learn(
                 Convolution,
-                "the patterns its windows look for",
-                "where each window finds its pattern",
+                "learned filters",
+                "feature maps",
             ),
             (
-                Dial("windows", "Windows", 8, 1, 12, whole=True),
-                Dial("wide", "Width of a window", 3, 2, 5, whole=True),
+                Dial("windows", "Filters", 8, 1, 12, whole=True),
+                Dial("wide", "Filter size", 3, 2, 5, whole=True),
                 RATE,
                 STEPS,
                 SEED,
             ),
         ),
         "full": Method(
-            "Full network",
-            "Every neuron sees the whole picture at once. It has to learn a pattern anew for each place.",
-            _learn(
-                Full, "the whole pictures its neurons look for", "how strongly each neuron answers"
-            ),
+            "Fully connected network",
+            "Every neuron is connected to the whole image and has to learn a pattern separately for each position.",
+            _learn(Full, "input weights of the neurons", "activations"),
             (Dial("windows", "Neurons", 10, 1, 12, whole=True), RATE, STEPS, SEED),
         ),
         "straight": Method(
             "Softmax regression",
-            "No hidden neurons: one sum for every digit. Blue dots speak for it, orange ones against it.",
+            "No hidden layer: one weighted sum per class. Blue pixels increase the score, orange ones decrease it.",
             _learn(
                 Straight,
-                "what speaks for 0 to 9 (blue) and against it",
-                "what speaks for and against it here",
+                "weights of the classes 0 to 9",
+                "contribution of each pixel here",
             ),
             (RATE, STEPS, SEED),
         ),
     },
     (
-        Dial("digit", "Which new digit to look at", 0, 0, 496, whole=True),
-        Dial("rows", "Digits to learn from", 600, 10, 1300, whole=True),
-        Dial("push", "Push the new digits to the right by", 0, 0, 2, whole=True),
+        Dial("digit", "Test digit shown", 0, 0, 496, whole=True),
+        Dial("rows", "Training digits", 600, 10, 1300, whole=True),
+        Dial("push", "Shift of the test digits, in pixels", 0, 0, 2, whole=True),
     ),
     (
         Example(
-            "Windows learn to see",
-            "At first the patterns are noise. Soon some of them look for edges, and the rows below show where they are.",
+            "Training the CNN",
+            "The filters start as noise. After some training several of them respond to edges, and the feature maps below show where.",
             "convolution",
         ),
         Example(
-            "One picture for each digit",
-            "Without hidden neurons one can read the weights: the zero has a hole in its middle.",
+            "Softmax regression",
+            "Without a hidden layer the weights can be read directly: the 0 has negative weights in the centre.",
             "straight",
         ),
         Example(
-            "Pushed by one dot",
-            "The network has only seen digits in the middle. Pushed by one dot, many are read wrong. Compare all methods.",
+            "Digits shifted by one pixel",
+            "The training digits are all centred. Shifted by one pixel, many are misclassified. Compare the methods.",
             "full",
             {"push": 1},
         ),
         Example(
-            "Only thirty digits to learn from",
-            "All thirty are learned by heart, and the new ones are read much worse.",
+            "Overfitting with 30 digits",
+            "All thirty training digits are classified correctly, the test digits much worse.",
             "convolution",
             {"rows": 30},
         ),

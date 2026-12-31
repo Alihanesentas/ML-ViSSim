@@ -1,11 +1,11 @@
 {
-  "begin": { "text": "How the test begins. It says nothing about how it was practised.", "options": {
-    "up": "The pole is tilted by about 17 degrees and only has to be held.",
-    "down": "The pole hangs down and has to be swung up first. That needs a practice with large tilts." } },
-  "push": "Somebody hits the tip twice in the test, once from each side. 0 is no hit. It was never practised.",
-  "tip": "How heavy the tip is in the test. It learned with 0.1 kg, so other values show what it can bear.",
-  "late": "How old the picture is that the driver acts on. Late eyes make it answer to what is long over, and it begins to swing.",
-  "rounds": "How long it learns. The four carts are the same network before, after a quarter, after half and after all of it.",
-  "far": "How far the pole may be tilted when a practice begins. It starts with small tilts and works up to this. Only what was practised can be expected.",
-  "seed": "The number the first weights and the practices are made from."
+  "begin": { "text": "The initial state of the test. The training is set separately.", "options": {
+    "up": "The pole starts at about 17 degrees and only has to be balanced.",
+    "down": "The pole hangs down and has to be swung up first. This requires training with large initial angles." } },
+  "push": "The tip is pushed twice during the test, once from each side. 0 means no push. Pushes do not occur in the training.",
+  "tip": "The mass of the pole tip in the test. The training used 0.1 kg, so other values test the robustness.",
+  "late": "The age of the state that the controller receives. With a delay it reacts too late, and the system starts to oscillate.",
+  "rounds": "The number of training steps. The four carts use the same network before the training, after a quarter, after half, and after all of it.",
+  "far": "The largest initial angle in the training. It starts with small angles and increases to this value. The controller is only reliable within the trained range.",
+  "seed": "Seed of the initial weights and of the training episodes."
 }

@@ -36,10 +36,10 @@ export function watchReading(fields, box, ask, problem) {
 function showReading(box, { lines, words, translated, doubts, does }) {
   const other = (word) => translated.filter(({ to }) => to === word).map(({ from }) => from).join(", ");
   box.replaceChildren(
-    element("strong", {}, "Read as"),
+    element("strong", {}, "Parsed as"),
     ...lines.map((line) => element("code", {}, line)),
     element("dl", {}, ...words.flatMap(({ word, means }) => [element("dt", {}, word), element("dd", {}, other(word) ? `${means} (your ${other(word)})` : means)])),
-    ...(does.length ? [element("p", { class: "does", title: "Tried out with the numbers chosen here." }, does.join(" "))] : []),
+    ...(does.length ? [element("p", { class: "does", title: "Evaluated with the values chosen here." }, does.join(" "))] : []),
     ...doubts.map((doubt) => element("p", { class: "doubt" }, doubt)),
   );
 }

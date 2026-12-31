@@ -13,9 +13,9 @@ WAYS = ((-1, 0), (0, 1), (1, 0), (0, -1))
 KINDS = {
     "rooms": "Rooms",
     "maze": "Narrow maze",
-    "field": "Stony field",
+    "field": "Obstacles",
     "cliff": "Cliff walk",
-    "prizes": "Two prizes",
+    "prizes": "Two goals",
 }
 
 

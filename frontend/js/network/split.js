@@ -132,7 +132,7 @@ export class Split {
     if (places.rich) {
       const mine = places.share(split.right.world[k][i]), first = places.row(0) - 14, last = places.row(3) + 8;
       Object.assign(pen, { fillStyle: color("--soft"), font: font(400, small ? 11 : 12), textAlign: "left" });
-      pen.fillText(split.vary === "split" ? "The scores of 16 splits" : "The scores of 16 starts", places.from, first - 4);
+      pen.fillText(split.vary === "split" ? "Accuracy over 16 splits" : "Accuracy over 16 initializations", places.from, first - 4);
       pen.textAlign = "right";
       pen.fillText("100 %", places.from + places.wide, last + 11);
       pen.textAlign = "left";
@@ -190,9 +190,9 @@ export function meaning(split, i, k) {
   const share = (value) => `${(100 * value).toFixed(0)}\u00a0%`;
   if (vary === "start") {
     const first = winner(split);
-    return `Validation chooses start ${seeds[first]} with ${share(score("validation", first))}. A score that was the reason for the choice flatters it: the test says ${share(score("test", first))}, and 2,000 new points say ${share(score("world", first))}.`;
+    return `The validation set selects initialization ${seeds[first]} with ${share(score("validation", first))}. This value is biased because it was used for the selection: the test accuracy is ${share(score("test", first))}, and on 2,000 new points it is ${share(score("world", first))}.`;
   }
   const tests = seeds.map((_, one) => score("test", one)), low = Math.min(...tests), high = Math.max(...tests);
-  const late = k > best[i] && loss.validation[k][i] > 1.2 * loss.validation[best[i]][i] ? `Validation was best at epoch ${split.epochs[best[i]]}, so one would stop there. ` : "";
-  return `${late}The same training with 16 splits: the tests say anything from ${share(low)} to ${share(high)}. With ${sizes.test} test points, each one counts ${(100 / sizes.test).toFixed(1)}\u00a0%.`;
+  const late = k > best[i] && loss.validation[k][i] > 1.2 * loss.validation[best[i]][i] ? `The validation loss was lowest at epoch ${split.epochs[best[i]]} (early stopping). ` : "";
+  return `${late}The same training with 16 different splits: the test accuracy ranges from ${share(low)} to ${share(high)}. With ${sizes.test} test points, one point is ${(100 / sizes.test).toFixed(1)}\u00a0%.`;
 }

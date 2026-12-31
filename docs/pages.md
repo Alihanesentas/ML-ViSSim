@@ -1,561 +1,732 @@
-# The pages
+# Pages
 
-[Back to the start](../README.md). All of them in pictures: [the gallery](https://alihanesentas.github.io/ML-ViSSim/simulations.html).
+[README](../README.md) · [List with pictures](https://alihanesentas.github.io/ML-ViSSim/simulations.html) · [Guide](https://alihanesentas.github.io/ML-ViSSim/guide.html)
 
-## The way from nothing
+## All 58 pages
 
-The gallery begins with ten steps for somebody who has never seen any of this. Each one is an idea, a page, an example to open there and
-one thing to look for:
+### Optimization
 
-1. Learning means walking downhill (*Two numbers*)
-2. The nearest valley is not always the lowest (*Two numbers*)
-3. There are many ways down (*All algorithms*)
-4. Learning is not learning by heart (*Drawing borders*)
-5. One neuron draws one line (*Whole network*)
-6. A network finds out what to look for (*Reading digits*)
-7. There is order without any answers (*Finding groups*)
-8. Some things are learned by trying (*Learning agent*)
-9. What takes noise away can make something new (*Diffusion*)
-10. Now one of your own (*Playground*)
+- [Optimizers on a cost surface](https://alihanesentas.github.io/ML-ViSSim/): 36 optimizers on a 3D cost surface with two parameters, or an update rule you type in.
+- [Optimizer comparison](https://alihanesentas.github.io/ML-ViSSim/race.html): All optimizers on the same surface at once, ranked by steps or by function evaluations.
+- [Cost surface comparison](https://alihanesentas.github.io/ML-ViSSim/compare-surfaces.html): Up to four surfaces with different data, model or loss, rotated and played together.
+- [MCMC sampling](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=sampling): Metropolis, Langevin, HMC and Gibbs samplers on a 2D density.
 
-Who comes along the way sees the step above the settings, with a button that opens its example. The browser remembers how far one has
-come. No page is left out: in the gallery every other one says after which step it is easy to follow.
+### Custom models and PINNs
 
-A new step is one line in `frontend/js/core/way.js`, and so is the hint for a new group of pages.
+- [Playground](https://alihanesentas.github.io/ML-ViSSim/playground.html): Write any model as a formula, set its weights by hand, load your own table, and train it.
+- [PINN equation solver](https://alihanesentas.github.io/ML-ViSSim/playground.html?goal=solve): Type a differential equation. A physics-informed network is built from it, trained, and compared with a numerical solver.
+- [Physics-informed loss](https://alihanesentas.github.io/ML-ViSSim/physics.html): The same network trained with and without your equations: every loss term, and where the physics helps or hurts.
 
-## The guide
+### Scientific machine learning
 
-[`guide.html`](https://alihanesentas.github.io/ML-ViSSim/guide.html) goes through all simulations in ten chapters, in the order of the ten steps.
-An example that is opened from it has its part of the guide beside the picture, with the way to the next part. **This page in the guide**, in the
-list of pages, leads there from any simulation.
+- [PINN failure modes](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=astray): Ten initializations of one PINN. Many converge to a wrong solution. Curriculum training and adaptive sampling as fixes.
+- [Parametric PINN](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=family): One PINN trained for a whole range of a coefficient. Changing the coefficient needs no retraining.
+- [PINN uncertainty](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=doubt): A Bayesian PINN with its uncertainty band, used to choose the next measurement.
+- [Operator learning (DeepONet)](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=operator): Draw a forcing function. A trained DeepONet returns the solution in one forward pass.
+- [Equation discovery (SINDy)](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=law): Sparse regression recovers the governing equation from measurements, also from your own table.
+- [Hamiltonian neural network](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=energy): A pendulum learned by a plain network, which drifts in energy, and by a Hamiltonian one, which conserves it.
 
-## Two numbers
+### Supervised learning
 
-- Generate data from a pattern or a formula of your own, or import a CSV table, choose a model, and compare up to four algorithms. The plus at the upper
-  right of the picture brings one more, there as in the playground and on *Side by side*.
-- Type in a function of your own. Every other name in it becomes a parameter with a slider, and the
-  surface, its values and the walks change with it. Or let a random surface be made up.
-- Look through the surface into a coordinate box with a cost axis, or switch to a solid block or a map.
-  At a step a ball stands at its calculated place and its exact cost. Between two steps it rolls along the straight
-  line that joins them, only so that the eye can follow it; no number is made up for it.
-- Click the dot of a step, or tap it, to read its w0, w1 and cost right beside it. A click next to it or Esc closes that again.
-- Come near to a step with the mouse, and its w0 and w1 fade in over it as a matrix.
-- Turn the surface. Double-click it to start somewhere else, or tap it twice on a phone.
-- Take the tour: 30 seconds on what is to be seen. A first visit begins with it, and **Tour** in the
-  title opens it again.
-- Play, pause, or go step by step with the buttons beside Play or the arrow keys. No page begins to play by itself.
-  The cost, the slope and the fitted curve follow every step.
-- Open **Log** for all steps with all numbers. A click on a row, or the arrow keys in it, lead the picture to that step
-  and open its numbers there.
-- **Save video**, on every page, plays what is shown once and hands it over as a file, with its most
-  important numbers in the picture. The view can be turned meanwhile. It is MP4 or WebM, whichever the
-  browser makes; one that makes neither says so.
-- See the exact lowest point, the largest stable learning rate and the error of the drawn surface.
-- See how far noise in the data could move the lowest point.
-- Type in an algorithm of your own, line by line, and let it run against the known ones. While you type, the
-  page writes back how it reads the rule and what the rule does. It never guesses in silence. Functions of
-  your own are read the same way.
-- Open one of ten examples, from a learning rate that is too large to a walk that leaves a saddle.
-  Each one says what to look for.
-- Press **Bowl** to see what a step takes the ground for: a bowl with the same slope, whose bottom it goes
-  to. A learning rate is the width of that bowl; Newton's method measures it.
-- Open **Formula** to see the last step worked out line by line, with its real numbers. *0.9 · 4.8056 + (1 − 0.9) · 28.61*
-  can be typed into any calculator.
-- **Save as a notebook** takes data, surface and algorithms along as plain NumPy for Jupyter or Google Colab. At its end the
-  notebook compares itself with the page, and with PyTorch where it has the same algorithm.
-- Open **Loss curves** for the plain picture: the cost when only w0 or only w1 changes, the slope at every
-  ball, and what every row of the data adds to the cost.
-- With stochastic gradient descent, press **Batch** to see the ground as the few rows of the next step show
-  it: a net that swings over the surface with every step. Those rows are marked in the data.
-- See the steepest way down as an arrow on every ball, and by how many degrees the next step turns
-  off from it.
-- Walk from 144 starts at once, and see from where each algorithm arrives, how fast and in which
-  valley.
-- Press **Swarm** and 256 balls start all over the surface at once. The colour of a ball is that of the
-  valley it will come to rest in, so the first step already shows which valley catches which part.
-  A dot stays where each one has set out.
-- Try every setting of models that have no surface (nearest neighbours, decision tree, random
-  forest), and see where they begin to learn the noise by heart.
-- Try 25 learning rates at once, and save all steps as CSV.
-- The address holds the settings, so a reload or a copied link shows the same picture.
+- [Decision boundaries](https://alihanesentas.github.io/ML-ViSSim/borders.html): Ten classifiers on two classes in 2D, from the perceptron to gradient boosting.
+- [Regression and uncertainty](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=curves): Gaussian process, Bayesian regression, ridge, lasso, SVR and boosting on the same noisy points.
+- [Double descent](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=twice): Test error peaks where the number of weights equals the number of points, then falls again.
+- [Matrix factorization](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=tables): Missing ratings predicted from a low-rank factorization, by ALS or SGD.
+- [Active learning](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=asking): Labels are expensive. The learner picks which point to label next, and the choice can go wrong.
 
-- Every built-in model has settings: loss, L1 and L2 penalty, power, activation, number of neurons,
-  shape of the test surfaces and more. The surface moves into its new shape while a slider is dragged.
-- Move through the space with the mouse, the wheel (towards the pointer) or the keys, or let the camera
-  follow the ball. Depth colours can be switched off. In the light look they go from yellow at the lowest place to dark red.
+### Unsupervised and graph learning
 
-- Follow an algorithm that sends out many points, such as a particle swarm or CMA-ES. All its points stand on
-  the surface at every step.
-- Let the learning rate follow one of ten plans, and open **Steps** to see it next to the length of every step.
+- [Clustering](https://alihanesentas.github.io/ML-ViSSim/clusters.html): k-means, Gaussian mixture (EM) and DBSCAN, one iteration at a time.
+- [Hierarchical and spectral clustering](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=nearness): Agglomerative clustering, mean shift and spectral clustering.
+- [Dimensionality reduction](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=dimensions): t-SNE, UMAP, PCA, a self-organizing map and an autoencoder on data with up to ten dimensions.
+- [Anomaly detection](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=unusual): Isolation forest, local outlier factor and a robust Gaussian on unlabelled points.
+- [Learning on graphs](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=ties): A graph convolutional network, label spreading and PageRank on a social network.
+- [Self-supervised learning](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=alike): Digit embeddings learned without labels, from pairs of augmented views (SimCLR, VICReg).
 
-![A round and a long bowl under a ball on a surface](images/bowl.png)
+### Neural networks
 
-## All algorithms
+- [Neural network (MLP)](https://alihanesentas.github.io/ML-ViSSim/network.html): The output of every neuron, epoch by epoch, and how the layers transform the input plane.
+- [Digit recognition (CNN)](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=digits): Filters, feature maps and class scores of a small CNN on handwritten digits.
+- [Recurrent networks (RNN, LSTM, GRU)](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=memory): Hidden states at every time step while the network solves a memory task.
+- [Transformer attention](https://alihanesentas.github.io/ML-ViSSim/attention.html): A small transformer trained from scratch, with the attention weights of every head.
+- [Word embeddings](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=meaning): word2vec trained on a small text, with analogies such as king and queen.
+- [Associative memory (Hopfield)](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=patterns): Hopfield networks and an RBM restore corrupted 8 × 8 patterns.
+- [Neural ODE and ResNet](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=flow): A neural ODE moves points along continuous paths, a residual network in discrete jumps.
+- [Meta-learning (MAML)](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=quick): MAML, FOMAML and Reptile learn an initialization that fits a new sine wave from five points.
+- [Knowledge distillation](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=teacher): A small network trained on the soft labels of a large one, including for a digit it never saw.
 
-Every algorithm walks down the same surface from the same start, each on a small map of its own.
+### Forgetting, attacks and pruning
 
-- Press any place on a map to begin there, choose another surface or type in one of your own.
-- Choose **Same work** for a fair race: one step of a swarm asks for dozens of costs, one step of gradient
-  descent for a single slope. The page counts how often each one looks at the surface.
-- Open **Ranking** to see who needs how many steps and how much work, and a link to watch any of them in 3D.
-- Make every learning rate ten times larger, or let all of them follow a plan.
+- [Catastrophic forgetting](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=forgetting): A network trained on one task after another loses the earlier ones. EWC, SI, LwF and replay compared.
+- [Adversarial examples](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=fooled): FGSM, PGD and DeepFool change a digit slightly until the classifier reads it wrong.
+- [Network pruning](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=pruning): Remove weights by magnitude, gradient or OBD and see when accuracy drops. Includes lottery tickets.
 
-## The playground
+### Generative models
 
-A place for models of your own.
+- [Diffusion model](https://alihanesentas.github.io/ML-ViSSim/diffusion.html): A denoising network turns noise into a shape, a word or your own drawing.
+- [Generative adversarial network (GAN)](https://alihanesentas.github.io/ML-ViSSim/gan.html): Generator and discriminator trained against each other in 2D, with mode collapse and WGAN.
+- [Normalizing flow, VAE and KDE](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=making): Three models fitted to 2D points, and new samples drawn from them.
 
-- Build a formula from symbols. Click into it and choose a sign: a fraction, a power, a root, a sum, or one of the
-  **Building blocks** such as a hidden layer or a Fourier series. What is chosen in the formula goes into the new box.
-- Or type: `/` makes a fraction, `^` a power, `_` an index and `sum(` a sum. The arrow keys lead in and out of every
-  box, and **Text** shows the same formula as one writes it in a program.
-- Every name that is no column of the data becomes a weight, up to 120 of them. `w[i]` in a sum over `i` is another
-  weight for every `i`.
+### Reinforcement learning and control
 
-  | Write | for |
-  |---|---|
-  | `sum(k, 1, 5, a[k] * sin(k*x))`, `prod(…)` | a sum or a product, with a letter that counts |
-  | `h[i] = tanh(w[i]*x + b[i])` | a line of its own, to use as `h[i]` below. The last line is the model |
-  | `f(u) = u * exp(-u)` | a function of your own, to use as `f(2x)` |
-  | `if(x > c, a, b)` | one thing or the other |
-  | `diff(f(x), x)` | the exact slope |
-  | `int(t, 0, x, exp(-t^2))` | an integral |
-  | `at(diff(p, t), t, 0)` | something at one place, here the slope at the beginning |
-  | `x[j]`, `columns` | the column with this number, and how many there are |
+- [Q-learning and SARSA](https://alihanesentas.github.io/ML-ViSSim/maze.html): Tabular agents in a maze. Click to place walls and see the value function change.
+- [Reinforcement learning algorithms](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=world): Monte Carlo, actor-critic, REINFORCE, PPO, DQN, Dyna-Q, double Q-learning and MCTS on a grid world.
+- [Cart-pole control](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=balance): Two learned controllers and LQR balance a pole on a cart, recover from a push, and swing it up.
+- [Multi-armed bandits](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=bandits): Thompson sampling, UCB, epsilon-greedy and a gradient bandit on six arms.
 
-- Choose the cost of a row or build it as well, with `p` for the prediction and `y` for the truth. It may use the
-  weights: `+ 0.1 * w1^2` is a ridge penalty. **Find its lowest point** needs no data.
-- **Solve an equation (PINN)** instead, also in the list of pages, with a physics-informed network (PINN). Type any differential equation, and the network,
-  its first weights and the conditions are made from it:
+### Evolutionary and swarm algorithms
 
-  | Type | for |
-  |---|---|
-  | `u'' + 0.6u' + 4u = 0`, `d²u/dt² = -u` | an equation in one variable |
-  | `u_t = 0.2 u_xx`, `∂u/∂t = ∂²u/∂x²` | one in several, up to three |
-  | `x' = x - x y` and `y' = x y - y` below it | a system, with up to four unknown functions |
-  | `u(0) = 1`, `u'(0) = 0`, `u(x, 0) = sin(pi x)` | conditions. The time comes last. Those that are missing are added |
-  | `k = 0.6` | the value of a number in the equation. Without it, it is 1 |
-  | `u = y` | the solution has to meet the measurements. The numbers of the equation are then looked for. With **Own table**, y is its target, and the variables have to be its columns |
+- [Evolutionary algorithms](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=offspring): Fifteen algorithms from the genetic algorithm to CMA-ES: selection, crossover, mutation and replacement, step by step.
+- [Ant colony optimization (TSP)](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=ants): The travelling salesman problem with ant colonies, a genetic algorithm, simulated annealing and 2-opt.
+- [Swarm optimization](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=swarms): Particle swarm, bee colony, bacterial foraging and others, and how shared information changes the search.
+- [Nature-inspired metaheuristics](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=zoo): Grey wolf, whale, bat and 29 others. Many are close variants of a few methods, and many are biased towards the centre of the search space.
+- [Genetic algorithms on bit strings](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=genes): Genetic algorithm, PBIL, UMDA, BOA, tabu search and others on binary problems.
+- [Swarm intelligence](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=together): Ants on a double bridge, slime mould and flocking birds: global order from local rules.
+- [Symbolic regression](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=formula): Genetic programming in five encodings searches for a formula that fits the points.
+- [Neuroevolution](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=growing): NEAT, HyperNEAT and evolution strategies train networks without gradients.
+- [Multi-objective optimization](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=front): NSGA-II, SPEA2, MOEA/D and others approximate the Pareto front of two conflicting objectives.
+- [Novelty search](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=newness): Robots in a deceptive maze: objective-based search gets stuck, novelty search and MAP-Elites do not.
+- [Coevolution](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=arms): Two populations evolve against each other: sorting networks against test cases, predators against prey.
+- [Learning classifier systems](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=rules): XCS and ZCS evolve sets of readable rules. Negative selection as an immune-inspired detector.
 
-- **Made from it** shows the network and everything it has to fulfil, to change by hand. The number beside an equation
-  says how much it counts. The cost is the squared difference of its two sides.
-- **How it learns** shows the training from inside, at every step:
-  - what each neuron adds, and the network as their sum
-  - the left side of the law minus the right one, at every place. Where it is 0 the law holds
-  - one step in numbers, at a place you choose: the answer of the network and its slopes, the same put into the
-    equations, what that costs, and the weights that move the most
-- **Range** lets the training begin with the first piece of the time and add the others in the first half of the steps. All
-  at once, a network can fall down to a wrong solution that fulfils the law as well, such as 0 for ever. Six starts each, a start
-  counts as right with an error below 5 %:
+### Time series and state estimation
 
-  | Law, up to | All at once | In 5 pieces |
-  |---|---|---|
-  | growth to a limit, t = 5 | 0 of 6 | **6 of 6** |
-  | growth to a limit, t = 10 | 1 of 6 | **6 of 6** |
-  | two resting places, u' = u − u³, t = 8 | 3 of 6 | **6 of 6** |
-  | an illness that spreads, t = 20 | 2 of 6 | **5 of 6** |
-  | a push that swings, u' = −u + sin(2t), t = 10 | **5 of 6** | 3 of 6 |
-  | a spring, t = 6 | **6 of 6** | 5 of 6 |
-  | a spring t = 12, an oscillator of van der Pol t = 10, hunters and prey t = 12 | 0 of 6 | 0 of 6 |
+- [Kalman and particle filters](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=tracking): State estimation from noisy measurements, also with a hidden Markov model.
+- [Time series forecasting](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=forecast): ARIMA, Holt–Winters and least squares, with 95 % prediction intervals.
+- [Forecasting chaos (Lorenz)](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=chaos): Reservoir computing predicts the Lorenz system for a while, until small errors have grown.
 
-  So it is no cure for everything. A long range with many swings needs more neurons and more steps first. It cannot be
-  chosen where conditions stand at two ends or measurements hold the solution.
-- **Can this answer be trusted?** A box beside the picture says so at the end of the training. If there is a solution to compare
-  with, it has the last word. If there is none, it looks for signs:
-  - a law that is broken at its worst place by more than a fifth of its terms, which a low mean cost hides
-  - a value at the beginning or at an edge that is missed
-  - a cost that is ten times as high at new places
-  - **Ask four more networks:** they learn the same with other first weights, two of them with the other **Range**. If one
-    fulfils the law at least about as well and says something else, one of the two is wrong. Their curves appear in the picture
+## Common features
 
-  With limits set on other laws, this was tried on 128 trainings with 8 laws it had not seen. The first three signs found 45 % of
-  the wrong answers, and with the four networks 84 %. None of the 80 right ones was called wrong. So silence is no proof: when all networks
-  roll into the same wrong valley, nothing speaks against it.
-- Below, **Every equation** shows what each of them costs and how hard it pulls at the weights. If a condition pulls much
-  harder than the law, change the number beside it. **Numbers of the law** shows how a friction is found.
-- The found solution is compared with a classical one: Runge–Kutta or collocation for one variable, differences for a time
-  and a place or for two places. If neither fits, or if its answer still changes on a finer grid, the page says why. A solution you know can be typed in as well.
-- Drag a weight: the white curve follows at once, and its cost is shown. **Go on from here** begins the next walk
-  where the first algorithm stands.
-- Make rows from a rule with up to 12 columns, noise and outliers, or open a CSV with up to 40 columns and 5,000 rows.
-  A part of the rows is held back, and the cost on it is shown beside the other.
-- **More about the data**: another kind of noise, noise that grows, rows that lie evenly or mostly in the middle, a gap
-  without rows, and columns that are alike.
-- **More about the training**: how many rows a step sees, and a penalty on squared (ridge) or absolute weights (lasso).
-- Let up to four of 34 algorithms learn it, or a rule of your own. Keep a weight as it is by taking away its tick.
-- **Surface** shows the cost over any two of the weights. The others stay where the walk ended, or where it was at the
-  step you choose with **Cut here**. **Predictions** shows the model against the data, and
-  **Map** what it says everywhere over two of the columns.
-- **Every weight** lists all numbers, and saves every step as a CSV.
-- The link in the address bar brings all of it back, except a table: that never leaves your computer.
+- **Examples** load settings that show one effect, with a note on what to look for.
+- The picture and the charts are interactive: play, pause or step through the computation, turn and zoom 3D views, click points to
+  read exact values. No page starts playing by itself.
+- **Save video** plays the run once and saves it as MP4 or WebM, depending on the browser, with the most important values in the
+  picture. The view can be turned meanwhile.
+- A small icon beside every control explains what the setting does. It appears when the pointer or the keyboard is on the control.
+- **Tour** gives an overview of the page in half a minute. A note on the first visit says that it is there.
+- The address stores all settings, so a reload or a copied link shows the same picture. Imported tables are not part of it and stay on
+  your computer.
+- Between two steps the picture moves in a straight line, for readability only. All values shown belong to computed steps.
 
-## What physics adds
+### Introduction in ten steps
 
-- Type equations of your own: one or several unknown functions of up to three variables, how it starts, what holds at the
-  edges, numbers, functions of your own such as `K(u) = k exp(u)`, and a push from outside.
-- Five networks learn at once, from the same first weights and the same measurements: from measurements only, the same
-  trained carefully (it chooses its penalty and when to stop by guessing measurements it leaves out), with start and edges,
-  with the equations, and from the equations alone. Next to them stand two that need no network: straight lines between
-  the measurements, and the equations solved by a classical method.
-- See the total loss as `L = w₁·L₁ + w₂·L₂ + …` with the numbers of the current step. Every term has a name, an equation, a
-  weight, points of its own, its share of the loss, and how hard it pulls at the weights. Change them, remove them, or add more.
-- The error is given for three parts: where it was measured, in a gap, and after the last measurement.
-- Every processor rounds a little differently, and a long training can make much of that. With first weights changed by a
-  hundred-trillionth, the network without equations was between 0.6 and 4.6 off after the last measurement of the first example,
-  and the one with them between 0.002 and 0.006. The careful network is not always the better one of the two without equations.
-- Let the truth follow other equations than the networks are told, and see when physics does harm.
-- Let the page find numbers that nobody knows, such as a rate of cooling.
-- "How much does it help?" repeats everything with 3 to 10 sets of measurements and first networks, for more measurements, more
-  noise, other weights, or a wrong number. It says so when there is no clear difference.
-- Take a table of your own. Its columns are measurements, places and times, or a push from outside. It stays on your computer.
-- The truth that the made measurements come from follows typed-in equations. How much the equations help there says nothing
-  about how well they describe the real world. Only a table of your own can tell that.
+The [list of pages](https://alihanesentas.github.io/ML-ViSSim/simulations.html#way) starts with ten steps for newcomers. Each step has one page, one example and
+one question. The step is shown above the settings, with a button that opens the example. The browser remembers the last step.
 
-## A whole network
+1. Gradient descent and the learning rate (*Optimizers on a cost surface*)
+2. Local minima and momentum (*Optimizers on a cost surface*)
+3. Comparing optimizers (*Optimizer comparison*)
+4. Overfitting and test error (*Decision boundaries*)
+5. Hidden neurons and decision boundaries (*Neural network (MLP)*)
+6. Learned features in a CNN (*Digit recognition (CNN)*)
+7. Clustering without labels (*Clustering*)
+8. Reinforcement learning (*Q-learning and SARSA*)
+9. Generative models: diffusion (*Diffusion model*)
+10. Writing your own model (*Playground*)
 
-The second page trains a network with up to 8 layers of 32 neurons. Everything on it is calculated by
-a real training, with slopes from backpropagation; nothing is a prepared animation.
+A step is one line in `frontend/js/core/way.js`, and so is the hint after which step a category is easy to follow.
 
-- See what every neuron answers for every place of the data, and how strong each connection is, epoch by epoch.
-- Choose **16 starts** and the same training begins 16 times with other numbers. The networks learn next to
-  each other, and one sees how much of a success was luck. Click one to look into it.
-- Choose **Algorithms** and the same training runs once with each of 20 algorithms, from gradient descent to
-  Lion, LAMB and Muon, each at a learning rate that suits it.
-- Open **Split** and the points part into train, validation and test, each with its live score. The same
-  training runs with 16 splits, so one sees how far a score can lie from the one on 2,000 new points.
-  **Best of 16** lets validation choose one of 16 networks, and shows why the test must not take part in that.
-- Open **Folding** to see how it does that. The network lays the plane of the data over a sheet and folds it
-  layer by layer, until one flat cut parts the two colours. The sheet follows every epoch. A layer with
-  more than three neurons is seen from the three directions that hold most of it, and the page says how much.
-- Watch **signals** run through it: the way of one point, with the real answer of every neuron and the
-  share of every connection. Click a point to send that one.
-- Choose the **features** the network is given of a point: x₁, x₂, their squares and product, waves, or **any formula of x1 and x2 that you type in**,
-  such as `sin(x1) * x2`. A network can have up to 32.
-- Type in an **activation of your own**, any formula of z such as `z * sigmoid(z)`. The network learns with its exact slope.
-- Choose the shape **Own points** to draw the data, or take it from a CSV with two columns of numbers and one with two
-  classes. Three in ten points are kept aside to stand for new ones. A table never leaves your computer.
-- Choose the layers, activation, first weights, algorithm, learning rate, batch, penalty and data.
-- Compare the loss on the network's own points with that on 1,000 new ones: where they part, it
-  begins to learn by heart.
-- See the length of the slope in every layer, and how it vanishes in a deep sigmoid network.
-- See the loss surface in the plane of the two main directions of the training. The page says how
-  much of the way lies in this plane. The ball stands at its real loss, on or off the surface.
+### Guide
 
-![Sixty points parted into train, validation and test, and the scores of sixteen such splits](images/split.png)
+[`guide.html`](https://alihanesentas.github.io/ML-ViSSim/guide.html) covers all pages in ten chapters, in the order of the ten steps. An example opened
+from the guide shows its section beside the picture, with a link to the next one. **This page in the guide**, in the list of pages, leads
+to the section of the current page.
 
-![The way of the training down the loss surface](images/loss.png)
+## Optimization
 
-![A network that has learned two spirals](images/network.png)
+### Optimizers on a cost surface
 
-![Sixteen small pictures, four of them with the right answer](images/wall.png)
+- Generate data from a pattern or a formula, or import a CSV table, choose a model, and compare up to four optimizers. The plus at the
+  upper right of the picture adds one.
+- Type a function of your own. Every other name in it becomes a parameter with a slider, and the surface changes with it. A random
+  surface can be generated as well.
+- Type an update rule of your own, line by line, and compare it with the known ones. The page writes back how it reads the rule and what
+  the rule does.
+- Choose a transparent surface, a solid block or a contour map. Click a step to read its w0, w1 and cost. Move the pointer near a step to see its w0 and w1.
+- Double-click the surface to set the start, or double-tap on a phone.
+- Every built-in model has settings: loss, L1 and L2 penalty, power, activation, number of neurons, shape of the test functions and more.
+- Learning rate schedules: ten, from a constant rate to one cycle. **Steps** shows the rate next to the length of every step.
+- **Formula** writes out the current step with its numbers. *0.9 · 4.8056 + (1 − 0.9) · 28.61* can be checked with a calculator.
+- **Log** lists all steps. A click on a row, or the arrow keys, select a step. All steps can be saved as CSV.
+- **Save as a notebook** exports data, surface and algorithms as plain NumPy for Jupyter or Google Colab. The notebook compares its result
+  with the page, and with PyTorch where it has the same algorithm.
+- The arrow at every ball is the direction of steepest descent, with the angle between it and the next step.
+- **Bowl** shows the local quadratic model of a step: the step goes to its minimum. The learning rate is the width of that parabola, and
+  Newton's method measures it.
+- **Batch** shows, for stochastic gradient descent, the cost surface of the next mini-batch. Its rows are marked in the data.
+- **Swarm** starts 256 runs all over the surface. The colour shows the minimum in which each one ends.
+- **Loss curves** shows slices of the surface along w0 and w1, the gradient at every ball, and the cost of every single row.
+- The page also shows the exact minimum, the largest stable learning rate, the error of the drawn surface, and how far the noise in the
+  data could move the minimum.
+- Further tabs: 25 learning rates at once, runs from a grid of 144 starts, and cross-validation for models without a cost surface
+  (k-nearest neighbours, decision tree, random forest).
+- Population methods such as particle swarm or CMA-ES show all their points at every step.
 
-## A learning agent
+![A narrow and a wide quadratic model below a ball on a surface](images/bowl.png)
 
-The third page lets agents learn to cross a maze by trying. Every place stands as high as the value
-the agent has for it, and every move changes exactly the number it really changed.
+![256 balls end in four minima, each in the colour of its minimum](images/swarm.png)
 
-- Compare Q-learning, SARSA and expected SARSA in rooms, narrow mazes, a stony field or along a cliff,
-  with pits, a price for every move and a slippery floor.
-- Switch on **All ways**: a light from every place follows the best moves the agent knows. Its colour tells
-  whether they lead to the goal, into a pit or in circles, and a list counts them.
-- Click a place to put or remove a wall, and the agents learn the new maze.
-- See the learned values, the true ones from value iteration, and the error between them.
-- See what the learned way really brings on average, calculated and not estimated from walks.
+### Optimizer comparison
 
-![Lights cross a maze, some to the goal and some in circles](images/maze.png)
+All optimizers run on the same surface from the same start, each on a small map.
 
-## Side by side
+- Click a map to set the start, choose another surface or type one.
+- **Same evaluations** gives all algorithms the same number of function and gradient evaluations. One step of a swarm needs dozens of
+  function evaluations, one step of gradient descent a single gradient.
+- **Ranking** lists the number of steps and evaluations until convergence, with a link to watch a run in 3D.
+- All learning rates can be scaled together, for example by ten, or follow a schedule.
 
-The page *Side by side* shows two to four surfaces next to each other: the same model with other settings, or
-another algorithm on the same surface. All are real surfaces and walks from the same start.
+### Cost surface comparison
 
-- They turn, zoom and play together, so each one is seen from the same side at the same step.
-- With **One height scale** the same height is the same cost everywhere. With **Own scales** each surface
-  fills its box. The page always says which one is shown and what it covers.
-- Below, one chart holds the cost of all walks, and a table where each of them ended and how far that is
-  from the lowest point.
+Two to four surfaces side by side: the same model with different settings, or another algorithm on the same surface.
 
-## Drawing borders
+- All surfaces rotate, zoom and play together.
+- With **One height scale** the same height is the same cost everywhere. With **Separate scales** each surface fills its box.
+- A chart shows the cost of all runs, and a table their end points and distances to the minimum.
 
-The page *Drawing borders* teaches ten classifiers to tell two classes of points apart: the perceptron, support
-vectors, naive Bayes, LDA, QDA, nearest neighbours, a decision tree, a random forest, AdaBoost and gradient boosting.
+### MCMC sampling
 
-- Watch every step: a line that turns, the points that hold the street, the cuts of a tree, the points that grow
-  heavy. The colour of a place is the answer there, and the stronger it is, the surer.
-- Some points are kept for the test, so you see when a method only learns by heart.
-- Click in points of your own, or give some of them the wrong label.
-- Open **All ten** for the border of every method on the same points, and **One setting** to see how the test
-  changes with it.
+The fraction of samples in the wrong place after 600 evaluations of the density for each of 100 chains, with the best of three or four
+step sizes, mean of 3 seeds:
 
-## Finding groups
-
-The page *Finding groups* looks for groups in points without labels, with k-means, a mixture of Gaussians (EM) or
-DBSCAN, and shows every single step of the real calculation.
-
-- Watch centres move and leave a trail, ellipses turn into the shape of their points, or DBSCAN walk
-  from neighbour to neighbour. A point that belongs to several groups gets a mixture of their colours.
-- Make blobs of different size, width and stretch, take another shape, or click in points of your own.
-  Drag a centre to start from there.
-- Look at the surface over the plane: the density of the mixture, the squared distance to the nearest
-  centre, or the number of neighbours.
-- See how the same search ends from up to 200 starts, how many of them get stuck, and open any result.
-- Compare BIC, silhouette and inertia for one to eight groups.
-
-## Forty-five labs
-
-These pages share one screen: a picture for every step, charts below it, and **All methods**, which runs all of them
-on the same data. The list at the upper left opens them.
-
-| Lab | Methods |
-|---|---|
-| When a PINN goes wrong | all at once, longer piece by piece, asking where the law is broken |
-| One network for every setting | the law for every k, a new network for each k, copies of finished solutions |
-| Where to measure next | Bayesian PINN, twelve PINNs that vote, the same network without the law |
-| Draw it, solved at once | DeepONet, one table of numbers (least squares), the most similar example |
-| Finding the law | sparse identification (SINDy) from slopes and in its weak form |
-| Keeping the energy | ordinary network, Hamiltonian network |
-| Layers that flow | neural ODE, residual network |
-| Curves and doubt | Gaussian process, Bayesian regression, ridge, lasso, support vector regression, gradient boosting |
-| The error that falls twice | smallest weights that fit, with a penalty, gradient descent, all weights trained |
-| Filling the holes | matrix factorization with alternating least squares and stochastic gradient descent |
-| Groups by nearness | hierarchical grouping, mean shift, spectral grouping |
-| Many directions to two | t-SNE, UMAP, PCA, self-organizing map, autoencoder |
-| Known by their friends | graph network (GCN), label spreading, PageRank |
-| Reading digits | convolutional network, full network, softmax regression |
-| Odd ones out | isolation forest, local outlier factor, robust Gaussian |
-| Words as places | word2vec as skip-gram and CBOW, counting with PMI and SVD |
-| Networks with a memory | LSTM, GRU, plain RNN |
-| Remembering pictures | Hopfield network, modern Hopfield network, restricted Boltzmann machine |
-| Where points come from | normalizing flow, variational autoencoder, kernel density |
-| Eight ways to act | actor-critic, REINFORCE, PPO, deep Q-network, Dyna-Q, double Q-learning, Monte Carlo, tree search |
-| Keeping it upright | learning through the physics, learning by trying (evolution), formula (LQR) |
-| Try or stay | Thompson sampling, UCB, epsilon-greedy, gradient bandit |
-| Following the unseen | Kalman filter, particle filter, hidden Markov model with Viterbi |
-| What comes next | ARIMA, Holt–Winters, least squares with waves |
-| How far ahead | the law with a start that is a little off, echo state network, learned products |
-| Generation by generation | genetic algorithm, also with sharing and on islands, evolution strategies with the rule of one fifth and with inherited steps, evolutionary programming, differential evolution, JADE, SHADE, L-SHADE, CMA-ES, natural evolution strategy, cross-entropy, cultural algorithm, clonal selection, pure chance |
-| Ants find the way | ant system, ant colony system, max-min ant system, genetic algorithm with order crossover, memetic algorithm, simulated annealing, 2-opt, random tours |
-| Swarms | particle swarm, also in a ring, ants without ways (ACO_R), artificial bee colony, Bees Algorithm, bacterial foraging, glowworms, fish school, stochastic diffusion, pure chance |
-| New names, old ideas | harmony search, fireflies, bats, cuckoos, grey wolves, whales, moths, ant lions, salps, sine cosine, Harris hawks, gravitational search, teaching and learning, biogeography, Jaya, flower pollination, black hole, invasive weeds, imperialist competition, cats, multi-verse, fireworks, brain storm, dragonflies, grasshoppers, slime mould, arithmetic optimization, equilibrium, marine predators, sparrows, butterflies, elephants, and four well-known ones beside them |
-| Bits that breed | genetic algorithm with one cut or even crossing, memetic algorithm, (1+1), simulated annealing, tabu search, PBIL, UMDA, compact genetic algorithm, ECGA, BOA, pure chance |
-| No one in charge | ants on two bridges, slime mould as a net of tubes, slime mould of particles, flock of birds (boids), birds that make mistakes (Vicsek) |
-| Formulas that breed | genetic programming, Cartesian genetic programming, linear genetic programming, gene expression programming, grammatical evolution, pure chance |
-| Networks that grow | NEAT, HyperNEAT, genetic algorithm on the weights, evolution strategy as at OpenAI, evolution of shapes in which the oldest dies, the slope for comparison, pure chance |
-| Many best answers | NSGA-II, SPEA2, MOEA/D, SMS-EMOA, a particle swarm with a store, one sum after the other, pure chance |
-| Looking for the new | the nearest to the goal, novelty search, newness and goal together, novelty with local competition, MAP-Elites, pure chance |
-| An arms race | networks against tests that breed, the same with a memory, tests by chance, all tests, pure chance, hunters and prey, hunters and prey with a memory |
-| Rules that fight | XCS, ZCS, whole lists of rules that breed, detectors by negative selection, lists by pure chance |
-| What is forgotten | just going on, holding all weights, EWC, SI, a whole table of springs (Laplace), asking the old self (LwF), keeping a few examples, everything again |
-| Fooling a network | many small steps (PGD), one step (FGSM), over the nearest border (DeepFool), only a few dots, made for another network, pure chance |
-| Cutting a network down | the smallest go, size times slope, the least harm (OBD), whole neurons, the lottery ticket, the same from another start, pure chance |
-| Walking a hill by chance | Metropolis, Langevin, Langevin with the question at the end (MALA), Hamiltonian Monte Carlo, Gibbs, parallel tempering, only the slope |
-| Learning to learn | MAML, the short way (FOMAML), Reptile, simply learning all of them, without practice |
-| Which one to ask | where it is least sure, where many voices differ, where it has never been, least sure and now and then by chance, by chance |
-| Learning without names | pull and push on a plane (t-SimCNE), on a circle (SimCLR), pull and keep the spread (VICReg), only pull, without learning (PCA) |
-| Teacher and student | the teacher's answers (distillation), the teacher's numbers, pictures without a name, only the names |
-
-In *Curves and doubt* and *Groups by nearness* a click adds points of your own, in *Where to measure next* it chooses the place. In *Draw it, solved at once* you draw a whole curve.
-
-*When a PINN goes wrong* trains ten networks with other first weights on the same equation, so one sees how much is luck.
-How many of 50 networks have found the solution to 5 %, with the settings of the examples and five seeds:
-
-| Equation | All at once | Longer piece by piece | Asking where the law is broken |
+| | Correlated Gaussian | Banana-shaped | Two modes, all chains start in one |
 |---|---|---|---|
-| Growth with a limit, up to t = 8 | 18 | **49** | 20 |
-| A short push | 4 | 13 | **33** |
-| A spring, up to t = 20 | **40** | 13 | 29 |
+| Metropolis | 3 % | 3 % | **3 %** |
+| Langevin (unadjusted) | 2 % | 12 % | 69 % |
+| Langevin with Metropolis correction (MALA) | 3 % | 5 % | 70 % |
+| Hamiltonian Monte Carlo (HMC) | 3 % | 4 % | 70 % |
+| Gibbs sampling | **2 %** | **2 %** | **3 %** |
+| Parallel tempering | 5 % | 3 % | 4 % |
 
-There is no help that fits every equation. The cost where the law is asked stands beside the cost everywhere: with the push the
-second one gives a warning, with the growth neither does.
+Metropolis only crosses between the modes with steps so large that 9 of 10 are rejected, and Gibbs only because the two modes overlap slightly in
+one coordinate. The gradient does not help there, because it leads back to the mode the chain is in.
 
-In *One network for every setting* a number k of the equation is an input of the network, like the time. After one training the
-slider of k changes the solution at once. The error over all k from 0 to 2, middle of ten seeds:
+## Custom models and PINNs
 
-| Equation | Learns the law | Copies 4 solutions | Copies 8 | Copies 12 |
+### Playground
+
+- Build a formula from symbols: fractions, powers, roots, sums, layers, conditions, derivatives and integrals. **Building blocks** insert whole
+  models such as a hidden layer or a Fourier series.
+- Or type: `/` makes a fraction, `^` a power, `_` an index and `sum(` a sum. The arrow keys move in and out of every box, and **Text** shows the
+  formula as plain text.
+- Every name that is not a column of the data becomes a trainable weight, up to 120 of them. `w[i]` in a sum over `i` is a separate weight for
+  every `i`.
+
+  | Input | Meaning |
+  |---|---|
+  | `sum(k, 1, 5, a[k] * sin(k*x))`, `prod(…)` | a sum or a product with an index |
+  | `h[i] = tanh(w[i]*x + b[i])` | an intermediate line, used as `h[i]` below. The last line is the model |
+  | `f(u) = u * exp(-u)` | a function of your own, used as `f(2x)` |
+  | `if(x > c, a, b)` | a condition |
+  | `diff(f(x), x)` | the exact derivative |
+  | `int(t, 0, x, exp(-t^2))` | an integral |
+  | `at(diff(p, t), t, 0)` | a value at a point, here the derivative at t = 0 |
+  | `x[j]`, `columns` | the column with this number, and the number of columns |
+
+- Choose the loss of a row or write it, with `p` for the prediction and `y` for the true value. It may use the weights: `+ 0.1 * w1^2` is a ridge
+  penalty. **Minimize a function** needs no data.
+- Generate rows from a formula with up to 12 columns, noise and outliers, or open a CSV with up to 40 columns and 5,000 rows. A part of the rows is
+  held out as test data.
+- Data settings: distribution and growth of the noise, distribution of the inputs, a gap without rows, correlated columns. Training settings: batch
+  size, L2 and L1 penalty.
+- Up to four of 34 algorithms, or an update rule of your own, train the model. Unchecked weights stay fixed.
+- Drag a weight and the curve and its cost change immediately. **Continue from here** starts the next run at the current weights of the first algorithm.
+- **Cost surface** shows a 2D slice over any two weights, **Predictions** the model and the data, **Map** the prediction over two columns, and
+  **Every weight** a table that can be saved as CSV.
+
+### PINN equation solver
+
+Type any differential equation. The network, its initial weights and the conditions are generated from it:
+
+| Input | Meaning |
+|---|---|
+| `u'' + 0.6u' + 4u = 0`, `d²u/dt² = -u` | an ordinary differential equation |
+| `u_t = 0.2 u_xx`, `∂u/∂t = ∂²u/∂x²` | a partial differential equation in up to three variables |
+| `x' = x - x y` and `y' = x y - y` below it | a system with up to four unknown functions |
+| `u(0) = 1`, `u'(0) = 0`, `u(x, 0) = sin(pi x)` | conditions. Time is the last variable. Missing conditions are added |
+| `k = 0.6` | the value of a parameter, 1 if not given |
+| `u = y` | the solution has to fit measurements, and the parameters of the equation are estimated. With **Own table**, y is the target, and the variables have to be columns |
+
+- The generated network and all loss terms can be edited. The number beside an equation is its weight. The cost is the mean squared residual.
+- **Neurons** shows the training from inside, at every step: the output of each neuron and their sum, the residual at every position, and one step
+  with its numbers at a position you choose.
+- **Range** trains on the first part of the time range and extends it during the first half of the steps. On the whole range at once, a network can converge to a
+  wrong solution that also satisfies the equation, such as 0. Six initializations each, correct means an error below 5 %:
+
+  | Equation, up to | Whole range | 5 pieces |
+  |---|---|---|
+  | logistic growth, t = 5 | 0 of 6 | **6 of 6** |
+  | logistic growth, t = 10 | 1 of 6 | **6 of 6** |
+  | two stable states, u' = u − u³, t = 8 | 3 of 6 | **6 of 6** |
+  | epidemic model, t = 20 | 2 of 6 | **5 of 6** |
+  | oscillating input, u' = −u + sin(2t), t = 10 | **5 of 6** | 3 of 6 |
+  | damped spring, t = 6 | **6 of 6** | 5 of 6 |
+  | damped spring t = 12, Van der Pol t = 10, Lotka–Volterra t = 12 | 0 of 6 | 0 of 6 |
+
+  So it does not help in every case. A long range with many oscillations needs more neurons and more steps first. The option is not available with
+  conditions at both ends or with measurements.
+- **Check the solution** reports whether the result is reliable. If a reference solution exists, the error against it decides. Otherwise the page looks for:
+  - a residual above a fifth of the terms of the equation at its worst point, which a low mean cost can hide
+  - an initial or boundary value that is missed
+  - a cost that is ten times as high at new points
+  - **Compare with four more networks:** they are trained on the same equation with other initial weights, two of them with the other **Range**. If one of
+    them has a similar residual but another solution, one of the two is wrong
+
+  With thresholds set on other equations, this was tested on 128 trainings with 8 new equations. The first three signs found 45 % of the wrong solutions, and
+  with the four networks 84 %. None of the 80 correct solutions was rejected. A missing warning is therefore not a proof: if all networks converge to the same
+  wrong solution, nothing shows it.
+- **Loss terms** shows the share and the gradient norm of each equation, **Estimated parameters** how an unknown coefficient converges.
+- The reference solution comes from a classical method: Runge–Kutta or collocation for one variable, finite differences for two. If none applies, or if its result
+  still changes on a finer grid, the page says why. A known solution can be typed in.
+
+### Physics-informed loss
+
+- Type equations with one or several unknown functions of up to three variables, initial and boundary conditions, parameters, functions such as
+  `K(u) = k exp(u)`, and an external forcing.
+- Five networks are trained at once from the same initial weights and the same measurements: on the measurements only, the same with early stopping and weight decay
+  chosen on a validation split, with initial and boundary conditions, with the equations, and on the equations alone. Two methods without a network are shown as well:
+  linear interpolation and the numerical solution.
+- The loss is shown as `L = w₁·L₁ + w₂·L₂ + …` with the values of the current step. Every term has a name, an equation, a weight, its own collocation points, its share
+  of the loss and its gradient norm. Terms can be changed, removed and added.
+- The error is reported for three regions: between the measurements, in a gap, and beyond the last measurement.
+- Rounding differs between processors, and a long training can amplify it. With initial weights changed by 10⁻¹⁴, the error of the network without equations after the
+  last measurement of the first example was between 0.6 and 4.6, and that of the network with equations between 0.002 and 0.006. The regularized network is not always the
+  better one of the two without equations.
+- The data can follow other equations than the networks are given, which shows when physics makes the result worse.
+- Unknown parameters, such as a cooling rate, can be estimated.
+- **Repeated runs** trains everything with 3 to 10 sets of measurements and initial weights, for more measurements, more noise, other weights or a wrong parameter. It says so
+  when there is no clear difference.
+- A table of your own can hold measurements, positions, times and an external forcing.
+- Generated measurements come from the equations you type. How much the equations help there says nothing about how well they describe reality. Only your own data can show that.
+
+## Scientific machine learning
+
+### PINN failure modes
+
+Ten networks with different initial weights are trained on the same equation, to show how much depends on chance. How many of 50 networks reach the solution within 5 %, with
+the settings of the examples and five seeds:
+
+| Equation | Fixed collocation points | Curriculum in time | Residual-based sampling |
+|---|---|---|---|
+| Logistic growth, up to t = 8 | 18 | **49** | 20 |
+| A short pulse | 4 | 13 | **33** |
+| Damped oscillator, up to t = 20 | **40** | 13 | 29 |
+
+No method helps for every equation. The page shows the residual at the collocation points and everywhere: for the pulse the second value gives a warning, for the logistic
+equation neither does.
+
+### Parametric PINN
+
+A coefficient k of the equation is an input of the network, like the time. After one training the slider of k changes the solution without retraining. Error over all k from 0
+to 2, median of ten seeds:
+
+| Equation | PINN with k as an input | Fit to 4 solutions | 8 solutions | 12 solutions |
 |---|---|---|---|---|
-| A spring with friction k | 0.7 % | 71 % | 8 % | 0.3 % |
-| Growth with speed k | 0.2 % | 7 % | 0.7 % | 0.1 % |
-| A push that swings | 0.2 % | 67 % | 11 % | 1.8 % |
+| Damped oscillator, friction k | 0.7 % | 71 % | 8 % | 0.3 % |
+| Logistic growth, rate k | 0.2 % | 7 % | 0.7 % | 0.1 % |
+| Driven system, relaxation rate k | 0.2 % | 67 % | 11 % | 1.8 % |
 
-So a network can also learn from finished solutions, if somebody has calculated enough of them. For a k beyond its training
-neither is of use, and the law, which can be checked without knowing the solution, says so.
+A network can also be trained on known solutions, if enough of them are available. For values of k outside the training range neither works, and the residual, which can be
+evaluated without knowing the solution, shows this.
 
-In *Where to measure next* a network says how unsure it is, and chooses the place of the next measurement itself. The error of the
-curve in the middle of 20 seeds, with measurements that are 5 % off:
+### PINN uncertainty
 
-| A swing, after | 0 | 2 | 4 | 6 | 10 measurements |
+The network estimates its uncertainty and chooses the position of the next measurement. Click to choose it yourself. Median error over 20 seeds, with a measurement noise of 5 %:
+
+| Damped oscillation, after | 0 | 2 | 4 | 6 | 10 measurements |
 |---|---|---|---|---|---|
 | Bayesian PINN | 100 % | **4 %** | 3 % | 2 % | 3 % |
-| Twelve PINNs | 100 % | 86 % | 53 % | 17 % | 4 % |
-| Without the law | 100 % | 131 % | 129 % | 99 % | 22 % |
+| Ensemble of twelve PINNs | 100 % | 86 % | 53 % | 17 % | 4 % |
+| Without the equation | 100 % | 131 % | 129 % | 99 % | 22 % |
 
-Twelve networks that agree need not be right: before the third measurement nearly the whole curve lies outside of their band.
-Along a greenhouse, where only the two ends are unknown, two sensors at places of its own choice leave an error of 7 %, and two
-spread evenly 44 %. If something happens that the law does not know, the band stays narrow and is wrong. Only less trust in the
-law helps.
+An ensemble that agrees can still be wrong: before the third measurement almost the whole true curve lies outside its band. Along a greenhouse, where only the two ends are
+unknown, two adaptively placed sensors leave an error of 7 %, two evenly spaced ones 44 %. If something happens that the equation does not contain, the band stays narrow around a
+wrong solution. Only a larger tolerance of the equation helps.
 
-In *Draw it, solved at once* a network has learned what follows from a push, for every push of a kind and not for one. Draw one, and
-the answer comes without any training. The error for pushes it has not seen, in the middle of 8 seeds:
+### Operator learning (DeepONet)
 
-| | Stiff spring | A push that jumps | Fast shaking | Heated rod |
+The network learns the map from a forcing function to the solution. Draw a forcing, and the solution is computed without training. Median error over 8 seeds for forcings that
+were not in the training data:
+
+| | Stiffening spring | Step-shaped forcing | High-frequency forcing | Heated rod |
 |---|---|---|---|---|
 | DeepONet, 1000 examples | **8 %** | **12 %** | 205 % | 3 % |
-| One table of numbers (least squares) | 38 % | 73 % | 177 % | **0 %** |
-| The most similar example | 38 % | 32 % | 148 % | 29 % |
+| Linear map | 38 % | 73 % | 177 % | **0 %** |
+| Nearest neighbour | 38 % | 32 % | 148 % | 29 % |
 | DeepONet, 50 examples | 38 % | 29 % | 322 % | |
 
-The spring gets stiffer, so no table fits it. The rod obeys a linear law, and there a network is not needed. Fast shaking is unlike
-everything in the examples, and none of the three knows what to do with it.
+The spring is nonlinear, so no matrix fits it. The rod follows a linear equation, and there no network is needed. The high-frequency forcing lies far outside the training data, and
+all three methods fail on it.
 
-*Finding the law* begins with measurements over time and a list of candidates such as x, x y or sin x. The candidate that is
-missed least goes, then the next one, until no other can. What is left is the equation. How often exactly the right terms
-were left, in 20 collections of noise, from slopes and in the weak form:
+### Equation discovery (SINDy)
+
+Starts with measurements over time and a library of candidate terms such as x, x y or sin x. The term whose removal increases the error least is dropped, and this repeats until the error
+grows too much. How often exactly the right terms remain in 20 noise samples, from derivatives and in the weak form:
 
 | | Noise 3 % | 5 % | 10 % | 15 % |
 |---|---|---|---|---|
-| A spring | 20 · 20 | 19 · 20 | 12 · **20** | 3 · **16** |
-| Hunters and prey | 20 · 20 | 20 · 20 | 9 · **18** | 1 · **9** |
-| A pulse (Van der Pol) | 20 · 20 | 18 · 20 | 2 · 7 | 2 · 6 |
-| A pendulum, with sines | 16 · 18 | 16 · 15 | 7 · **13** | 2 · **9** |
-| Growth | 19 · 20 | 14 · 19 | 5 · **12** | 0 · 8 |
-| Butterfly (Lorenz), powers up to 2 | 20 · 19 | 17 · 13 | 3 · 4 | 0 · 0 |
+| Damped oscillator | 20 · 20 | 19 · 20 | 12 · **20** | 3 · **16** |
+| Lotka–Volterra | 20 · 20 | 20 · 20 | 9 · **18** | 1 · **9** |
+| Van der Pol | 20 · 20 | 18 · 20 | 2 · 7 | 2 · 6 |
+| Pendulum, with sines | 16 · 18 | 16 · 15 | 7 · **13** | 2 · **9** |
+| Logistic growth | 19 · 20 | 14 · 19 | 5 · **12** | 0 · 8 |
+| Lorenz, powers up to 2 | 20 · 19 | 17 · 13 | 3 · 4 | 0 · 0 |
 
-A law can only be found if its terms are among the candidates. The page also takes a table of your own (CSV): the time, and up
-to three columns that change with it. It stays on your computer.
+An equation can only be found if its terms are in the library. The page accepts your own CSV table with the time and up to three variables.
 
-In *Keeping the energy* two networks learn from the same 100 noisy places how something moves, and then go on alone for a
-time of 60, about 15 swings. How far the energy was off at most, with 20 seeds:
+### Hamiltonian neural network
 
-| | Ordinary network | Hamiltonian network |
+Two networks learn from the same 100 noisy states and then predict the motion for a time of 60, about 15 periods. Largest energy error, with 20 seeds:
+
+| | Plain network | Hamiltonian network |
 |---|---|---|
-| Slopes of a pendulum, off in the middle | 3.0 % | 2.4 % |
-| A pendulum: energy off, in the middle | 34 % | **2 %** |
-| A spring | 54 % | **3 %** |
-| Two valleys | 100 % | **14 %** |
+| Error of the derivatives of a pendulum, median | 3.0 % | 2.4 % |
+| Pendulum: energy error, median | 34 % | **2 %** |
+| Spring | 54 % | **3 %** |
+| Double well | 100 % | **14 %** |
 
-With friction it is the other way round: the Hamiltonian network cannot lose energy, so it is wrong, and the page shows that.
+With friction it is the other way round: the Hamiltonian network cannot lose energy and is wrong, and the page shows that.
 
-In *Layers that flow* a disc has to be parted from the ring around it. A flow never tears the plane, so in the plane it cannot
-get the disc out without opening the ring. Of 4000 fresh points, with 20 seeds:
+## Supervised learning
 
-| | Wrong, in the middle | Wrong, at worst | Seeds with none wrong |
-|---|---|---|---|
-| Neural ODE in the plane | 0.9 % | 3.3 % | **0** of 20 |
-| Neural ODE with one more direction | **0 %** | 0.2 % | **18** of 20 |
-| Residual network in the plane | 1.6 % | 3.3 % | 3 of 20 |
-| Residual network with one more direction | 0 % | 2.1 % | 12 of 20 |
-| Neural ODE in the plane, trained with a single step | 7.4 % | 26.7 % | 0 of 20 |
+### Decision boundaries
 
-The last one looks fine as long as it is run with that same step (1.3 % in the middle). It has learned a jump and not a flow.
+Ten classifiers for two classes in 2D: perceptron, support vector machine, naive Bayes, LDA, QDA, k-nearest neighbours, decision tree, random forest, AdaBoost and gradient boosting.
 
-In *Keeping it upright* a cart has to hold a pole that falls by itself, and somebody pushes it twice. The same network is shown
-at four moments of its learning. With 20 seeds:
+- Every training step is shown: a moving line, the support vectors, the splits of a tree, the growing weights of misclassified points. The colour is the prediction, and a
+  stronger colour means a higher confidence.
+- Some points are held out for testing, so overfitting becomes visible.
+- Add your own points, or give some of them a wrong label.
+- **All ten** shows the boundary of every method on the same points, and **One setting** the test accuracy for every value of one hyperparameter.
 
-| | Practice | Holds a pole that nearly stands, and takes the pushes | Swings a hanging pole up | Starts in the map it can save, in the middle |
+### Double descent
+
+Networks with 1 to 1000 neurons are trained on the same 20 points. Median test error over 20 data sets:
+
+| | Best with fewer than 16 neurons | 20 neurons | 32 | 1000 |
 |---|---|---|---|---|
-| Learns through the physics | 55 minutes | **17** of 20 | 0 | 11 % |
-| Learns by trying | 160 hours | 15 of 20 | **12** of 20 | **78 %** |
-| Formula (LQR) | none | yes, up to about 35° | no | 10 % |
-
-Who knows the equations learns 170 times faster, but only near the middle. Asked to practise from everywhere, it learns nothing.
-A network counts here if it does so from nearly all of 200 starts (95 % standing, 80 % hanging).
-
-In *How far ahead* a small model of the weather is foretold. In a chaotic world a tiny error grows tenfold in 2.5 units of time, so
-better measurements buy little. For how long a forecast is right, in the middle of 20 seeds:
-
-| | Right for | From, to |
-|---|---|---|
-| The law itself, 3 digits of the start are right | 8.6 | 6.5 – 11 |
-| 6 digits | 16 | 15 – 18 |
-| 9 digits | 24 | 21 – 27 |
-| 12 digits | 32 | 26 – 34 |
-| Echo state network, 300 neurons, after 80 units of the past | **9.0** | 6.6 – 12 |
-| The same after 10 units | 4.2 | 1.2 – 9.7 |
-| The same with 50 neurons | 2.9 | 0.3 – 6.1 |
-| Learned products (28 numbers), after 10 units | 7.3 | 4.5 – 12 |
-
-Each forecast goes wrong in the end, but the networks go on to draw the right butterfly: they have learned the climate, not the
-weather of a certain day. With 50 neurons only 10 of 20 do.
-
-In *The error that falls twice* networks with 1 to 1000 neurons learn the same 20 points. How far the curve is off at new places, in
-the middle of 20 collections of points:
-
-| | Best with fewer neurons than 16 | 20 neurons | 32 | 1000 |
-|---|---|---|---|---|
-| Smallest weights that fit | 15 % | **382 %** | 27 % | 17 % |
-| The same, points without noise | 6 % | 19 % | 2 % | **1 %** |
-| With a penalty of 0.01 | 19 % | 15 % | 14 % | 17 % |
+| Minimum-norm least squares | 15 % | **382 %** | 27 % | 17 % |
+| The same, data without noise | 6 % | 19 % | 2 % | **1 %** |
+| Ridge regression, penalty 0.01 | 19 % | 15 % | 14 % | 17 % |
 | Gradient descent, 1000 steps | 22 % | 19 % | 15 % | **12 %** |
 | Gradient descent, 10 billion steps | 15 % | 31 % | 27 % | 17 % |
 
-Beyond the peak many weights fit all points, and the smallest are a calm curve. A penalty, or an early end, takes the peak away.
-When all weights are trained with Adam, no peak shows either.
+Beyond the peak many weights fit all points, and those with the smallest norm give a smooth curve. A penalty or early stopping removes the peak. When all weights are trained
+with Adam, there is no peak either.
 
-### Evolution and swarms
+### Active learning
 
-These labs show how methods learn that never see a slope: they make many tries, keep what is better, and tell each other about
-it. Many of them carry the name of an animal, and some are the same method under another name. The labs say so.
+Test accuracy after 25 queries, mean of 20 runs:
 
-In *Generation by generation* points look for the lowest place, and lines lead from parents to children. How many of 20 seeds arrive
-with 600 tries, on five kinds of ground:
+| | Two moons | A distant cluster | Random labels on the right |
+|---|---|---|---|
+| **Gaussian process** | | | |
+| Uncertainty sampling | **99.6 %** | **99 %** | **96 %** |
+| Query by committee | 99 % | 99 % | 91 % |
+| Farthest point (coverage) | 99 % | 99 % | 92 % |
+| Random sampling | 96 % | 98 % | 88 % |
+| **A small network** | | | |
+| Uncertainty sampling | **99 %** | 89 % | 83 % |
+| Query by committee | **99 %** | 90 % | **95 %** |
+| Farthest point (coverage) | **99 %** | **99 %** | 92 % |
+| Random sampling | 94 % | 96 % | 88 % |
 
-| | Bent valley | Narrow ditch | Many bowls | Trap |
+A network is confident even where it has no data. So it misses the distant cluster in 15 of 20 runs, and a committee of five networks still does in 12.
+
+## Unsupervised and graph learning
+
+### Clustering
+
+k-means, a Gaussian mixture (EM) and DBSCAN, with every iteration.
+
+- Centroids move and leave a trail, ellipses adapt to their points, and DBSCAN expands from neighbour to neighbour. A point that belongs to several clusters gets a mixture of
+  their colours.
+- Generate clusters of different size, width and stretch, choose another shape, or add your own points. Drag a centroid to set the initialization.
+- The surface over the plane shows the density of the mixture, the squared distance to the nearest centroid, or the number of neighbours.
+- Run the same method from up to 200 starts, see how many get stuck, and open any result.
+- Compare BIC, silhouette score and inertia for one to eight clusters.
+
+### Self-supervised learning
+
+No labels are used in training. The share of test digits whose ten nearest neighbours are mostly of the same class, median of 6 networks:
+
+| | Five digits | Shifted by one pixel | All ten | Shifted by one pixel |
+|---|---|---|---|---|
+| Contrastive, Euclidean (t-SimCNE) | **90 %** | **88 %** | 60 % | **56 %** |
+| Contrastive, on the unit circle (SimCLR) | 80 % | 75 % | 43 % | 40 % |
+| VICReg | 84 % | 82 % | 55 % | 51 % |
+| Positive pairs only | 37 % | 27 % | 21 % | 13 % |
+| PCA (no training) | 72 % | 35 % | **64 %** | 26 % |
+
+Two dimensions are too few for all ten digits. The effect of the training shows with shifted digits: the network has learned that a shift does not matter.
+
+## Neural networks
+
+### Neural network (MLP)
+
+A network with up to 8 layers of 32 neurons, trained with backpropagation.
+
+- The output of every neuron over the input plane and the strength of every connection, epoch by epoch.
+- **16 starts** repeats the training with 16 initializations. It shows how much of the result is chance. Click one to open it.
+- **Algorithms** trains the same network with each of 20 optimizers, from gradient descent to Lion, LAMB and Muon, each at a suitable learning rate.
+- **Split** divides the points into training, validation and test set. The same training runs with 16 splits and shows how far a score can be from the accuracy on 2,000 new points.
+  **Best of 16** selects one of 16 networks by its validation score, and shows why the test set must not be used for that.
+- **Folding** shows how each layer transforms the input plane until a straight cut separates the classes. A layer with more than three neurons is projected to the three directions
+  with the largest variance, and the page shows how much they cover.
+- **Signals** follows one point through the network, with the output of every neuron and the share of every connection.
+- Choose the input features: x₁, x₂, their squares and product, sines, or any formula of x1 and x2 such as `sin(x1) * x2`. Up to 32.
+- Type an activation function, any formula of z such as `z * sigmoid(z)`. Its derivative is computed exactly.
+- **Own points** lets you draw the data or import a CSV with two numeric columns and one with two classes. Three in ten points are held out.
+- The training loss is compared with the loss on 1,000 validation points. Where the curves separate, overfitting starts.
+- The gradient norm of every layer shows how gradients vanish in a deep sigmoid network.
+- The loss surface is drawn in the plane of the two main directions of the training, with the share of the path that lies in this plane.
+
+![Sixty points split into training, validation and test set, and the scores of sixteen such splits](images/split.png)
+
+![The path of the training on the loss surface](images/loss.png)
+
+![A network that has learned two spirals](images/network.png)
+
+![Sixteen initializations, four of which solve the task](images/wall.png)
+
+![A sheet with two spirals is folded until a flat cut separates them](images/folding.gif)
+
+### Digit recognition (CNN)
+
+The filters, feature maps and class scores of a small convolutional network, compared with a fully connected network and softmax regression.
+
+![A convolutional network with a handwritten five, its filters and feature maps](images/digits.png)
+
+### Transformer attention
+
+A small transformer with up to 4 layers of 4 heads each, trained in a few seconds.
+
+- Tasks: reverse, copy or sort a sequence, continue a pattern, count brackets, or predict the next character of your own text.
+- The attention of each head as lines or heat maps, with the exact weights in a table. Play the training to see the pattern form.
+- Generate the answer symbol by symbol, with the probability of every symbol.
+- Switch off a head and everything is recomputed without it, which shows how important it was.
+- With two layers an induction head forms. The example with one layer shows the difference.
+
+Space plays the training, W generates the answer, left and right move through the answer, up and down through the training.
+
+![Two layers of a transformer that continues a pattern](images/attention.png)
+
+### Neural ODE and ResNet
+
+The task is to separate a disc from the ring around it. A flow is continuous and cannot tear the plane, so in two dimensions it cannot separate them completely. Of 4000 test points,
+with 20 seeds:
+
+| | Error, median | Error, worst seed | Seeds without error |
+|---|---|---|---|
+| Neural ODE in the plane | 0.9 % | 3.3 % | **0** of 20 |
+| Neural ODE with one additional dimension | **0 %** | 0.2 % | **18** of 20 |
+| Residual network in the plane | 1.6 % | 3.3 % | 3 of 20 |
+| Residual network with one additional dimension | 0 % | 2.1 % | 12 of 20 |
+| Neural ODE in the plane, trained with a single solver step | 7.4 % | 26.7 % | 0 of 20 |
+
+The last one looks correct as long as it is evaluated with the same single step (1.3 % median). It has learned a jump instead of a flow.
+
+![Orange points generated from noise form two moons](images/flow.png)
+
+### Meta-learning (MAML)
+
+A network gets five points of a new sine wave. Its error after some gradient steps on them, median of 100 waves and 5 seeds, after 1500 meta-training iterations with 16 waves each:
+
+| Gradient steps on the new points | 0 | 1 | 3 | 10 |
+|---|---|---|---|---|
+| MAML | 79 % | **32 %** | **22 %** | **18 %** |
+| First-order MAML (FOMAML) | 81 % | 37 % | 28 % | 23 % |
+| Reptile | 80 % | 38 % | 26 % | 20 % |
+| Joint training | 81 % | 84 % | 80 % | 71 % |
+| No meta-training | 127 % | 116 % | 112 % | 107 % |
+
+Before the first step all kinds of training are equally good. The difference is the effect of a step. If the new wave has 1.6 times the frequency of the training tasks, the error of MAML is
+127 percent, no better than without any training.
+
+### Knowledge distillation
+
+A network with 10 neurons is trained on labels, and on the outputs of a network with 64 neurons for the same images. Test accuracy, median of 12 students. The teacher reaches 98.6 percent:
+
+| | 60 images | 200 images | 1300 images | 1300 without any 3: all digits | digit 3 only |
+|---|---|---|---|---|---|
+| Labels only | 81 % | 93 % | **97 %** | 90 % | 0 % |
+| Soft targets, temperature 8 | **87 %** | **95 %** | 96 % | 94 % | 54 % |
+| Soft targets, temperature 20 | | | | 95 % | 81 % |
+| Logit matching | **87 %** | **95 %** | 96 % | **96 %** | **90 %** |
+
+Hinton, Vinyals and Dean, with large networks and 60,000 images, reached 98.6 percent on the digit 3 after raising its bias. Here it is 94 percent with temperature 20 and a bias of 3.
+
+## Forgetting, attacks and pruning
+
+### Catastrophic forgetting
+
+A network learns one task after another. Error on all tasks at the end, median of 20 seeds, and accuracy on ten digits learned in five pairs (5 seeds, each method with the best strength
+that was tried):
+
+| | A curve in four parts | Ten digits, two at a time |
+|---|---|---|
+| Fine-tuning (no protection) | 83 % error | 19 % correct |
+| L2 penalty on all weights | 50 % | 19 % |
+| Synaptic intelligence (SI) | 25 % | 44 % |
+| Elastic weight consolidation (EWC) | 21 % | 42 % |
+| Full Laplace approximation | 13 % | 70 % |
+| Experience replay, five examples | 10 % | 87 % |
+| Learning without forgetting (LwF), new inputs | 73 % | 49 % |
+| Learning without forgetting (LwF), old inputs | **5 %** | **97 %** |
+| Joint training | 6 % | 96 % |
+
+In the published comparison of van de Ven and Tolias, EWC and SI stay at 20 percent on the digits, and only methods that replay data exceed 90. Here EWC does better with a tuned strength, and
+still far worse than five stored examples.
+
+### Adversarial examples
+
+Accuracy on 497 test digits if no pixel may change by more than the given number of 16 grey levels, median of 8 networks:
+
+| | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| Random noise | 98 % | 98 % | 96 % | 93 % |
+| FGSM | 98 % | 74 % | 31 % | 6 % |
+| PGD | 98 % | 72 % | 17 % | **1 %** |
+| Transfer attack | 98 % | 77 % | 29 % | 3 % |
+| PGD, against adversarial training | 95 % | 88 % | 72 % | 48 % |
+
+For half of all digits two changed pixels are enough, and against the adversarially trained network a single one. It is weaker there than the standard network, because it was trained on small
+changes of all pixels, not on large changes of a few.
+
+### Network pruning
+
+Connections are removed in four rounds. Test accuracy after the remaining ones have been trained further, mean of 8 networks:
+
+| Connections left | 100 % | 47 % | 22 % | 11 % | 5 % |
+|---|---|---|---|---|---|
+| Magnitude pruning | 98 % | 98 % | 97 % | 88 % | 76 % |
+| Weight times gradient (SNIP) | 98 % | 98 % | 96 % | 91 % | 80 % |
+| Optimal brain damage (OBD) | 98 % | 98 % | 97 % | **95 %** | 85 % |
+| Neuron pruning | 98 % | 98 % | 95 % | 75 % | 44 % |
+| Lottery ticket (rewind) | 98 % | 98 % | 98 % | **95 %** | **90 %** |
+| Lottery ticket mask, new weights | 98 % | 98 % | 97 % | **96 %** | **90 %** |
+| Random pruning | 98 % | 96 % | 89 % | 69 % | 38 % |
+
+The lottery ticket is ahead because it is trained for 500 steps after every round and the others for 120. Frankle and Carbin found that the original initialization matters below about 21 percent. Here
+it does not: the same mask with new initial weights is just as good.
+
+## Generative models
+
+### Diffusion model
+
+A small diffusion model generates a heart, a butterfly, a word or your own drawing. The network, its gradients, Adam, DDPM and DDIM are written in NumPy.
+
+- The path of every point from noise to the shape, in 2D or with the noise step as the third axis.
+- An earlier state of the training can be selected, to see what the same noise becomes with it.
+- **Arrows** shows the predicted direction at every position.
+- The distance between generated and real points stands next to that between two samples of real points, and the loss next to its lowest possible value.
+- With only twenty training points the network memorizes them.
+
+### Generative adversarial network (GAN)
+
+A generator and a discriminator are trained against each other. Both, their gradients and Adam are written in NumPy.
+
+- Real and generated points at every stored step, on the output of the discriminator. **Hills** shows it as a surface.
+- **Gradients** shows the training signal of the generator, **Noise grid** how it deforms a square into the shape, and **Trail** the path of the mean of its points.
+- Losses: non-saturating, the original minimax loss with vanishing gradients, and WGAN with a gradient penalty.
+- The distance to the real points, and the number of modes covered, which measures mode collapse.
+- Both networks have their own layers, neurons and learning rates. The examples show mode collapse, a vanishing gradient and oscillation.
+
+## Reinforcement learning and control
+
+### Q-learning and SARSA
+
+Agents learn to cross a maze. The height of a cell is its learned value.
+
+- Compare Q-learning, SARSA and expected SARSA in rooms, narrow mazes, an area with obstacles or along a cliff, with pits, step costs and random slips.
+- A light from every cell can follow the greedy policy. Its colour shows whether it leads to the goal, into a pit or in circles.
+- Click a cell to add or remove a wall, and the agents are trained again.
+- The learned values, the true ones from value iteration, and the error between them.
+- The expected return of the learned policy is computed exactly, not estimated from episodes.
+
+![Lights cross a maze, some to the goal and some in circles](images/maze.png)
+
+### Cart-pole control
+
+A cart balances a pole and is pushed twice. The same controller is shown at four stages of its training. With 20 seeds:
+
+| | Simulated training time | Balances a nearly upright pole and recovers from the pushes | Swings up a hanging pole | Share of initial states it can recover, median |
+|---|---|---|---|---|
+| Gradients through the simulator | 55 minutes | **17** of 20 | 0 | 11 % |
+| Evolution strategy | 160 hours | 15 of 20 | **12** of 20 | **78 %** |
+| LQR (no training) | none | yes, up to about 35° | no | 10 % |
+
+With known equations training is 170 times faster, but it only works near the upright position. Trained from all initial angles, that method learns nothing. A controller counts as successful if it succeeds from
+nearly all of 200 initial states (95 % for balancing, 80 % for the swing-up).
+
+## Evolutionary and swarm algorithms
+
+None of these methods uses a gradient. Many are named after animals, and some are the same method under another name. The pages say which.
+
+### Evolutionary algorithms
+
+How many of 20 seeds reach the minimum with 600 evaluations, on four test functions:
+
+| | Rosenbrock | Narrow valley | Many local minima | Deceptive |
 |---|---|---|---|---|
 | Genetic algorithm | 4 | 16 | 10 | 2 |
-| One and its child, (1+1) | 1 | **20** | 4 | 1 |
+| (1+1) evolution strategy | 1 | **20** | 4 | 1 |
 | Differential evolution | **16** | **20** | 10 | 2 |
 | JADE | 8 | **20** | **20** | 2 |
 | SHADE | 9 | 19 | **20** | 3 |
 | L-SHADE | 13 | **20** | **20** | 1 |
 | CMA-ES | **16** | **20** | 4 | 3 |
 | Natural evolution strategy | **16** | **20** | 7 | 1 |
-| Cross-entropy | 1 | 6 | 13 | 0 |
-| Islands | 4 | 17 | 15 | 1 |
+| Cross-entropy method | 1 | 6 | 13 | 0 |
+| Island model | 4 | 17 | 15 | 1 |
 | Clonal selection | 2 | 8 | 9 | **7** |
-| Pure chance | 0 | 8 | 3 | **7** |
+| Random search | 0 | 8 | 3 | **7** |
 
-The trap is a wide valley that leads away from a deep hole. Whoever learns walks into it, and chance wins. Only the immune system,
-which sends out new ones all the time, does as well. With eight numbers
-instead of two, chance ends 5 above the bottom of the ditch, a genetic algorithm 0.4, and CMA-ES arrives with 20 of 20 seeds.
+In the deceptive function a wide basin leads away from a deep, small hole. Methods that learn from their samples move into the basin, and random search wins. Only clonal selection, which keeps adding random points,
+does as well. With eight variables instead of two, random search ends 5 above the minimum of the narrow valley, a genetic algorithm 0.4, and CMA-ES converges with 20 of 20 seeds.
 
-In *Ants find the way* every ant goes from city to city, rather to near ones and rather where it smells of others. How much longer than the
-shortest way known the tours are in the end, in the middle of 20 maps with 30 cities and of 12 runs in Berlin:
+### Ant colony optimization (TSP)
 
-| | 30 cities | Shortest way found | 52 places in Berlin | Tours |
+How much longer than the shortest known tour the results are, median of 20 maps with 30 cities and of 12 runs on berlin52:
+
+| | 30 cities | Shortest tour found | berlin52 | Tours |
 |---|---|---|---|---|
 | Ant system | 0.4 % | 6 of 20 | 0.9 % | 3000 |
 | Ant colony system | 0.0 % | 11 of 20 | 2.3 % | 3000 |
 | Max-min ant system | 0.0 % | 11 of 20 | 1.7 % | 3000 |
 | Genetic algorithm | 14 % | 0 | 76 % | 12 000 |
-| Memetic algorithm: every child is untied | **0.0 %** | **18** of 20 | **0.0 %** | 300 |
-| Simulated annealing | 0.1 % | 10 of 20 | 2.4 % | 60 000 small changes |
-| Nearest city, then 2-opt | 1.9 % | 4 of 20 | 3.9 % | one |
+| Memetic algorithm (2-opt on every child) | **0.0 %** | **18** of 20 | **0.0 %** | 300 |
+| Simulated annealing | 0.1 % | 10 of 20 | 2.4 % | 60 000 moves |
+| Nearest neighbour, then 2-opt | 1.9 % | 4 of 20 | 3.9 % | one |
 | Random tours | 146 % | 0 | 225 % | 3000 |
 
-Ants that do not see which city is near, and have only the scent, end 67 % too long. Click into the picture to add a city.
+Without the distance information, with pheromone only, ants end 67 % above the shortest tour. Click into the picture to add a city.
 
-In *Swarms* many simple ones look for the lowest place, and differ in what they tell each other. How many of 20 seeds arrive with 1200
-tries, and how many of four valleys of the same depth have somebody in them at the end:
+### Swarm optimization
 
-| | Bent valley | Many bowls | Trap | Valleys of four |
+How many of 20 seeds reach the minimum with 1200 evaluations, and how many of four equal minima are occupied at the end:
+
+| | Rosenbrock | Many local minima | Deceptive | Minima occupied, of four |
 |---|---|---|---|---|
-| Particle swarm | **16** | 19 | 3 | 1.0 |
-| Particle swarm in a ring | 8 | 18 | 5 | 2.8 |
-| Ants without ways (ACO_R) | 11 | 14 | 0 | 0.9 |
+| Particle swarm (global best) | **16** | 19 | 3 | 1.0 |
+| Particle swarm (ring topology) | 8 | 18 | 5 | 2.8 |
+| Ant colony for continuous domains (ACO_R) | 11 | 14 | 0 | 0.9 |
 | Artificial bee colony | 3 | **20** | 9 | 2.6 |
 | Bees Algorithm | 8 | 11 | 12 | 2.5 |
 | Bacterial foraging | 5 | 16 | 11 | 2.1 |
-| Glowworms | 2 | 1 | 12 | **3.1** |
-| Fish school | 3 | 10 | 0 | 1.0 |
-| Stochastic diffusion | 7 | 11 | **18** | 2.0 |
-| Pure chance | 5 | 7 | 7 | 0.4 |
+| Glowworm swarm | 2 | 1 | 12 | **3.1** |
+| Fish school search | 3 | 10 | 0 | 1.0 |
+| Stochastic diffusion search | 7 | 11 | **18** | 2.0 |
+| Random search | 5 | 7 | 7 | 0.4 |
 
-The more they share, the faster they are, and the sooner they all sit in the same wrong place. On the bent valley some swarms are
-worse than pure chance.
+The more information is shared, the faster the swarm converges, and the more often to the same wrong point. On Rosenbrock some swarms are worse than random search.
 
-*New names, old ideas* has 32 searches that carry the name of an animal or of something else, and says of each one what it is close to.
-How many of 20 seeds arrive with 1500 tries, when the lowest place is exactly in the middle of the ground and when it is not:
+### Nature-inspired metaheuristics
 
-| | Close to | In the middle | Elsewhere |
+32 methods named after animals or other phenomena, with a note on the established method each one is close to. How many of 20 seeds reach the minimum with 1500 evaluations, when it lies exactly at the centre of the
+search space and when it does not:
+
+| | Close to | At the centre | Elsewhere |
 |---|---|---|---|
 | Harmony search (2001) | Evolution strategy | 16 | **20** |
 | Biogeography (2008) | Genetic algorithm | 13 | 6 |
@@ -563,297 +734,200 @@ How many of 20 seeds arrive with 1500 tries, when the lowest place is exactly in
 | Whale (2016) | Particle swarm | 13 | 0 |
 | Harris hawks (2019) | Particle swarm | **20** | 0 |
 | Slime mould (2020) | Particle swarm | **20** | 0 |
-| Sparrows (2020) | none | **20** | 0 |
-| Arithmetic (2021) | none | **20** | 0 |
+| Sparrow search (2020) | none | **20** | 0 |
+| Arithmetic optimization (2021) | none | **20** | 0 |
 | Particle swarm (1995) | | 2 | 0 |
-| Pure chance | | 0 | 0 |
+| Random search | | 0 | 0 |
 
-Most test problems of the papers have their lowest place in the middle. A method that is drawn there looks excellent, and is lost when the
-goal moves. [Kudela (2023)](https://arxiv.org/abs/2301.01984) found it in 47 of 90 methods. There are hundreds more of these names.
+Most test functions in these papers have their minimum at the centre. A method with a bias towards the centre looks excellent there and fails when the minimum is shifted.
+[Kudela (2023)](https://arxiv.org/abs/2301.01984) found this bias in 47 of 90 methods. Hundreds more such methods have been published.
 
-*Bits that breed* shows evolution on rows of zeros and ones. In the trap every block of four bits is best when all are ones, but every
-small step leads to zeros. How many of 10 seeds find the best row of 32 bits with 10 000 tries, and how good they end in the middle:
+### Genetic algorithms on bit strings
 
-| | Bits of a block side by side | Scattered |
+In the trap function every block of four bits is best when all are ones, but every small step leads to zeros. How many of 10 seeds find the best string of 32 bits with 10 000 evaluations, and the median result:
+
+| | Bits of a block adjacent | Scattered |
 |---|---|---|
-| Genetic algorithm, one cut | 1 of 10, 94 % | 0, 89 % |
+| Genetic algorithm, one-point crossover | 1 of 10, 94 % | 0, 89 % |
 | Memetic algorithm | 0, 88 % | 0, 84 % |
-| One and its child, (1+1) | 0, 78 % | 0, 78 % |
+| (1+1) evolutionary algorithm | 0, 78 % | 0, 78 % |
 | PBIL | 0, 88 % | 0, 84 % |
 | UMDA | 0, 75 % | 0, 75 % |
 | ECGA, learns groups of bits | **10 of 10** | **10 of 10** |
-| BOA, learns a network of bits | **10 of 10** | **10 of 10** |
+| BOA, learns a Bayesian network | **10 of 10** | **10 of 10** |
 | Tabu search | **10 of 10** | 9 of 10 |
-| Pure chance | 0, 75 % | 0, 72 % |
+| Random search | 0, 75 % | 0, 72 % |
 
-Where every bit counts for itself, as in the picture, it is the other way round: one row with its child needs 720 tries, a genetic algorithm 2600,
-and BOA 7200.
+If every bit counts independently, as in the image task, it is the other way round: the (1+1) algorithm needs 720 evaluations, a genetic algorithm 2600, and BOA 7200.
 
-*No one in charge* shows where the ideas for these methods come from. Nothing here looks for a lowest place. Ants choose between two bridges
-by scent alone: with 20 seeds they end on the short one 13 times and on the long one 6 times. If the short bridge opens 500 seconds late, they stay on the
-long one every time. A net of tubes in which much flow makes wide finds the shortest way, and birds that know only their neighbours fly as one.
+### Swarm intelligence
 
-In *Formulas that breed* evolution looks for a formula through 21 points. How many of 8 seeds hit every point with 5000 tries:
+Simulations of the systems that inspired these methods. Nothing is optimized here. Ants choose between two bridges by pheromone: with 20 seeds they settle on the short one 13 times and on the long one 6 times. If the
+short bridge opens 500 seconds late, they stay on the long one every time. A network of tubes that widen with the flow finds the shortest path, and birds that only see their neighbours fly in one direction.
 
-| | x³ + x² + x | x⁴ + x³ + x² + x | sin x + sin(x + x²) | A corner |
+### Symbolic regression
+
+Evolution searches for a formula through 21 points. How many of 8 seeds fit every point with 5000 evaluations:
+
+| | x³ + x² + x | x⁴ + x³ + x² + x | sin x + sin(x + x²) | A function with a corner |
 |---|---|---|---|---|
-| Genetic programming, trees | 6 | **7** | 2 | 0 |
-| Cartesian, a net of nodes | 5 | 3 | 1 | 0 |
-| Linear, a list of steps | 4 | 4 | 1 | **1** |
-| Gene expression, a row of signs | **7** | **7** | **4** | 0 |
-| Grammatical evolution, a row of numbers | 1 | 0 | 0 | 0 |
-| Pure chance | 3 | 0 | 0 | 0 |
+| Genetic programming | 6 | **7** | 2 | 0 |
+| Cartesian genetic programming | 5 | 3 | 1 | 0 |
+| Linear genetic programming | 4 | 4 | 1 | **1** |
+| Gene expression programming | **7** | **7** | **4** | 0 |
+| Grammatical evolution | 1 | 0 | 0 | 0 |
+| Random search | 3 | 0 | 0 | 0 |
 
-In grammatical evolution one changed number changes the meaning of all behind it, and children hardly resemble their parents.
+In grammatical evolution one changed number alters the meaning of everything after it, so children hardly resemble their parents.
 
-*Networks that grow* trains small networks without a slope. How many of 5 seeds get every point right with 6000 looks at all points, and
-after how many looks in the middle:
+### Neuroevolution
 
-| | A ring | Four corners | Two moons | Two spirals |
+Small networks trained without gradients. How many of 5 seeds classify every point correctly with 6000 evaluations on all points, and the median number of evaluations needed:
+
+| | A ring | XOR | Two moons | Two spirals |
 |---|---|---|---|---|
-| NEAT, grows links and nodes | 0, 89 % right | 3, after 5150 | 0, 93 % right | 0 |
-| HyperNEAT, paints a network | 0, 80 % right | **5**, after 3700 | 0, 84 % right | 0 |
+| NEAT | 0, 89 % correct | 3, after 5150 | 0, 93 % correct | 0 |
+| HyperNEAT | 0, 80 % correct | **5**, after 3700 | 0, 84 % correct | 0 |
 | Genetic algorithm on the weights | **5**, after 4400 | **5**, after 430 | **5**, after 3300 | 0 |
-| Evolution strategy | 0, 86 % right | 2 | **5**, after 3500 | 0 |
-| Shapes breed, each one trained shortly | **5**, after 160 | **5**, after 80 | **5**, after 240 | **2** |
-| The slope, for comparison | **5**, after 39 | **5**, after 8 | **5**, after 78 | 0 |
+| Evolution strategy | 0, 86 % correct | 2 | **5**, after 3500 | 0 |
+| Architecture search (aging evolution) | **5**, after 160 | **5**, after 80 | **5**, after 240 | **2** |
+| Gradient descent (Adam), for comparison | **5**, after 39 | **5**, after 8 | **5**, after 78 | 0 |
 
-Where there is a slope, nothing is faster. But the slope does not find a shape: six nodes are too few for the spirals, and only the shapes that
-breed solve them.
+If a gradient is available, nothing is faster. But it does not find an architecture: six nodes are too few for the spirals, and only architecture search solves them.
 
-*Many best answers* shows evolution with two goals that work against each other. How much of the best possible area is found with 6000 tries
-and 40 answers, middle of 8 seeds and the worst of them in brackets:
+### Multi-objective optimization
 
-| | Bulges inwards | Bulges outwards | Five pieces |
+The share of the best possible hypervolume reached with 6000 evaluations and 40 solutions, median of 8 seeds, worst seed in brackets:
+
+| | Convex front | Concave front | Five separate segments |
 |---|---|---|---|
 | NSGA-II | 98 % (98) | 97 % (96) | 99 % (93) |
 | SPEA2 | 99 % (99) | 98 % (98) | 96 % (82) |
 | MOEA/D | 99 % (98) | 98 % (97) | 93 % (82) |
 | SMS-EMOA | 99 % (99) | 98 % (98) | 94 % (94) |
-| Particle swarm with a store | 97 % (97) | 96 % (95) | 98 % (97) |
-| One sum after the other | 80 % (73) | 53 % (37) | 72 % (58) |
-| Pure chance | 23 % (13) | 0 % | 29 % (21) |
+| Multi-objective particle swarm (MOPSO) | 97 % (97) | 96 % (95) | 98 % (97) |
+| Weighted sum | 80 % (73) | 53 % (37) | 72 % (58) |
+| Random search | 23 % (13) | 0 % | 29 % (21) |
 
-On two smooth borders all five are close to each other. The five pieces separate them: each method loses a whole piece on some seeds.
+On the two continuous fronts all five are close together. The segmented front separates them: each method loses a whole segment on some seeds.
 
-*Looking for the new* sends robots through a maze. How many of 5 seeds have a robot at the goal after 5000 tries, after how many tries in the
-middle, and how many of the 256 fields of the maze were reached:
+### Novelty search
 
-| | Round many corners | Out of a bowl | Nothing in the way |
+Robots drive through a maze. How many of 5 seeds reach the goal within 5000 evaluations, the median number of evaluations, and how many of the 256 cells of the maze were reached:
+
+| | Winding path | Closed box | Hardly any walls |
 |---|---|---|---|
-| Nearest to the goal | **0**, 63 fields | **0**, 72 fields | 5, after 37 |
-| Novelty search | **5**, after 2593, 239 fields | **5**, after 2090, 248 fields | 5, after 37 |
-| Newness and goal together | 4, after 3547, 215 fields | 2, 120 fields | 5, after 37 |
-| New, and better than the neighbours | 2, 206 fields | 3, after 4069, 196 fields | 5, after 37 |
-| MAP-Elites | 1, 184 fields | 2, 158 fields | 5, after 37 |
-| Pure chance | 0, 130 fields | 1, 160 fields | 5, after 37 |
+| Objective-based search | **0**, 63 cells | **0**, 72 cells | 5, after 37 |
+| Novelty search | **5**, after 2593, 239 cells | **5**, after 2090, 248 cells | 5, after 37 |
+| Weighted sum of novelty and goal | 4, after 3547, 215 cells | 2, 120 cells | 5, after 37 |
+| Novelty search with local competition | 2, 206 cells | 3, after 4069, 196 cells | 5, after 37 |
+| MAP-Elites | 1, 184 cells | 2, 158 cells | 5, after 37 |
+| Random search | 0, 130 cells | 1, 160 cells | 5, after 37 |
 
-Evolution that looks only for the goal sees less of the maze than chance does. Without a trap nobody needs any of this.
+A search that only follows the goal covers less of the maze than random search. Without a deceptive wall none of this is needed.
 
-*An arms race* lets two sides breed against each other. How many million questions it takes until a network sorts everything, middle of 5
-seeds, all of which get there unless a number stands in brackets:
+### Coevolution
 
-| | Six numbers | Eight numbers | Ten numbers |
+Two populations evolve against each other. Million test evaluations until a sorting network sorts every input, median of 5 seeds. All seeds succeed unless a number is given in brackets:
+
+| | Six inputs | Eight inputs | Ten inputs |
 |---|---|---|---|
-| Tests that breed | 0.22 | 0.87 | 8.6 |
-| Tests that breed, with a memory | 0.14 | 0.96 | **5.0** |
-| Tests by chance | **0.08** | **0.85** | 6.3 |
-| All tests | 0.10 | 1.7 | 13.3 |
-| Pure chance | more than 4 (2 of 5) | never | never |
+| Evolving test cases | 0.22 | 0.87 | 8.6 |
+| Evolving test cases, with archive | 0.14 | 0.96 | **5.0** |
+| Random test cases | **0.08** | **0.85** | 6.3 |
+| All test cases | 0.10 | 1.7 | 13.3 |
+| Random networks | more than 4 (2 of 5) | never | never |
 
-Hillis found that parasites help. Here they save questions against asking everything, but tests by chance are about as good. Hunters that
-have to win against old prey too catch about 77 percent of all prey before them, and without a memory 54 (24 seeds). For the prey it changes little.
+Hillis reported that parasites help. Here they save evaluations compared with testing everything, but random test cases are about as good. Predators that are also evaluated against earlier prey catch about 77 percent of
+all earlier prey, without the archive 54 (24 seeds). For the prey it makes little difference.
 
-*Rules that fight* learns with boxes that can be read. How much of the plane is right, middle of 3 seeds. The last row is what the same answer
-everywhere would get:
+### Learning classifier systems
 
-| | Nine squares | A slanted line | A ring | One box |
+Sets of readable rules, each an axis-parallel box. Share of the plane classified correctly, median of 3 seeds. The last row is the result of always predicting the more frequent class:
+
+| | 3 × 3 checkerboard | Diagonal line | Ring | One box |
 |---|---|---|---|---|
-| Crowd of accurate rules (XCS) | 95 % | 93 % | 89 % | **99 %** |
-| Crowd of rich rules (ZCS) | 68 % | 93 % | 70 % | 80 % |
-| Whole lists breed | **97 %** | **96 %** | **90 %** | 98 % |
-| Detectors, only normal examples | 87 % | 95 % | 89 % | 93 % |
-| Lists by pure chance | 71 % | 87 % | 74 % | 95 % |
-| The same answer everywhere | 55 % | 51 % | 62 % | 80 % |
+| XCS | 95 % | 93 % | 89 % | **99 %** |
+| ZCS | 68 % | 93 % | 70 % | 80 % |
+| Pittsburgh approach | **97 %** | **96 %** | **90 %** | 98 % |
+| Negative selection, normal examples only | 87 % | 95 % | 89 % | 93 % |
+| Random rule sets | 71 % | 87 % | 74 % | 95 % |
+| Always the same class | 55 % | 51 % | 62 % | 80 % |
 
-Whole lists are ahead on tasks as small as these, but they see the same 300 examples again and again. A crowd sees every example once. For
-ZCS wide rules that are mostly right push out the exact ones.
+The Pittsburgh approach is ahead on tasks as small as these, but it uses the same 300 examples again and again, while XCS and ZCS see every example once. In ZCS general rules that are mostly right displace the accurate ones.
 
-<!-- evolution -->
-### Where learning breaks, and learning with less
+## Time series and state estimation
 
-*What is forgotten* teaches a network one piece after the other. How far it is off on everything at the end, in the middle of 20 seeds, and for
-ten digits in five pairs how many it can still tell apart (5 seeds, each method with the best strength that was tried):
+### Forecasting chaos (Lorenz)
 
-| | A curve in four pieces | Ten digits, two at a time |
+In a chaotic system a small error grows tenfold in 2.5 time units, so better measurements extend the forecast only a little. How long a forecast stays correct, median of 20 seeds:
+
+| | Correct for | Range |
 |---|---|---|
-| Just go on learning | 83 % off | 19 % right |
-| Hold all weights | 50 % | 19 % |
-| Hold what did the work (SI) | 25 % | 44 % |
-| Hold the important ones (EWC) | 21 % | 42 % |
-| Hold them together (Laplace) | 13 % | 70 % |
-| Keep five examples | 10 % | 87 % |
-| Ask the old self (LwF), at the new inputs | 73 % | 49 % |
-| Ask the old self, at the old inputs | **5 %** | **97 %** |
-| Everything again | 6 % | 96 % |
+| Exact equations, 3 correct digits of the initial state | 8.6 | 6.5 – 11 |
+| 6 digits | 16 | 15 – 18 |
+| 9 digits | 24 | 21 – 27 |
+| 12 digits | 32 | 26 – 34 |
+| Echo state network, 300 neurons, trained on 80 time units | **9.0** | 6.6 – 12 |
+| The same, trained on 10 units | 4.2 | 1.2 – 9.7 |
+| The same with 50 neurons | 2.9 | 0.3 – 6.1 |
+| Next-generation reservoir (28 weights), trained on 10 units | 7.3 | 4.5 – 12 |
 
-In the published comparison of van de Ven and Tolias EWC and SI stay at 20 percent on the digits, and only methods that show something again come
-above 90. Here EWC does better with a strength chosen for it, and still far worse than five kept examples.
+Every forecast fails eventually, but the networks continue to produce the correct attractor: they have learned the long-term statistics, not one trajectory. With 50 neurons only 10 of 20 do.
 
-*Fooling a network* changes new digits so that a network reads them wrong. How many of 497 new digits are still right, in the middle of 8
-networks, if no dot may change by more than so many of 16 shades:
+## Methods of the labs
 
-| | 0 | 1 | 2 | 3 |
-|---|---|---|---|---|
-| Pure chance | 98 % | 98 % | 96 % | 93 % |
-| One step (FGSM) | 98 % | 74 % | 31 % | 6 % |
-| Many small steps (PGD) | 98 % | 72 % | 17 % | **1 %** |
-| Made for another network | 98 % | 77 % | 29 % | 3 % |
-| Many small steps, against a hardened network | 95 % | 88 % | 72 % | 48 % |
+These 45 pages share one layout: a picture for every step, charts below it, and **All methods**, which runs every method on the same data. In *Regression and uncertainty*,
+*Hierarchical and spectral clustering* and several others a click adds data points.
 
-For half of all digits two changed dots are enough, and against the hardened network a single one. It is weaker there than the usual network: it
-has practised with small changes of all dots, not with large ones of a few.
-
-*Cutting a network down* takes connections away in four rounds. How many new digits are right after the rest has learned on, mean of 8 networks:
-
-| Connections left | 100 % | 47 % | 22 % | 11 % | 5 % |
-|---|---|---|---|---|---|
-| The smallest go | 98 % | 98 % | 97 % | 88 % | 76 % |
-| Size times slope | 98 % | 98 % | 96 % | 91 % | 80 % |
-| The least harm (OBD) | 98 % | 98 % | 97 % | **95 %** | 85 % |
-| Whole neurons | 98 % | 98 % | 95 % | 75 % | 44 % |
-| Back to the start (lottery ticket) | 98 % | 98 % | 98 % | **95 %** | **90 %** |
-| The same, from another start | 98 % | 98 % | 97 % | **96 %** | **90 %** |
-| Pure chance | 98 % | 96 % | 89 % | 69 % | 38 % |
-
-The ticket is ahead because it learns 500 steps after every cut and the others 120. Frankle and Carbin found that its first values matter from
-about 21 percent downwards. Here they do not: from another start the same connections do as well.
-
-*Walking a hill by chance* does not look for the best place. How many of the visits are at the wrong place after 600 looks at the hill for each of
-100 walkers, with the best of three or four lengths of a step, mean of 3 seeds:
-
-| | A long ridge | A bent hill | Two hills, all begin on one |
-|---|---|---|---|
-| Metropolis | 3 % | 3 % | **3 %** |
-| Slope and chance (Langevin) | 2 % | 12 % | 69 % |
-| The same, then ask (MALA) | 3 % | 5 % | 70 % |
-| Let it roll (HMC) | 3 % | 4 % | 70 % |
-| One direction at a time (Gibbs) | **2 %** | **2 %** | **3 %** |
-| Hot and cold change places | 5 % | 3 % | 4 % |
-
-Metropolis crosses only with steps so long that 9 of 10 are refused, and Gibbs only because these two hills overlap a little when seen from
-the side. The slope is of no use there: it leads back up the hill the walker is on.
-
-*Learning to learn* gives a network five points of a wave it has never seen. How far it is off after some steps of gradient descent on them, in
-the middle of 100 waves and of 5 seeds, after 1500 rounds of practice with 16 waves each:
-
-| Steps on the new points | 0 | 1 | 3 | 10 |
-|---|---|---|---|---|
-| The best place to begin (MAML) | 79 % | **32 %** | **22 %** | **18 %** |
-| The same, the short way (FOMAML) | 81 % | 37 % | 28 % | 23 % |
-| Towards where it ends (Reptile) | 80 % | 38 % | 26 % | 20 % |
-| Simply learn all of them | 81 % | 84 % | 80 % | 71 % |
-| Without practice | 127 % | 116 % | 112 % | 107 % |
-
-At the beginning practice of every kind is worth the same. The difference is what a step does. If the new wave goes up and down 1.6 times as
-fast as those of the practice, MAML ends 127 percent off and is no better than a network that knows nothing.
-
-*Which one to ask* lets the learner choose. How many new points are right after 25 questions, mean of 20 tries:
-
-| | Two moons | A small island | Fog on the right |
-|---|---|---|---|
-| **One who knows where it knows nothing** | | | |
-| Where it is least sure | **99.6 %** | **99 %** | **96 %** |
-| Where many voices differ | 99 % | 99 % | 91 % |
-| Where it has never been | 99 % | 99 % | 92 % |
-| By chance | 96 % | 98 % | 88 % |
-| **A small network** | | | |
-| Where it is least sure | **99 %** | 89 % | 83 % |
-| Where many voices differ | **99 %** | 90 % | **95 %** |
-| Where it has never been | **99 %** | **99 %** | 92 % |
-| By chance | 94 % | 96 % | 88 % |
-
-A network is sure of itself also where it has never been. So it leaves the island out in 15 of 20 tries, and five networks together still do in 12.
-
-*Learning without names* never says which digit it is. How many new digits have mostly their own kind among their ten nearest, in the middle of 6
-networks:
-
-| | Five kinds | Moved by one dot | All ten | Moved by one dot |
-|---|---|---|---|---|
-| Pull and push, on a plane | **90 %** | **88 %** | 60 % | **56 %** |
-| Pull and push, on a circle | 80 % | 75 % | 43 % | 40 % |
-| Pull, and keep the spread | 84 % | 82 % | 55 % | 51 % |
-| Only pull | 37 % | 27 % | 21 % | 13 % |
-| Without learning (PCA) | 72 % | 35 % | **64 %** | 26 % |
-
-All ten do not fit on a plane here. What is learned shows when the digits are moved: the network was told that this does not matter.
-
-*Teacher and student* trains a network with 10 neurons, once with names and once with what a network with 64 neurons says about the same
-pictures. How many new digits are right, in the middle of 12 students. The teacher gets 98.6 percent:
-
-| | 60 pictures | 200 pictures | 1300 pictures | 1300 without any 3: all digits | the threes |
-|---|---|---|---|---|---|
-| Only the names | 81 % | 93 % | **97 %** | 90 % | 0 % |
-| The teacher's answers, heat 8 | **87 %** | **95 %** | 96 % | 94 % | 54 % |
-| The teacher's answers, heat 20 | | | | 95 % | 81 % |
-| The teacher's numbers | **87 %** | **95 %** | 96 % | **96 %** | **90 %** |
-
-Hinton, Vinyals and Dean, with large networks and 60,000 pictures, came to 98.6 percent of the threes after they had raised the number of the
-three. Here it is 94 percent with heat 20 and 3 added.
-
-<!-- breaks -->
-![A network looks at a handwritten five, with its patterns and where it finds them](images/digits.png)
-
-![Orange points made from noise have the shape of two moons](images/flow.png)
-
-## Diffusion: from noise to a shape
-
-The page *Diffusion* trains a small diffusion model and lets it turn noise into a shape: a heart, a
-butterfly, a word you type or something you draw. The network, its slopes, Adam, DDPM and DDIM are
-written in NumPy.
-
-- See every point walk from noise to the shape, flat or with the noise step as the third axis. A point
-  only ever stands at a place that was calculated; nothing is made up between two steps.
-- Go back in the training and see what the same noise became when the network had learned less.
-- Switch on **Arrows** to see at every place where the network leads a point.
-- Compare the new points with real ones. The distance stands next to the one between real points,
-  and the loss next to the lowest one there is.
-- Learn from twenty points, and it learns them by heart.
-
-## Two rivals: a generator against a discriminator
-
-The page *Two rivals* trains a GAN. One network makes points out of noise, the other learns to tell them
-from real ones, and the first learns from the second. Both, their slopes and Adam are written in NumPy.
-
-- See real and made points at every kept moment of the game, on ground that shows where the discriminator
-  takes a point for real. **Hills** makes a landscape of it.
-- Switch on **Pushes** to see where the discriminator sends each point, **Bent noise** to see how the
-  generator folds a square into the shape, and **Trail** to follow the middle of its points.
-- Choose the classic loss, the first one, which gets stuck, or WGAN with a penalty on the slope.
-- Read the distance to real points next to the one between real points, and how many parts of the shape get
-  points at all. That is how mode collapse is counted.
-- Give each network its own layers, neurons and learning rate, and watch the game go wrong: a generator
-  that leaves out most dots, one that stands still, and two that run round in circles.
-
-## Attention
-
-The page *Attention* trains a small transformer in a few seconds and shows what it looks at. It has up to 4 layers
-with 4 heads each, written in numpy together with its slopes.
-
-- Let it learn to reverse, copy or sort, to go on with a pattern, to count brackets, or to guess the
-  characters of a text of your own.
-- See which symbols each head looks at, as curved lines or heat maps, with the exact weights in a table.
-  Play the training and watch the pattern form.
-- Step through the answer symbol by symbol, with the chance of every symbol that could come next.
-- Turn a head off. Everything is calculated again without it, so you see what it was good for.
-- Watch an induction head form with two layers, and see what one layer makes of the same task.
-
-Here space plays the training, W writes the answer, left and right move through the answer, up and down
-through the training.
-
-![Two layers of a transformer that goes on with a pattern](images/attention.png)
+| Page | Methods |
+|---|---|
+| MCMC sampling | Metropolis; Langevin (unadjusted); Langevin with Metropolis correction (MALA); Hamiltonian Monte Carlo (HMC); Gibbs sampling; Parallel tempering; Gradient ascent (no sampling) |
+| PINN failure modes | Fixed collocation points; Curriculum in time; Residual-based sampling |
+| Parametric PINN | PINN with k as an input; One PINN per k; Fit to known solutions |
+| PINN uncertainty | Bayesian PINN; Ensemble of twelve PINNs; Without the equation |
+| Operator learning (DeepONet) | DeepONet; Linear map; Nearest neighbour |
+| Equation discovery (SINDy) | SINDy (derivatives); Weak form (integrals) |
+| Hamiltonian neural network | Plain network; Hamiltonian network |
+| Regression and uncertainty | Gaussian process; Bayesian regression; Ridge; Lasso; Support vector regression; Gradient boosting |
+| Double descent | Minimum-norm least squares; Ridge regression; Gradient descent; All weights trained |
+| Matrix factorization | Alternating least squares; Stochastic gradient descent |
+| Active learning | Uncertainty sampling; Query by committee; Farthest point (coverage); Uncertainty with random exploration; Random sampling |
+| Hierarchical and spectral clustering | Hierarchical clustering; Mean shift; Spectral clustering |
+| Dimensionality reduction | t-SNE; UMAP; PCA; Self-organizing map; Autoencoder |
+| Anomaly detection | Isolation forest; Local outlier factor; Robust Gaussian (MCD) |
+| Learning on graphs | Graph convolutional network (GCN); Label spreading; PageRank |
+| Self-supervised learning | Contrastive, Euclidean (t-SimCNE); Contrastive, on the unit circle (SimCLR); VICReg; Positive pairs only; PCA (no training) |
+| Digit recognition (CNN) | Convolutional network (CNN); Fully connected network; Softmax regression |
+| Recurrent networks (RNN, LSTM, GRU) | LSTM; GRU; Plain RNN |
+| Word embeddings | word2vec (skip-gram); word2vec (CBOW); PMI and SVD |
+| Associative memory (Hopfield) | Hopfield network; Modern Hopfield network; Restricted Boltzmann machine (RBM) |
+| Neural ODE and ResNet | Neural ODE; Residual network |
+| Meta-learning (MAML) | MAML; First-order MAML (FOMAML); Reptile; Joint training; No meta-training |
+| Knowledge distillation | Soft targets; Logit matching; Distillation on unlabelled images; Labels only |
+| Catastrophic forgetting | Fine-tuning (no protection); L2 penalty on all weights; Elastic weight consolidation (EWC); Synaptic intelligence (SI); Full Laplace approximation; Learning without forgetting (LwF); Experience replay; Joint training |
+| Adversarial examples | Projected gradient descent (PGD); Fast gradient sign method (FGSM); DeepFool; Few-pixel attack; Transfer attack; Random noise |
+| Network pruning | Magnitude pruning; Weight times gradient (SNIP); Optimal brain damage (OBD); Neuron pruning; Lottery ticket (rewind); Lottery ticket mask, new weights; Random pruning |
+| Normalizing flow, VAE and KDE | Normalizing flow; Variational autoencoder; Kernel density |
+| Reinforcement learning algorithms | Actor-critic; Policy gradient (REINFORCE); PPO; Deep Q-network (DQN); Dyna-Q; Double Q-learning; Monte Carlo; Monte Carlo tree search (MCTS) |
+| Cart-pole control | Gradients through the simulator; Evolution strategy; LQR (no training) |
+| Multi-armed bandits | Thompson sampling; Upper confidence bound (UCB); Epsilon-greedy; Gradient bandit |
+| Evolutionary algorithms | Genetic algorithm; Genetic algorithm with fitness sharing; (1+1) evolution strategy; Evolution strategy (μ/2, λ); Evolutionary programming; Differential evolution; JADE (self-adapting DE); SHADE; L-SHADE; CMA-ES; Natural evolution strategy (xNES); Cross-entropy method; Cultural algorithm; Island model; Clonal selection (CLONALG); Random search |
+| Ant colony optimization (TSP) | Ant system; Ant colony system; Max-min ant system; Genetic algorithm; Memetic algorithm; Simulated annealing; 2-opt local search; Random tours |
+| Swarm optimization | Particle swarm (global best); Particle swarm (ring topology); Ant colony for continuous domains (ACO_R); Artificial bee colony; Bees Algorithm; Bacterial foraging; Glowworm swarm; Fish school search; Stochastic diffusion search; Random search |
+| Nature-inspired metaheuristics | Harmony search (2001); Firefly algorithm (2009); Bat algorithm (2010); Cuckoo search (2009); Grey wolf optimizer (2014); Whale optimization (2016); Moth-flame optimization (2015); Ant lion optimizer (2015); Salp swarm (2017); Sine cosine algorithm (2016); Harris hawks (2019); Gravitational search (2009); Teaching and learning (2011); Biogeography (2008); Jaya (2016); Flower pollination (2012); Black hole (2013); Invasive weeds (2006); Imperialist competition (2007); Cat swarm (2006); Multi-verse optimizer (2016); Fireworks algorithm (2010); Brain storm (2011); Dragonfly algorithm (2016); Grasshopper optimization (2017); Slime mould algorithm (2020); Arithmetic optimization (2021); Equilibrium optimizer (2020); Marine predators (2020); Sparrow search (2020); Butterfly optimization (2019); Elephant herding (2015); Particle swarm (1995); Genetic algorithm; Differential evolution (1997); Random search |
+| Genetic algorithms on bit strings | Genetic algorithm; Memetic algorithm; (1+1) evolutionary algorithm; Simulated annealing; Tabu search; PBIL; UMDA; Compact genetic algorithm (cGA); ECGA; Bayesian optimization algorithm (BOA); Random search |
+| Swarm intelligence | Ants, double bridge experiment; Slime mould, flow model; Slime mould, particle model; Boids; Vicsek model |
+| Symbolic regression | Genetic programming; Cartesian genetic programming; Linear genetic programming; Gene expression programming; Grammatical evolution; Random search |
+| Neuroevolution | NEAT; HyperNEAT; Genetic algorithm on the weights; Evolution strategy; Architecture search (aging evolution); Gradient descent (Adam); Random search |
+| Multi-objective optimization | NSGA-II; SPEA2; MOEA/D; SMS-EMOA; Multi-objective particle swarm (MOPSO); Weighted sum; Random search |
+| Novelty search | Objective-based search; Novelty search; Weighted sum of novelty and goal; Novelty search with local competition; MAP-Elites; Random search |
+| Coevolution | Networks against test cases; Networks against test cases, with archive; Networks, random test cases; Networks, all test cases; Random networks; Predator and prey; Predator and prey, with archive |
+| Learning classifier systems | XCS; ZCS; Pittsburgh approach; Negative selection; Random rule sets |
+| Kalman and particle filters | Kalman filter; Particle filter; Hidden Markov model |
+| Time series forecasting | ARIMA; Exponential smoothing (Holt–Winters); Trend and Fourier terms (least squares) |
+| Forecasting chaos (Lorenz) | Exact equations; Echo state network; Next-generation reservoir (polynomial) |
 
 ## Keys
 
-On the pages with a surface, space plays, the arrow keys step, R goes back to the start. W A S D fly, Q and E go down and up, F follows
-the ball, 0 shows the whole surface.
+On the pages with a surface, space plays, the arrow keys step, and R returns to the start. W A S D move the camera, Q and E go down and up, F follows the ball, and 0 shows the whole surface.

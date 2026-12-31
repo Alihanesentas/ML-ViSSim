@@ -276,7 +276,7 @@ def _search(s, rows):
     if len(left) < len(terms) + 2:
         raise InvalidInput(f"{len(terms)} candidates need more moments, or a smaller window")
     sums, kept = [Sum(left, one) for one in right.T], []
-    said = f"All {len(terms)} candidates are in the sum for every variable. The one that is missed least goes first."
+    said = f"All {len(terms)} candidate terms are active for every variable. The least important one is removed first."
     while True:
         kept.append(
             (
@@ -293,7 +293,7 @@ def _search(s, rows):
             break
         rise, v, k = min(weakest)
         gone = terms[sums[v].on[k]][0]
-        said = f"{gone} leaves the law of {data.names[v]}′. Without it the sum misses only {percent(rise)} more of the change."
+        said = f"{gone} is removed from the equation for {data.names[v]}′. The unexplained part grows by only {percent(rise)}."
         sums[v].drop(k)
     yield from _frames(s, data, terms, kept)
 
@@ -329,20 +329,20 @@ def _frames(s, data, terms, kept):
             scores = [
                 (
                     f"{len(off)} of {right}",
-                    f"right terms, and {others} other{'' if others == 1 else 's'}",
+                    f"correct terms, and {others} wrong{' one' if others == 1 else ''}",
                 ),
                 (
                     percent(float(np.mean(off))) if off else "–",
-                    "off in the numbers of the right ones",
+                    "error of the correct coefficients",
                 ),
             ]
             for name, one in zip(data.names, data.terms, strict=True):
-                facts[f"In truth {name}′"] = _written(list(one), list(one.values()))
+                facts[f"True {name}′"] = _written(list(one), list(one.values()))
         else:
             told = {"left": left}
             scores = [
-                (str(left), "terms are left"),
-                (percent(max(missed)), "of the change is not explained, at most"),
+                (str(left), "terms left"),
+                (percent(max(missed)), "of the derivative unexplained, at most"),
             ]
         yield Frame(
             step,
@@ -350,8 +350,8 @@ def _frames(s, data, terms, kept):
             sheet.layers([one[step] for one in walks], fine, numbers, parts),
             scores,
             {
-                "terms in the law": told,
-                "change that is not explained, in %": {f"{data.names[v]}′": 100 * missed[v] for v in range(many)},
+                "terms in the equation": told,
+                "unexplained part, in %": {f"{data.names[v]}′": 100 * missed[v] for v in range(many)},
             },
             facts,
             sheet.box,
@@ -449,7 +449,7 @@ def _written(names, numbers) -> str:
 
 def _end(names, written) -> str:
     laws = " and ".join(f"{name}′ = {text}" for name, text in zip(names, written, strict=True))
-    return f"No other term can go. The law is {laws}."
+    return f"No more terms can be removed. Result: {laws}."
 
 
 def slopes(s):
@@ -461,78 +461,78 @@ def weak(s):
 
 
 LAW = Lab(
-    "Finding the law",
-    "Something moves, and somebody has measured it. From a list of candidates the page finds the equation behind it. The colours at the bottom show how much each candidate adds, a line for every variable, and one after the other goes until the rest is needed. Rings mark the terms of the true law.",
+    "Equation discovery (SINDy)",
+    "Given measurements of a moving system, sparse regression looks for the differential equation behind them in a library of candidate terms. The bars at the bottom show the contribution of each term, one row per variable. Terms are removed one at a time until the rest is needed. Rings mark the terms of the true equation.",
     {
         "slopes": Method(
-            "From slopes (SINDy)",
-            "A cubic through the neighbours of every moment gives its slope. The candidates have to add up to these slopes.",
+            "SINDy (derivatives)",
+            "Derivatives are estimated with a local cubic fit. The candidate terms are then fitted to these derivatives.",
             slopes,
-            (Dial("window", "Moments for one slope", 11, 5, 41, whole=True),),
+            (Dial("window", "Samples per derivative", 11, 5, 41, whole=True),),
         ),
         "weak": Method(
-            "Without slopes (weak form)",
-            "Noise spoils slopes most. Here sums over some moments take their place, weighted by a bump, and the slope moves from the measurements to the bump, which is known exactly.",
+            "Weak form (integrals)",
+            "Noise is amplified most when differentiating. Here the equation is integrated against smooth test functions, so the derivative moves from the data to the test function, where it is known exactly.",
             weak,
-            (Dial("window", "Moments under one bump", 21, 7, 61, whole=True),),
+            (Dial("window", "Samples per test function", 21, 7, 61, whole=True),),
         ),
     },
     (
-        Choice("law", "What moves", {
-            "spring": "A spring",
-            "hunters": "Hunters and prey",
-            "pulse": "A pulse",
-            "pendulum": "A pendulum",
-            "growth": "Growth",
-            "butterfly": "Butterfly",
-            "furs": "Real counts",
+        Choice("law", "System", {
+            "spring": "Damped spring",
+            "hunters": "Predator and prey (Lotka–Volterra)",
+            "pulse": "Nerve pulse (FitzHugh–Nagumo)",
+            "pendulum": "Pendulum",
+            "growth": "Logistic growth",
+            "butterfly": "Lorenz system",
+            "furs": "Hare and lynx data",
         }),
-        Dial("noise", "Noise, as a part of the spread", 0.03, 0, 0.3, fine=True),
-        Dial("runs", "Runs that were measured", 4, 1, 6, whole=True),
-        Dial("moments", "Moments of a run", 150, 40, 300, whole=True),
-        Dial("keep", "A term stays if it is missed by more than", 0.03, 0.002, 0.3, fine=True),
+        Dial("noise", "Noise, relative to the spread", 0.03, 0, 0.3, fine=True),
+        Dial("runs", "Trajectories", 4, 1, 6, whole=True),
+        Dial("moments", "Samples per trajectory", 150, 40, 300, whole=True),
+        Dial("keep", "Threshold for removing a term", 0.03, 0.002, 0.3, fine=True),
         Dial("power", "Highest power", 3, 1, 3, whole=True),
-        Choice("waves", "Candidates", {"powers": "Powers", "waves": "With sines"}),
-        Choice("view", "Picture", {"plane": "x against y", "time": "Over time"}),
+        Choice("waves", "Library", {"powers": "Polynomials", "waves": "Polynomials and sines"}),
+        Choice("view", "View", {"plane": "x against y", "time": "Over time"}),
         Dial("data_seed", "Seed of the noise", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "A law from dots",
-            "Four runs of a spring with friction, a little noisy. 20 terms are possible, and 17 of them go. What is left are x′ = y and y′ = −4x − 0.4y, almost to the digit.",
+            "Damped spring from noisy data",
+            "Four trajectories of a damped spring with a little noise. The library has 20 terms, and 17 of them are removed. The result is x′ = y and y′ = −4x − 0.4y, almost to the digit.",
             "slopes",
         ),
         Example(
-            "Noise hides the slopes",
-            "Hunters and prey, with more noise. A slope is the difference of two values that lie close together, so the noise weighs heavily in it. Wrong terms stay and right ones go. Then open the next example.",
+            "Noise and derivatives",
+            "Predator and prey, with more noise. A derivative is the difference of two nearly equal values, so noise dominates it. Wrong terms stay and correct ones are removed. Open the next example for comparison.",
             "slopes",
             {"law": "hunters", "noise": 0.1, "data_seed": 2},
         ),
         Example(
-            "Sums do not mind",
-            "The very same measurements. Now no slope is taken from them, and the right law comes out. With 20 other seeds of this noise it did so 18 times, and from slopes 9 times.",
+            "The same data in weak form",
+            "The same measurements, but no derivative is taken from them, and the correct equation is found. With 20 other noise seeds this worked 18 times, with derivatives 9 times.",
             "weak",
             {"law": "hunters", "noise": 0.1, "data_seed": 2},
         ),
         Example(
-            "The right word is missing",
-            "A pendulum pulls back with the sine of its angle, and the list has only powers. The best it can say is close to −4x + 0.6x³, the way a sine begins. Choose the candidates with sines, and it says −4 sin x.",
+            "A term missing from the library",
+            "The restoring force of a pendulum is the sine of the angle, and the library has only polynomials. The best fit is close to −4x + 0.6x³, the start of the Taylor series. Add sines to the library, and the result is −4 sin x.",
             "weak",
             {"law": "pendulum"},
         ),
         Example(
-            "The butterfly",
-            "Lorenz has found this law in the weather. It never comes back to the same place, and the smallest difference grows. So the found path parts from the true one, although the law is right in all seven terms.",
+            "Lorenz system",
+            "The trajectory never repeats and small differences grow. So the simulated path separates from the true one although all seven terms are correct.",
             "weak",
             {"law": "butterfly", "power": 2, "noise": 0.01, "moments": 250},
         ),
         Example(
-            "Hares and lynx, really counted",
-            "No made data: furs of hares and lynx that the Hudson’s Bay Company bought from 1900 to 1920, in thousands. From 21 rows the page finds what Lotka and Volterra had written down: hares grow, lynx starve, and both change where they meet. How much a term has to matter is a choice here: at 0.1 a fifth term stays.",
+            "Real data: hare and lynx",
+            "Fur records of the Hudson’s Bay Company from 1900 to 1920, in thousands. From 21 rows the page recovers the Lotka–Volterra equations: hares grow, lynx die off, and both change where they meet. The threshold is a choice: at 0.1 a fifth term stays.",
             "weak",
             {"law": "furs", "power": 2, "window": 7, "keep": 0.2, "view": "time"},
         ),
     ),
     equal=False,
-    table="The time, and up to three columns that change with it. Where the time jumps back, another run begins. The table stays on your computer.",
+    table="A time column and up to three measured columns. Where the time jumps back, a new trajectory begins. The table stays on your computer.",
 )  # fmt: skip

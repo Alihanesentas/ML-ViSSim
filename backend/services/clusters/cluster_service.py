@@ -10,7 +10,7 @@ from services.clusters import cluster_steps as steps
 from services.clusters.cluster_scores import agreement
 from services.data.cluster_data import Cloud
 
-METHODS = {"means": "k-means", "mixture": "Mixture", "density": "DBSCAN"}
+METHODS = {"means": "k-means", "mixture": "Gaussian mixture", "density": "DBSCAN"}
 SIDE = 65  # places along each side of the pictures of the plane
 AROUND = 1.15  # how much further than the points these pictures go
 MOST_GROUPS = 8
@@ -56,7 +56,7 @@ class ClusterService:
 def _start(x: np.ndarray, search: Search) -> np.ndarray:
     if search.start == "own":
         if len(search.centres) != search.groups:
-            raise InvalidInput("There must be one starting centre for every group")
+            raise InvalidInput("There must be one initial centre for every cluster")
         return np.array(search.centres, dtype=float)
     enough_points(x, search.groups)
     return steps.first_centres(x, search.groups, search.start, search.seed)
@@ -64,7 +64,7 @@ def _start(x: np.ndarray, search: Search) -> np.ndarray:
 
 def enough_points(x: np.ndarray, groups: int):
     if len(x) < groups:
-        raise InvalidInput("There must be at least as many points as groups")
+        raise InvalidInput("There must be at least as many points as clusters")
 
 
 def _means(cloud: Cloud, search: Search, centres: np.ndarray, field: np.ndarray) -> dict:

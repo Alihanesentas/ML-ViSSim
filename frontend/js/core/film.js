@@ -116,7 +116,7 @@ export function film({ scene, words, play, over, gone = () => false }, done) {
  * tell: shows a message, tell(text, bad)
  */
 export function filmButton(button, begin, tell) {
-  if (!canFilm()) return void Object.assign(button, { disabled: true, textContent: "No video here", title: "This browser cannot record a video. The present Chrome, Edge, Firefox and Safari can." });
+  if (!canFilm()) return void Object.assign(button, { disabled: true, textContent: "Video not supported", title: "This browser cannot record video. Current versions of Chrome, Edge, Firefox and Safari can." });
   let end = null;
   button.addEventListener("click", () => {
     if (end) return end();
@@ -128,7 +128,7 @@ export function filmButton(button, begin, tell) {
       end = null;
       button.textContent = "Save video";
       button.removeAttribute("aria-pressed");
-      tell(name ? `${name} is saved with your downloads.` : "This browser could not make the video.", !name);
+      tell(name ? `${name} was saved to your downloads.` : "The video could not be recorded in this browser.", !name);
     });
   });
 }

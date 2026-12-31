@@ -89,7 +89,7 @@ class Job:
 
     def heads(self, moment: int) -> list:
         if moment >= len(self.moments):
-            raise InvalidInput(f"This training has {len(self.moments)} moments so far")
+            raise InvalidInput(f"This training has {len(self.moments)} snapshots so far")
         if moment not in self._heads:
             self._heads[moment] = self.course.heads(self.networks[moment])
         return self._heads[moment]

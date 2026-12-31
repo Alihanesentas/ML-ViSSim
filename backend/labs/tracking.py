@@ -47,7 +47,9 @@ def _frames(s, way, seen, steps):
         plain = np.sqrt(((np.array(before) - way[: t + 1]) ** 2).sum(axis=1))
         yield Frame(
             t,
-            say if ok[t] else "Now it is not seen. The guess goes on, and grows less sure.",
+            say
+            if ok[t]
+            else "No measurement at this time step. Only the prediction runs, and the uncertainty grows.",
             [
                 *layers,
                 lines([way[: t + 1]], "soft", dash=True),
@@ -57,16 +59,16 @@ def _frames(s, way, seen, steps):
                 dots([way[t]], "ink", ring=True),
             ],
             [
-                (number(float(off.mean())), "away from the truth, so far"),
-                (number(float(plain.mean())), "with the last sighting only"),
+                (number(float(off.mean())), "mean error so far"),
+                (number(float(plain.mean())), "using the last measurement only"),
             ],
             {
-                "away from the truth": {
+                "position error": {
                     "this method": float(off[-1]),
-                    "last sighting": float(plain[-1]),
+                    "last measurement": float(plain[-1]),
                 }
             },
-            {"Seen": f"{ok[: t + 1].sum()} of {t + 1} times", **facts},
+            {"Measurements": f"{ok[: t + 1].sum()} of {t + 1}", **facts},
             BOX,
         )
 
@@ -113,10 +115,10 @@ def kalman(s):
             yield (
                 state[:2].copy(),
                 layers,
-                "It guesses where the thing should be (gray), sees it, and settles between both (blue).",
+                "Gray: prediction. Blue: estimate after the measurement update.",
                 {
-                    "Trust in what it sees": f"{100 * gain:.0f} %",
-                    "Width of its doubt": number(4 * np.sqrt(spread[0, 0])),
+                    "Kalman gain": f"{100 * gain:.0f} %",
+                    "Width of the uncertainty": number(4 * np.sqrt(spread[0, 0])),
                 },
             )
 
@@ -157,8 +159,8 @@ def particles(s):
             yield (
                 guess,
                 [cloud],
-                "Every blue dot is a guess of its own. Those that fit to what is seen live on, the others are replaced by copies.",
-                {"Guesses that count": f"{alive:.0f} of {n}"},
+                "Every blue dot is a particle. Particles that fit the measurement are kept and copied, the others are dropped (resampling).",
+                {"Effective particles": f"{alive:.0f} of {n}"},
             )
             # Drawn anew with one throw for all, so that good guesses are not lost by chance.
             who = np.minimum(
@@ -203,15 +205,15 @@ def hidden(s):
             guess = np.array([belief.sum(axis=1) @ line, belief.sum(axis=0) @ line])
             sure = belief[belief > 0]
             layers = [cells(np.sqrt(belief / belief.max()).T[::-1], BOX, alpha=0.75)]
-            say = "The bluer a field, the surer it is that the thing is there."
+            say = "The darker a cell, the higher the probability that the object is there."
             if t == len(seen) - 1:
                 layers.append(lines([_back(best, history, line)], 4, width=2.2))
-                say = "At the end the yellow line is the one way that explains all sightings best (Viterbi)."
+                say = "The yellow line is the most likely path given all measurements (Viterbi)."
             yield (
                 guess,
                 layers,
                 say,
-                {"Fields that count": f"{np.exp(-(sure * np.log(sure)).sum()):.0f} of {FIELDS**2}"},
+                {"Effective cells": f"{np.exp(-(sure * np.log(sure)).sum()):.0f} of {FIELDS**2}"},
             )
 
     yield from _frames(s, way, seen, steps())
@@ -227,26 +229,26 @@ def _back(best, history, line):
     return line[np.array(path[::-1])]
 
 
-BELIEVED = Dial("believed", "Blur it expects", 0.15, 0.02, 1, fine=True)
-NIMBLE = Dial("nimble", "How suddenly it may turn", 0.05, 0.005, 0.3, fine=True)
-DOUBT = Dial("doubt", "Share of sightings it expects to be wrong", 0.05, 0, 0.5)
+BELIEVED = Dial("believed", "Assumed measurement noise", 0.15, 0.02, 1, fine=True)
+NIMBLE = Dial("nimble", "Assumed process noise", 0.05, 0.005, 0.3, fine=True)
+DOUBT = Dial("doubt", "Assumed share of outliers", 0.05, 0, 0.5)
 
 TRACKING = Lab(
-    "Following the unseen",
-    "A thing moves over the plane. It is only seen blurred, at times not at all, at times in a wrong place. Three methods say where it is, and how sure they are. The dashed line is the truth.",
+    "Kalman and particle filters",
+    "An object moves in the plane. Its position is measured with noise, sometimes not at all, and sometimes completely wrong. Three filters estimate where it is and how certain that is. The dashed line is the true path.",
     {
         "kalman": Method(
             "Kalman filter",
-            "Its belief is one Gaussian about place and speed. It says where the thing should be now, and corrects itself by what it sees. If everything is Gaussian, nothing does better.",
+            "The state is a Gaussian over position and velocity. Each step predicts the next state and corrects it with the measurement. Optimal if the system is linear and all noise is Gaussian.",
             kalman,
             (BELIEVED, NIMBLE),
         ),
         "particles": Method(
             "Particle filter",
-            "Many guesses move on their own, and those that fit live on. The belief can have any shape, and a wrong sighting does not pull them all away.",
+            "Many random samples of the state move independently, and those that fit the measurements survive. It can represent any distribution, so an outlier does not pull all of them away.",
             particles,
             (
-                Dial("particles", "Guesses", 800, 20, 3000, whole=True),
+                Dial("particles", "Particles", 800, 20, 3000, whole=True),
                 BELIEVED,
                 NIMBLE,
                 DOUBT,
@@ -255,42 +257,42 @@ TRACKING = Lab(
         ),
         "hidden": Method(
             "Hidden Markov model",
-            "Cuts the plane into 1600 fields and keeps the exact chance of each. It knows no speed. At the end it finds the one best way through all fields.",
+            "The plane is divided into 1600 cells with an exact probability for each. It has no velocity in its state. At the end, the Viterbi algorithm finds the most likely path.",
             hidden,
-            (Dial("stride", "Usual step", 0.1, 0.05, 0.5, fine=True), BELIEVED, DOUBT),
+            (Dial("stride", "Assumed step length", 0.1, 0.05, 0.5, fine=True), BELIEVED, DOUBT),
         ),
     },
     (
-        Dial("moments", "Moments", 60, 10, 100, whole=True),
-        Dial("noise", "Blur of what is seen", 0.15, 0, 0.6),
-        Dial("hidden", "Share of moments without a sighting", 0.1, 0, 0.8),
-        Dial("wild", "Share of wrong sightings", 0, 0, 0.4),
-        Dial("gap", "Moments behind a wall", 0, 0, 30, whole=True),
-        Dial("turns", "How much it turns", 0.2, 0, 1),
-        Dial("data_seed", "Seed of the way", 0, 0, 99, whole=True),
+        Dial("moments", "Time steps", 60, 10, 100, whole=True),
+        Dial("noise", "Measurement noise", 0.15, 0, 0.6),
+        Dial("hidden", "Share of missing measurements", 0.1, 0, 0.8),
+        Dial("wild", "Share of outliers", 0, 0, 0.4),
+        Dial("gap", "Time steps without measurements", 0, 0, 30, whole=True),
+        Dial("turns", "Change of direction", 0.2, 0, 1),
+        Dial("data_seed", "Seed of the path", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Better than its eyes",
-            "Each sighting is blurred, but the filter knows how things move. Its way is smoother and nearer to the truth than what it sees.",
+            "Noisy measurements",
+            "Each measurement is noisy, but the filter has a motion model. Its estimate is smoother and closer to the true path than the measurements.",
             "kalman",
             {"noise": 0.25, "believed": 0.25},
         ),
         Example(
-            "Behind a wall",
-            "For 15 moments nothing is seen. The filter goes on as before, and its doubt grows until the thing comes back.",
+            "Missing measurements",
+            "No measurement for 15 time steps. The filter extrapolates, and its uncertainty grows until the object is visible again.",
             "kalman",
             {"gap": 15, "hidden": 0},
         ),
         Example(
-            "Eyes that lie",
-            "A fifth of the sightings is simply wrong. The Kalman filter would jump each time; the guesses here expect it.",
+            "Outliers",
+            "A fifth of the measurements is completely wrong. A Kalman filter would jump each time. The particle filter has outliers in its measurement model.",
             "particles",
             {"wild": 0.2, "doubt": 0.2},
         ),
         Example(
-            "The best way of all",
-            "Every field has a chance of its own. In the last step the yellow line looks back over everything that was seen.",
+            "Most likely path (Viterbi)",
+            "Every cell has its own probability. In the last step the yellow path is computed from all measurements at once.",
             "hidden",
             {"wild": 0.1, "doubt": 0.1},
         ),

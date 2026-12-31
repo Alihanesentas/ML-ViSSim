@@ -89,7 +89,7 @@ class Task:
 
 class Copy(Task):
     label = "Copy"
-    hint = "Write the same symbols again."
+    hint = "Repeat the input sequence."
 
     def right(self, given):
         return given
@@ -97,15 +97,15 @@ class Copy(Task):
 
 class Reverse(Task):
     label = "Reverse"
-    hint = "Write the symbols from the last to the first."
+    hint = "Output the input sequence in reverse order."
 
     def right(self, given):
         return given[:, ::-1]
 
 
 class Sort(Task):
-    label = "Sort digits"
-    hint = "Write the digits from the smallest to the largest."
+    label = "Sorting digits"
+    hint = "Output the digits in ascending order."
     signs = "0123456789"
     most_symbols = 10
 
@@ -120,8 +120,8 @@ class Repeat(Task):
     to find the symbol again and look one place further: what is called an induction head.
     """
 
-    label = "Go on with a pattern"
-    hint = "The last symbol was there before. Go on as it did then."
+    label = "Continue a pattern (induction)"
+    hint = "The last symbol occurred before. Continue with what followed it then."
 
     def __init__(self, length: int, symbols: int):
         super().__init__(length, symbols)
@@ -167,8 +167,8 @@ class Repeat(Task):
 
 
 class Brackets(Task):
-    label = "Count brackets"
-    hint = "Write how many brackets are still open."
+    label = "Counting brackets"
+    hint = "Output the number of brackets that are still open."
     signs = "()"
     least_symbols = most_symbols = 2
     longest = 16
@@ -206,7 +206,7 @@ class Text:
     """Guess every next character of a text. The last fifth of the text is kept back."""
 
     label = "Your own text"
-    hint = "Guess how the text goes on, one character at a time."
+    hint = "Predict the next character."
     shortest, longest = 8, 32
     least_text, most_text, most_characters = 200, 6000, 80
     unread = 0

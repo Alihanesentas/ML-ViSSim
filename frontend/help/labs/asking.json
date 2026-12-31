@@ -1,11 +1,11 @@
 {
-  "ground": { "text": "Where the points lie and what is difficult about it.", "options": {
-    "moons": "Two half circles. Only the answers near the border matter.",
-    "island": "A few points of one colour lie far away behind the other colour. Who never asks there is sure and wrong.",
-    "fog": "On the right the answer is drawn by lot. Asking there is a waste, though it always looks uncertain." } },
-  "kind": { "text": "Who draws the border from the answers.", "options": {
-    "hills": "It is made of soft hills. Far from every answer it says that it does not know.",
-    "net": "It is also sure of itself where it has never been. That misleads methods that trust its doubt." } },
-  "count": "How many answers it may ask for. Two are given at the beginning. The points you click are asked about first.",
-  "seed": "The number the points and all chance are made from."
+  "ground": { "text": "The distribution of the points.", "options": {
+    "moons": "Two half circles. Only labels near the boundary are informative.",
+    "island": "A small cluster of one class lies far away behind the other class. A model that never asks there is confident and wrong.",
+    "fog": "On the right the labels are random. Queries there are wasted, although the model is always uncertain." } },
+  "kind": { "text": "The classifier that is trained on the labels.", "options": {
+    "hills": "A Gaussian process. Far from every label it reports high uncertainty.",
+    "net": "A linear model. It is also confident where it has no data, which misleads methods that rely on its uncertainty." } },
+  "count": "The number of labels it may query. Two are given at the start. The points you click are queried first.",
+  "seed": "Random seed of the points and of the method."
 }

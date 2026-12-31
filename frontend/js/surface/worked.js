@@ -26,7 +26,7 @@ export async function showWorked(step) {
     element("input", { type: "radio", name: "worked-for", checked: k === chosenRun, onchange: () => { chosenRun = k; showWorked(state.shown.step); } }), element("span", {}, nameOf(run.walker)))));
   const run = runs[chosenRun], k = Math.max(1, Math.min(step, run.steps));
   $("worked").style.setProperty("--run", `var(${run.walker.color})`);
-  if (!run.steps) return say("This walk begins where the ground is flat, so there is no step.");
+  if (!run.steps) return say("The gradient is zero at this start, so there is no step.");
   let part;
   try {
     part = await partOf(run, k);
@@ -37,9 +37,9 @@ export async function showWorked(step) {
   }
   // Meanwhile the ball may stand somewhere else, or another run is asked for.
   if (state.runs !== runs || state.shown.step !== step || runs[chosenRun] !== run) return;
-  if (!part.can_show) return say(`${algorithm(run.walker).label} compares many places in every step, too many numbers to write out. The notebook holds all of its lines.`);
+  if (!part.can_show) return say(`${algorithm(run.walker).label} evaluates many points per step, too many to list here. The notebook contains all of them.`);
   const lines = part.steps[k - 1 - part.first] ?? [];
-  $("worked-note").textContent = step ? `Step ${k}: how the ball came here.` : "Step 1, which comes next.";
+  $("worked-note").textContent = step ? `Step ${k}: the update that led to the current iterate.` : "Step 1, the next update.";
   $("worked").replaceChildren(...lines.map(written));
 }
 
