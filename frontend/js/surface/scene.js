@@ -17,6 +17,7 @@ import { isLight } from "../core/theme.js";
 
 const TALL = 0.95;
 const BASE = -0.06;
+const AROUND = 10; // pixels that stay free around a surface that fills its picture
 const LEVELS = 16;
 const PIECES = 6000;
 const NET = 26;
@@ -761,11 +762,36 @@ export class Scene {
       }
       if (!best || score > best.score + 1e-9) best = { score, eye };
     }
+    if (best && this.view !== "2d") {
+      cameras.space.position.copy(best.eye);
+      cameras.space.lookAt(target);
+      if (this.fills) this.#fill(target);
+    }
     Object.assign(this, { heights, morphing });
-    if (!best || this.view === "2d") return;
-    cameras.space.position.copy(best.eye);
-    cameras.space.lookAt(target);
     this.draw();
+  }
+
+  /** Brings the surface with its numbers as near as the picture has room for, and into the middle of it. */
+  #fill(target) {
+    this.#resize();
+    const { space } = this.cameras, { clientWidth: width, clientHeight: height } = this.canvas, sides = [-1, -0.5, 0, 0.5, 1];
+    if (!width || !height) return;
+    const front = space.position.z >= 0 ? 1 : -1, side = space.position.x >= 0 ? 1 : -1, out = 0.16 * Math.max(1, 520 / height, 520 / width);
+    // Every place with half of the room that its words take: those of the names, of the numbers along the edges, and of the cost.
+    const places = [...sides.flatMap((u) => sides.map((v) => [u, this.#ground(u, v) ?? 0, -v, 0, 0])), [0, BASE, front * (1.08 + out), 22, 10], [side * (1.12 + out), BASE, 0, 22, 10],
+      ...[-1, 1].flatMap((end) => [[end, BASE, front * 1.08, 12, 9], [side * 1.1, BASE, end, 12, 9]]), [-side * 1.1, TALL, front * 1.1, 20, 28], [-side * 1.1, 0, front * 1.1, 20, 9]];
+    for (let k = 0; k < 6; k++) {
+      space.updateMatrixWorld(true);
+      const box = [Infinity, -Infinity, Infinity, -Infinity];
+      for (const [x, y, z, wide, tall] of places) {
+        const at = new THREE.Vector3(x, y, z).project(space), left = ((at.x + 1) / 2) * width, top = ((1 - at.y) / 2) * height;
+        [left - wide, left + wide, top - tall, top + tall].forEach((v, i) => { box[i] = Math[i % 2 ? "max" : "min"](box[i], v); });
+      }
+      const away = space.position.clone().sub(target), much = Math.max((box[1] - box[0]) / (width - 2 * AROUND), (box[3] - box[2]) / (height - 2 * AROUND));
+      const unit = (2 * away.length() * Math.tan((space.fov * Math.PI) / 360)) / height, [right, up] = [0, 1].map((axis) => new THREE.Vector3().setFromMatrixColumn(space.matrixWorld, axis));
+      target.add(right.multiplyScalar(((box[0] + box[1] - width) / 2) * unit)).add(up.multiplyScalar(((height - box[2] - box[3]) / 2) * unit));
+      space.position.copy(target).add(away.multiplyScalar(Math.min(Math.max(much, 0.5), 2)));
+    }
   }
 
   /** Whether the surface stands higher than the line of sight to a place, by more than `room`. */
