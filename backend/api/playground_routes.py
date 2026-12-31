@@ -32,7 +32,7 @@ def _objects(body: dict, key: str, most: int) -> list[dict]:
     return found
 
 
-def _columns(given: dict) -> tuple[tuple[str, float, float], ...]:
+def _columns(given: dict) -> tuple[tuple[str, float, float, str], ...]:
     """The names and the ranges of the columns, if somebody has chosen them."""
     return own_data.checked_columns(
         [
@@ -40,10 +40,15 @@ def _columns(given: dict) -> tuple[tuple[str, float, float], ...]:
                 read.text(one, "name"),
                 read.number(one, "low", -1, -1e6, 1e6),
                 read.number(one, "high", 1, -1e6, 1e6),
+                read.one_of(one, "kind", "even", own_data.KINDS),
             )
             for one in _objects(given, "columns", 12)
         ]
     )
+
+
+def _spans(given: dict) -> tuple[tuple[str, float, float], ...]:
+    return tuple((name, low, high) for name, low, high, _kind in _columns(given))
 
 
 def _rule(body: dict) -> str:
@@ -117,7 +122,7 @@ def _reference(body: dict, model: OwnModel) -> tuple:
         real = {name: read.number(real, name, 1, -1e6, 1e6) for name in real}
         names = set(model.formulas.weights)
         real = {name: value for name, value in real.items() if name in names - {*model.fixed}}
-        found = solve(texts, model.formulas.unknowns, _columns(given), model.fixed | real)
+        found = solve(texts, model.formulas.unknowns, _spans(given), model.fixed | real)
     except NoReference as error:
         return None, str(error)
     return found[model.formulas.shown], None
@@ -151,7 +156,7 @@ def _model(body: dict, columns: tuple[str, ...]) -> tuple[OwnModel, np.ndarray]:
 def _growing(body: dict, model: OwnModel) -> tuple[str | None, walks.Growing | None]:
     """The variable in which the range can grow, and how it does if somebody wants it to."""
     pieces = read.whole_number(body, "pieces", 1, 1, MOST_PIECES)
-    spans = _columns(read.table(body, "data"))
+    spans = _spans(read.table(body, "data"))
     by = model.formulas.begins(spans)
     if not by or pieces == 1:
         return by, None
@@ -212,7 +217,11 @@ def _learning(body: dict) -> tuple:
 
 def _shown(rows: own_data.Rows) -> dict:
     some = rows.take(slice(0, SHOWN_ROWS))
-    return {"columns": {n: x.tolist() for n, x in some.columns.items()}, "y": some.y.tolist()}
+    return {
+        "columns": {n: x.tolist() for n, x in some.columns.items()},
+        "y": some.y.tolist(),
+        "places": None if some.places is None else some.places.tolist(),
+    }
 
 
 def create_playground_api() -> Blueprint:
@@ -236,7 +245,7 @@ def create_playground_api() -> Blueprint:
         return jsonify(
             set_up(
                 read.text(body, "text"),
-                _columns(body),
+                _spans(body),
                 read.whole_number(body, "neurons", 8, 1, 40),
                 read.whole_number(body, "layers", 1, 1, 2),
                 read.flag(body, "table", False),
@@ -567,7 +576,7 @@ def create_playground_api() -> Blueprint:
 
 def _other_starts(body: dict, model: OwnModel, start: np.ndarray, count: int) -> list[np.ndarray]:
     """First weights as the equation gives them with other seeds."""
-    law, spans = read.table(body, "law"), _columns(read.table(body, "data"))
+    law, spans = read.table(body, "law"), _spans(read.table(body, "data"))
     found = []
     for seed in range(1, count + 1):
         made = {}

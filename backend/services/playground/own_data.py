@@ -26,6 +26,8 @@ class Rows:
     y: np.ndarray
     # The target without noise, if a rule made it.
     clean: np.ndarray | None = None
+    # Which row of the table each one is, if somebody has brought one.
+    places: np.ndarray | None = None
 
     @property
     def size(self) -> int:
@@ -37,6 +39,7 @@ class Rows:
             columns={name: x[rows] for name, x in self.columns.items()},
             y=self.y[rows],
             clean=None if self.clean is None else self.clean[rows],
+            places=None if self.places is None else self.places[rows],
         )
 
 
@@ -72,20 +75,38 @@ class Shape:
     spacing: str = "uniform"
     gap: float = 0
     related: float = 0
-    # The name of every column with its lowest and its highest value, instead of x1, x2, … and reach
-    columns: tuple[tuple[str, float, float], ...] = ()
+    # The name of every column with its lowest and its highest value and one of KINDS, instead of
+    # x1, x2, … and reach
+    columns: tuple[tuple[str, float, float, str], ...] = ()
 
 
 PLAIN = Shape()
 
 
-def checked_columns(given: list) -> tuple[tuple[str, float, float], ...]:
-    names = [name for name, _low, _high in given]
-    for name, low, high in given:
+def _whole(x, low, high):
+    """As often every whole number of the range, its ends as well."""
+    first, last = np.ceil(low), np.floor(high)
+    return np.clip(first + np.floor((x + 1) / 2 * (last - first + 1)), first, last)
+
+
+# What the numbers of a column are like, from places between −1 and 1.
+KINDS = {
+    "even": lambda x, low, high: (low + high) / 2 + (high - low) / 2 * x,
+    "whole": _whole,
+    # Only the two ends, as for yes and no
+    "two": lambda x, low, high: np.where(x < 0, low, high),
+}
+
+
+def checked_columns(given: list) -> tuple[tuple[str, float, float, str], ...]:
+    names = [name for name, *_ in given]
+    for name, low, high, kind in given:
         if not re.fullmatch(r"[^\W\d]\w*", name) or name in RESERVED:
             raise InvalidInput(f"{name or 'Nothing'} cannot be the name of a column")
         if low >= high:
             raise InvalidInput(f"{name} has to begin below its end")
+        if kind == "whole" and np.ceil(low) >= np.floor(high):
+            raise InvalidInput(f"{name} needs two whole numbers between its beginning and its end")
     if len(set(names)) < len(names):
         raise InvalidInput("Two columns have the same name")
     return tuple(given)
@@ -126,8 +147,8 @@ def make(
     `known` gives the values of the rule, if it is a solution that was calculated.
     New rows lie in the gap as well, so one sees what a model says where it has never been.
     """
-    spans = more.columns or tuple((name, -reach, reach) for name in names_of(features))
-    names, features = tuple(name for name, _low, _high in spans), len(spans)
+    spans = more.columns or tuple((name, -reach, reach, "even") for name in names_of(features))
+    names, features = tuple(name for name, *_ in spans), len(spans)
     rule = rule_of(formula or "0", names)
     if unknown := [name for name in rule.names if name not in names]:
         raise InvalidInput(f"The rule can only use {', '.join(names)}, not {unknown[0]}")
@@ -137,8 +158,8 @@ def make(
         places = _places(rng, features, count, more)
         places = np.sign(places) * (gap + np.abs(places) * (1 - gap)) if gap else places
         columns = {
-            name: (low + high) / 2 + (high - low) / 2 * x
-            for (name, low, high), x in zip(spans, places, strict=True)
+            name: KINDS[kind](x, low, high)
+            for (name, low, high, kind), x in zip(spans, places, strict=True)
         }
         with np.errstate(all="ignore"):
             values = np.asarray((known or rule)(columns), dtype=float)
@@ -213,5 +234,5 @@ def from_table(
         for name, values in columns.items():
             _, scale = standardized(values[seen])
             columns[name] = (values - scale.shift) / scale.scale
-    rows = Rows(columns, y)
+    rows = Rows(columns, y, places=np.arange(y.size))
     return rows.take(seen), rows.take(new)

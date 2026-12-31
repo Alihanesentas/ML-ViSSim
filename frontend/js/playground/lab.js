@@ -6,28 +6,32 @@ import { $ } from "../core/page.js";
 import { cssColor, onTheme } from "../core/theme.js";
 import { Desk } from "../screens/desk.js";
 import { LAYOUTS, SOLVING } from "../screens/index.js";
+import { screenAt } from "../screens/page.js";
 import { summands, written } from "../core/algebra.js";
+import { bringing } from "./bring.js";
 import { Logs } from "./logs.js";
 import { Panels, icon, stripOf } from "./panels.js";
 import { middleRow } from "./profile.js";
 import { Shelf } from "./shelf.js";
 
-let page, desk, before, stepIn, undo, panels, shelf, logs, pictured;
+let page, desk, before, stepIn, undo, panels, shelf, logs, ways, pictured;
 
 export function begin(given) {
   page = given;
   const { body } = document, main = document.querySelector("main"), { state } = page;
   body.dataset.lab = "";
   // The panels: the settings at the left, the shelf at the right, and below what has happened.
-  const goods = element("aside", { id: "shelf", "aria-label": "What can be put on the desk" }), below = element("section", { id: "below", "aria-label": "Log, checks, problems and history" });
+  const goods = element("aside", { id: "shelf", "aria-label": "Library" }), below = element("section", { id: "below", "aria-label": "Log, checks, problems and history" });
   main.append(goods, below);
   panels = new Panels(main);
   panels.onlay = () => { if (matchMedia("(max-width: 1100px)").matches) goods.inert = !panels.open("right"); else goods.inert = false; };
-  const settings = (id) => () => { panels.set("left", true); $(id).scrollIntoView({ block: "start" }); $(id).focus({ preventScroll: true }); };
+  const unfold = order();
+  const settings = (id) => () => { panels.set("left", true); if (id === "weights") unfold(); $(id).scrollIntoView({ block: "start" }); $(id).focus({ preventScroll: true }); };
   const offer = (name) => () => { panels.set("right", true); shelf.show(name); };
+  $("tour").before(element("a", { href: "guide.html" }, "Guide"), element("a", { href: "intro.html" }, "Intro"));
   document.querySelector("#setup header").append(panels.fold("left"));
   main.append(
-    stripOf("rail-left", "Settings, folded", panels.fold("left"), [["Examples", "M5 4h14v16l-7-4-7 4z", settings("example")], ["Weights", "M4 7h8M16 7h4M4 17h3M11 17h9M14 4.5v5M9 14.5v5", settings("weights")], ["Data", "M4 5h16v14H4zM4 10h16M10 5v14", settings("data-part")], ["Algorithms", "M4 6c6 0 5 12 16 12M20 18l-3-3M20 18l-3 3", settings("walkers")]]),
+    stripOf("rail-left", "Settings, folded", panels.fold("left"), [["Examples", "M5 4h14v16l-7-4-7 4z", settings("example")], ["Data", "M4 5h16v14H4zM4 10h16M10 5v14", settings("data-part")], ["Training", "M4 6c6 0 5 12 16 12M20 18l-3-3M20 18l-3 3", settings("walkers")], ["Initial weights", "M4 7h8M16 7h4M4 17h3M11 17h9M14 4.5v5M9 14.5v5", settings("weights")]]),
     stripOf("rail-right", "Shelf, folded", panels.fold("right"), [["Screens", "M4 5h16v14H4zM12 5v14M12 12h8", offer("screens")], ["Layouts", "M4 5h7v14H4zM14 5h6v6h-6zM14 14h6v5h-6z", offer("layouts")], ["Examples", "M5 4h14v16l-7-4-7 4z", offer("examples")], ["Simulations", "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M4 12h16M12 4c-5 5-5 11 0 16M12 4c5 5 5 11 0 16", offer("simulations")]]),
     element("button", { type: "button", id: "bring-back", title: "Bring the panels back (0)", "aria-label": "Bring the panels back", onclick: () => panels.hide(false) }, icon("M4 5h16v14H4zM9 5v14M9 14h11")));
   const plus = element("button", { type: "button", id: "plus", "aria-label": "Add a screen", title: "Add a screen", onclick: () => { if (panels.open("right") && $("shelf").contains(document.activeElement)) return panels.set("right", false); panels.set("right", true); if (matchMedia("(hover: hover)").matches) shelf.show(); } }, icon("M12 5v14M5 12h14"));
@@ -35,13 +39,14 @@ export function begin(given) {
   const screens = element("section", { id: "screens", "aria-label": "Screens" });
   $("bench").after(screens, element("section", { id: "timeline", "aria-label": "Playback" }, element("canvas", { id: "way", "aria-hidden": "true" })));
   $("timeline").append($("player"));
-  stepIn = element("button", { type: "button", id: "step-in", onclick: () => page.stepIn() });
-  undo = element("button", { type: "button", id: "take-back", hidden: true, title: "Back to the model as it was", onclick: () => page.takeBack() });
+  stepIn = element("button", { type: "button", id: "step-in", onclick: () => { page.stepIn(); if (state.plan.turn) unfold(); } });
+  undo = element("button", { type: "button", id: "take-back", hidden: true, title: "Restore the previous model", onclick: () => page.takeBack() });
   $("now").after(undo, stepIn);
-  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { state.plan.screens = desk.layout; page.remember(); }, troubled: () => troubled() });
+  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { state.plan.screens = desk.layout; ways?.empty(!desk.dock.tree); page.remember(); }, troubled: () => troubled() });
   desk.request = page.asked;
   desk.acts = page.acts;
-  shelf = new Shelf(goods, desk, { example: page.example, fold: panels.fold("right"), taken: () => { if (matchMedia("(max-width: 1100px)").matches) panels.set("right", false); } });
+  ways = bringing(desk, page, { open: (id) => settings(id)(), taken: (name) => offer(name)() });
+  shelf = new Shelf(goods, desk, { data: ways.goods, example: page.example, fold: panels.fold("right"), taken: () => { if (matchMedia("(max-width: 1100px)").matches) panels.set("right", false); } });
   logs = new Logs(below, { go: page.go, point: (id) => { const one = desk.open.find((other) => other.id === id); if (one?.aside) { logs.open("Checks"); return; } desk.point(id); }, restore: page.restore, fold: panels.fold("bottom") });
   logs.onopen = () => { if (!panels.open("bottom")) panels.set("bottom", true); };
   desk.mount("checks", logs.panels.Checks);
@@ -64,6 +69,34 @@ export function layOut(plan) {
   const wanted = plan.screens && typeof plan.screens === "object" ? plan.screens : plan.law || plan.equations.length ? SOLVING : Object.values(LAYOUTS)[0];
   if (JSON.stringify(wanted) !== JSON.stringify(desk.layout)) desk.layout = structuredClone(wanted);
 }
+
+/** A simulation of the site, as large as the window. */
+export function visit(address) {
+  const wanted = screenAt(address);
+  if (!wanted) return false;
+  desk.dock.enlarge(desk.add(wanted.name, { settings: wanted.settings }).id);
+  return true;
+}
+
+/** Whoever brings a table wants to see it. Only a desk that nobody has arranged yet makes room for it by itself. */
+export function forTable() {
+  const names = (layout) => JSON.stringify(layout).match(/"[a-z]+"/g).filter((one) => !/row|column|sizes|tabs|front/.test(one)).sort().join(), there = desk.layout && names(desk.layout);
+  return there === names(Object.values(LAYOUTS)[0]) || there === names(SOLVING) ? structuredClone(LAYOUTS["Own data"]) : null;
+}
+
+/** The settings in the order of the work. The weights come last and begin folded, because few set them by hand. */
+function order() {
+  const weights = $("weights").closest("fieldset"), training = $("walkers").closest("fieldset"), legend = weights.querySelector("legend");
+  training.querySelector("legend").textContent = "Training";
+  training.after(weights);
+  weights.classList.add("shut");
+  const turn = (open) => { weights.classList.toggle("shut", !open); button.setAttribute("aria-expanded", String(open)); }, button = element("button", { type: "button", "aria-expanded": "false", onclick: () => turn(weights.classList.contains("shut")) }, icon("m9 6 6 6-6 6"), legend.textContent);
+  legend.replaceChildren(button);
+  return () => turn(true);
+}
+
+/** The table somebody has brought is on the desk at once, before the model has learned from it. */
+export function showSheet() { desk.put({ sheet: page.state.plan.data.kind === "table" && page.state.table?.sheet ? page.state.table : null }); }
 
 /** The model as it stands goes into the history. What only belongs to the view does not count as a change. */
 function note() {
@@ -169,7 +202,7 @@ export function showLab() {
     const table = things.table ?? desk.board.table;
     if (!result.each.some((_, k) => equation.kinds[k] === "measured")) { const end = said({ result }, run, run.path.length - 1).predict(seen.columns, seen.y.length); things.table = { ...table, y: Array.from(result.truth ? result.truth(seen.columns, seen.y.length) : end) }; }
   }
-  desk.put({ ...things, equation: equation || null, target: !result.solves || null, rows: !result.solves || null, model, training: wayOf(result), ...now() });
+  desk.put({ ...things, equation: equation || null, target: !result.solves || null, rows: !result.solves || null, model, training: wayOf(result), sheet: plan.data.kind === "table" && state.table?.sheet ? state.table : null, ...now() });
   drawWay();
   shelf.fresh();
   logs.steps(result, now().step);
@@ -185,8 +218,8 @@ function showTurn() {
   undo.hidden = !!turn || !page.state.earlier;
   undo.textContent = `Undo: ${page.state.earlier?.label}`;
   stepIn.disabled = !turn && !able;
-  stepIn.textContent = turn ? `Undo the change at step ${turn.step}` : "Step in here";
-  stepIn.title = turn ? "Back to the training as it was" : able ? "Change a weight or the algorithm at this step, and the training goes on from there" : "Go to an earlier step first";
+  stepIn.textContent = turn ? `Undo change at step ${turn.step}` : "Change from here";
+  stepIn.title = turn ? "Restore the original run" : able ? "Change a weight or the algorithm at this step and continue training" : "Select an earlier step first";
 }
 
 /** The bar of the steps is the curve of the cost. */

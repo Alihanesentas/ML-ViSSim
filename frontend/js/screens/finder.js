@@ -7,10 +7,10 @@ const color = (name) => `rgb(${cssColor(name)})`, percent = (v) => `${(100 * v).
 
 /** A formula for y, put together term by term. */
 export const finder = {
-  name: "finder", title: "Find a formula", group: "Methods on your table", about: "Searches for a short formula that fits your table.", takes: ["table", "target"], time: true,
+  name: "finder", title: "Formula search", group: "Methods", about: "Forward selection of terms, scored by BIC.", takes: ["table", "target"], time: true,
   acts: [{ label: "Use as my model", act: (does, _settings, screen) => screen.use(does) }],
   open(host, desk) {
-    const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "What the formula says against the true y" });
+    const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Predicted against true y" });
     host.append(canvas);
     let found, last;
     const at = (step) => found.steps[Math.min(step, found.steps.length - 1)];
@@ -31,16 +31,16 @@ export const finder = {
         ys.forEach((v, i) => { pen.beginPath(); pen.arc(x(v), Math.min(Math.max(y(said[i]), 4), height - 22), 2.25, 0, 7); pen.fill(); });
         pen.globalAlpha = 1;
         pen.fillStyle = color("--soft"); pen.textAlign = "right"; pen.fillText(short(high, 2), left - 6, y(high) + 8); pen.fillText(short(low, 2), left - 6, y(low)); pen.fillText("true y", width - 8, height - 5);
-        pen.textAlign = "left"; pen.fillText("the formula", left + 4, 12);
-        desk.say(`${terms.length === 1 ? "1 term" : `${terms.length} terms`}, ${goodnessOf(goodness(ys, said).share)} on new rows${step === found.best && found.best < found.steps.length - 1 ? ". One more is not worth its weight" : ""}`);
+        pen.textAlign = "left"; pen.fillText("predicted", left + 4, 12);
+        desk.say(`${terms.length === 1 ? "1 term" : `${terms.length} terms`}, ${goodnessOf(goodness(ys, said).share)} on test rows${step === found.best && found.best < found.steps.length - 1 ? ", lowest BIC" : ""}`);
       },
       math({ step }) {
         if (!found) return null;
         const { terms, weights, offers } = at(step), more = found.steps[step + 1];
         return [
-          { lead: "The formula so far, as least squares have set its weights", rows: ["1", ...terms].map((text, k) => ({ key: `term ${k}`, bare: true, text, numbers: "", value: weights[k] })) },
-          { lead: `Which of ${found.offered} terms comes next: how much of the ups and downs of y each could explain now`, rows: offers.map(({ text, gain }) => ({ key: `offer ${text}`, text, numbers: percent(gain), value: gain, best: more?.terms.at(-1) === text })) },
-          { lead: "What a formula costs: how far off it is, and a price for every weight. The lowest one is the best", rows: found.steps.map((one, k) => ({ key: `price ${k}`, bare: true, words: true, text: `${k} terms`, numbers: percent(one.seen), value: one.price, best: k === found.best })) },
+          { lead: "Coefficients, least squares", rows: ["1", ...terms].map((text, k) => ({ key: `term ${k}`, bare: true, text, numbers: "", value: weights[k] })) },
+          { lead: `Next term, by explained residual variance. ${found.offered} candidates`, rows: offers.map(({ text, gain }) => ({ key: `offer ${text}`, text, numbers: percent(gain), value: gain, best: more?.terms.at(-1) === text })) },
+          { lead: "BIC by number of terms, lowest is best", rows: found.steps.map((one, k) => ({ key: `price ${k}`, bare: true, words: true, text: `${k} terms`, numbers: percent(one.seen), value: one.price, best: k === found.best })) },
         ];
       },
     };

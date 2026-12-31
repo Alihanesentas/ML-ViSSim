@@ -94,12 +94,12 @@ def _back(z: float, shift: float, size: float) -> dict:
         one("mean of y", "", shift),
         one("the sum above", f"{short(size)} × {short(z)}", size * z),
     ]
-    return {"lead": "Back in the unit of y", "rows": rows, "total": float(shift + size * z)}
+    return {"lead": "Rescaled to y", "rows": rows, "total": float(shift + size * z)}
 
 
 def _chance(z: float) -> dict:
     p = float(1 / (1 + np.exp(-z)))
-    return {"lead": "As a chance of 1: 1 / (1 + e^−sum)", "rows": [], "total": p}
+    return {"lead": "Probability of class 1: 1 / (1 + e^−sum)", "rows": [], "total": p}
 
 
 def _learning(name, given, classes, x, y, places, at, names):
@@ -131,7 +131,7 @@ def _learning(name, given, classes, x, y, places, at, names):
                 means[k],
                 [
                     _sum(
-                        f"What the cuts at each column change, as a mean over {k + 1} trees",
+                        f"Contribution of each feature, mean over {k + 1} trees",
                         [
                             one("all rows", "", starts[k] / (k + 1)),
                             *(
@@ -184,10 +184,10 @@ def _way(tree, at, names, classes) -> dict:
         left = after == tree.children_left[before]
         text = f"{names[tree.feature[before]]} is {'low' if left else 'high'}"
         rows.append(
-            one(text, f"{tree.n_node_samples[after]} rows left", says[after] - says[before])
+            one(text, f"{tree.n_node_samples[after]} rows", says[after] - says[before])
         )
     return _sum(
-        "The way through the tree. Every question moves the answer to the mean of what is left",
+        "Decision path",
         rows,
     )
 
@@ -211,12 +211,12 @@ def _boosted(model, classes, places, at) -> list:
         start = float(np.ravel(model.init_.constant_)[0])
     found = []
     for k, part in enumerate(stages):
-        rows = [one("the start", "log of the odds" if classes else "mean of y", start)]
+        rows = [one("initial value", "log-odds" if classes else "mean of y", start)]
         rows += [
             one(f"tree {i + 1}", f"{rate} × {short(v / rate)}", v)
             for i, v in enumerate(leaves[: k + 1])
         ]
-        why = [_sum("Every tree corrects what the ones before have left over", rows)]
+        why = [_sum("Sum of the trees", rows)]
         found.append((k + 1, part, why + ([_chance(why[0]["total"])] if classes else [])))
     return found
 
@@ -233,8 +233,8 @@ def _neurons(net, at, classes) -> list[dict]:
     ]
     why = [
         _sum(
-            "The last layer adds up its neurons. One that is silent adds nothing",
-            [*rows, one("its own weight", "", net.intercepts_[-1][0])],
+            "Output layer, active neurons",
+            [*rows, one("bias", "", net.intercepts_[-1][0])],
         )
     ]
     return why + ([_chance(why[0]["total"])] if classes else [])
@@ -245,7 +245,7 @@ def _parts(name, model, classes, x, y, at, names) -> list[dict]:
     if name == "guess":
         return [
             _sum(
-                "It never looks at the columns",
+                "Constant prediction",
                 [one("larger class" if classes else "mean of y", "", model.predict(at[None])[0])],
             )
         ]
@@ -258,7 +258,7 @@ def _parts(name, model, classes, x, y, at, names) -> list[dict]:
         ]
         return [
             _sum(
-                f"The mean of the {count} nearest rows. Distances count in standard deviations",
+                f"Mean of the {count} nearest rows",
                 rows,
             )
         ]
@@ -270,11 +270,11 @@ def _parts(name, model, classes, x, y, at, names) -> list[dict]:
             for i, a, k in zip(model.support_, model.dual_coef_[0], likes, strict=True)
         ]
         why = _sum(
-            "Rows that lie near count most: a weight of its own times how near each is",
+            "Dual coefficient × kernel, per support vector",
             [*rows, one("b", "", model.intercept_[0])],
         )
         return (
-            [why, {"lead": "Above 0 it says 1", "rows": [], "total": float(why["total"] > 0)}]
+            [why, {"lead": "Class 1 if positive", "rows": [], "total": float(why["total"] > 0)}]
             if classes
             else [why]
         )
@@ -291,15 +291,15 @@ def _parts(name, model, classes, x, y, at, names) -> list[dict]:
         for n, w, v in zip(of, coefficients, told, strict=True)
     ]
     why = _sum(
-        "A weight times its column, counted in standard deviations from the mean",
-        [one("everywhere", "", intercept), *rows],
+        "Coefficient × standardized feature",
+        [one("intercept", "", intercept), *rows],
     )
     return [why, _chance(why["total"])] if classes else [why]
 
 
 # ---- Rows that do not belong
 
-ODD = {"forest": "Isolation forest", "local": "Local outlier factor", "gaussian": "One Gaussian"}
+ODD = {"forest": "Isolation forest", "local": "Local outlier factor", "gaussian": "Robust Gaussian"}
 TREES, SAMPLE, NEAR, TRUSTED = 100, 256, 20, 0.75
 
 
@@ -373,9 +373,9 @@ def odd(kind: str, rows: Rows) -> dict:
 
 GROUPS = {
     "means": "k-means",
-    "mixture": "Mixture of Gaussians",
+    "mixture": "Gaussian mixture",
     "density": "DBSCAN",
-    "joining": "Joining the nearest",
+    "joining": "Agglomerative",
 }
 NARROW, ENOUGH = 0.05, 5
 

@@ -9,7 +9,7 @@ class Log {
     Object.assign(this, { host, go });
     this.head = element("div", { class: "log-head", role: "row" });
     this.body = element("div", { class: "log-rows" });
-    this.box = element("div", { class: "log steps-table", role: "grid", tabindex: 0, "aria-label": "Every step with its numbers. Up and down go to another one" }, this.head, this.body);
+    this.box = element("div", { class: "log steps-table", role: "grid", tabindex: 0, "aria-label": "Values of every step" }, this.head, this.body);
     host.append(this.box);
     this.box.addEventListener("scroll", () => this.#draw());
     this.box.addEventListener("keydown", (event) => {
@@ -27,7 +27,7 @@ class Log {
       this.result = result;
       const { runs, learned } = result, more = learned.length - MOST_WEIGHTS;
       this.columns = [["step", (k) => k],
-        ...runs.flatMap((run, i) => [[runs.length > 1 ? `cost, ${run.name}` : "cost", (k) => run.cost[k], run.color], ...(i ? [] : [["change", (k) => (k && k < run.cost.length ? run.cost[k] - run.cost[k - 1] : undefined)], ["new rows", (k) => run.new?.[k]], ["slope", (k) => run.slope?.[k]]])]),
+        ...runs.flatMap((run, i) => [[runs.length > 1 ? `cost, ${run.name}` : "cost", (k) => run.cost[k], run.color], ...(i ? [] : [["change", (k) => (k && k < run.cost.length ? run.cost[k] - run.cost[k - 1] : undefined)], ["test cost", (k) => run.new?.[k]], ["gradient norm", (k) => run.slope?.[k]]])]),
         ...learned.slice(0, MOST_WEIGHTS).map((name, i) => [name, (k) => runs[0].path[k]?.[i]])];
       this.head.replaceChildren(...this.columns.map(([name, , color]) => element("span", { role: "columnheader", ...(color ? { style: `--run:var(${color})`, class: "ran" } : {}) }, name)), ...(more > 0 ? [element("span", { class: "rest" }, `and ${more} more weights`)] : []));
       this.body.style.height = `${(result.last + 1) * TALL}px`;
@@ -57,25 +57,25 @@ const some = (list, none) => (list.length > 2 ? `${list.slice(0, 2).join(", ")} 
 
 /** What is different between two plans, in a few words. */
 export function difference(before, now) {
-  if (!before) return "Began here";
+  if (!before) return "Start";
   const found = [], same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  if (!same(before.law?.text, now.law?.text)) found.push(now.law ? "another law" : "a model without a law");
-  else if (before.formula !== now.formula) found.push("another formula");
-  if (before.loss !== now.loss) found.push("another cost");
-  if (!same(before.equations, now.equations) && same(before.law?.text, now.law?.text)) found.push("other equations");
+  if (!same(before.law?.text, now.law?.text)) found.push(now.law ? "new equation" : "no equation");
+  else if (before.formula !== now.formula) found.push("new formula");
+  if (before.loss !== now.loss) found.push("new cost");
+  if (!same(before.equations, now.equations) && same(before.law?.text, now.law?.text)) found.push("equations changed");
   const weights = Object.keys(now.weights).filter((name) => name in before.weights && before.weights[name] !== now.weights[name]);
-  if (weights.length && before.formula === now.formula) found.push(weights.length > 4 ? "another start" : some(weights.map((name) => `${name} = ${said(now.weights[name])}`)));
-  if (!same(before.fixed, now.fixed)) { const held = now.fixed.filter((name) => !before.fixed.includes(name)), free = before.fixed.filter((name) => !now.fixed.includes(name)); found.push(held.length ? `${some(held)} held` : `${some(free)} learns again`); }
+  if (weights.length && before.formula === now.formula) found.push(weights.length > 4 ? "new initial weights" : some(weights.map((name) => `${name} = ${said(now.weights[name])}`)));
+  if (!same(before.fixed, now.fixed)) { const held = now.fixed.filter((name) => !before.fixed.includes(name)), free = before.fixed.filter((name) => !now.fixed.includes(name)); found.push(held.length ? `${some(held)} fixed` : `${some(free)} trainable`); }
   if (!same(before.walkers, now.walkers)) found.push(before.walkers.length !== now.walkers.length || before.walkers.some((one, k) => one.algorithm !== now.walkers[k].algorithm) ? now.walkers.map((one) => one.algorithm).join(", ") : some(now.walkers.flatMap((one, k) => Object.entries(one.settings).filter(([name, value]) => before.walkers[k].settings[name] !== value).map(([name, value]) => `${name.replaceAll("_", " ")} ${said(value)}`))));
-  for (const [name, words] of [["steps", "steps"], ["l1", "penalty L1"], ["l2", "penalty L2"], ["batch", "rows per step"], ["pieces", "pieces of the range"]]) if (before[name] !== now[name]) found.push(`${words} ${said(now[name])}`);
+  for (const [name, words] of [["steps", "steps"], ["l1", "penalty L1"], ["l2", "penalty L2"], ["batch", "batch size"], ["pieces", "time segments"]]) if (before[name] !== now[name]) found.push(`${words} ${said(now[name])}`);
   if (!same(before.data, now.data)) {
     const { data } = now, was = before.data;
-    if (data.kind !== was.kind) found.push(data.kind === "table" ? "a table of your own" : "rows from a rule");
-    else if (!same(data.added, was.added)) found.push(data.added?.length ? `${data.added[0].count} groups as columns` : "without groups");
-    else if (data.formula !== was.formula) found.push("another rule for y");
-    else found.push(some(Object.keys(data).filter((name) => !same(data[name], was[name])).map((name) => (typeof data[name] === "object" ? name : `${name.replaceAll("_", " ")} ${said(data[name])}`)), "other rows"));
+    if (data.kind !== was.kind) found.push(data.kind === "table" ? "own table" : "generated data");
+    else if (!same(data.added, was.added)) found.push(data.added?.length ? `${data.added[0].count} clusters as features` : "without clusters");
+    else if (data.formula !== was.formula) found.push("new formula for y");
+    else found.push(some(Object.keys(data).filter((name) => !same(data[name], was[name])).map((name) => (typeof data[name] === "object" ? name : `${name.replaceAll("_", " ")} ${said(data[name])}`)), "data changed"));
   }
-  if (!same(before.turn?.step, now.turn?.step)) found.push(now.turn ? `stepped in at step ${now.turn.step}` : "without the change on the way");
+  if (!same(before.turn?.step, now.turn?.step)) found.push(now.turn ? `changed at step ${now.turn.step}` : "change at a step removed");
   return found.length ? found.join(", ") : null;
 }
 
@@ -105,7 +105,7 @@ export class Logs {
     const all = [...(more || []), ...troubles.values()].filter(({ text }, k, list) => list.findIndex((one) => one.text === text) === k);
     this.count.hidden = !all.length;
     this.count.textContent = all.length;
-    this.panels.Problems.replaceChildren(...(all.length ? all.map(({ id, from, text }) => element(id ? "button" : "div", { class: "entry-row", ...(id ? { type: "button", onclick: () => this.point(id), title: `Show ${from}` } : {}) }, element("b", {}, from), element("span", {}, text))) : [element("p", { class: "empty" }, "Nothing has failed, and no check has found anything.")]));
+    this.panels.Problems.replaceChildren(...(all.length ? all.map(({ id, from, text }) => element(id ? "button" : "div", { class: "entry-row", ...(id ? { type: "button", onclick: () => this.point(id), title: `Show ${from}` } : {}) }, element("b", {}, from), element("span", {}, text))) : [element("p", { class: "empty" }, "No errors, and no check is flagged.")]));
   }
 
   /** Notes a change. One that only goes back to an earlier entry is that entry again. */
@@ -114,10 +114,10 @@ export class Logs {
     if (at >= 0) { this.at = at; Object.assign(this.entries[at], { score: entry.score }); } else {
       const words = entry.words ?? difference(this.entries[this.at]?.plan, entry.plan);
       if (!words && this.entries.length) return;
-      this.entries.push({ ...entry, words: words ?? "Began here", when: new Date() });
+      this.entries.push({ ...entry, words: words ?? "Start", when: new Date() });
       if (this.entries.length > KEPT) this.entries.shift();
       this.at = this.entries.length - 1;
     }
-    this.panels.History.replaceChildren(...this.entries.map((one, k) => element("button", { type: "button", class: `entry-row${k === this.at ? " now" : ""}`, title: k === this.at ? "This is on the desk" : "Go back to it. Nothing is lost", onclick: () => { if (k !== this.at) this.restore(one); } }, element("time", {}, one.when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })), element("span", {}, /^\w+ = /.test(one.words) ? one.words : one.words[0].toUpperCase() + one.words.slice(1)), element("b", {}, one.score))).reverse());
+    this.panels.History.replaceChildren(...this.entries.map((one, k) => element("button", { type: "button", class: `entry-row${k === this.at ? " now" : ""}`, title: k === this.at ? "Current state" : "Restore this state", onclick: () => { if (k !== this.at) this.restore(one); } }, element("time", {}, one.when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })), element("span", {}, /^\w+ = /.test(one.words) ? one.words : one.words[0].toUpperCase() + one.words.slice(1)), element("b", {}, one.score))).reverse());
   }
 }

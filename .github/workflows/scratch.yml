@@ -5,12 +5,12 @@ jobs:
   sketch:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy: {fail-fast: false, matrix: {which: [show, show-light, small, small-light]}}
+    strategy: {fail-fast: false, matrix: {which: [start, start-light, data, data-light, only, drag, old]}}
     env: {WHICH: "${{ matrix.which }}", ONLY: "basins"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
-      - run: pip install -q -r backend/requirements-browser.txt pillow
+      - run: pip install -q -r backend/requirements-browser.txt pillow openpyxl
       - run: playwright install --with-deps chromium --only-shell > /dev/null 2>&1
       - run: python .github/desk.py

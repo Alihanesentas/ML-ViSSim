@@ -2,7 +2,7 @@
 import { prepare } from "../core/neurons.js";
 import { cssColor } from "../core/theme.js";
 
-const EDGE = 14, NEAR = 18, COLORS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6"];
+const EDGE = 14, ROOM = 16, NEAR = 18, COLORS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6"];
 
 /** From blue over grey to orange. Its middle can be seen as well, because a dot lies alone on the ground. */
 function tones() {
@@ -28,6 +28,7 @@ export class RowMap {
    * places: [[x, y], ...], chosen: the row that is marked
    * parts: for every row where its colour lies, from 0 to 1, or groups: the number of its group
    * lit: only the rows of this group stand out
+   * names: the two axes, if these are not a projection. Then each is stretched by itself, and curve: { points, color } lies over the rows
    * ways: { column: [x, y] }, how far one step of a column leads. Only a straight map has them.
    */
   show(now) {
@@ -43,11 +44,12 @@ export class RowMap {
 
   draw() {
     if (!this.now || !this.canvas.isConnected) return;
-    const { places, parts, groups, lit = null, chosen, ways } = this.now, { pen, width, height } = prepare(this.canvas);
+    const { places, parts, groups, lit = null, chosen, ways, names, curve } = this.now, { pen, width, height } = prepare(this.canvas);
     if (width < 40 || height < 40) return;
     const ends = [0, 1].map((k) => places.reduce(([low, high], at) => [Math.min(low, at[k]), Math.max(high, at[k])], [Infinity, -Infinity]));
     const [[left, right], [bottom, top]] = ends, unit = Math.min((width - 2 * EDGE) / (right - left || 1), (height - 2 * EDGE) / (top - bottom || 1));
-    const place = ([x, y]) => [width / 2 + (x - (left + right) / 2) * unit, height / 2 - (y - (bottom + top) / 2) * unit];
+    const [across, up] = names ? [(width - 2 * EDGE) / (right - left || 1), (height - 2 * EDGE - ROOM) / (top - bottom || 1)] : [unit, unit], middle = height / 2 - (names ? ROOM / 2 : 0);
+    const place = ([x, y]) => [width / 2 + (x - (left + right) / 2) * across, middle - (y - (bottom + top) / 2) * up];
     this.at = places.map(place);
     const radius = Math.min(Math.max(Math.sqrt((width * height) / places.length) / 9, 2), 4.5);
     const colors = groups ? COLORS.map((name) => `rgb(${cssColor(name)})`) : tones();
@@ -64,6 +66,18 @@ export class RowMap {
     pen.globalAlpha = 1;
     const ink = `rgb(${cssColor("--ink")})`;
     if (ways) this.#ways(pen, ways, place, Math.min(width, height) * 0.36, ink);
+    if (curve) {
+      Object.assign(pen, { strokeStyle: `rgb(${cssColor(curve.color)})`, lineWidth: 2.5, lineJoin: "round" });
+      pen.beginPath();
+      for (const at of curve.points) if (Number.isFinite(at[1])) pen.lineTo(...place(at));
+      pen.stroke();
+    }
+    if (names) {
+      Object.assign(pen, { fillStyle: `rgb(${cssColor("--soft")})`, font: 'italic 14px "STIX Two Text", Cambria, serif', textAlign: "right" });
+      pen.fillText(names[0], width - 4, height - 4);
+      pen.textAlign = "left";
+      pen.fillText(names[1], 4, 12);
+    }
     if (chosen === null || !this.at[chosen]) return;
     pen.beginPath();
     pen.arc(...this.at[chosen], radius + 4, 0, 7);

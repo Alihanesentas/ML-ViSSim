@@ -20,10 +20,10 @@ def quiet(page): page.wait_for_function("!document.body.hasAttribute('aria-busy'
 def opened(b, name, w=1440, h=900, light=False, plan=FRIEDMAN):
     phone = w < 500; page = b.new_page(viewport={"width": w, "height": h}, is_mobile=phone, has_touch=phone, device_scale_factor=1.5 if not phone else 2); page.set_default_timeout(12000)
     page.on("pageerror", lambda e: print("ERROR", name, e, (e.stack or "")[:500].replace("\n", " ~ "))); page.on("console", lambda m: print("CON", name, m.text[:300]) if m.type == "error" and "404" not in m.text else None)
-    page.add_init_script(("window.__light = true;" if light else "") + INIT); page.goto(base + "playground.html" + ("#" + quote(json.dumps(plan)) if plan else "")); page.wait_for_timeout(1500)
+    page.add_init_script(("window.__light = true;" if light else "") + INIT + (f"if (!localStorage.getItem('lab-panels')) {OPEN};" if kind in ("wide", "drag", "show") else "") + "if (self === top && !localStorage.getItem('intro')) localStorage.setItem('intro', 'seen');"); page.goto(base + "playground.html" + ("#" + quote(json.dumps(plan)) if plan else "")); page.wait_for_timeout(1500)
     quiet(page); print("NOTE", name, page.locator("#message").inner_text(), page.locator("#read").text_content()); return page
 def tested(page):
-    page.locator(".begin").first.evaluate("(e) => e.click()"); page.wait_for_function("/error on new/.test(document.querySelector('[data-screen=compare] .said').textContent)", timeout=60000); page.wait_for_timeout(300)
+    page.locator(".begin").first.evaluate("(e) => e.click()"); page.wait_for_function("/test error/.test(document.querySelector('[data-screen=compare] .said').textContent)", timeout=60000); page.wait_for_timeout(300)
 def at(page, k): page.locator("#time").evaluate("(e, k) => { e.value = k; e.dispatchEvent(new Event('input')); }", k); page.wait_for_timeout(500)
 def step(name, act):
     try: act()
@@ -82,7 +82,7 @@ with sync_playwright() as p:
         def keys():
             page.locator("#screens [data-screen=maths] header").focus(); page.keyboard.press("Alt+ArrowLeft"); page.wait_for_timeout(300); say("alt left", lay(page), page.evaluate("document.activeElement.tagName"))
             page.click("#plus"); page.keyboard.type("swarm"); page.wait_for_timeout(300); shot(page, "search" + tag); say("found", page.locator("#shelf .good:visible").all_inner_texts()); page.keyboard.press("Enter"); page.wait_for_timeout(3000); say("entered", lay(page))
-            page.fill("#shelf [type=search]", ""); page.locator("#shelf .good:has-text('The cost')").first.dblclick(); page.wait_for_timeout(2500); say("layout", lay(page)); page.fill(".save input", "Mine"); page.click(".save button"); page.wait_for_timeout(200); say("kept", page.locator(".ours").all_inner_texts()); shot(page, "kept" + tag)
+            page.fill("#shelf [type=search]", ""); page.locator("#shelf .good:has-text('Loss')").first.dblclick(); page.wait_for_timeout(2500); say("layout", lay(page)); page.fill(".save input", "Mine"); page.click(".save button"); page.wait_for_timeout(200); say("kept", page.locator(".ours").all_inner_texts()); shot(page, "kept" + tag)
             page.locator("#screens [data-screen=loss] header").dblclick(); page.wait_for_timeout(500); shot(page, "enlarged" + tag); say("enlarged", boxes(page)); page.locator("#screens [data-screen=loss] header").dblclick()
         step("keys", keys)
         def edges():
@@ -96,7 +96,7 @@ with sync_playwright() as p:
         old = FRIEDMAN | {"screens": [["groups", 3, 1, {"count": "4"}, "free"], ["data", 3, 1, {"map": "umap", "colour": "y"}], ["features", 6, 1, {}]]}
         page = opened(b, "old", 1440, 900, light, plan=old); say("old address", lay(page)); page.wait_for_timeout(3000); shot(page, "old" + tag)
         page.select_option("[data-screen=data] select[aria-label=Colour]", "off"); page.wait_for_timeout(500); shot(page, "old-off" + tag); page.reload(); page.wait_for_timeout(2500); quiet(page); say("after a reload", lay(page))
-        page.select_option("#example", label="A spring that comes to rest"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); say("law", lay(page)); shot(page, "law" + tag); page.select_option("#example", label="Few rows and a law in one cost"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2000); shot(page, "both" + tag)
+        page.select_option("#example", label="A spring that comes to rest"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); say("law", lay(page)); shot(page, "law" + tag); page.select_option("#example", label="Physics-informed loss, twelve rows"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2000); shot(page, "both" + tag)
         page.locator("#fold").click(); page.wait_for_timeout(500); shot(page, "unfolded" + tag)
     if kind == "phone":
         page = opened(b, "phone", 390, 844, light, plan=None); page.wait_for_timeout(2000); shot(page, "phone" + tag, True); page.tap("#plus"); page.wait_for_timeout(500); shot(page, "phone-shelf" + tag); page.locator("#shelf summary:has-text('Layouts')").wait_for(); page.locator("#shelf .good:has-text('Loss')").first.tap(); page.wait_for_timeout(1500); say("tapped", lay(page), page.evaluate("document.body.dataset.right"), page.evaluate("[document.documentElement.scrollWidth, innerWidth]"))
@@ -104,7 +104,7 @@ with sync_playwright() as p:
     if kind == "show":
         page = opened(b, "show", 1600, 940, light, plan=None); page.wait_for_timeout(1500)
         def one(): page.set_input_files("#file", "/tmp/diabetes.csv"); page.wait_for_timeout(1500); quiet(page); page.evaluate("Object.assign(page.state.plan, { l2: 8, steps: 300, walkers: [{algorithm: 'Adam', settings: {learning_rate: 0.03}}] })"); page.locator("#formula").evaluate("(e) => { e.value = 'h[i] = tanh(a1[i]*age + a2[i]*sex + a3[i]*bmi + a4[i]*bp + a5[i]*s1 + a6[i]*s2 + a7[i]*s3 + a8[i]*s4 + a9[i]*s5 + a10[i]*s6 + b[i])\\n150 + 60*(sum(i, 1, 3, v[i]*h[i]) + c)'; e.dispatchEvent(new Event('change')); }"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); page.locator("#pane-log .log-row").first.hover(); page.mouse.move(800, 5); page.evaluate("getSelection().removeAllRanges(); document.activeElement.blur()"); shot(page, "show-1" + tag)
-        def two(): drag(page, page.locator("#shelf .good:has-text('Groups')").first, spot(page, "predictions", 0.9, 0.5), "show-2" + tag); page.wait_for_timeout(1500); shot(page, "show-2b" + tag)
+        def two(): drag(page, page.locator("#shelf .good:has-text('Clusters')").first, spot(page, "predictions", 0.9, 0.5), "show-2" + tag); page.wait_for_timeout(1500); shot(page, "show-2b" + tag)
         def three():
             page.evaluate("document.activeElement.blur()"); [page.keyboard.press(k) for k in "123"]; page.wait_for_timeout(1200); shot(page, "show-3" + tag); page.keyboard.press("0"); page.wait_for_timeout(1000); shot(page, "show-3b" + tag); page.keyboard.press("0"); [page.keyboard.press(k) for k in "123"]
         def four():
@@ -112,13 +112,56 @@ with sync_playwright() as p:
         def five():
             n = page.evaluate("[...document.querySelectorAll('#example option')].find((o) => /spring|oscillator/i.test(o.textContent)).textContent"); say("law", n); page.select_option("#example", label=n); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); page.click("#below [role=tab]:has-text('Checks')"); page.wait_for_timeout(2500); page.locator("#screens [data-screen=equation] h2").click(); page.wait_for_timeout(500); shot(page, "show-5" + tag)
         for k, act in enumerate([one, two, three, four, five]): step(str(k + 1), act)
+    if kind == "start":
+        page = opened(b, "start", 1600, 940, light, plan=None); page.wait_for_timeout(1500); say("panels", page.evaluate("JSON.stringify(document.body.dataset)"), lay(page)); shot(page, "start" + tag); page.click("#plus"); page.wait_for_timeout(1500); shot(page, "start-library" + tag)
+        page.click("#setup .shut legend button"); page.wait_for_timeout(300); page.locator("#weights").scroll_into_view_if_needed(); page.evaluate("document.querySelector('#setup').scrollTop = 9999"); page.wait_for_timeout(300); shot(page, "start-weights" + tag)
+        page.select_option("#example", index=3); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(1500); shot(page, "start-example3" + tag); say("math", page.locator("[data-screen=maths]").inner_text()[:900].replace("\n", " | "))
+        for w, h, n in ((390, 844, "phone"), (1024, 768, "middle")):
+            page = opened(b, n, w, h, light, plan=None); page.wait_for_timeout(1500); shot(page, "start-" + n + tag, True); say(n, page.evaluate("[document.documentElement.scrollWidth, innerWidth]"))
+    if kind == "data":
+        import openpyxl, datetime
+        page = opened(b, "data", 1600, 940, light, plan=None); page.wait_for_timeout(1000)
+        def csvs(): page.set_input_files("#file", "/tmp/diabetes.csv"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); say("csv", lay(page), page.locator("#file-note").inner_text(), page.evaluate("page.state.plan.formula")); shot(page, "data-csv" + tag)
+        def edit():
+            c = page.locator(".cells-row").nth(2).locator("span").nth(3); c.dblclick(); page.wait_for_timeout(200); page.keyboard.type("60"); page.keyboard.press("Enter"); page.wait_for_timeout(1500); quiet(page); say("edited", page.locator(".cells-row").nth(2).inner_text().replace("\n", " "), page.locator("[data-screen=table] .said").inner_text())
+            say("head", page.locator(".cells-head").inner_text()[:300].replace("\n", " ")); page.evaluate("navigator.clipboard")
+            with page.expect_download() as d: page.click("[data-screen=table] .text:has-text('CSV')")
+            say("saved", open(d.value.path()).read()[:120].replace("\n", " / "))
+        def reload():
+            page.reload(); page.wait_for_timeout(2500); quiet(page); say("after a reload", lay(page), page.locator("#file-note").inner_text(), page.locator(".cells-row").nth(2).inner_text().replace("\n", " "))
+        def xlsx():
+            w = openpyxl.Workbook(); s = w.active; s.append(["Tarih", "Şehir", "Sıcaklık", "Nem", "Verim"])
+            for i in range(60): s.append([datetime.date(2026, 1, 1) + datetime.timedelta(days=i), ["İzmir", "Manisa", "Uşak"][i % 3], None if i == 7 else round(12 + 0.2 * i, 1), 40 + (i * 7) % 30, round(2 + 0.05 * i + (i % 3), 2)])
+            w.save("/tmp/verim.xlsx"); page.set_input_files("#file", "/tmp/verim.xlsx"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2000); say("xlsx", page.locator("#file-note").inner_text(), page.locator("#message").inner_text(), page.locator(".cells-head").inner_text().replace("\n", " ")); shot(page, "data-xlsx" + tag)
+        def paste():
+            page.evaluate("document.activeElement.blur()"); page.evaluate("""() => { const d = new DataTransfer(); d.setData('text/plain', 'boy\tkilo\n' + Array.from({length: 30}, (_, i) => `${150 + i}\t${(45 + i * 0.9 + Math.sin(i) * 3).toFixed(1).replace('.', ',')}`).join('\n')); document.body.dispatchEvent(new ClipboardEvent('paste', {clipboardData: d, bubbles: true, cancelable: true})); }"""); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2000); say("pasted", page.locator("#file-note").inner_text(), page.locator("#message").inner_text(), "troubles", page.evaluate("[...desk.troubles.values()].map((t) => t.text).join()")); shot(page, "data-paste" + tag)
+        def draw():
+            while page.locator("#screens > .screen:visible header [aria-label^=Close]").count(): page.locator("#screens > .screen:visible header [aria-label^=Close]").first.click(); page.wait_for_timeout(150)
+            page.wait_for_timeout(400); shot(page, "data-empty" + tag); page.click("#start .ways button:has-text('Draw')"); page.wait_for_timeout(1200); r = page.locator(".drawing").bounding_box()
+            page.mouse.move(r["x"] + 60, r["y"] + r["height"] * .7); page.mouse.down()
+            for i in range(1, 60): page.mouse.move(r["x"] + 60 + i * (r["width"] - 120) / 60, r["y"] + r["height"] * (.5 + .25 * __import__("math").cos(i / 9)))
+            page.mouse.up(); page.wait_for_timeout(1800); quiet(page); page.wait_for_timeout(1000); say("drawn", lay(page), page.evaluate("page.state.table?.kept?.length"), page.locator("#message").inner_text()); shot(page, "data-drawn" + tag)
+            page.click(".patterns button:has-text('moons')"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(1500); say("moons", page.evaluate("page.state.plan.formula")); shot(page, "data-moons" + tag); page.click("#plus"); page.wait_for_timeout(500); page.locator("#shelf .good:has-text('Math')").first.dblclick(); page.wait_for_timeout(300); page.locator("#shelf .good:has-text('Predictions')").first.dblclick(); page.wait_for_timeout(1500); shot(page, "data-moons2" + tag)
+        def drop():
+            page.evaluate("""() => { const d = new DataTransfer(); d.items.add(new File(['a;b;y\\n' + Array.from({length: 40}, (_, i) => `${i};${(i * i) % 11};${i * 2 + (i * i) % 11}`).join('\\n')], 'x.csv')); for (const t of ['dragenter', 'dragover']) document.body.dispatchEvent(new DragEvent(t, {dataTransfer: d, bubbles: true, cancelable: true})); window.__d = d; }"""); page.wait_for_timeout(300); shot(page, "data-drop" + tag); page.evaluate("document.body.dispatchEvent(new DragEvent('drop', {dataTransfer: window.__d, bubbles: true, cancelable: true}))"); page.wait_for_timeout(1500); quiet(page); say("dropped", page.locator("#file-note").inner_text(), page.locator("#drop-here").is_visible(), page.locator("#message").inner_text())
+        for n, act in (("csv", csvs), ("edit", edit), ("reload", reload), ("xlsx", xlsx), ("paste", paste), ("drop", drop), ("draw", draw)): step(n, act)
+    if kind == "only":
+        def go(name, address, w=1440, h=900):
+            page = b.new_page(viewport={"width": w, "height": h}, is_mobile=w < 500, has_touch=w < 500, device_scale_factor=1.5); page.on("pageerror", lambda e: print("ERROR", name, e, (e.stack or "")[:400].replace("\n", " ~ "))); page.set_default_timeout(12000); page.add_init_script(("window.__light = true;" if light else "") + INIT + "if (self === top) localStorage.setItem('intro', 'seen');"); page.goto(base + address); page.wait_for_timeout(3000); quiet(page); page.wait_for_timeout(3000); say(name, page.url[:120], page.evaluate("document.querySelector('.screen.full h2')?.textContent ?? 'none'"), page.evaluate("[document.documentElement.scrollWidth, innerWidth]")); shot(page, "only-" + name + tag); return page
+        def one():
+            page = go("race", "race.html?way=3"); f = page.frame_locator("iframe"); say("way", f.locator(".way").inner_text().replace("\n", " | ")); f.locator(".way .next").click(); page.wait_for_timeout(3000); say("next", page.evaluate("document.querySelector('.screen.full h2')?.textContent"), page.evaluate("document.querySelector('iframe').contentWindow.location.href")); page.click(".to-lab"); page.wait_for_timeout(1500); quiet(page); shot(page, "only-back" + tag); say("back", lay(page)[:400])
+        def two():
+            page = go("maze", "maze.html"); f = page.frame_locator("iframe"); f.locator("#example").select_option(index=2); page.wait_for_timeout(2500); inner = page.evaluate("document.querySelector('iframe').contentWindow.location.href"); say("kept", lay(page)[:300]); page2 = go("shared", inner[len(base):]); say("same", page2.evaluate("document.querySelector('iframe').contentWindow.location.href") == inner); page.reload(); page.wait_for_timeout(4000); quiet(page); say("reload", lay(page)[:200], page.evaluate("document.querySelector('iframe').contentWindow.location.href") == inner)
+        def three():
+            page = go("gallery", "simulations.html"); page.locator("a[href*='lab.html?page=digits']").first.click(); page.wait_for_timeout(5000); say("from the gallery", page.url[:90], page.evaluate("document.querySelector('.screen.full h2')?.textContent")); shot(page, "only-digits" + tag); page.go_back(); page.wait_for_timeout(1500); say("back button", page.url); go("cost", "index.html"); go("root", ""); go("alone", "gan.html?alone"); go("phone", "clusters.html", 390, 844); p = go("intro", "intro.html"); say("intro", p.locator(".last").inner_text().replace("\n", " | "))
+        for n, act in (("one", one), ("two", two), ("three", three)): step(n, act)
     if kind == "small":
         page = opened(b, "small", 1600, 1000, light, plan=None); page.keyboard.press("0"); d = page.evaluate("Object.fromEntries(desk.dock ? [] : [])")
         for name in os.environ.get("ONLY", "features training loss maths predictions data groups compare checks ready finder odd basins").split():
             def one():
                 page.evaluate("(name) => { desk.layout = { row: [{ column: [name, 'loss'] , sizes: [560, 390] }, 'features'], sizes: [800, 740] }; }", name); page.wait_for_timeout(1500)
                 if name == "compare": tested(page)
-                elif name == "basins": page.locator("[data-screen=basins] .begin").click(); page.wait_for_function("/different ends|same answer/.test(document.querySelector('[data-screen=basins] .said').textContent)", timeout=170000)
+                elif name == "basins": page.locator("[data-screen=basins] .begin").click(); page.wait_for_function("/minim/.test(document.querySelector('[data-screen=basins] .said').textContent)", timeout=170000)
                 else: page.wait_for_timeout(6000 if name in ("ready", "finder", "data", "groups", "odd") else 1500)
                 r = page.locator(f"#screens [data-screen={name}] .body").first.bounding_box(); im = Image.open(io.BytesIO(page.screenshot(clip={"x": r["x"], "y": r["y"], "width": r["width"], "height": r["height"]}))).convert("RGB"); im = im.resize((400, round(400 * im.height / im.width)), Image.LANCZOS).crop((0, 0, 400, 250)); o = io.BytesIO(); im.save(o, "WEBP", quality=82); t = base64.b64encode(o.getvalue()).decode()
                 for k in range(0, len(t), 20000): print("PART", "small-" + name + tag + ".webp", t[k:k + 20000])

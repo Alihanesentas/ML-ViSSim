@@ -2,7 +2,7 @@
 import { drawing, element } from "../core/format.js";
 
 const NAMES = ["left", "right", "bottom"], KEYS = { left: "1", bottom: "2", right: "3" };
-const USUAL = { left: { open: true, size: 288 }, right: { open: true, size: 292 }, bottom: { open: true, size: 210 } }, ENDS = { left: [240, 460], right: [220, 560], bottom: [110, 520] };
+const USUAL = { left: { open: true, size: 288 }, right: { open: false, size: 292 }, bottom: { open: false, size: 210 } }, ENDS = { left: [240, 460], right: [220, 560], bottom: [110, 520] };
 /** Below this width the desk needs the room more than the panels. */
 const TIGHT = 1100, STEP = 24;
 const WORDS = { left: "settings", right: "shelf", bottom: "log" };

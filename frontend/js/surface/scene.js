@@ -950,6 +950,11 @@ export class Scene {
       if (this.clear) add("minimum", u, BASE - 0.05, -v + 0.05 * front, "mark", -Math.max(0, (640 - width) / 16));
       else add("minimum", u, ground + (flat ? 0 : 0.13), -v - (flat ? 0.08 : 0), "mark");
     }
+    // In a small picture the numbers at the corners meet. A name stays, and of two numbers the first.
+    if (this.tidy) for (let k = texts.length - 1; k >= 0; k--) {
+      const { box, word } = texts[k];
+      if (!word.className && texts.some((other, i) => (other.word.className ? i !== k : i < k) && box.left < other.box.right && box.right > other.box.left && box.top < other.box.bottom - 3 && box.bottom > other.box.top + 3)) texts.splice(k, 1);
+    }
     // The numbers of the steps keep away from these words.
     this.said = texts.map(({ box }) => box);
     this.labels.replaceChildren(...texts.map(({ word }) => word));

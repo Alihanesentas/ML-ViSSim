@@ -88,8 +88,11 @@ export class Desk {
       give: (values, label, scale = false) => { this.board.given = { ...this.board.given, [one.id]: { label, values, scale, from: one.id } }; this.put({ given: this.board.given }); },
       /** How many steps it has. Without a word it has those of the training. */
       steps: (last) => { if (one.last !== last) { if (one.last === undefined && one.clock) one.clock.time = last; one.last = last; this.#bar(one); this.#show(one, ["step"]); } },
-      again: () => this.#show(one, []),
+      /** With true its menus are made again as well. */
+      again: (menus) => this.#show(one, menus ? ["given"] : []),
       does: this.acts,
+      /** Something that belongs to the layout has changed. */
+      keep: () => this.changed(),
       /** What the screen says that somebody has touched last, or else the first one that has something to say. */
       told: () => {
         const other = this.open.find(({ id }) => id === this.board.chosen) ?? this.open.find(({ screen, kind, aside }) => screen?.math && !kind.reads && !aside);
@@ -109,7 +112,7 @@ export class Desk {
     if (!one.seen) return;
     const all = [...one.missed];
     one.missed.clear();
-    if (all.some((name) => name === "given" || name === "table" || name === "model")) this.#controls(one);
+    if (all.some((name) => ["given", "table", "model", "sheet"].includes(name))) this.#controls(one);
     if (one.clock) this.#bar(one);
     // What a screen can not do is said on that screen, and the others go on.
     const failed = (error) => { if (!(error instanceof ApiError)) throw error; one.host.classList.add("without"); one.reach.say(error.message); this.#trouble(one, "", error.message); };
@@ -145,7 +148,7 @@ export class Desk {
       if (!list.some(([value]) => value === String(one.settings[name]))) one.settings[name] = list[0][0];
       return element("select", { "aria-label": label, title: label, onchange: ({ target }) => { one.settings[name] = target.value; this.#controls(one); this.#show(one, [name]); this.changed(); } }, ...list.map(([value, text]) => element("option", { value, selected: value === String(one.settings[name]) }, text)));
     }));
-    one.strip?.replaceChildren(one.said, ...one.kind.acts.filter(({ when }) => !when || when(one.settings)).map(({ label, act }) => element("button", { type: "button", class: "text", onclick: () => act(this.acts, one.settings, one.screen) }, label)));
+    one.strip?.replaceChildren(one.said, ...one.kind.acts.filter(({ when }) => !when || when(one.settings, this.board)).map(({ label, act }) => element("button", { type: "button", class: "text", onclick: () => act(this.acts, one.settings, one.screen) }, label)));
   }
 
   // ---- Time
@@ -234,10 +237,10 @@ export class Desk {
     const id = `${name}-${++this.latest}`, button = (label, d, onclick) => element("button", { type: "button", "aria-label": `${label} ${kind.title}`, title: label, onclick }, icon(d));
     const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...Object.fromEntries((kind.settings ?? []).map((one) => [one.name, one.usual])), ...settings }, said: element("p", { class: "said" }), more: element("div", { class: "more" }) };
     one.body = element("div", { class: "body" });
-    const head = element("header", { tabindex: 0, title: "Drag it to another place. With the keys: Alt and an arrow" }, element("h2", {}, kind.title), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Follows the shared bar. Let it go its own way", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.dock.enlarge(id)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
+    const head = element("header", { tabindex: 0, title: "Drag it to another place. With the keys: Alt and an arrow" }, element("h2", {}, kind.title), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Follows the shared bar. Let it go its own way", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), ...(kind.whole ? [element("button", { type: "button", class: "text to-lab", onclick: () => this.dock.enlarge(id) }, "Back to the lab")] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.dock.enlarge(id)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
     one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, ...(kind.acts ? [one.strip = element("div", { class: "deeds" }, one.said)] : []), one.body, ...(kind.time ? [one.bar = this.#barOf(one)] : []));
     head.addEventListener("pointerdown", (event) => { if (!event.target.closest("button, select")) this.dock.drag(event, { id, title: kind.title }); });
-    head.addEventListener("dblclick", (event) => { if (!event.target.closest("button, select")) this.dock.enlarge(id); });
+    head.addEventListener("dblclick", (event) => { if (!event.target.closest("button, select") && (kind.whole || !this.dock.narrow.matches)) this.dock.enlarge(id); });
     head.addEventListener("keydown", (event) => { const side = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "top", ArrowDown: "bottom" }[event.key]; if (!side || !event.altKey) return; event.preventDefault(); this.dock.shift(id, side); head.focus(); });
     return one;
   }

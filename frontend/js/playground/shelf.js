@@ -25,10 +25,10 @@ function planOf(layout) {
 
 export class Shelf {
   /** desk: where things go. example(i): opens one of the examples */
-  constructor(host, desk, { example, fold, taken = () => {} }) {
-    Object.assign(this, { host, desk, example, taken });
-    this.search = element("input", { type: "search", placeholder: "Find a screen, a simulation, an example", "aria-label": "Search the shelf" });
-    this.none = element("p", { class: "empty", hidden: true }, "Nothing with this word.");
+  constructor(host, desk, { data, example, fold, taken = () => {} }) {
+    Object.assign(this, { host, desk, data, example, taken });
+    this.search = element("input", { type: "search", placeholder: "Search", "aria-label": "Search the shelf" });
+    this.none = element("p", { class: "empty", hidden: true }, "No match.");
     this.list = element("div", { class: "goods" });
     host.append(element("div", { class: "find" }, this.search, fold), this.list, this.none);
     this.search.addEventListener("input", () => this.#find());
@@ -51,7 +51,7 @@ export class Shelf {
 
   /** Something that can be dragged, clicked twice, or taken with Enter. On a phone a tap is enough. */
   #good({ words, title, about = "", picture, drop, take = drop, ...more }) {
-    const node = element("button", { type: "button", class: `good ${picture ? "tile" : "bar"}`, title: about ? `${about} Drag it onto the desk, or click it twice.` : "Drag it onto the desk, or click it twice.", ...more }, ...(picture ? [picture] : []), element("span", {}, title));
+    const node = element("button", { type: "button", class: `good ${picture ? "tile" : "bar"}`, title: about ? `${about} Drag it in, or double-click.` : "Drag it in, or double-click.", ...more }, ...(picture ? [picture] : []), element("span", {}, title));
     let touched = false;
     node.words = `${title} ${about} ${words ?? ""}`.toLowerCase();
     const taken = () => { if (!node.disabled) { take(); this.taken(); } };
@@ -82,6 +82,7 @@ export class Shelf {
     this.mine = element("details", { "data-part": "layouts", open: "" }, element("summary", {}, "Layouts"), element("div", { class: "lines" }));
     this.#layouts();
     this.list.replaceChildren(
+      this.#part("data", "New data", this.data.map((one) => this.#good(one)), true),
       ...[...near].map(([title, goods], k) => this.#part(k ? `screens ${k}` : "screens", title, goods, true)),
       this.mine,
       this.#part("examples", "Examples", EXAMPLES.map(([title, about], i) => this.#good({ title, about: about.split(/(?<=\.) /)[0], drop: () => this.example(i) })), false),
@@ -93,21 +94,21 @@ export class Shelf {
   /** The layouts that came with the lab, those somebody has kept, and a line to keep the one on the desk. */
   #layouts() {
     const use = (layout) => () => { this.desk.layout = structuredClone(layout); }, given = Object.entries(LAYOUTS).map(([title, layout]) => this.#good({ title, picture: planOf(layout), drop: use(layout) }));
-    const mine = own().map(({ name, layout }) => element("div", { class: "ours" }, this.#good({ title: name, picture: planOf(layout), drop: use(layout) }), element("button", { type: "button", class: "off", "aria-label": `Forget the layout ${name}`, title: "Forget it", onclick: () => { keep(own().filter((one) => one.name !== name)); this.#layouts(); } }, icon("M6 6l12 12M18 6 6 18"))));
-    const name = element("input", { type: "text", placeholder: "Name of this layout", "aria-label": "Name of the layout on the desk", maxlength: 40 }), save = element("form", { class: "save", onsubmit: (event) => {
+    const mine = own().map(({ name, layout }) => element("div", { class: "ours" }, this.#good({ title: name, picture: planOf(layout), drop: use(layout) }), element("button", { type: "button", class: "off", "aria-label": `Delete the layout ${name}`, title: "Delete", onclick: () => { keep(own().filter((one) => one.name !== name)); this.#layouts(); } }, icon("M6 6l12 12M18 6 6 18"))));
+    const name = element("input", { type: "text", placeholder: "Name", "aria-label": "Name of the layout on the desk", maxlength: 40 }), save = element("form", { class: "save", onsubmit: (event) => {
       event.preventDefault();
       const wanted = name.value.trim(), { layout } = this.desk;
       if (!wanted || !layout) return name.focus();
       keep([{ name: wanted, layout }, ...own().filter((one) => one.name !== wanted)]);
       this.#layouts();
-    } }, name, element("button", { type: "submit" }, "Keep it"));
+    } }, name, element("button", { type: "submit" }, "Save layout"));
     this.mine.lastElementChild.className = "tiles plans";
     this.mine.lastElementChild.replaceChildren(...given, ...mine, save);
   }
 
   /** What does not fit the model on the desk stays, but says what it lacks. */
   fresh() {
-    for (const one of this.list.querySelectorAll(".good")) if (one.kind) { const lack = this.desk.lacks(one.kind); one.disabled = !!lack; one.title = lack ? `${one.kind.title} ${lack}.` : `${one.kind.about ?? ""} Drag it onto the desk, or click it twice.`.trim(); }
+    for (const one of this.list.querySelectorAll(".good")) if (one.kind) { const lack = this.desk.lacks(one.kind); one.disabled = !!lack; one.title = lack ? `${one.kind.title} ${lack}.` : `${one.kind.about ?? ""} Drag it in, or double-click.`.trim(); }
   }
 
   #find() {
