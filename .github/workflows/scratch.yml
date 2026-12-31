@@ -1,0 +1,46 @@
+name: Scratch
+on: {push: {branches: ["scratch/plain-names*"]}}
+permissions: {contents: read}
+jobs:
+  unit:
+    if: "!contains(github.event.head_commit.message, 'nounit')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy: {fail-fast: false, matrix: {part: [1, 2, 3, 4, 5, 6]}}
+    defaults: {run: {working-directory: backend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
+      - run: pip install -q -r requirements-dev.txt
+      - run: |
+          pytest -q --tb=line -rf 2>&1 | grep -E "^(FAILED|ERROR|E |[0-9]+ (passed|failed)|/home)" | cut -c1-600 | sed 's/^/RES /'
+        env: {PART: "${{ matrix.part }}/6"}
+  browser:
+    if: "!contains(github.event.head_commit.message, 'nobrowser')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: {fail-fast: false, matrix: {part: [1, 2, 3, 4, 5, 6]}}
+    defaults: {run: {working-directory: backend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
+      - run: pip install -q -r requirements-browser.txt
+      - run: playwright install --with-deps chromium --only-shell
+      - run: |
+          pytest -q --tb=short -rf tests/browser --ignore tests/browser/test_site.py 2>&1 | grep -E "^(FAILED|ERROR|E  |[0-9]+ (passed|failed)|tests/browser.*: in)" | cut -c1-500 | sed 's/^/RES /'
+        env: {PART: "${{ matrix.part }}/6"}
+  shots:
+    if: "!contains(github.event.head_commit.message, 'noshots')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: {fail-fast: false, matrix: {part: [1, 2]}}
+    env: {PART: "${{ matrix.part }}/2"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
+      - run: pip install -q -r backend/requirements-browser.txt pillow
+      - run: playwright install --with-deps chromium --only-shell
+      - run: python .github/shots.py
