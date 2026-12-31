@@ -242,12 +242,16 @@ def _far_out(x, middle, spread, strange, count):
         line(f"μ_{j} = S_{j}/n", middle[j - 1], **{f"S_{j}": middle[j - 1] * count, "n": count})
         for j in (1, 2)
     ]
-    names = {"x_1": x[top, 0], "μ_1": middle[0], "x_2": x[top, 1], "μ_2": middle[1]}
-    text = "D^2 = p*(x_1 - μ_1)^2 + 2*q*(x_1 - μ_1)*(x_2 - μ_2) + r*(x_2 - μ_2)^2"
+    u, v = x[top] - middle
     lead = f"Largest squared Mahalanobis distance, point {top + 1}. p, q and r are the inverse covariance"
     return [
         equation(f"Mean of the {count} points that are used", *mean),
-        equation(lead, line(text, strange[top], p=p, q=q, r=r, **names)),
+        equation(
+            lead,
+            line("u = x_1 - μ_1", u, x_1=x[top, 0], μ_1=middle[0]),
+            line("v = x_2 - μ_2", v, x_2=x[top, 1], μ_2=middle[1]),
+            line("D^2 = p*u^2 + 2*q*u*v + r*v^2", strange[top], p=p, q=q, r=r, u=u, v=v),
+        ),
     ]
 
 

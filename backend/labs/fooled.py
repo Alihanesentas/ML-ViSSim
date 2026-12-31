@@ -164,7 +164,7 @@ def _crossed(net, before, now, y, want):
     far, first, other, slope, size = best
     k = int(np.abs(slope).argmax())
     names = {f"o_{first}": said[first], f"o_{other}": said[other], "G": size}
-    text = "x = min(max(x_old + 1.02*(d + 0.001)*sign(g), 0), 1)"
+    moved = before[k] + 1.02 * (far + 0.001) * np.sign(slope[k])
     return [
         equation(
             f"Distance to the boundary with class {other}, G is the sum of the absolute gradients",
@@ -172,7 +172,8 @@ def _crossed(net, before, now, y, want):
         ),
         equation(
             f"Step of the pixel in {_pixel(k)}",
-            line(text, now[k], x_old=before[k], d=far, g=slope[k]),
+            line("v = x_old + 1.02*(d + 0.001)*sign(g)", moved, x_old=before[k], d=far, g=slope[k]),
+            line("x = min(max(v, 0), 1)", now[k], v=moved),
         ),
     ]
 
