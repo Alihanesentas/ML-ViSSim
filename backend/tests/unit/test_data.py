@@ -92,8 +92,8 @@ def test_bad_tables_are_explained(client, content, columns, message):
 
 def test_old_datasets_make_room(service):
     first = service.generate()
-    for _ in range(MAX_DATASETS):
-        last = service.generate(samples=10)
+    for seed in range(MAX_DATASETS):
+        last = service.generate(samples=10, seed=seed)
     kept = [data.id for data in service]
     assert len(kept) == MAX_DATASETS
     assert "default_data" in kept and last.id in kept and first.id not in kept
