@@ -268,7 +268,8 @@ def _assigned(waves, centre, labels):
     """The point that is the least sure of its group: its squared distance to every centre."""
     far = _far(waves, centre)
     order = np.sort(far, axis=1)
-    at = int((order[:, 1] - order[:, 0]).argmin()) if far.shape[1] > 1 else 0
+    # Two that are equally unsure stay in their order, whatever the last digit says.
+    at = int((order[:, 1] - order[:, 0]).round(9).argmin()) if far.shape[1] > 1 else 0
     rows = []
     for g, one in enumerate(centre, 1):
         parts = [
