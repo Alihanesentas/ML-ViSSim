@@ -95,10 +95,14 @@ export class Desk {
       keep: () => this.changed(),
       /** What the screen says that somebody has touched last, or else the first one that has something to say. */
       told: () => {
-        const other = this.open.find(({ id }) => id === this.board.chosen) ?? this.open.find(({ screen, kind, aside }) => screen?.math && !kind.reads && !aside);
-        if (!other) return null;
-        const board = this.#seenBy(other), without = other.kind.takes.some((name) => !this.board[name]);
-        return { title: other.kind.title, id: other.id, step: other.kind.time && !other.kind.counts ? board.step : null, equations: without ? null : other.screen.math?.(board) };
+        const able = this.open.filter(({ screen, kind, aside }) => screen?.math && !kind.reads && !aside), chosen = able.find(({ id }) => id === this.board.chosen);
+        // Without a word the model speaks for itself, and so it does if there is nothing to calculate on the chosen screen.
+        const all = [...(chosen ? [chosen] : []), ...able.filter((one) => one !== chosen).sort((a, b) => b.kind.takes.includes("model") - a.kind.takes.includes("model"))];
+        for (const other of all) {
+          const board = this.#seenBy(other), equations = other.kind.takes.some((name) => !this.board[name]) ? null : other.screen.math(board);
+          if (equations?.length) return { title: other.kind.title, id: other.id, step: other.kind.time && !other.kind.counts ? board.step : null, equations };
+        }
+        return all.length ? { title: all[0].kind.title, id: all[0].id, step: null, equations: null } : null;
       },
     };
   }
@@ -115,8 +119,9 @@ export class Desk {
     if (all.some((name) => ["given", "table", "model", "sheet"].includes(name))) this.#controls(one);
     if (one.clock) this.#bar(one);
     // What a screen can not do is said on that screen, and the others go on.
-    const failed = (error) => { if (!(error instanceof ApiError)) throw error; one.host.classList.add("without"); one.reach.say(error.message); this.#trouble(one, "", error.message); };
-    try { Promise.resolve(one.screen.show(this.#seenBy(one), { large: one.host.clientWidth > 620 && one.host.clientHeight > 380, changed: all })).then(() => { this.#trouble(one, "", null); this.#read(one, all); }, failed); } catch (error) { failed(error); }
+    // An answer that comes after a newer question says nothing about the desk as it is now.
+    const turn = one.turn = (one.turn ?? 0) + 1, failed = (error) => { if (!(error instanceof ApiError)) throw error; if (turn !== one.turn) return; one.host.classList.add("without"); one.reach.say(error.message); this.#trouble(one, "", error.message); };
+    try { Promise.resolve(one.screen.show(this.#seenBy(one), { large: one.host.clientWidth > 620 && one.host.clientHeight > 380, changed: all })).then(() => { if (turn !== one.turn) return; this.#trouble(one, "", null); this.#read(one, all); }, failed); } catch (error) { failed(error); }
   }
 
   #trouble(one, name, text) {
@@ -153,7 +158,7 @@ export class Desk {
 
   // ---- Time
 
-  #lastOf(one) { return one.last ?? (one.kind.takes.length ? this.board.last ?? 0 : 0); }
+  #lastOf(one) { return one.last ?? (one.kind.takes.length || one.kind.follows?.includes("model") ? this.board.last ?? 0 : 0); }
 
   /** The board with the step a screen has to show. One that has fewer steps than the training waits at its end. */
   #seenBy(one) {

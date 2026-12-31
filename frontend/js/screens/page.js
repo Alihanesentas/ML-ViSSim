@@ -30,7 +30,7 @@ export const page = (name, title, address, group = "With their own example", abo
   name, title, group, about, address, whole: true, takes: [], time: true, free: true,
   settings: [{ name: "beside", label: "Its settings", usual: false, sign: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" }],
   open(host, desk) {
-    let bar, shown, last;
+    let bar, shown, last, usual;
     const full = () => host.closest(".screen").classList.contains("full"), { at } = desk.settings;
     const says = () => { desk.say(frame.contentDocument.getElementById("now")?.textContent.trim() || "its own example"); };
     const frame = element("iframe", { src: typeof at === "string" && /^[?#]/.test(at) ? `${address.split("?")[0]}${at}` : address, title, onload: () => {
@@ -50,7 +50,16 @@ export const page = (name, title, address, group = "With their own example", abo
     const follow = (view) => {
       const { history, document: inside } = view, write = history.replaceState.bind(history), { title: named } = pages.find((one) => one.name === screenAt(view.location.href)?.name) ?? {};
       if (named) host.closest(".screen").querySelector("h2").textContent = named;
-      history.replaceState = (...all) => { write(...all); if (fileOf(view.location) === address.split("?")[0]) { desk.settings.at = `${view.location.search}${view.location.hash}`; desk.keep(); } };
+      const now = () => `${view.location.search}${view.location.hash}`;
+      // What a page writes by itself after it has opened is where it always begins, and not worth keeping.
+      if (at) usual = ""; else if (view.location.hash) usual = now();
+      history.replaceState = (...all) => {
+        write(...all);
+        if (fileOf(view.location) !== address.split("?")[0]) return;
+        usual ??= now();
+        if (now() === usual) delete desk.settings.at; else desk.settings.at = now();
+        desk.keep();
+      };
       inside.addEventListener("click", ({ target }) => { const link = target.closest?.("a[href]"); if (link && !link.target && !link.download && link.origin === location.origin && !screenAt(link.href)) link.target = "_top"; }, true);
     };
     const lay = () => {

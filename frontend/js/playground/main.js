@@ -887,7 +887,7 @@ function showSpans() {
   $("name-columns").hidden = named;
   for (const name of ["features", "reach"]) $("data-controls").querySelector(`[data-name=${name}]`).hidden = named;
   if (!named) return $("spans").replaceChildren();
-  const box = (column, key, what) => element("input", { type: key === "name" ? "text" : "number", step: "any", required: true, readonly: key === "name" && !!state.plan.law, value: column[key], maxlength: 20, "aria-label": `${what} of ${column.name}`, onchange: (event) => {
+  const box = (column, key, what) => element("input", { type: key === "name" ? "text" : "number", step: "any", required: true, readonly: key === "name" && !!state.plan.law, value: column[key], maxlength: 20, title: what, "aria-label": `${what} of ${column.name}`, onchange: (event) => {
     if (!event.target.reportValidity()) return;
     column[key] = key === "name" ? event.target.value.trim() : event.target.valueAsNumber;
     palette.show();
@@ -1170,11 +1170,17 @@ async function useSheet(sheet, label = sheet.title, fresh = false) {
   state.earlier = null;
   state.title = label;
   if (!plan.data.target || !stays) Object.assign(plan.data, { kind: "table", target, scaled: !sheet.drawn, added: [] });
-  $("file-note").textContent = `${sheet.title ? `${sheet.title}: ` : ""}${made.kept.length.toLocaleString("en")} rows, ${found.length} columns. ${made.notes.join(" ")}`;
+  noteTable();
   showSheet();
   if (stays) { showAll(); changed(); } else firstModel(names.slice(0, -1), sheet.drawn);
   say("");
   return true;
+}
+
+/** What was read from the table, in a line. */
+function noteTable() {
+  const { sheet, kept, columns: found, notes } = state.table;
+  $("file-note").textContent = `${sheet.title ? `${sheet.title}: ` : ""}${kept.length.toLocaleString("en")} rows, ${found.length} columns. ${notes.join(" ")}`;
 }
 
 /** Something to look at from the first moment: a small network for one or two drawn columns, or else a line through every column. */
@@ -1296,7 +1302,7 @@ const first = new URLSearchParams(location.search).get("goal") === "solve" ? EXA
 const kept = linked ? null : keptTable();
 if (kept) {
   const { columns: found } = await post("read_table", { content: kept.table.content }).catch(() => ({}));
-  if (found) state.table = { ...kept.table, columns: found };
+  if (found) { state.table = { ...kept.table, columns: found }; noteTable(); }
 }
 open((linked && recall()) || (state.table && planOf(kept.plan)) || planOf(EXAMPLES[first][2]));
 if (called) visit(whole);
