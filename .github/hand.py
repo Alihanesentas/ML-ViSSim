@@ -56,9 +56,12 @@ with sync_playwright() as p:
         q.set_viewport_size({"width": W, "height": 715}); q.wait_for_timeout(600); shot(q, "f-lower"); q.set_viewport_size({"width": W, "height": H}); foot(q, 1); q.locator(".find input").tap(); q.set_viewport_size({"width": W, "height": 430}); q.wait_for_timeout(700); shot(q, "f-keyboard")
     def model():
         q = fresh(); tapon(q, "#small-formula"); q.wait_for_timeout(500); shot(q, "g-model"); say("focus", q.evaluate("document.activeElement.id"), q.evaluate("document.activeElement.getAttribute('inputmode')")); drag(q, (206, 600), (0, -300)); say("model scrolled", q.evaluate("document.querySelector('#bench').scrollTop")); shot(q, "g-model-2"); tapon(q, "#fold"); now(q, "model closed")
+    def shelf():
+        q = fresh(); foot(q, 1); shot(q, "s-top"); q.evaluate("document.querySelector('.goods').scrollTop = 720"); q.wait_for_timeout(700); shot(q, "s-mid"); q.evaluate("[...document.querySelectorAll('.goods summary')].find(e => e.textContent === 'Clustering').click()"); q.evaluate("document.querySelector('.goods [open] summary:not(#x)')"); q.evaluate("[...document.querySelectorAll('.goods summary')].find(e => e.textContent === 'Regression').scrollIntoView({block: 'start'})"); q.wait_for_timeout(900); shot(q, "s-jobs")
+        c = b.new_context(viewport={"width": 1440, "height": 900}, color_scheme="dark"); q = c.new_page(); q.goto(S + "playground.html"); q.wait_for_function(READY, timeout=40000); q.locator("#plus").click(); q.wait_for_timeout(1500); shot(q, "s-desk"); q.evaluate("[...document.querySelectorAll('.goods summary')].find(e => e.textContent === 'Clustering').click()"); q.evaluate("[...document.querySelectorAll('.goods summary')].find(e => e.textContent === 'Regression').scrollIntoView({block: 'start'})"); q.wait_for_timeout(900); shot(q, "s-desk-jobs")
     def desk():
         for theme in ("dark", "light"):
             c = b.new_context(viewport={"width": 1440, "height": 900}, color_scheme=theme); q = c.new_page(); q.goto(S + "playground.html"); q.wait_for_function(READY, timeout=40000)
             if theme == "light": q.locator("#theme").click()
             q.evaluate("desk.add('maze')"); q.wait_for_timeout(5000); shot(q, "h-desk-" + theme); c.close()
-    for one in {"1": (features, training), "2": (sheets, table), "3": (simulation, turned, model, desk)}[os.environ["PART"]]: step(one.__name__, one)
+    for one in {"1": (features, training), "2": (sheets, table), "3": (simulation, desk, shelf), "4": (table,)}[os.environ["PART"]]: step(one.__name__, one)
