@@ -1896,7 +1896,7 @@ def _one_by_one():
     finally:
         tables._begin, tables._frames = usual
     first, last = (
-        np.sqrt(sum(((a - b) ** 2).sum() for a, b in zip(end[2:], start[2:], strict=True)))
+        np.sqrt(sum(((a - b) ** 2).sum() for a, b in zip(end[2:4], start[2:4], strict=True)))
         for start, *_, end in passes
     )
     return float(last / first)
@@ -1916,7 +1916,7 @@ def from_mealpy(name):
     search = SimpleNamespace(rng=rng, at=HERD[np.argmin(HEIGHTS)], most=1000, tries=SHARE * 1000)
     herd = zoo.Herd.__new__(zoo.Herd)
     herd.search, herd.rng, herd.count, herd.size, herd.memo = search, rng, *HERD.shape, {}
-    herd.here, herd.heights = HERD, HEIGHTS
+    herd.here, herd.heights, herd.math = HERD, HEIGHTS, []
     herd.go = herd.try_ = found.append
     for _ in range(many):
         zoo.RULES[name][0](herd)
@@ -2150,7 +2150,7 @@ def _jade():
     group, old = rng.uniform(-0.4, 0.4, (count, n)), rng.uniform(-0.4, 0.4, (5, n)) + 0.3
     heights, forces, mixes = rng.random(count), rng.uniform(0.3, 1, count), rng.random(count)
     born = np.array([
-        offspring._to_the_best(rng, group, heights, old, forces, mixes, 0.25)[2]
+        offspring._to_the_best(rng, group, heights, old, forces, mixes, 0.25, {})[2]
         for _ in range(many)
     ])  # fmt: skip
     best, pool = group[np.argsort(heights)[:3]], np.concatenate([group, old])
