@@ -39,7 +39,7 @@ export const predictions = {
     math({ table: { fresh, columns, y }, model, row, moved, step }) {
       const [run] = model.at(step), said = run.predict(fresh.columns, fresh.y.length), mean = fresh.y.reduce((a, b) => a + b, 0) / fresh.y.length;
       const left = fresh.y.reduce((sum, v, i) => sum + (v - said[i]) ** 2, 0), all = fresh.y.reduce((sum, v) => sum + (v - mean) ** 2, 0);
-      const own = moved ? [] : [{ lead: `Row ${row + 1}`, rows: [["true", "y", y[row]], ["said", "-p", -run.predict(Object.fromEntries(Object.entries(columns).map(([name, xs]) => [name, xs[row]])), 1)[0]]].map(([key, text, value]) => ({ key, text, numbers: "", value })) }];
+      const own = moved ? [] : [{ lead: `Row ${row + 1}`, rows: [["true", "y", y[row]], ["said", "-p", -run.predict(Object.fromEntries(Object.entries(columns).map(([name, xs]) => [name, xs[row]])), 1)[0]]].map(([key, text, value]) => ({ key, bare: true, text, numbers: "", value })) }];
       for (const one of own) one.total = { text: "y - p", value: one.rows[0].value + one.rows[1].value };
       return [...own, { lead: `${fresh.y.length} new rows. S₁ adds up the squared errors, S₂ those of always saying the mean`, rows: [{ key: "one", text: "1", numbers: "", value: 1 }, { key: "off", text: "-S1/S2", numbers: `−${short(left, 4)} / ${short(all, 4)}`, value: -left / all }], total: { text: "R^2", value: 1 - left / all } }];
     } };

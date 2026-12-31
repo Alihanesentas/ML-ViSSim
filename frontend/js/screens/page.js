@@ -34,7 +34,7 @@ export const page = (name, title, address, group = "With their own example", abo
     const lay = () => {
       const { clientWidth: width, clientHeight: height } = host, beside = !!desk.settings.beside;
       if (!width || !height) return;
-      frame.contentDocument?.documentElement.classList.toggle("settings", beside);
+      frame.contentDocument?.documentElement?.classList.toggle("settings", beside);
       const scale = Math.min(1, width / (LEAST.width + (beside ? WIDER : 0)), height / LEAST.height);
       Object.assign(frame.style, { width: `${width / scale}px`, height: `${height / scale}px`, transform: `scale(${scale})` });
     };

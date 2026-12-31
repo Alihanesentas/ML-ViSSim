@@ -32,7 +32,7 @@ export const groups = {
       const nearest = rows.reduce((best, one) => (one.value < best.value ? one : best));
       nearest.best = true;
       return [{ lead: `How far row ${row + 1} is from the middle of each group, squared. The nearest one takes it`, rows },
-        { lead: "All rows to their own middle. Every step makes it smaller", rows: [{ key: "now", text: `J${k}`, numbers: "", value: now.squares[k] }, ...(k ? [{ key: "before", text: `J${k - 1}`, numbers: "the step before", value: now.squares[k - 1] }] : [])] }];
+        { lead: "All rows to their own middle. Every step makes it smaller", rows: [{ key: "now", bare: true, text: `J${k}`, numbers: "", value: now.squares[k] }, ...(k ? [{ key: "before", bare: true, text: `J${k - 1}`, numbers: "the step before", value: now.squares[k - 1] }] : [])] }];
     } };
   },
 };

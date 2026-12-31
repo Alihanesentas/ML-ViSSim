@@ -60,7 +60,7 @@ export const maths = {
         const says = [total ? row.numbers ?? "" : row.numbers, value(row.value)];
         if (at.numbers.textContent !== says[0]) at.numbers.textContent = says[0] ?? "";
         if (at.out.textContent !== says[1]) at.out.textContent = says[1];
-        const part = total ? 0 : row.value / most;
+        const part = total || row.bare ? 0 : row.value / most;
         at.bar.style.cssText = `left:${50 * Math.min(1, 1 + part)}%;width:${50 * Math.abs(part)}%`;
         at.node.classList.toggle("best", !!row.best);
       }
@@ -68,8 +68,7 @@ export const maths = {
 
     /** What is pointed at elsewhere, by the key of a row or by a name that a row needs. */
     function light(marked) {
-      const some = !!marked && [...nodes.values()].some(({ row }) => row && (row.key === marked.key || row.uses?.has(marked.name)));
-      for (const { node, row } of nodes.values()) if (row) node.classList.toggle("lit", some && (row.key === marked.key || !!row.uses?.has(marked.name)));
+      for (const { node, row } of nodes.values()) if (row) node.classList.toggle("lit", !!marked && ((!!marked.key && row.key === marked.key) || (!row.below && !!row.uses?.has(marked.name))));
     }
 
     return { show({ marked }, { changed }) {
