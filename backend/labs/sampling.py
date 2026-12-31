@@ -103,8 +103,23 @@ def _near(x):
 # tells the equations of the first one. It is asked only for the moves that are shown.
 
 
-def _step(rows, drift=None):
-    return [equation("Proposal, x coordinate of chain 1", rows)]
+def _edge(name, value):
+    return line(
+        f"{name} = max(-{FAR:g}, min({FAR:g}, {name}_free))",
+        _near(value),
+        **{f"{name}_free": value},
+    )
+
+
+def _moved(name, text, value, **given):
+    """A new coordinate, and where it is put if it would be too far away."""
+    if abs(value) <= FAR:
+        return [line(f"{name} = {text}", value, **given)]
+    return [line(f"{name}_free = {text}", value, **given), _edge(name, value)]
+
+
+def _step(text, value, **given):
+    return equation("Proposal, x coordinate of chain 1", _moved("x_new", text, value, **given))
 
 
 def _answer(gain, luck, extra=()):
@@ -120,14 +135,17 @@ def _answer(gain, luck, extra=()):
 def downhill(hill, x, s, rng):
     while True:
         old, slope = x, hill.slope(x)
-        x = _near(x + s.size**2 / 2 * slope)
+        free = x + s.size**2 / 2 * slope
+        x = _near(free)
         yield (
             x,
             np.ones(len(x), bool),
-            lambda old=old, slope=slope, x=x: [
+            lambda old=old, slope=slope, free=free: [
                 equation(
                     "Gradient ascent on log π, x coordinate of chain 1",
-                    line("x = x_old + ε^2/2*g", x[0, 0], x_old=old[0, 0], ε=s.size, g=slope[0, 0]),
+                    _moved(
+                        "x", "x_old + ε^2/2*g", free[0, 0], x_old=old[0, 0], ε=s.size, g=slope[0, 0]
+                    ),
                 )
             ],
         )
@@ -137,18 +155,20 @@ def langevin(hill, x, s, rng):
     """The same step along the slope, and a push by chance that fits its length."""
     while True:
         old, slope, push = x, hill.slope(x), rng.normal(size=x.shape)
-        x = _near(x + s.size**2 / 2 * slope + s.size * push)
+        free = x + s.size**2 / 2 * slope + s.size * push
+        x = _near(free)
         yield (
             x,
             np.ones(len(x), bool),
-            lambda old=old, slope=slope, push=push, x=x: [
+            lambda old=old, slope=slope, push=push, free=free[0, 0]: [
                 equation(
                     "Langevin step, x coordinate of chain 1",
                     line("x_old", old[0, 0]),
                     line("ε^2/2*g", s.size**2 / 2 * slope[0, 0], ε=s.size, g=slope[0, 0]),
                     line("ε*z", s.size * push[0, 0], ε=s.size, z=push[0, 0]),
-                    total=("x", x[0, 0]),
-                )
+                    total=("x" if abs(free) <= FAR else "x_free", free),
+                ),
+                *([equation("Edge", _edge("x", free))] if abs(free) > FAR else []),
             ],
         )
 
@@ -162,15 +182,16 @@ def _taken(rng, gain):
 def metropolis(hill, x, s, rng):
     while True:
         push = rng.normal(size=x.shape)
-        there = _near(x + s.size * push)
+        free = x + s.size * push
+        there = _near(free)
         high, low = hill.height(there), hill.height(x)
         yes, luck = _taken(rng, high - low)
         old, x = x, np.where(yes[:, None], there, x)
         yield (
             x,
             yes,
-            lambda old=old, push=push, there=there, high=high, low=low, luck=luck: [
-                *_step([line("x_new = x + ε*z", there[0, 0], x=old[0, 0], ε=s.size, z=push[0, 0])]),
+            lambda old=old, push=push, free=free, high=high, low=low, luck=luck: [
+                _step("x + ε*z", free[0, 0], x=old[0, 0], ε=s.size, z=push[0, 0]),
                 _answer(
                     high[0] - low[0],
                     luck[0],
@@ -186,7 +207,8 @@ def corrected(hill, x, s, rng):
     while True:
         slope, push = hill.slope(x), rng.normal(size=x.shape)
         aim = x + half * slope
-        there = _near(aim + s.size * push)
+        free = aim + s.size * push
+        there = _near(free)
         back = there + half * hill.slope(there)
         ways = ((there - aim) ** 2 - (x - back) ** 2).sum(axis=1) / (2 * s.size**2)
         high, low = hill.height(there), hill.height(x)
@@ -195,18 +217,14 @@ def corrected(hill, x, s, rng):
         yield (
             x,
             yes,
-            lambda old=old, slope=slope, push=push, there=there, high=high, low=low, ways=ways, luck=luck: [
-                *_step(
-                    [
-                        line(
-                            "x_new = x + ε^2/2*g + ε*z",
-                            there[0, 0],
-                            x=old[0, 0],
-                            ε=s.size,
-                            g=slope[0, 0],
-                            z=push[0, 0],
-                        )
-                    ]
+            lambda old=old, slope=slope, push=push, free=free, high=high, low=low, ways=ways, luck=luck: [
+                _step(
+                    "x + ε^2/2*g + ε*z",
+                    free[0, 0],
+                    x=old[0, 0],
+                    ε=s.size,
+                    g=slope[0, 0],
+                    z=push[0, 0],
                 ),
                 _answer(
                     high[0] - low[0] + ways[0],
@@ -326,7 +344,8 @@ def swapping(hill, x, s, rng):
     k = 0
     while True:
         push = rng.normal(size=all_x.shape)
-        there = _near(all_x + s.size * np.sqrt(HOT)[:, None, None] * push)
+        free = all_x + s.size * np.sqrt(HOT)[:, None, None] * push
+        there = _near(free)
         new, now = hill.height(there), hill.height(all_x)
         yes, luck = _taken(rng, cold * (new - now))
         old, all_x = all_x, np.where(yes[..., None], there, all_x)
@@ -339,18 +358,8 @@ def swapping(hill, x, s, rng):
         yield (
             all_x[0].copy(),
             yes[0] | (swap[:, 0] & (a == 0)),
-            lambda old=old, push=push, there=there, new=new, now=now, luck=luck, high=high, a=a, b=b, lot=lot, swap=swap: [
-                *_step(
-                    [
-                        line(
-                            "x_new = x + ε*z",
-                            there[0, 0, 0],
-                            x=old[0, 0, 0],
-                            ε=s.size,
-                            z=push[0, 0, 0],
-                        )
-                    ]
-                ),
+            lambda old=old, push=push, free=free, new=new, now=now, luck=luck, high=high, a=a, b=b, lot=lot, swap=swap: [
+                _step("x + ε*z", free[0, 0, 0], x=old[0, 0, 0], ε=s.size, z=push[0, 0, 0]),
                 _answer(
                     new[0, 0] - now[0, 0],
                     luck[0, 0],
