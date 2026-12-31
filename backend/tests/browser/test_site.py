@@ -117,22 +117,13 @@ def without_first_answers(page):
 def same(a, b, close=1e-6, least=1e-9):
     """Whether two answers agree. Other processors round differently in the last digits."""
     if isinstance(a, dict):
-        # The equations of a step are sent with more digits than a picture, so the last ones of a
-        # long training are seen there.
-        rough = {"math": (1e-3, 1e-3)}
-        return a.keys() == b.keys() and all(
-            same(a[key], b[key], *rough.get(key, (close, least))) for key in a
-        )
+        return a.keys() == b.keys() and all(same(a[key], b[key], close, least) for key in a)
     if isinstance(a, list):
         alike = functools.partial(same, close=close, least=least)
         return len(a) == len(b) and all(map(alike, a, b))
     if isinstance(a, float) or isinstance(b, float):
-        alike = math.isclose(a, b, rel_tol=close, abs_tol=least)
-    else:
-        alike = a == b
-    if not alike:
-        print("Here they differ:", a, b)
-    return alike
+        return math.isclose(a, b, rel_tol=close, abs_tol=least)
+    return a == b
 
 
 def test_the_first_page_works_without_a_server(page, site):

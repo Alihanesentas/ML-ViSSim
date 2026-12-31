@@ -56,15 +56,6 @@ class BaseAlgorithm(ABC):
     side_by_side = False
     # How the places in `company` belong together: "points", or the corners of a "ring".
     company_shape: str | None = None
-    # For algorithms that work with many places at once: whether they say the equations of a step,
-    # and those of the last one. See core/told.py.
-    telling = False
-    told: tuple | list = ()
-
-    def tell(self, make) -> None:
-        """`make` gives the equations of the step. It is only asked if somebody wants them."""
-        if self.telling:
-            self.told = make()
 
     def __init__(self, given: dict):
         self.settings = {h.name: h.read(given) for h in self.hyperparameters}

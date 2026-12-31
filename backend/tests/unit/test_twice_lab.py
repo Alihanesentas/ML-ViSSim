@@ -11,13 +11,13 @@ def test_the_weights_agree_with_other_ways_to_them(width):
     draw = twice.Draw(15, 0.1, 3)
     table = draw.seen[:, :width]
     right, *_ = np.linalg.lstsq(table, draw.y, rcond=None)
-    assert twice.fitted(table, draw.y)[0] == pytest.approx(right, rel=1e-5, abs=1e-6)
+    assert twice.fitted(table, draw.y) == pytest.approx(right, rel=1e-5, abs=1e-6)
     ridge = np.linalg.solve(table.T @ table + 0.01 * np.eye(width), table.T @ draw.y)
-    assert twice.fitted(table, draw.y, penalty=0.01)[0] == pytest.approx(ridge, abs=1e-8)
+    assert twice.fitted(table, draw.y, penalty=0.01) == pytest.approx(ridge, abs=1e-8)
     weights, rate = np.zeros(width), 1 / np.linalg.norm(table, 2) ** 2
     for _ in range(500):
         weights = weights - rate * table.T @ (table @ weights - draw.y)
-    assert twice.fitted(table, draw.y, steps=500, rate=rate)[0] == pytest.approx(weights, abs=1e-8)
+    assert twice.fitted(table, draw.y, steps=500, rate=rate) == pytest.approx(weights, abs=1e-8)
 
 
 def middle(way, much=0.0, noise=0.1):
@@ -47,7 +47,7 @@ def test_a_penalty_or_an_early_end_takes_the_peak_away():
 
 def test_from_as_many_neurons_as_points_on_every_point_is_hit():
     wide = twice.widths(20)
-    _draw, (_curves, _errors, missed, *_) = twice._straight("smallest", 0.0, 20, 0.1, 17)
+    _draw, (_curves, _errors, missed, _sizes) = twice._straight("smallest", 0.0, 20, 0.1, 17)
     missed = np.array(missed)
     assert missed[wide >= 24].max() < 1e-4 and missed[wide < 15].min() > 0.02
 

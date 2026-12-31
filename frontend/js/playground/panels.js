@@ -50,6 +50,7 @@ export class Panels {
       const grip = element("div", { class: "grip", "aria-hidden": "true" });
       sheet.prepend(grip);
       for (const part of [grip, head]) part.addEventListener("pointerdown", (event) => { if (phone.matches && event.isPrimary) pulled(event, sheet, () => this.set(name, false)); });
+      drawn(sheet, [grip, head], () => this.set(name, false));
     }
     return element("div", { id: "foot", role: "group", "aria-label": "Panels" }, ...NAMES.map((name) => this.feet[name] = element("button", { type: "button", title: FOOT[name][0], onclick: () => this.set(name, !this.open(name)) }, icon(FOOT[name][1]), element("span", {}, FOOT[name][0]))));
   }
@@ -122,24 +123,48 @@ export class Panels {
 }
 
 /** A sheet follows the finger down. Far enough, or fast enough, it goes, and otherwise it comes back. */
-function pulled(event, sheet, close) {
-  const { clientY: from, timeStamp: begin } = event;
+function following(sheet, { clientY: from, begin }, close) {
   let by = 0;
-  const move = (now) => {
-    by = Math.max(now.clientY - from, 0);
-    if (by > 6) { sheet.style.transition = "none"; sheet.style.transform = `translateY(${by}px)`; }
+  return {
+    move(y) { by = Math.max(y - from, 0); if (by > 6) { sheet.style.transition = "none"; sheet.style.transform = `translateY(${by}px)`; } },
+    /** Whether it has been moved at all. */
+    end(at) { sheet.style.transition = sheet.style.transform = ""; if (by > 90 || (by > 30 && by / (at - begin) > 0.6)) close(); return by > 6; },
   };
+}
+
+/** The rest of a sheet follows as well, if what is under the finger is at its beginning and has nothing to scroll back. */
+function drawn(sheet, parts, close) {
+  let from = null, going = null;
+  const atTop = (node) => { for (let one = node; one; one = one === sheet ? null : one.parentElement) if (one.scrollTop > 0) return false; return true; };
+  sheet.addEventListener("touchstart", (event) => {
+    const { target, touches: [{ clientX, clientY }], timeStamp } = event;
+    going = null;
+    from = phone.matches && event.touches.length === 1 && !parts.some((part) => part.contains(target)) && !target.closest("input, textarea, .editor") && atTop(target) ? { clientX, clientY, begin: timeStamp } : null;
+  }, { passive: true });
+  sheet.addEventListener("touchmove", (event) => {
+    if (!from) return;
+    const { touches: [{ clientX, clientY }] } = event, down = clientY - from.clientY;
+    if (!going) {
+      if (!event.cancelable || down <= Math.abs(clientX - from.clientX)) return void (from = null);
+      going = following(sheet, from, close);
+    }
+    event.preventDefault();
+    going.move(clientY);
+  }, { passive: false });
+  for (const name of ["touchend", "touchcancel"]) sheet.addEventListener(name, ({ timeStamp }) => { going?.end(timeStamp); going = from = null; });
+}
+
+function pulled(event, sheet, close) {
+  const follows = following(sheet, { clientY: event.clientY, begin: event.timeStamp }, close), move = (now) => follows.move(now.clientY);
   const end = (now) => {
     removeEventListener("pointermove", move);
     removeEventListener("pointerup", end);
     removeEventListener("pointercancel", end);
-    sheet.style.transition = sheet.style.transform = "";
-    if (by <= 6) return;
+    if (!follows.end(now.timeStamp)) return;
     // The button under the finger is not pressed by that.
     const none = (click) => { click.stopPropagation(); click.preventDefault(); };
     addEventListener("click", none, true);
     setTimeout(() => removeEventListener("click", none, true), 0);
-    if (by > 90 || (by > 30 && by / (now.timeStamp - begin) > 0.6)) close();
   };
   addEventListener("pointermove", move);
   addEventListener("pointerup", end);

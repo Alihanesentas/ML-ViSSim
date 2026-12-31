@@ -56,7 +56,7 @@ def off(way, push="smooth", task="spring", rows=1000, seed=0):
     dials = {"task": task, "rows": rows, "seed": seed, "steps": 3000, "strong": 1.0, "added": []}
     settings = SimpleNamespace(push=push, **dials)
     here, (fresh, right) = operator._push(settings), operator._fresh(task)
-    *_, (_step, answer, answers, *_more) = getattr(operator, way)(settings, here, fresh)
+    *_, (_step, answer, answers, _more) = getattr(operator, way)(settings, here, fresh)
     truth = operator.TASKS[task].solve(here[None])
     lost = operator._lost(answers, right)
     return float(operator._lost(answer[None], truth)[0]), float(np.median(lost))

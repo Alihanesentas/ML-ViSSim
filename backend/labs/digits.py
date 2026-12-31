@@ -5,8 +5,6 @@ from pathlib import Path
 
 import numpy as np
 
-from core.losses import cross_entropy, share, softmax
-from core.told import line, terms
 from labs.lab import Dial, Example, Frame, Lab, Method, cells, lines, percent, shown, words
 from labs.slopes import Adam, Layers, Value
 
@@ -68,18 +66,14 @@ class Convolution:
         flat = Value(seen.reshape(-1, self.wide**2)) @ self.look + self.shift
         return flat.relu()
 
-    def taken(self, x):
-        """What the last layer gets."""
+    def __call__(self, x):
         found = self.maps(x)
         by_place = found.reshape(len(x), self.places**2, self.windows)
         parts = by_place[:, self.four]
         # The strongest answer of every four places.
         best = parts.data.argmax(axis=2)
         i, j, k = np.ogrid[: len(x), : self.parts**2, : self.windows]
-        return parts[i, j, best, k].reshape(len(x), -1)
-
-    def __call__(self, x):
-        return self.end(self.taken(x))
+        return self.end(parts[i, j, best, k].reshape(len(x), -1))
 
     def inside(self, picture):
         maps = self.maps(picture[None]).data.reshape(self.places, self.places, self.windows)
@@ -93,9 +87,6 @@ class Full:
         self.windows = s.windows
         self.layers = Layers((SIDE**2, s.windows, 10), rng, last=0.3)
         self.weights = self.layers.weights
-
-    def taken(self, x):
-        return (Value(x) @ self.weights[0] + self.weights[1]).tanh()
 
     def __call__(self, x):
         return self.layers(x)
@@ -112,9 +103,6 @@ class Straight:
     def __init__(self, s, rng):
         self.layers = Layers((SIDE**2, 10), rng, last=0.1)
         self.weights = self.layers.weights
-
-    def taken(self, x):
-        return Value(x)
 
     def __call__(self, x):
         return self.layers(x)
@@ -139,24 +127,6 @@ def _tiles(tables, left, bottom, width, size, gray=False):
     ], gap
 
 
-def _read(net, picture, scores, guess, right, good, many):
-    """How the shown digit gets its class: the last sum, the softmax, and the loss of the last batch."""
-    into, (table, shift) = net.taken(picture[None]).data[0], net.weights[-2:]
-    lead = f"Output for class {guess}: " + (
-        "pixels times weights"
-        if isinstance(net, Straight)
-        else "what the layer before found, times weights"
-    )
-    pairs = zip(into, table.data[:, guess], strict=True)
-    total, shift = (f"z_{guess}", scores[guess]), line("b", shift.data[guess])
-    last = terms(lead, "h_{}*w_{}", pairs, total, 6, plus=shift)
-    found = [last, *softmax(scores, guess, "Softmax of the shown digit")]
-    if right is not None:
-        lead = "Loss of the last training step, batch of 48 (cross-entropy)"
-        found.append(cross_entropy(right, lead))
-    return [*found, share(round(good * many), many, "Test accuracy")]
-
-
 def _learn(kind, sees, does):
     def run(s):
         x, y, new_x, new_y = _data(s)
@@ -174,7 +144,6 @@ def _learn(kind, sees, does):
                 color="soft",
             )
         )
-        right = None
         for step in range(s.steps + 1):
             if step in seen:
                 said = net(new_x).data
@@ -218,12 +187,10 @@ def _learn(kind, sees, does):
                         "Test digits": str(len(new_y)),
                     },
                     BOX,
-                    _read(net, picture, said[one], guess, right, good, len(new_y)),
                 )
             if step < s.steps:
                 some = rng.integers(0, len(x), 48)
                 told = net(x[some]).log_chances()
-                right = np.exp(told.data[np.arange(48), y[some]])
                 adam.step(-told[np.arange(48), y[some]].mean(), longest=5.0)
 
     return run

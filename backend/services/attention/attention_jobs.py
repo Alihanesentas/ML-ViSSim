@@ -7,8 +7,6 @@ import numpy as np
 
 from core.errors import InvalidInput
 from core.kept import Kept, name_of
-from core.told import packed as short_math
-from services.attention import attention_equations
 from services.attention.attention_service import Course, Plan, moments_of
 
 MOST_WORK = 2.5e11  # about a minute on a laptop
@@ -90,19 +88,11 @@ class Job:
         }
 
     def heads(self, moment: int) -> list:
-        if moment not in self._heads:
-            self._heads[moment] = self.course.heads(self._network(moment))
-        return self._heads[moment]
-
-    def told(self, moment: int, tokens: list[int], on: np.ndarray) -> list[dict]:
-        """The equations behind what one kept network says after these symbols."""
-        numbers = self._network(moment)
-        return short_math(attention_equations.told(self.course, numbers, tokens, on))
-
-    def _network(self, moment: int) -> np.ndarray:
         if moment >= len(self.moments):
             raise InvalidInput(f"This training has {len(self.moments)} snapshots so far")
-        return self.networks[moment]
+        if moment not in self._heads:
+            self._heads[moment] = self.course.heads(self.networks[moment])
+        return self._heads[moment]
 
 
 class AttentionJobs:

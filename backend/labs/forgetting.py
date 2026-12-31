@@ -4,8 +4,6 @@ from functools import lru_cache
 
 import numpy as np
 
-from core.losses import cross_entropy, mean_square
-from core.told import equation, line, note
 from labs.digits import SIDE, pictures
 from labs.flat import Flat, Steps, chances
 from labs.lab import (
@@ -134,7 +132,6 @@ def _learned(way, s, strength=0.0, much=0, old=True):
     kept_x, kept_y = [], []
     steps = [0, *(k for k in sorted(shown(s.steps, EVERY)) if k)]
     told = [(0, 0, net.w, world.off(net))]
-    world.math = [[]]  # the loss at every shown step, in equations
     for piece in range(world.pieces):
         adam, start, walked = Steps(count, world.rate), net.w.copy(), np.zeros(count)
         x, y = world.x[piece], world.y[piece]
@@ -149,7 +146,7 @@ def _learned(way, s, strength=0.0, much=0, old=True):
         for step in range(1, s.steps + 1):
             some = world.some(x, rng)
             seen = net.through(x[some])
-            pull, again = world.pull(seen[-1], y[some]), None
+            pull = world.pull(seen[-1], y[some])
             slope = net.slopes(seen, pull * (piece + 1 if way == "together" else 1))
             pushed = slope
             if asked is not None:
@@ -163,13 +160,6 @@ def _learned(way, s, strength=0.0, much=0, old=True):
                 slope = slope + strength * (hold @ (net.w - before))
             elif piece and way in ("same", "path", "important"):
                 slope = slope + strength * hold * (net.w - before)
-            if step in steps:
-                old_ = (again[-1], wanted) if again is not None else None
-                pulls = way in ("same", "path", "important", "table")
-                held = strength * hold if piece and pulls else None
-                much_ = piece + 1 if way == "together" else 1
-                new = _cost(world, seen[-1], y[some], much_, old_, piece, held, net.w - before)
-                world.math.append(new)
             move = adam.step(slope)
             walked -= pushed * move
             net.w = net.w + move
@@ -188,70 +178,6 @@ def _learned(way, s, strength=0.0, much=0, old=True):
             kept_x.append(x[mine])
             kept_y.append(y[mine])
     return world, told, kept_x
-
-
-def _loss(world, said, wanted, lead, name, letters="fy", letter="p", count="n"):
-    if isinstance(world, Curve):
-        return mean_square(
-            said, wanted, lead + " (mean squared error)", name, letters=letters, count=count
-        )
-    if not np.isin(wanted, (0, 1)).all():
-        # The targets are the probabilities of the old network.
-        parts = -(wanted * np.log(np.maximum(chances(said), 1e-300))).sum(axis=1) / len(said)
-        whole = line(name, parts.sum())
-        return equation(lead + f" (cross-entropy, mean of {len(said)} examples)", whole)
-    right = (chances(said) * wanted).sum(axis=1)
-    return cross_entropy(right, lead + " (cross-entropy)", name, letter=letter, count=count)
-
-
-def _cost(world, said, wanted, much, old, piece, held, gone):
-    """What the step works against: the loss of the task, that of the old ones, and the penalty."""
-    lead = "Loss on all tasks so far" if much > 1 else "Loss on the current task"
-    found = [_loss(world, said, wanted, lead + " before this step", "L")]
-    text, names = ("J = m*L", {"m": much}) if much > 1 else ("J = L", {})
-    names["L"] = loss = found[0]["total"]["value"]
-    whole = much * loss
-    if old is not None:
-        lead = "Loss against what was kept from the old tasks"
-        found.append(_loss(world, *old, lead, "R", "gv", "q", "n_0"))
-        kept = (found[-1].get("total") or found[-1]["rows"][0])["value"]
-        text, whole = text + " + t*R", whole + piece * kept
-        names |= {"t": piece, "R": kept}
-    if held is not None:
-        rows = _penalty(held, gone)
-        total = sum(one["value"] for one in rows)
-        lead = "Penalty: d is how far a weight has moved since the last task"
-        lead += (
-            ", h its importance"
-            if held.ndim == 1
-            else ", q its row of the curvature matrix times d"
-        )
-        found.append(
-            equation(
-                lead,
-                rows,
-                total=("P", total),
-            )
-        )
-        text, whole = text + " + P", whole + total
-        names["P"] = total
-    if len(names) > 1:
-        found.append(equation("What the step minimizes", line(text, whole, **names)))
-    return found
-
-
-def _penalty(held, gone, most=5):
-    """The largest terms of the penalty. A table joins every weight with all others."""
-    pulled = held * gone if held.ndim == 1 else held @ gone
-    parts = gone * pulled / 2
-    order = np.argsort(-np.abs(parts), kind="stable")
-    rows = [
-        line(f"h_{i}*d_{i}^2/2", parts[i], **{f"h_{i}": held[i], f"d_{i}": gone[i]})
-        if held.ndim == 1
-        else line(f"d_{i}*q_{i}/2", parts[i], **{f"d_{i}": gone[i], f"q_{i}": pulled[i]})
-        for i in order[:most]
-    ]
-    return [*rows, note(f"{len(parts) - most} more weights", parts[order[most:]].sum())]
 
 
 @lru_cache(maxsize=32)
@@ -403,32 +329,9 @@ def _frames(way):
                     "Stored from earlier tasks": _stored(way, world, kept, piece, len(w)),
                 },
                 BOX,
-                [*world.math[n], *_so_far(seen, best, piece, mean, lost, drawn)],
             )
 
     return run
-
-
-def _so_far(off, best, piece, mean, lost, drawn):
-    """The mean error over the tasks so far, and how much worse the old ones have become."""
-    count = piece + 1
-    rows = [
-        line(f"e_{k + 1}/{count}", one / count, **{f"e_{k + 1}": one}) for k, one in enumerate(off)
-    ]
-    found = [equation("Mean error of the tasks so far", rows, total=("E", mean))]
-    if piece:
-        rows = [
-            line(f"(e_{k + 1} - b_{k + 1})/{piece}", (off[k] - best[k]) / piece, **{f"e_{k + 1}": off[k], f"b_{k + 1}": best[k]})
-            for k in range(piece)
-        ]  # fmt: skip
-        found.append(
-            equation(
-                "Forgetting: error now, minus the error right after the task",
-                rows,
-                total=("F", lost),
-            )
-        )
-    return found
 
 
 def _stored(way, world, kept, piece, count):

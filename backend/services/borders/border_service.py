@@ -6,7 +6,6 @@ import numpy as np
 
 from core.errors import InvalidInput
 from core.packing import packed, packed_bytes
-from core.told import packed as short_math
 from services.borders import border_steps as steps
 from services.borders.border_steps import Learner
 from services.data.plane_data import SHAPES, make_points
@@ -58,20 +57,13 @@ def learn(classes: Classes, learner: Learner) -> dict:
     side = CUT if learner.method in ("tree", "forest", "ada", "gradient", "nearest") else SMOOTH
     kept, count = _run(classes, learner, side, MOST_KEPT)
     rows, field = len(classes.x), side * side
-    # The equations are about the first test point, or about the first of all.
-    one = int(classes.test.argmax())
-    name = f"Test point {one + 1}" if classes.test.any() else "Point 1"
-    names = np.flatnonzero(~classes.test) + 1
     first = 0 if learner.method in EMPTY else 1
     frames, weights = [], []
     for k, score, told in kept:
         told = dict(told)
-        written = told.pop("math", None)
         if "weights" in told:
             weights.append(told.pop("weights"))
         frames.append({"step": k + first, **_marks(classes, score[:rows]), **told})
-        if written:
-            frames[-1]["math"] = short_math(written(one, name, names))
     if weights and len(weights) < len(kept):  # gradient boosting begins without a tree
         weights.insert(0, np.ones(len(weights[0])))
     scores = np.array([score for _, score, _ in kept])

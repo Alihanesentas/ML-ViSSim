@@ -6,7 +6,6 @@ from flask import Blueprint, jsonify
 from api import requests as read
 from core.errors import InvalidInput
 from core.packing import packed, unpacked
-from core.told import packed as short_math
 from models.denoiser import TIMES
 from services.data.letters import MOST_LETTERS
 from services.data.shapes import SHAPES, Shape
@@ -100,15 +99,13 @@ def create_diffusion_api() -> Blueprint:
         """The real points of a training, and their way into the noise."""
         body = read.json_body()
         plan = named(body).plan
-        math: list = []
-        path = add_noise(plan, read.whole_number(body, "points", 1000, 10, MOST_POINTS), math)
+        path = add_noise(plan, read.whole_number(body, "points", 1000, 10, MOST_POINTS))
         return jsonify(
             {
                 "levels": list(range(plan.noise_steps + 1)),
                 "kept": kept(plan.schedule, plan.noise_steps).tolist(),
                 "points": path.shape[1],
                 "path": packed(path),
-                "math": [short_math(one) for one in math],
             }
         )
 

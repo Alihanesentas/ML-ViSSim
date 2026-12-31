@@ -69,43 +69,26 @@ def _truth(body: dict, columns: tuple[str, ...]) -> list | None:
 
 def _data(body: dict, known=None) -> tuple[own_data.Rows, own_data.Rows]:
     """The rows to learn from and new ones, with the columns that were made from the others."""
-    seen, _valid, new = _parts(body, known)
-    return seen, new
-
-
-def _parts(body: dict, known=None) -> tuple[own_data.Rows, own_data.Rows | None, own_data.Rows]:
-    """The same with the validation rows between them, if somebody has asked for some."""
-    seen, valid, new = _given_parts(body, known)
+    seen, new = _given(body, known)
     for one in _objects(read.table(body, "data"), "added", 1):
         read.one_of(one, "kind", "groups", ("groups",))
-        count, before = read.whole_number(one, "count", 3, 2, 12), seen
-        seen, new = views.with_groups(before, new, count)
-        if valid:
-            _seen, valid = views.with_groups(before, valid, count)
-    return seen, valid, new
+        seen, new = views.with_groups(seen, new, read.whole_number(one, "count", 3, 2, 12))
+    return seen, new
 
 
 def _given(body: dict, known=None) -> tuple[own_data.Rows, own_data.Rows]:
-    """The rows to learn from and new ones with nothing but the columns of the table itself."""
-    seen, _valid, new = _given_parts(body, known)
-    return seen, new
-
-
-def _given_parts(body: dict, known=None):
+    """The same with nothing but the columns of the table itself."""
     given = read.table(body, "data")
-    # An equation is asked at places, not learned from rows, so there is nothing to validate.
-    share = 0 if body.get("equations") else read.number(given, "validation", 0, 0, 0.5)
     seed = read.whole_number(given, "seed", 0, 0, 2**31 - 2)
     if read.one_of(given, "kind", "made", ("made", "table")) == "table":
-        return own_data.parts_of_table(
+        return own_data.from_table(
             read.text(given, "content"),
             read.text(given, "target"),
             read.flag(given, "scaled", True),
             read.number(given, "share", 0.2, 0.05, 0.5),
-            share,
             seed,
         )
-    made, new = own_data.make(
+    return own_data.make(
         _rule(body),
         read.whole_number(given, "features", 1, 1, 12),
         read.whole_number(given, "rows", 200, 10, own_data.MOST_ROWS),
@@ -123,7 +106,6 @@ def _given_parts(body: dict, known=None):
         ),
         known,
     )
-    return *own_data.with_validation(made, share, seed), new
 
 
 def _reference(body: dict, model: OwnModel) -> tuple:
@@ -197,7 +179,7 @@ def _all_rows(body: dict) -> own_data.Rows:
     given = read.table(body, "data")
     if given.get("kind") == "table":
         return fair_test.whole_table(read.text(given, "content"), read.text(given, "target"))
-    return _data(body | {"data": given | {"validation": 0}})[0]
+    return _data(body)[0]
 
 
 def _test(body: dict) -> fair_test.Test:
@@ -491,7 +473,7 @@ def create_playground_api() -> Blueprint:
     def run_playground():
         """Up to four algorithms on the same model: every weight after every step."""
         body = read.json_body()
-        seen, valid, new = _parts(body)
+        seen, new = _data(body)
         names = tuple(seen.columns)
         model, start = _model(body, names)
         reference, why = _reference(body, model)
@@ -499,7 +481,7 @@ def create_playground_api() -> Blueprint:
             seen, new = _data(body, reference)
         truth = _truth(body, names) if model.task else None
         if not model.task:
-            seen, valid, new = own_data.NOTHING, None, own_data.NOTHING
+            seen = new = own_data.NOTHING
         walkers = body.get("walkers")
         if not isinstance(walkers, list) or not 1 <= len(walkers) <= MOST_WALKERS:
             raise InvalidInput(f"walkers must be a list of 1 to {MOST_WALKERS} algorithms")
@@ -509,7 +491,7 @@ def create_playground_api() -> Blueprint:
         steps = read.whole_number(body, "steps", 300, 1, MOST_STEPS)
         batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS)
         begins, growing = _growing(body, model)
-        found = walks.run(model, seen, new, chosen, start, steps, batch, growing, valid=valid)
+        found = walks.run(model, seen, new, chosen, start, steps, batch, growing)
         before, turn = [], read.table(body, "turn")
         if turn:
             # The walks as they would have gone on stay in the answer, to compare with.
@@ -538,7 +520,6 @@ def create_playground_api() -> Blueprint:
                         for k, name in enumerate(model.learned)
                         if name in values
                     },
-                    valid,
                 ),
             )
         axes, paths = _axes(body, model.learned), [one["path"] for one in found]
@@ -581,7 +562,6 @@ def create_playground_api() -> Blueprint:
                 "rows": seen.size,
                 "seen": _shown(seen) if model.task else None,
                 "new": _shown(new) if model.task else None,
-                **({"valid": _shown(valid), "valid_rows": valid.size} if valid else {}),
                 "truth": reference.told() if reference else truth,
                 "no_truth": why,
                 "surface": surface,

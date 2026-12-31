@@ -36,7 +36,7 @@
   },
   "#name-columns": "Gives the columns their own names and ranges instead of x1, x2 and so on.",
   "features": "The number of input columns. The model does not have to use all of them.",
-  "rows": "The number of rows to learn from. Validation rows are taken from them. 500 additional rows are used for testing and are not counted here.",
+  "rows": "The number of training rows. 500 additional rows are used for testing and are not counted here.",
   "noise": "Standard deviation of the noise in y. No model can predict this part.",
   "reach": "The range of the input columns. There is no data outside of it.",
   "seed": "Seed of the data. With a table, it decides which rows are held out.",
@@ -66,10 +66,7 @@
     "plain": true
   },
   "label:has(#scaled)": "Scales every column to mean 0 and standard deviation 1. Without it, a column with large values gives a long, narrow valley.",
-  "split": {
-    "name": "Split of the rows",
-    "text": "The model learns from the training rows. The validation rows show when it begins to overfit. The test rows judge the final model. Drag a border or type a share."
-  },
+  "share": "The fraction of the table held out for testing.",
   "fieldset:has(#walkers)": {
     "text": "Up to four algorithms that train the same model from the same start, independently of each other.",
     "covers": "#add"

@@ -8,12 +8,10 @@ import numpy as np
 from algorithms.schedules import CONSTANT
 from core.errors import InvalidInput
 from core.packing import packed_bytes
-from core.told import packed
 from models.activations import ACTIVATIONS, Activation, sigmoid
 from models.own_activation import activation_of
 from services.data.plane_data import Points
 from services.networks import folding
-from services.networks.equations import told
 from services.networks.features import PLANE, REACH
 from services.networks.features import seen as features_of
 from services.networks.optimizers import Steps, points_per_step
@@ -144,7 +142,7 @@ class TrainingService:
         net = Net(plan.layers, activation_of(plan.activation), plan.features)
         if net.count * seen.y.size * plan.epochs > MOST_WORK:
             raise InvalidInput("This training is too long: use fewer epochs, points or neurons")
-        path, stopped, last = walk(net, plan, seen, True)
+        path, stopped = walk(net, plan, seen)
         with np.errstate(all="ignore"):
             history = _history(net, plan, path, seen, unseen)
         frames = _frames(len(path), history["best_epoch"])
@@ -152,40 +150,31 @@ class TrainingService:
             "numbers": net.count,
             "stopped": stopped,
             "history": history,
-            "frames": [
-                _picture(net, path, epoch)
-                | {"math": packed(told(net, plan, path[epoch], seen, last.get(epoch)))}
-                for epoch in frames
-            ],
+            "frames": [_picture(net, path, epoch) for epoch in frames],
             "reach": REACH,
             "folds": _folds(net, path[-1]),
             "surface": _surface(net, path, frames, seen, resolution),
         }
 
 
-def walk(net: Net, plan: Plan, seen: Points, steps: bool = False):
-    """All numbers of the network after every epoch, the beginning first, and how it ended.
-
-    With `steps` also the last step of every epoch, for the equations: see `Steps.keep`."""
+def walk(net: Net, plan: Plan, seen: Points) -> tuple[np.ndarray, str]:
+    """All numbers of the network after every epoch, the beginning first."""
     rng = np.random.default_rng(plan.seed)
     w = net.begin(plan.beginning, rng)
     rows = seen.y.size
     net.check(w)
-    batch, path, last = points_per_step(plan, rows), [w.copy()], {}
+    batch, path = points_per_step(plan, rows), [w.copy()]
     move = Steps(plan, net, plan.epochs * -(-rows // batch))
     with np.errstate(over="ignore", invalid="ignore"):
         for _ in range(plan.epochs):
             order = rng.permutation(rows)
             for i in range(0, rows, batch):
                 part = order[i : i + batch]
-                move.keep = steps and i + batch >= rows
                 w = move(w, partial(net.slope, x=seen.x[part], y=seen.y[part]))
             if not np.isfinite(w).all() or np.abs(w).max() > 1e8 or not net.sound(w):
-                return (np.array(path), "diverged", last)[: 2 + steps]
-            if steps:
-                last[len(path)] = move.kept
+                return np.array(path), "diverged"
             path.append(w.copy())
-    return (np.array(path), "finished", last)[: 2 + steps]
+    return np.array(path), "finished"
 
 
 def _history(net: Net, plan: Plan, path: np.ndarray, seen: Points, unseen: Points) -> dict:

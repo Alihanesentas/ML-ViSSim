@@ -24,8 +24,8 @@ const CHECKS = [
     return fell > 0.05 ? { odd: true, says: `Not converged: the cost fell by ${part(fell)} in the last tenth of the steps. More steps can help.` } : { says: `The cost changed by ${part(Math.abs(fell))} in the last tenth of the steps.` };
   } },
   { name: "rows", asks: "Generalization", when: ({ target }) => target, run({ model, table }) {
-    const { classes, chance } = model, [run] = model.at(model.last), other = table.valid ?? table.fresh, [own, fresh] = [table, other].map(({ columns, y }) => goodness(y, Array.from(run.predict(columns, y.length), chance), classes).share);
-    const says = `${goodnessOf(own, classes)} on ${table.y.length} training rows, ${goodnessOf(fresh, classes)} on ${other.y.length} ${table.valid ? "validation" : "test"} rows.`;
+    const { classes, chance } = model, [run] = model.at(model.last), [own, fresh] = [table, table.fresh].map(({ columns, y }) => goodness(y, Array.from(run.predict(columns, y.length), chance), classes).share);
+    const says = `${goodnessOf(own, classes)} on ${table.y.length} training rows, ${goodnessOf(fresh, classes)} on ${table.fresh.y.length} test rows.`;
     return own - fresh > 0.1 ? { odd: true, says: `${says} The model overfits.` } : { says };
   } },
   { name: "truth", asks: "Error against the solution", when: ({ equation, model }) => equation && model.truth, run({ model, table, equation }) {

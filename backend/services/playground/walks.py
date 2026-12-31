@@ -79,15 +79,13 @@ def walk(
     batch: int = 0,
     growing: Growing | None = None,
     turn: Turn | None = None,
-    valid: Rows | None = None,
 ) -> dict:
     """All weights after every step, and what they cost on the rows and on new ones.
 
-    `valid` are the validation rows. No step looks at them, and nothing here looks at `new`.
     With `batch` every step sees only that many rows, the same ones for every algorithm. The costs
     are always those of all rows, also while the range still grows.
     """
-    path, costs, checked, fresh, slopes, parts = [], [], [], [], [], []
+    path, costs, fresh, slopes, parts = [], [], [], [], []
     stopped = "steps"
     for w, whole in moves(model, seen, algorithm, start, steps, batch, growing, turn):
         if model.formulas.equations:
@@ -107,17 +105,12 @@ def walk(
         path.append(w)
         costs.append(cost)
         parts.append(each)
-        if valid is not None and model.task:
-            there = model.calculate_cost(valid, w)
-            checked.append(there if np.isfinite(there) else None)
         fresh.append(model.calculate_cost(new, w) if model.task else None)
         slopes.append(slope)
         if slope <= FLAT * max(1.0, abs(cost)) and whole:
             stopped = "flat"
             break
     found = {"path": np.array(path), "cost": costs, "new": fresh, "slope": slopes, "stop": stopped}
-    if checked:
-        found["valid"] = checked
     return found | _by_equation(model, seen, path, parts)
 
 
@@ -208,7 +201,6 @@ def run(
     later: list | None = None,
     step: int = 0,
     weights: dict[int, float] | None = None,
-    valid: Rows | None = None,
 ):
     """`later` are the algorithms from `step` on, where `weights` are put to other values."""
     work = steps * len(walkers) * (seen.size + EXTRA) * model.formulas.work
@@ -222,9 +214,7 @@ def run(
             other = usable_kind(after, model)
             turn = Turn(step, weights or {}, other(others), batch * in_batches(other))
         rows = batch * in_batches(kind)
-        walks.append(
-            walk(model, seen, new, kind(settings), start, steps, rows, growing, turn, valid)
-        )
+        walks.append(walk(model, seen, new, kind(settings), start, steps, rows, growing, turn))
     return walks
 
 

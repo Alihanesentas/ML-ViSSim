@@ -3,7 +3,6 @@
 import numpy as np
 
 from core.errors import InvalidInput
-from core.told import equation, line, terms
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, percent, shown, words
 
 PEOPLE = {  # him and her, and what both do
@@ -128,7 +127,7 @@ def _frames(s, steps):
     size = np.abs((last - middle) @ sides.T).max() / 1.7
     links = [(k, k + 1) for k in range(0, len(GROUPS[0]), 2)]
     links += [(SHOWN.index(land), SHOWN.index(city)) for land, city in LANDS]
-    for step, vectors, say, marks, facts, math in steps:
+    for step, vectors, say, marks, facts in steps:
         at = np.clip((vectors[: len(SHOWN)] - middle) @ sides.T / max(size, 1e-9), -2.05, 2.05)
         right, near = solved(vectors), company(vectors)
         yield Frame(
@@ -151,25 +150,7 @@ def _frames(s, steps):
             {"right": {"riddles": float(right.mean()), "same category": near}, **marks},
             facts,
             BOX,
-            [*math, *_riddle(vectors)],
         )
-
-
-def _riddle(vectors):
-    """The best answers to man : woman = king : ?, with the similarities they are made of."""
-    v = _unit(vectors[: len(SHOWN)])
-    given = [SHOWN.index(word) for word in ("man", "woman", "king")]
-    a, b, c = (v @ v[k] for k in given)
-    points = b - a + c
-    points[given] = -np.inf
-    rows = [
-        line(f"b_{SHOWN[k]} - a_{SHOWN[k]} + c_{SHOWN[k]}", points[k], **{f"{n}_{SHOWN[k]}": one[k] for n, one in (("a", a), ("b", b), ("c", c))})
-        for k in np.argsort(-points, kind="stable")[:4]
-    ]  # fmt: skip
-    lead = (
-        "man : woman = king : ? Cosine similarity of each word to man (a), woman (b) and king (c)"
-    )
-    return [equation(lead, rows, best="max")]
 
 
 def _sigmoid(z):
@@ -193,26 +174,6 @@ def slopes(center, around, others):
     )
 
 
-def _fitted(center, around, others, words, bag):
-    """The loss of one example: its word should fit the near one and none of those drawn at random."""
-    good, bad = float(center @ around), others @ center
-    word, near, wrong = words
-    what = f"mean of the context of “{near}”" if bag else f"word “{word}”"
-    lead = f"Last batch, example 1: {what} times the output vector of “{near}”"
-    rows = [line("log(1 + exp(-s))", np.logaddexp(0, -good), s=good)]
-    rows += [
-        line(f"log(1 + exp(q_{i}))", np.logaddexp(0, q), **{f"q_{i}": q})
-        for i, q in enumerate(bad, 1)
-    ]
-    return [
-        terms(lead, "u_{}*v_{}", zip(center, around, strict=True), ("s", good), 6),
-        equation(
-            f"Its loss. The negative samples q are {', '.join(wrong)}",
-            rows, total=("l", sum(one["value"] for one in rows)),
-        ),
-    ]  # fmt: skip
-
-
 def _held(moves):
     """No word moves further than 1 at once, or a word that is met very often would fly away."""
     return moves / np.maximum(np.linalg.norm(moves, axis=1, keepdims=True), 1)
@@ -229,10 +190,10 @@ def _learn(s, bag):
     if bag:
         # One example is a word and all the words around it.
         rows, target = [], []
-        for row in text:
-            for k, word in enumerate(row):
+        for line in text:
+            for k, word in enumerate(line):
                 near = np.concatenate(
-                    [row[max(k - s.window, 0) : k], row[k + 1 : k + 1 + s.window]]
+                    [line[max(k - s.window, 0) : k], line[k + 1 : k + 1 + s.window]]
                 )
                 rows.append(np.append(near, np.full(2 * s.window - len(near), count)))
                 target.append(word)
@@ -242,7 +203,7 @@ def _learn(s, bag):
         company_of = company_of / np.maximum(company_of.sum(axis=1, keepdims=True), 1)
     examples = len(target) if bag else len(both)
 
-    def tell(epoch, cost, math=()):
+    def tell(epoch, cost):
         say = "Every word starts at a random position."
         if epoch:
             say = (
@@ -253,7 +214,6 @@ def _learn(s, bag):
         return (
             epoch, into.copy(), say, {} if cost is None else {"loss per example": cost},
             {"Words": str(count), "Training pairs": f"{examples:,}", "Embedding dimensions": str(s.size)},
-            math,
         )  # fmt: skip
 
     first = np.log(2) * (1 + s.others)
@@ -272,12 +232,6 @@ def _learn(s, bag):
             else:
                 near, right = both[part].T
                 center = into[near]
-            last = (
-                center[0].copy(),
-                out[right[0]].copy(),
-                out[wrong[0]].copy(),
-                (part[0], right[0], wrong[0]),
-            )
             cost, d_center, d_right, d_wrong = slopes(center, out[right], out[wrong])
             costs.append(cost)
             out -= _held(rate * (which[right].T @ d_right))
@@ -289,14 +243,7 @@ def _learn(s, bag):
         if not np.abs(np.concatenate([into, out])).max() < 1e3:
             raise InvalidInput("Training diverged. Try a smaller learning rate.")
         if epoch in seen:
-            one, right_, wrong_ = last[3]
-            own = "" if bag else names[both[one][0]]
-            called = own, names[right_], [names[k] for k in wrong_]
-            math = _fitted(*last[:3], called, bag)
-            mean = float(np.mean(costs))
-            told = line("L = S/m", mean, S=float(np.sum(costs)), m=len(costs))
-            math.append(equation("Loss of the epoch, mean over m batches", told))
-            yield tell(epoch, mean, math)
+            yield tell(epoch, float(np.mean(costs)))
 
 
 def surprise(counts):
@@ -305,35 +252,6 @@ def surprise(counts):
     with np.errstate(divide="ignore", invalid="ignore"):
         value = np.log(counts * total / np.outer(rows, columns))
     return np.where(counts > 0, np.maximum(value, 0), 0)
-
-
-def _counted(names, counts, table, left, strong, size):
-    """The entry of the table where king stands out most, and the first number of its vector."""
-    i = names.index("king")
-    j = int(table[i].argmax())
-    n, r, c, whole = counts[i, j], counts[i].sum(), counts[:, j].sum(), counts.sum()
-    found = []
-    if n:
-        found.append(
-            equation(
-                f"Pointwise mutual information of “king” and “{names[j]}”: n times together, r and c times in all",
-                line("M = max(log(n*N/(r*c)), 0)", table[i, j], n=n, N=whole, r=r, c=c),
-            )
-        )
-    rows = [
-        line(f"x_{k + 1} = u_{k + 1}*sqrt(σ_{k + 1})", left[i, k] * np.sqrt(strong[k]), **{f"u_{k + 1}": left[i, k], f"σ_{k + 1}": strong[k]})
-        for k in range(min(size, 3))
-    ]  # fmt: skip
-    lead = (
-        "Vector of “king”, first dimensions: singular vectors u and singular values σ of the table"
-    )
-    kept, all_ = (strong[:size] ** 2).sum(), max((strong**2).sum(), 1e-12)
-    part = line("K = A/B", kept / all_, A=kept, B=all_)
-    return [
-        *found,
-        equation(lead, rows),
-        equation("Share of the table kept: squares of the kept and of all singular values", part),
-    ]
 
 
 def counting(s):
@@ -347,8 +265,7 @@ def counting(s):
             both = pairs(text[at:end], s.window)
             np.add.at(total, tuple(both.T), 1)
             at = end
-            table = surprise(total)
-            left, strong, _ = np.linalg.svd(table)
+            left, strong, _ = np.linalg.svd(surprise(total))
             # The sign of a direction is free, so its largest number is made positive.
             sign = np.sign(left[np.abs(left).argmax(axis=0), np.arange(len(left))])
             vectors = (left * sign)[:, : s.size] * np.sqrt(strong[: s.size])
@@ -357,7 +274,6 @@ def counting(s):
                 step, vectors,
                 f"{end} sentences read. The co-occurrences are counted, and the {s.size} largest singular vectors of the table are kept.",
                 {}, {"Sentences read": str(end), "Share of the table kept": percent(kept), "Words": str(len(names))},
-                _counted(names, total, table, left * sign, strong, s.size),
             )  # fmt: skip
 
     yield from _frames(s, steps())

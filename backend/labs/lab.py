@@ -10,8 +10,6 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from core.told import packed
-
 SQUARE = (-2.0, -2.0, 2.0, 2.0)
 
 
@@ -79,7 +77,6 @@ class Frame:
     marks: dict[str, float | None | dict[str, float]]
     facts: dict[str, str] = field(default_factory=dict)
     box: tuple[float, float, float, float] = SQUARE  # left, bottom, right, top
-    math: list[dict] = field(default_factory=list)  # the equations of the step: core/told.py
 
 
 def dots(places, color=0, **more) -> dict:
@@ -159,7 +156,6 @@ def pack(frames: list[Frame], lab: Lab) -> dict:
                 "marks": {name: _marks(value) for name, value in frame.marks.items()},
                 "facts": list(frame.facts.items()),
                 "box": frame.box,
-                "math": packed(frame.math),
             }
         )
     return {"frames": told, "layers": layers, "equal": lab.equal, "rules": lab.rules}

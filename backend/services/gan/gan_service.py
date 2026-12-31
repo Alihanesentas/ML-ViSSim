@@ -92,16 +92,13 @@ LOSSES = {
 }
 
 
-def play(
-    plan: Plan, last: dict | None = None
-) -> Iterator[tuple[tuple[float, float] | None, np.ndarray, np.ndarray]]:
+def play(plan: Plan) -> Iterator[tuple[tuple[float, float] | None, np.ndarray, np.ndarray]]:
     """The game, step by step: the losses of discriminator and generator, and their numbers.
 
     The first answer is the one before any step, without losses. The generator's numbers come before
     the discriminator's. Both go on learning, so copy them to keep them. A game whose numbers become
-    too large ends early. `last` gets what the equations of the newest step need.
+    too large ends early.
     """
-    last = {} if last is None else last
     generator, discriminator = plan.generator, plan.discriminator
     rng, n = np.random.default_rng([plan.seed, 0]), plan.batch
     g, d = (Adam(net.begin(rng), plan.momentum, 0.99) for net in (generator, discriminator))
@@ -120,20 +117,17 @@ def play(
                 pull = np.concatenate([slope for _loss, slope in parts])[:, None] / n
                 slope = discriminator.back(d.numbers, out, pull.astype(np.float32))
                 d_loss = sum(float(loss.mean()) for loss, _slope in parts)
-                last |= {"real": answers[:n], "made": answers[n:]}
                 if plan.loss == "wgan":
                     part = rng.random((n, 1), dtype=np.float32)
                     between = part * real + (1 - part) * made
                     steep, more = discriminator.penalty(d.numbers, between)
                     d_loss += plan.penalty * steep
-                    last["steep"] = steep
                     slope += plan.penalty * more
                 d.step(slope, plan.d_rate)
             out = generator.run(g.numbers, noise(plan, n, rng))
             loss, push = pushes(plan, d.numbers, out[-1][0])
             g.step(generator.back(g.numbers, out, -push / n), plan.g_rate)
             g_loss = float(loss.mean())
-            last["new"] = out[-1][0]
         known = np.isfinite(g.numbers).all() and np.isfinite(d.numbers).all()
         if not (known and abs(d_loss) < 1e6 and abs(g_loss) < 1e6):
             return

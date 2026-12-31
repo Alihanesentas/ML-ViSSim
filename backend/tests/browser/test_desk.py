@@ -187,3 +187,15 @@ def test_the_sign_of_the_training_says_where_the_ball_stands(lab):
     title.hover()
     title.locator(".info").hover()
     expect(page.locator("#info")).to_contain_text("at the cost of its own step")
+
+
+def test_the_formula_says_where_it_is_seen_beside_a_simulation(lab):
+    page = lab()
+    ready(page)
+    bearer = page.locator("#bearer")
+    expect(bearer).to_be_hidden()
+    page.evaluate("desk.add('maze')")
+    expect(bearer).to_have_text("Shown in Features, Math, Training")
+    expect(page.locator("#small-formula")).to_be_visible()
+    page.evaluate("desk.close(desk.open.find(({ kind }) => kind.name === 'maze'))")
+    expect(bearer).to_be_hidden()

@@ -2,7 +2,6 @@
 
 import numpy as np
 
-from core.told import equation, largest, line, terms
 from labs.lab import Dial, Example, Frame, Lab, Method, cells, number, percent, shown, words
 
 SIDE = 8
@@ -69,32 +68,6 @@ def tied(signs):
     return ties
 
 
-def _energy(ties, state, energy):
-    """The energy as a sum over the pixels, each with what all others say to it."""
-    rows = [
-        line(f"-s_{i}*h_{i}/2", -s * h / 2, **{f"s_{i}": s, f"h_{i}": h})
-        for i, (s, h) in enumerate(zip(state, ties @ state, strict=True), 1)
-    ]
-    return equation("Energy", largest(rows, 8, energy), total=("E", energy))
-
-
-def _pull(ties, state, at, wish, before):
-    """The weighted sum of one pixel, and what it changes when the pixel follows it."""
-    pairs = [(j, t, s) for j, (t, s) in enumerate(zip(ties, state, strict=True), 1) if t]
-    k = at + 1
-    return [
-        terms(f"Pixel {k}, weighted sum of the others", "t_{}*s_{}", pairs, (f"h_{k}", wish), 8),
-        equation(
-            "Its sign is not the one of the pixel, which flips",
-            line(
-                f"E = E_old + 2*s_{k}*h_{k}",
-                before + 2 * state[at] * wish,
-                **{"E_old": before, f"s_{k}": state[at], f"h_{k}": wish},
-            ),
-        ),
-    ]
-
-
 def hopfield(s):
     """Every pair of dots is tied by how often they agree. Each dot then follows its ties."""
     known, which, seen = _damaged(s)
@@ -104,7 +77,7 @@ def hopfield(s):
     order, rng = [], np.random.default_rng(s.seed)
     turned, step, frames = 0, 0, []
 
-    def frame(say, at=None, math=None):
+    def frame(say, at=None):
         right = float((state == signs[which]).mean())
         energy = float(-0.5 * state @ ties @ state)
         mark, _ = _nearest(known, size, (state + 1) / 2)
@@ -127,7 +100,6 @@ def hopfield(s):
             {"energy": energy},
             {"Flipped pixels": str(turned), "Stored patterns": str(len(known))},
             BOX,
-            math or [_energy(ties, state, energy)],
         )
 
     frames.append(
@@ -141,14 +113,12 @@ def hopfield(s):
         for at in order:
             wish = ties[at] @ state
             if wish * state[at] < 0:
-                math = _pull(ties[at], state, at, wish, float(-0.5 * state @ ties @ state))
                 state[at], changed = -state[at], True
                 turned, step = turned + 1, step + 1
                 frames.append(
                     frame(
                         f"The weighted sum disagrees with the pixel in row {at // SIDE + 1}, column {at % SIDE + 1}: it flips.",
                         at,
-                        math,
                     )
                 )
         if not changed:
@@ -174,26 +144,6 @@ def shares_of(signs, state, sharp):
     likes = sharp * signs @ state / state.size
     chances = np.exp(likes - likes.max())
     return chances / chances.sum()
-
-
-def _mixed(signs, state, sharp, chances, following):
-    """The softmax weights, and the pixel that they change most."""
-    likes = signs @ state / state.size
-    whole = np.exp(sharp * likes).sum()
-    rows = [
-        line(f"p_{i} = exp(β*m_{i})/Z", p, **{"β": sharp, f"m_{i}": m, "Z": whole})
-        for i, (m, p) in enumerate(zip(likes, chances, strict=True), 1)
-    ]
-    at = int(np.abs(following - state).argmax())
-    return [
-        equation("Softmax weights of the stored patterns", rows, best="max"),
-        terms(
-            f"New value of pixel {at + 1}",
-            "p_{}*ξ_{}",
-            zip(chances, signs[:, at], strict=True),
-            (f"s_{at + 1}", following[at]),
-        ),
-    ]
 
 
 def modern(s):
@@ -227,7 +177,6 @@ def modern(s):
             {"weight of the correct pattern": float(chances[which])},
             {"Largest change": number(moved), "Stored patterns": str(len(known))},
             BOX,
-            _mixed(signs, state, s.sharp, chances, following),
         )
         if done:
             return
@@ -240,7 +189,7 @@ class Machine:
     def __init__(self, hidden, rng):
         self.rng = rng
         self.ties = 0.1 * rng.normal(size=(SIDE**2, hidden))
-        self.dots, self.neurons, self.moved = np.zeros(SIDE**2), np.zeros(hidden), None
+        self.dots, self.neurons = np.zeros(SIDE**2), np.zeros(hidden)
 
     def up(self, v):
         return _chance(v @ self.ties + self.neurons)
@@ -259,49 +208,13 @@ class Machine:
             dream = self.toss(self.down(h))
             after = self.up(dream)
             h = self.toss(after)
-        there, dreamt = v.T @ first / len(v), dream.T @ after / len(v)
-        at = np.unravel_index(np.abs(there - dreamt).argmax(), there.shape)
-        self.moved = at, self.ties[at], rate, there[at], dreamt[at]
         self.ties += rate * (v.T @ first - dream.T @ after) / len(v)
-        self.moved += (self.ties[at],)
         self.dots += rate * (v - dream).mean(axis=0)
         self.neurons += rate * (first - after).mean(axis=0)
 
     def energy(self, v):
         """The free energy: low for pictures that the machine finds likely."""
         return -v @ self.dots - np.logaddexp(0, v @ self.ties + self.neurons).sum(axis=-1)
-
-
-def _sampled(machine, seen):
-    """The hidden neuron that the damaged picture turns on most, and the last step of a weight."""
-    inner, active = seen @ machine.ties + machine.neurons, machine.up(seen)
-    j = int(np.abs(inner).argmax())
-    k = j + 1
-    rows = [
-        line(f"w_{i}*v_{i}", w * v, **{f"w_{i}": w, f"v_{i}": v})
-        for i, (w, v) in enumerate(zip(machine.ties[:, j], seen, strict=True), 1)
-        if v
-    ]
-    shift = machine.neurons[j]
-    found = [
-        equation(
-            f"Hidden neuron {k}",
-            largest(rows, 8, inner[j] - shift),
-            line("c", shift),
-            total=(f"z_{k}", inner[j]),
-        ),
-        equation(
-            "Its probability of being on",
-            line(f"p_{k} = sigmoid(z_{k})", active[j], **{f"z_{k}": inner[j]}),
-        ),
-    ]
-    if machine.moved:
-        (a, b), old, rate, there, dreamt, new = machine.moved
-        lead = f"Last update, pixel {a + 1} to neuron {b + 1}"
-        found.append(
-            equation(lead, line("w = w_old + η*(D - M)", new, w_old=old, η=rate, D=there, M=dreamt))
-        )
-    return found
 
 
 def _chance(z):
@@ -338,7 +251,6 @@ def boltzmann(s):
                     "Weights": str(machine.ties.size + SIDE**2 + s.hidden),
                 },
                 BOX,
-                _sampled(machine, seen),
             )
         if k < s.steps:
             machine.learn(batch, s.rate, s.rounds)

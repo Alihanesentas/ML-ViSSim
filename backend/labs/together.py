@@ -3,7 +3,6 @@ an order that nobody has planned. The swarm methods have their ideas from here."
 
 import numpy as np
 
-from core.told import equation, largest, line, note
 from labs.lab import SQUARE, Dial, Example, Frame, Lab, Method, cells, dots, lines, percent
 
 START = 200  # in so many seconds all ants have set out
@@ -128,34 +127,11 @@ def bridges(s):
                 "Undecided": str(((others >= 0.2) & (others <= 0.8)).sum()),
             },
             box,
-            _chosen(run, s, short, shut),
         )  # fmt: skip
         if run.time >= s.time:
             return
         for _ in range(min(every, s.time - run.time)):
             run.step()
-
-
-def _chosen(run, s, short, shut):
-    """The chance of both ways at both ends, and how many took the short one lately."""
-    found = []
-    for end, place in enumerate(["nest", "food source"]):
-        if shut:
-            break
-        a, b = run.scent[end]
-        i = end + 1
-        text = f"P_{i} = (k + s_{i})^n/((k + s_{i})^n + (k + l_{i})^n)"
-        lead = f"At the {place}: probability of the {short} branch, pheromone s against l"
-        names = {f"s_{i}": a, f"l_{i}": b, "k": s.base, "n": s.power}
-        found.append(equation(lead, line(text, smells(a, b, s.base, s.power), **names)))
-    late = run.took[run.took[:, 0] >= run.time - 200]
-    if len(late):
-        count = (late[:, 1] == 0).sum()
-        share = line("q = c/N", run.share(), c=count, N=len(late))
-        found.append(
-            equation(f"Share of the {short} branch in the choices of the last 200 s", share)
-        )
-    return found
 
 
 def _bridge_say(run, s, shut):
@@ -206,7 +182,6 @@ class Tubes:
         rest = self.rng.permutation([k for k in range(side**2) if k not in corners])
         self.food = np.array([*corners, *rest])[: s.food]
         self.flow = np.zeros(len(links))
-        self.before = self.wide, self.flow  # the conductivity and the pressure before the last step
 
     def step(self):
         """One source and one end, drawn anew each time if there are more than two places with food."""
@@ -227,7 +202,6 @@ class Tubes:
         press[keep] = np.linalg.solve(
             net[np.ix_(keep, keep)] + 1e-12 * np.eye(count - 1), push[keep]
         )
-        self.before = self.wide, press
         self.flow = ease * (press[a] - press[b])
         much = np.abs(self.flow)
         # With two places all of the published paper: a tube grows as fast as its flow. With more of them
@@ -296,33 +270,9 @@ def slime(s):
                 {"Length of the shortest path": f"{best:.2f}", "Length of the current path": "–" if k == 0 else f"{way:.2f}"}
                 if two
                 else {"Total tube length": f"{whole:.2f}", "Shortest network (Steiner tree)": f"{tree:.2f}"},
-                math=_pumped(run, s, way) if k else [],
             )  # fmt: skip
         if k < steps:
             run.step()
-
-
-def _pumped(run, s, way):
-    """The tube with the highest flow in the last step, and the length of the way that the flow takes."""
-    much, (wide, press) = np.abs(run.flow), run.before
-    k = int(much.argmax())
-    a, b = run.links[k]
-    q, names = much[k], {"D_old": wide[k], "L": run.long[k], "p_a": press[a], "p_b": press[b]}
-    flow = line("Q = D_old/L*(p_a - p_b)", run.flow[k], **names)
-    grown, many = q**s.power, len(run.food) > 2
-    grows = [line("f = abs(Q)^μ", grown, Q=run.flow[k], μ=s.power)]
-    if many:
-        grown = grown / (1 + grown)
-        grows = [line("f = abs(Q)^μ/(1 + abs(Q)^μ)", grown, Q=run.flow[k], μ=s.power)]
-    new = line("D = D_old + 0.5*(f - D_old)", run.wide[k], D_old=wide[k], f=grown)
-    rows = [
-        line(f"abs(Q_{i})*L_{i}/I", much[i] * run.long[i] / s.stream, **{f"Q_{i}": run.flow[i], f"L_{i}": run.long[i], "I": s.stream})
-        for i in np.argsort(-much * run.long)[:40]
-    ]  # fmt: skip
-    return [
-        equation("The tube with the highest flow Q and its conductivity D", flow, *grows, new),
-        equation("Mean path length of the flow", largest(rows, 5, way), total=("S", way)),
-    ]
 
 
 def _tree(run):
@@ -368,7 +318,7 @@ class Trail:
         self.rng, self.s, self.side = np.random.default_rng(seed), s, side
         count = round(s.crowd * side**2)
         self.at, self.turn = self.rng.random((count, 2)) * side, self.rng.random(count) * 2 * np.pi
-        self.trace, self.last = np.zeros((side, side)), None
+        self.trace = np.zeros((side, side))
 
     def smell(self, turn):
         ahead = self.at + self.s.sees * np.column_stack([np.cos(turn), np.sin(turn)])
@@ -384,7 +334,6 @@ class Trail:
             0,
             np.where((front < left) & (front < right), coin, np.sign(left - right)),
         )
-        before = self.turn[0], left[0], front[0], right[0], goes[0]
         self.turn = self.turn + goes * angle
         self.at = (self.at + np.column_stack([np.cos(self.turn), np.sin(self.turn)])) % self.side
         x, y = np.floor(self.at).astype(int).T
@@ -393,7 +342,7 @@ class Trail:
         spread = (
             sum(np.roll(self.trace, (i, j), (0, 1)) for i in (-1, 0, 1) for j in (-1, 0, 1)) / 9
         )
-        self.trace, self.last = 0.9 * spread, (*before, x[0] % self.side, y[0] % self.side, spread)
+        self.trace = 0.9 * spread
 
 
 def trails(s):
@@ -414,26 +363,8 @@ def trails(s):
                 ],
                 [(percent(float(here.mean())), "of the area is covered by trails"), (str(len(run.at)), "particles")],
                 {"area covered by trails, in %": 100 * float(here.mean())},
-                math=_smelled(run, here) if k else [],
             )  # fmt: skip
         run.step()
-
-
-def _smelled(run, here):
-    """What the first particle sensed and did, and the trace in its cell afterwards."""
-    old, left, front, right, goes, x, y, spread = run.last
-    best = 1 if goes == 0 else 0 if goes > 0 else 2
-    senses = note("left", left), note("ahead", front), note("right", right)
-    angle = np.radians(run.s.angle)
-    turned = line("φ = φ_old + g*α", run.turn[0], φ_old=old, g=goes, α=angle)
-    kept = line("T = 0.9*S/9", run.trace[y, x], S=9 * spread[y, x])
-    area = line("A = 100*c/N", 100 * here.mean(), c=here.sum(), N=here.size)
-    return [
-        equation("Particle 1: trail at its three sensors", senses, best=best),
-        equation("Its direction, with a turn g of -1, 0 or 1", turned),
-        equation("Trail in its cell: S is the sum of 9 cells after the deposit", kept),
-        equation("Area covered by trails, in percent", area),
-    ]
 
 
 # ---- Birds
@@ -447,15 +378,6 @@ def _gaps(at, wide):
 
 def flock_step(at, speed, s, wide=4.0):
     """Reynolds 1987: keep apart, fly as the others do, stay with them."""
-    apart, alike, middle = pulls(at, speed, s, wide)
-    speed = speed + 0.05 * s.apart * apart * 0.3 + 0.15 * s.alike * alike + 0.15 * s.middle * middle
-    size = np.linalg.norm(speed, axis=1, keepdims=True)
-    speed = speed / np.maximum(size, 1e-12) * np.clip(size, 0.025, 0.05)
-    return (at + speed + wide / 2) % wide - wide / 2, speed
-
-
-def pulls(at, speed, s, wide=4.0):
-    """Separation, alignment and cohesion for every bird."""
     gap = _gaps(at, wide)
     far = np.linalg.norm(gap, axis=2) + 1e-12
     near = (far < s.sight) & (far > 1e-9)
@@ -464,52 +386,10 @@ def pulls(at, speed, s, wide=4.0):
     apart = -(gap / far[..., None] ** 2 * close[..., None]).sum(axis=1) * s.sight / 3
     alike = (speed[None] * near[..., None]).sum(axis=1) / many - speed * near.any(axis=1)[:, None]
     middle = (gap * near[..., None]).sum(axis=1) / many / s.sight * 0.05
-    return apart, alike, middle
-
-
-_BIRD = "Bird 1: separation S, alignment A and cohesion C change its velocity, in x"
-
-
-def _flown(at, old, new, s):
-    """The three rules for the first bird, and how much all of them fly the same way."""
-    apart, alike, middle = (one[0] for one in pulls(at, old, s))
-    v = old[0] + 0.05 * s.apart * apart * 0.3 + 0.15 * s.alike * alike + 0.15 * s.middle * middle
-    sums = []
-    for j, axis in enumerate("xy"):
-        rules = [
-            ("S", 0.015, s.apart, apart),
-            ("A", 0.15, s.alike, alike),
-            ("C", 0.15, s.middle, middle),
-        ]
-        rows = [line(f"v_{axis}", old[0, j])]
-        for letter, share, weight, pull in rules:
-            w, a = f"w_{letter.lower()}", f"{letter}_{axis}"
-            value = share * weight * pull[j]
-            rows.append(line(f"{share}*{w}*{a}", value, **{w: weight, a: pull[j]}))
-        sums.append(equation(_BIRD if not j else "The same in y", rows, total=(f"u_{axis}", v[j])))
-    size = np.linalg.norm(v)
-    speed = line("u = sqrt(u_x^2 + u_y^2)", size, u_x=v[0], u_y=v[1])
-    held = [
-        line(f"u_{axis}/u*min(max(u, 0.025), 0.05)", new[0, j], **{f"u_{axis}": v[j], "u": size})
-        for j, axis in enumerate("xy")
-    ]
-    return [
-        *sums,
-        equation(
-            "Its new velocity in x and y, with the speed held between 0.025 and 0.05", speed, *held
-        ),
-        _ordered(new),
-    ]
-
-
-def _ordered(speed):
-    ways = speed / np.linalg.norm(speed, axis=1, keepdims=True)
-    x, y = ways.sum(axis=0)
-    text = "O = sqrt(X^2 + Y^2)/n"
-    return equation(
-        "Order parameter: X and Y are the sums of all unit vectors",
-        line(text, order(speed), X=x, Y=y, n=len(ways)),
-    )
+    speed = speed + 0.05 * s.apart * apart * 0.3 + 0.15 * s.alike * alike + 0.15 * s.middle * middle
+    size = np.linalg.norm(speed, axis=1, keepdims=True)
+    speed = speed / np.maximum(size, 1e-12) * np.clip(size, 0.025, 0.05)
+    return (at + speed + wide / 2) % wide - wide / 2, speed
 
 
 def order(speed):
@@ -534,7 +414,6 @@ def boids(s):
     rng = np.random.default_rng(s.seed)
     at, turn = rng.uniform(-2, 2, (s.birds, 2)), rng.random(s.birds) * 2 * np.pi
     speed = 0.035 * np.column_stack([np.cos(turn), np.sin(turn)])
-    before = None
     for k in range(s.time + 1):
         if k in _some(s.time):
             name = groups(at, s.sight / 2)
@@ -545,9 +424,7 @@ def boids(s):
                 _birds(at, speed),
                 [(f"{order(speed):.2f}", "order parameter (1 = all aligned)"), (str(many), "flock" if many == 1 else "flocks, including single birds")],
                 {"order": order(speed), "flocks": float(many)},
-                math=_flown(*before, speed, s) if k else [],
             )  # fmt: skip
-        before = at, speed
         at, speed = flock_step(at, speed, s)
 
 
@@ -569,14 +446,11 @@ def _flock_say(value):
     return "No common direction has formed."
 
 
-def noisy_step(rng, at, turn, s, wide=4.0, go=0.03, tell=None):
+def noisy_step(rng, at, turn, s, wide=4.0, go=0.03):
     """Vicsek and others 1995: fly as those around you do on average, and a little wrong."""
     near = np.linalg.norm(_gaps(at, wide), axis=2) < s.sight
-    up, along = near @ np.sin(turn), near @ np.cos(turn)
-    mean = turn = np.arctan2(near @ np.sin(turn), near @ np.cos(turn))
+    turn = np.arctan2(near @ np.sin(turn), near @ np.cos(turn))
     turn = turn + s.noise * 2 * np.pi * (rng.random(len(at)) - 0.5)
-    if tell is not None:
-        tell[:] = [near[0].sum(), up[0], along[0], mean[0], turn[0]]
     at = at + go * np.column_stack([np.cos(turn), np.sin(turn)])
     return (at + wide / 2) % wide - wide / 2, turn
 
@@ -584,7 +458,7 @@ def noisy_step(rng, at, turn, s, wide=4.0, go=0.03, tell=None):
 def noisy(s):
     rng = np.random.default_rng(s.seed)
     at, turn = rng.uniform(-2, 2, (s.birds, 2)), rng.random(s.birds) * 2 * np.pi
-    late, last = [], []
+    late = []
     for k in range(s.time + 1):
         heading = np.column_stack([np.cos(turn), np.sin(turn)])
         late.append(order(heading))
@@ -596,21 +470,8 @@ def noisy(s):
                 _birds(at, heading),
                 [(f"{late[-1]:.2f}", "order parameter (1 = all aligned)"), (f"{half:.2f}", "mean over the second half")],
                 {"order": late[-1]},
-                math=_averaged(last, heading) if k else [],
             )  # fmt: skip
-        at, turn = noisy_step(rng, at, turn, s, tell=last)
-
-
-def _averaged(last, heading):
-    many, up, along, mean, turn = last
-    lead = f"Bird 1: mean direction of {many:.0f} birds within the radius, itself included"
-    return [
-        equation(lead, line("φ = atan2(S, C)", mean, S=up, C=along)),
-        equation(
-            "Its new direction, with the noise ξ", line("θ = φ + ξ", turn, φ=mean, ξ=turn - mean)
-        ),
-        _ordered(heading),
-    ]
+        at, turn = noisy_step(rng, at, turn, s)
 
 
 SIGHT = Dial("sight", "Interaction radius", 0.6, 0.1, 2)

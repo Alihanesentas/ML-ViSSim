@@ -6,7 +6,6 @@ average of what every pair has on the same ground.
 
 import numpy as np
 
-from core.told import line
 from labs.lab import SQUARE, Choice, Dial, cells, dots, lines, number
 
 EDGE = 2.0
@@ -99,7 +98,6 @@ class Search:
     def __init__(self, ground, rng, most):
         self.ground, self.rng, self.most = ground, rng, most
         self.tries, self.best, self.at, self.path = 0, np.inf, None, []
-        self.telling = False  # whether somebody wants the equations of every step
 
     def ask(self, places):
         heights = self.ground.heights(places)
@@ -140,20 +138,6 @@ def outcomes(make, seed):
 def held(places):
     """Nobody leaves the picture."""
     return np.clip(places, -EDGE, EDGE)
-
-
-def within_edge(name, text, value, **given):
-    """A new coordinate, and where it is put if it lies beyond the edge of the ground."""
-    if abs(value) <= EDGE:
-        return [line(f"{name} = {text}", value, **given)]
-    free, edge = f"{name}_free", f"{EDGE:g}"
-    held_ = f"{name} = max(-{edge}, min({edge}, {free}))"
-    return [line(f"{free} = {text}", value, **given), line(held_, held(value), **{free: value})]
-
-
-def by_chance(value, name="x"):
-    """A coordinate that was thrown anywhere on the ground."""
-    return line(f"{name} = -{EDGE:g} + {2 * EDGE:g}*u", value, u=(value + EDGE) / (2 * EDGE))
 
 
 def crosses(places, size=0.035, color="bad", **more):

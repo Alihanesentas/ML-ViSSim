@@ -17,7 +17,6 @@ import { BEND, Signals, addActivation } from "./signals.js";
 import { fill, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
-import { tell } from "../core/told.js";
 import { PARTS, Split, meaning, open, percent } from "./split.js";
 import { drawWall, frameAt, networkAt } from "./wall.js";
 
@@ -214,7 +213,6 @@ function setFrame(frame) {
   $("now").textContent = `Epoch ${epoch} of ${last}`;
   if (state.shown?.run === run && state.shown.k === k) return;
   state.shown = { run, k };
-  tell(run.frames[k].math, `epoch ${epoch}`);
   if (state.view === "split") return showSplit(epoch);
   drawAnswer($("answer"), run.frames[k].output, run.points, run.reach);
   if (state.view === "net") drawNet($("net"), run, k);

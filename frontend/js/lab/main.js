@@ -12,7 +12,6 @@ import { plot } from "../core/plot.js";
 import { slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
-import { tell } from "../core/told.js";
 
 const name = new URLSearchParams(location.search).get("page") ?? "curves";
 const MOST_ADDED = 60, DRAWN = 40;  // a drawn curve is kept at 41 places
@@ -73,7 +72,6 @@ function setFrame(frame) {
   showScores(now.scores);
   $("say").textContent = now.say;
   showAbout(now.facts);
-  tell(now.math, now.step);
   drawCharts(run, k);
 }
 

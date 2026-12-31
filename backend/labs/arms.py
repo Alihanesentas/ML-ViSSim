@@ -5,7 +5,6 @@ from random import Random
 
 import numpy as np
 
-from core.told import equation, line
 from labs.lab import (
     Choice,
     Dial,
@@ -430,31 +429,7 @@ def _sorting(way, s):
                 "Their smallest network": str(size) if size else "none",
             },
             BOX,
-            _compared(now.best, test, n, left, now.foes, s),
         )  # fmt: skip
-
-
-def _compared(net, test, n, left, foes, s):
-    """The comparators of the best network on the test that is shown, and how many tests it sorts."""
-    now, rows = [test >> k & 1 for k in range(n)], []
-    for j, (a, b) in enumerate(net, 1):
-        x, y = now[a], now[b]
-        now[a], now[b] = min(x, y), max(x, y)
-        if x > y and len(rows) < 3:
-            names = {f"u_{j}": x, f"v_{j}": y}
-            low = line(f"min(u_{j}, v_{j})", now[a], **names)
-            rows.append((j, a, b, low, line(f"max(u_{j}, v_{j})", now[b], **names)))
-    found = [
-        equation(f"Comparator {j} exchanges wires {a + 1} and {b + 1}", low, high)
-        for j, a, b, low, high in rows
-    ]
-    right = line("c = 2^n - e", 2**n - left, n=n, e=left)
-    found.append(equation("Test cases sorted correctly, e are wrong", right))
-    if foes:
-        k = int(np.argmax(foes))
-        lead = f"Fitness of the hardest tests, against network {k + 1}"
-        found.append(equation(lead, line("F = b/m", foes[k] / s.tests, b=foes[k], m=s.tests)))
-    return found
 
 
 def _sort_say(left, count, fewest, n, long):
@@ -535,29 +510,7 @@ def _hunting(way, s):
                 "And escaped": percent(escaped),
             },
             FIELD,
-            _caught(table[: k + 1, : k + 1], way_[-1], round(lived[k] * MOVES)),
         )  # fmt: skip
-
-
-def _caught(table, places, moves):
-    """How far both are apart, how long the prey lives, and how the newest ones do against the past."""
-    (x, y), (a, b) = places
-    n, by, away = len(table), (table[-1] < 1).sum(), (table[:, -1] == 1).sum()
-    names = {"x_1": x, "x_2": a, "y_1": y, "y_2": b}
-    apart = line("d = sqrt((x_1 - x_2)^2 + (y_1 - y_2)^2)", np.hypot(x - a, y - b), **names)
-    return [
-        equation(f"Distance between both, caught below {CAUGHT}", apart),
-        equation(
-            "Fitness from this chase",
-            line("L = m/M", moves / MOVES, m=moves, M=MOVES),
-            line("F = 1 - L", 1 - moves / MOVES, L=moves / MOVES),
-        ),
-        equation(
-            "The newest ones against all generations so far, in percent",
-            line("P = 100*c/n", 100 * by / n, c=by, n=n),
-            line("Q = 100*e/n", 100 * away / n, e=away, n=n),
-        ),
-    ]
 
 
 def _hunt_say(way, close, over, lived, last, won):

@@ -4,7 +4,6 @@ from functools import lru_cache
 
 import numpy as np
 
-from core.told import equation, largest, line
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, number, percent, shown
 
 BERLIN = np.array("""565 575 25 185 345 750 945 685 845 655 880 660 25 230 525 1000 580 1175 650 1130 1605 620
@@ -126,10 +125,8 @@ class Colony:
         left = np.ones((count, n), dtype=bool)
         rows, tours = np.arange(count), np.empty((count, n), dtype=int)
         tours[:, 0], left[rows, here] = here, False
-        self.wishes = []  # of the first ant: where it stands, and what draws it to every city
         for k in range(1, n):
             wish = np.where(left, self.scent[here] * self.closeness[here], 0)
-            self.wishes.append((here[0], wish[0], self.scent[here[0]].copy()))
             grown = wish.cumsum(axis=1)
             there = (grown < rng.random((count, 1)) * grown[:, -1:]).sum(axis=1)
             # Rounding may lead one too far.
@@ -162,8 +159,6 @@ class Colony:
         k = int(np.argmin(talls))
         if talls[k] < self.tall - 1e-12:
             self.best, self.tall = tours[k].copy(), float(talls[k])
-        a, b = self.best[:2] if self.n > 1 else (0, 0)
-        before = self.scent[a, b]
         if self.kind == "system":
             self.scent *= 1 - s.fade
             self._add(tours, 1 / talls)
@@ -178,57 +173,7 @@ class Colony:
             chance = 0.05 ** (1 / self.n)
             least = min(most * (1 - chance) / ((self.n / 2 - 1) * chance), most)
             self.scent = np.clip(self.scent, least, most)
-            self.ends = least, most
-        self.changed = a, b, before, self.scent[a, b], tours, talls
         return talls
-
-    def chose(self, k):
-        """Where the first ant may go as its move number k: the chances of the likeliest cities."""
-        here, wish, scent = self.wishes[min(max(k, 1), self.n - 1) - 1]
-        whole, rows = wish.sum(), []
-        for j in np.flatnonzero(wish):
-            d = 1 / self.closeness[here, j] ** (1 / self.s.near) if self.s.near else 1
-            names = {f"τ_{j + 1}": scent[j], f"d_{j + 1}": d, "β": self.s.near, "W": whole}
-            rows.append(line(f"τ_{j + 1}*(1/d_{j + 1})^β/W", wish[j] / whole, **names))
-        lead = f"Ant 1 in city {here + 1}: chance of every next city, from pheromone and distance"
-        return equation(lead, largest(rows, 6, 1), total=("p", 1))
-
-    def told(self):
-        """How the scent of the first edge of the best tour has changed."""
-        a, b, before, after, tours, talls = self.changed
-        lead = f"Pheromone on the edge from city {a + 1} to {b + 1}, part of the best tour"
-        names = {"ρ": self.s.fade, "τ_old": before}
-        if self.kind == "colony":
-            text = "τ = (1 - ρ)*τ_old + ρ/L_1"
-            return [equation(lead, line(text, after, L_1=self.tall, **names))]
-        next_ = np.roll(tours, -1, axis=1)
-        passed = (((tours == a) & (next_ == b)) | ((tours == b) & (next_ == a))).any(axis=1)
-        if self.kind == "limits":
-            k = int(talls.argmin())
-            new = (1 - self.s.fade) * before + passed[k] / talls[k]
-            least, most = self.ends
-            text = "τ_free = (1 - ρ)*τ_old + m/L_1"
-            edge = line(
-                "τ = max(τ_min, min(τ_max, τ_free))", after, τ_min=least, τ_max=most, τ_free=new
-            )
-            return [
-                equation(lead, line(text, new, m=float(passed[k]), L_1=talls[k], **names), edge)
-            ]
-        who = np.flatnonzero(passed)
-        rows = [line(f"1/L_{k + 1}", 1 / talls[k], **{f"L_{k + 1}": talls[k]}) for k in who]
-        elite = (
-            [line("e/L_best", self.s.elite / self.tall, e=self.s.elite, L_best=self.tall)]
-            if self.s.elite
-            else []
-        )
-        fresh = (1 / talls[who]).sum()
-        whole = fresh + sum(row["value"] for row in elite)
-        return [
-            equation(
-                f"Left on it by {len(who)} ants", largest(rows, 6, fresh), elite, total=("Δ", whole)
-            ),
-            equation(lead, line("τ = (1 - ρ)*τ_old + Δ", after, Δ=whole, **names)),
-        ]
 
     def open(self):
         """How many ways out of a city still have a scent that counts, on average (λ-branching)."""
@@ -260,23 +205,7 @@ class Map:
             max(tall / min(self.short, tall) - 1, 0) if tall < self.short else tall / self.short - 1
         )
 
-    def long(self, tour):
-        """The length of a tour as the sum of its edges, and how much longer than the best known it is."""
-        rows = []
-        for k, (a, b) in enumerate(zip(tour, np.roll(tour, -1), strict=True), 1):
-            u, v = self.cities[b] - self.cities[a]
-            text = f"sqrt(u_{k}^2 + v_{k}^2)"
-            rows.append(line(text, self.table[a, b], **{f"u_{k}": u, f"v_{k}": v}))
-        whole = float(length(self.table, np.asarray(tour)))
-        off = line("D = 100*(L/L_0 - 1)", 100 * (whole / self.short - 1), L=whole, L_0=self.short)
-        return [
-            equation(
-                "Length of the tour, edge by edge", largest(rows, 6, whole), total=("L", whole)
-            ),
-            equation("In percent above the best known tour L_0", off),
-        ]
-
-    def frame(self, step, say, layers, tall, other, marks, facts, math=()):
+    def frame(self, step, say, layers, tall, other, marks, facts):
         off = self.longer(tall) if np.isfinite(tall) else None
         return Frame(
             step, say, [*layers, self.dots],
@@ -284,7 +213,6 @@ class Map:
             marks,
             {"Best known tour length": number(self.short * self.unit) if self.unit == 1 else f"{self.short * self.unit:.0f}", **facts},
             self.box,
-            [*math],
         )  # fmt: skip
 
 
@@ -326,7 +254,6 @@ def _ants(kind):
                         [before, lines(paths, 0, width=1.2, alpha=0.4), dots(plan.cities[tours[:12, min(j, plan.n - 1)]], 1, size=1.6)],
                         colony.tall, (str(k * s.ants), "tours constructed"),
                         {"above the best known, in %": {"best ant so far": None, "mean of all ants": None}, "branching factor": None}, {},
-                        [colony.chose(int(j))],
                     )  # fmt: skip
                 told = "Second iteration. The pheromone (yellow) of the first one attracts the ants to edges of short tours."
             talls = colony.learn(tours)
@@ -342,7 +269,6 @@ def _ants(kind):
                     "branching factor": open_,
                 },
                 {"Mean of all ants": f"{percent(plan.longer(float(talls.mean())))} longer", "Branching factor": f"{open_:.1f}"},
-                [*colony.told(), *plan.long(colony.best)],
             )  # fmt: skip
 
     return run
@@ -397,7 +323,6 @@ def _evolution(better):
                     [lines([plan.cities[np.append(t, t[0])] for t in group[1:13]], "soft", width=1, alpha=0.13), plan.tour(group[best], 2, width=2.2)],
                     float(talls[best]), (str(tried), f"tours evaluated, generation {k}"),
                     _marks(plan, talls), {"Population mean": f"{percent(plan.longer(float(talls.mean())))} longer"},
-                    plan.long(group[best]),
                 )  # fmt: skip
             if k == rounds_:
                 return
@@ -444,7 +369,7 @@ def _family(plan, k, tried, group, talls, crossed, children, better):
     now, most = float(talls.min()), (str(tried), f"tours evaluated, generation {k}")
     yield plan.frame(
         3 * k + 1, "Order crossover: the child copies a segment of the blue parent (thick).",
-        [father, mother, piece], now, most, _marks(plan), {}, _parents(talls[i], talls[j]),
+        [father, mother, piece], now, most, _marks(plan), {},
     )  # fmt: skip
     ends = (
         "then 2-opt is applied until no move helps."
@@ -453,18 +378,8 @@ def _family(plan, k, tried, group, talls, crossed, children, better):
     )
     yield plan.frame(
         3 * k + 2, f"The remaining cities follow in the order of the orange parent, {ends}",
-        [plan.tour(child, 1, width=1.3, alpha=0.5), piece, plan.tour(children[first], 2, width=2)], now, most, _marks(plan), {}, plan.long(children[first]),
+        [plan.tour(child, 1, width=1.3, alpha=0.5), piece, plan.tour(children[first], 2, width=2)], now, most, _marks(plan), {},
     )  # fmt: skip
-
-
-def _parents(one, other):
-    """The two winners of their tournaments."""
-    rows = (
-        line("L_a", one),
-        line("L_b", other),
-        line("m = (L_a + L_b)/2", (one + other) / 2, L_a=one, L_b=other),
-    )
-    return [equation("Tour lengths of the blue and the orange parent, and their mean", rows)]
 
 
 def _bred(off, talls, k, over, better):
@@ -500,7 +415,7 @@ def cooling(s):
         np.sort(rng.integers(n, size=(steps, 2)), axis=1).tolist(),
         rng.random(steps).tolist(),
     )
-    worse, last = 0, None
+    worse = 0
     for k in range(steps + 1):
         warm = hot * (cold / hot) ** (k / steps) if hot > cold else cold
         if k in wanted:
@@ -517,7 +432,6 @@ def cooling(s):
                 now if k < steps else tall, (f"{k}", "moves tried"),
                 {"above the best known, in %": {"now": 100 * plan.longer(now), "best so far": 100 * off}, "heat": warm},
                 {"Temperature": number(warm), "Accepted moves that made it longer": str(worse)},
-                [_heat(hot, cold, k / steps, warm), *_swapped(last), *plan.long(np.array(tour))],
             )  # fmt: skip
         if k == steps:
             return
@@ -526,34 +440,12 @@ def cooling(s):
             continue
         a, b, c, d = tour[i - 1], tour[i], tour[j], tour[(j + 1) % n]
         more = table[a][c] + table[b][d] - table[a][b] - table[c][d]
-        last = table[a][c], table[b][d], table[a][b], table[c][d], more, warm
         if more <= 0 or luck[k] < np.exp(-more / warm):
             worse += more > 1e-12
             tour[i : j + 1] = tour[i : j + 1][::-1]
             now += more
             if now < tall - 1e-9:
                 best, tall = list(tour), now
-
-
-def _heat(hot, cold, share, warm):
-    text = "T = T_0*(T_1/T_0)^t" if hot > cold else "T = T_1"
-    names = {"T_0": hot, "T_1": cold, "t": share} if hot > cold else {"T_1": cold}
-    return equation("Temperature at the share t of the run", line(text, warm, **names))
-
-
-def _swapped(last):
-    """The last 2-opt move that was tried: edges ab and cd against ac and bd."""
-    if last is None:
-        return []
-    *four, more, warm = last
-    names = dict(zip(("d_ac", "d_bd", "d_ab", "d_cd"), four, strict=True))
-    return [
-        equation(
-            "Last move tried: edges ab and cd become ac and bd",
-            line("Δ = d_ac + d_bd - d_ab - d_cd", more, **names),
-            line("P = min(1, exp(-Δ/T_k))", np.exp(min(-more / warm, 0)), Δ=more, T_k=warm),
-        )
-    ]
 
 
 def untying(s):
@@ -587,18 +479,7 @@ def untying(s):
         yield plan.frame(
             k, say, [cut, plan.tour(tour, 2, width=2.2)], now, (str(k), "moves made"),
             {"above the best known, in %": 100 * off}, {},
-            [*_saves(plan.table, gone), *plan.long(tour)],
         )  # fmt: skip
-
-
-def _saves(table, gone):
-    if not gone:
-        return []
-    (a, b), (c, d) = gone
-    names = {"d_ab": table[a, b], "d_cd": table[c, d], "d_ac": table[a, c], "d_bd": table[b, d]}
-    saved = table[a, b] + table[c, d] - table[a, c] - table[b, d]
-    lead = f"Saved by the move, cities a = {a + 1}, b = {b + 1}, c = {c + 1}, d = {d + 1}"
-    return [equation(lead, line("s = d_ab + d_cd - d_ac - d_bd", saved, **names))]
 
 
 def chance(s):
@@ -612,7 +493,6 @@ def chance(s):
             k + 1, "A new random order each time. Even the best of thousands is poor.",
             [plan.tour(tours[k], 0, width=1, alpha=0.4), plan.tour(best, 2, width=2)], float(low[k]), (str(k + 1), "tours evaluated"),
             {"above the best known, in %": {"best so far": 100 * plan.longer(float(low[k])), "current tour": 100 * plan.longer(float(talls[k]))}}, {},
-            plan.long(best),
         )  # fmt: skip
 
 

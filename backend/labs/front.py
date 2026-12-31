@@ -4,7 +4,6 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from core.told import equation, largest, line, note
 from labs.lab import (
     Choice,
     Dial,
@@ -152,7 +151,6 @@ class Round:
     born: np.ndarray | None = None  # the goals of the last children
     more: list = field(default_factory=list)  # layers of its own
     facts: dict = field(default_factory=dict)
-    math: list = field(default_factory=list)  # the equation of the method for one of them
 
 
 def _duel(rng, worth, count):
@@ -164,29 +162,6 @@ def _duel(rng, worth, count):
         wins |= same & (key[a] < key[b])
         same &= key[a] == key[b]
     return np.where(wins | same, a, b)
-
-
-def _crowded(goals, rank, wide):
-    """The crowding distance in the first rank, for the one with the most room between two others."""
-    who = np.flatnonzero(rank == 0)
-    inner = who[np.isfinite(wide[who])]
-    if not len(inner):
-        lead = "Solutions of rank 1: the ends always have infinite crowding distance"
-        return [equation(lead, note("solutions of rank 1", len(who)))]
-    k, names = inner[wide[inner].argmax()], {}
-    for letter, one in zip("ab", goals[who].T, strict=True):
-        order = np.argsort(one, kind="stable")
-        at = int(np.flatnonzero(who[order] == k)[0])
-        low, high = one[order[at - 1]], one[order[at + 1]]
-        span = max(one.max() - one.min(), 1e-12)
-        names |= {f"{letter}_next": high, f"{letter}_prev": low, f"{letter}_span": span}
-    text = "D = (a_next - a_prev)/a_span + (b_next - b_prev)/b_span"
-    return [
-        equation(
-            f"Crowding distance of solution {k + 1}, objectives a and b",
-            line(text, wide[k], **names),
-        )
-    ]
 
 
 def sorting(task, s):
@@ -202,12 +177,7 @@ def sorting(task, s):
         worth = (rank, -wide)
         born = children(rng, group[_duel(rng, worth, count)], group[_duel(rng, worth, count)])
         new = task.ask(born)
-        yield Round(
-            goals,
-            new,
-            facts={"Non-dominated": f"{(rank == 0).sum()} of {count}"},
-            math=_crowded(goals, rank, wide),
-        )
+        yield Round(goals, new, facts={"Non-dominated": f"{(rank == 0).sum()} of {count}"})
         all_, tall = np.concatenate([group, born]), np.concatenate([goals, new])
         rank, keep = ranks(tall), []
         for k in range(rank.max() + 1):
@@ -235,8 +205,6 @@ def strength(task, s):
         gap = np.linalg.norm(tall[:, None] - tall[None], axis=2)
         near = np.sort(gap, axis=1)[:, min(int(np.sqrt(len(tall))), len(tall) - 1)]
         worth = raw + 1 / (near + 2)
-        k = int(worth.argmin())
-        dense = line("F = R + 1/(d_k + 2)", worth[k], R=raw[k], d_k=near[k])
         keep = np.flatnonzero(worth < 1)
         if len(keep) < count:
             keep = np.argsort(worth, kind="stable")[:count]
@@ -245,12 +213,7 @@ def strength(task, s):
         store, best, worth = all_[keep], tall[keep], worth[keep]
         born = children(rng, *(store[_duel(rng, (worth,), count)] for _ in range(2)))
         new = task.ask(born)
-        yield Round(
-            best,
-            new,
-            facts={"Non-dominated": f"{(worth < 1).sum()} of {count}"},
-            math=[equation("Fitness of the best solution: raw fitness and density", dense)],
-        )
+        yield Round(best, new, facts={"Non-dominated": f"{(worth < 1).sum()} of {count}"})
         group, goals = born, new
 
 
@@ -294,17 +257,7 @@ def parts(task, s):
             before, np.array(new),
             [lines([[ideal, ideal + 1.6 * _toward(one)] for one in weights[:: max(count // 12, 1)]], 3, width=0.9, alpha=0.35, dash=True)],
             {"Neighbourhood size": str(near.shape[1])},
-            [_mixture(weights[count // 2], goals[count // 2], ideal, count // 2)],
         )  # fmt: skip
-
-
-def _mixture(weight, goals, ideal, k):
-    (w, v), (a, b), (p, q) = weight, goals, ideal
-    names = {"w_1": w, "f_1": a, "z_1": p, "w_2": v, "f_2": b, "z_2": q}
-    text = "g = max(w_1*(f_1 - z_1), w_2*(f_2 - z_2))"
-    return equation(
-        f"Chebyshev value of subproblem {k + 1}", line(text, max(w * (a - p), v * (b - q)), **names)
-    )
 
 
 def _toward(weight):
@@ -320,23 +273,6 @@ def loss(goals):
     lost = np.empty(len(goals))
     lost[order] = (right - x) * (up - y)
     return lost
-
-
-def _adds(goals):
-    """The one that adds the least area, but for the two ends."""
-    front = goals[_free(goals)]
-    front = front[np.lexsort((front[:, 1], front[:, 0]))]
-    if len(front) < 3:
-        return []
-    k = int(loss(front)[1:-1].argmin()) + 1
-    names = {
-        "a_next": front[k + 1, 0],
-        "a": front[k, 0],
-        "b_prev": front[k - 1, 1],
-        "b": front[k, 1],
-    }
-    row = line("Δ = (a_next - a)*(b_prev - b)", loss(front)[k], **names)
-    return [equation("Smallest contribution to the hypervolume, objectives a and b", row)]
 
 
 def _last(goals, equals=False):
@@ -375,10 +311,7 @@ def surface(task, s):
             equals = equals and not 1 < len(last) <= count
             equals = equals or (k % 5 == 0 and _free(goals).all())
         yield Round(
-            before,
-            np.array(new),
-            facts={"Non-dominated": f"{_free(before).sum()} of {count}"},
-            math=_adds(before),
+            before, np.array(new), facts={"Non-dominated": f"{_free(before).sum()} of {count}"}
         )
 
 
@@ -388,35 +321,15 @@ def flock(task, s):
     here = task.anywhere(count)
     goals, speed = task.ask(here), np.zeros_like(here)
     own, best = here.copy(), goals.copy()
-    keep, math = _free(goals), []
+    keep = _free(goals)
     store, front = here[keep], goals[keep]
     while True:
-        yield Round(front, goals, facts={"Archive size": str(len(front))}, math=math)
+        yield Round(front, goals, facts={"Archive size": str(len(front))})
         wide = room(front)
         leader = store[_duel(rng, (-wide,), count)]
         a, b = rng.random((2, *here.shape))
-        names = {
-            "v_old": speed[0, 0],
-            "r": a[0, 0],
-            "p": own[0, 0],
-            "x_old": here[0, 0],
-            "q": b[0, 0],
-            "l": leader[0, 0],
-        }
         speed = 0.4 * speed + a * (own - here) + b * (leader - here)
         here = here + speed
-        math = [
-            equation(
-                "Particle 1, first variable",
-                line("v = 0.4*v_old + r*(p - x_old) + q*(l - x_old)", speed[0, 0], **names),
-                line(
-                    "x = max(0, min(1, x_old + v))",
-                    np.clip(here[0, 0], 0, 1),
-                    x_old=names["x_old"],
-                    v=speed[0, 0],
-                ),
-            )
-        ]
         out = (here < 0) | (here > 1)
         speed = np.where(out, -speed, speed)
         here = np.clip(here, 0, 1)
@@ -454,7 +367,6 @@ def sums(task, s):
                 last, goals,
                 [_equal(weight, float(value.min()))],
                 {"Current weights": f"{a:.2f} · f₁ + {1 - a:.2f} · f₂", "Weightings so far": f"{k + 1} of {MIXES}"},
-                [equation("Weighted sum of the best solution", line("s = w*f_1 + (1 - w)*f_2", value.min(), w=a, f_1=top[0], f_2=top[1]))],
             )  # fmt: skip
             if task.tries >= each * (k + 1) or task.over:
                 break
@@ -582,31 +494,7 @@ def _frames(way, s):
                 **one.facts,
             },
             box,
-            [*one.math, *_covered(one.goals, task.full)],
         )  # fmt: skip
-
-
-def _covered(goals, full):
-    """The hypervolume, one strip for each solution on the edge."""
-    inside, rows, height = goals[(goals < CORNER).all(axis=1)], [], CORNER
-    for k, (x, y) in enumerate(inside[np.lexsort((inside[:, 1], inside[:, 0]))], 1):
-        if y < height:
-            names = {f"x_{k}": x, f"h_{k}": height, f"y_{k}": y}
-            rows.append(
-                line(f"({CORNER} - x_{k})*(h_{k} - y_{k})", (CORNER - x) * (height - y), **names)
-            )
-            height = y
-    whole = area(goals)
-    share = equation(
-        "In percent of the largest possible one",
-        line("P = 100*A/A_0", 100 * whole / full, A=whole, A_0=full),
-    )
-    if not rows:
-        return [share]
-    return [
-        equation("Hypervolume, strip by strip", largest(rows, 6, whole), total=("A", whole)),
-        share,
-    ]
 
 
 def _stairs(steps, box):

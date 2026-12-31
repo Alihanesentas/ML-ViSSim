@@ -2,7 +2,6 @@
 
 import numpy as np
 
-from core.told import equation, largest, line
 from labs.lab import (
     Choice,
     Dial,
@@ -69,28 +68,12 @@ class Plain:
     def next(self, x, state, cell):
         return self.mix(x, state).tanh(), None
 
-    def told(self, x, old, _cell, j, h, _new):
-        """How neuron j got its state h from what came in and the old states."""
-        table, shift = self.weights[:2]
-        z = self.mix(Value(x), Value(old)).data[0, j]
-        rows = [
-            line(f"v_{i}*o_{i}", o * v, **{f"v_{i}": v, f"o_{i}": o})
-            for i, (o, v) in enumerate(zip(old[0], table.data[1:, j], strict=True), 1)
-        ]
-        into = line("a*x", x[0, 0] * table.data[0, j], a=table.data[0, j], x=x[0, 0])
-        rows = [into, *largest(rows, 6, old[0] @ table.data[1:, j]), line("b", shift.data[j])]
-        return [
-            equation("Weighted input", rows, total=("z", z)),
-            equation("State", line("h = tanh(z)", h, z=z)),
-        ]
-
     def read(self, x):
         """What comes out at every moment, and the states."""
         state, cell = self.begin(len(x))
-        said, states, self.cells = [], [], []
+        said, states = [], []
         for t in range(x.shape[1]):
             state, cell = self.next(Value(x[:, t : t + 1]), state, cell)
-            self.cells.append(None if cell is None else cell.data)
             said.append(state @ self.out[0] + self.out[1])
             states.append(state.data)
         return joined(said), np.stack(states, axis=1)
@@ -114,25 +97,6 @@ class Lstm(Plain):
         cell = gates[:, n : 2 * n] * cell + gates[:, :n] * mixed[:, 3 * n :].tanh()
         return gates[:, 2 * n :] * cell.tanh(), cell
 
-    def told(self, x, old, cell, j, h, new):
-        n, z = self.size, self.mix(Value(x), Value(old)).data[0]
-        i, f, o = Value(z[[j, n + j, 2 * n + j]]).sigmoid().data
-        g = np.tanh(z[3 * n + j])
-        return [
-            equation(
-                "Gates: input, forget, output",
-                line("i = sigmoid(z_i)", i, z_i=z[j]),
-                line("f = sigmoid(z_f)", f, z_f=z[n + j]),
-                line("o = sigmoid(z_o)", o, z_o=z[2 * n + j]),
-            ),
-            equation(
-                "Cell and state",
-                line("g = tanh(z_g)", g, z_g=z[3 * n + j]),
-                line("c = f*c_old + i*g", new[0, j], f=f, c_old=cell[0, j], i=i, g=g),
-                line("h = o*tanh(c)", h, o=o, c=new[0, j]),
-            ),
-        ]
-
 
 class Gru(Plain):
     """One state, with a gate that mixes the old and the new."""
@@ -152,52 +116,6 @@ class Gru(Plain):
         renew, forget = gates[:, :n], gates[:, n:]
         fresh = (joined([x, forget * state]) @ self.fresh[0] + self.fresh[1]).tanh()
         return renew * fresh + (1 - renew) * state, None
-
-    def told(self, x, old, _cell, j, h, _new):
-        n, z = self.size, self.mix(Value(x), Value(old)).data[0]
-        gates = Value(z).sigmoid().data
-        inner = (
-            joined([Value(x), Value(gates[None, n:] * old)]) @ self.fresh[0] + self.fresh[1]
-        ).data[0, j]
-        return [
-            equation(
-                "Update gate",
-                line("u = sigmoid(z_u)", gates[j], z_u=z[j]),
-                line("r = sigmoid(z_r)", gates[n + j], z_r=z[n + j]),
-            ),
-            equation(
-                "State",
-                line("g = tanh(z_g)", np.tanh(inner), z_g=inner),
-                line("h = u*g + (1 - u)*h_old", h, u=gates[j], g=np.tanh(inner), h_old=old[0, j]),
-            ),
-        ]
-
-
-def _told(net, x, said, states, wanted, error, count):
-    """One moment of the signal that is shown: the output, and the state it hangs on most."""
-    t, out, shift = SHOWN, net.out[0].data[:, 0], net.out[1].data[0]
-    h = states[0, t]
-    j = int(np.abs(h * out).argmax())
-    pairs = largest(
-        [
-            line(f"w_{k}*h_{k}", a * b, **{f"w_{k}": a, f"h_{k}": b})
-            for k, (a, b) in enumerate(zip(out, h, strict=True), 1)
-        ],
-        6,
-        h @ out,
-    )
-    cells = net.cells[t - 1], net.cells[t]
-    one = [None if c is None else c[:1] for c in cells]
-    how = net.told(x[:1, t : t + 1], states[:1, t - 1], one[0], j, h[j], one[1])
-    how[-1] = how[-1] | {"lead": f"{how[-1]['lead']}, neuron {j + 1}"}
-    return [
-        *how,
-        equation(f"Output at moment {t + 1}", pairs, line("b_y", shift), total=("y", said[0, t])),
-        equation("Test error", line("E = S/N", error, S=wanted, N=count)),
-    ]
-
-
-SHOWN = 25  # the moment whose numbers are shown
 
 
 def _learn(kind):
@@ -223,8 +141,6 @@ def _learn(kind):
             if k in seen:
                 said, states = net.read(new_x)
                 error = float(((said.data - new_y)[:, begin:] ** 2).mean())
-                off = (said.data - new_y)[:, begin:]
-                math = _told(net, new_x, said.data, states, (off**2).sum(), error, off.size)
                 learned = float(((net.read(x)[0].data - y)[:, begin:] ** 2).mean())
                 yield Frame(
                     k,
@@ -253,7 +169,6 @@ def _learn(kind):
                         else f"about {s.gap} time steps",
                     },
                     BOX,
-                    math,
                 )
             if k < s.steps:
                 missed = (net.read(x)[0] - y)[:, begin:]

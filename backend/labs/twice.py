@@ -4,7 +4,6 @@ from functools import lru_cache
 
 import numpy as np
 
-from core.told import equation, line, terms
 from labs.lab import (
     Dial,
     Example,
@@ -20,7 +19,6 @@ from labs.lab import (
 )
 
 X = np.linspace(-1, 1, 161)
-AT = 40  # the place whose sum is shown
 MOST, STEEP = 1000, 8.0  # the largest network, and how steep its neurons are on average
 OTHERS = 20  # so many other collections of points show whether it is chance
 SIZE = 0.62  # how far the right curve goes from its middle on average
@@ -66,10 +64,7 @@ def fitted(table, y, penalty=0.0, steps=None, rate=None):
         part = -np.expm1(steps * np.log1p(-np.minimum(rate * size**2, 1 - 1e-12))) / size
     else:
         part = size / (size**2 + penalty)
-    # The smallest direction whose share can still be told from nothing.
-    at = int(np.flatnonzero(size > 1e-3 * size[0])[-1])
-    kept = {"steps": steps, "rate": rate, "penalty": penalty, "size": size[at], "part": part[at]}
-    return ways.T @ (part * (left.T @ y)), kept
+    return ways.T @ (part * (left.T @ y))
 
 
 def _error(found, wanted):
@@ -85,18 +80,12 @@ def _straight(way, much, points, noise, seed):
         if way == "descent":
             # The largest rate that does not run away, as somebody would choose it.
             rate = 1 / np.linalg.norm(table, 2) ** 2
-            last, ends = fitted(table, draw.y, steps=much, rate=rate)
+            last = fitted(table, draw.y, steps=much, rate=rate)
         else:
-            last, ends = fitted(table, draw.y, penalty=much if way == "penalty" else 0.0)
+            last = fitted(table, draw.y, penalty=much if way == "penalty" else 0.0)
         says = draw.whole[:, :width] @ last
         found.append(
-            (
-                says,
-                _error(says, right(X)),
-                _error(table @ last, draw.y),
-                np.linalg.norm(last),
-                (last, draw.whole[AT, :width], ends),
-            )
+            (says, _error(says, right(X)), _error(table @ last, draw.y), np.linalg.norm(last))
         )
     return draw, tuple(zip(*found, strict=True))
 
@@ -137,14 +126,6 @@ def _whole(steps, points, noise, seed):
         tuple(_error(one, right(X)) for one in says),
         tuple(_error(one, draw.y) for one in seen),
         tuple(np.linalg.norm(weights[2], axis=1)),
-        tuple(
-            zip(
-                [w[:n] for w, n in zip(weights[2], TRAINED, strict=True)],
-                [h[AT, :n] for h, n in zip(inner(X[None, :, None]), TRAINED, strict=True)],
-                [None] * count,
-                strict=True,
-            )
-        ),
     )
 
 
@@ -165,7 +146,7 @@ def _frames(s, way, much, count):
     else:
         wide = widths(s.points)
         runs = [_straight(way, much, s.points, s.noise, s.seed + k) for k in range(count)]
-    draw, (curves, errors, missed, sizes, ends) = runs[0]
+    draw, (curves, errors, missed, sizes) = runs[0]
     middle = np.median([run[1][1] for run in runs], axis=0)
     # The width goes in even steps from 1 to the largest: its logarithm.
     across = -1 + 2 * np.log(wide) / np.log(wide[-1])
@@ -227,27 +208,7 @@ def _frames(s, way, much, count):
                 "Best overall": f"{wide[best]} neurons",
             },
             (-1, FOOT - 0.8, 1, HIGH),
-            _told(way, curves[k], errors[k], *ends[k]),
         )  # fmt: skip
-
-
-def _told(way, says, error, last, inner, ends):
-    pairs = zip(last, inner, strict=True)
-    lead = f"Prediction at x = {X[AT]:.3g}"
-    found = [terms(lead, "w_{}*h_{}", pairs, ("y(x)", says[AT]), 8)]
-    if ends:
-        text = {
-            "penalty": "f = s/(s^2 + λ)",
-            "descent": "f = (1 - (1 - η*s^2)^t)/s",
-        }.get(way, "f = 1/s")
-        names = {
-            "penalty": {"λ": ends["penalty"]},
-            "descent": {"η": ends["rate"], "t": ends["steps"]},
-        }
-        smallest = line(text, ends["part"], s=ends["size"], **names.get(way, {}))
-        found.append(equation("Factor of a small singular value s", smallest))
-    off = ((says - right(X)) ** 2).sum()
-    return [*found, equation("Test error", line("E = sqrt(S/n)", error, S=off, n=len(X)))]
 
 
 def _say(part, now, peak, end, over):

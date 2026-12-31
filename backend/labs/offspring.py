@@ -2,13 +2,11 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from functools import partial
 from types import SimpleNamespace
 
 import numpy as np
 
 from algorithms.populations import CMAES
-from core.told import equation, largest, line, note, terms
 from labs.grounds import (
     EDGE,
     GROUND,
@@ -18,7 +16,6 @@ from labs.grounds import (
     SEED,
     Ground,
     Search,
-    by_chance,
     crosses,
     held,
     low,
@@ -26,7 +23,6 @@ from labs.grounds import (
     power,
     rounds,
     ways,
-    within_edge,
 )
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, shown
 
@@ -49,8 +45,6 @@ class Brood:
     cloud: Callable[[], list] = list
     colors: object = "ink"  # of those who live on
     facts: dict = field(default_factory=dict)
-    # The equations of one child, asked for only if the generation is shown.
-    math: Callable[[], list] = list
 
 
 # ---- The parts that many methods share
@@ -63,52 +57,17 @@ def duels(rng, heights, count):
     return np.where(first, pairs[:, 0], pairs[:, 1])
 
 
-def cross(rng, one, other, how, seen=None):
-    """`seen` gets what was drawn, for whoever wants to tell about it."""
-    seen = {} if seen is None else seen
+def cross(rng, one, other, how):
     if how == "swap":
-        seen["s"] = rng.random(one.shape) < 0.5
-        return np.where(seen["s"], one, other)
+        return np.where(rng.random(one.shape) < 0.5, one, other)
     if how == "blend":
         # BLX-0.5: anywhere between both, or up to half their distance beyond.
-        seen["u"] = rng.uniform(-0.5, 1.5, one.shape)
-        return one + (other - one) * seen["u"]
+        return one + (other - one) * rng.uniform(-0.5, 1.5, one.shape)
     # Simulated binary crossover: most children are close to one of the parents.
     u = rng.random(one.shape)
     wide = np.where(u <= 0.5, 2 * u, 1 / (2 * (1 - u))) ** (1 / 3)
     side = np.where(rng.random((len(one), 1)) < 0.5, 1, -1)
-    seen["β"], seen["s"] = wide, side * np.ones_like(one)
     return ((1 + side * wide) * one + (1 - side * wide) * other) / 2
-
-
-CROSSED = {
-    "swap": ("s*a + (1 - s)*b", ("s",)),
-    "blend": ("a + (b - a)*u", ("u",)),
-    "sbx": ("((1 + s*β)*a + (1 - s*β)*b)/2", ("s", "β")),
-}
-
-
-def _mixed(name, how, seen, at, one, other, did=True):
-    """A coordinate of a child from those of its parents a and b."""
-    if not did:
-        return [line(f"{name} = a", one[at], a=one[at])]
-    text, names = CROSSED[how]
-    given = {n: float(seen[n][at]) for n in names} | {"a": one[at], "b": other[at]}
-    value = {
-        "swap": lambda s, a, b: s * a + (1 - s) * b,
-        "blend": lambda u, a, b: a + (b - a) * u,
-        "sbx": lambda s, β, a, b: ((1 + s * β) * a + (1 - s * β) * b) / 2,
-    }[how](**given)
-    return within_edge(name, text, value, **given)
-
-
-def _best(new, *rows, lead="Coordinate {} of the best new individual", j=0, more=()):
-    """The equations of the child that turned out best, and its cost."""
-    return [
-        equation(lead.format(j + 1), *rows),
-        *more,
-        equation("Its cost", note(f"lowest of {len(new)}", new.min())),
-    ]
 
 
 def _split(born, heights, keep):
@@ -128,35 +87,16 @@ def genetic(search, s):
         chosen = np.stack([duels(rng, heights, count - 1) for _ in range(2)], axis=1)
         one, other = group[chosen[:, 0]], group[chosen[:, 1]]
         both = rng.random((count - 1, 1)) < s.mixing
-        seen = {}
-        crossed = held(np.where(both, cross(rng, one, other, s.how, seen), one))
+        crossed = held(np.where(both, cross(rng, one, other, s.how), one))
         changes = rng.random(crossed.shape) < max(0.3, 1 / group.shape[1])
-        noise = rng.normal(size=crossed.shape)
-        born = held(crossed + changes * s.change * noise)
+        born = held(crossed + changes * s.change * rng.normal(size=crossed.shape))
         new = search.ask(born)
         best = int(np.argmin(heights))
         after = np.concatenate([group[best : best + 1], born])
         gone = np.delete(group, best, axis=0)
         chosen[:, 1] = np.where(both[:, 0], chosen[:, 1], chosen[:, 0])
-        yield Brood(
-            group, group[chosen], born, after, gone, crossed,
-            math=partial(_mutated, new, s.how, seen, one, other, both[:, 0], crossed, changes, s.change, noise),
-        )  # fmt: skip
+        yield Brood(group, group[chosen], born, after, gone, crossed)
         group, heights = after, np.concatenate([heights[best : best + 1], new])
-
-
-def _mutated(new, how, seen, one, other, both, crossed, changes, width, noise):
-    """Crossover and mutation of the best child, for a coordinate that was changed if there is one."""
-    k = int(new.argmin())
-    j = int(np.broadcast_to(changes, noise.shape)[k].argmax())
-    m = float(np.broadcast_to(changes, noise.shape)[k, j])
-    c, z = crossed[k, j], noise[k, j]
-    return _best(
-        new,
-        _mixed("c", how, seen, (k, j), one, other, both[k]),
-        within_edge("x", "c + m*σ*z", c + m * width * z, c=c, m=m, σ=width, z=z),
-        j=j,
-    )
 
 
 def sharing(search, s):
@@ -174,38 +114,15 @@ def sharing(search, s):
         one, other = group[chosen[:, 0]], group[chosen[:, 1]]
         # Only neighbours have children with each other. Between two valleys there is a hill.
         close = np.linalg.norm(one - other, axis=1, keepdims=True) < s.radius
-        seen = {}
-        crossed = held(np.where(close, cross(rng, one, other, "blend", seen), one))
+        crossed = held(np.where(close, cross(rng, one, other, "blend"), one))
         chosen[:, 1] = np.where(close[:, 0], chosen[:, 1], chosen[:, 0])
-        noise = rng.normal(size=crossed.shape)
-        born = held(crossed + s.change * noise)
+        born = held(crossed + s.change * rng.normal(size=crossed.shape))
         new = search.ask(born)
-
-        def math(
-            g=group,
-            h=heights,
-            crowd=crowd,
-            worth=worth,
-            made=(new, "blend", seen, one, other, close[:, 0], crossed, 1, s.change, noise),
-        ):
-            return [_shared(h, crowd, worth), *_mutated(*made)]
-
         yield Brood(
             group, group[chosen], born, born, group, crossed,
             cloud=lambda g=group, h=heights: [rounds(g[[np.argmin(h)]], [s.radius], 4, dash=True, alpha=0.5)],
-            math=math,
         )  # fmt: skip
         group, heights = born, new
-
-
-def _shared(heights, crowd, worth):
-    """How likely the lowest one is drawn as a parent, after sharing with its neighbours."""
-    k = int(heights.argmin())
-    return equation(
-        "Selection probability of the best individual",
-        line("w = 1/(1 + f/5)/n", worth[k], f=heights[k], n=crowd[k]),
-        line("p = w/W", worth[k] / worth.sum(), w=worth[k], W=worth.sum()),
-    )
 
 
 def single(search, s):
@@ -214,17 +131,14 @@ def single(search, s):
     here = search.anywhere(1)
     height = search.ask(here)
     while True:
-        noise = rng.normal(size=here.shape)
-        born = held(here + width * noise)
+        born = held(here + width * rng.normal(size=here.shape))
         new = search.ask(born)
         won.append(new[0] <= height[0])
-        math = partial(_one_child, here[0, 0], width, noise[0, 0], height[0], new[0])
         after, gone = (born, here) if won[-1] else (here, born)
         yield Brood(
             here, here[None], born, after, gone,
             cloud=lambda here=here, width=width: [rounds(here, [width])],
             facts={"Mutation step size": low(width)},
-            math=math,
         )  # fmt: skip
         if won[-1]:
             here, height = born, new
@@ -235,16 +149,6 @@ def single(search, s):
             width *= 1 / 0.85 if lucky > 2 * n else 0.85 if lucky < 2 * n else 1
 
 
-def _one_child(x, width, z, old, new):
-    return [
-        equation(
-            "Mutation, first coordinate",
-            within_edge("x_new", "x + σ*z", x + width * z, x=x, σ=width, z=z),
-        ),
-        equation("Cost of parent and child", line("f_old", old), line("f_new", new), best="min"),
-    ]
-
-
 def adapting(search, s):
     """The (μ/2, λ) strategy: every one carries the size of its own steps, and passes it on."""
     rng, few, many = search.rng, s.parents, s.parents * s.each
@@ -253,40 +157,16 @@ def adapting(search, s):
     search.ask(group)
     while True:
         chosen = rng.integers(few, size=(many, 2))
-        seen = {}
-        crossed = cross(rng, group[chosen[:, 0]], group[chosen[:, 1]], "swap", seen)
-        own = rng.normal(size=many)
-        size = widths[chosen].mean(axis=1) * np.exp(tau * own)
-        noise = rng.normal(size=crossed.shape)
-        born = held(crossed + size[:, None] * noise)
+        crossed = cross(rng, group[chosen[:, 0]], group[chosen[:, 1]], "swap")
+        size = widths[chosen].mean(axis=1) * np.exp(tau * rng.normal(size=many))
+        born = held(crossed + size[:, None] * rng.normal(size=crossed.shape))
         new = search.ask(born)
-
-        def math(
-            new=new,
-            g=group,
-            w=widths,
-            c=chosen,
-            seen=seen,
-            own=own,
-            size=size,
-            noise=noise,
-            crossed=crossed,
-        ):
-            k = int(new.argmin())
-            a, b = w[c[k]]
-            step = line("σ = (σ_a + σ_b)/2*exp(τ*u)", size[k], σ_a=a, σ_b=b, τ=tau, u=own[k])
-            mixed = _mixed("c", "swap", seen, (k, 0), g[c[:, 0]], g[c[:, 1]])
-            x = crossed[k, 0] + size[k] * noise[k, 0]
-            moved = within_edge("x", "c + σ*z", x, c=crossed[k, 0], σ=size[k], z=noise[k, 0])
-            return [equation("Step size of the best child", step), *_best(new, mixed, moved)]
-
         order = np.argsort(new, kind="stable")
         after, widths = born[order[:few]], size[order[:few]]
         yield Brood(
             group, group[chosen], born, after, np.concatenate([group, born[order[few:]]]), crossed,
             cloud=lambda a=after, w=widths: [rounds(a, w)],
             facts={"Mutation step size, median": low(np.median(widths))},
-            math=math,
         )  # fmt: skip
         group = after
 
@@ -296,8 +176,7 @@ def programming(search, s):
     group = search.anywhere(count)
     widths, heights = np.full((count, n), 0.5), search.ask(group)
     while True:
-        noise = rng.normal(size=group.shape)
-        born = held(group + widths * noise)
+        born = held(group + widths * rng.normal(size=group.shape))
         alike = rng.normal(size=(count, 1)) / np.sqrt(2 * n)
         own = rng.normal(size=(count, n)) / np.sqrt(2 * np.sqrt(n))
         sizes = np.maximum(widths * np.exp(alike + own), 1e-6)
@@ -307,20 +186,7 @@ def programming(search, s):
         wins = (tall[:, None] <= tall[rivals]).sum(axis=1)
         order = np.lexsort([rng.random(2 * count), -wins])
         keep, gone = order[:count], order[count:]
-
-        def math(
-            new=new, g=group, w=widths, noise=noise, sizes=sizes, alike=alike, own=own, wins=wins
-        ):
-            k = int(new.argmin())
-            x, width, z = g[k, 0], w[k, 0], noise[k, 0]
-            moved = within_edge("x_new", "x + σ*z", x + width * z, x=x, σ=width, z=z)
-            step = line(
-                "σ_new = max(σ*exp(u + v), 1e-6)", sizes[k, 0], σ=width, u=alike[k, 0], v=own[k, 0]
-            )
-            beaten = note("of 10 random rivals beaten", wins[len(g) + k])
-            return _best(new, moved, step, more=[equation("Its tournament", beaten)])
-
-        yield Brood(group, group[:, None], born, all_[keep], all_[gone], math=math)
+        yield Brood(group, group[:, None], born, all_[keep], all_[gone])
         group, heights = all_[keep], tall[keep]
         widths = np.concatenate([widths, sizes])[keep]
 
@@ -353,21 +219,7 @@ def differential(search, s):
                 ways(base, made, 1, width=1.2, alpha=0.8),
             ]
 
-        def math(new=new, g=group, abc=(a, b, c), taken=taken, old=heights):
-            k = int(new.argmin())
-            j = int(taken[k].argmax())
-            x, y, z = (g[one[k], j] for one in abc)
-            v = x + s.force * (y - z)
-            moved = within_edge("v", "a + F*(b - c)", v, a=x, F=s.force, b=y, c=z)
-            costs = equation(
-                "Cost of the old individual and of the trial",
-                line("f_old", old[k]),
-                line("f_new", new[k]),
-                best="min",
-            )
-            return _best(new, moved, j=j, more=[costs])
-
-        yield Brood(group, group[:, None], born, after, gone, made, hints=hints, math=math)
+        yield Brood(group, group[:, None], born, after, gone, made, hints=hints)
         group, heights = after, np.where(better, new, heights)
 
 
@@ -382,8 +234,7 @@ def learning_differential(search, s):
         while (low_ones := forces <= 0).any():
             drawn = force + 0.1 * rng.standard_cauchy(count)
             forces = np.where(low_ones, np.minimum(drawn, 1), forces)
-        seen = {}
-        lead, made, born = _to_the_best(rng, group, heights, old, forces, mixes, 0.1, seen)
+        lead, made, born = _to_the_best(rng, group, heights, old, forces, mixes, 0.1)
         new = search.ask(born)
         better = new < heights
         after = np.where((new <= heights)[:, None], born, group)
@@ -392,7 +243,6 @@ def learning_differential(search, s):
             group, group[:, None], born, after, gone, made,
             hints=lambda g=group, lead=lead: [ways(g, lead, 4, width=1.2, alpha=0.5, dash=True)],
             facts={"Learned scale factor F": f"{force:.2f}", "Learned crossover rate CR": f"{mix:.2f}"},
-            math=partial(_led, new, seen, heights, better, forces, force),
         )  # fmt: skip
         if better.any():
             old = np.concatenate([old, group[better]])
@@ -402,36 +252,7 @@ def learning_differential(search, s):
         group, heights = after, np.minimum(heights, new)
 
 
-def _led(new, seen, old, better, forces, force=None):
-    """The best trial: a step towards one of the best, and the difference of two others."""
-    k, group = int(new.argmin()), seen["group"]
-    j = int(seen["taken"][k].argmax())
-    x, p, a, b = (float(one[k, j]) for one in (group, seen["lead"], seen["a"], seen["b"]))
-    v = x + forces[k] * (p - x) + forces[k] * (a - b)
-    rows = [line("v = x + F*(p - x) + F*(a - b)", v, x=x, F=forces[k], p=p, a=a, b=b)]
-    if abs(v) > EDGE:
-        side = f"{EDGE:g}" if v > 0 else f"-{EDGE:g}"
-        rows = [line("v_free = x + F*(p - x) + F*(a - b)", v, x=x, F=forces[k], p=p, a=a, b=b)]
-        rows.append(line(f"v = ({side} + x)/2", (np.sign(v) * EDGE + x) / 2, x=x))
-    costs = equation(
-        "Cost of the old individual and of the trial",
-        line("f_old", old[k]),
-        line("f_new", new[k]),
-        best="min",
-    )
-    found = _best(new, rows, j=j, more=[costs])
-    if better.any():
-        s_1, s_2 = forces[better].sum(), (forces[better] ** 2).sum()
-        text, given = (
-            ("0.9*μ + 0.1*S_2/S_1", {"μ": force}) if force is not None else ("S_2/S_1", {})
-        )
-        value = s_2 / s_1 if force is None else 0.9 * force + 0.1 * s_2 / s_1
-        lead = f"Scale factor learned from {better.sum()} successful trials"
-        found.append(equation(lead, line(f"μ_new = {text}", value, S_2=s_2, S_1=s_1, **given)))
-    return found
-
-
-def _to_the_best(rng, group, heights, old, forces, mixes, share, seen):
+def _to_the_best(rng, group, heights, old, forces, mixes, share):
     """Everyone goes towards one of the best `share` and adds a difference (current-to-pbest/1/bin)."""
     count, n = group.shape
     best = np.maximum(2, np.round(np.broadcast_to(share, count) * count))
@@ -443,27 +264,13 @@ def _to_the_best(rng, group, heights, old, forces, mixes, share, seen):
     far += far >= np.minimum(own, a)
     far += far >= np.maximum(own, a)
     made = group + forces[:, None] * (lead - group) + forces[:, None] * (group[a] - pool[far])
-    seen |= {"group": group, "lead": lead, "a": group[a], "b": pool[far]}
     # Beyond the edge it stops half way between the edge and where it came from.
     made = np.where(
         made > EDGE, (EDGE + group) / 2, np.where(made < -EDGE, (group - EDGE) / 2, made)
     )
     taken = rng.random((count, n)) < mixes[:, None]
     taken[np.arange(count), rng.integers(n, size=count)] = True
-    seen["taken"] = taken
     return lead, made, np.where(taken, made, group)
-
-
-def _weighted(new, seen, old, better, forces):
-    """As above, but every success counts as much as it has gained."""
-    found = _led(new, seen, old, better & False, forces)
-    if not better.any():
-        return found
-    gain = old[better] - new[better]
-    gain = gain / gain.sum()
-    s_1, s_2 = (gain * forces[better]).sum(), (gain * forces[better] ** 2).sum()
-    lead = f"Scale factor to remember, from {better.sum()} successful trials"
-    return [*found, equation(lead, line("M = S_2/S_1", s_2 / s_1, S_2=s_2, S_1=s_1))]
 
 
 def remembering(search, s, shrinks):
@@ -483,8 +290,7 @@ def remembering(search, s, shrinks):
             drawn = force + 0.1 * rng.standard_cauchy(count)
             forces = np.where(low_ones, np.minimum(drawn, 1), forces)
         share = 0.11 if shrinks else rng.uniform(2 / count, max(0.2, 2 / count), count)
-        seen = {}
-        lead, made, born = _to_the_best(rng, group, heights, old, forces, mixes, share, seen)
+        lead, made, born = _to_the_best(rng, group, heights, old, forces, mixes, share)
         new = search.ask(born)
         better, keeps = new < heights, (new <= heights)[:, None]
         after, gone = np.where(keeps, born, group), np.where(keeps, group, born)
@@ -499,7 +305,6 @@ def remembering(search, s, shrinks):
                 "Remembered scale factors": " ".join(f"{one:.2f}" for one in memory[:6, 0]),
                 **({"Population size": str(len(stay))} if shrinks else {}),
             },
-            math=partial(_weighted, new, seen, heights, better, forces),
         )  # fmt: skip
         if better.any():
             old = np.concatenate([old, group[better]])
@@ -524,7 +329,6 @@ def matrix(search, s):
     asks = SimpleNamespace(costs_at=lambda _data, places: search.ask(places))
     way = CMAES({"throws": s.throws, "reach": s.width, "seed": int(search.rng.integers(2**31))})
     here, memory, k = search.anywhere(1)[0], {}, 0
-    way.telling = search.telling
     n = here.size
     while True:
         shape = np.array([memory[f"shape{i}"] for i in range(n)]) if memory else np.eye(n)
@@ -533,13 +337,11 @@ def matrix(search, s):
         here = way.step(asks, None, here, k, memory)
         born = np.array([memory[f"throw{i}"] for i in range(s.throws)])
         kept, _tall, gone = _split(born, search.ground.heights(born), s.throws // 2)
-        yield _cloud(
-            before, here, born, kept, gone, width**2 * shape, lambda told=way.told: list(told)
-        )
+        yield _cloud(before, here, born, kept, gone, width**2 * shape)
         k += 1
 
 
-def _cloud(before, here, born, kept, gone, spread, math):
+def _cloud(before, here, born, kept, gone, spread):
     """A cloud with the covariance `spread`. Its ring is two widths away from the middle."""
     group = before[None]
 
@@ -552,7 +354,6 @@ def _cloud(before, here, born, kept, gone, spread, math):
     return Brood(
         group, np.repeat(group[None], len(born), axis=0), born, kept, gone, cloud=drawn,
         facts={"Standard deviation of the distribution": low(float(np.sqrt(np.trace(spread) / len(spread))))},
-        math=math,
     )  # fmt: skip
 
 
@@ -573,31 +374,7 @@ def natural(search, s):
         pull = (drawn.T * worth) @ drawn
         even = np.trace(pull) / n
         kept, gone = born[order[: count // 2]], born[order[count // 2 :]]
-
-        def math(new=here, old=before, y=drawn @ whole.T, width=width, even=even):
-            pairs = zip(worth, y[:, 0], strict=True)
-            return [
-                terms(
-                    "New mean, first coordinate: weights times steps",
-                    "w_{}*y_{}",
-                    pairs,
-                    ("Δ", worth @ y[:, 0]),
-                    8,
-                ),
-                equation(
-                    "Update",
-                    line("m = m_old + Δ", new[0], m_old=old[0], Δ=worth @ y[:, 0]),
-                    line(
-                        "σ_new = σ*exp(η/2*g)",
-                        width * np.exp(rate / 2 * even),
-                        σ=width,
-                        η=rate,
-                        g=even,
-                    ),
-                ),
-            ]
-
-        yield _cloud(before, here, born, kept, gone, whole @ whole.T, math)
+        yield _cloud(before, here, born, kept, gone, whole @ whole.T)
         width *= np.exp(rate / 2 * even)
         size, turn = np.linalg.eigh(rate / 2 * (pull - even * np.eye(n)))
         shape = shape @ (turn * np.exp(size)) @ turn.T
@@ -613,30 +390,7 @@ def entropy(search, s):
         before = here
         kept, _tall, gone = _split(born, search.ask(born), few)
         here = s.kept * here + (1 - s.kept) * kept.mean(axis=0)
-
-        def math(new=here, old=before, kept=kept, wide=wide):
-            x, n_ = kept[:, 0], len(kept)
-            share = [line(f"x_{i}/n", v / n_, **{f"x_{i}": v, "n": n_}) for i, v in enumerate(x, 1)]
-            return [
-                equation(
-                    f"Mean of the best {n_}, first coordinate",
-                    largest(share, 8, x.mean()),
-                    total=("e", x.mean()),
-                ),
-                equation(
-                    "Update",
-                    line("m = k*m_old + (1 - k)*e", new[0], k=s.kept, m_old=old[0], e=x.mean()),
-                    line(
-                        "σ_new = k*σ + (1 - k)*d",
-                        s.kept * wide[0] + (1 - s.kept) * x.std(),
-                        k=s.kept,
-                        σ=wide[0],
-                        d=x.std(),
-                    ),
-                ),
-            ]
-
-        yield _cloud(before, here, born, kept, gone, np.diag(wide**2), math)
+        yield _cloud(before, here, born, kept, gone, np.diag(wide**2))
         wide = s.kept * wide + (1 - s.kept) * kept.std(axis=0)
 
 
@@ -656,8 +410,7 @@ def cultural(search, s):
             here = (x >= right) | (tall < worth_right)
             right, worth_right = np.where(here, x, right), np.where(here, tall, worth_right)
         left, right = np.minimum(left, right), np.maximum(left, right)
-        noise = rng.normal(size=group.shape)
-        jump = np.maximum(right - left, 1e-9) * noise
+        jump = np.maximum(right - left, 1e-9) * rng.normal(size=group.shape)
         lead = search.at
         jump = np.where(group < lead, np.abs(jump), np.where(group > lead, -np.abs(jump), jump))
         born = held(group + 0.5 * jump)
@@ -671,18 +424,7 @@ def cultural(search, s):
 
         wide = right - left
         facts = {"Shared search range": f"{low(wide[0])} × {low(wide[1])}"}
-
-        def math(new=new, g=group, wide=wide, noise=noise, jump=jump):
-            k = int(new.argmin())
-            x, w, z, way = g[k, 0], max(wide[0], 1e-9), noise[k, 0], np.sign(jump[k, 0])
-            return _best(
-                new,
-                within_edge(
-                    "x_new", "x + s*abs(w*z)/2", x + 0.5 * jump[k, 0], x=x, s=way, w=w, z=z
-                ),
-            )
-
-        yield Brood(group, group[:, None], born, after, gone, cloud=box, facts=facts, math=math)
+        yield Brood(group, group[:, None], born, after, gone, cloud=box, facts=facts)
         group, heights = after, tall
 
 
@@ -692,25 +434,13 @@ def islands(search, s):
     heights, k = [search.ask(one) for one in groups], 0
     colors = np.repeat(np.arange(some), each)
     while True:
-        parents, crosses_, births, gone, sail, maths = [], [], [], [], [], []
+        parents, crosses_, births, gone, sail = [], [], [], [], []
         old = np.concatenate(groups)
         for i in range(some):
             chosen = np.stack([duels(rng, heights[i], each - 1) for _ in range(2)], axis=1)
-            seen = {}
-            crossed = held(cross(rng, *groups[i][chosen.T], "blend", seen))
-            noise = rng.normal(size=crossed.shape)
-            born = held(crossed + s.change * noise)
+            crossed = held(cross(rng, *groups[i][chosen.T], "blend"))
+            born = held(crossed + s.change * rng.normal(size=crossed.shape))
             new, best = search.ask(born), int(np.argmin(heights[i]))
-            made = (
-                seen,
-                *groups[i][chosen.T],
-                np.ones(len(born), bool),
-                crossed,
-                1,
-                s.change,
-                noise,
-            )
-            maths.append((new, "blend", *made))
             parents.append(groups[i][chosen])
             crosses_.append(crossed)
             births.append(born)
@@ -733,7 +463,6 @@ def islands(search, s):
         yield Brood(
             old, np.concatenate(parents), np.concatenate(births), after, np.concatenate(gone),
             np.concatenate(crosses_), colors=colors, cloud=boats,
-            math=lambda maths=maths: _mutated(*min(maths, key=lambda one: one[0].min())),
         )  # fmt: skip
 
 
@@ -747,8 +476,9 @@ def clones(search, s):
         good = (tall.max() - tall) / max(float(np.ptp(tall)), 1e-12)
         width = EDGE * np.exp(-s.calm * good)
         copies = np.repeat(np.arange(count), s.each)
-        noise = rng.normal(size=(len(copies), group.shape[1]))
-        born = held(group[copies] + width[copies, None] * noise)
+        born = held(
+            group[copies] + width[copies, None] * rng.normal(size=(len(copies), group.shape[1]))
+        )
         new = search.ask(born)
         after, tall_after, gone = group.copy(), heights.copy(), []
         for k in range(count):
@@ -758,21 +488,6 @@ def clones(search, s):
                 after[k], tall_after[k] = born[best], new[best]
                 gone.append(group[k])
             gone.extend(born[own[own != best]])
-
-        def math(new=new, g=group, copies=copies, width=width, noise=noise, tall=tall):
-            k = int(new.argmin())
-            i = copies[k]
-            q = {"q": tall[i], "q_max": tall.max(), "q_min": tall.min()}
-            x, w, z = g[i, 0], width[i], noise[k, 0]
-            calm = line(f"σ = {EDGE:g}*exp(-c*(q_max - q)/(q_max - q_min))", w, c=s.calm, **q)
-            moved = within_edge("x_new", "x + σ*z", x + w * z, x=x, σ=w, z=z)
-            size = (
-                [equation("Mutation size of its parent, q = log f", calm)]
-                if np.ptp(tall) > 1e-12
-                else []
-            )
-            return [*size, *_best(new, moved)]
-
         if s.fresh:
             worst = np.argsort(tall_after)[-s.fresh :]
             gone.extend(after[worst])
@@ -781,7 +496,6 @@ def clones(search, s):
         yield Brood(
             group, group[copies][:, None], born, after, np.array(gone),
             cloud=lambda g=group, w=width: [rounds(g, w, 4, width=1, alpha=0.35)],
-            math=math,
         )  # fmt: skip
         group, heights = after, tall_after
 
@@ -789,13 +503,8 @@ def clones(search, s):
 def chance(search, s):
     while True:
         born = search.anywhere(s.members)
-        new = search.ask(born)
-
-        def math(new=new, born=born):
-            x = born[new.argmin(), 0]
-            return _best(new, by_chance(x))
-
-        yield Brood(born, born[:, None], born, search.at[None], born, math=math)
+        search.ask(born)
+        yield Brood(born, born[:, None], born, search.at[None], born)
 
 
 # ---- What is shown
@@ -835,7 +544,6 @@ def ends(way, s):
 
 def _frames(way, s):
     search, births = _made(way, s, s.seed)
-    search.telling = True
     history, broods = [], []
     for brood in births:
         broods.append(brood)
@@ -887,7 +595,7 @@ def _frames(way, s):
             parts.append((change, [*cloud, *(family if not first else []), group, *moved, born]))
         parts.append((drop, [*trail, *cloud, *(family if k >= SLOW else []), gone, after, star]))
         spread = float(np.median(np.linalg.norm(brood.after - brood.after.mean(axis=0), axis=1)))
-        heights, math = search.ground.heights(brood.after), brood.math()
+        heights = search.ground.heights(brood.after)
         for phase, (say, layers) in enumerate(parts, 3 - len(parts)):
             over = phase == 2
             now = best if over else best_before
@@ -928,7 +636,6 @@ def _frames(way, s):
                     **_valleys(search.ground, brood.after, valleys),
                     **brood.facts,
                 },
-                math=math,
             )
         best_before = best
 

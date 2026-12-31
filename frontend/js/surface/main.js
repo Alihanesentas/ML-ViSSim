@@ -23,7 +23,7 @@ import { showSlices } from "./slices.js";
 import { cssLight, wavelengthAt } from "../core/spectrum.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
-import { saveNotebook, showWorked, tellWorked } from "./worked.js";
+import { saveNotebook, showWorked } from "./worked.js";
 
 let nextId = 1;
 
@@ -671,7 +671,7 @@ function drawSlices() {
 }
 
 function drawWorked() {
-  if ($("panel-worked").hidden) tellWorked(state.shown.step); else showWorked(state.shown.step);
+  if (!$("panel-worked").hidden) showWorked(state.shown.step);
 }
 
 function followBall(on) {

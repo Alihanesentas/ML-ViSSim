@@ -7,7 +7,6 @@ import { showPages } from "../core/pages.js";
 import { amount, fine, whole } from "../core/planform.js";
 import { plot } from "../core/plot.js";
 import { slider } from "../core/slider.js";
-import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 import { drawMaps } from "../playground/map.js";
@@ -157,7 +156,6 @@ function redraw() {
   const at = Math.floor(state.frame);
   drawPicture(at);
   showErrors(at);
-  tell(whose().math[at], state.result.frames[at]);
   showTermNumbers(false);
   if (!$("panel-curves").hidden) drawCurves(at);
 }
@@ -218,11 +216,8 @@ function sayWhatItMeans(off, there) {
   $("say").textContent = parts.length ? `Compared with the best network without equations, the error with them is ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]}. This is a single run. “Repeated runs” gives statistics.` : "";
 }
 
-/** The method whose loss is shown term by term. */
-const whose = () => state.result.methods.find(({ name }) => name === $("whose").value) ?? state.result.methods[0];
-
 function showTermNumbers(dragged) {
-  const { result, plan, names } = state, at = Math.floor(state.frame), method = whose();
+  const { result, plan, names } = state, at = Math.floor(state.frame), method = result.methods.find(({ name }) => name === $("whose").value) ?? result.methods[0];
   if (names.length !== method.weights.length + 1 || plan.terms.length !== method.weights.length) return;
   const used = usedBy(method), own = method.name === "regular" ? method.small : plan.small;
   fillTerms({ names, used, dragged, step: result.frames[at], parts: method.parts[at], pulls: method.pulls[at], weights: [...plan.terms.map(({ weight }) => weight), own] });
@@ -233,7 +228,7 @@ const LEARNS = { plain: ["measured"], regular: ["measured"], conditions: ["measu
 const usedBy = ({ name }) => [...state.result.kinds.map((kind) => LEARNS[name].includes(kind)), true];
 
 function drawCurves(at) {
-  const { result, names } = state, method = whose();
+  const { result, names } = state, method = result.methods.find(({ name }) => name === $("whose").value) ?? result.methods[0];
   drawTerms({ names, frames: result.frames, step: result.frames[at], used: usedBy(method), weighted: document.querySelector("[name=counted]:checked").value === "yes", method: { ...method, weights: [...method.weights, method.small] } });
 }
 

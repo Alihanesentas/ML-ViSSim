@@ -6,8 +6,6 @@ import numpy as np
 
 from core.errors import InvalidInput
 from core.packing import packed_bytes
-from core.told import packed as short_math
-from services.clusters import cluster_equations as math
 from services.clusters import cluster_steps as steps
 from services.clusters.cluster_scores import agreement
 from services.data.cluster_data import Cloud
@@ -74,7 +72,7 @@ def _means(cloud: Cloud, search: Search, centres: np.ndarray, field: np.ndarray)
     labels, squares = steps.join(x, centres)
     frames, all_labels, heights, grounds, owners = [], [], [], [], []
 
-    def keep(did: str, moved: float, changed: int, told: list):
+    def keep(did: str, moved: float, changed: int):
         # After a move, the points still belong to the centre they have chosen before.
         own = ((x - centres[labels]) ** 2).sum(axis=1)
         owner, ground = steps.join(field, centres)
@@ -88,7 +86,6 @@ def _means(cloud: Cloud, search: Search, centres: np.ndarray, field: np.ndarray)
                 "agreement": agreement(cloud.made, labels),
                 "moved": moved,
                 "changed": changed,
-                "math": short_math([*told, math.inertia(x, centres, labels, float(own.sum()))]),
             }
         )
         all_labels.append(labels)
@@ -96,21 +93,19 @@ def _means(cloud: Cloud, search: Search, centres: np.ndarray, field: np.ndarray)
         grounds.append(ground)
         owners.append(owner)
 
-    keep("start", 0, 0, [math.joined(x, centres, labels, 0)])
+    keep("start", 0, 0)
     settled = False
     for _ in range(search.most):
         old = centres
         centres = steps.move(x, labels, centres)
-        told = math.moved(x, centres, old, labels)
-        keep("move", float(np.linalg.norm(centres - old, axis=1).max()), 0, told)
+        keep("move", float(np.linalg.norm(centres - old, axis=1).max()), 0)
         new, squares = steps.join(x, centres)
         changed = int((new != labels).sum())
         if not changed:
             settled = True
             break
-        # The first point that has changed its cluster.
-        one, labels = int((new != labels).argmax()), new
-        keep("join", 0, changed, [math.joined(x, centres, labels, one)])
+        labels = new
+        keep("join", 0, changed)
     return {
         "frames": frames,
         "settled": settled,
@@ -127,12 +122,9 @@ def _mixture(cloud: Cloud, search: Search, centres: np.ndarray, field: np.ndarra
     frames, memberships, heights, grounds, owners = [], [], [], [], []
     settled = False
     for step in range(search.most + 1):
-        told = []
         if step:
             mixture = steps.maximize(x, parts, mixture, search.shape, narrowest)
-            told = math.fitted(x, parts, mixture, centres)
         parts, logs = steps.expect(x, mixture)
-        told += [*math.belongs(x, mixture, parts, logs, 0), math.likely(logs, float(logs.mean()))]
         shares, middles, spreads = mixture
         moved = float(np.linalg.norm(middles - centres, axis=1).max()) if step else 0.0
         centres = middles
@@ -147,7 +139,6 @@ def _mixture(cloud: Cloud, search: Search, centres: np.ndarray, field: np.ndarra
                 "score": float(logs.mean()),
                 "agreement": agreement(cloud.made, parts.argmax(axis=1)),
                 "moved": moved,
-                "math": short_math(told),
             }
         )
         memberships.append(parts)
@@ -177,8 +168,6 @@ def _density(cloud: Cloud, search: Search, field: np.ndarray) -> dict:
         now[point] = group
         agreements.append(agreement(cloud.made, now))
     away = np.sqrt(steps.squares_to(x, x))
-    order = np.argsort(away, axis=1, kind="stable")
-    told = [math.visited(x, one, counts, search.near, search.enough, order) for one in events]
     around = np.sqrt(steps.squares_to(field, x)) <= search.near
     # Of all core points close to a place, the nearest one says to which group it would belong.
     core = np.flatnonzero(counts >= search.enough)
@@ -188,7 +177,6 @@ def _density(cloud: Cloud, search: Search, field: np.ndarray) -> dict:
         owner = np.where(np.sqrt(square) <= search.near, labels[core][nearest] % 255, 255)
     return {
         "events": events,
-        "math": [short_math(one) for one in told],
         "agreements": agreements,
         "settled": True,
         "counts": counts.tolist(),

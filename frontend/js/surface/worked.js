@@ -1,19 +1,25 @@
 // The formula of a step with its numbers, and the walks as a notebook to take along.
 import { ApiError, post } from "../core/api.js";
 import { element } from "../core/format.js";
-import { partOf, tellStep } from "../core/worked.js";
-import { tell } from "../core/told.js";
 import { $, algorithm, nameOf, state } from "./state.js";
 
+const MANY = 20; // steps that are asked for at once
+const parts = new WeakMap(); // for every run: the parts of its steps that are here or on their way
 let chosenRun = 0;
 
 /** What the backend needs to walk the same way again. */
 const asked = (run) => ({ ...run.made, start: [run.w0[0], run.w1[0]], algorithm: run.walker.algorithm, hyperparameters: run.walker.settings });
 
+function partOf(run, step) {
+  if (!parts.has(run)) parts.set(run, new Map());
+  const known = parts.get(run), first = Math.floor((step - 1) / MANY) * MANY;
+  if (!known.has(first)) known.set(first, post("worked_steps", { ...asked(run), first, count: MANY }).then((part) => ({ first, ...part })));
+  return known.get(first);
+}
+
 /** The step that led to where the ball stands. At the start it is the one that comes next. */
 export async function showWorked(step) {
   const { runs } = state;
-  tellWorked(step);
   chosenRun = Math.min(chosenRun, runs.length - 1);
   $("worked-for").hidden = runs.length < 2;
   $("worked-for").replaceChildren(...runs.map((run, k) => element("label", {},
@@ -23,9 +29,10 @@ export async function showWorked(step) {
   if (!run.steps) return say("The gradient is zero at this start, so there is no step.");
   let part;
   try {
-    part = await partOf(run, asked(run), k);
+    part = await partOf(run, k);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
+    parts.get(run).clear();
     return say(error.message);
   }
   // Meanwhile the ball may stand somewhere else, or another run is asked for.
@@ -34,12 +41,6 @@ export async function showWorked(step) {
   const lines = part.steps[k - 1 - part.first] ?? [];
   $("worked-note").textContent = step ? `Step ${k}: the update that led to the current iterate.` : "Step 1, the next update.";
   $("worked").replaceChildren(...lines.map(written));
-}
-
-/** The same step for the screen Math of the lab, also while this panel is closed. */
-export function tellWorked(step) {
-  const run = state.swarm ? null : state.runs[Math.min(chosenRun, state.runs.length - 1)];
-  if (run) tellStep(run, asked(run), step, nameOf(run.walker)); else tell(null);
 }
 
 function say(text) {

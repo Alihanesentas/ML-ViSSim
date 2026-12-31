@@ -103,9 +103,9 @@ def test_the_memory_keeps_what_brought_most(method, monkeypatch):
     seen = []
     ours = offspring._to_the_best
 
-    def spy(rng, group, heights, old, forces, mixes, share, told):
+    def spy(rng, group, heights, old, forces, mixes, share):
         seen.append((forces, mixes))
-        return ours(rng, group, heights, old, forces, mixes, share, told)
+        return ours(rng, group, heights, old, forces, mixes, share)
 
     monkeypatch.setattr(offspring, "_to_the_best", spy)
     search, course = births(method, ground="bowls", tries=1000, members=40, memory=3)

@@ -28,7 +28,7 @@ function folded(text, width) {
 /**
  * spec: {
  *   x, y: { title, log, range? },
- *   lines: [{ name, color, points: [[x, y], ...], faded: true or how much is left of the colour, dashed: also without its name in the legend }],
+ *   lines: [{ name, color, points: [[x, y], ...], faded: true or how much is left of the colour }],
  *   dots: [{ points: [[x, y, note?, hollow?], ...], color, radius, above?, onpick? }],
  *   bars: [[x, low, high], ...],
  *   references: [{ axis: "x" | "y", at, name, top? }],
@@ -47,7 +47,7 @@ export function plot(svg, spec) {
   const lines = spec.lines ?? [], dots = spec.dots ?? [], references = spec.references ?? [];
   const all = [...lines, ...dots].flatMap((series) => series.points);
   // A title and the names of the lines share a line where there is room, and stand below each other where there is none.
-  const title = folded(spec.y.title, width - 8), titled = lines.filter(({ dashed }) => !dashed), named = spec.legend ? titled.reduce((sum, { name }) => sum + name.length * LETTER + 12, 0) : 0;
+  const title = folded(spec.y.title, width - 8), named = spec.legend ? lines.reduce((sum, { name }) => sum + name.length * LETTER + 12, 0) : 0;
   const own = named && (title.length > 1 || spec.y.title.length * LETTER + named > width - 10), rows = title.length + (own ? 1 : 0);
   const edge = { ...EDGE, top: EDGE.top + (rows - 1) * LINE };
   const bars = spec.bars ?? [];
@@ -72,7 +72,7 @@ export function plot(svg, spec) {
   );
 
   if (spec.legend) {
-    svg.append(drawing("text", { x: own ? 4 : width - edge.right, y: 12 + (rows - 1) * LINE, "text-anchor": own ? "start" : "end" }, ...titled.map(({ name, color }, i) => drawing("tspan", { style: `fill:${color}`, dx: i ? 12 : 0 }, name))));
+    svg.append(drawing("text", { x: own ? 4 : width - edge.right, y: 12 + (rows - 1) * LINE, "text-anchor": own ? "start" : "end" }, ...lines.map(({ name, color }, i) => drawing("tspan", { style: `fill:${color}`, dx: i ? 12 : 0 }, name))));
   }
 
   const id = `${svg.id}-clip`;
@@ -103,8 +103,8 @@ export function plot(svg, spec) {
   // What is still to come is faint. The present step has a dot on every line.
   const now = spec.cursor === undefined ? null : x(spec.cursor), past = `${id}-past`;
   if (now !== null) svg.append(drawing("clipPath", { id: past }, drawing("rect", { x: 0, y: 0, width: Math.max(now, 0), height })));
-  for (const { points, color, faded, dashed } of lines) {
-    const line = { d: path(points, x, y), style: `stroke:${color}${dashed ? ";stroke-dasharray:5 4" : ""}` }, much = faded === true ? 0.3 : faded ?? 1;
+  for (const { points, color, faded } of lines) {
+    const line = { d: path(points, x, y), style: `stroke:${color}` }, much = faded === true ? 0.3 : faded ?? 1;
     if (now === null) inside.append(drawing("path", { ...line, opacity: much }));
     else inside.append(drawing("path", { ...line, opacity: 0.25 * much }), drawing("g", { "clip-path": `url(#${past})` }, drawing("path", { ...line, opacity: much })));
   }

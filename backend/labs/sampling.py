@@ -5,7 +5,6 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from core.told import equation, line, note
 from labs.lab import (
     Choice,
     Dial,
@@ -99,149 +98,45 @@ def _near(x):
     return np.clip(x, -FAR, FAR)
 
 
-# Every way gives all walkers after each move, which of them have really moved, and a function that
-# tells the equations of the first one. It is asked only for the moves that are shown.
-
-
-def _edge(name, value):
-    return line(
-        f"{name} = max(-{FAR:g}, min({FAR:g}, {name}_free))",
-        _near(value),
-        **{f"{name}_free": value},
-    )
-
-
-def _moved(name, text, value, **given):
-    """A new coordinate, and where it is put if it would be too far away."""
-    if abs(value) <= FAR:
-        return [line(f"{name} = {text}", value, **given)]
-    return [line(f"{name}_free = {text}", value, **given), _edge(name, value)]
-
-
-def _step(text, value, **given):
-    return equation("Proposal, x coordinate of chain 1", _moved("x_new", text, value, **given))
-
-
-def _answer(gain, luck, extra=()):
-    """The question of Metropolis: a, and whether a random number lies below."""
-    return equation(
-        "Metropolis–Hastings, l is log π",
-        *extra,
-        line("α = min(1, exp(a))", min(1.0, np.exp(min(gain, 700.0))), a=gain),
-        note("u, accepted" if np.log(luck) < gain else "u, rejected", luck),
-    )
+# Every way gives all walkers after each move, and which of them have really moved.
 
 
 def downhill(hill, x, s, rng):
     while True:
-        old, slope = x, hill.slope(x)
-        free = x + s.size**2 / 2 * slope
-        x = _near(free)
-        yield (
-            x,
-            np.ones(len(x), bool),
-            lambda old=old, slope=slope, free=free: [
-                equation(
-                    "Gradient ascent on log π, x coordinate of chain 1",
-                    _moved(
-                        "x", "x_old + ε^2/2*g", free[0, 0], x_old=old[0, 0], ε=s.size, g=slope[0, 0]
-                    ),
-                )
-            ],
-        )
+        x = _near(x + s.size**2 / 2 * hill.slope(x))
+        yield x, np.ones(len(x), bool)
 
 
 def langevin(hill, x, s, rng):
     """The same step along the slope, and a push by chance that fits its length."""
     while True:
-        old, slope, push = x, hill.slope(x), rng.normal(size=x.shape)
-        free = x + s.size**2 / 2 * slope + s.size * push
-        x = _near(free)
-        yield (
-            x,
-            np.ones(len(x), bool),
-            lambda old=old, slope=slope, push=push, free=free[0, 0]: [
-                equation(
-                    "Langevin step, x coordinate of chain 1",
-                    line("x_old", old[0, 0]),
-                    line("ε^2/2*g", s.size**2 / 2 * slope[0, 0], ε=s.size, g=slope[0, 0]),
-                    line("ε*z", s.size * push[0, 0], ε=s.size, z=push[0, 0]),
-                    total=("x" if abs(free) <= FAR else "x_free", free),
-                ),
-                *([equation("Edge", _edge("x", free))] if abs(free) > FAR else []),
-            ],
-        )
+        x = _near(x + s.size**2 / 2 * hill.slope(x) + s.size * rng.normal(size=x.shape))
+        yield x, np.ones(len(x), bool)
 
 
 def _taken(rng, gain):
-    """Whether each one moves, and the random numbers that were asked."""
-    luck = rng.random(gain.shape)
-    return np.log(luck) < gain, luck
+    return np.log(rng.random(gain.shape)) < gain
 
 
 def metropolis(hill, x, s, rng):
     while True:
-        push = rng.normal(size=x.shape)
-        free = x + s.size * push
-        there = _near(free)
-        high, low = hill.height(there), hill.height(x)
-        yes, luck = _taken(rng, high - low)
-        old, x = x, np.where(yes[:, None], there, x)
-        yield (
-            x,
-            yes,
-            lambda old=old, push=push, free=free, high=high, low=low, luck=luck: [
-                _step("x + ε*z", free[0, 0], x=old[0, 0], ε=s.size, z=push[0, 0]),
-                _answer(
-                    high[0] - low[0],
-                    luck[0],
-                    [line("a = l_new - l", high[0] - low[0], l_new=high[0], l=low[0])],
-                ),
-            ],
-        )
+        there = _near(x + s.size * rng.normal(size=x.shape))
+        yes = _taken(rng, hill.height(there) - hill.height(x))
+        x = np.where(yes[:, None], there, x)
+        yield x, yes
 
 
 def corrected(hill, x, s, rng):
     """Langevin, and then the question of Metropolis. The way back is not as likely as the way there."""
     half = s.size**2 / 2
     while True:
-        slope, push = hill.slope(x), rng.normal(size=x.shape)
-        aim = x + half * slope
-        free = aim + s.size * push
-        there = _near(free)
+        aim = x + half * hill.slope(x)
+        there = _near(aim + s.size * rng.normal(size=x.shape))
         back = there + half * hill.slope(there)
         ways = ((there - aim) ** 2 - (x - back) ** 2).sum(axis=1) / (2 * s.size**2)
-        high, low = hill.height(there), hill.height(x)
-        yes, luck = _taken(rng, high - low + ways)
-        old, x = x, np.where(yes[:, None], there, x)
-        yield (
-            x,
-            yes,
-            lambda old=old, slope=slope, push=push, free=free, high=high, low=low, ways=ways, luck=luck: [
-                _step(
-                    "x + ε^2/2*g + ε*z",
-                    free[0, 0],
-                    x=old[0, 0],
-                    ε=s.size,
-                    g=slope[0, 0],
-                    z=push[0, 0],
-                ),
-                _answer(
-                    high[0] - low[0] + ways[0],
-                    luck[0],
-                    [
-                        note("q, log of the proposal ratio", ways[0]),
-                        line(
-                            "a = l_new - l + q",
-                            high[0] - low[0] + ways[0],
-                            l_new=high[0],
-                            l=low[0],
-                            q=ways[0],
-                        ),
-                    ],
-                ),
-            ],
-        )
+        yes = _taken(rng, hill.height(there) - hill.height(x) + ways)
+        x = np.where(yes[:, None], there, x)
+        yield x, yes
 
 
 def rolling(hill, x, s, rng):
@@ -252,48 +147,10 @@ def rolling(hill, x, s, rng):
         for k in range(s.ride):
             there = _near(there + s.size * speed)
             speed = _near(speed + s.size * (0.5 if k == s.ride - 1 else 1) * hill.slope(there))
-        high, low = hill.height(there), hill.height(x)
-        gain = high - low + ((push**2 - speed**2) / 2).sum(axis=1)
-        yes, luck = _taken(rng, gain)
+        gain = hill.height(there) - hill.height(x) + ((push**2 - speed**2) / 2).sum(axis=1)
+        yes = _taken(rng, gain)
         x = np.where(yes[:, None], there, x)
-        yield (
-            x,
-            yes,
-            lambda push=push, speed=speed, high=high, low=low, gain=gain, luck=luck: [
-                equation(
-                    "Energy at the start of the trajectory, chain 1",
-                    line(
-                        "H = -l + (p_x^2 + p_y^2)/2",
-                        -low[0] + (push[0] ** 2).sum() / 2,
-                        l=low[0],
-                        p_x=push[0, 0],
-                        p_y=push[0, 1],
-                    ),
-                ),
-                equation(
-                    f"Energy after {s.ride} leapfrog steps",
-                    line(
-                        "H_new = -l_new + (q_x^2 + q_y^2)/2",
-                        -high[0] + (speed[0] ** 2).sum() / 2,
-                        l_new=high[0],
-                        q_x=speed[0, 0],
-                        q_y=speed[0, 1],
-                    ),
-                ),
-                _answer(
-                    gain[0],
-                    luck[0],
-                    [
-                        line(
-                            "a = H - H_new",
-                            gain[0],
-                            H=-low[0] + (push[0] ** 2).sum() / 2,
-                            H_new=-high[0] + (speed[0] ** 2).sum() / 2,
-                        )
-                    ],
-                ),
-            ],
-        )
+        yield x, yes
 
 
 NET = np.linspace(-4, 7, 441)
@@ -308,34 +165,12 @@ def one_by_one(hill, x, s, rng):
         places[:, :, way], places[:, :, 1 - way] = NET, other[:, None]
         high = hill.height(places)
         sums = np.cumsum(np.exp(high - high.max(axis=1, keepdims=True)), axis=1)
-        luck = rng.random(len(x))
-        drawn = luck * sums[:, -1]
+        drawn = rng.random(len(x)) * sums[:, -1]
         at = np.minimum((sums < drawn[:, None]).sum(axis=1), len(NET) - 1)
         x = x.copy()
-        shift = rng.random(len(x)) - 0.5
-        x[:, way] = NET[at] + (NET[1] - NET[0]) * shift
+        x[:, way] = NET[at] + (NET[1] - NET[0]) * (rng.random(len(x)) - 0.5)
         k += 1
-        one, given = "xy"[way], "yx"[way]
-        share = sums[0, at[0]] / sums[0, -1]
-        yield (
-            x,
-            np.ones(len(x), bool),
-            lambda x=x, fixed=other[0], luck=luck[0], at=at[0], shift=shift[0], way=way, share=share, one=one, given=given: [
-                equation(
-                    f"Draw {one} from p({one} | {given}), chain 1",
-                    line(given, fixed),
-                    note("u, uniform random number", luck),
-                    line(f"F({one}_k), first value ≥ u", share),
-                    line(
-                        f"{one} = {one}_k + h*v",
-                        x[0, way],
-                        **{f"{one}_k": NET[at]},
-                        h=NET[1] - NET[0],
-                        v=shift,
-                    ),
-                )
-            ],
-        )
+        yield x, np.ones(len(x), bool)
 
 
 def swapping(hill, x, s, rng):
@@ -343,43 +178,15 @@ def swapping(hill, x, s, rng):
     all_x, cold = np.repeat(x[None], len(HOT), axis=0), 1 / HOT[:, None]
     k = 0
     while True:
-        push = rng.normal(size=all_x.shape)
-        free = all_x + s.size * np.sqrt(HOT)[:, None, None] * push
-        there = _near(free)
-        new, now = hill.height(there), hill.height(all_x)
-        yes, luck = _taken(rng, cold * (new - now))
-        old, all_x = all_x, np.where(yes[..., None], there, all_x)
+        there = _near(all_x + s.size * np.sqrt(HOT)[:, None, None] * rng.normal(size=all_x.shape))
+        yes = _taken(rng, cold * (hill.height(there) - hill.height(all_x)))
+        all_x = np.where(yes[..., None], there, all_x)
         a, b = k % (len(HOT) - 1), k % (len(HOT) - 1) + 1
         high = hill.height(all_x)
-        swap, lot = _taken(rng, (cold[a] - cold[b]) * (high[b] - high[a]))
-        swap = swap[:, None]
+        swap = _taken(rng, (cold[a] - cold[b]) * (high[b] - high[a]))[:, None]
         all_x[a], all_x[b] = np.where(swap, all_x[b], all_x[a]), np.where(swap, all_x[a], all_x[b])
         k += 1
-        yield (
-            all_x[0].copy(),
-            yes[0] | (swap[:, 0] & (a == 0)),
-            lambda old=old, push=push, free=free, new=new, now=now, luck=luck, high=high, a=a, b=b, lot=lot, swap=swap: [
-                _step("x + ε*z", free[0, 0, 0], x=old[0, 0, 0], ε=s.size, z=push[0, 0, 0]),
-                _answer(
-                    new[0, 0] - now[0, 0],
-                    luck[0, 0],
-                    [line("a = l_new - l", new[0, 0] - now[0, 0], l_new=new[0, 0], l=now[0, 0])],
-                ),
-                equation(
-                    f"Swap of temperatures {number(HOT[a])} and {number(HOT[b])}",
-                    line(
-                        "b = (1/T_1 - 1/T_2)*(l_2 - l_1)",
-                        ((cold[a] - cold[b]) * (high[b] - high[a]))[0],
-                        T_1=HOT[a],
-                        T_2=HOT[b],
-                        l_2=high[b, 0],
-                        l_1=high[a, 0],
-                    ),
-                    line("log(v)", np.log(lot[0]), v=lot[0]),
-                    note("swapped" if swap[0, 0] else "not swapped", swap[0, 0]),
-                ),
-            ],
-        )
+        yield all_x[0].copy(), yes[0] | (swap[:, 0] & (a == 0))
 
 
 WAYS = {
@@ -398,17 +205,8 @@ def looks(way, s):
     return s.ride if way == "rolling" else len(HOT) if way == "swapping" else 1
 
 
-def _gap(wrong):
-    return equation(
-        "Distance of the samples to the target",
-        line("TV = sum(k, 1, 30, abs(p_k - π_k))/2", wrong),
-    )
-
-
-def walked(way, s, told=None):
-    """Where every walker is after each move, and whether it has moved. The first place is the start.
-
-    `told` is a table that gets the equations of the moves which are its keys."""
+def walked(way, s):
+    """Where every walker is after each move, and whether it has moved. The first place is the start."""
     hill, rng = HILLS[s.hill], np.random.default_rng([s.seed, 31])
     if s.begin == "spread":
         x = rng.uniform(LOW, HIGH, (s.walkers, 2))
@@ -419,9 +217,7 @@ def walked(way, s, told=None):
     places[0] = x
     every = WAYS[way](hill, x, s, rng)
     for k in range(1, moves + 1):
-        places[k], moved[k], tell = next(every)
-        if told is not None and k in told:
-            told[k] = tell()
+        places[k], moved[k] = next(every)
     return places, moved
 
 
@@ -470,8 +266,7 @@ def _strip(share, name):
 def _frames(way):
     def run(s):
         s = SimpleNamespace(**vars(s))
-        told = dict.fromkeys(shown(max(s.looks // looks(way, s), 2), 70), [])
-        places, moved = walked(way, s, told)
+        places, moved = walked(way, s)
         moves = len(places) - 1
         wanted, middle = right(s.hill)
         first = max(moves // 10, 1)  # on the way from the start they do not count
@@ -518,7 +313,6 @@ def _frames(way):
                 {"misplaced samples, in %": 100 * wrong if k else None},
                 facts,
                 BOX,
-                [*told[k], _gap(wrong)] if k else [],
             )  # fmt: skip
 
     return run

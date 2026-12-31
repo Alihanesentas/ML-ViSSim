@@ -4,8 +4,6 @@ from functools import lru_cache
 
 import numpy as np
 
-from core.losses import share, softmax
-from core.told import equation, line
 from labs.digits import SIDE, pictures
 from labs.flat import Flat, Steps, chances
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, cells, lines, percent, words
@@ -26,14 +24,10 @@ def new_digits():
 
 def downhill(net, x, y, want):
     """Which way every dot has to go: away from the right answer, or towards the wanted one."""
-    return np.sign(steepness(net, x, y, want)) * (1 if want is None else -1)
-
-
-def steepness(net, x, y, want):
-    """How the loss changes with every dot."""
     seen = net.through(x)
     goal = y if want is None else np.full(len(x), want)
-    return net.slopes(seen, chances(seen[-1]) - ANSWERS[goal], "input")
+    slope = net.slopes(seen, chances(seen[-1]) - ANSWERS[goal], "input")
+    return np.sign(slope) * (1 if want is None else -1)
 
 
 @lru_cache(maxsize=16)
@@ -85,97 +79,6 @@ def by_chance(net, x, y, want, s):
     way = np.random.default_rng([s.seed, 5]).choice([-1.0, 1.0], x.shape)
     for k in range(11):
         yield np.clip(x + k / 10 * s.most / SHADES * way, 0, 1)
-
-
-def _pixel(dot):
-    row, column = divmod(int(dot), SIDE)
-    return f"row {row + 1}, column {column + 1}"
-
-
-def _moved(attack, net, x, before, now, y, want, s, step):
-    """How the attack has changed one digit in its last step, for the three dots that matter most."""
-    if attack is dot_by_dot:
-        changed = np.flatnonzero(before != now)
-        if not len(changed):
-            return []
-        k, goal = changed[0], y if want is None else np.array([want])
-        old, new = (float(chances(net(one[None]))[0, goal[0]]) for one in (before, now))
-        lead = f"Pixel in {_pixel(k)}: from {before[k]:.2f} to {now[k]:.0f}. Loss of class {goal[0]} before and after"
-        return [
-            equation(
-                lead,
-                line("-log(p_old)", -np.log(max(old, 1e-300)), p_old=max(old, 1e-300)),
-                line("-log(p_new)", -np.log(max(new, 1e-300)), p_new=max(new, 1e-300)),
-            )
-        ]
-    if attack is nearest_border:
-        return _crossed(net, before, now, y, want)
-    most = s.most / SHADES
-    small = attack in (in_small_steps, for_another)
-    if attack is by_chance:
-        slope = np.random.default_rng([s.seed, 5]).choice(
-            [-1.0, 1.0], (len(new_digits()[1]), SIDE**2)
-        )[s.row]
-        lead = "Random sign c for every pixel, three of 64"
-    else:
-        other = trained(s.net, s.seed + 100) if attack is for_another else net
-        slope = steepness(other, (before if small else x)[None], y, want)[0]
-        lead = "The gradient g of the loss gives every pixel its direction, three of 64"
-    sign, found = "+" if want is None or attack is by_chance else "-", []
-    if small:
-        k = int(np.argsort(-np.abs(slope), kind="stable")[0])
-        step_, lowest, highest = most / 8, max(x[k] - most, 0), min(x[k] + most, 1)
-        moved = before[k] + (1 if sign == "+" else -1) * step_ * np.sign(slope[k])
-        return [
-            equation(
-                f"Pixel in {_pixel(k)}, which has the largest gradient g of the loss",
-                line(f"v = u {sign} a*sign(g)", moved, u=before[k], a=step_, g=slope[k]),
-            ),
-            equation(
-                "Back to at most ε away from its first value x, and between 0 and 1",
-                line("l = max(x - ε, 0)", lowest, x=x[k], ε=most),
-                line("h = min(x + ε, 1)", highest, x=x[k], ε=most),
-                line("u_new = min(max(v, l), h)", now[k], v=moved, l=lowest, h=highest),
-            ),
-        ]
-    for i, k in enumerate(np.argsort(-np.abs(slope), kind="stable")[:3], 1):
-        letter = "c" if attack is by_chance else "g"
-        way = f"{sign} a*sign({letter}_{i})"
-        names = {f"{letter}_{i}": slope[k], "a": step / 10 * most, f"x_{i}": x[k]}
-        found.append(line(f"min(max(x_{i} {way}, 0), 1)", now[k], **names))
-    return [equation(lead, *found)]
-
-
-def _crossed(net, before, now, y, want):
-    """The nearest border of one digit, as if it were straight, and the step across it."""
-    if (before == now).all():
-        return []
-    seen = net.through(before[None])
-    said, best = seen[-1][0], None
-    for other in range(10) if want is None else (want,):
-        first = y[0] if want is None else int(said.argmax())
-        slope = net.slopes(seen, (ANSWERS[other] - ANSWERS[first])[None], "input")[0]
-        size = np.abs(slope).sum()
-        if first == other or size <= 0:
-            continue
-        far = (said[first] - said[other]) / size
-        if best is None or far < best[0]:
-            best = far, first, other, slope, size
-    far, first, other, slope, size = best
-    k = int(np.abs(slope).argmax())
-    names = {f"o_{first}": said[first], f"o_{other}": said[other], "G": size}
-    moved = before[k] + 1.02 * (far + 0.001) * np.sign(slope[k])
-    return [
-        equation(
-            f"Distance to the boundary with class {other}, G is the sum of the absolute gradients",
-            line(f"d = (o_{first} - o_{other})/G", far, **names),
-        ),
-        equation(
-            f"Step of the pixel in {_pixel(k)}",
-            line("v = x_old + 1.02*(d + 0.001)*sign(g)", moved, x_old=before[k], d=far, g=slope[k]),
-            line("x = min(max(v, 0), 1)", now[k], v=moved),
-        ),
-    ]
 
 
 def nearest_border(net, x, y, want, s):
@@ -278,7 +181,6 @@ def _frames(attack):
         steps = list(attack(net, x, y, want, s))
         smallest = attack in (dot_by_dot, nearest_border)
         enough = _enough(net, steps, x, y, want, attack is dot_by_dot) if smallest else {}
-        s.row = one
         for step, now in enumerate(steps):
             said = net(now)
             sure = chances(said[[one]])[0]
@@ -325,31 +227,9 @@ def _frames(attack):
                     **enough,
                 },
                 BOX,
-                _worked(
-                    attack,
-                    net,
-                    x[one],
-                    steps[max(step - 1, 0)][one],
-                    now[one],
-                    said[one],
-                    y[[one]],
-                    want,
-                    s,
-                    step,
-                )
-                + [
-                    share(
-                        int((told == y).sum()), len(y), "Accuracy on all test digits under attack"
-                    )
-                ],
             )
 
     return run
-
-
-def _worked(attack, net, x, before, now, scores, y, want, s, step):
-    moved = _moved(attack, net, x, before, now, y, want, s, step) if step else []
-    return [*moved, *softmax(scores, int(y[0]), "Softmax of the changed digit")]
 
 
 def _say(digit, guess, want, step, over, size):

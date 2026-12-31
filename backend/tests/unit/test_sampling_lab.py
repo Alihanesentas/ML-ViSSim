@@ -59,7 +59,7 @@ def test_who_is_already_right_stays_right(method):
         for _ in range(300):
             next(every)
     for _ in range(12):
-        x, *_ = next(every)
+        x, _ = next(every)
     assert np.cov(x.T) == pytest.approx(spread, abs=0.03)
 
 
@@ -72,7 +72,7 @@ def test_without_the_question_the_hill_gets_too_wide(size):
     x = rng.multivariate_normal([0, 0], np.linalg.inv(hill.bend), 40_000)
     every = sampling.langevin(hill, x, SimpleNamespace(size=size), rng)
     for _ in range(300):
-        x, *_ = next(every)
+        x, _ = next(every)
     h = size**2 / 2
     wanted = 1 / (bends * (1 - h * bends / 2))
     assert (x @ ways).var(axis=0) == pytest.approx(wanted, rel=0.03)
