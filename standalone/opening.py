@@ -168,11 +168,13 @@ def record() -> None:
         for page in [n for n in names if ".html" in n and not n.startswith("lab.html")]:
             server = make_server("127.0.0.1", 0, create_app(), threaded=True)
             threading.Thread(target=server.serve_forever).start()
+            # Every page but the lab would open in the lab.
+            by_itself = "" if page.startswith("playground") else "?alone"
             for _ in range(2):
                 tab = browser.new_page()
                 tab.add_init_script(ASKS)
                 tab.goto(
-                    f"http://127.0.0.1:{server.port}/{page}",
+                    f"http://127.0.0.1:{server.port}/{page}{by_itself}",
                     wait_until="networkidle",
                     timeout=120_000,
                 )
