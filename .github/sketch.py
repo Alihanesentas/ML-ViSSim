@@ -68,7 +68,7 @@ with sync_playwright() as p:
             page.locator("[data-screen=features] h2").click(); page.wait_for_timeout(300); print("NOTE rows", page.evaluate("[...document.querySelectorAll('.maths > *')].map((n) => n.innerText.replace(/\\s+/g, ' '))"), "switches", page.locator(".maths .switch").count())
         step("one", one)
         def two():
-            r = page.locator(".maths .term").nth(1); r.hover(); page.wait_for_timeout(200); shot(page, "path-3"); r.locator(".switch").click(); page.wait_for_timeout(500); quiet(page); page.wait_for_timeout(800); print("NOTE off", say(), page.locator("#message").inner_text()); shot(page, "path-4"); page.locator(".maths .off .switch").click(); page.wait_for_timeout(400); quiet(page); print("NOTE on again", say())
+            r = page.locator(".maths .term").nth(3); r.hover(); page.wait_for_timeout(200); shot(page, "path-3"); r.locator(".switch").click(); page.wait_for_timeout(500); quiet(page); page.wait_for_timeout(800); print("NOTE off", say(), page.locator("#message").inner_text()); shot(page, "path-4"); page.locator(".maths .off .switch").click(); page.wait_for_timeout(400); quiet(page); print("NOTE on again", say())
             page.click("#take-back"); page.wait_for_timeout(400); quiet(page); print("NOTE undone", say())
         step("two", two)
         def three():
@@ -79,8 +79,8 @@ with sync_playwright() as p:
         rows = lambda: page.evaluate("[...document.querySelectorAll('.maths > *')].map((n) => n.innerText.replace(/\\s+/g, ' ')).slice(0, 14)")
         print("NOTE rows", rows())
         def term():
-            page.locator(".maths button.term").nth(2).hover(); page.wait_for_timeout(300); shot(page, "math-term"); print("NOTE says", page.locator("[data-screen=features] header p").inner_text())
-            page.locator(".maths button.term").nth(2).click(); page.wait_for_timeout(200); page.mouse.move(700, 300); page.locator(".profiles input").nth(2).hover(); page.wait_for_timeout(300); shot(page, "math-open"); print("NOTE lit", page.locator(".maths .lit").all_inner_texts())
+            page.locator(".maths button.of").nth(2).hover(); page.wait_for_timeout(300); shot(page, "math-term"); print("NOTE says", page.locator("[data-screen=features] header p").inner_text())
+            page.locator(".maths button.of").nth(2).click(); page.wait_for_timeout(200); page.mouse.move(700, 300); page.locator(".profiles input").nth(2).hover(); page.wait_for_timeout(300); shot(page, "math-open"); print("NOTE lit", page.locator(".maths .lit").all_inner_texts())
             page.locator(".profiles input").nth(2).evaluate("(e) => { e.value = 0.05; e.dispatchEvent(new Event('input')); }"); page.wait_for_timeout(200); print("NOTE moved", rows()[:4])
         step("term", term)
         def data(): page.locator("[data-screen=data] h2").click(); page.wait_for_timeout(300); shot(page, "math-data"); print("NOTE data", rows())
@@ -88,8 +88,8 @@ with sync_playwright() as p:
         def pred(): page.locator("[data-screen=predictions] h2").click(); page.wait_for_timeout(300); shot(page, "math-pred"); print("NOTE pred", rows())
         step("pred", pred)
         def grp():
-            page.click("#plus"); page.click("#menu button:text-is('The rows')"); page.wait_for_timeout(5000); page.locator("[data-screen=groups] h2").click(); page.wait_for_timeout(300); at(page, 5); print("NOTE groups", rows()); page.locator(".maths button.term").nth(1).hover(); page.wait_for_timeout(300); shot(page, "math-groups")
-            page.locator("[data-screen=groups] canvas").hover(); page.wait_for_timeout(300); print("NOTE lit", page.locator(".maths .lit").all_inner_texts()); page.locator(".maths button.term").nth(0).click(); page.wait_for_timeout(200); shot(page, "math-groups-open")
+            page.click("#plus"); page.click("#menu button:text-is('The rows')"); page.wait_for_timeout(5000); page.locator("[data-screen=groups] h2").click(); page.wait_for_timeout(300); at(page, 5); print("NOTE groups", rows()); page.locator(".maths button.of").nth(1).hover(); page.wait_for_timeout(300); shot(page, "math-groups")
+            page.locator("[data-screen=groups] canvas").hover(); page.wait_for_timeout(300); print("NOTE lit", page.locator(".maths .lit").all_inner_texts()); page.locator(".maths button.of").nth(0).click(); page.wait_for_timeout(200); shot(page, "math-groups-open")
         step("groups", grp)
         def maze(): page.click("#plus"); page.fill("#menu input", "learning agent"); page.press("#menu input", "Enter"); page.wait_for_timeout(5000); page.locator("[data-screen=maze] h2").click(); page.wait_for_timeout(300); print("NOTE maze", page.locator("[data-screen=maths] header p").inner_text())
         step("maze", maze)

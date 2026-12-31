@@ -4,7 +4,7 @@ import { evenRow } from "./shared.js";
 
 /** k-means on all columns at once. It hands on to which group each row belongs. */
 export const groups = {
-  name: "groups", title: "Groups", group: "The rows", takes: ["table"], gives: "group", time: true, follows: ["row", "marked"], size: [2, 1],
+  name: "groups", title: "Groups", group: "The rows", takes: ["table", "rows"], gives: "group", time: true, follows: ["row", "marked"], size: [2, 1],
   settings: [{ name: "count", label: "How many groups", usual: "3", options: () => Object.fromEntries([2, 3, 4, 5, 6].map((n) => [n, `${n} groups`])) }],
   acts: [{ label: "Use in the formula", act: (does, { count }) => does.addGroups({ count: Number(count) }) }],
   open(host, desk) {

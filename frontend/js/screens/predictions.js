@@ -42,7 +42,7 @@ export const predictions = {
       pen.fillStyle = color("--soft");
       pen.textAlign = "right"; pen.fillText(short(high, 2), left - 6, y(high) + 8); pen.fillText(short(low, 2), left - 6, y(low)); pen.fillText("true y", width - 8, height - 5);
       pen.textAlign = "left"; pen.fillText("predicted", left + 4, 12);
-      desk.say(`R² ${told(good.share)} on new rows${model.earlier ? `, ${told(right(table.fresh, model.earlier.at(step)[0]).share)} before` : ""}`);
+      desk.say(`R² ${told(good.share)}${model.earlier ? `, before ${told(right(table.fresh, model.earlier.at(step)[0]).share)}` : " on new rows"}`);
     },
     math({ table: { fresh, columns, y }, model, row, moved, step }) {
       const [run] = model.at(step), { left, all, share } = right(fresh, run);

@@ -35,7 +35,7 @@ export function begin(given) {
 }
 
 export function layOut(plan) {
-  const wanted = Array.isArray(plan.screens) ? plan.screens : plan.equations.length ? SOLVING : Object.values(LAYOUTS)[0];
+  const wanted = Array.isArray(plan.screens) ? plan.screens : plan.law || plan.equations.length ? SOLVING : Object.values(LAYOUTS)[0];
   if (JSON.stringify(wanted) !== JSON.stringify(desk.layout)) desk.layout = wanted;
 }
 
@@ -56,8 +56,9 @@ const rowOf = ({ columns }, row) => Object.fromEntries(Object.entries(columns).m
 
 /** The cost with p as one name, because the model has a place of its own. */
 function costOf({ program, cost }) {
-  const same = program.every((step, k) => JSON.stringify(step) === JSON.stringify(cost[k])), root = program.length - 1;
-  return same ? cost.map((step, k) => (k === root ? ["name", "p"] : step)) : cost;
+  const known = new Map(), named = (steps) => { const ids = []; for (const [kind, ...parts] of steps) { const key = JSON.stringify(["name", "number"].includes(kind) ? [kind, ...parts] : [kind, ...parts.map((part) => (typeof part === "number" ? ids[part] : part))]); if (!known.has(key)) known.set(key, known.size); ids.push(known.get(key)); } return ids; };
+  const root = named(cost).indexOf(named(program).at(-1));
+  return root < 0 ? cost : cost.map((step, k) => (k === root ? ["name", "p"] : step));
 }
 
 /** What a run says after a step. */
@@ -102,7 +103,7 @@ export function showLab() {
     const table = things.table ?? desk.board.table;
     if (!result.each.some((_, k) => equation.kinds[k] === "measured")) { const end = said({ result }, run, run.path.length - 1).predict(seen.columns, seen.y.length); things.table = { ...table, y: Array.from(result.truth ? result.truth(seen.columns, seen.y.length) : end) }; }
   }
-  desk.put({ ...things, equation: equation || null, target: !result.solves || null, model, training: surface?.ways ? { runs, before: old, ground: surface } : null, ...now() });
+  desk.put({ ...things, equation: equation || null, target: !result.solves || null, rows: !result.solves || null, model, training: surface?.ways ? { runs, before: old, ground: surface } : null, ...now() });
   drawWay();
 }
 

@@ -25,13 +25,15 @@ export const features = {
       const [{ kept, program }] = model.at(step), found = kept(held, 1);
       // A term of the whole sum can be left out of the curves. What is deeper inside points at its column.
       const alone = ({ uses }) => { const [name, another] = model.used.filter((one) => uses.has(one)); return another ? undefined : name; };
-      const inner = (list) => list.map((one) => ({ ...one, mark: alone(one) && { name: alone(one) }, below: one.below && (() => one.below().map((part) => ({ ...part, rows: inner(part.rows) }))) }));
+      // A term can be switched off by the weight in front of it, if the formula needs that weight nowhere else.
+      const used = program.map(() => 0);
+      for (const [kind, ...parts] of program) if (!["name", "number"].includes(kind)) for (const part of kind === "call" || kind === "if" ? parts.slice(1) : parts) used[part]++;
+      const switched = ({ at }) => {
+        const name = factors(program, at).filter((one) => program[one][0] === "name" && used[one] <= 1).map((one) => program[one][1]).find((one) => model.weights.includes(one));
+        return name && { on: !(name in model.off), turn: () => desk.does.switchTerm(name) };
+      };
+      const inner = (list) => list.map((one) => ({ ...one, switch: switched(one), mark: alone(one) && { name: alone(one) }, below: one.below && (() => one.below().map((part) => ({ ...part, rows: inner(part.rows) }))) }));
       const rows = inner(terms(program, found)).map((one) => ({ ...one, mark: { term: { at: one.at, sign: one.sign }, name: alone(one) } }));
-      // A term can be switched off by the weight in front of it, if no other term needs that weight.
-      for (const one of rows) {
-        const switches = factors(program, one.at).map((at) => (program[at][0] === "name" ? program[at][1] : null)).find((name) => model.weights.includes(name) && rows.filter(({ uses }) => uses.has(name)).length === 1);
-        if (switches) one.switch = { on: !(switches in model.off), turn: () => desk.does.switchTerm(switches) };
-      }
       return [{ lead: moved ? `What the model says for row ${row + 1}, changed by hand` : `What the model says for row ${row + 1}`, rows, total: { text: "p", value: found.at(-1) } }];
     } };
   },
