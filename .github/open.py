@@ -19,7 +19,7 @@ sys.path.insert(0,"standalone"); import opening
 pages=list(json.load(open("standalone/opening.json")))+["lab.html?page="+n for n in opening.pages() and __import__("labs").NAMES]
 k,n=map(int,os.environ.get("PART","0/1").split("/")); pages=pages[k::n]
 W="""(()=>{ window.__py=0; const R=Worker; window.Worker=class extends R{constructor(...a){super(...a); window.__py=performance.now();}};
- let was=false; new MutationObserver(()=>{ if(document.body?.hasAttribute('aria-busy')) was=true; }).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-busy']}); const look=()=>{ const b=document.body; if(b){ if(b.hasAttribute('aria-busy')) was=true; else if(was&&!window.__seen&&document.querySelector('#scores strong, #numbers .run, #results td, #ranking li, #ranking tr, #answer')) window.__seen=performance.now(); } if(!window.__seen) requestAnimationFrame(look); }; look(); })()"""
+ let was=false; new MutationObserver(()=>{ if(document.body?.hasAttribute('aria-busy')) was=true; }).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-busy']}); const look=()=>{ const b=document.body; if(b){ if(b.hasAttribute('aria-busy')) was=true; else if(was&&!window.__seen&&document.querySelector('#scores strong, #numbers .run, #results td, #off td, #ranking li, #ranking tr, #answer')) window.__seen=performance.now(); } if(!window.__seen) requestAnimationFrame(look); }; look(); })()"""
 mac=sys.platform=="darwin"
 with sync_playwright() as p:
     b=p.chromium.launch(channel="chrome",headless=True,args=["--enable-unsafe-webgpu"] if mac else ["--use-angle=swiftshader","--enable-unsafe-swiftshader"])

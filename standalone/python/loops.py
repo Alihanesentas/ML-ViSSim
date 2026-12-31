@@ -65,7 +65,12 @@ def use_quick_loops() -> bool:
 
 
 def _right() -> bool:
-    """Whole numbers have only one right product."""
+    """Whole numbers have only one right product, and only one sum on the way."""
     a, b = np.arange(35.0).reshape(5, 7), np.arange(63.0).reshape(7, 9) % 5
     right = [[sum(x * y for x, y in zip(row, column, strict=True)) for column in b.T] for row in a]
-    return all((a.astype(kind) @ b.astype(kind) == right).all() for kind in (np.float32, float))
+    way = [sum(range(k + 1)) for k in range(35)]
+    return all(
+        (a.astype(kind) @ b.astype(kind) == right).all()
+        and (np.cumsum(a.ravel().astype(kind)) == way).all()
+        for kind in (np.float32, float)
+    )

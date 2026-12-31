@@ -5,8 +5,8 @@ jobs:
   go:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
-    strategy: {fail-fast: false, matrix: {os: [ubuntu-latest, macos-latest], part: [0]}}
-    env: {PART: "0/1", PAGES: "solve playground physics equations fit", MODE: site}
+    strategy: {fail-fast: false, matrix: {os: [ubuntu-latest, macos-latest], part: [0, 1]}}
+    env: {PART: "${{ matrix.part }}/2", MODE: site}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -14,6 +14,7 @@ jobs:
       - run: pip install -r backend/requirements-browser.txt
       - run: git fetch -q --depth 1 origin main && git worktree add ../old FETCH_HEAD && (cd ../old && python standalone/build.py ../before)
       - run: mv ../before . && python standalone/build.py after
+      - run: NET=20,40 python .github/open.py after
       - run: rm -r after/first
       - run: SITE=before python .github/measure.py
       - run: SITE=after python .github/measure.py

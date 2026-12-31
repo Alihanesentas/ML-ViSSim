@@ -187,10 +187,15 @@ static loop_t *before[2][5]; // the loops of NumPy, for everything that does not
 /** Keeps the loop that NumPy had for a sign: 0 to 4 for + - * / and roots, wide for numbers of 8 bytes. */
 SEEN void keep(int wide, int sign, loop_t *loop) { before[wide][sign] = loop; }
 
+/** Whether an answer is written where a number is read a moment later, as in np.cumsum. Then they go one by one. */
+static inline int ahead(const char *x, step_t step, const char *out, step_t all) {
+  return step ? out > x && out < x + 16 : x >= out && x < out + all;
+}
+
 #define TWO_IN_A_ROW(NAME, T, WIDE, SPLAT, WITH, PLACE) \
 SEEN void NAME(char **args, const step_t *dims, const step_t *steps, void *data) { \
   const step_t n = dims[0], size = sizeof(T), a = steps[0], b = steps[1]; \
-  if (n < 2 * WIDE || steps[2] != size || (a && a != size) || (b && b != size) || !(a || b)) { before PLACE(args, dims, steps, data); return; } \
+  if (n < 2 * WIDE || steps[2] != size || (a && a != size) || (b && b != size) || !(a || b) || ahead(args[0], a, args[2], n * size) || ahead(args[1], b, args[2], n * size)) { before PLACE(args, dims, steps, data); return; } \
   const T *x = (const T *)args[0], *y = (const T *)args[1]; T *out = (T *)args[2]; step_t i = 0; \
   if (a && b) for (; i + WIDE <= n; i += WIDE) wasm_v128_store(out + i, WITH(wasm_v128_load(x + i), wasm_v128_load(y + i))); \
   else if (a) { const v128_t one = SPLAT(y); for (; i + WIDE <= n; i += WIDE) wasm_v128_store(out + i, WITH(wasm_v128_load(x + i), one)); } \
