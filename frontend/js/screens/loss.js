@@ -4,16 +4,20 @@ import { plot } from "../core/plot.js";
 import { colorOfEquation } from "../playground/inside.js";
 
 const PLACES = 60, PULLS = 21;
+/** The step at which the validation cost is lowest. The first one, if there are several. */
+export const lowest = (valid) => valid.reduce((best, v, step) => (v !== null && (best === null || v < valid[best]) ? step : best), null);
 const mean = (found) => (typeof found === "number" ? found : found.reduce((a, b) => a + b, 0) / found.length);
+
+const checked = (model) => !!model?.curves?.some(({ valid }) => valid);
 
 /** The cost as it was written, taken apart into what is added up in it. */
 export const loss = {
-  name: "loss", title: "Loss", group: "Model", about: "The terms of the cost and their gradient norms.", takes: ["table", "model"], time: true,
-  settings: [{ name: "look", label: "Shown", usual: "value", options: () => ({ value: "value", pull: "gradient norm" }) }],
+  name: "loss", title: "Loss", group: "Model", about: "The terms of the cost, their gradient norms, and the cost of the training and the validation rows.", takes: ["table", "model"], time: true,
+  settings: [{ name: "look", label: "Shown", usual: "value", options: ({ model }) => ({ ...(checked(model) ? { split: "train and validation" } : {}), value: "value", pull: "gradient norm" }) }],
   open(host, desk) {
     const chart = drawing("svg", { class: "whole", role: "img", "aria-label": "Terms of the cost by step" });
     host.append(chart);
-    let model, lines = [], all;
+    let model, lines = [], all, had = false;
 
     /** Every term of one run at one step, as a mean over the rows. */
     const at = (board, step) => {
@@ -42,7 +46,35 @@ export const loss = {
       mine.forEach((one, n) => { one.pull = steps.map((step, k) => [step, terms[n]?.[k]]).filter(([, v]) => v > 0); });
     }
 
+    /**
+     * What every run costs on the rows it learns from and on the validation rows. The step with the lowest validation cost is marked:
+     * after it the model goes on to fit the training rows alone. The test rows have no part in this, and they are not drawn.
+     */
+    function split({ model: { curves }, step, last }) {
+      const alone = curves.length === 1, ends = curves.map(({ valid }) => lowest(valid)), points = (list) => list.map((v, k) => [k, v]).filter(([, v]) => v !== null);
+      const colorOf = ({ color }) => (alone ? "var(--run-2)" : `var(${color})`), drawn = curves.flatMap((one) => [{ name: alone ? "train" : one.name, color: `var(${one.color})`, points: points(one.cost) }, { name: alone ? "validation" : `${one.name}, validation`, color: colorOf(one), points: points(one.valid), dashed: !alone }]);
+      const log = drawn.every(({ points: list }) => list.every(([, v]) => v > 0)), [end] = ends;
+      plot(chart, { x: { title: "Step", range: [0, Math.max(last, 1)] }, y: { title: alone ? "Cost" : "Cost, dashed: validation", log }, legend: true, cursor: step, lines: drawn,
+        references: alone && end !== null ? [{ axis: "x", at: end, name: "lowest validation cost, step", top: true }] : [],
+        dots: curves.map((one, i) => ({ color: colorOf(one), radius: 5, onpick: desk.does.goTo, points: ends[i] === null ? [] : [[ends[i], one.valid[ends[i]], `Step ${ends[i]}, validation cost ${short(one.valid[ends[i]])}. Click to go there`, true]] })) });
+      desk.say(end === null ? "" : alone ? `lowest validation: step ${end} of ${curves[0].valid.length - 1}` : `lowest validation: ${curves.map(({ name }, i) => `${name} step ${ends[i]}`).join(", ")}`);
+    }
+
+    /** The two costs at this step, and the lowest one of every run. */
+    function splitTerms({ model: { curves }, table, step }) {
+      const row = (key, text, numbers, value, more) => ({ key, words: true, bare: true, text, numbers, value, ...more });
+      return [
+        ...curves.map(({ name, cost, valid }, i) => { const k = Math.min(step, cost.length - 1); return { lead: `Cost${curves.length > 1 ? `, ${name}` : ""}, step ${k}`, rows: [row(`validation ${i}`, "validation", `mean of ${table.valid.count} rows`, valid[k]), row(`train ${i}`, "− train", `mean of ${table.rows} rows`, -cost[k])], total: { text: "validation − train", words: true, value: valid[k] === null ? null : valid[k] - cost[k] } }; }),
+        { lead: "Lowest validation cost", rows: curves.map(({ name, valid }, i) => { const end = lowest(valid); return row(`lowest ${i}`, name, end === null ? "" : `step ${end}`, end === null ? null : valid[end]); }) },
+      ];
+    }
+
     return { async show(board) {
+      const now = checked(board.model);
+      // Whoever begins to validate wants to see it. Another choice stays from then on.
+      if (now && !had && desk.settings.look === "value") { had = true; desk.settings.look = "split"; return desk.again(true); }
+      had = now;
+      if (now && desk.settings.look === "split") return split(board);
       if (board.model !== model) { model = board.model; prepare(board); }
       const { look } = desk.settings, mine = all;
       if (look === "pull" && !all[0].pull) { await pull(board); if (mine !== all) return; }
@@ -58,6 +90,7 @@ export const loss = {
           switch: { on: !!weight, turn: () => desk.does.switchEquation(n) }, factor: weight ? { value: weight, set: (v) => desk.does.weighEquation(n, v) } : undefined,
         })), total: { text: "C", value: costs[k] } }];
       }
+      if (desk.settings.look === "split" && checked(board.model)) return splitTerms(board);
       const { program, found } = at(board, k), names = board.model.lossNames();
       const told = terms(program, found).map((one, n) => {
         const alone = !one.uses.has("p") && !one.uses.has("y") && !board.table.own.some((name) => one.uses.has(name)), able = lossSwitch(n), factor = board.model.lossFactor(n);

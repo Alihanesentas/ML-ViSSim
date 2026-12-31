@@ -15,6 +15,8 @@ import { ruleOf } from "../surface/rule.js";
 import { Scene } from "../surface/scene.js";
 import { choice, menuOf, wanted } from "../surface/settings.js";
 import { state as shared } from "../surface/state.js";
+import { showScreen } from "./lab.js";
+import { splitOf } from "./split.js";
 import { boxOf, isWord, own, read, readModel, signs } from "./boxes.js";
 import { draw } from "./draw.js";
 import { Editor } from "./editor.js";
@@ -46,8 +48,10 @@ const TRAINING = [
   amount("batch", "Batch size, 0 for all rows", 0, 500, { whole: true, fine: true }),
   amount("l2", "L2 penalty", 0, 1, { fine: true }), amount("l1", "L1 penalty", 0, 1, { fine: true }),
 ];
-const HELD = [amount("share", "Share of test rows", 0.05, 0.5), amount("seed", "Random seed of the split", 0, 99, { whole: true })];
-const DATA = { kind: "made", formula: "sin(x)", features: 1, rows: 200, noise: 0.2, noise_kind: "normal", growth: 0, outliers: 0, spacing: "uniform", gap: 0, related: 0, reach: 3, columns: null, seed: 0, target: "", scaled: true, share: 0.2 };
+const HELD = [amount("seed", "Random seed of the split", 0, 99, { whole: true })];
+const DATA = { kind: "made", formula: "sin(x)", features: 1, rows: 200, noise: 0.2, noise_kind: "normal", growth: 0, outliers: 0, spacing: "uniform", gap: 0, related: 0, reach: 3, columns: null, seed: 0, target: "", scaled: true, share: 0.2, validation: 0 };
+// A table of this many rows begins with 60 % to learn from, 20 % for validation and 20 % for testing. A smaller one has no validation rows.
+const ENOUGH = 50, CHECKED = 0.2;
 // Weights nobody has chosen begin with different numbers, or equal neurons would stay equal for ever.
 const FIRST = [0.5, -0.3, 0.8, -0.6, 0.2, -0.9, 0.4];
 const firstOf = (k) => FIRST[k] ?? Number((((k * 0.618) % 1) * 2 - 1).toFixed(2));
@@ -66,14 +70,16 @@ const ownColumns = () => (state.plan.data.kind === "table" ? (state.table?.colum
 
 /** What the backend gets of a plan. */
 function asked(plan) {
-  const { kind, ...data } = plan.data, { mode, test, screens, turn: _, ...rest } = plan;
+  const { kind, validation, ...data } = plan.data, { mode, test, screens, turn: _, ...rest } = plan;
   const { turn } = plan;
   if (turn) {
     // What stands in the settings now holds from this step on, and what stood there before up to it.
     const others = Object.entries(plan.weights).filter(([name, value]) => value !== turn.shown[name]);
     Object.assign(rest, turn.first, { turn: { step: turn.step, weights: Object.fromEntries(others), walkers: plan.walkers } });
   }
-  return { ...rest, data: kind === "table" ? { kind, content: state.table?.content ?? "", target: data.target, scaled: data.scaled, share: data.share, seed: data.seed, added: data.added } : { kind, ...data } };
+  // What is not asked for is not sent, so that what every page shows first is still found among the answers from beforehand.
+  const checked = validation && plan.loss && !plan.equations.length ? { validation } : {};
+  return { ...rest, data: kind === "table" ? { kind, ...checked, content: state.table?.content ?? "", target: data.target, scaled: data.scaled, share: data.share, seed: data.seed, added: data.added } : { kind, ...data, ...checked } };
 }
 
 let working = false, again = false;
@@ -429,7 +435,7 @@ function showNumbers() {
       element("div", { class: "top" }, element("i", { class: "dot" }), run.name),
       element("div", { class: "value" }, short(run.cost[k], 6), " ", element("small", {}, "cost")),
       ...(end ? [element("p", { class: `status${bad ? " bad" : ""}` }, run.stop === "steps" ? ENDS.steps : `${ENDS[run.stop]}, step ${k}`)] : []),
-      ...(run.new[k] !== null ? [element("dl", {}, element("dt", {}, "Test cost"), element("dd", {}, short(run.new[k], 6)), element("dt", {}, "Gradient norm"), element("dd", {}, short(run.slope[k], 3)))] : []),
+      ...(run.new[k] !== null ? [element("dl", {}, ...(run.valid ? [element("dt", {}, "Validation cost"), element("dd", {}, short(run.valid[k], 6))] : []), element("dt", {}, "Test cost"), element("dd", {}, short(run.new[k], 6)), element("dt", {}, "Gradient norm"), element("dd", {}, short(run.slope[k], 3)))] : []),
       ...(end && run.good ? [element("p", { class: "status" }, GOOD[run.good.kind](run.good.value))] : []));
   }));
   showTrust();
@@ -497,9 +503,10 @@ function drawCharts(k) {
   if (!$("panel-cost").hidden) {
     const lines = runs.map((run) => ({ name: run.name, color: `var(${run.color})`, points: points(run.cost) }));
     const fresh = seen ? runs.map((run) => ({ name: `${run.name}, test`, color: `var(${run.color})`, points: points(run.new), faded: 0.4 })) : [];
-    const log = [...lines, ...fresh].every((line) => line.points.every(([, value]) => value > 0));
-    $("cost-keys").replaceChildren(...keysOf(keys), ...(seen ? [element("span", {}, "pale: test rows")] : []));
-    plot($("cost"), { x, y: { title: "Cost", log }, lines: [...fresh, ...lines], ...more });
+    const checked = runs.filter(({ valid }) => valid).map((run) => ({ name: `${run.name}, validation`, color: `var(${run.color})`, points: points(run.valid), dashed: true }));
+    const log = [...lines, ...fresh, ...checked].every((line) => line.points.every(([, value]) => value === null || value > 0));
+    $("cost-keys").replaceChildren(...keysOf(keys), ...(seen ? [element("span", {}, "pale: test rows")] : []), ...(checked.length ? [element("span", {}, "dashed: validation rows")] : []));
+    plot($("cost"), { x, y: { title: "Cost", log }, lines: [...fresh, ...checked, ...lines], ...more });
   }
   const { inside, equations, made } = state.result, first = runs[0], some = { run: first, k: at(first, k), last };
   if (inside && !$("panel-shares").hidden) drawShares({ inside, equations, ...some });
@@ -634,6 +641,7 @@ function showAll() {
     const set = (value) => {
       from[control.name] = value;
       if (control.name === "features") { palette.show(); showRelated(); }
+      if (control.name === "rows") showSplit();
       changed();
     };
     return control.options ? choice(control, from[control.name], set) : slider(control, from[control.name], set);
@@ -646,6 +654,7 @@ function showAll() {
   $("training-controls").replaceChildren(...controls(TRAINING, plan));
   $("spread").replaceChildren(slider(amount("spread", "Spread of the initial weights around 0", 0.1, 10, { fine: true }), plan.spread, (value) => { plan.spread = value; remember(); }));
   $("table-controls").replaceChildren(...controls(HELD));
+  showSplit();
   $("table-more").hidden = !state.table;
   $("scaled").checked = plan.data.scaled;
   $("target").replaceChildren(...(state.table?.columns ?? []).map(({ name, label }) => element("option", { value: name, selected: name === plan.data.target }, label)));
@@ -653,6 +662,18 @@ function showAll() {
   showWeights();
   showWalkers();
   palette.show();
+}
+
+/** Which rows are for training, validation and testing. Made data is tested on new rows, and an equation has nothing to validate. */
+function showSplit() {
+  const { data, loss, equations, law } = state.plan, table = data.kind === "table", learns = !!loss && !equations.length && !law, parts = [...(learns ? ["validation"] : []), ...(table ? ["test"] : [])];
+  $("made-split").replaceChildren();
+  $("table-split").replaceChildren();
+  if (!parts.length || (table && !state.table)) return;
+  $(table ? "table-split" : "made-split").append(splitOf({
+    rows: table ? state.table.kept.length : data.rows, parts, shares: { validation: Math.round(100 * data.validation), test: Math.round(100 * data.share) }, note: table ? "" : "Test: 500 new rows from the same formula.", curves: alone ? null : () => showScreen("loss", { look: "split" }),
+    onset: ({ validation, test }) => { data.validation = validation / 100; if (table) data.share = test / 100; changed(); },
+  }));
 }
 
 /** A slider and a number for every weight. The picture follows while one drags. */
@@ -755,6 +776,7 @@ function showGoal() {
   $("losses").value = state.catalog.losses.some((loss) => same(loss.formula, plan.loss)) ? state.catalog.losses.find((loss) => same(loss.formula, plan.loss)).formula : "";
   $("formula-field").querySelector(".line:last-child .front")?.replaceChildren(learn ? "p =" : "cost =");
   $("rule-field").querySelector(".front").replaceChildren(goal === "solve" ? "p =" : "y =");
+  showSplit();
   $("modes").hidden = goal !== "learn";
   if (goal !== "learn" && plan.mode === "test") showMode("build");
 }
@@ -1174,7 +1196,7 @@ async function useSheet(sheet, label = sheet.title, fresh = false) {
   state.table = { ...made, sheet, columns: found, mark: ++marks };
   state.earlier = null;
   state.title = label;
-  if (!plan.data.target || !stays) Object.assign(plan.data, { kind: "table", target, scaled: !sheet.drawn, added: [] });
+  if (!plan.data.target || !stays) Object.assign(plan.data, { kind: "table", target, scaled: !sheet.drawn, validation: !sheet.drawn && made.kept.length >= ENOUGH ? CHECKED : 0, added: [] });
   noteTable();
   showSheet();
   if (stays) { showAll(); changed(); } else firstModel(names.slice(0, -1), sheet.drawn);
@@ -1266,6 +1288,7 @@ function recall() {
     const data = Object.fromEntries([...MADE, ...MORE_MADE.filter(({ options }) => !options)].filter(({ name, low, high, whole }) => { const value = kept.data?.[name]; return Number.isFinite(value) && value >= low && value <= high && (!whole || Number.isInteger(value)); }).map(({ name }) => [name, kept.data[name]]));
     for (const { name, options } of MORE_MADE) if (options?.some((one) => one.name === kept.data?.[name])) data[name] = kept.data[name];
     const training = Object.fromEntries([...TRAINING, amount("spread", "", 0.1, 10)].filter(({ name, low, high, whole }) => { const value = kept[name]; return Number.isFinite(value) && value >= low && value <= high && (!whole || Number.isInteger(value)); }).map(({ name }) => [name, kept[name]]));
+    if (kept.data?.validation > 0 && kept.data.validation <= 0.5) data.validation = kept.data.validation;
     if (typeof kept.data?.formula === "string") data.formula = kept.data.formula;
     const words = (list, most, good) => (Array.isArray(list) && list.length && list.length <= most && list.every(good) ? list : null);
     data.columns = words(kept.data?.columns, 12, (one) => typeof one?.name === "string" && Number.isFinite(one.low) && Number.isFinite(one.high));
@@ -1306,7 +1329,7 @@ const called = new URLSearchParams(location.search).get("show"), whole = called 
 if (called) history.replaceState(null, "", location.pathname);
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
-begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, asked: (earlier) => (earlier ? asked(state.earlier.plan) : state.asked ?? asked(state.plan)), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
+begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, asked: (earlier) => (earlier ? asked(state.earlier.plan) : state.asked ?? asked(state.plan)), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet, goTo: (step) => { play(false); setTime(step); } }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
 connect();
 // The page list leads here twice: to the models, and to the equations.
 const first = new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;
