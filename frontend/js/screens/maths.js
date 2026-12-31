@@ -4,6 +4,8 @@ import { draw } from "../playground/draw.js";
 
 // More terms than this are a list nobody reads. The largest stay, and the others are one row until somebody opens it.
 const MOST = 11;
+// Numbers with more signs than this do not fit into one line of a narrow screen.
+const WIDE = 40;
 const symbol = (text) => { try { return draw(read(text)[0]); } catch { return element("span", {}, text); } };
 const value = (v) => short(v, 4);
 
@@ -78,7 +80,11 @@ export const maths = {
         at.row = row;
         if (!row) continue;
         const says = [total ? row.numbers ?? "" : row.numbers, value(row.value)];
-        if (at.numbers.textContent !== says[0]) at.numbers.textContent = says[0] ?? "";
+        if (at.numbers.textContent !== says[0]) {
+          at.numbers.textContent = says[0] ?? "";
+          // Many numbers take the whole width and as many lines as they need. The value stays beside them.
+          at.numbers.style.cssText = row.long && says[0]?.length > WIDE ? "grid-column:1/4;white-space:normal;padding-left:12px" : "";
+        }
         if (at.out.textContent !== says[1]) at.out.textContent = says[1];
         const part = total || row.bare ? 0 : row.value / most;
         at.bar.style.cssText = `left:${50 * Math.min(1, 1 + part)}%;width:${50 * Math.abs(part)}%`;
