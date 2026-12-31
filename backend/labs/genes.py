@@ -283,7 +283,8 @@ def vector(search, s):
         rows = search.rng.random((s.members, len(chances))) < chances
         values = search.ask(rows)
 
-        def math(p=chances, best=rows[np.argmax(values)]):
+        def math(p=chances, rows=rows, values=values):
+            best = rows[np.argmax(values)]
             new = (1 - s.rate) * p + s.rate * best
             j = int(np.abs(new - p).argmax())
             step = line("p_new = (1 - η)*p + η*b", new[j], η=s.rate, p=p[j], b=best[j])

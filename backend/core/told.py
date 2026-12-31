@@ -1,8 +1,9 @@
 """The equations of a step, with the numbers it was calculated with, for the screen Math of the lab.
 
-Nothing is calculated here. A line gets the formula as it stands in the literature, the numbers that go
-into it, and what the calculation of the step itself has made of them. `tests/unit/test_told.py` puts the
-numbers into every formula and compares: a formula that is not the one that was calculated fails.
+Nothing is calculated here. A line gets the formula as it stands in the literature, the numbers that
+go into it, and what the calculation of the step itself has made of them. `tests/unit/test_told.py`
+puts the numbers into every formula and compares: a formula that is not the one that was calculated
+fails.
 """
 
 from collections.abc import Iterable
@@ -31,7 +32,8 @@ def inside(row: dict, *equations: dict) -> dict:
 def equation(lead: str, *rows: dict | Iterable[dict], total=None, best=None) -> dict:
     """Lines below each other. With a `total` they are the terms of a sum: (what it is, its value).
 
-    `best`: "max" or "min" if the lines are answers to choose from, or the number of the one chosen."""
+    `best`: "max" or "min" if the lines are answers to choose from, or the number of the chosen one.
+    """
     rows = [one for row in rows for one in ([row] if isinstance(row, dict) else row)]
     told = {"lead": lead, "rows": rows}
     if total is not None:
@@ -86,7 +88,7 @@ def packed(equations: list[dict]) -> list[dict]:
 
 
 def relative(name: str, found, right, value) -> dict:
-    """The error against a known answer as a part of its size: `value`, with both sums it is made of."""
+    """The error against a known answer as a part of its size: `value`, with both of its sums."""
     found, right = np.asarray(found, float), np.asarray(right, float)
     sums = {"S": float(((found - right) ** 2).sum()), "S_0": float((right**2).sum())}
     return line(f"{name} = sqrt(S/S_0)", value, **sums)

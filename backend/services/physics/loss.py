@@ -242,7 +242,7 @@ class Loss:
         return theta[:, self.network.count :] * self.units
 
     def values(self, k: int, theta) -> tuple[dict, list]:
-        """Everything that term `k` is calculated from at its points, and how the network gave it."""
+        """All that term `k` is calculated from at its points, and how the network gave it."""
         one, rows, equations = self.reads[k], self.rows[k], self.equations
         inner, found = theta[:, : self.network.count], self.numbers(theta)
         values = equations.numbers | rows.columns

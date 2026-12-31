@@ -1,7 +1,7 @@
 """The equations of a network after an epoch: the answer for one point, its loss, and the last step.
 
-Everything here was already there: the outputs of the layers, and what the last step of the epoch was
-calculated with (`Steps.kept`). Nothing is trained or estimated for the page.
+Everything here was already there: the outputs of the layers, and what the last step of the epoch
+was calculated with (`Steps.kept`). Nothing is trained or estimated for the page.
 """
 
 import numpy as np
@@ -74,7 +74,7 @@ def _neuron(net, j, before, weights, shift, out) -> list[dict]:
 
 
 def _step(net, plan, last) -> dict:
-    """The last step of the epoch for one weight: the one from the neuron whose weight is largest."""
+    """The last step of the epoch for one weight: that of the neuron whose weight is largest."""
     into = net.sizes[-2]
     k = int(np.abs(last["w"][-into - 1 : -1]).argmax())
     at = net.count - into - 1 + k
@@ -108,7 +108,10 @@ def _step(net, plan, last) -> dict:
             line("s = 0.999*s_old + 0.001*g^2", sizes[1], s_old=sizes[0], g=slope),
             line("m_hat = m/(1 - 0.9^t)", mean, m=speeds[1], t=t),
             line("s_hat = s/(1 - 0.999^t)", size, s=sizes[1], t=t),
-            line("w = w_old - η*m_hat/(sqrt(s_hat) + ε)", new, w_old=old, η=rate, m_hat=mean, s_hat=size, ε=1e-8),
+            line(
+                "w = w_old - η*m_hat/(sqrt(s_hat) + ε)",
+                new, w_old=old, η=rate, m_hat=mean, s_hat=size, ε=1e-8,
+            ),
         )  # fmt: skip
     if plan.optimizer in ("adagrad", "rmsprop"):
         old_size, size = before.get("squares", 0.0), after["squares"]

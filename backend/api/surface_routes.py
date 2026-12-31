@@ -200,7 +200,7 @@ def create_surface_api() -> Blueprint:
 
     @api.post("/worked_steps")
     def worked():
-        """Some steps of a walk line by line: every formula, and the numbers it was worked out with.
+        """Some steps of a walk line by line: every formula, and the numbers behind it.
 
         `can_show` is false for algorithms that work with many places at once. They say the equations
         of one of their places as `told`: core/told.py.

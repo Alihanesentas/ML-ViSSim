@@ -237,7 +237,7 @@ def rolling(hill, x, s, rng):
         high, low = hill.height(there), hill.height(x)
         gain = high - low + ((push**2 - speed**2) / 2).sum(axis=1)
         yes, luck = _taken(rng, gain)
-        old, x = x, np.where(yes[:, None], there, x)
+        x = np.where(yes[:, None], there, x)
         yield (
             x,
             yes,

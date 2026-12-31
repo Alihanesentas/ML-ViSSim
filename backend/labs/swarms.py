@@ -309,9 +309,11 @@ def bacteria(search, s):
             d=d,
             whole=whole,
             old=old,
-            new=search.ground.heights(path[1][:1])[0],
-            swims=sum(not np.array_equal(a[0], b[0]) for a, b in zip(path, path[1:], strict=False)),
+            path=path,
         ):
+            new = search.ground.heights(path[1][:1])[0]
+            moved = [(a[0] != b[0]).any() for a, b in zip(path, path[1:], strict=False)]
+            swims = sum(moved)
             step = within_edge(
                 "x_new", "x + c*d/D", x + s.step * d / whole, x=x, c=s.step, d=d, D=whole
             )
@@ -557,7 +559,8 @@ def chance(search, s):
         here = search.anywhere(s.members)
         new = search.ask(here)
 
-        def math(x=here[new.argmin(), 0], new=new):
+        def math(here=here, new=new):
+            x = here[new.argmin(), 0]
             best = equation("Best new point, first coordinate", by_chance(x))
             return [best, equation("Its cost", note(f"lowest of {len(new)}", new.min()))]
 

@@ -1,4 +1,4 @@
-"""The loss of one network with its numbers, and how far the two sides of a law are apart, for `core/told.py`."""
+"""The loss of one network with its numbers, and how far the two sides of a law are apart."""
 
 import re
 
@@ -21,7 +21,9 @@ def written(program) -> str:
     done = []
     for kind, *parts in program.steps:
         if kind == "number":
-            text = np.format_float_positional(parts[0], trim="-") if 1e-4 < abs(parts[0]) < 1e7 or not parts[0] else f"{parts[0]:.15g}"  # fmt: skip
+            plain = 1e-4 < abs(parts[0]) < 1e7 or not parts[0]
+            whole = np.format_float_positional(parts[0], trim="-")
+            text = whole if plain else f"{parts[0]:.15g}"
             done.append((text, 5 if parts[0] >= 0 else 0))
         elif kind == "name":
             done.append((letter(parts[0]), 5))
@@ -82,8 +84,9 @@ def told(loss: Loss, theta, one: int = 0, most: int = 6) -> list[dict]:
         there = np.flatnonzero(share)
         if not rows:
             worst = there[int(np.abs(off[there]).argmax())]
-            places = {n: _one(x, one, worst) for n, x in rows_k.columns.items() if n in loss.equations.variables}  # fmt: skip
-            where = ", ".join(f"{n} = {x:.3g}" for n, x in places.items())
+            known = loss.equations.variables
+            places = [(n, _one(x, one, worst)) for n, x in rows_k.columns.items() if n in known]
+            where = ", ".join(f"{n} = {x:.3g}" for n, x in places)
             first = [
                 equation(f"Largest residual, at {where}", residual(loss, k, theta, one, worst))
             ]
@@ -97,10 +100,14 @@ def told(loss: Loss, theta, one: int = 0, most: int = 6) -> list[dict]:
         ]
         rows.append(
             inside(
-                line(f"λ_{name}*L_{name}", weight * parts[k], **{f"λ_{name}": weight, f"L_{name}": parts[k]}),
+                line(
+                    f"λ_{name}*L_{name}",
+                    weight * parts[k],
+                    **{f"λ_{name}": weight, f"L_{name}": parts[k]},
+                ),
                 equation("", largest(squares, most, parts[k]), total=(f"L_{name}", parts[k])),
             )
-        )  # fmt: skip
+        )
     if small := loss.small[one]:
         rows.append(line("λ_w*W", small * parts[-1], λ_w=small, W=parts[-1]))
     return [*first, equation("Loss", rows, total=("L", value))]
