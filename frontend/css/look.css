@@ -69,7 +69,7 @@ h1, header h1 { font-size: 15px; }
 fieldset { margin: 0 -14px; padding: 0 14px 16px; }
 legend { width: calc(100% + 28px); margin: 0 -14px 10px; padding: 8px 14px 0; border-top: 2px solid var(--seam); font: 600 20px/1.2 var(--large); }
 :root { --seam: #080809; }
-:root[data-theme=light] { --seam: #b5b4b0; }
+:root[data-theme=light] { --seam: #cbcac6; }
 :is(h2, figcaption) { font-size: 14px; }
 .hint { font-size: 13px; line-height: 1.4; }
 
@@ -190,6 +190,8 @@ button:hover:not(:disabled) { border-color: transparent; background: var(--part-
   #places > .info { margin-left: 4px; }
   #player #film { flex: 1 0 100px; }
   main { overflow-x: clip; }
+  #theme { width: 40px; }
+  #setup { padding-bottom: 64px; }
   body:has(#plan) #places { bottom: 144px; }
 }
 
