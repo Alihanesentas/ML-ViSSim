@@ -18,7 +18,7 @@ export const training = {
           const { ground, runs, before } = now, walks = ground.whose.map(([old, k]) => (old ? { ...before[k], color: "--map" } : runs[k]));
           scene.setSurface(ground, { places: [], cost: Math.min(...ground.cost.flat()) }, null, true);
           scene.setRuns(ground.ways.map((way, k) => { const { color, cost } = walks[k], none = cost.map(() => 0); return { ...way, color, cost, slope0: none, slope1: none, bare: true }; }));
-          desk.say(`${(100 * ground.held[0]).toFixed(0)} % of the way is in this plane`);
+          desk.say(`${(100 * ground.held[0]).toFixed(0)} % of the way lies in it`);
         }
         scene.setTime(time, !playing);
       },

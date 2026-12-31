@@ -5,7 +5,7 @@ jobs:
   sketch:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy: {fail-fast: false, matrix: {which: [made, table, phone]}}
+    strategy: {fail-fast: false, matrix: {which: [made, table]}}
     env: {WHICH: "${{ matrix.which }}"}
     steps:
       - uses: actions/checkout@v4
@@ -17,7 +17,7 @@ jobs:
   pages:
     runs-on: ubuntu-latest
     timeout-minutes: 7
-    strategy: {fail-fast: false, matrix: {part: [0, 1, 2, 3, 4, 5, 6, 7]}}
+    strategy: {fail-fast: false, matrix: {part: [2]}}
     env: {PART: "${{ matrix.part }}"}
     steps:
       - uses: actions/checkout@v4
