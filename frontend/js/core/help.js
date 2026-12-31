@@ -66,7 +66,10 @@ function mark(one, about) {
   connect(sign, { one, host, about });
   // The player may need several rows. What is said of it belongs into the first one.
   const last = host.id === "player" && host.querySelector(":scope > #speed, :scope > #now:not(:has(~ #speed))");
-  if (alone(host)) host.after(sign);
+  if (alone(host)) {
+    sign.classList.add("after");
+    host.after(sign);
+  }
   else if (last) last.after(sign);
   else (host.matches("fieldset") ? host.querySelector(":scope > legend") : host).append(sign);
 }
