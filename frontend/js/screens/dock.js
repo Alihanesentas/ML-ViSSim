@@ -202,7 +202,7 @@ export class Dock {
       this.strips.push(strip);
     }
     this.seams.forEach((seam, k) => {
-      const { flat: beside, node } = seam, line = element("div", { class: `seam ${beside ? "beside" : "stacked"}`, role: "separator", tabindex: 0, "data-key": `seam ${k}`, "aria-orientation": beside ? "vertical" : "horizontal", "aria-label": "Move the line between two screens", title: "Drag it. A double click makes all equal" });
+      const { flat: beside, node } = seam, line = element("div", { class: `seam ${beside ? "beside" : "stacked"}`, role: "separator", tabindex: 0, "data-key": `seam ${k}`, "aria-orientation": beside ? "vertical" : "horizontal", "aria-label": "Move the line between two screens", title: "Drag to resize. Double-click for equal sizes" });
       line.addEventListener("pointerdown", (event) => {
         if (event.button) return;
         event.preventDefault();

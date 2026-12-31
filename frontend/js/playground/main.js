@@ -90,7 +90,9 @@ async function update(then) {
       const { plan } = state, body = { ...asked(plan), through: state.through, ground: "way" };
       const result = await post("run_playground", body);
       if (again) continue;
-      state.asked = structuredClone(body);
+      // The screens ask about the model they show, also while another one is on its way.
+      const { through: _, ground, ...sent } = body;
+      state.asked = structuredClone(sent);
       show(result, plan);
       say("");
     } catch (error) {
@@ -1190,7 +1192,7 @@ function firstModel(names, drawn) {
   const formula = drawn === "curve" ? "sum(i, 1, 4, v[i]*tanh(a[i]*x + b[i])) + c" : drawn ? "sum(i, 1, 6, v[i]*tanh(a[i]*x1 + d[i]*x2 + b[i])) + c" : null, last = names.slice(0, 10);
   const weights = drawn ? Object.fromEntries([...units.flatMap((k) => [`v${k}`, `a${k}`, ...(drawn === "classes" ? [`d${k}`] : []), `b${k}`]), "c"].map((name, k) => [name, firstOf(k)])) : Object.fromEntries([["w0", table.two ? 0 : Number(table.mean.toPrecision(4))], ...last.map((_, k) => [`w${k + 1}`, 0])]);
   const loss = catalog.losses.find(({ formula: one }) => one.includes("softplus") === !!table.two);
-  Object.assign(plan, { formula: formula ?? `w0 + ${last.map((name, k) => `w${k + 1}*${name}`).join(" + ")}`, weights, fixed: [], off: {}, axes: null, sides: null, equations: [], loss: loss.formula, l1: 0, l2: drawn === "classes" ? 0.001 : 0, batch: 0, turn: null, steps: drawn ? 200 : 60, walkers: [{ algorithm: "LBFGS", settings: { ...fresh("LBFGS").settings, memory: 20 } }] });
+  Object.assign(plan, { formula: formula ?? `w0 + ${last.map((name, k) => `w${k + 1}*${name}`).join(" + ")}`, weights, fixed: [], off: {}, axes: null, sides: null, equations: [], loss: loss.formula, l1: 0, l2: drawn === "classes" ? 0.0002 : 0, batch: 0, turn: null, steps: drawn ? 200 : 60, walkers: [{ algorithm: "LBFGS", settings: { ...fresh("LBFGS").settings, memory: 20 } }] });
   $("example-text").textContent = "";
   $("example").value = "";
   plan.screens = forTable() ?? plan.screens;
@@ -1295,7 +1297,7 @@ const called = new URLSearchParams(location.search).get("show"), whole = called 
 if (called) history.replaceState(null, "", location.pathname);
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
-begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, asked: (earlier) => asked(earlier ? state.earlier.plan : state.plan), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
+begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, asked: (earlier) => (earlier ? asked(state.earlier.plan) : state.asked ?? asked(state.plan)), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
 connect();
 // The page list leads here twice: to the models, and to the equations.
 const first = new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;

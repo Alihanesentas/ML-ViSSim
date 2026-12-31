@@ -33,6 +33,7 @@ export const data = {
       else if (colour === "off") { const said = model.at(step)[0].predict(table.columns, y.length); parts = y.map((v, i) => 0.5 + (0.5 * (said[i] - v)) / model.much); }
       else { const low = Math.min(...y), high = Math.max(...y); parts = y.map((v) => (v - low) / (high - low || 1)); }
       map.show({ places, names, parts, groups, chosen: row, ways: large ? ways : null, curve: names && model && Object.keys(table.columns).length === 1 ? { color: model.color, points: alongOf(model.at(step)[0], names[0], table.spans[names[0]]) } : null });
+      desk.say(names ? `${names[1]} over ${names[0]}` : "");
     },
     math({ table, row }) {
       if (!lead || of !== table) return null;

@@ -170,7 +170,7 @@ export class Desk {
     const { time } = this.#seenBy(one);
     one.clock = on ? { time, playing: false, speed: 1 } : null;
     one.link.setAttribute("aria-pressed", !on);
-    one.link.title = on ? "Goes its own way. Follow the shared bar" : "Follows the shared bar. Let it go its own way";
+    one.link.title = on ? "Unlinked. Click to follow the timeline" : "Linked to the timeline. Click to unlink";
     one.bar.hidden = !on;
     if (on) this.#bar(one);
     this.#show(one, ["step"]);
@@ -190,8 +190,8 @@ export class Desk {
   #barOf(one) {
     const turn = () => { const { clock } = one; clock.playing = !clock.playing; if (clock.playing && clock.time >= this.#lastOf(one)) clock.time = 0; this.#bar(one); this.#tick(); };
     return element("div", { class: "own-bar", hidden: true }, element("button", { type: "button", "aria-label": "Play", onclick: turn }, icon(PLAY)),
-      element("input", { type: "range", min: 0, max: 1, step: "any", "aria-label": "Its own step", oninput: ({ target }) => { Object.assign(one.clock, { time: Math.round(target.valueAsNumber), playing: false }); this.#show(one, ["step"]); } }), element("output", {}),
-      element("select", { "aria-label": "Its speed", onchange: ({ target }) => { one.clock.speed = Number(target.value); } }, ...Object.entries(SPEEDS).map(([value, label]) => element("option", { value, selected: value === "1" }, label))));
+      element("input", { type: "range", min: 0, max: 1, step: "any", "aria-label": "Step", oninput: ({ target }) => { Object.assign(one.clock, { time: Math.round(target.valueAsNumber), playing: false }); this.#show(one, ["step"]); } }), element("output", {}),
+      element("select", { "aria-label": "Speed", onchange: ({ target }) => { one.clock.speed = Number(target.value); } }, ...Object.entries(SPEEDS).map(([value, label]) => element("option", { value, selected: value === "1" }, label))));
   }
 
   /** One clock for all screens that go their own way. */
@@ -242,7 +242,7 @@ export class Desk {
     const id = `${name}-${++this.latest}`, button = (label, d, onclick) => element("button", { type: "button", "aria-label": `${label} ${kind.title}`, title: label, onclick }, icon(d));
     const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...Object.fromEntries((kind.settings ?? []).map((one) => [one.name, one.usual])), ...settings }, said: element("p", { class: "said" }), more: element("div", { class: "more" }) };
     one.body = element("div", { class: "body" });
-    const head = element("header", { tabindex: 0, title: "Drag it to another place. With the keys: Alt and an arrow" }, element("h2", {}, kind.title), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Follows the shared bar. Let it go its own way", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), ...(kind.whole ? [element("button", { type: "button", class: "text to-lab", onclick: () => this.dock.enlarge(id) }, "Back to the lab")] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.dock.enlarge(id)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
+    const head = element("header", { tabindex: 0, title: "Drag to move. Keyboard: Alt and an arrow" }, element("h2", {}, kind.title), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Linked to the timeline. Click to unlink", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), ...(kind.whole ? [element("button", { type: "button", class: "text to-lab", onclick: () => this.dock.enlarge(id) }, "Back to the lab")] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.dock.enlarge(id)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
     one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, ...(kind.acts ? [one.strip = element("div", { class: "deeds" }, one.said)] : []), one.body, ...(kind.time ? [one.bar = this.#barOf(one)] : []));
     head.addEventListener("pointerdown", (event) => { if (!event.target.closest("button, select")) this.dock.drag(event, { id, title: kind.title }); });
     head.addEventListener("dblclick", (event) => { if (!event.target.closest("button, select") && (kind.whole || !this.dock.narrow.matches)) this.dock.enlarge(id); });
