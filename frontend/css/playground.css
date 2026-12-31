@@ -177,11 +177,47 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
 #written > .strip { display: flex; width: max-content; margin-bottom: .4em; }
 #values td:first-child, #values th:first-child { text-align: left; }
 #values .still { color: var(--soft); }
+/* The test against ready models. It stands where the pictures of building stand. */
+#test-setup, #test-stage, #test-facts, #test-record { display: none; }
+[data-mode=test] :is(#setup > :not(header, nav, #test-setup), #stage, #facts, #record, #fold svg) { display: none !important; }
+[data-mode=test] #test-setup { display: block; }
+[data-mode=test] #fold { pointer-events: none; }
+#modes { margin-right: 14px; padding-right: 18px; border-right: 1px solid var(--line); }
+[data-mode=test] #test-stage { grid-area: stage; display: flex; flex-direction: column; border-radius: var(--round); background: var(--stage); padding: 14px 16px; }
+[data-mode=test] #test-facts { grid-area: facts; display: block; padding: 8px 2px; }
+[data-mode=test] #test-record { grid-area: record; display: flex; flex-direction: column; }
+body:not([data-tested]) #test-record { visibility: hidden; }
+#test-title { margin: 0; }
+#test-says { margin: 2px 0 10px; }
+#run-test { width: 100%; margin-top: 14px; background: var(--press); border-color: var(--press); color: var(--on-press); }
+#entries { --name: 170px; --sum: 130px; --said: 140px; flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(34px, 1fr); }
+.entry { display: grid; grid-template-columns: var(--name) minmax(0, 1fr) var(--sum) var(--said); align-items: center; gap: 0 14px; height: auto; padding: 0 10px; border: 0; text-align: left; font-variant-numeric: tabular-nums; }
+.entry:disabled { opacity: 1; }
+.entry:is(.mine, [aria-pressed=true]) { background: color-mix(in srgb, var(--run) 9%, transparent); }
+.entry.mine > span:first-child { font-weight: 600; }
+.entry svg { width: 100%; height: 100%; overflow: visible; background: var(--marks, none); }
+.entry circle { fill: var(--run); opacity: .6; }
+.entry line { stroke: var(--strong); stroke-width: 2.5; }
+.entry .said { text-align: right; color: var(--soft); }
+.entry .said:is(.worse, .better) { color: var(--ink); }
+#entry-axis { height: 20px; width: auto; margin: 0 calc(10px + 130px + 140px + 28px) 0 calc(10px + 170px + 14px); overflow: visible; flex: none; }
+#entry-axis text, #split-bars text { fill: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+#verdict { margin: 0 0 14px; font-size: 17px; line-height: 1.35; font-weight: 600; }
+#test-notes { margin: 0; padding: 0 0 0 16px; color: var(--soft); font-size: 13px; }
+#test-notes li + li { margin-top: 6px; }
+#test-notes .bad { color: var(--ink); }
+#test-notes .bad::marker { color: var(--bad); }
+#test-record .hint { margin: 0; }
+#split-bars .rule { stroke: var(--line); }
+#split-bars .bar { fill: none; stroke: var(--ink); stroke-width: 2; }
+#split-bars circle { fill: var(--ink); }
+#all-numbers :is(td, th):first-child { text-align: left; }
 @media (min-width: 1101px) { main { min-height: 100%; height: auto; } #setup { max-height: calc(100vh - 20px); position: sticky; top: 10px; } }
 @media (max-width: 1300px) { #bench { grid-template-columns: minmax(0, 1fr) 340px; } }
 @media (max-width: 1100px) {
   main { grid-template: "bench bench" auto "stage stage" min(62vh, 560px) "setup facts" auto "record record" 300px / minmax(0, 1fr) minmax(0, 1fr); }
   main:has(#stage.open) { grid-template-rows: auto 690px auto 300px; }
+  [data-mode=test] main { grid-template-rows: auto auto auto 300px; }
 }
 @media (max-width: 760px), (max-width: 950px) and (max-height: 480px) { #bench { grid-template-columns: minmax(0, 1fr); } .palette { border-left: 0; border-top: 1px solid var(--line); } }
 @media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
@@ -217,4 +253,17 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
   #record:has(#panel-shares:not([hidden])) { height: 520px; }
   #about-cut { bottom: 112px; font-size: 12px; }
   #weights .weight { grid-template-columns: minmax(0, 1fr) 108px auto; }
+  #modes { margin: 0; padding: 0 12px 0 0; }
+  #modes span { padding: 11px 0; }
+  [data-mode=test] #test-setup { order: 1; }
+  [data-mode=test] #test-stage { order: 2; margin: 0 -14px; border-radius: 0; }
+  [data-mode=test] #test-facts { order: 3; }
+  [data-mode=test] #test-record { order: 4; height: 320px; flex: none; }
+  #entries { --name: 104px; grid-auto-rows: 58px; }
+  .entry { grid-template-columns: var(--name) minmax(0, 1fr); grid-template-rows: 1fr auto; padding: 4px 6px; }
+  .entry svg { grid-area: 1 / 2; }
+  .entry .sum { grid-area: 2 / 1; font-size: 12px; white-space: nowrap; }
+  .entry .said { grid-area: 2 / 2; font-size: 12px; }
+  #entry-axis { margin: 0 6px 0 124px; }
+  #test-setup .check { min-height: 34px; margin: 0; }
 }

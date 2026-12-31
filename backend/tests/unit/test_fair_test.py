@@ -10,7 +10,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from algorithms import ALGORITHMS
-from app import WEB_CLIENT, create_app
+from app import create_app
 from core.errors import InvalidInput
 from services.playground import fair_test
 from services.playground.fair_test import Test, judge, splits
@@ -261,7 +261,7 @@ BODY = {
 
 @pytest.fixture(scope="module")
 def client():
-    return create_app(WEB_CLIENT).test_client()
+    return create_app().test_client()
 
 
 def test_a_whole_test_over_http(client):

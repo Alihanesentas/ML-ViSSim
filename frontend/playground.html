@@ -61,11 +61,19 @@
       </div>
     </fieldset>
     <fieldset><legend>Algorithms</legend><div id="walkers"></div><button type="button" id="add">Add an algorithm</button><div id="steps-control"></div><details><summary>More about the training</summary><div id="training-controls"></div><p class="hint">Rows per step count for the algorithms with a learning rate and no such setting of their own. A penalty is a part of the cost.</p></details></fieldset>
+    <div id="test-setup">
+      <fieldset><legend>Compare with</legend><div id="rivals"></div></fieldset>
+      <fieldset><legend>Test</legend><div id="test-controls"></div><button type="button" id="run-test">Run the test</button><p class="hint" id="test-plan" role="status"></p></fieldset>
+    </div>
   </form>
 
   <section id="bench" aria-label="Your model">
     <div class="sheet">
       <div class="top">
+        <div class="switch" id="modes">
+          <label><input type="radio" name="mode" value="build" checked><span>Build</span></label>
+          <label><input type="radio" name="mode" value="test"><span>Test</span></label>
+        </div>
         <h2><button type="button" id="fold" aria-expanded="true" title="Make this part small, or open it again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Your model</button></h2>
         <div id="small-formula" hidden title="Open it to change the formula"></div>
         <div class="switch" id="writing">
@@ -166,6 +174,31 @@
     <div id="written"></div>
     <div id="each" hidden></div>
   </aside>
+
+  <section id="test-stage" aria-label="Test">
+    <h2 id="test-title">Error on rows the models have not learned from</h2>
+    <p class="hint" id="test-says"></p>
+    <div id="entries" role="group" aria-label="Models, the best one first"></div>
+    <svg id="entry-axis" aria-hidden="true"></svg>
+  </section>
+  <aside id="test-facts" aria-label="Result of the test">
+    <p id="verdict" role="status"></p>
+    <div id="two-runs"></div>
+    <h2 id="notes-title" hidden>About this test</h2>
+    <ul id="test-notes"></ul>
+  </aside>
+  <section id="test-record" aria-label="Details of the test">
+    <div role="tablist" class="tabs">
+      <button type="button" role="tab" id="tab-splits" aria-controls="panel-splits" aria-selected="true">Difference per split</button>
+      <button type="button" role="tab" id="tab-places" aria-controls="panel-places" aria-selected="false" tabindex="-1">Error by column</button>
+      <button type="button" role="tab" id="tab-missed" aria-controls="panel-missed" aria-selected="false" tabindex="-1">Rows missed most</button>
+      <button type="button" role="tab" id="tab-all" aria-controls="panel-all" aria-selected="false" tabindex="-1">All numbers</button>
+    </div>
+    <div id="panel-splits" role="tabpanel" aria-labelledby="tab-splits"><p class="hint" id="splits-text"></p><svg id="split-bars" role="img" aria-label="How much higher the error of the other model is in every split"></svg></div>
+    <div id="panel-places" role="tabpanel" aria-labelledby="tab-places" hidden><div class="controls"><label>Column <select id="place-column"></select></label><div class="keys" id="place-keys"></div></div><svg id="places-plot" role="img" aria-label="The error of both models over the values of a column"></svg></div>
+    <div id="panel-missed" role="tabpanel" aria-labelledby="tab-missed" hidden><div class="scroll" tabindex="0" aria-label="The rows your model misses most"><table id="missed"></table></div></div>
+    <div id="panel-all" role="tabpanel" aria-labelledby="tab-all" hidden><div class="scroll" tabindex="0" aria-label="All models with their numbers"><table id="all-numbers"></table></div></div>
+  </section>
 
   <section id="record" inert aria-label="Record">
     <div role="tablist" class="tabs">
