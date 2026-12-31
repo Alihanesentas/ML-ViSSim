@@ -178,3 +178,12 @@ def test_a_function_without_data_brings_its_surface_and_its_value(lab):
     chosen(page, 1)
     assert "Prediction" in page.locator("[data-screen=maths]").inner_text()
     expect(page.locator("[data-screen=features] svg").first).to_be_visible()
+
+
+def test_the_sign_of_the_training_says_where_the_ball_stands(lab):
+    page = lab()
+    ready(page)
+    title = page.locator("[data-screen=training] h2")
+    title.hover()
+    title.locator(".info").hover()
+    expect(page.locator("#info")).to_contain_text("at the cost of its own step")
