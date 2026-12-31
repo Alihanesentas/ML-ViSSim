@@ -2,7 +2,7 @@
 
 import pytest
 from playwright.sync_api import expect
-from test_page import SEEN, address, browser, page, ready, stop  # noqa: F401
+from test_page import SEEN, address, alone, browser, page, ready, stop  # noqa: F401
 
 
 def counts(page):  # noqa: F811
@@ -96,7 +96,7 @@ def test_on_a_phone_the_numbers_leave_the_picture_free(browser, address):  # noq
     context = browser.new_context(viewport={"width": 360, "height": 640}, has_touch=True)
     page = context.new_page()  # noqa: F811
     page.add_init_script(SEEN)
-    page.goto(address)
+    page.goto(alone(address))
     page.select_option("#example", label="256 starts, four minima")
     expect(page.locator("#crowd span")).to_have_count(5, timeout=30000)
     crowd, places = (page.locator(part).bounding_box() for part in ("#crowd", "#places"))

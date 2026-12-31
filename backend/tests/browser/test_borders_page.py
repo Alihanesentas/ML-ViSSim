@@ -6,7 +6,7 @@ from urllib.parse import quote, unquote
 import pytest
 from playwright.sync_api import expect
 from test_film import saved
-from test_page import SEEN, address, browser, stop  # noqa: F401
+from test_page import SEEN, address, alone, browser, stop  # noqa: F401
 
 
 @pytest.fixture
@@ -15,7 +15,7 @@ def page(browser, address):  # noqa: F811
     page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(f"{address}borders.html")
+    page.goto(alone(f"{address}borders.html"))
     learned(page)
     yield page
     page.close()
@@ -231,7 +231,7 @@ def test_the_steps_are_saved_as_a_video(page):
 def test_a_phone_shows_it_without_scrolling_sideways(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     page.add_init_script(SEEN)
-    page.goto(f"{address}borders.html")
+    page.goto(alone(f"{address}borders.html"))
     learned(page)
     for tab in ("All ten", "One setting", "Every step"):
         page.get_by_role("tab", name=tab).tap()

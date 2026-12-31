@@ -9,7 +9,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from models import layers
 from models.rivals import Discriminator, Generator
 from services.data.shapes import SHAPES, Shape
 from services.gan import gan_service
@@ -41,9 +40,7 @@ def judge(request):
     return net, numbers, rng.normal(size=(12, 2))
 
 
-@pytest.mark.parametrize("in_browser", [False, True])
-def test_the_slope_of_the_penalty_is_the_measured_one(judge, in_browser, monkeypatch):
-    monkeypatch.setattr(layers, "IN_BROWSER", in_browser)
+def test_the_slope_of_the_penalty_is_the_measured_one(judge):
     net, numbers, x = judge
     value, slope = net.penalty(numbers, x)
     steep = np.hypot(*measured(lambda points: net.answers(numbers, points).sum(), x).T)

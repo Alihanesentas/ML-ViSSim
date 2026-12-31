@@ -45,6 +45,19 @@ class Growing:
         return [*found, (round(steps / 2), self.high)]
 
 
+@dataclass(frozen=True)
+class Turn:
+    """Somebody steps in before a step: some weights go elsewhere, or another algorithm goes on.
+
+    Up to there everything is as it was. An algorithm of the same kind keeps what it remembers.
+    """
+
+    step: int
+    weights: dict[int, float]
+    algorithm: BaseAlgorithm
+    batch: int
+
+
 def usable(algorithm: type[BaseAlgorithm], model: OwnModel) -> bool:
     return algorithm.any_count and algorithm.works_with(model)
 
@@ -65,6 +78,7 @@ def walk(
     steps: int,
     batch: int = 0,
     growing: Growing | None = None,
+    turn: Turn | None = None,
 ) -> dict:
     """All weights after every step, and what they cost on the rows and on new ones.
 
@@ -73,7 +87,7 @@ def walk(
     """
     path, costs, fresh, slopes, parts = [], [], [], [], []
     stopped = "steps"
-    for w, whole in _moves(model, seen, algorithm, start, steps, batch, growing):
+    for w, whole in moves(model, seen, algorithm, start, steps, batch, growing, turn):
         if model.formulas.equations:
             cost, each = model.calculate_parts(seen, w)
         else:
@@ -100,7 +114,16 @@ def walk(
     return found | _by_equation(model, seen, path, parts)
 
 
-def _moves(model, seen: Rows, algorithm, start, steps: int, batch: int, growing: Growing | None):
+def moves(
+    model,
+    seen: Rows,
+    algorithm,
+    start,
+    steps: int,
+    batch: int,
+    growing: Growing | None,
+    turn: Turn | None = None,
+):
     """The weights before every step and after the last one, and whether all rows are asked."""
     w, memory, asked = start, {}, seen
     ends = dict(growing.ends(steps)) if growing else {}
@@ -109,6 +132,12 @@ def _moves(model, seen: Rows, algorithm, start, steps: int, batch: int, growing:
             asked = _up_to(seen, growing.by, ends[step])
             # What an algorithm remembers belongs to the ground before.
             memory = {}
+        if turn and step == turn.step:
+            w = w.copy()
+            w[list(turn.weights)] = list(turn.weights.values())
+            if type(turn.algorithm) is not type(algorithm):
+                memory = {}
+            algorithm, batch = turn.algorithm, turn.batch
         yield w, asked is seen
         if step < steps:
             with np.errstate(all="ignore"):
@@ -119,7 +148,7 @@ def _moves(model, seen: Rows, algorithm, start, steps: int, batch: int, growing:
 
 def arrive(model, seen: Rows, algorithm, start, steps: int, batch: int, growing: Growing | None):
     """The last weights of a walk alone, or None if it ran away."""
-    for w, _whole in _moves(model, seen, algorithm, start, steps, batch, growing):
+    for w, _whole in moves(model, seen, algorithm, start, steps, batch, growing):
         if not np.abs(w).max() < FAR:
             return None
     return w if np.isfinite(model.calculate_cost(seen, w)) else None
@@ -169,22 +198,36 @@ def run(
     steps: int,
     batch: int = 0,
     growing: Growing | None = None,
+    later: list | None = None,
+    step: int = 0,
+    weights: dict[int, float] | None = None,
 ):
+    """`later` are the algorithms from `step` on, where `weights` are put to other values."""
     work = steps * len(walkers) * (seen.size + EXTRA) * model.formulas.work
     if work > MOST_WORK:
         raise InvalidInput("This is too much work: use fewer steps, rows or algorithms")
     walks = []
-    for name, settings in walkers:
-        kind = usable_kind(name, model)
+    for k, (name, settings) in enumerate(walkers):
+        kind, turn = usable_kind(name, model), None
+        if later:
+            after, others = later[k]
+            other = usable_kind(after, model)
+            turn = Turn(step, weights or {}, other(others), batch * in_batches(other))
         rows = batch * in_batches(kind)
-        walks.append(walk(model, seen, new, kind(settings), start, steps, rows, growing))
+        walks.append(walk(model, seen, new, kind(settings), start, steps, rows, growing, turn))
     return walks
 
 
 def cut(model: OwnModel, data: Rows, through: np.ndarray, axes: tuple[int, int], paths) -> dict:
     """The cost over two of the weights. All others stay as they are in `through`."""
     ranges = [_range([path[:, axis] for path in paths], through[axis]) for axis in axes]
-    lines = [np.linspace(*span, SIDE) for span in ranges]
+    lines = []
+    for (low, high), axis in zip(ranges, axes, strict=True):
+        # The place that everything goes through is one of the grid, so a ball there lies on it.
+        step = (high - low) / (SIDE - 1)
+        lines.append(
+            through[axis] + step * (np.arange(SIDE) - np.round((through[axis] - low) / step))
+        )
     first, second = np.meshgrid(*lines)
     places = np.tile(through, (SIDE**2, 1))
     places[:, axes[0]], places[:, axes[1]] = first.ravel(), second.ravel()

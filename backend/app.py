@@ -17,6 +17,7 @@ from api.network_routes import create_network_api
 from api.physics_routes import create_physics_api
 from api.playground_routes import create_playground_api
 from api.surface_routes import create_surface_api
+from api.table_routes import create_table_api
 from core.errors import SimulationError
 
 WEB_CLIENT = Path(__file__).resolve().parent.parent / "frontend"
@@ -26,6 +27,7 @@ PARTS = (
     create_surface_api,
     create_network_api,
     create_playground_api,
+    create_table_api,
     create_physics_api,
     create_maze_api,
     create_clusters_api,

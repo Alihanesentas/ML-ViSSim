@@ -4,7 +4,7 @@ import time
 
 import pytest
 from playwright.sync_api import expect
-from test_page import address, browser, ready, rest  # noqa: F401
+from test_page import address, alone, browser, inside, ready, rest  # noqa: F401
 
 PHONE = {"viewport": {"width": 390, "height": 760}, "has_touch": True, "is_mobile": True}
 DESK = {"viewport": {"width": 1440, "height": 900}}
@@ -35,7 +35,7 @@ LABS = ["lab.html?page=curves", "lab.html?page=world"]
 )
 def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps):  # noqa: F811
     page = visitor.new_page()
-    page.goto(f"{address}{path}")
+    page.goto(alone(f"{address}{path}"))
     page.get_by_role("button", name="Start tour").click(timeout=30_000)
     card = page.get_by_role("dialog")
     for step in range(1, steps + 1):
@@ -65,17 +65,24 @@ def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F81
     expect(page.locator("#way li")).to_have_count(10)
     page.wait_for_load_state("networkidle")  # the server does not like half a picture
     page.get_by_role("link", name="Introduction in ten steps").click()
-    way, wide = page.locator(".way"), page.viewport_size["width"]
+    # The lab shows every page of the way, and at the end it is its own turn.
+    here, wide = inside(page), page.viewport_size["width"]
+    way = here.locator(".way")
     # Every example is opened once by somebody with a large window, the first three also on a phone.
     last = 10 if wide > 640 else 3
     for step in range(1, last + 1):
+        if step == 10:
+            here, way = page, page.locator(".way")
         expect(way).to_contain_text(f"Step {step} of 10")
-        finished(page)
-        expect(page.get_by_role("dialog")).to_have_count(0)
+        idle = (
+            "!document.body.hasAttribute('aria-busy') && document.querySelector('#example option')"
+        )
+        here.wait_for_function(idle)
+        expect(here.get_by_role("dialog")).to_have_count(0)
         way.get_by_role("button").click()
-        expect(page.locator("#example-text")).not_to_be_empty()
-        finished(page)
-        assert page.evaluate("document.documentElement.scrollWidth") <= wide
+        expect(here.locator("#example-text")).not_to_be_empty()
+        here.wait_for_function(idle)
+        assert here.evaluate("document.documentElement.scrollWidth") <= wide
         way.locator(".next").click()
     if last < 10:
         expect(way).to_contain_text("Step 4 of 10")
@@ -134,7 +141,7 @@ def test_the_names_show_their_picture_and_lead_to_their_category(visitor, addres
 
 def test_the_note_of_the_tour_comes_once_and_covers_nothing(visitor, address):  # noqa: F811
     page = visitor.new_page()
-    page.goto(f"{address}index.html")
+    page.goto(alone(f"{address}index.html"))
     note = page.locator("#tour-note")
     expect(note).to_contain_text("There is a tour of this page.")
     # The tour does not begin by itself, and the title stands below the note.
@@ -146,7 +153,7 @@ def test_the_note_of_the_tour_comes_once_and_covers_nothing(visitor, address):  
     # Once is enough, also for the other pages.
     for path in ("race.html", "index.html"):
         page.goto("about:blank")
-        page.goto(f"{address}{path}")
+        page.goto(alone(f"{address}{path}"))
         finished(page)
         expect(note).to_have_count(0)
     page.get_by_role("button", name="Tour").click()
@@ -157,7 +164,7 @@ def test_the_note_of_the_tour_comes_once_and_covers_nothing(visitor, address):  
 
 def test_a_link_to_settings_shows_them_without_a_tour(visitor, address):  # noqa: F811
     page = visitor.new_page()
-    page.goto(f"{address}index.html")
+    page.goto(alone(f"{address}index.html"))
     page.get_by_role("button", name="Close this note").click()
     link = page.url
     assert "#" in link
@@ -172,7 +179,7 @@ def test_a_link_to_settings_shows_them_without_a_tour(visitor, address):  # noqa
 def phone(browser, address):  # noqa: F811
     context = browser.new_context(**PHONE)
     page = context.new_page()
-    page.goto(f"{address}index.html")
+    page.goto(alone(f"{address}index.html"))
     page.get_by_role("button", name="Close this note").tap()
     yield page
     context.close()
@@ -236,7 +243,7 @@ def test_a_phone_shows_the_names_of_all_axes(browser, address, size, path):  # n
     width, height = size
     context = browser.new_context(**PHONE | {"viewport": {"width": width, "height": height}})
     page = context.new_page()
-    page.goto(f"{address}{path}")
+    page.goto(alone(f"{address}{path}"))
     page.get_by_role("button", name="Close this note").tap()
     finished(page)
     if path == "network.html":

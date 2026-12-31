@@ -35,6 +35,14 @@ function workOf([kind, name]) {
  * or a list of numbers, and gives a list of `count` results.
  */
 export function running(steps) {
+  const work = worked(steps);
+  return (values, count) => listed(work(values, count).at(-1), count);
+}
+
+export const listed = (found, count) => (typeof found === "number" ? new Float64Array(count).fill(found) : found);
+
+/** The same, but it gives what comes out of every single step. */
+export function worked(steps) {
   const ready = steps.map((step) => {
     const [kind, ...parts] = step;
     return kind === "number" || kind === "name" ? { [kind]: parts[0] } : { work: workOf(step), from: kind === "call" || kind === "if" ? parts.slice(1) : parts };
@@ -51,7 +59,6 @@ export function running(steps) {
       else for (let i = 0; i < count; i++) out[i] = work(a[i], b[i], c[i], d[i]);
       kept.push(out);
     }
-    const last = kept.at(-1);
-    return typeof last === "number" ? new Float64Array(count).fill(last) : last;
+    return kept;
   };
 }

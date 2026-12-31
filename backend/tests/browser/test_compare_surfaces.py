@@ -8,7 +8,7 @@ from urllib.parse import quote, unquote
 import pytest
 from playwright.sync_api import expect
 from test_film import LISTEN, saved
-from test_page import SEEN, address, browser  # noqa: F401
+from test_page import SEEN, address, alone, browser  # noqa: F401
 
 EXAMPLES = [
     "With and without an L2 penalty",
@@ -26,7 +26,7 @@ def page(browser, address):  # noqa: F811
     page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(f"{address}compare-surfaces.html")
+    page.goto(alone(f"{address}compare-surfaces.html"))
     settled(page)
     yield page
     page.close()
@@ -242,7 +242,7 @@ def test_other_models_and_strange_addresses_work(browser, address, page):  # noq
         json.dumps({"panes": [{"algorithm": "x"}, 3], "model": 7, "start": ["a"]}),
     ):
         other = browser.new_page()
-        other.goto(f"{address}compare-surfaces.html#{quote(text)}")
+        other.goto(alone(f"{address}compare-surfaces.html#{quote(text)}"))
         settled(other)
         assert len(table(other)) == 2
         other.close()
@@ -269,7 +269,7 @@ def test_all_surfaces_are_filmed_together(page):
 def test_a_phone_shows_all_surfaces_at_once(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 760}, has_touch=True, is_mobile=True)
     page.add_init_script(SEEN)
-    page.goto(f"{address}compare-surfaces.html")
+    page.goto(alone(f"{address}compare-surfaces.html"))
     for example in ("0", "4"):
         page.select_option("#example", example)
         settled(page)

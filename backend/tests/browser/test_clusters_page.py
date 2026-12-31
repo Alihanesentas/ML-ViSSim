@@ -6,7 +6,7 @@ from urllib.parse import unquote
 import pytest
 from playwright.sync_api import expect
 from test_film import saved
-from test_page import SEEN, address, browser, stop  # noqa: F401
+from test_page import SEEN, address, alone, browser, stop  # noqa: F401
 
 
 @pytest.fixture
@@ -15,7 +15,7 @@ def page(browser, address):  # noqa: F811
     page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(f"{address}clusters.html")
+    page.goto(alone(f"{address}clusters.html"))
     found(page)
     yield page
     page.close()
@@ -247,7 +247,7 @@ def test_without_3d_pictures_the_plane_still_works(browser, address):  # noqa: F
             return kind.includes("webgl") ? null : real.call(this, kind, ...more);
         };"""
     )
-    page.goto(f"{address}clusters.html")
+    page.goto(alone(f"{address}clusters.html"))
     found(page)
     expect(page.locator("#message")).to_be_empty()
     page.locator("#view label", has_text="Surface").click()
@@ -261,7 +261,7 @@ def test_without_3d_pictures_the_plane_still_works(browser, address):  # noqa: F
 def test_small_screens_do_not_scroll_sideways(browser, address):  # noqa: F811
     page = browser.new_page(viewport={"width": 390, "height": 800})
     page.add_init_script(SEEN)
-    page.goto(f"{address}clusters.html")
+    page.goto(alone(f"{address}clusters.html"))
     found(page)
     for tab in ("Many starts", "Choosing k"):
         page.get_by_role("tab", name=tab).click()

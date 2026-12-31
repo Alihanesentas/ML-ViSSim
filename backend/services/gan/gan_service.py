@@ -109,7 +109,7 @@ def play(plan: Plan) -> Iterator[tuple[tuple[float, float] | None, np.ndarray, n
         with np.errstate(over="ignore", invalid="ignore"):
             for _ in range(plan.d_steps):
                 real = plan.shape.points(n, rng).astype(np.float32)
-                made = generator.run(g.numbers, noise(plan, n, rng))[-1][0]
+                made = generator.ends(g.numbers, noise(plan, n, rng))
                 seen = discriminator.look(np.concatenate([real, made]))
                 out = discriminator.run(d.numbers, seen)
                 answers = out[-1][0][:, 0]
@@ -196,7 +196,7 @@ class Witness:
     def look(self, g: np.ndarray, d: np.ndarray) -> dict:
         """What can be seen. An opinion goes from -1, surely made, to 1, surely real."""
         generator, answers = self.plan.generator, self.plan.discriminator.answers
-        made, bent = (generator.run(g, z)[-1][0] for z in (self.noise, self._sheet))
+        made, bent = (generator.ends(g, z) for z in (self.noise, self._sheet))
         real_answers, made_answers = answers(d, self.real), answers(d, made)
         opinion = self._opinion((real_answers.mean() + made_answers.mean()) / 2)
         counts = self.cover.count(made.astype(float))

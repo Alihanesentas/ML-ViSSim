@@ -41,16 +41,18 @@ def _objects(body: dict, key: str, most: int) -> list[dict]:
 
 
 def _spans(body: dict) -> tuple:
-    return checked_columns(
+    found = checked_columns(
         [
             (
                 read.text(one, "name"),
                 read.number(one, "low", 0, -1e6, 1e6),
                 read.number(one, "high", 1, -1e6, 1e6),
+                "even",
             )
             for one in _objects(body, "columns", 3)
         ]
     )
+    return tuple((name, low, high) for name, low, high, _kind in found)
 
 
 class Asked:

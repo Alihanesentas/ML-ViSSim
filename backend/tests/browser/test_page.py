@@ -35,6 +35,17 @@ for (const lab of ["curves", "nearness", "dimensions", "memory", "making", "patt
     localStorage.setItem(`tour-lab-${lab}`, "seen");"""
 
 
+def alone(place):
+    """The address at which a page shows itself. Without this the lab opens and shows the page."""
+    front, mark, plan = place.partition("#")
+    return f"{front}{'&' if '?' in front else '?'}alone{mark}{plan}"
+
+
+def inside(page):
+    """The simulation that the lab shows as large as the window."""
+    return page.wait_for_selector("#screens .full iframe", timeout=30_000).content_frame()
+
+
 @pytest.fixture(scope="module")
 def address():
     server = make_server("127.0.0.1", 0, create_app(), threaded=True)
@@ -62,7 +73,7 @@ def opened(browser, address, **settings):
     page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(address)
+    page.goto(alone(address))
     ready(page)
     yield page
     page.close()
@@ -368,7 +379,7 @@ def test_one_line_says_what_each_method_was_checked_against(page):
     ],
 )
 def test_the_other_pages_say_it_too(page, address, place, words):
-    page.goto(address + place)
+    page.goto(alone(address + place))
     line = page.locator("#checked")
     expect(line).to_contain_text(words, ignore_case=True, timeout=60_000)
     assert "/docs/validation.md#" in line.locator("a").first.get_attribute("href")
@@ -889,7 +900,7 @@ def test_a_browser_without_3d_pictures_says_so(browser, address, path):
             return kind.includes("webgl") ? null : real.call(this, kind, ...more);
         };"""
     )
-    page.goto(f"{address}{path}")
+    page.goto(alone(f"{address}{path}"))
     expect(page.locator("#message")).to_contain_text("3D is not available")
     page.close()
 

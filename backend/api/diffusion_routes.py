@@ -85,6 +85,15 @@ def create_diffusion_api() -> Blueprint:
         training.take_over(losses, networks)
         return jsonify(training.describe())
 
+    @api.post("/give_diffusion")
+    def give_diffusion():
+        """A training that is over, in the form in which `take_diffusion` takes it."""
+        training = named(read.json_body())
+        if training.state != "done":
+            raise InvalidInput("This training is not over")
+        losses, networks = map(packed, training.hand_over())
+        return jsonify({"id": training.id, "losses": losses, "networks": networks})
+
     @api.post("/noise_diffusion")
     def noise_diffusion():
         """The real points of a training, and their way into the noise."""

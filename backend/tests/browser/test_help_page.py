@@ -4,7 +4,7 @@ from contextlib import contextmanager
 
 import pytest
 from playwright.sync_api import expect
-from test_page import SEEN, address, browser  # noqa: F401
+from test_page import SEEN, address, alone, browser  # noqa: F401
 
 from labs import LABS
 
@@ -33,7 +33,7 @@ def visited(browser, place, **settings):  # noqa: F811
     page.add_init_script(SEEN)
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.goto(place)
+    page.goto(alone(place))
     page.wait_for_function(READY)
     yield page
     context.close()

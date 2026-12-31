@@ -9,7 +9,16 @@ const solving = (text, ranges, steps, data = {}, neurons = 8) => ({
   data: { formula: "", columns: Object.entries(ranges).map(([name, [low, high]]) => ({ name, low, high })), rows: 150, noise: 0, ...data },
 });
 
+/** Different first weights, the same on every computer. */
+const mixed = (names, by, far) => Object.fromEntries(names.map((name, k) => [name, Number(((((k * by) % 1) * 2 - 1) * far).toFixed(2))]));
+const EIGHT = Array.from({ length: 8 }, (_, i) => [`v${i + 1}`, ...Array.from({ length: 10 }, (_, j) => `a${i + 1}_${j + 1}`), `b${i + 1}`]).flat();
+const TEN = Array.from({ length: 10 }, (_, k) => ({ name: `x${k + 1}`, low: 0, high: 1 }));
+
 export const EXAMPLES = [
+  ["Friedman function, ten features", "y depends on x1 to x5 only (Friedman 1991). Dashed: the true function. x1 and x2 interact: drag x1 and the curve of x2 changes. The quadratic effect of x3 is learned last, after step 100. x6 to x10 should stay flat.", {
+    formula: "h[i] = tanh(sum(j, 1, 10, a[i, j]*x[j]) + b[i])\nsum(i, 1, 8, v[i]*h[i]) + c", loss: SQUARED, l2: 0.003, weights: mixed([...EIGHT, "c"], 0.384, 2), walkers: [plain("LBFGS", { memory: 20 })], steps: 200,
+    data: { formula: "10 sin(pi x1 x2) + 20 (x3 - 0.5)^2 + 10 x4 + 5 x5", columns: TEN, rows: 500, noise: 1 },
+  }],
   ["Linear regression with three columns", "Four weights. L-BFGS converges in a few steps, Adam takes longer. The data was generated from 1 + 2 x1 − 3 x2 + 0.5 x3: compare this with the weights on the right.", {
     formula: "w0 + w1*x1 + w2*x2 + w3*x3", loss: SQUARED, weights: { w0: 0, w1: 0, w2: 0, w3: 0 },
     data: { formula: "1 + 2 x1 - 3 x2 + 0.5 x3", features: 3 }, walkers: [adam(0.1), plain("LBFGS")], steps: 200,
@@ -41,6 +50,10 @@ export const EXAMPLES = [
   ["Solving an ODE with a polynomial", "No data. The cost requires dp/dx = −p everywhere and p(0) = 1, and the polynomial approximates the solution e⁻ˣ. Change the equation to solve another one.", {
     formula: "sum(k, 0, 6, a[k]*x^k)", loss: "(diff(p, x) + p)^2 + (p(0) - 1)^2", weights: Object.fromEntries(Array.from({ length: 7 }, (_, k) => [`a${k}`, 0])), data: { formula: "exp(-x)", features: 1, noise: 0, reach: 2 },
     walkers: [adam(0.05), plain("LBFGS")], steps: 300, show: "fit",
+  }],
+  ["Physics-informed loss, twelve rows", "Twelve noisy measurements of an exponential decay. The cost adds the residual of p' = −k p to the squared error, and k is trained with the network. The true k is 0.7. Lower the weight of the residual in Math, and the network overfits.", {
+    formula: "sum(i, 1, 4, v[i]*tanh(a[i]*t + b[i])) + c", loss: "(p - y)^2 / 2 + 1 * (diff(p, t) + k*p)^2", weights: { ...mixed([1, 2, 3, 4].flatMap((i) => [`v${i}`, `a${i}`, `b${i}`]), 0.384, 1.5), c: 0, k: 0.1 },
+    data: { formula: "2 exp(-0.7 t)", columns: [{ name: "t", low: 0, high: 5 }], rows: 12, noise: 0.1, seed: 2 }, walkers: [plain("LBFGS", { memory: 20 })], steps: 200, show: "fit", screens: { row: ["loss", { column: ["maths", "features"] }] },
   }],
   ["A network with two layers", "Two inputs, two layers of five neurons, 51 weights, in three lines. The map shows the prediction, the dots are the data. Where a dot has the colour of the background, the prediction is right.", {
     formula: "h[i] = tanh(sum(j, 1, 2, a[i, j]*x[j]) + b[i])\ng[k] = tanh(sum(i, 1, 5, w[k, i]*h[i]) + d[k])\nsum(k, 1, 5, v[k]*g[k]) + c", loss: SQUARED, data: { formula: "sin(x1) * cos(x2)", features: 2, noise: 0.05, rows: 400 },

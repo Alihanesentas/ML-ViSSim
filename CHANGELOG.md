@@ -2,6 +2,23 @@
 
 ## Not released yet
 
+- **The Playground is a lab:** a model, its data and its training are shown on several screens at once, and pointing at something in one
+  marks it in the others. It begins with the prediction along every feature, the terms of the prediction with their values, and the
+  trajectory on the cost surface. Screens are added with the plus or dragged in, split, stacked and closed. There are 16 of them, among
+  them the loss and its terms, the residual of an equation, basins of attraction, a projection by PCA, UMAP or t-SNE, clusters, outliers,
+  baseline models, cross-validation and a formula search. All other simulations open in the lab as well, with their old addresses.
+- **Data of your own in the lab:** drop a CSV or Excel file, paste cells, draw points or begin with a pattern. Cells can be edited. Nothing is
+  uploaded.
+- **Checks:** a gradient check, convergence, generalization, other initializations, cross-validation, and for equations the error against a
+  solver, the residual at new points and the agreement with other networks.
+- **The plane of the training:** with more than two weights the cost surface is the plane through the final weights in which they moved most.
+- **Test a model of your own:** `playground.html?alone` shows the Playground without the lab, with **Build** and **Test**. A typed-in model meets up to ten ready ones, from the mean to a
+  neural network, on the same rows held back, again and again. The page says which differences are more than luck, how both learn
+  step by step, where a difference comes from, and what speaks against the result.
+- **The page on the internet opens at once:** what every page shows first was calculated beforehand by the same backend, so nobody
+  waits for Python before there is something to see. It comes behind the picture and calculates everything that is changed.
+- **Quicker without a server:** NumPy gets a fast matrix product and quicker loops in the browser. The digits come in a small file and no longer
+  with all of scikit-learn, which saves the six pages with digits a large download. The numbers stay the same up to rounding.
 - **Established names for all pages:** every page, method, example and setting is called what the literature calls it, for example
   *Q-learning and SARSA*, *Kalman and particle filters* or *Network pruning*. The texts on the pages are shorter and use the usual terms.
   The addresses of the pages have not changed, so old links still work.

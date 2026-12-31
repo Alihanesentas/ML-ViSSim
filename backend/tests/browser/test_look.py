@@ -2,7 +2,7 @@
 
 import pytest
 from playwright.sync_api import expect
-from test_page import SEEN, address, browser  # noqa: F401
+from test_page import SEEN, address, alone, browser  # noqa: F401
 
 BACKGROUND = "getComputedStyle(document.body).backgroundColor"
 # How light a drawing is: the middle one of all its dots, on the ground it stands on.
@@ -37,7 +37,7 @@ def test_a_button_changes_the_look_and_the_choice_stays(browser, address, place,
     page.add_init_script(SEEN)
     errors = []
     page.on("pageerror", errors.append)
-    page.goto(f"{address}{place}")
+    page.goto(alone(f"{address}{place}"))
     button = page.get_by_role("button", name="Light theme")
     expect(button).to_have_attribute("aria-pressed", "false")
     assert lightness(page.evaluate(BACKGROUND)) < 40
@@ -47,7 +47,7 @@ def test_a_button_changes_the_look_and_the_choice_stays(browser, address, place,
     assert lightness(page.evaluate(BACKGROUND)) > 200
     if picture:
         assert page.evaluate(LIGHT, picture) > 150
-    page.goto(f"{address}maze.html")
+    page.goto(alone(f"{address}maze.html"))
     assert lightness(page.evaluate(BACKGROUND)) > 200
     page.get_by_role("button", name="Light theme").click()
     assert lightness(page.evaluate(BACKGROUND)) < 40
@@ -60,7 +60,7 @@ def test_a_button_changes_the_look_and_the_choice_stays(browser, address, place,
 def test_the_shadows_of_a_surface_come_from_its_heights(browser, address):  # noqa: F811
     page = browser.new_page()
     page.add_init_script(SEEN)
-    page.goto(address)
+    page.goto(alone(address))
     flat, pit, wall = page.evaluate(
         """async () => {
             const { SUN, daylight } = await import("/js/surface/relief.js"), n = 61;

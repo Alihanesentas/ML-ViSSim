@@ -8,8 +8,10 @@ import numpy as np
 
 from core.errors import InvalidInput
 from core.expressions import FUNCTIONS, OPERATIONS, PAIRS, Jet, _call, as_jet
+from core.written import write
 
 MOST_STEPS = 6000
+OFTEN = 20  # after so many times it pays to write a program out
 
 
 def _gauss(v):
@@ -231,14 +233,26 @@ class Program:
         self.steps = [_moved(graph.steps[at], place) for at in below]
         self.names = tuple(step[1] for step in self.steps if step[0] == "name")
         self._marks = [place.get(at) for at in marks]
+        self._asked, self._written = 0, {}
 
     def __call__(self, values: dict):
-        return self._run(values)[-1]
+        return self.with_marks(values)[0]
 
     def with_marks(self, values: dict) -> tuple:
         """The result, and the value at every mark. One that is not on the way has None."""
+        if written := self._by_hand(None, values):
+            return written(values)
         kept = self._run(values)
         return kept[-1], [None if at is None else kept[at] for at in self._marks]
+
+    def _by_hand(self, wanted: frozenset | None, values: dict):
+        """The steps as written lines, once they have been asked for often enough."""
+        self._asked += 1
+        if self._asked <= OFTEN or any(isinstance(value, Jet) for value in values.values()):
+            return None
+        if wanted not in self._written:
+            self._written[wanted] = write(self.steps, CALLS, PAIRS, COMPARE, wanted, self._marks)
+        return self._written[wanted]
 
     def _run(self, values: dict) -> list:
         kept = []
@@ -262,6 +276,8 @@ class Program:
 
     def value_and_slopes(self, values: dict, wanted) -> tuple:
         """The result and its exact slope in every wanted name, by going back through the steps."""
+        if written := self._by_hand(frozenset(wanted), values):
+            return written(values)
         kept, needed = self._run(values), []
         for step in self.steps:
             own = step[0] == "name" and step[1] in wanted

@@ -1,6 +1,7 @@
 """Networks that read real handwritten digits, and what they see in them."""
 
 from functools import lru_cache
+from pathlib import Path
 
 import numpy as np
 
@@ -9,16 +10,19 @@ from labs.slopes import Adam, Layers, Value
 
 SIDE = 8
 BOX = (0, 0, 16, 9)
+FILE = Path(__file__).parent.parent / "services" / "data" / "digits.npz"
 
 
 @lru_cache(maxsize=1)
 def pictures():
-    """1797 digits of 8 x 8 dots, written by 43 people (UCI, in scikit-learn). Values from 0 to 1."""
-    from sklearn.datasets import load_digits
+    """1797 digits of 8 x 8 dots, written by 13 people (UCI). Values from 0 to 1.
 
-    data = load_digits()
-    order = np.random.default_rng(0).permutation(len(data.target))
-    return data.data[order] / 16, data.target[order]
+    They are those of scikit-learn, in a file of their own: without a server its package is large.
+    """
+    with np.load(FILE) as kept:
+        dots, digit = kept["dots"].astype(float), kept["digit"].astype(int)
+    order = np.random.default_rng(0).permutation(len(digit))
+    return dots[order] / 16, digit[order]
 
 
 def _data(s):

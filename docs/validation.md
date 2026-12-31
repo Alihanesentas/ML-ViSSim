@@ -190,6 +190,8 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 | Knowledge distillation: great heat | the limit in the paper of Hinton, Vinyals and Dean | `test_teacher_lab.py::test_great_heat_compares_the_numbers_themselves` |
 | Integrals in formulas | `quad` of SciPy | `test_script.py::test_an_integral_is_the_one_of_scipy` |
 | Typed-in line, ridge, lasso, logistic regression | NumPy, scikit-learn | `test_playground.py::test_a_penalty_gives_the_ridge_and_the_lasso_of_scikit_learn` |
+| Test of a typed-in line | scikit-learn on the same splits | `test_fair_test.py::test_a_line_of_ones_own_is_the_linear_regression_of_scikit_learn` |
+| Test: the interval of a difference | the formula of Nadeau and Bengio with SciPy | `test_fair_test.py::test_the_interval_is_the_one_of_nadeau_and_bengio` |
 | <a id="groups-means"></a>k-means | scikit-learn from the same start | `test_clusters.py::test_k_means_never_gets_worse_and_ends_like_scikit_learn` |
 | <a id="groups-mixture"></a>Mixture of Gaussians | scikit-learn from the same start | `test_clusters.py::test_the_mixture_ends_like_scikit_learn` |
 | <a id="groups-density"></a>DBSCAN | scikit-learn | `test_clusters.py::test_dbscan_finds_the_groups_of_scikit_learn` |

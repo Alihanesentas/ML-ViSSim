@@ -9,6 +9,7 @@ keep their own terms.
 |---|---|---|
 | `frontend/vendor/` | [three.js](https://threejs.org) | MIT, see [`LICENSE-three`](frontend/vendor/LICENSE-three) |
 | `frontend/vendor/barlow-*.woff2` | [Barlow](https://github.com/jpt/barlow) | SIL Open Font License 1.1, see [`LICENSE-barlow`](frontend/vendor/LICENSE-barlow) |
+| `exp` and `tanh` in `standalone/python/loops.c` | the numbers of the formulas in the [Cephes](https://www.netlib.org/cephes/) library by Stephen L. Moshier | free to use, as its author says |
 | `frontend/vendor/stix-two*.woff2` | [STIX Two](https://github.com/stipub/stixfonts), reduced to the characters the pages use | SIL Open Font License 1.1, see [`LICENSE-stix-two`](frontend/vendor/LICENSE-stix-two) |
 
 ## Data that other people collected
@@ -17,17 +18,7 @@ All other data is made by the app itself, by chance and from a seed.
 
 | Data | Where | From | Terms |
 |---|---|---|---|
-| 1797 handwritten digits of 8 × 8 dots | *Reading digits* and five more pages. Not in this repository, scikit-learn brings them | E. Alpaydin and C. Kaynak (1998), [Optical Recognition of Handwritten Digits](https://doi.org/10.24432/C50P49), UCI Machine Learning Repository | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app divides the values by 16 and shuffles the rows |
-| 52 places in Berlin | *Ants find the way*, in `backend/labs/ants.py` | `berlin52` by M. Grötschel in [TSPLIB](https://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/), collected by G. Reinelt | The library states none |
-| Furs of hares and lynx, 1900 to 1920 | *Finding the law*, in `backend/labs/law.py` | Records of the Hudson's Bay Company after C. G. Hewitt, *The Conservation of the Wild Life of Canada* (1921), as in a [case study of Stan](https://mc-stan.org/learn-stan/case-studies/lotka-volterra-predator-prey.html) | Counts from 1921. Nothing else was taken from the study |
-
-## Data that other people collected
-
-All other data is made by the app itself, by chance and from a seed.
-
-| Data | Where | From | Terms |
-|---|---|---|---|
-| 1797 handwritten digits of 8 × 8 dots | *Reading digits* and five more pages. Not in this repository, scikit-learn brings them | E. Alpaydin and C. Kaynak (1998), [Optical Recognition of Handwritten Digits](https://doi.org/10.24432/C50P49), UCI Machine Learning Repository | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app divides the values by 16 and shuffles the rows |
+| 1797 handwritten digits of 8 × 8 dots | *Reading digits* and five more pages, in `backend/services/data/digits.npz`. Only the file format is another one | E. Alpaydin and C. Kaynak (1998), [Optical Recognition of Handwritten Digits](https://doi.org/10.24432/C50P49), UCI Machine Learning Repository | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app divides the values by 16 and shuffles the rows |
 | 52 places in Berlin | *Ants find the way*, in `backend/labs/ants.py` | `berlin52` by M. Grötschel in [TSPLIB](https://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/), collected by G. Reinelt | The library states none |
 | Furs of hares and lynx, 1900 to 1920 | *Finding the law*, in `backend/labs/law.py` | Records of the Hudson's Bay Company after C. G. Hewitt, *The Conservation of the Wild Life of Canada* (1921), as in a [case study of Stan](https://mc-stan.org/learn-stan/case-studies/lotka-volterra-predator-prey.html) | Counts from 1921. Nothing else was taken from the study |
 

@@ -4,7 +4,7 @@ import { showChecked } from "../core/checked.js";
 import { showCompany } from "../core/company.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
-import { running } from "../core/formula.js";
+import { running, worked } from "../core/formula.js";
 import { $, clock, connectKeys, connectSteps, connectTabs, floats, openTab, say } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { plot } from "../core/plot.js";
@@ -23,6 +23,10 @@ import { colorOfEquation, drawFound, drawInside, drawShares, prepareInside } fro
 import { between } from "./table.js";
 import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
+import { LEAST, changes, plain, sheetFrom, sheetOf } from "./sheet.js";
+import { textOfExcel } from "./xlsx.js";
+import { alone, begin, forTable, layOut, showLab, showSheet, stepLab, visit } from "./lab.js";
+import { connectTest, leaveTest, showTest, testOf } from "./test.js";
 
 const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
 const MORE = [...COLORS, "--way-5", "--way-6"].map((name) => `var(${name})`);
@@ -47,16 +51,30 @@ const DATA = { kind: "made", formula: "sin(x)", features: 1, rows: 200, noise: 0
 // Weights nobody has chosen begin with different numbers, or equal neurons would stay equal for ever.
 const FIRST = [0.5, -0.3, 0.8, -0.6, 0.2, -0.9, 0.4];
 const firstOf = (k) => FIRST[k] ?? Number((((k * 0.618) % 1) * 2 - 1).toFixed(2));
+const KEPT = "lab-table", FORMATS = /\.(csv|tsv|txt|xlsx)$/i;
 const WAIT = 600; // milliseconds after the last change of a formula
 
-const planOf = (plan) => structuredClone({ law: null, constants: {}, equations: [], fixed: [], axes: null, steps: 300, pieces: 1, batch: 0, l1: 0, l2: 0, spread: 2, show: "space", sides: null, weights: {}, ...plan, data: { ...DATA, ...plan.data } });
+const planOf = (plan) => structuredClone({ turn: null, screens: null, law: null, constants: {}, equations: [], fixed: [], axes: null, steps: 300, pieces: 1, batch: 0, l1: 0, l2: 0, spread: 2, show: "space", sides: null, weights: {}, mode: "build", ...plan, test: testOf(plan.test), data: { ...DATA, ...plan.data } });
 const state = { catalog: null, plan: planOf(EXAMPLES[0][2]), names: [], table: null, result: null, time: 0, playing: false, through: null, reading: null, field: null, look: {} };
 const scene = new Scene($("surface"), $("labels"), { names: ["", "", "cost"], notes: true });
 const algorithm = (walker) => state.catalog.algorithms.find((a) => a.name === walker.algorithm);
-const columns = () => (state.plan.data.kind === "table" ? (state.table?.columns ?? []).map(({ name }) => name).filter((name) => name !== state.plan.data.target)
+const columns = () => [...ownColumns(), ...(state.plan.data.added ?? []).flatMap(({ count }) => Array.from({ length: count - 1 }, (_, k) => `g${k + 2}`))];
+const ownColumns = () => (state.plan.data.kind === "table" ? (state.table?.columns ?? []).map(({ name }) => name).filter((name) => name !== state.plan.data.target)
   : state.plan.data.columns ? state.plan.data.columns.map(({ name }) => name) : state.plan.data.features === 1 ? ["x"] : Array.from({ length: state.plan.data.features }, (_, k) => `x${k + 1}`));
 
 // ---- Asking the backend
+
+/** What the backend gets of a plan. */
+function asked(plan) {
+  const { kind, ...data } = plan.data, { mode, test, screens, turn: _, ...rest } = plan;
+  const { turn } = plan;
+  if (turn) {
+    // What stands in the settings now holds from this step on, and what stood there before up to it.
+    const others = Object.entries(plan.weights).filter(([name, value]) => value !== turn.shown[name]);
+    Object.assign(rest, turn.first, { turn: { step: turn.step, weights: Object.fromEntries(others), walkers: plan.walkers } });
+  }
+  return { ...rest, data: kind === "table" ? { kind, content: state.table?.content ?? "", target: data.target, scaled: data.scaled, share: data.share, seed: data.seed, added: data.added } : { kind, ...data } };
+}
 
 let working = false, again = false;
 async function update(then) {
@@ -69,10 +87,12 @@ async function update(then) {
     again = false;
     try {
       if (!(await understand())) break;
-      const { plan } = state, { kind, ...data } = plan.data, body = { ...plan, through: state.through, data: kind === "table" ? { kind, content: state.table?.content ?? "", target: data.target, scaled: data.scaled, share: data.share, seed: data.seed } : { kind, ...data } };
+      const { plan } = state, body = { ...asked(plan), through: state.through, ground: alone ? "weights" : "way" };
       const result = await post("run_playground", body);
       if (again) continue;
-      state.asked = structuredClone(body);
+      // The screens ask about the model they show, also while another one is on its way.
+      const { through: _, ground, ...sent } = body;
+      state.asked = structuredClone(sent);
       show(result, plan);
       say("");
     } catch (error) {
@@ -86,6 +106,7 @@ async function update(then) {
   const { then: next } = update;
   update.then = null;
   if (state.result) next?.();
+  if (state.plan.mode === "test") showTest();
 }
 
 /** Which names are weights. New ones get a first value, and those that are gone are forgotten. */
@@ -130,8 +151,104 @@ function changed(then) {
 function remember() {
   const { learns, ...plan } = state.plan;
   // A table stays on this computer, so an address cannot bring it back.
-  history.replaceState(null, "", plan.data.kind === "table" ? location.pathname : `#${encodeURIComponent(JSON.stringify(plan))}`);
+  const own = plan.data.kind === "table";
+  history.replaceState(null, "", own ? location.pathname : `#${encodeURIComponent(JSON.stringify(plan))}`);
+  // It is there again after a reload, as long as this tab is open.
+  try { if (own && state.table?.sheet) sessionStorage.setItem(KEPT, JSON.stringify({ plan, sheet: state.table.sheet })); else sessionStorage.removeItem(KEPT); } catch { /* It is too large, or this browser keeps nothing. */ }
 }
+
+/** Somebody stops at a step and changes something there. The settings then speak of that step. */
+function stepIn() {
+  const { plan, result } = state;
+  if (plan.turn) return stepOut(changed);
+  const step = Math.floor(state.time), shown = Object.fromEntries(Object.entries(valuesOf(result.runs[0])).map(([name, value]) => [name, Number(value.toPrecision(6))]));
+  play(false);
+  plan.turn = { step, shown, first: structuredClone({ weights: plan.weights, walkers: plan.walkers }) };
+  plan.weights = { ...shown };
+  showTurn();
+}
+function stepOut(then) {
+  const { plan } = state;
+  if (plan.turn) { Object.assign(plan, plan.turn.first, { turn: null }); showTurn(); }
+  then?.();
+}
+function showTurn() {
+  const { turn } = state.plan;
+  $("weights").closest("fieldset").querySelector("legend").firstChild.textContent = turn ? `Weights at step ${turn.step}` : "Weights at the start";
+  for (const id of ["shuffle", "take", "spread"]) $(id).hidden = !!turn;
+  showWeights();
+  showWalkers();
+  stepLab();
+}
+
+// ---- One model against the one before: a column that another screen has found, or a term that is switched off
+
+/** What stands now stays to compare with, until it is taken back or the next change comes. */
+function another(label, change) {
+  stepOut();
+  const plan = structuredClone(state.plan);
+  state.earlier = { label, plan, result: state.result };
+  change(state.plan);
+  open(state.plan);
+  changed();
+}
+
+function takeBack() {
+  const { plan } = state.earlier;
+  state.earlier = null;
+  open({ ...plan, screens: state.plan.screens });
+  changed();
+}
+
+/** Back to an entry of the history. The screens stay where they are. */
+function restore({ full, table }) {
+  play(false);
+  state.earlier = null;
+  state.table = table;
+  open({ ...structuredClone(full), screens: state.plan.screens });
+  changed();
+}
+
+/** Every group but the first gets a column and a weight of its own. They begin at 0, so the model begins as it was. */
+function addGroups({ count }) {
+  another(`with ${count} clusters`, (plan) => {
+    const terms = (n) => Array.from({ length: n - 1 }, (_, k) => ` + u${k + 2}*g${k + 2}`).join("");
+    for (const old of plan.data.added ?? []) plan.formula = plan.formula.replace(terms(old.count), "");
+    plan.data.added = [{ kind: "groups", count }];
+    plan.formula += terms(count);
+    for (let k = 2; k <= count; k++) plan.weights[`u${k}`] = 0;
+  });
+}
+
+/** A formula that a screen has found becomes the model, with the weights it was found with. */
+function useFormula(formula, found, label) { const weights = Object.fromEntries(Object.entries(found).map(([name, w]) => [name, Number(w.toPrecision(4))])); another(label, (plan) => Object.assign(plan, { formula, weights, fixed: [], off: {}, axes: null, data: { ...plan.data, added: [] } })); }
+
+/** A term is off while the weight in front of it is 0 and does not learn. */
+function switchTerm(name) {
+  const off = state.plan.off ?? {}, on = name in off;
+  if (!on && state.plan.fixed.length + 1 >= Object.keys(state.plan.weights).length) return say("At least one weight has to be learned.");
+  another(`${on ? "with" : "without"} ${name}`, (plan) => {
+    plan.off = { ...off };
+    if (on) { plan.weights[name] = off[name]; plan.fixed = plan.fixed.filter((one) => one !== name); delete plan.off[name]; }
+    else { plan.off[name] = plan.weights[name]; plan.weights[name] = 0; plan.fixed = [...plan.fixed, name]; }
+  });
+}
+
+/** An equation that costs nothing is not asked any more. */
+function switchEquation(n) {
+  const kept = state.plan.offEquations ?? {}, on = n in kept, { text } = state.plan.equations[n];
+  another(`${on ? "with" : "without"} ${text}`, (plan) => {
+    plan.offEquations = { ...kept };
+    if (on) { plan.equations[n].weight = kept[n]; delete plan.offEquations[n]; }
+    else { plan.offEquations[n] = plan.equations[n].weight; plan.equations[n].weight = 0; }
+  });
+}
+
+/** How much an equation counts. */
+function weighEquation(n, weight) { another(`${weight} × ${state.plan.equations[n].text}`, (plan) => { plan.equations[n].weight = weight; }); }
+
+/** The cost without one of its terms. */
+function dropLoss(change) { another("another cost", (plan) => Object.assign(plan, change)); }
 
 function show(result, plan) {
   const { learned, runs, reading } = result, count = learned.length;
@@ -139,14 +256,15 @@ function show(result, plan) {
     const flat = floats(run.path), steps = run.cost.length;
     return { ...run, color: COLORS[k], name: nameOf(plan.walkers[k], plan.walkers), path: Array.from({ length: steps }, (_, step) => flat.subarray(step * count, (step + 1) * count)) };
   });
-  const before = state.result;
+  const before = state.result, old = result.before.map((run, k) => { const flat = floats(run.path), steps = run.cost.length; return { ...run, color: COLORS[k], path: Array.from({ length: steps }, (_, step) => flat.subarray(step * count, (step + 1) * count)) }; });
   state.checked = null;
   state.shownFormula = plan.formula;
-  state.result = { ...result, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), truth: result.truth && (result.truth.axes ? between(result.truth) : running(result.truth)), solution: result.truth?.axes ? "Numerical solution" : "Known solution", solves: reading.equations.length > 0, each: reading.equations.map(running), inside: prepareInside(result.inside), equations: plan.equations, begins: result.begins, grown: result.grown, made: plan.law && plan.constants, spans: plan.data.kind === "made" ? structuredClone(plan.data.columns) : null, used: reading.columns };
+  showSmall();
+  state.result = { ...result, before: old, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), program: reading.program, steps: worked(reading.program), cost: reading.cost, costs: worked(reading.cost), truth: result.truth && (result.truth.axes ? between(result.truth) : running(result.truth)), solution: result.truth?.axes ? "Numerical solution" : "Known solution", solves: reading.equations.length > 0, each: reading.equations.map(running), inside: prepareInside(result.inside), equations: plan.equations, begins: result.begins, grown: result.grown, made: plan.law && plan.constants, spans: plan.data.kind === "made" ? structuredClone(plan.data.columns) : null, used: reading.columns };
   $("time").max = Math.max(state.result.last, 1);
   for (const id of ["stage", "facts", "record"]) $(id).inert = false;
   const { surface, axes } = result;
-  if (surface) {
+  if (surface && axes) {
     scene.names = [...axes, "cost"];
     const lowest = Math.min(...surface.cost.flat());
     const same = before?.surface && JSON.stringify(before.surface) === JSON.stringify(surface);
@@ -187,6 +305,7 @@ function show(result, plan) {
   setTime(state.playing ? state.time : state.result.last);
   showPieces();
   showHand();
+  showLab();
 }
 
 // ---- Can the answer be trusted?
@@ -284,6 +403,7 @@ function setTime(time) {
   const end = askedUpTo(k);
   $("now").textContent = `Step ${k} of ${result.last}${end === null ? "" : `, ${result.begins} up to ${short(end, 3)}`}`;
   // Standing still, the balls glide to their step. They follow the clock while it runs.
+  if (!alone) return stepLab();
   if (!$("space").hidden) scene.setTime(state.time, !state.playing);
   if (state.shown?.result === result && state.shown.k === k) return;
   state.shown = { result, k };
@@ -594,10 +714,12 @@ function writing(how) {
   for (const radio of document.getElementsByName("writing")) radio.checked = radio.value === how;
 }
 
-let waiting;
+let waiting = null;
 /** A formula was changed by hand. As long as a box is empty nothing can be calculated. */
 function edited(field, text) {
   clearTimeout(waiting);
+  waiting = null;
+  if (state.plan.turn) stepOut();
   field.set(text);
   $(field.name).value = text;
   if (field.name === "loss") showGoal();
@@ -608,7 +730,7 @@ function edited(field, text) {
   if (open) { $("read").textContent = "Fill the empty boxes. Tab moves to the next one."; return; }
   $("example").value = "";
   $("example-text").textContent = "";
-  waiting = setTimeout(changed, WAIT);
+  waiting = setTimeout(() => { waiting = null; changed(); }, WAIT);
 }
 
 function showGoal() {
@@ -633,6 +755,24 @@ function showGoal() {
   $("losses").value = state.catalog.losses.some((loss) => same(loss.formula, plan.loss)) ? state.catalog.losses.find((loss) => same(loss.formula, plan.loss)).formula : "";
   $("formula-field").querySelector(".line:last-child .front")?.replaceChildren(learn ? "p =" : "cost =");
   $("rule-field").querySelector(".front").replaceChildren(goal === "solve" ? "p =" : "y =");
+  $("modes").hidden = goal !== "learn";
+  if (goal !== "learn" && plan.mode === "test") showMode("build");
+}
+
+/** Building a model, or testing it against ready ones. */
+function showMode(mode) {
+  const test = mode === "test", { plan } = state;
+  plan.mode = mode;
+  if (test) play(false);
+  document.body.dataset.mode = mode;
+  for (const radio of document.getElementsByName("mode")) radio.checked = radio.value === mode;
+  const small = test || folds();
+  $("bench").classList.toggle("folded", small);
+  $("small-formula").hidden = !small;
+  showSmall();
+  $("small-formula").title = test ? "Back to building it" : "Open it to change the formula";
+  if (test) showTest(); else { leaveTest(); if (state.result) redraw(); }
+  remember();
 }
 // ---- Equations that the prediction has to fulfil
 
@@ -750,13 +890,14 @@ function showSpans() {
   $("name-columns").hidden = named;
   for (const name of ["features", "reach"]) $("data-controls").querySelector(`[data-name=${name}]`).hidden = named;
   if (!named) return $("spans").replaceChildren();
-  const box = (column, key, what) => element("input", { type: key === "name" ? "text" : "number", step: "any", required: true, readonly: key === "name" && !!state.plan.law, value: column[key], maxlength: 20, "aria-label": `${what} of ${column.name}`, onchange: (event) => {
+  const box = (column, key, what) => element("input", { type: key === "name" ? "text" : "number", step: "any", required: true, readonly: key === "name" && !!state.plan.law, value: column[key], maxlength: 20, title: what, "aria-label": `${what} of ${column.name}`, onchange: (event) => {
     if (!event.target.reportValidity()) return;
     column[key] = key === "name" ? event.target.value.trim() : event.target.valueAsNumber;
     palette.show();
     if (key === "name") changed(); else moved();
   } });
-  $("spans").replaceChildren(...data.columns.map((column, k) => element("div", { class: "span" }, box(column, "name", "Name"), "from", box(column, "low", "Start"), "to", box(column, "high", "End"),
+  const kinds = { even: "real", whole: "integer", two: "binary" }, kindOf = (column) => element("select", { "aria-label": `Values of ${column.name}`, title: "Real numbers, integers, or only the two ends", onchange: ({ target }) => { column.kind = target.value; changed(); } }, ...Object.entries(kinds).map(([value, label]) => element("option", { value, selected: value === (column.kind ?? "even") }, label)));
+  $("spans").replaceChildren(...data.columns.map((column, k) => element("div", { class: "span" }, box(column, "name", "Name"), "from", box(column, "low", "Start"), "to", box(column, "high", "End"), ...(state.plan.law ? [] : [kindOf(column)]),
     element("button", { type: "button", class: "remove", "aria-label": `Remove ${column.name}`, disabled: data.columns.length < 2 || !!state.plan.law, onclick: () => { data.columns.splice(k, 1); showAll(); changed(); } }, "×"))),
   element("button", { type: "button", hidden: data.columns.length > 5 || !!state.plan.law, onclick: () => {
     const free = ["x", "t", "z", "r", "q", "u", "s"].find((name) => !columns().includes(name) && !(name in state.plan.weights)) ?? `x${data.columns.length + 1}`;
@@ -768,13 +909,20 @@ function showSpans() {
 
 const same = (one, other) => one.replace(/\s/g, "") === other.replace(/\s/g, "");
 
+/** Whether somebody has made the part above the pictures small. */
+/** The lab begins with one line, and the page by itself with the open formula. Each remembers its own. */
+const FOLDED = alone ? "playground-alone-folded" : "playground-folded";
+function folds() {
+  try { const kept = localStorage.getItem(FOLDED); return alone ? !!kept : kept !== ""; } catch { return !alone; /* Then the lab begins with one line. */ }
+}
+
 /** Makes the formula and its signs a single line, or opens them again. */
 function folded(small) {
   $("bench").classList.toggle("folded", small);
   $("fold").setAttribute("aria-expanded", !small);
   $("small-formula").hidden = !small;
   if (small) showSmall();
-  try { localStorage.setItem("playground-folded", small ? "1" : ""); } catch { /* Not every browser keeps things. */ }
+  try { localStorage.setItem(FOLDED, small ? "1" : ""); } catch { /* Not every browser keeps things. */ }
 }
 function showSmall() {
   if ($("small-formula").hidden) return;
@@ -811,8 +959,11 @@ function connectFormulas() {
     editor.host.focus();
   });
   $("fold").addEventListener("click", () => folded(!$("bench").classList.contains("folded")));
-  $("small-formula").addEventListener("click", () => { folded(false); editors.formula.host.focus(); });
-  try { if (localStorage.getItem("playground-folded") === "1") folded(true); } catch { /* Then it begins open. */ }
+  $("small-formula").addEventListener("click", () => { if (state.plan.mode === "test") return showMode("build"); folded(false); editors.formula.host.focus(); });
+  if (folds()) folded(true);
+  for (const radio of document.getElementsByName("mode")) radio.addEventListener("change", () => showMode(radio.value));
+  connectTest({ plan: () => state.plan, body: () => asked(state.plan), learner: () => nameOf(state.plan.walkers[0], [state.plan.walkers[0]]), busy: () => working || waiting !== null, changed: remember,
+    learnWith: (name) => { state.plan.walkers[0] = fresh(name); showWalkers(); changed(); } });
   for (const radio of document.getElementsByName("writing")) radio.addEventListener("change", () => {
     writing(radio.value);
     for (const field of FIELDS) bring(field);
@@ -877,12 +1028,14 @@ function jump(change) {
 }
 
 function join(name) {
+  stepOut();
   state.plan.walkers.push(fresh(name));
   showWalkers();
   update();
 }
 
 function leave(i) {
+  stepOut();
   state.plan.walkers.splice(i, 1);
   showWalkers();
   update();
@@ -907,7 +1060,9 @@ function connect() {
   const groups = [["Models", ([, , plan]) => !plan.law], ["Equations, solved by a network", ([, , plan]) => plan.law]];
   $("example").append(...groups.map(([label, fits]) => element("optgroup", { label }, ...EXAMPLES.flatMap((one, i) => (fits(one) ? [element("option", { value: i }, one[0])] : [])))));
   $("example").addEventListener("change", (event) => {
-    const [, text, plan] = EXAMPLES[event.target.value];
+    state.earlier = null;
+    const [name, text, plan] = EXAMPLES[event.target.value];
+    state.title = name;
     open(planOf(plan));
     $("example-text").textContent = text;
     play(false);
@@ -939,7 +1094,10 @@ function connect() {
     });
   }
   $("file").addEventListener("change", readFile);
-  $("target").addEventListener("change", (event) => { state.plan.data.target = event.target.value; beginWith(columns()); });
+  $("target").addEventListener("change", (event) => {
+    const { labels, columns: found, sheet } = state.table, { from } = labels[found.findIndex(({ name }) => name === event.target.value)];
+    changeSheet((one) => { one.target = from; one.columns[from].use = true; }, `target ${sheet.columns[from].name}`);
+  });
   $("scaled").addEventListener("change", (event) => { state.plan.data.scaled = event.target.checked; changed(); });
   $("add").addEventListener("click", () => {
     const { walkers } = state.plan, next = ["LBFGS", "Adam", "Momentum", "CMAES"].find((name) => !walkers.some((w) => w.algorithm === name));
@@ -961,8 +1119,8 @@ function connect() {
   $("save").addEventListener("click", save);
   filmButton($("film"), story, say);
   onTheme(() => { scene.recolour(); redraw(); });
-  connectTabs(redraw);
-  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); } }, () => state.result, (key, down) => (!down || !$("space").hidden) && scene.cameras.press(key, down));
+  connectTabs(() => (state.plan.mode === "test" ? showTest() : redraw()));
+  connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(1), ArrowLeft: () => jump(-1), r: () => { play(false); setTime(0); } }, () => state.result && state.plan.mode !== "test", (key, down) => (!down || (!$("space").hidden && state.plan.mode !== "test")) && scene.cameras.press(key, down));
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record", "space"]) watcher.observe($(id));
 }
@@ -972,6 +1130,8 @@ function open(plan) {
   state.plan = plan;
   state.names = Object.keys(plan.weights);
   showAll();
+  showMode(alone && plan.loss && !plan.equations.length && !plan.law ? plan.mode : "build");
+  layOut(plan);
 }
 
 /** Other columns need another formula: a weight for each of the first ones, and one alone. */
@@ -993,22 +1153,99 @@ function beginWith(names) {
   changed();
 }
 
+// ---- A table of one's own: from a file, from a spreadsheet, or drawn
+
+let marks = 0;
+/**
+ * What somebody has brought becomes the data. The model stays as long as its columns are still there. Otherwise one is made that
+ * fits them, so that there is something to see at once.
+ */
+async function useSheet(sheet, label = sheet.title, fresh = false) {
+  let made, found;
+  try {
+    made = plain(sheet);
+    ({ columns: found } = await post("read_table", { content: made.content }));
+  } catch (error) {
+    say(error.message);
+    return false;
+  }
+  const { plan, table: old } = state, { name: target } = found.at(-1), names = found.map(({ name }) => name), had = plan.data.kind === "table" && old;
+  const stays = !fresh && had && plan.data.target === target && !plan.law && (state.reading?.columns ?? []).every((name) => names.includes(name)) && old.sheet?.drawn === sheet.drawn && old.two === made.two;
+  state.table = { ...made, sheet, columns: found, mark: ++marks };
+  state.earlier = null;
+  state.title = label;
+  if (!plan.data.target || !stays) Object.assign(plan.data, { kind: "table", target, scaled: !sheet.drawn, added: [] });
+  noteTable();
+  showSheet();
+  if (stays) { showAll(); changed(); } else firstModel(names.slice(0, -1), sheet.drawn);
+  say("");
+  return true;
+}
+
+/** What was read from the table, in a line. */
+function noteTable() {
+  const { sheet, kept, columns: found, notes } = state.table;
+  $("file-note").textContent = `${sheet.title ? `${sheet.title}: ` : ""}${kept.length.toLocaleString("en")} rows, ${found.length} columns. ${notes.join(" ")}`;
+}
+
+/** Something to look at from the first moment: a small network for one or two drawn columns, or else a line through every column. */
+function firstModel(names, drawn) {
+  const { plan, catalog, table } = state, units = Array.from({ length: drawn === "curve" ? 4 : 6 }, (_, k) => k + 1);
+  if (plan.law) return beginWith(names);
+  const formula = drawn === "curve" ? "sum(i, 1, 4, v[i]*tanh(a[i]*x + b[i])) + c" : drawn ? "sum(i, 1, 6, v[i]*tanh(a[i]*x1 + d[i]*x2 + b[i])) + c" : null, last = names.slice(0, 10);
+  const weights = drawn ? Object.fromEntries([...units.flatMap((k) => [`v${k}`, `a${k}`, ...(drawn === "classes" ? [`d${k}`] : []), `b${k}`]), "c"].map((name, k) => [name, firstOf(k)])) : Object.fromEntries([["w0", table.two ? 0 : Number(table.mean.toPrecision(4))], ...last.map((_, k) => [`w${k + 1}`, 0])]);
+  const loss = catalog.losses.find(({ formula: one }) => one.includes("softplus") === !!table.two);
+  Object.assign(plan, { formula: formula ?? `w0 + ${last.map((name, k) => `w${k + 1}*${name}`).join(" + ")}`, weights, fixed: [], off: {}, axes: null, sides: null, equations: [], loss: loss.formula, l1: 0, l2: drawn === "classes" ? 0.0002 : 0, batch: 0, turn: null, steps: drawn ? 200 : 60, walkers: [{ algorithm: "LBFGS", settings: { ...fresh("LBFGS").settings, memory: 20 } }] });
+  $("example-text").textContent = "";
+  $("example").value = "";
+  plan.screens = forTable() ?? plan.screens;
+  open(plan);
+  changed();
+}
+
+/** Changes a copy, because the history keeps the tables of before. */
+function changeSheet(change, label) {
+  if (!state.table?.sheet) return;
+  const sheet = structuredClone(state.table.sheet);
+  change(sheet);
+  return useSheet(sheet, label);
+}
+
+/** The rows of a formula become a table that can be edited. */
+function ownSheet() {
+  const { seen } = state.result, names = Object.keys(seen.columns).filter((name) => ownColumns().includes(name));
+  useSheet(sheetOf({ ...Object.fromEntries(names.map((name) => [name, seen.columns[name]])), y: seen.y }, "rows"), "a table of its own", true);
+}
+
+async function takeFile(file) {
+  if (!file) return;
+  if (!FORMATS.test(file.name)) return say(`${file.name} is no table. CSV, TSV and Excel files (.xlsx) can be opened.`);
+  if (file.size > 5e6) return say("The table is larger than 5 MB.");
+  try {
+    const buffer = await file.arrayBuffer();
+    let text = /xlsx$/i.test(file.name) ? await textOfExcel(buffer) : new TextDecoder().decode(buffer);
+    // Older programs on Windows write ş, ğ and ü in their own way.
+    if (text.includes("\ufffd")) text = new TextDecoder("windows-1254").decode(buffer);
+    await useSheet(sheetFrom(text, file.name), file.name, true);
+  } catch (error) { say(error.message); }
+}
+
+async function takeText(text) {
+  try { await useSheet(sheetFrom(text, "Pasted cells"), "cells pasted", true); } catch (error) { say(error.message); }
+}
+
 async function readFile(event) {
   const [file] = event.target.files;
-  if (!file) return;
-  if (file.size > 5e6) return say("The table is larger than 5 MB.");
-  const content = await file.text();
-  try {
-    const { columns: found, rows } = await post("read_table", { content });
-    state.table = { content, columns: found };
-    Object.assign(state.plan.data, { kind: "table", target: found.at(-1).name });
-    $("file-note").textContent = `${file.name}: ${rows} complete rows, ${found.length} numeric columns`;
-    beginWith(columns());
-  } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-    say(error.message);
-  }
+  await takeFile(file);
   event.target.value = "";
+}
+
+/** The table of this tab from before a reload. */
+function keptTable() {
+  try {
+    const { plan, sheet } = JSON.parse(sessionStorage.getItem(KEPT)), made = plain(sheet);
+    return { plan, table: { ...made, sheet, mark: ++marks } };
+  } catch { return null; }
 }
 
 function save() {
@@ -1040,28 +1277,47 @@ function recall() {
       ...training, formula: kept.formula, loss: kept.loss, weights: numbers(kept.weights), walkers: walkers.length ? walkers : [fresh("Adam")], data,
       fixed: Array.isArray(kept.fixed) ? kept.fixed.filter((name) => typeof name === "string") : [], axes: Array.isArray(kept.axes) ? kept.axes : null,
       steps: Number.isInteger(kept.steps) && kept.steps >= 10 && kept.steps <= 2000 ? kept.steps : 300, pieces: [3, 5, 10].includes(kept.pieces) ? kept.pieces : 1, show: ["fit", "map", "inside"].includes(kept.show) ? kept.show : "space", sides: Array.isArray(kept.sides) && kept.sides.length === 2 ? kept.sides : null,
+      mode: kept.mode === "test" ? "test" : "build", test: kept.test, screens: kept.screens, turn: Number.isInteger(kept.turn?.step) && kept.turn.first ? kept.turn : null,
     });
   } catch {
     // An address from elsewhere, or none.
   }
 }
 
-const TOUR = [
-  ["#bench", "Build a model", "Click into the formula and choose a symbol, or type. Every new name is a weight that is trained. Sums, layers, conditions, derivatives and integrals are supported, and building blocks insert whole models."],
-  ["#weights", "Set the weights by hand", "The grey curve is yours. Drag a slider and it changes, together with its cost. Then continue from there with the algorithms."],
-  ["#data-part", "Data", "Generate rows from a formula, or open a CSV file with any number of columns. It stays on this computer."],
-  ["#stage", "Results", "The cost surface with the paths of the algorithms, the fitted curve, and with two columns a map of the predictions."],
-  ["#example", "Examples", "A deep network, a Fourier series, a differential equation and more. Each is written out in the field on top."],
+const TOUR = alone ? [
+  ["#bench", "Model", "Edit the formula. Every new name becomes a trainable weight."],
+  ["#weights", "Initial weights", "Drag a slider and the grey curve changes, together with its cost."],
+  ["#data-part", "Data", "Generate rows from a formula, or open a CSV file with any number of columns. Files stay on this computer."],
+  ["#stage", "Results", "The cost surface with the trajectories, the fitted curve, and with two columns a map of the predictions."],
+  ["#example", "Examples", "Neural network, Fourier series, differential equations and more."],
+] : [
+  ["#screens", "Screens", "Prediction, cost surface and equations of the same model. Pointing at something in one screen marks it in the others. Drag a screen by its title: to an edge to split, to the middle for a tab."],
+  ["#shelf, #rail-right", "Library", "Screens, layouts, examples, data and all simulations. Drag one in, or double-click."],
+  ["#below", "Log, checks, history", "Values of every step, checks of the model, problems, and all changes. Click a change to restore it. Keys 1, 2 and 3 fold the panels, 0 hides all."],
+  ["#bench", "Model", "Open this line and edit the formula. Every new name becomes a trainable weight. The cost can be edited as well, including differential equations."],
+  ["#data-part, #rail-left", "Data", "Drop a CSV or Excel file anywhere, paste cells, draw points, or generate rows from a formula. Files stay on this computer."],
+  ["#timeline", "Time", "Play the training or select a step. The chain icon unlinks a screen from this bar. Change from here edits a run in the middle."],
+  ["#example, #rail-left", "Examples", "Neural network, physics-informed loss, differential equations and more."],
 ];
 
 showPages();
+// The address of a simulation leads here, and what stands behind the # is hers. See theme-first.js.
+const called = new URLSearchParams(location.search).get("show"), whole = called && `${called}${location.hash}`;
+if (called) history.replaceState(null, "", location.pathname);
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
+begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, asked: (earlier) => (earlier ? asked(state.earlier.plan) : state.asked ?? asked(state.plan)), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
 connect();
 // The page list leads here twice: to the models, and to the equations.
 const first = new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;
-open((linked && recall()) || planOf(EXAMPLES[first][2]));
-if (!linked) { $("example").value = first; $("example-text").textContent = EXAMPLES[first][1]; }
+const kept = linked ? null : keptTable();
+if (kept) {
+  const { columns: found } = await post("read_table", { content: kept.table.content }).catch(() => ({}));
+  if (found) { state.table = { ...kept.table, columns: found }; noteTable(); }
+}
+open((linked && recall()) || (state.table && planOf(kept.plan)) || planOf(EXAMPLES[first][2]));
+if (called) visit(whole);
+if (!linked && !state.table) { $("example").value = first; $("example-text").textContent = EXAMPLES[first][1]; }
 update(() => {
-  offerTour("playground", TOUR, !linked);
+  offerTour("playground", TOUR, !linked && !called);
 });

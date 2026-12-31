@@ -13,6 +13,10 @@
     "covers": "#weights input, #shuffle, #take"
   },
   "spread": "Standard deviation of the weights drawn by Random start. A wider spread can lead to other local minima.",
+  "#screens [data-screen=training] h2": {
+    "name": "Training",
+    "text": "With more than two weights, the plane through the final weights that holds most of the trajectory. The line lies on it. The ball stands at the cost of its own step, and at the last step both meet. Dotted: behind it."
+  },
   "#data-part .switch": {
     "name": "Data",
     "options": {
@@ -187,7 +191,11 @@
       "tab-found": "The estimated parameters of the equation.",
       "tab-paths": "The value of each weight after every step.",
       "tab-slope": "The gradient norm. Near 0 the algorithm has reached a stationary point.",
-      "tab-values": "All weights as a table. All steps can be saved as a file."
+      "tab-values": "All weights as a table. All steps can be saved as a file.",
+      "tab-splits": "Both marked models were tested on the same rows, so their errors are compared split by split.",
+      "tab-places": "The error over the values of one column. Where the lines are apart, one of the models has understood something.",
+      "tab-missed": "Where your model is furthest off, and what the other one says there.",
+      "tab-all": "Every model with the interval of its difference to yours."
     },
     "covers": "#save"
   },
@@ -204,5 +212,43 @@
   ".walker .wide:has(textarea)": {
     "name": "Rule",
     "text": "One step, line by line. w is the position, g the gradient there and t the step number. A name with a line of its own is stored for the next step."
+  },
+  "#modes": {
+    "name": "Build or test",
+    "options": {
+      "build": "Write a model and watch it learn.",
+      "test": "Compare it with well-known models on rows none of them has learned from."
+    },
+    "covers": "#run-test, .entry, #test-notes button"
+  },
+  "fieldset:has(> #rivals)": {
+    "text": "Models from scikit-learn that get the same rows as yours. The mean baseline learns nothing: a model that is not better than that has found nothing.",
+    "plain": true,
+    "covers": "#rivals .check input"
+  },
+  "tuned": {
+    "text": "How the settings of the other models are chosen.",
+    "options": {
+      "tuned": "Each tries a few values on a quarter of the rows it learns from, in every split, and keeps the best.",
+      "usual": "The usual values of scikit-learn. Faster, but some models are far worse with them."
+    }
+  },
+  "#views": {
+    "name": "Errors or learning",
+    "options": {
+      "errors": "How far off every model is on rows it has not learned from, in every split.",
+      "watch": "Yours and the chosen model learn the first split once more. Below, the error on the learned rows and on the new ones: when only the first goes on falling, the model learns the noise."
+    },
+    "covers": "#watch-play, #watch-time, #watch-column, #place-column"
+  },
+  "folds": "Into how many parts the rows are cut. Each part is held back once, while the models learn from all others.",
+  "rounds": "How often the rows are cut anew. More rounds make the means steadier, but they are no new rows.",
+  "starts": "From how many first weights your model learns in every split. The one with the lowest cost on the rows it learned from is taken.",
+  "hold": {
+    "text": "Which rows the models are tested on.",
+    "options": {
+      "random": "Drawn by chance. Right if the rows do not depend on each other.",
+      "last": "Always the ones after those that were learned from. Right for anything that goes on in time."
+    }
   }
 }

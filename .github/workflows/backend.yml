@@ -66,10 +66,10 @@ jobs:
         env:
           PART: ${{ matrix.part }}/5
 
-  # The version without a server, in the engines of Chrome and Safari. Fifty pages take about a quarter of an hour.
+  # The version without a server, in the engines of Chrome and Safari. All pages take 15 to 25 minutes.
   site:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -117,6 +117,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      # What every page shows first is calculated here, by the backend itself.
+      - run: pip install -r backend/requirements.txt
       - run: python standalone/build.py site
       - uses: actions/upload-pages-artifact@v3
         with:
