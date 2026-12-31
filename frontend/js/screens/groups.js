@@ -26,7 +26,7 @@ export const groups = {
       if (!now) return null;
       const k = Math.min(step, now.labels.length - 1), here = evenRow(table, row), sized = (v) => (v < 0 ? `(${short(v, 3)})` : short(v, 3));
       const rows = now.centres[k].map((centre, g) => {
-        const parts = here.map(([name, v], j) => ({ key: name, text: `(${name} - mu${g + 1})^2`, numbers: `(${short(v, 3)} − ${sized(centre[j])})²`, value: (v - centre[j]) ** 2 })), all = parts.reduce((sum, one) => sum + one.value, 0);
+        const parts = here.map(([name, v], j) => ({ key: name, text: `(${name} - mu${g + 1}_${j + 1})^2`, numbers: `(${short(v, 3)} − ${sized(centre[j])})²`, value: (v - centre[j]) ** 2 })), all = parts.reduce((sum, one) => sum + one.value, 0);
         return { key: `centre ${g}`, text: `abs(x - mu${g + 1})^2`, numbers: `${now.sizes[k][g]} rows`, value: all, mark: { centre: g }, below: () => [{ rows: parts, total: { text: `abs(x - mu${g + 1})^2`, value: all } }] };
       });
       const nearest = rows.reduce((best, one) => (one.value < best.value ? one : best));

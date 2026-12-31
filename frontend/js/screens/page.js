@@ -18,13 +18,14 @@ export const page = (name, title, address, group = "With their own example", abo
   name, title, group, about, takes: [], time: true, free: true, size: [2, 1],
   settings: [{ name: "beside", label: "Its settings", usual: false, sign: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" }],
   open(host, desk) {
-    let bar, shown;
+    let bar, shown, last;
     const says = () => { desk.say(frame.contentDocument.getElementById("now")?.textContent.trim() || "its own example"); };
     const frame = element("iframe", { src: address, title, onload: () => {
       const inside = frame.contentDocument;
       inside.head.append(Object.assign(inside.createElement("style"), { textContent: ONLY }));
       bar = inside.getElementById("time");
-      const count = () => { if (Number(bar.max) > 1) { shown = null; desk.steps(Number(bar.max)); desk.again(); } };
+      // Some pages write the same number again after every step, which is no news.
+      const count = () => { if (Number(bar.max) > 1 && bar.max !== last) { last = bar.max; shown = null; desk.steps(Number(bar.max)); desk.again(); } };
       new MutationObserver(count).observe(bar, { attributes: true, attributeFilter: ["max"] });
       const now = inside.getElementById("now");
       if (now) new MutationObserver(says).observe(now, { childList: true, characterData: true, subtree: true });
