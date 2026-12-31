@@ -20,7 +20,7 @@ def swipe(page, far, ms=16):
 def keep(name, page):
     im = Image.open(io.BytesIO(page.screenshot())).convert("RGB"); out = io.BytesIO(); im.save(out, "WEBP", quality=80); put(name + ".webp", out.getvalue())
 LOOK = """() => { const s = document.querySelectorAll('article section')[document.body.dataset.part - 1], a = document.querySelector('article');
- return `part ${document.body.dataset.part} section ${s.offsetHeight} of ${a.clientHeight} frame ${s.querySelector('.frame')?.clientHeight} words ${[...s.children].at(-1).scrollHeight} wide ${document.documentElement.scrollWidth}`; }"""
+ return `part ${document.body.dataset.part} section ${s.offsetHeight} of ${a.clientHeight} frame ${s.querySelector('.frame')?.clientHeight} words ${[...s.children].at(-1).scrollHeight} wide ${document.documentElement.scrollWidth} ${s.querySelector('.topic') ? [...s.querySelectorAll('p, .topics-row, .topics-row button, #titles')].slice(0, 5).map((e) => e.className + ' ' + e.tagName + ' ' + Math.round(e.getBoundingClientRect().top) + ' ' + e.offsetHeight + ' ' + getComputedStyle(e).margin).join('; ') : ''}`; }"""
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
     def phone(w, h, light=False, motion="reduce", **more):
