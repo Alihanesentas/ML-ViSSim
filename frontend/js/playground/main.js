@@ -27,7 +27,8 @@ import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
 import { LEAST, changes, plain, sheetFrom, sheetOf } from "./sheet.js";
 import { textOfExcel } from "./xlsx.js";
-import { alone, begin, forTable, layOut, showLab, showSheet, stepLab, visit } from "./lab.js";
+import { alone, begin, forTable, layOut, showLab, showSheet, stepLab, unfolded, visit } from "./lab.js";
+import { phone } from "../screens/phone.js";
 import { connectTest, leaveTest, showTest, testOf } from "./test.js";
 
 const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
@@ -178,9 +179,14 @@ function stepOut(then) {
   if (plan.turn) { Object.assign(plan, plan.turn.first, { turn: null }); showTurn(); }
   then?.();
 }
+/** The words of a legend, whatever stands around them. */
+function nameOfPart(part, words) {
+  const legend = part.querySelector("legend"), text = [...(legend.querySelector("button") ?? legend).childNodes].find(({ nodeType }) => nodeType === Node.TEXT_NODE);
+  text.textContent = words;
+}
 function showTurn() {
   const { turn } = state.plan;
-  $("weights").closest("fieldset").querySelector("legend").firstChild.textContent = turn ? `Weights at step ${turn.step}` : "Weights at the start";
+  nameOfPart($("weights").closest("fieldset"), turn ? `Weights at step ${turn.step}` : "Weights at the start");
   for (const id of ["shuffle", "take", "spread"]) $(id).hidden = !!turn;
   showWeights();
   showWalkers();
@@ -771,7 +777,7 @@ function showGoal() {
   $("bench").classList.toggle("closed", law && !state.opened);
   $("made-of").setAttribute("aria-expanded", !!state.opened);
   $("made-of").lastElementChild.textContent = `Generated: a network with ${Object.keys(plan.weights).length - plan.fixed.length} weights and ${plan.equations.length} ${plan.equations.length === 1 ? "equation" : "equations"}`;
-  $("data-part").querySelector("legend").textContent = goal === "solve" ? "Collocation points" : "Data";
+  nameOfPart($("data-part"), goal === "solve" ? "Collocation points" : "Data");
   $("rule-name").textContent = goal === "solve" ? "A known solution. If empty, it is computed numerically" : "The true y, without noise";
   $("losses").value = state.catalog.losses.some((loss) => same(loss.formula, plan.loss)) ? state.catalog.losses.find((loss) => same(loss.formula, plan.loss)).formula : "";
   $("formula-field").querySelector(".line:last-child .front")?.replaceChildren(learn ? "p =" : "cost =");
@@ -935,7 +941,7 @@ const same = (one, other) => one.replace(/\s/g, "") === other.replace(/\s/g, "")
 /** The lab begins with one line, and the page by itself with the open formula. Each remembers its own. */
 const FOLDED = alone ? "playground-alone-folded" : "playground-folded";
 function folds() {
-  try { const kept = localStorage.getItem(FOLDED); return alone ? !!kept : kept !== ""; } catch { return !alone; /* Then the lab begins with one line. */ }
+  try { const kept = localStorage.getItem(FOLDED); return alone ? !!kept : kept !== "" || phone.matches; } catch { return !alone; /* Then the lab begins with one line. */ }
 }
 
 /** Makes the formula and its signs a single line, or opens them again. */
@@ -1313,6 +1319,13 @@ const TOUR = alone ? [
   ["#data-part", "Data", "Generate rows from a formula, or open a CSV file with any number of columns. Files stay on this computer."],
   ["#stage", "Results", "The cost surface with the trajectories, the fitted curve, and with two columns a map of the predictions."],
   ["#example", "Examples", "Neural network, Fourier series, differential equations and more."],
+] : phone.matches ? [
+  ["#screens", "Screens", "Prediction, equations and cost surface of the same model, one at a time. Tap a name to change to it, or draw a finger along the line below the names."],
+  ["#timeline", "Time", "Play the training, go step by step, or draw a finger along the curve of the cost.", () => unfolded("none")],
+  ["#shelf", "More screens", "Screens, layouts, examples, new data and all simulations. A tap adds one.", () => unfolded("right")],
+  ["#setup", "Settings", "Examples, the data and the training. Files stay on this device.", () => unfolded("left")],
+  ["#below", "Log, checks, history", "Values of every step, checks of the model, problems, and all changes. A tap on a change restores it.", () => unfolded("bottom")],
+  ["#bench", "Model", "Tap the formula to edit it. Every new name becomes a trainable weight.", () => unfolded("none")],
 ] : [
   ["#screens", "Screens", "Prediction, cost surface and equations of the same model. Pointing at something in one screen marks it in the others. Drag a screen by its title: to an edge to split, to the middle for a tab."],
   ["#shelf, #rail-right", "Library", "Screens, layouts, examples, data and all simulations. Drag one in, or double-click."],
