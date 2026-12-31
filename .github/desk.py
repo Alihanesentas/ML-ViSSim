@@ -114,17 +114,17 @@ with sync_playwright() as p:
         for k, act in enumerate([one, two, three, four, five]): step(str(k + 1), act)
     if kind == "small":
         page = opened(b, "small", 1600, 1000, light, plan=None); page.keyboard.press("0"); d = page.evaluate("Object.fromEntries(desk.dock ? [] : [])")
-        for name in ["features", "training", "loss", "maths", "predictions", "data", "groups", "compare", "checks", "ready", "finder", "odd", "basins"]:
+        for name in os.environ.get("ONLY", "features training loss maths predictions data groups compare checks ready finder odd basins").split():
             def one():
                 page.evaluate("(name) => { desk.layout = { row: [{ column: [name, 'loss'] , sizes: [560, 390] }, 'features'], sizes: [800, 740] }; }", name); page.wait_for_timeout(1500)
                 if name == "compare": tested(page)
-                elif name == "basins": page.locator("[data-screen=basins] .begin").click(); page.wait_for_timeout(12000)
+                elif name == "basins": page.locator("[data-screen=basins] .begin").click(); page.wait_for_function("/different ends|same answer/.test(document.querySelector('[data-screen=basins] .said').textContent)", timeout=170000)
                 else: page.wait_for_timeout(6000 if name in ("ready", "finder", "data", "groups", "odd") else 1500)
                 r = page.locator(f"#screens [data-screen={name}] .body").first.bounding_box(); im = Image.open(io.BytesIO(page.screenshot(clip={"x": r["x"], "y": r["y"], "width": r["width"], "height": r["height"]}))).convert("RGB"); im = im.resize((400, round(400 * im.height / im.width)), Image.LANCZOS).crop((0, 0, 400, 250)); o = io.BytesIO(); im.save(o, "WEBP", quality=82); t = base64.b64encode(o.getvalue()).decode()
                 for k in range(0, len(t), 20000): print("PART", "small-" + name + tag + ".webp", t[k:k + 20000])
             step(name, one)
         def law():
-            page.select_option("#example", label="A spring that comes to rest"); page.wait_for_timeout(1500); quiet(page); page.evaluate("desk.layout = { row: [{ column: ['equation', 'loss'], sizes: [560, 390] }, 'features'], sizes: [800, 740] }"); page.wait_for_timeout(2000)
+            page.keyboard.press("0"); page.keyboard.press("1"); page.select_option("#example", label="Damped spring"); page.wait_for_timeout(1500); quiet(page); page.keyboard.press("0"); page.evaluate("desk.layout = { row: [{ column: ['equation', 'loss'], sizes: [560, 390] }, 'features'], sizes: [800, 740] }"); page.wait_for_timeout(2000)
             r = page.locator("#screens [data-screen=equation] .body").bounding_box(); im = Image.open(io.BytesIO(page.screenshot(clip={"x": r["x"], "y": r["y"], "width": r["width"], "height": r["height"]}))).convert("RGB"); im = im.resize((400, round(400 * im.height / im.width)), Image.LANCZOS).crop((0, 0, 400, 250)); o = io.BytesIO(); im.save(o, "WEBP", quality=82); print("PART", "small-equation" + tag + ".webp", base64.b64encode(o.getvalue()).decode())
         step("law", law)
     b.close()

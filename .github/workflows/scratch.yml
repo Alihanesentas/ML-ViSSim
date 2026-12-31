@@ -6,7 +6,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy: {fail-fast: false, matrix: {which: [show, show-light, small, small-light]}}
-    env: {WHICH: "${{ matrix.which }}"}
+    env: {WHICH: "${{ matrix.which }}", ONLY: "basins"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
