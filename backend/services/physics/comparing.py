@@ -6,6 +6,7 @@ import numpy as np
 
 from core.errors import InvalidInput
 from services.equations.reference import NoReference
+from services.physics import equations
 from services.physics.loss import Loss, padded
 from services.physics.measuring import Measured, errors, simple
 from services.physics.plan import Plan
@@ -205,6 +206,7 @@ def compare(plan: Plan, truth, seen: Measured, shown: str) -> dict:
     weights = np.stack([weights_of(plan, name) for name in methods])
     loss = plan.loss(plan.rows([seen], [seed]), plan.scales([seen]), weights, small)
     keep, parts, pulls, guesses, off, numbers = frames(own.steps), [], [], [], [], []
+    math = []
     judge = Judge(plan, truth, seen, shown)
 
     def onstep(step, theta):
@@ -216,6 +218,7 @@ def compare(plan: Plan, truth, seen: Measured, shown: str) -> dict:
         guesses.append(loss.predict(theta, judge.places)[..., judge.k])
         off.append(judge(lambda places: loss.predict(theta, places)[..., judge.k]))
         numbers.append(loss.numbers(theta))
+        math.append([equations.told(loss, theta, k, 4) for k in range(count)])
 
     start = loss.start([seed] * count)
     done = train(loss, start, own.steps, own.algorithm, own.rate, onstep)
@@ -230,6 +233,7 @@ def compare(plan: Plan, truth, seen: Measured, shown: str) -> dict:
         "guesses": np.array(guesses),
         "off": off,
         "numbers": np.array(numbers),
+        "math": math,
         "stuck": done.stuck,
         "loss": loss,
         "judge": judge,
