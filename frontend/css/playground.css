@@ -277,6 +277,7 @@ body:not([data-tested]) #test-record { visibility: hidden; }
   #weights .weight { grid-template-columns: minmax(0, 1fr) 108px auto; }
   #modes { margin: 0; padding: 0 12px 0 0; }
   #modes span { padding: 11px 0; }
+  #small-formula { flex: 1 0 100%; min-height: 44px; }
   [data-mode=test] #test-setup { order: 1; }
   [data-mode=test] #test-stage { order: 2; margin: 0 -14px; border-radius: 0; }
   [data-mode=test] #test-facts { order: 3; }

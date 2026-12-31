@@ -27,7 +27,7 @@ def opened(b, name, w=1440, h=900, light=False, url="playground.html", plan=WAVE
     page.wait_for_function("!document.body.hasAttribute('aria-busy')"); return page
 def tested(page, name):
     page.wait_for_selector("#run-test:not([disabled])"); print("NOTE", name, page.locator("#test-plan").inner_text()); t = time.time(); page.click("#run-test")
-    page.wait_for_function("document.querySelector('#run-test').textContent === 'Run it again'", timeout=100000); print("NOTE", name, "signs missing", page.evaluate("import('/js/core/help.js').then((help) => help.missing())"), "took", round(time.time() - t, 1), page.locator("#verdict").inner_text(), "|", page.locator("#test-notes").inner_text().replace("\n", " / "), "|", page.locator("#message").inner_text())
+    page.wait_for_function("document.querySelector('#run-test').textContent === 'Run it again'", timeout=60000); print("NOTE", name, "signs missing", page.evaluate("import('/js/core/help.js').then((help) => help.missing())"), "took", round(time.time() - t, 1), page.locator("#verdict").inner_text(), "|", page.locator("#test-notes").inner_text().replace("\n", " / "), "|", page.locator("#message").inner_text())
     for bad in page.evaluate("[...document.querySelectorAll('#setup,#test-facts,#test-stage,#test-record [role=tabpanel]')].filter(e=>e.checkVisibility()&&e.scrollHeight>e.clientHeight+2).map(e=>e.id+' '+e.scrollHeight+'>'+e.clientHeight)"): print("CHECK", name, bad)
 which = os.environ.get("WHICH", "wave")
 with sync_playwright() as p:
@@ -47,7 +47,10 @@ with sync_playwright() as p:
         page.click("[name=mode][value=test] + span"); tested(page, "people"); shot(page, "people")
         page.click("[data-model=network]"); print("NOTE why", page.locator("#why").inner_text()); page.click("[name=view][value=watch] + span"); page.wait_for_function("document.querySelector('#watch-rival .sums').textContent", timeout=40000); page.wait_for_timeout(500); shot(page, "people-watch"); page.click("[name=view][value=errors] + span")
         page.click("[name=mode][value=build] + span"); page.click("[name=writing][value=text] + span"); page.fill("#formula", "w0 + w1*bmi + w2*bp + w3*s5 + w4*sex + w5*s3 + w6*bmi*bp"); page.press("#formula", "Enter"); page.wait_for_timeout(1500); page.wait_for_function("!document.body.hasAttribute('aria-busy')")
-        page.click("[name=mode][value=test] + span"); tested(page, "people2"); shot(page, "people2")
+        page.click("[name=mode][value=test] + span"); page.on("request", lambda r: print("NOTE req", round(time.time() % 1000, 1), r.url[-14:], (r.post_data or "")[-60:]))
+        try: tested(page, "people2")
+        except Exception as e: print("NOTE stuck", page.locator("#run-test").inner_text(), page.locator("#test-plan").inner_text(), page.locator("#verdict").inner_text(), "|", page.locator("#message").inner_text())
+        shot(page, "people2")
     if which == "phone":
         page = opened(b, "phone", 390, 844); tested(page, "phone"); shot(page, "phone", True); page.tap("[name=view][value=watch] + span"); page.wait_for_function("document.querySelector('#watch-rival .sums').textContent", timeout=40000); page.wait_for_timeout(500); shot(page, "phone-watch", True)
         TWO = {"formula": "w0 + w1*x1 + w2*x2", "loss": "softplus(p) - y*p + 0.01 * (w1^2 + w2^2)", "weights": {"w0": 0, "w1": 0, "w2": 0}, "walkers": [{"algorithm": "Newton", "settings": {}}], "steps": 50, "mode": "test", "data": {"formula": "max(0, sign(x1 + x2 - 0.5 + 0.4*x1*x2))", "features": 2, "noise": 0}}

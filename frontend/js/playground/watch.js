@@ -14,6 +14,7 @@ let page, place = LAST, timer = null, turn = 0;
 
 export function connectWatch(given) {
   page = given;
+  fill($("watch-time"));
   $("watch-time").addEventListener("input", () => { pause(); go($("watch-time").valueAsNumber); });
   $("watch-play").addEventListener("click", () => (timer ? pause() : play()));
   $("watch-column").addEventListener("change", (event) => page.choose(event.target.value));
@@ -46,7 +47,7 @@ export async function showWatch() {
   const { run, about, own, rival, column, body } = now, names = Object.keys(about.columns), known = (run.watched ??= new Map());
   $("watch-column").replaceChildren(...names.map((name) => element("option", { value: name, selected: name === column }, name)));
   $("watch-column").parentElement.hidden = names.length < 2;
-  $("watch-says").textContent = `The first of ${about.splits} splits. The line is what a model says, a dot is a row.${names.length > 1 ? ` All columns but ${column} stay in their middle.` : ""}`;
+  $("watch-says").textContent = `The first of ${about.splits} splits. The line is what a model says, a dot is a row, and the strong dots are the rows held back.${names.length > 1 ? ` All columns but ${column} stay in their middle.` : ""}`;
   for (const [id, model] of [["watch-own", own], ["watch-rival", rival]]) {
     const key = keyOf(model, column);
     $(id).hidden = !model;
@@ -100,7 +101,8 @@ function draw() {
       lines: [{ name: model.label, color, points: places.map((x, i) => [x, frame.line[i]]) }],
     });
     const many = word === "steps" && end > 30, from = many ? frames.filter((one) => one.at) : frames;
-    if (from.length < 2) { course.replaceChildren(); continue; }
+    course.style.display = from.length < 2 ? "none" : "";
+    if (from.length < 2) continue;
     plot(course, {
       x: { title: TITLES[word], log: many }, y: { title: about.classes ? "Share wrong" : "Error", range: [0, 1.05 * high] }, legend: true,
       lines: [{ name: "learned rows", color: "var(--soft)", points: from.map((one) => [one.at, one.seen]) }, { name: "new rows", color, points: from.map((one) => [one.at, one.new]) }],

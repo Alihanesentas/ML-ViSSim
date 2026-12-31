@@ -163,7 +163,7 @@ function show() {
   document.body.toggleAttribute("data-tested", !!now?.done);
   const rival = other(), names = Object.keys(about?.columns ?? {});
   if (now?.judged && rival && !("from" in rival)) rival.from = sourceOf(now.models[0], rival);
-  if (!names.includes(state.column)) state.column = rival?.from?.column ?? names[0];
+  if (!names.includes(state.column)) state.column = now?.judged ? rival?.from?.column ?? strongest() : names[0];
   $("views").querySelector("[value=watch]").disabled = !now?.judged;
   for (const input of $("views").querySelectorAll("input")) input.checked = input.value === (watching() ? "watch" : "errors");
   $("errors").hidden = watching();
@@ -271,6 +271,13 @@ function sourceOf(own, rival) {
     }
   }
   return best && best.told >= MOSTLY && best.told > 1.5 * best.rows ? best : null;
+}
+
+/** The column that goes together with y the most. */
+function strongest() {
+  const { columns, y } = state.about, off = (list) => { const middle = mean(list); return list.map((v) => v - middle); }, dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0), ys = off(y);
+  const tie = (xs) => { const x = off(xs); return Math.abs(dot(x, ys)) / Math.sqrt(dot(x, x) || 1); };
+  return Object.entries(columns).map(([name, xs]) => [name, tie(xs)]).reduce((best, one) => (one[1] > best[1] ? one : best))[0];
 }
 
 /** The same in words. */

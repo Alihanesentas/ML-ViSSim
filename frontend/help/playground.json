@@ -235,7 +235,7 @@
    "errors": "How far off every model is on rows it has not learned from, in every split.",
    "watch": "Yours and the chosen model learn the first split once more. Below, the error on the learned rows and on the new ones: when only the first goes on falling, the model learns the noise."
   },
-  "covers": "#watch-play, #watch-time, #watch-column"
+  "covers": "#watch-play, #watch-time, #watch-column, #place-column"
  },
  "folds": "Into how many parts the rows are cut. Each part is held back once, while the models learn from all others.",
   "rounds": "How often the rows are cut anew. More rounds make the means steadier, but they are no new rows.",
