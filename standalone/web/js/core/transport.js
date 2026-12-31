@@ -158,7 +158,7 @@ const style = document.createElement("link");
 Object.assign(style, { rel: "stylesheet", href: new URL("../../css/loading.css", import.meta.url).href });
 document.head.append(style);
 
-let begun = false, doing = null;
+let begun = false, doing = "Loading Python";
 function show(now) {
   doing = now;
   if (now === null) {
