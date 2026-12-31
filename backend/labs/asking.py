@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.losses import share
 from core.told import equation, largest, line, note, terms
 from labs.flat import Flat, Steps
 from labs.lab import (
@@ -18,7 +19,6 @@ from labs.lab import (
     lines,
     percent,
 )
-from labs.losses import share
 
 POINTS, NEW = 300, 1500
 SQUARE = 2.2

@@ -2,9 +2,9 @@
 
 import numpy as np
 
+from core.losses import cross_entropy, softmax
 from core.told import equation, line, terms
 from labs.lab import Dial, Example, Frame, Lab, Method, dots, lines, number, percent, shown, words
-from labs.losses import cross_entropy, softmax
 from labs.slopes import Adam, Value
 
 BOX = (-1.12, -1.12, 1.12, 1.12)

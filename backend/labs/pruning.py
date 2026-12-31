@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.losses import cross_entropy, share
 from core.told import equation, line, note
 from labs.digits import SIDE, pictures
 from labs.flat import Flat, Steps, chances
@@ -20,7 +21,6 @@ from labs.lab import (
     percent,
     words,
 )
-from labs.losses import cross_entropy, share
 
 LEARN, ROWS, STEPS, RATE = 1300, 48, 500, 0.01
 NEURONS = 32

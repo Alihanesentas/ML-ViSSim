@@ -5,9 +5,9 @@ from pathlib import Path
 
 import numpy as np
 
+from core.losses import cross_entropy, share, softmax
 from core.told import line, terms
 from labs.lab import Dial, Example, Frame, Lab, Method, cells, lines, percent, shown, words
-from labs.losses import cross_entropy, share, softmax
 from labs.slopes import Adam, Layers, Value
 
 SIDE = 8

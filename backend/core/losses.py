@@ -1,4 +1,4 @@
-"""The equations of a softmax and of the usual losses, for the labs that train a network."""
+"""The equations of a softmax and of the usual losses, for all that train a network."""
 
 import numpy as np
 
@@ -9,9 +9,14 @@ def softmax(scores, kind, lead, names=None, most=10):
     """From the outputs of a network to the probability of one class, which is `kind`."""
     names = [str(k) for k in range(len(scores))] if names is None else names
     parts = np.exp(np.asarray(scores, dtype=float))
-    rows = [line(f"exp(z_{n})", part, **{f"z_{n}": z}) for n, z, part in zip(names, scores, parts, strict=True)]  # fmt: skip
+    rows = [
+        line(f"exp(z_{n})", part, **{f"z_{n}": z})
+        for n, z, part in zip(names, scores, parts, strict=True)
+    ]
     whole, name = parts.sum(), names[kind]
-    chance = line(f"P_{name} = exp(z_{name})/S", parts[kind] / whole, S=whole, **{f"z_{name}": scores[kind]})  # fmt: skip
+    chance = line(
+        f"P_{name} = exp(z_{name})/S", parts[kind] / whole, S=whole, **{f"z_{name}": scores[kind]}
+    )
     return [
         equation(lead, largest(rows, most, whole), total=("S", whole)),
         equation(f"Predicted probability of class {name}", chance),

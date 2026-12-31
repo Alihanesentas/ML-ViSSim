@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.losses import mean_square
 from core.told import equation, line, relative
 from labs.lab import (
     Dial,
@@ -17,7 +18,6 @@ from labs.lab import (
     percent,
     within,
 )
-from labs.losses import mean_square
 
 FAR = 5.0  # the waves go from -5 to 5
 X = np.linspace(-FAR, FAR, 161)
