@@ -52,6 +52,12 @@ function topTerms(text) {
   return found.map((one) => one.trim());
 }
 
+/** The number in front of a typed term, and the rest of it. */
+function factorOf(term) {
+  const [, sign, much = "1", rest] = term.match(/^([+-]?)\s*(?:(\d*\.?\d+(?:e-?\d+)?)\s*\*\s*)?(.+)$/s);
+  return { sign, much: Number(much), rest, whole: `${sign === "-" ? "-" : ""}${rest}` };
+}
+
 const rowOf = ({ columns }, row) => Object.fromEntries(Object.entries(columns).map(([name, xs]) => [name, xs[row]]));
 
 /** The cost with p as one name, because the model has a place of its own. */
@@ -103,12 +109,12 @@ export function showLab() {
     run, ended: Object.fromEntries(result.learned.map((name, i) => [name, run.path.at(-1)[i]])), last: run.path.length - 1, weightsAt: (step) => Object.fromEntries(result.learned.map((name, i) => [name, run.path[Math.min(step, run.path.length - 1)][i]])),
     costs: run.cost, cost: (step) => ({ program: cost, kept: () => result.costs({ ...said({ result }, run, step).weights, ...seen.columns, y: seen.y }, seen.y.length) }),
     // The penalties come last. If the others are as many as somebody has typed, each can go by itself.
-    lossNames: () => lossParts.map(({ at, sign }, n) => { const penalty = n - (lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0)); return penalty < 0 ? { text: `${sign < 0 ? "-" : ""}${written(cost, at, sign < 0 ? 2 : 0)}` } : penalty === 0 && plan.l1 ? { text: "lambda*abs(w)", label: "penalty L1" } : { text: "lambda*abs(w)^2", label: "penalty L2" }; }),
+    lossNames: () => lossParts.map(({ at, sign }, n) => { const penalty = n - (lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0)); return penalty < 0 ? { text: typed.length === n - penalty ? factorOf(typed[n]).whole : `${sign < 0 ? "-" : ""}${written(cost, at, sign < 0 ? 2 : 0)}` } : penalty === 0 && plan.l1 ? { text: "lambda*abs(w)", label: "penalty L1" } : { text: "lambda*abs(w)^2", label: "penalty L2" }; }),
     lossSwitch: (n) => { const own = lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0); return n >= own ? { [n === own && plan.l1 ? "l1" : "l2"]: 0 } : own > 1 && typed.length === own ? { loss: typed.filter((_, k) => k !== n).join(" ").replace(/^\+\s*/, "") } : null; },
     // The number that somebody has written in front of a term, or 1.
     lossFactor: (n) => { const own = lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0); if (n >= own || typed.length !== own) return null;
-      const [, sign, much = "1", rest] = typed[n].match(/^([+-]?)\s*(?:(\d*\.?\d+(?:e-?\d+)?)\s*\*\s*)?(.+)$/s);
-      return { value: Number(much), change: (v) => ({ loss: typed.map((one, k) => (k === n ? `${sign}${k ? " " : ""}${v} * ${rest}` : one)).join(" ").replace(/^\+\s*/, "") }) }; },
+      const { sign, much, rest } = factorOf(typed[n]);
+      return { value: much, change: (v) => ({ loss: typed.map((one, k) => (k === n ? `${sign}${k ? " " : ""}${v} * ${rest}` : one)).join(" ").replace(/^\+\s*/, "") }) }; },
     equation: equation && { run, names: inside.names, texts: equation.texts, weights: result.equations.map(({ weight }) => weight) },
   });
   if (equation) {

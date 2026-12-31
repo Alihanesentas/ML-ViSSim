@@ -46,7 +46,7 @@ with sync_playwright() as p:
         math = lambda: page.evaluate("[...document.querySelectorAll('.maths > *')].map((n) => n.innerText.replace(/\\s+/g, ' '))")
         def both():
             page.select_option("#example", label="Few rows and a law in one cost"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); print("NOTE both", page.evaluate("desk.board.model.ended.k"), math()); page.hover(".maths .term"); shot(page, "both-1")
-            page.locator("[data-screen=loss] select").select_option("pull"); page.wait_for_timeout(2500); shot(page, "both-2")
+            page.locator("[data-screen=loss] select[aria-label='What is shown']").select_option("pull"); page.wait_for_timeout(2500); shot(page, "both-2")
             page.locator(".maths .factor").nth(1).fill("0.001"); page.keyboard.press("Enter"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); print("NOTE less", page.evaluate("[state.plan.loss, desk.board.model.ended.k]"), math()); shot(page, "both-3")
             page.hover(".maths .term:nth-child(3)"); page.locator(".maths .term:nth-child(3) .switch").click(); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); print("NOTE dropped", page.evaluate("[state.plan.loss, Object.keys(desk.board.model.ended).length, document.querySelector('#take-back').textContent]"), math()); shot(page, "both-4")
         step("both", both)

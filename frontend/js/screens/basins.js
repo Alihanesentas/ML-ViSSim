@@ -15,7 +15,7 @@ export const basins = {
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Every place coloured by the end that a training from there comes to" }), button = element("button", { type: "button", class: "begin" }, "Begin from everywhere");
     host.append(canvas, button);
-    let now, ends = null, side = SIDES[0], valleys = [], mine = 0;
+    let now, ends = null, side = SIDES[0], valleys = [], going = 0, mine = 0;
 
     button.addEventListener("click", async () => {
       const turn = ++mine, { training: { ground }, model } = now, from = ground.held ? model.ended : Object.fromEntries(Object.keys(model.ended).map((name) => [name, 0]));
@@ -38,13 +38,14 @@ export const basins = {
 
     /** With two weights the whole ground is there, and with more only a part around the way. */
     const reach = ({ w0, w1, held }) => [w0, w1].map((w) => { const middle = (w[0] + w.at(-1)) / 2, half = ((held ? WIDER : 1) * (w.at(-1) - w[0])) / 2; return [middle - half, middle + half]; });
-    const told = () => `${valleys.length === 1 ? "all end at the same answer" : `${valleys.length} different ends`} from ${side * side} starts with ${now.training.runs[0].name ?? "the first algorithm"}`;
+    const told = () => `${valleys.length === 1 ? "all end at the same answer" : `${valleys.length} different ends`} from ${side * side} starts with ${now.training.runs[0].name}${going ? `, ${going} not at rest yet` : ""}`;
 
     /** Which ends are the same answer. The lowest valley comes first. */
     function sort() {
       const all = ends.flat().filter(Boolean), wide = Math.max(...all.map(({ mark }) => Math.hypot(...mark)), 1e-12);
       valleys = [];
-      for (const one of [...all].sort((a, b) => a.cost - b.cost)) {
+      going = all.filter(({ moving }) => moving).length;
+      for (const one of all.filter(({ moving }) => !moving).sort((a, b) => a.cost - b.cost)) {
         const known = valleys.find(({ mark }) => Math.hypot(...mark.map((v, k) => v - one.mark[k])) < SAME * wide);
         if (known) known.many++; else valleys.push({ mark: one.mark, cost: one.cost, many: 1 });
         one.valley = known ?? valleys.at(-1);
@@ -64,8 +65,8 @@ export const basins = {
           if (!one) return;
           const k = valleys.indexOf(one.valley);
           // From the seventh on they are few, and one colour is enough for them.
-          dots.fillStyle = `rgb(${cssColor(COLORS[k] ?? "--soft")})`;
-          dots.globalAlpha = marked?.valley !== undefined && marked.valley !== k ? 0.12 : k > 5 ? 0.3 : 0.62;
+          dots.fillStyle = `rgb(${cssColor(one.moving ? "--line" : COLORS[k] ?? "--soft")})`;
+          dots.globalAlpha = marked?.valley !== undefined && marked.valley !== k ? 0.12 : one.moving ? 1 : k > 5 ? 0.3 : 0.62;
           dots.fillRect(j, side - 1 - i, 1, 1);
         }));
         pen.imageSmoothingEnabled = false;
@@ -83,8 +84,8 @@ export const basins = {
     },
     math() {
       if (!valleys.length) return null;
-      const all = valleys.reduce((sum, { many }) => sum + many, 0);
-      return [{ lead: `The cost at the end, from ${all} starts on this plane`, rows: valleys.slice(0, 12).map(({ cost, many }, k) => ({ key: `valley ${k}`, bare: true, text: `C${k + 1}`, numbers: `${short((100 * many) / all, 2)} % of the starts`, value: cost, mark: { valley: k } })) }];
+      const all = valleys.reduce((sum, { many }) => sum + many, going);
+      return [{ lead: `The cost at the end, from ${all} starts on this plane${going ? `. ${going} trainings were still moving after the last step, they are grey` : ""}`, rows: valleys.slice(0, 12).map(({ cost, many }, k) => ({ key: `valley ${k}`, bare: true, text: `C${k + 1}`, numbers: `${short((100 * many) / all, 2)} % of the starts`, value: cost, mark: { valley: k } })) }];
     } };
   },
 };

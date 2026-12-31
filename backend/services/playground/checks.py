@@ -3,7 +3,7 @@
 import numpy as np
 
 from core.errors import InvalidInput
-from services.playground import walks
+from services.playground import fair_test, walks
 from services.playground.own_data import Rows
 from services.playground.own_model import OwnModel
 
@@ -114,10 +114,10 @@ def arrivals(model: OwnModel, seen: Rows, algorithm, places: np.ndarray, steps, 
     looks = np.random.default_rng(0).normal(size=(MARKS, seen.size)) / np.sqrt(seen.size)
     told = []
     for place in places:
-        w = walks.arrive(model, seen, algorithm(), place, steps, batch, None)
+        w, cost, moving = fair_test.learned(model, algorithm, place, steps, batch, seen)
         if w is None:
             told.append(None)
             continue
         said = np.broadcast_to(model.predict(seen, w), seen.size)
-        told.append({"cost": float(model.calculate_cost(seen, w)), "mark": (looks @ said).tolist()})
+        told.append({"cost": cost, "mark": (looks @ said).tolist(), "moving": bool(moving)})
     return told

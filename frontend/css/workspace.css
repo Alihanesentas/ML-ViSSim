@@ -123,4 +123,4 @@
 .maths .size { grid-column: 3; }
 .maths .term b { grid-column: 4; }
 .maths .switch { grid-column: 5; }
-.maths .factor { grid-column: 1; width: 72px; height: 26px; margin: 2px 0 5px 12px; padding: 0 6px; font-size: 13px; }
+.maths .factor { grid-column: 1; text-align: left; width: 72px; height: 26px; margin: 2px 0 5px 12px; padding: 0 6px; font-size: 13px; }
