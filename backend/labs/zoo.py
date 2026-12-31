@@ -500,10 +500,13 @@ def pollen(w):
 def hole(w):
     """Black hole, Hatamlou 2013."""
     k = np.argmin(w.heights)
-    centre, tall = w.here[k].copy(), w.heights[k]
+    centre = w.here[k].copy()
     goes = w.here + w.random() * (centre - w.here)
     goes[k] = centre
     w.go(goes)
+    # Whoever is lower now is the black hole from here on.
+    k = np.argmin(w.heights)
+    centre, tall = w.here[k].copy(), w.heights[k]
     size = tall / max(w.heights.sum(), 1e-300)
     eaten = np.linalg.norm(w.here - centre, axis=1) < size
     eaten[k] = False

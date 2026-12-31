@@ -41,7 +41,7 @@
   of it. Both walk the same path to seven digits, on several surfaces (`tests/unit/test_recipes.py`). Eleven of them are also compared
   with recorded paths of PyTorch, to nine digits (`tests/unit/test_more_algorithms.py`). CMA-ES walks like the program of its author, the
   particle swarm like scikit-opt, and the net of a self-organizing map like SuSi, all with the same draws of chance
-  (`tests/unit/test_outside.py`).
+  (`tests/unit/test_outside.py`). Those that networks learn with are compared with PyTorch and pytorch-optimizer as well.
 - An epoch is one round through the data. Stochastic gradient descent shuffles the rows for every
   epoch and reads each of them once; all other algorithms read all rows in every step. The cost shown
   is always that of all rows, never of the few that were just read.
