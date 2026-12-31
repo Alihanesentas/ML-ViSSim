@@ -1285,8 +1285,8 @@ const TOUR = [
 
 showPages();
 // The address of a simulation leads here, and what stands behind the # is hers. See theme-first.js.
-const wanted = new URLSearchParams(location.search).get("show"), asIs = wanted && `${wanted}${location.hash}`;
-if (wanted) history.replaceState(null, "", location.pathname);
+const called = new URLSearchParams(location.search).get("show"), whole = called && `${called}${location.hash}`;
+if (called) history.replaceState(null, "", location.pathname);
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
 begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, asked: (earlier) => asked(earlier ? state.earlier.plan : state.plan), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
@@ -1299,8 +1299,8 @@ if (kept) {
   if (found) state.table = { ...kept.table, columns: found };
 }
 open((linked && recall()) || (state.table && planOf(kept.plan)) || planOf(EXAMPLES[first][2]));
-if (wanted) visit(asIs);
+if (called) visit(whole);
 if (!linked && !state.table) { $("example").value = first; $("example-text").textContent = EXAMPLES[first][1]; }
 update(() => {
-  offerTour("playground", TOUR, !linked && !wanted);
+  offerTour("playground", TOUR, !linked && !called);
 });
