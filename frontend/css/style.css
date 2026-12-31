@@ -235,7 +235,7 @@ canvas.on-step { cursor: pointer; }
 .step-line { width: 1px; height: 1px; margin-top: -.5px; transform-origin: 0 50%; background: color-mix(in srgb, var(--ink) 55%, transparent); }
 .step-words { position: absolute; left: 0; top: 0; margin: 0; display: grid; justify-items: start; gap: 2px; font-size: 11px; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--ink) 85%, transparent); text-shadow: 0 0 2px var(--stage), 0 0 3px var(--stage), 0 0 5px var(--stage); }
 .step-words b { display: grid; justify-items: end; padding: 1px 6px; font-weight: 500; font-size: 12px; color: color-mix(in srgb, var(--run) 55%, var(--ink)); --edge-of: linear-gradient(currentColor, currentColor); background: var(--edge-of) 0 0 / 4px 1px, var(--edge-of) 0 100% / 4px 1px, var(--edge-of) 100% 0 / 4px 1px, var(--edge-of) 100% 100% / 4px 1px; background-repeat: no-repeat; border: solid currentColor; border-width: 0 1px; }
-.near-step { opacity: 0; justify-items: center; transition: opacity .15s linear; animation: near .25s var(--ease); }
+.near-step { justify-items: center; transition: opacity .12s linear; animation: near .18s var(--ease); }
 @keyframes near { from { opacity: 0; } }
 #view { position: absolute; left: 16px; right: 16px; top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; pointer-events: none; }
 #view > .switch + :is(.switch, .toggle) { padding-left: 18px; border-left: 1px solid var(--line); }

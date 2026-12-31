@@ -26,7 +26,7 @@
   the colour goes through orange to crimson with the height. The learning agent shows its values with the same colours. The walks have
   colours there that stay apart from the ground, also for eyes that see red and green alike. The dark look keeps its purple.
 - **Numbers beside a step:** click the dot of a step, and its w0, w1 and cost stand beside it.
-  They also fade in over a step as a matrix when the camera or the mouse comes near to it.
+  When the mouse comes near to a step, w0 and w1 fade in over it as a matrix.
 - **Step by step:** every page with steps has buttons for one step back and one on, and no page begins to play by itself any more.
   In **Log** a click on a row leads the picture to that step. Long walks can now be seen there as a whole.
 - **A plus in the picture** brings one more algorithm, model or surface in *Two numbers*, *The playground* and *Side by side*. Two

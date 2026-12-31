@@ -166,32 +166,38 @@ def on_the_way(page, part=0.0):
     raise AssertionError("There is no step to click")
 
 
-def test_the_numbers_of_a_step_come_with_nearness(page):
+def test_the_mouse_near_a_step_shows_its_numbers(page):
     near = page.locator(".near-step")
     page.click("#reset")
     page.click("#step")
     page.mouse.move(5, 5)
     rest(page)
     expect(near).to_have_count(0)
-    # The mouse comes near to a step, and goes away again.
     at = on_the_way(page)
     expect(near).to_have_count(1)
     assert re.match(r"step [01]\n[−\d.]+\n[−\d.]+$", near.inner_text())
-    assert 0 < float(near.evaluate("(one) => one.style.opacity")) < 0.8
+    # The nearer, the clearer, and never quite solid.
+    clear = "(one) => Number(one.style.opacity)"
+    on = near.evaluate(clear)
+    page.mouse.move(at[0] - 30, at[1])
+    assert 0 < near.evaluate(clear) < on <= 0.8
+    page.mouse.move(*at)
     # A click shows the same with its cost, and not twice.
     page.mouse.click(*at)
     expect(page.locator(".step-note.on")).to_have_count(1)
+    page.mouse.move(at[0] + 1, at[1])
     expect(near).to_have_count(0)
     page.keyboard.press("Escape")
+    page.mouse.move(*at)
+    expect(near).to_have_count(1)
     page.mouse.move(5, 5)
     expect(near).to_have_count(0)
-    # The camera comes near to it, and the mouse is not needed.
+    # The camera alone brings no numbers, however near it is.
     page.mouse.move(*at)
     for _ in range(9):
         page.mouse.wheel(0, -200)
     page.mouse.move(5, 5)
-    expect(near.first).to_be_visible()
-    page.click("[data-place='whole']")
+    rest(page)
     expect(near).to_have_count(0)
 
 
