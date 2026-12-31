@@ -176,14 +176,29 @@
   </aside>
 
   <section id="test-stage" aria-label="Test">
-    <h2 id="test-title">Error on rows the models have not learned from</h2>
-    <p class="hint" id="test-says"></p>
-    <div id="entries" role="group" aria-label="Models, the best one first"></div>
-    <svg id="entry-axis" aria-hidden="true"></svg>
+    <div class="switch" id="views">
+      <label><input type="radio" name="view" value="errors" checked><span>Errors</span></label>
+      <label><input type="radio" name="view" value="watch" disabled><span>How they learn</span></label>
+    </div>
+    <div id="errors">
+      <h2 id="test-title">Error on rows the models have not learned from</h2>
+      <p class="hint" id="test-says"></p>
+      <div id="entries" role="group" aria-label="Models, the best one first"></div>
+      <svg id="entry-axis" aria-hidden="true"></svg>
+    </div>
+    <div id="watch" hidden>
+      <p class="hint" id="watch-says"></p>
+      <div id="watched">
+        <section id="watch-own" aria-label="Your model while it learns"><h3><i class="dot"></i><span class="who"></span><span class="at"></span></h3><p class="hint sums"></p><svg class="curve" id="own-curve" role="img" aria-label="What your model says"></svg><svg class="course" id="own-course" role="img" aria-label="The error of your model while it learns"></svg></section>
+        <section id="watch-rival" aria-label="The other model while it learns"><h3><i class="dot"></i><span class="who"></span><span class="at"></span></h3><p class="hint sums"></p><svg class="curve" id="rival-curve" role="img" aria-label="What the other model says"></svg><svg class="course" id="rival-course" role="img" aria-label="The error of the other model while it learns"></svg></section>
+      </div>
+      <div id="watch-time-part"><button type="button" id="watch-play">Play</button><input id="watch-time" type="range" min="0" max="39" value="39" step="1" aria-label="How far both have learned"><label>Column <select id="watch-column"></select></label></div>
+    </div>
   </section>
   <aside id="test-facts" aria-label="Result of the test">
     <p id="verdict" role="status"></p>
     <div id="two-runs"></div>
+    <p id="why"></p>
     <h2 id="notes-title" hidden>About this test</h2>
     <ul id="test-notes"></ul>
   </aside>

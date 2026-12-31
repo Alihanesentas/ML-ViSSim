@@ -187,6 +187,27 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
 [data-mode=test] #test-facts { grid-area: facts; display: block; padding: 8px 2px; }
 [data-mode=test] #test-record { grid-area: record; display: flex; flex-direction: column; }
 body:not([data-tested]) #test-record { visibility: hidden; }
+#views { align-self: flex-start; margin-bottom: 8px; }
+#views input:disabled + span { opacity: .45; cursor: default; }
+#errors, #watch { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#errors[hidden], #watch[hidden] { display: none; }
+#watch .hint { margin: 0 0 8px; }
+#watched { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+#watched section { min-width: 0; display: flex; flex-direction: column; }
+#watched h3 { margin: 0; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+#watched h3 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--run); flex: none; }
+#watched .at { margin-left: auto; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
+#watched .sums { font-variant-numeric: tabular-nums; min-height: 1.5em; }
+.curve { width: 100%; flex: 1 0 250px; min-height: 0; }
+.course { width: 100%; height: 150px; flex: none; margin-top: 8px; }
+#watch-time-part { display: flex; align-items: center; gap: 16px; margin-top: 10px; }
+#watch-play { width: 76px; background: var(--press); border-color: var(--press); color: var(--on-press); }
+#watch-time { flex: 1; min-width: 0; margin: 0; }
+#watch-time-part label { display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: 13px; }
+#watch-time-part label[hidden] { display: none; }
+#watch-time-part select { width: auto; max-width: 160px; }
+#why { margin: 0 0 16px; }
+#why:empty { display: none; }
 #test-title { margin: 0; }
 #test-says { margin: 2px 0 10px; }
 #run-test { width: 100%; margin-top: 14px; background: var(--press); border-color: var(--press); color: var(--on-press); }
@@ -206,6 +227,7 @@ body:not([data-tested]) #test-record { visibility: hidden; }
 #verdict { margin: 0 0 14px; font-size: 17px; line-height: 1.35; font-weight: 600; }
 #test-notes { margin: 0; padding: 0 0 0 16px; color: var(--soft); font-size: 13px; }
 #test-notes li + li { margin-top: 6px; }
+#test-notes button { display: block; margin: 6px 0 10px; }
 #test-notes .bad { color: var(--ink); }
 #test-notes .bad::marker { color: var(--bad); }
 #test-record .hint { margin: 0; }
@@ -256,15 +278,21 @@ body:not([data-tested]) #test-record { visibility: hidden; }
   #weights .weight { grid-template-columns: minmax(0, 1fr) 108px auto; }
   #modes { margin: 0; padding: 0 12px 0 0; }
   #modes span { padding: 11px 0; }
+  #small-formula { flex: 1 0 100%; min-height: 44px; }
   [data-mode=test] #test-setup { order: 1; }
   [data-mode=test] #test-stage { order: 2; margin: 0 -14px; border-radius: 0; }
   [data-mode=test] #test-facts { order: 3; }
   [data-mode=test] #test-record { order: 4; height: 320px; flex: none; }
-  #entries { --name: 104px; grid-auto-rows: 58px; }
-  .entry { grid-template-columns: var(--name) minmax(0, 1fr); grid-template-rows: 1fr auto; padding: 4px 6px; }
-  .entry svg { grid-area: 1 / 2; }
-  .entry .sum { grid-area: 2 / 1; font-size: 12px; white-space: nowrap; }
-  .entry .said { grid-area: 2 / 2; font-size: 12px; }
-  #entry-axis { margin: 0 6px 0 124px; }
+  #entries { grid-auto-rows: 58px; }
+  .entry { grid-template-columns: minmax(0, 1fr) 104px; grid-template-rows: auto minmax(0, 1fr); padding: 6px; gap: 0 12px; }
+  .entry span:first-child { grid-area: 1 / 1 / 2 / 3; }
+  .entry .said { grid-area: 1 / 1 / 2 / 3; font-size: 12px; }
+  .entry svg { grid-area: 2 / 1; }
+  .entry .sum { grid-area: 2 / 2; font-size: 12px; white-space: nowrap; text-align: right; }
+  #entry-axis { margin: 0 122px 0 6px; }
+  #watched { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .curve { flex: none; height: 240px; }
+  #watch-time-part { flex-wrap: wrap; position: sticky; bottom: 0; background: var(--stage); padding: 8px 0; }
+  #views span { padding: 11px 0; }
   #test-setup .check { min-height: 34px; margin: 0; }
 }

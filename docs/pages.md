@@ -186,6 +186,18 @@ A place for models of your own.
   step you choose with **Cut here**. **Predictions** shows the model against the data, and
   **Map** what it says everywhere over two of the columns.
 - **Every weight** lists all numbers, and saves every step as a CSV.
+- **Test**, beside **Build**, compares the model with up to ten ready ones of scikit-learn, from the mean over a random forest
+  to a neural network. All of them learn from the same rows and are asked about the same others:
+  - The rows are cut into parts, each part is held back once, and that is done again in several rounds. If the rows follow
+    each other in time, choose **The last rows**.
+  - The others try a few settings on a quarter of the rows they learn from. Your model can begin from several first weights in
+    every split. The one with the lowest cost on the rows it learned from counts.
+  - A difference is only called one if its 95 % interval leaves out 0. The interval takes into account that the splits share
+    rows, and that there are several others.
+  - **How they learn** shows yours beside another one, step by step, tree by tree or level by level, with the error on the
+    learned rows and on the new ones. If most of a clear difference comes from a third of the rows, the page says from which.
+  - The notes say what speaks against the numbers: a cost that was still falling, few rows for many weights, rows that are in
+    the table twice, or many models tried on the same rows.
 - The link in the address bar brings all of it back, except a table: that never leaves your computer.
 
 ## What physics adds

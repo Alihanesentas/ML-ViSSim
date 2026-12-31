@@ -602,10 +602,11 @@ function writing(how) {
   for (const radio of document.getElementsByName("writing")) radio.checked = radio.value === how;
 }
 
-let waiting;
+let waiting = null;
 /** A formula was changed by hand. As long as a box is empty nothing can be calculated. */
 function edited(field, text) {
   clearTimeout(waiting);
+  waiting = null;
   field.set(text);
   $(field.name).value = text;
   if (field.name === "loss") showGoal();
@@ -616,7 +617,7 @@ function edited(field, text) {
   if (open) { $("read").textContent = "Fill the empty boxes. Tab leads to the next one."; return; }
   $("example").value = "";
   $("example-text").textContent = "";
-  waiting = setTimeout(changed, WAIT);
+  waiting = setTimeout(() => { waiting = null; changed(); }, WAIT);
 }
 
 function showGoal() {
@@ -845,7 +846,8 @@ function connectFormulas() {
   $("small-formula").addEventListener("click", () => { if (state.plan.mode === "test") return showMode("build"); folded(false); editors.formula.host.focus(); });
   if (folds()) folded(true);
   for (const radio of document.getElementsByName("mode")) radio.addEventListener("change", () => showMode(radio.value));
-  connectTest({ plan: () => state.plan, body: () => asked(state.plan), learner: () => nameOf(state.plan.walkers[0], state.plan.walkers), busy: () => working, changed: remember });
+  connectTest({ plan: () => state.plan, body: () => asked(state.plan), learner: () => nameOf(state.plan.walkers[0], [state.plan.walkers[0]]), busy: () => working || waiting !== null, changed: remember,
+    learnWith: (name) => { state.plan.walkers[0] = fresh(name); showWalkers(); changed(); } });
   for (const radio of document.getElementsByName("writing")) radio.addEventListener("change", () => {
     writing(radio.value);
     for (const field of FIELDS) bring(field);

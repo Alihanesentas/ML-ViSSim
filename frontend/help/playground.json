@@ -215,7 +215,7 @@
       "build": "Write a model and watch it learn.",
       "test": "Compare it with well-known models on rows none of them has learned from."
     },
-    "covers": "#run-test, .entry"
+    "covers": "#run-test, .entry, #test-notes button"
   },
   "fieldset:has(> #rivals)": {
     "text": "Models from scikit-learn that get the same rows as yours. Always the mean learns nothing: who is not better than that has found nothing.",
@@ -229,7 +229,15 @@
       "usual": "The usual values of scikit-learn. Faster, but some models are far worse with them."
     }
   },
-  "folds": "Into how many parts the rows are cut. Each part is held back once, while the models learn from all others.",
+  "#views": {
+  "name": "Errors or learning",
+  "options": {
+   "errors": "How far off every model is on rows it has not learned from, in every split.",
+   "watch": "Yours and the chosen model learn the first split once more. Below, the error on the learned rows and on the new ones: when only the first goes on falling, the model learns the noise."
+  },
+  "covers": "#watch-play, #watch-time, #watch-column, #place-column"
+ },
+ "folds": "Into how many parts the rows are cut. Each part is held back once, while the models learn from all others.",
   "rounds": "How often the rows are cut anew. More rounds make the means steadier, but they are no new rows.",
   "starts": "From how many first weights your model learns in every split. The one with the lowest cost on the rows it learned from is taken.",
   "hold": {

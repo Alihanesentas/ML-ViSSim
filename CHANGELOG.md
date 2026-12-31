@@ -2,6 +2,9 @@
 
 ## Not released yet
 
+- **Test a model of your own:** beside **Build** the playground has **Test**. A typed-in model meets up to ten ready ones, from the mean to a
+  neural network, on the same rows held back, again and again. The page says which differences are more than luck, how both learn
+  step by step, where a difference comes from, and what speaks against the result.
 - **An introduction to scroll through:** a line learns from thirty points while one scrolls: a guess, its mistake, the surface of all
   guesses, and the walk down it with different steps and algorithms. It is worked out on the page. The bare address leads there once.
   Then it goes through all 58 simulations, topic by topic, and says what a lab is.

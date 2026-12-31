@@ -140,7 +140,8 @@ def own(model: OwnModel, algorithm, first, steps, batch, rows: Rows, cut, split,
         learned(model, algorithm, begin(first, split, k, test), steps, batch, known)
         for k in range(test.starts)
     ]
-    best, _cost, moving = min(ends, key=lambda end: end[1])
+    start = int(np.argmin([cost for _w, cost, _moving in ends]))
+    best, least, moving = ends[start]
     if best is None:
         return {"error": None, "off": None}
     p, classes = model.predict(ground.take(new), best), two_classes(rows.y)
@@ -149,7 +150,11 @@ def own(model: OwnModel, algorithm, first, steps, batch, rows: Rows, cut, split,
     if classes:
         p = (p > border(model.predict(known, best), known.y)).astype(float)
     error, off = error_of(p, rows.y[new], classes), p - rows.y[new]
-    return {"error": error, "off": off.tolist(), "moving": bool(moving)}
+    # How many starts have ended as low as the best one. A cost of zero is only met by itself.
+    near = least + 0.01 * abs(least)
+    alike = sum(bool(cost <= near) for _w, cost, _moving in ends)
+    told = {"error": error, "off": off.tolist(), "moving": bool(moving)}
+    return told | {"begun": start, "alike": alike}
 
 
 def border(p: np.ndarray, y: np.ndarray) -> float:
@@ -236,7 +241,9 @@ def _shown(count: int, most: int) -> list[int]:
     return every[np.linspace(0, every.size - 1, most).round().astype(int)].tolist()
 
 
-def watch_own(model, algorithm, first, steps, batch, rows, cut, column, test) -> dict:
+def watch_own(model, algorithm, first, steps, batch, rows, cut, column, test, begun=0) -> dict:
+    """The typed-in model on the first split, from the start with the number `begun`."""
+    first = begin(first, 0, begun, test)
     ground, seen, new, places = watched(rows, cut, column, test.scaled)
     known, classes, found = ground.take(seen), two_classes(rows.y), []
     for step, (w, _whole) in enumerate(
@@ -252,6 +259,7 @@ def watch_own(model, algorithm, first, steps, batch, rows, cut, column, test) ->
 
 
 def watch_ready(name, given, rows, cut, column, seed) -> dict:
+    """A ready model on a split, with the values it has used in the test."""
     ground, seen, new, places = watched(rows, cut, column, True)
     classes, x = two_classes(rows.y), np.column_stack(list(ground.columns.values()))
     shift, size = (0, 1) if classes else (rows.y[seen].mean(), rows.y[seen].std() or 1)
