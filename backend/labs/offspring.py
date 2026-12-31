@@ -18,6 +18,7 @@ from labs.grounds import (
     SEED,
     Ground,
     Search,
+    by_chance,
     crosses,
     held,
     low,
@@ -106,9 +107,7 @@ def _best(new, *rows, lead="Coordinate {} of the best new individual", j=0, more
     return [
         equation(lead.format(j + 1), *rows),
         *more,
-        equation(
-            "Its cost, the lowest of the generation", note(f"lowest of {len(new)}", new.min())
-        ),
+        equation("Its cost", note(f"lowest of {len(new)}", new.min())),
     ]
 
 
@@ -794,8 +793,7 @@ def chance(search, s):
 
         def math(new=new, born=born):
             x = born[new.argmin(), 0]
-            text = f"-{EDGE:g} + {2 * EDGE:g}*u"
-            return _best(new, line(f"x = {text}", x, u=(x + EDGE) / (2 * EDGE)))
+            return _best(new, by_chance(x))
 
         yield Brood(born, born[:, None], born, search.at[None], born, math=math)
 

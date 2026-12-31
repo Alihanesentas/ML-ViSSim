@@ -151,6 +151,11 @@ def within_edge(name, text, value, **given):
     return [line(f"{free} = {text}", value, **given), line(held_, held(value), **{free: value})]
 
 
+def by_chance(value, name="x"):
+    """A coordinate that was thrown anywhere on the ground."""
+    return line(f"{name} = -{EDGE:g} + {2 * EDGE:g}*u", value, u=(value + EDGE) / (2 * EDGE))
+
+
 def crosses(places, size=0.035, color="bad", **more):
     places = np.array(places)[:, :2] if len(places) else []
     a, b = np.array([size, size]), np.array([size, -size])
