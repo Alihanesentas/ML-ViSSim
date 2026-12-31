@@ -5,7 +5,7 @@ jobs:
   sketch:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy: {fail-fast: false, matrix: {which: [both, both-light, math]}}
+    strategy: {fail-fast: false, matrix: {which: [ways, ways-light, both, path]}}
     env: {WHICH: "${{ matrix.which }}"}
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +27,7 @@ jobs:
       - if: matrix.part == 0
         run: ruff format --check --diff . ; ruff check .
       - if: matrix.part == 0
-        run: pytest -q tests/unit/test_many_features.py tests/unit/test_lab_screens.py tests/unit/test_lab_checks.py
+        run: pytest -q tests/unit/test_many_features.py tests/unit/test_lab_screens.py tests/unit/test_lab_checks.py tests/unit/test_lab_methods.py
       - if: matrix.part != 0
         run: pytest -q
         env: {PART: "${{ matrix.part }}/8"}

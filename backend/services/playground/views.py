@@ -13,8 +13,8 @@ from services.playground.own_model import OwnModel
 SIDE = 45
 # UMAP compares every row with every other one, so it gets no more rows than the page shows.
 MOST_MAPPED = 600
-MAPS = {"pca": "PCA", "umap": "UMAP"}
-NEIGHBOURS, LEAST, STEPS = 15, 0.1, 300
+MAPS = {"pca": "PCA", "umap": "UMAP", "tsne": "t-SNE"}
+NEIGHBOURS, LEAST, STEPS, PERPLEXITY = 15, 0.1, 300, 30
 
 
 def along_the_way(model: OwnModel, data: Rows, paths: list[np.ndarray], end: np.ndarray) -> dict:
@@ -85,6 +85,10 @@ def map_rows(rows: Rows, kind: str, neighbours: int = NEIGHBOURS, least: float =
             "spread": (size[::-1][:2] / size.sum()).tolist(),
             "ways": dict(zip(rows.columns, ways.tolist(), strict=True)),
         }
+    elif kind == "tsne":
+        x = x[:MOST_MAPPED]
+        *_, (places, _near, _pull) = dimensions.repel(x, PERPLEXITY, STEPS)
+        places = places - places.mean(axis=0)
     else:
         x = x[:MOST_MAPPED]
         a, b = dimensions.fall(least)

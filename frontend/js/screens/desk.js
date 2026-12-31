@@ -8,7 +8,7 @@
 //   follows:  what else makes it draw again: "row", "held", "given"
 //   settings: [{ name, label, options(board), usual }], shown above it and kept with the layout.
 //             Or { name, label, sign }: a button that is on or off, with its picture
-//   acts:     [{ label, act(does, settings) }], buttons with words above it. `does` is what the page can do to the model
+//   acts:     [{ label, act(does, settings, screen) }], buttons with words above it. `does` is what the page can do to the model
 //   size:     [columns, rows] on the desk at first
 //   reads:    true if it shows what another screen says, and not something of its own
 //   open(host, desk): gives { show(board, { large, changed }), math(board), close() }. The step on the board is the one it has to show
@@ -64,8 +64,8 @@ export class Desk {
         if (!this.answers.has(key)) this.answers.set(key, post(path, body).catch((error) => { this.answers.delete(key); throw error; }));
         return this.answers.get(key);
       },
-      /** One value for every row. It is gone when the screen is closed. */
-      give: (values, label) => { this.board.given = { ...this.board.given, [one.id]: { label, values, from: one.id } }; this.put({ given: this.board.given }); },
+      /** One value for every row: the number of a group, or with a scale how much. It is gone when the screen is closed. */
+      give: (values, label, scale = false) => { this.board.given = { ...this.board.given, [one.id]: { label, values, scale, from: one.id } }; this.put({ given: this.board.given }); },
       /** How many steps it has. Without a word it has those of the training. */
       steps: (last) => { if (one.last !== last) { if (one.last === undefined && one.clock) one.clock.time = last; one.last = last; this.#bar(one); this.#show(one, ["step"]); } },
       again: () => this.#show(one, []),
@@ -116,8 +116,8 @@ export class Desk {
       if (sign) return element("button", { type: "button", "aria-label": label, title: label, "aria-pressed": String(!!one.settings[name]), onclick: ({ currentTarget }) => { currentTarget.setAttribute("aria-pressed", String(one.settings[name] = !one.settings[name])); this.#show(one, [name]); this.changed(); } }, icon(sign));
       const list = Object.entries(options(this.board));
       if (!list.some(([value]) => value === String(one.settings[name]))) one.settings[name] = list[0][0];
-      return element("select", { "aria-label": label, title: label, onchange: ({ target }) => { one.settings[name] = target.value; this.#show(one, [name]); this.changed(); } }, ...list.map(([value, text]) => element("option", { value, selected: value === String(one.settings[name]) }, text)));
-    }), ...(one.kind.acts ?? []).map(({ label, act }) => element("button", { type: "button", class: "text", onclick: () => act(this.acts, one.settings) }, label)));
+      return element("select", { "aria-label": label, title: label, onchange: ({ target }) => { one.settings[name] = target.value; this.#controls(one); this.#show(one, [name]); this.changed(); } }, ...list.map(([value, text]) => element("option", { value, selected: value === String(one.settings[name]) }, text)));
+    }), ...(one.kind.acts ?? []).filter(({ when }) => !when || when(one.settings)).map(({ label, act }) => element("button", { type: "button", class: "text", onclick: () => act(this.acts, one.settings, one.screen) }, label)));
   }
 
   // ---- Time

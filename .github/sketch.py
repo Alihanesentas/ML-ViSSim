@@ -41,14 +41,36 @@ with open("/tmp/diabetes.csv", "w") as f:
     w = csv.writer(f); w.writerow([*d.feature_names, "target"]); w.writerows([[*map(lambda v: round(float(v), 5), x), y] for x, y in zip(d.data, d.target)])
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+    if which.startswith("ways"):
+        light = which == "ways-light"; page = opened(b, "ways", 1440, 900, light); tag = "light-" if light else ""
+        math = lambda: page.evaluate("[...document.querySelectorAll('.maths > *')].map((n) => n.innerText.replace(/\\s+/g, ' '))")
+        head = lambda one: page.locator(f"[data-screen={one}] header p").first.inner_text()
+        def every(one, name, kinds, wait=2500):
+            for kind in kinds:
+                page.locator(f"[data-screen={one}] select").first.select_option(kind); page.wait_for_timeout(wait); page.locator(f"[data-screen={one}] h2").click(); page.wait_for_timeout(150)
+                print("NOTE", name, one, kind, "|", head(one), "|", math()[:9])
+        def ten():
+            page.evaluate("desk.layout = [['ready', 4, 1], ['maths', 2, 1], ['groups', 2, 1], ['odd', 2, 1], ['data', 2, 1]]"); page.wait_for_timeout(3500)
+            every("ready", "ten", ["forest", "boosting", "neighbours", "vectors", "network", "linear", "ridge", "polynomial", "guess", "tree"]); shot(page, tag + "ways-1")
+            every("groups", "ten", ["mixture", "density", "joining", "means"], 1200); every("odd", "ten", ["local", "gaussian", "forest"], 1500); shot(page, tag + "ways-2")
+        step("ten", ten)
+        def found():
+            page.evaluate("desk.layout = [['finder', 3, 2], ['maths', 3, 1], ['features', 3, 1]]"); page.wait_for_timeout(2000); print("NOTE finder", head("finder"), math()); shot(page, tag + "ways-3")
+            page.locator("[data-screen=finder] button.text").click(); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); print("NOTE used", page.evaluate("[page.state.plan.formula, desk.board.model.ended]"), page.locator("#take-back").inner_text()); shot(page, tag + "ways-4")
+        step("found", found)
+        def classes():
+            page.select_option("#example", label="Two classes, two columns"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(1500)
+            page.evaluate("desk.layout = [['ready', 3, 1], ['predictions', 3, 1], ['checks', 3, 1], ['maths', 3, 1]]"); page.wait_for_timeout(3000)
+            every("ready", "classes", ["forest", "boosting", "neighbours", "vectors", "network", "linear", "guess", "tree"], 2000); page.locator("[data-screen=predictions] h2").click(); page.wait_for_timeout(300); print("NOTE classes", head("predictions"), math(), page.locator(".checks").inner_text()); shot(page, tag + "ways-5")
+        step("classes", classes)
     if which.startswith("both"):
         light = which == "both-light"; page = opened(b, "both", 1440, 900, light)
         math = lambda: page.evaluate("[...document.querySelectorAll('.maths > *')].map((n) => n.innerText.replace(/\\s+/g, ' '))")
         def both():
             page.select_option("#example", label="Few rows and a law in one cost"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); print("NOTE both", page.evaluate("desk.board.model.ended.k"), math()); page.hover(".maths .term"); shot(page, "both-1")
             page.locator("[data-screen=loss] select[aria-label='What is shown']").select_option("pull"); page.wait_for_timeout(2500); shot(page, "both-2")
-            page.locator(".maths .factor").nth(1).fill("0.001"); page.keyboard.press("Enter"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); print("NOTE less", page.evaluate("[state.plan.loss, desk.board.model.ended.k]"), math()); shot(page, "both-3")
-            page.hover(".maths .term:nth-child(3)"); page.locator(".maths .term:nth-child(3) .switch").click(); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); print("NOTE dropped", page.evaluate("[state.plan.loss, Object.keys(desk.board.model.ended).length, document.querySelector('#take-back').textContent]"), math()); shot(page, "both-4")
+            page.locator(".maths .factor").nth(1).fill("0.001"); page.keyboard.press("Enter"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); print("NOTE less", page.evaluate("[page.state.plan.loss, desk.board.model.ended.k]"), math()); shot(page, "both-3")
+            page.hover(".maths .term:nth-child(3)"); page.locator(".maths .term:nth-child(3) .switch").click(); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); print("NOTE dropped", page.evaluate("[page.state.plan.loss, Object.keys(desk.board.model.ended).length, document.querySelector('#take-back').textContent]"), math()); shot(page, "both-4")
         step("both", both)
         def saddle():
             page.select_option("#example", label="A wave that dies away"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(1500)

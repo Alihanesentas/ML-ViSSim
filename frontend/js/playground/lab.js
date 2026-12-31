@@ -1,6 +1,6 @@
 // The lab: brings what the page of the playground knows onto a desk of screens, and holds the one bar of steps.
 import { drawing, element } from "../core/format.js";
-import { listed } from "../core/formula.js";
+import { listed, worked } from "../core/formula.js";
 import { prepare } from "../core/neurons.js";
 import { $ } from "../core/page.js";
 import { cssColor, onTheme } from "../core/theme.js";
@@ -50,6 +50,12 @@ function topTerms(text) {
     found[found.length - 1] += sign;
   }
   return found.map((one) => one.trim());
+}
+
+/** Whether p is a score without a border: then a 5 is better than a 1 where y is 1. */
+function isScore(cost) {
+  const none = Object.fromEntries(cost.filter(([kind]) => kind === "name").map(([, name]) => [name, 0])), of = (p) => worked(cost)({ ...none, p, y: 1 }, 1).at(-1);
+  return of(5) < of(1) - 1e-9 && Number.isFinite(of(-1));
 }
 
 /** The number in front of a typed term, and the rest of it. */
@@ -102,6 +108,8 @@ export function showLab() {
   const model = { used: Object.keys(seen.columns).filter((name) => result.used.includes(name)), truth: result.truth, off: seen.y.reduce((most, v, i) => Math.max(most, Math.abs(v - first[i])), 0) / 2 || 1, color: runs[0].color,
     weights: [...result.learned, ...Object.keys(result.fixed)], off: plan.off ?? {}, earlier: earlier && { label: earlier.label, at: (step) => earlier.result.runs.map((run) => said(earlier, run, step)) },
     at: (step) => runs.map((run) => said({ result }, run, step)), before: (step) => earlier ? earlier.result.runs.map((run) => said(earlier, run, step)) : (plan.turn && step >= plan.turn.step ? old.map((run) => said({ result }, run, step)) : []) };
+  // With y of only 0 and 1 the model says a chance, or a number that a cost with its own bend makes one of.
+  model.classes = !result.solves && seen.y.every((v) => v === 0 || v === 1) && new Set(seen.y).size === 2;
   const run = runs[0], cost = costOf(result), { inside } = result, equation = result.solves && inside && { ...inside, texts: result.equations.map(({ text }) => text), solution: result.solution };
   const lossParts = summands(cost, cost.length - 1), typed = topTerms(plan.loss);
   Object.assign(model, {
@@ -115,6 +123,7 @@ export function showLab() {
     lossFactor: (n) => { const own = lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0); if (n >= own || typed.length !== own) return null;
       const { sign, much, rest } = factorOf(typed[n]);
       return { value: much, change: (v) => ({ loss: typed.map((one, k) => (k === n ? `${sign}${k ? " " : ""}${v} * ${rest}` : one)).join(" ").replace(/^\+\s*/, "") }) }; },
+    chance: model.classes && isScore(cost) ? (v) => 1 / (1 + Math.exp(-v)) : (v) => v,
     equation: equation && { run, names: inside.names, texts: equation.texts, weights: result.equations.map(({ weight }) => weight) },
   });
   if (equation) {
