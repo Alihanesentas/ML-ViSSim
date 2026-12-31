@@ -8,7 +8,9 @@
   [data-lab] #bench { order: 0; min-width: 0; max-height: none; overflow: hidden; display: block; }
   [data-lab] #bench.folded .sheet { height: 100%; padding: 0; }
   #bench.folded .top { height: 100%; flex-wrap: nowrap; gap: 0; }
-  #bench.folded .top > .info, #bench.folded h2 .info, [data-lab] #plus { display: none !important; }
+  #bench.folded .top > .info, #bench.folded h2 .info, [data-lab] #bench .top > #plus, .docktabs .info, [data-lab] #setup > select + .info { display: none !important; }
+  [data-lab] main > :not(#bench, #screens, #timeline, #setup, #shelf, #below, #behind) { display: none !important; }
+  #message { bottom: calc(var(--foot) + 12px); z-index: 15; }
   #bench.folded h2 { order: 1; }
   #bench.folded .top #fold { width: 44px; height: 50px; margin: 0; padding: 0; justify-content: center; font-size: 0; gap: 0; }
   #bench.folded #fold svg { width: 20px; rotate: 0deg; }
@@ -37,11 +39,19 @@
   .deeds p { min-width: 70px; }
   .deeds .text { height: 44px; font-size: 14px; }
   .labels { font-size: 13px; }
+  /* Where a line of deeds follows, the cross stands at its end. */
+  .screen:has(> .deeds):not(.full) > header:not(:has(.more > *)) { position: absolute; top: 0; right: 0; z-index: 1; background: none; }
+  .screen:has(> header:not(:has(.more > *))) > .deeds { padding-right: 48px; }
   .own-bar { padding: 0 8px 0 4px; }
   .own-bar button { width: 44px; height: 44px; }
   .own-bar select { height: 44px; font-size: 16px; }
   .body.profiles { overflow-y: auto; scrollbar-width: none; margin: 6px 12px 4px; }
   .begin, .checks button { height: 44px; font-size: 15px; }
+  /* The crosses of the table appear with a pointer. A finger has none, so they are there for the columns and for the chosen row, and for no other. */
+  .cells-head select { height: 40px; font-size: 15px; }
+  .cells-head .off { opacity: .8; width: 34px; height: 34px; right: 0; top: 0; }
+  .cells-row:not(.now) .off { display: none; }
+  .cells-row.now .off { opacity: 1; background: var(--field); width: 48px; }
   .checks small, .cells-head small { font-size: 13px; }
   .patterns button { height: 44px; font-size: 14px; }
   .drawing { height: calc(100% - 100px) !important; }
@@ -87,12 +97,17 @@
   [data-lab] #setup > header #theme { width: 44px; height: 44px; margin: 0; background: none; }
   [data-lab] #setup > header #tour { height: 44px; padding: 0 9px; font-size: 15px; background: none; color: var(--soft); }
   [data-lab] #setup header .fold { display: block !important; width: 44px; height: 44px; margin: 0; }
+  #tour-note { margin: 0; padding: 4px 4px 4px 16px; }
+  #tour-note::before { display: none; }
+  #tour-note button, #tour-note button:last-child { height: 44px; min-width: 44px; }
+  [data-lab] #setup > select { height: 50px; margin: 0; padding: 0 44px 0 16px; background-color: transparent; border: 0; border-top: 1px solid var(--line); }
   #run-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
   #run-acts button { flex: 1 1 auto; height: 44px; font-size: 15px; }
-  #example-text:not(:empty) { padding: 12px 16px 2px; font-size: 14px; }
+  [data-lab] #setup > #example-text:not(:empty) { margin: 0; border: 0; padding: 2px 16px; font-size: 14px; }
   [data-lab] #setup > fieldset { margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); }
   [data-lab] #setup > fieldset:not(.shut) { padding-bottom: 18px; }
-  [data-lab] #setup legend { float: left; width: 100%; padding: 0; margin: 0; }
+  [data-lab] #setup legend { float: left; width: 100%; padding: 0; margin: 0; border: 0; }
+  [data-lab] #setup legend:has(> .info) button { width: calc(100% - 40px); }
   [data-lab] #setup legend + * { clear: both; }
   [data-lab] #setup legend button { min-height: 50px; }
   [data-lab] #weights { padding: 0; }
@@ -103,6 +118,10 @@
   .find .fold, .pane-head .fold { width: 44px; height: 44px; }
   .goods { padding: 0 0 20px; }
   .goods summary { padding: 12px 0; }
+  /* Whoever taps Screens looks for a screen first. */
+  .goods { display: flex; flex-direction: column; }
+  .goods > * { flex: none; }
+  .goods [data-part^=screens] { order: -1; }
   .goods .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .good { font-size: 14px; }
   .good.bar { min-height: 44px; font-size: 15px; }

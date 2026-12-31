@@ -173,9 +173,14 @@ function stepOut(then) {
   if (plan.turn) { Object.assign(plan, plan.turn.first, { turn: null }); showTurn(); }
   then?.();
 }
+/** The words of a legend, whatever stands around them. */
+function nameOfPart(part, words) {
+  const legend = part.querySelector("legend"), text = [...(legend.querySelector("button") ?? legend).childNodes].find(({ nodeType }) => nodeType === Node.TEXT_NODE);
+  text.textContent = words;
+}
 function showTurn() {
   const { turn } = state.plan;
-  $("weights").closest("fieldset").querySelector("legend").firstChild.textContent = turn ? `Weights at step ${turn.step}` : "Weights at the start";
+  nameOfPart($("weights").closest("fieldset"), turn ? `Weights at step ${turn.step}` : "Weights at the start");
   for (const id of ["shuffle", "take", "spread"]) $(id).hidden = !!turn;
   showWeights();
   showWalkers();
@@ -751,7 +756,7 @@ function showGoal() {
   $("bench").classList.toggle("closed", law && !state.opened);
   $("made-of").setAttribute("aria-expanded", !!state.opened);
   $("made-of").lastElementChild.textContent = `Generated: a network with ${Object.keys(plan.weights).length - plan.fixed.length} weights and ${plan.equations.length} ${plan.equations.length === 1 ? "equation" : "equations"}`;
-  $("data-part").querySelector("legend").textContent = goal === "solve" ? "Collocation points" : "Data";
+  nameOfPart($("data-part"), goal === "solve" ? "Collocation points" : "Data");
   $("rule-name").textContent = goal === "solve" ? "A known solution. If empty, it is computed numerically" : "The true y, without noise";
   $("losses").value = state.catalog.losses.some((loss) => same(loss.formula, plan.loss)) ? state.catalog.losses.find((loss) => same(loss.formula, plan.loss)).formula : "";
   $("formula-field").querySelector(".line:last-child .front")?.replaceChildren(learn ? "p =" : "cost =");
