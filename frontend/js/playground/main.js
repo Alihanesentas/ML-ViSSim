@@ -1299,13 +1299,13 @@ const TOUR = alone ? [
 ] : phone.matches ? [
   ["#screens", "Screens", "Prediction, equations and cost surface of the same model, one at a time. Tap a name to change to it, or draw a finger along the line below the names."],
   ["#timeline", "Time", "Play the training, go step by step, or draw a finger along the curve of the cost.", () => unfolded("none")],
-  ["#shelf", "More screens", "Screens, layouts, examples, new data and all simulations. A tap adds one.", () => unfolded("right")],
+  ["#shelf", "More screens", "Screens for your model and for other jobs, from regression to time series, with new data, layouts and examples. A tap adds one.", () => unfolded("right")],
   ["#setup", "Settings", "Examples, the data and the training. Files stay on this device.", () => unfolded("left")],
   ["#below", "Log, checks, history", "Values of every step, checks of the model, problems, and all changes. A tap on a change restores it.", () => unfolded("bottom")],
   ["#bench", "Model", "Tap the formula to edit it. Every new name becomes a trainable weight.", () => unfolded("none")],
 ] : [
   ["#screens", "Screens", "Prediction, cost surface and equations of the same model. Pointing at something in one screen marks it in the others. Drag a screen by its title: to an edge to split, to the middle for a tab."],
-  ["#shelf, #rail-right", "Library", "Screens, layouts, examples, data and all simulations. Drag one in, or double-click."],
+  ["#shelf, #rail-right", "Library", "Screens for your model and for other jobs, from regression to time series, with data, layouts and examples. Drag one in, or double-click."],
   ["#below", "Log, checks, history", "Values of every step, checks of the model, problems, and all changes. Click a change to restore it. Keys 1, 2 and 3 fold the panels, 0 hides all."],
   ["#bench", "Model", "Open this line and edit the formula. Every new name becomes a trainable weight. The cost can be edited as well, including differential equations."],
   ["#data-part, #rail-left", "Data", "Drop a CSV or Excel file anywhere, paste cells, draw points, or generate rows from a formula. Files stay on this computer."],
