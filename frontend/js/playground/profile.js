@@ -7,8 +7,8 @@ import { phone } from "../screens/phone.js";
 const PLACES = 61, GAP = 14, HEAD = 20, FOOT = 5;
 /** How wide a chart should be, as a part of its height. */
 const SHAPE = 1.7;
-/** On a phone two stand beside each other at most, each at least this high. More than fit are scrolled. */
-const MOST = 2, LOWEST = 84;
+/** On a phone two stand beside each other at most, on its side twice as many, each at least this high. More than fit are scrolled. */
+const LOWEST = 84;
 
 /** As many charts beside each other as makes them come nearest to that shape. */
 export function gridOf(count, width, height, most = count) {
@@ -59,8 +59,8 @@ export class Profiles {
 
   draw() {
     if (!this.now || !this.canvas.isConnected) return;
-    const small = phone.matches, most = small ? MOST : undefined, words = `${small ? 13 : 12}px Barlow, system-ui, sans-serif`;
-    this.canvas.style.height = small ? `${Math.max(this.host.clientHeight, LOWEST * Math.ceil(this.now.columns.length / MOST))}px` : "";
+    const small = phone.matches, most = small ? (innerWidth > 640 ? 4 : 2) : undefined, words = `${small ? 13 : 12}px Barlow, system-ui, sans-serif`;
+    this.canvas.style.height = small ? `${Math.max(this.host.clientHeight, LOWEST * Math.ceil(this.now.columns.length / most))}px` : "";
     const { columns, at, lines, heights: [low, high], marked } = this.now, { pen, width, height } = prepare(this.canvas);
     if (width < 80 || height < 60) return;
     const [ink, soft, grid] = ["--ink", "--soft", "--grid"].map((name) => `rgb(${cssColor(name)})`), left = 34;

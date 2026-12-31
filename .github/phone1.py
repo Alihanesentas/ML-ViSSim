@@ -37,7 +37,7 @@ with sync_playwright() as p:
         c.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
         for k in range(1, 9): c.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y + 18 * k}]})
         c.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}); page.wait_for_timeout(500); say("pulled down, open now:", page.evaluate("JSON.stringify(document.body.dataset)"))
-        page.locator("#foot").get_by_role("button", name="Settings").tap(); page.locator("#data-part legend button").tap(); page.wait_for_timeout(500); shot(page, "4-data"); page.locator("#data-part legend button").tap(); page.locator("fieldset:has(#walkers) legend button").tap(); page.wait_for_timeout(500); shot(page, "4-training"); page.locator("#foot").get_by_role("button", name="Settings").tap()
+        page.locator("#foot").get_by_role("button", name="Settings").tap(); page.locator("#data-part legend button:not(.info)").tap(); page.wait_for_timeout(500); shot(page, "4-data"); page.locator("#data-part legend button:not(.info)").tap(); page.locator("fieldset:has(#walkers) legend button:not(.info)").tap(); page.wait_for_timeout(500); shot(page, "4-training"); page.locator("#foot").get_by_role("button", name="Settings").tap()
     def model(): page.tap("#small-formula"); page.wait_for_timeout(700); shot(page, "5-model"); say("small", page.evaluate(SMALL)); page.tap("#fold")
     def turning():
         c = page.context.new_cdp_session(page); b0 = page.locator("[data-screen=training] canvas").bounding_box(); x, y = b0["x"] + b0["width"] / 2, b0["y"] + b0["height"] / 2; c.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
