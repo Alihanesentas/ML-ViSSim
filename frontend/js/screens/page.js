@@ -28,7 +28,7 @@ export function screenAt(address) {
 /** Any page of the site as a screen. It takes nothing from the desk but the step. `at` among its settings is the rest of its address, with what somebody has set there. */
 export const page = (name, title, address, group = "With their own example", about = "") => ({
   name, title, group, about, address, whole: true, takes: [], time: true, free: true,
-  settings: [{ name: "beside", label: "Its settings", usual: false, sign: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" }],
+  settings: [{ name: "beside", label: "Settings", usual: false, sign: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" }],
   open(host, desk) {
     let bar, shown, last, usual;
     const full = () => host.closest(".screen").classList.contains("full"), { at } = desk.settings;

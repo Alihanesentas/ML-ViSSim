@@ -66,7 +66,7 @@ export class Panels {
   }
 
   #edge(name) {
-    const across = name !== "bottom", line = element("div", { class: `edge at-${name}`, role: "separator", tabindex: 0, "aria-orientation": across ? "vertical" : "horizontal", "aria-label": `Make the ${WORDS[name]} larger or smaller`, title: "Drag it" });
+    const across = name !== "bottom", line = element("div", { class: `edge at-${name}`, role: "separator", tabindex: 0, "aria-orientation": across ? "vertical" : "horizontal", "aria-label": `Make the ${WORDS[name]} larger or smaller`, title: "Drag to resize. Double-click to fold" });
     const size = (value) => { const [low, high] = ENDS[name]; this.state[name].size = Math.min(Math.max(value, low), high); this.#lay(); }, by = name === "left" ? 1 : -1;
     line.addEventListener("pointerdown", (event) => {
       if (event.button) return;

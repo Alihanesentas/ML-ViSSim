@@ -12,8 +12,8 @@ const color = (name) => `rgb(${cssColor(name)})`;
 export const drawing = {
   name: "draw", title: "Draw data", group: "Data", about: "Click or drag to add points, or begin with a pattern. The model learns them at once.", takes: [], time: true, follows: ["sheet", "model"],
   settings: [
-    { name: "kind", label: "What is drawn", options: () => ({ curve: "One feature", classes: "Two classes" }) },
-    { name: "tool", label: "What the pointer does", options: () => ({ a: "Add points", b: "Add class 1", erase: "Erase" }) },
+    { name: "kind", label: "Kind of data", options: () => ({ curve: "One feature", classes: "Two classes" }) },
+    { name: "tool", label: "Tool", options: () => ({ a: "Add points", b: "Add class 1", erase: "Erase" }) },
   ],
   open(host, desk) {
     const canvas = element("canvas", { class: "drawing", tabindex: 0, role: "img", "aria-label": "Points to learn from. Click to add one" }), patterns = element("div", { class: "patterns", role: "group", "aria-label": "Patterns" }), sliders = element("div", { class: "pattern-sliders" });
