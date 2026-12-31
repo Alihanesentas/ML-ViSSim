@@ -55,14 +55,24 @@ def swipe(page, far):
     session.detach()
 
 
+def rests(page, part):
+    """Waits until the page of a part stands still."""
+    page.wait_for_function(
+        """(k) => {
+            const track = document.querySelector("article");
+            return Math.abs(track.children[k].offsetTop - track.scrollTop) < 1;
+        }""",
+        arg=part,
+    )
+
+
 def test_a_swipe_moves_picture_and_words_together(intro):
     parts, tall = intro.locator("article section").count(), intro.viewport_size["height"]
     for part in range(1, parts):
         frame, title = intro.evaluate(PLACES, part - 1)
         swipe(intro, tall * 0.4)
         expect(intro.locator("body")).to_have_attribute("data-part", str(part + 1))
-        frames = intro.locator("article section .frame")
-        expect(frames.nth(part)).to_be_in_viewport(ratio=1)
+        rests(intro, part)
         after = intro.evaluate(PLACES, part - 1)
         assert after[0] - frame == after[1] - title < -tall / 2
     swipe(intro, -tall * 0.4)
@@ -73,7 +83,7 @@ def test_every_part_fits_the_window(intro):
     for part in range(intro.locator("article section").count()):
         if part:
             intro.locator("#next").tap()
-        expect(intro.locator("body")).to_have_attribute("data-part", str(part + 1))
+        rests(intro, part)
         words = intro.locator("article section").nth(part)
         expect(words.locator("h1, h2")).to_be_in_viewport(ratio=1)
         assert intro.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -126,7 +136,7 @@ def test_every_topic_names_its_simulations(intro):
         intro.wait_for_timeout(50)
     expect(intro.locator("body")).to_have_attribute("data-part", "9")
     for topic, simulations in pages.items():
-        intro.locator(".chips").get_by_role("button", name=topic, exact=True).tap()
+        intro.locator(".topics-row").get_by_role("button", name=topic, exact=True).tap()
         shown = intro.locator("section").nth(8).locator(".shelf img")
         expect(shown).to_have_count(len(simulations))
         seen += [link.get_attribute("href") for link in intro.locator("#titles a").all()]

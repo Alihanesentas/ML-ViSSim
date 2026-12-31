@@ -142,7 +142,7 @@ function speakOf(k) {
   $("titles").replaceChildren(...pages.map(([href, title]) => element("a", { href }, title)));
   hang(shelves[0], all.filter((one) => one.name === name));
 }
-$("topic").replaceWith(element("div", { class: "chips" }, ...chips));
+$("topic").replaceWith(element("div", { class: "topics-row" }, ...chips));
 speakOf(0);
 hang(shelves[1], all, ({ lab }) => lab);
 
