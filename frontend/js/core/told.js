@@ -42,5 +42,5 @@ function open({ lead, rows, total, choice }) {
 function rowOf({ text, value, given, numbers = "", words, best, below }, k, bare) {
   // The numbers stand in a line of their own if both together are too long for one.
   const long = !!numbers || (given && text.length + 6 * Object.keys(given).length > 30);
-  return { long, key: `${k} ${text}`, text, value: value ?? NaN, words, best, bare, numbers: given ? numbered(text, given) : numbers, ...(below ? { below: () => below.map(({ rows, total }) => ({ rows: rows.map((one, i) => rowOf(one, i, false)), total: total && { ...total, numbers: "" } })) } : {}) };
+  return { long, key: `${k} ${text}`, text, value: value ?? NaN, words, best, bare, given, numbers: given ? numbered(text, given) : numbers, ...(below ? { below: () => below.map(({ rows, total }) => ({ rows: rows.map((one, i) => rowOf(one, i, false)), total: total && { ...total, numbers: "" } })) } : {}) };
 }
