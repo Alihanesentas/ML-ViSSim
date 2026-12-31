@@ -41,7 +41,7 @@ def intro(browser, address, request):  # noqa: F811
 def swipe(page, far):
     """A finger that moves up by so many pixels, or down if there are fewer than none."""
     size, session = page.viewport_size, page.context.new_cdp_session(page)
-    x, y = size["width"] * 0.8, size["height"] * (0.75 if far > 0 else 0.3)
+    x, y = size["width"] * 0.8, size["height"] * (0.8 if far > 0 else 0.2)
 
     def finger(kind, *points):
         places = [{"x": x, "y": at} for at in points]
@@ -70,12 +70,12 @@ def test_a_swipe_moves_picture_and_words_together(intro):
     parts, tall = intro.locator("article section").count(), intro.viewport_size["height"]
     for part in range(1, parts):
         frame, title = intro.evaluate(PLACES, part - 1)
-        swipe(intro, tall * 0.4)
+        swipe(intro, tall * 0.6)
         expect(intro.locator("body")).to_have_attribute("data-part", str(part + 1))
         rests(intro, part)
         after = intro.evaluate(PLACES, part - 1)
         assert after[0] - frame == after[1] - title < -tall / 2, part
-    swipe(intro, -tall * 0.4)
+    swipe(intro, -tall * 0.6)
     expect(intro.locator("body")).to_have_attribute("data-part", str(parts - 1))
 
 
