@@ -453,7 +453,7 @@ def test_what_a_term_cannot_be():
     equations = Equations(["u"], [("t", 0, 5)], {}, {"T": 2.0}, ["T"], series)
     for text, why in [
         ("u' = z", "z, which has no value"), ("3 = 4", "does not use u"),
-        ("u(T) = 0", "cannot be a place"), ("u(9) = 0", "t runs from 0 to 5"),
+        ("u(T) = 0", "cannot be a position"), ("u(9) = 0", "t runs from 0 to 5"),
         ("diff(q u, t) = 0", "comes from a table"), ("u''''' = 0", "above the order"),
         ("u(u) = 1", None),
     ]:  # fmt: skip

@@ -100,12 +100,16 @@ def test_dbscan_goes_from_point_to_point(page, address):  # noqa: F811
     page.locator("#say").click()
     page.keyboard.press("ArrowRight")
     expect(page.locator("#now")).to_contain_text("Step 2 of")
-    expect(page.locator("#say")).to_contain_text(f"Point {result['events'][1][0] + 1} is within the radius")
+    expect(page.locator("#say")).to_contain_text(
+        f"Point {result['events'][1][0] + 1} is within the radius"
+    )
     to_step(page, "t.max")
     assert int(fact(page, "Noise points")) <= alone
     expect(page.locator("#tab-starts")).to_be_hidden()
     page.get_by_role("tab", name="Choosing the radius").click()
-    expect(page.locator("#near-text")).to_contain_text(f"The {fact(page, 'Core points')} below")
+    expect(page.locator("#near-text")).to_contain_text(
+        f"The {fact(page, 'Core points')} points below"
+    )
 
 
 def test_clicking_adds_a_point_and_takes_it_away_again(page, address):  # noqa: F811

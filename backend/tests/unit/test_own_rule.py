@@ -72,7 +72,7 @@ def test_a_line_of_its_own_beats_the_dictionary(post):
         ("w = w - lr grda", "grad?"),
         ("w = w - lr sqr(g)", "sqrt?"),
         ("w = w - rateg", "rate * g?"),
-        ("w = w - lr", "The slope g does not appear"),
+        ("w = w - lr", "The gradient g does not appear"),
     ],
 )
 def test_doubts_are_said(post, rule, meant):
@@ -85,7 +85,10 @@ def test_doubts_are_said(post, rule, meant):
         ("w = w - rate g", ["downhill", "proportional to the gradient"]),
         ("w = w + rate g", ["uphill", "proportional to the gradient"]),
         ("w = w - rate g / (abs(g) + 1e-12)", ["downhill", "the same length"]),
-        ("v = m v - rate g; w = w + v", ["downhill", "proportional to the gradient", "keeps moving"]),
+        (
+            "v = m v - rate g; w = w + v",
+            ["downhill", "proportional to the gradient", "keeps moving"],
+        ),
         ("w = w - rate g^3", ["downhill"]),
         ("w = w", ["does not move"]),
         ("w = w / 0", []),
@@ -115,7 +118,7 @@ def test_the_examples_leave_no_doubts(post):
     [
         ("\n;", "is empty"),
         ("v = g", "starts with w ="),
-        ("w - g", "must look like"),
+        ("w - g", "must have the form"),
         ("w = w - ", "ends too early"),
         ("w = w - [g]", "is not allowed"),
         ("g = 1\nw = w", "cannot assign to g"),

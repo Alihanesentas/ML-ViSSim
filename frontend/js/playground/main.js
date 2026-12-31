@@ -756,7 +756,7 @@ function showSpans() {
     palette.show();
     if (key === "name") changed(); else moved();
   } });
-  $("spans").replaceChildren(...data.columns.map((column, k) => element("div", { class: "span" }, box(column, "name", "Name"), "from", box(column, "low", "From"), "to", box(column, "high", "To"),
+  $("spans").replaceChildren(...data.columns.map((column, k) => element("div", { class: "span" }, box(column, "name", "Name"), "from", box(column, "low", "Start"), "to", box(column, "high", "End"),
     element("button", { type: "button", class: "remove", "aria-label": `Remove ${column.name}`, disabled: data.columns.length < 2 || !!state.plan.law, onclick: () => { data.columns.splice(k, 1); showAll(); changed(); } }, "×"))),
   element("button", { type: "button", hidden: data.columns.length > 5 || !!state.plan.law, onclick: () => {
     const free = ["x", "t", "z", "r", "q", "u", "s"].find((name) => !columns().includes(name) && !(name in state.plan.weights)) ?? `x${data.columns.length + 1}`;

@@ -589,28 +589,28 @@ def test_an_own_rule(page):
 
     # What was understood shows while one types, and before the rule is used.
     read = page.locator(".walker .read")
-    page.fill("[aria-label=Rule]", "theta -= lr * grad")
+    page.fill("[aria-label='Update rule']", "theta -= lr * grad")
     expect(read).to_contain_text("w = w − lr·g")
     expect(read).to_contain_text("(your grad)")
     expect(read).to_contain_text("It moves downhill.")
-    page.fill("[aria-label=Rule]", "w = w - 0.1 ")
+    page.fill("[aria-label='Update rule']", "w = w - 0.1 ")
     page.click(".walker .words summary")
     page.locator(".walker .words button", has_text="sign").click()
     page.keyboard.type("g")
-    assert page.input_value("[aria-label=Rule]") == "w = w - 0.1 sign(g)"
-    page.fill("[aria-label=Rule]", "w = w - lr grda")
+    assert page.input_value("[aria-label='Update rule']") == "w = w - 0.1 sign(g)"
+    page.fill("[aria-label='Update rule']", "w = w - lr grda")
     expect(read).to_contain_text("Did you mean grad?")
 
-    page.fill("[aria-label=Rule]", "w = w - rate")
-    page.press("[aria-label=Rule]", "Tab")
+    page.fill("[aria-label='Update rule']", "w = w - rate")
+    page.press("[aria-label='Update rule']", "Tab")
     expect(page.locator(".walker").first.locator("input")).to_have_count(1)
     ready(page)
     before = page.locator("#numbers").inner_text()
     page.reload()
     ready(page)
     assert page.locator("#numbers").inner_text() == before
-    page.fill("[aria-label=Rule]", "v = g")
-    page.press("[aria-label=Rule]", "Tab")
+    page.fill("[aria-label='Update rule']", "v = g")
+    page.press("[aria-label='Update rule']", "Tab")
     expect(page.locator("#message")).to_contain_text("starts with w =")
 
 
@@ -681,6 +681,9 @@ def difference(page, *pictures):
 
 def shows(canvas, picture):
     """Wait until it is the one from before. A slow machine takes its time."""
+    # The sign of the last switch shows as long as the pointer or the keyboard is there.
+    canvas.page.mouse.move(0, 0)
+    canvas.page.evaluate("document.activeElement.blur()")
     for _ in range(50):
         if apart(canvas.page, canvas.screenshot(), picture) <= SAME:
             return
