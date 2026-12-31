@@ -25,7 +25,7 @@ import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
 import { LEAST, changes, plain, sheetFrom, sheetOf } from "./sheet.js";
 import { textOfExcel } from "./xlsx.js";
-import { begin, forTable, layOut, showLab, showSheet, stepLab, visit } from "./lab.js";
+import { alone, begin, forTable, layOut, showLab, showSheet, stepLab, visit } from "./lab.js";
 import { connectTest, leaveTest, showTest, testOf } from "./test.js";
 
 const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
@@ -87,7 +87,7 @@ async function update(then) {
     again = false;
     try {
       if (!(await understand())) break;
-      const { plan } = state, body = { ...asked(plan), through: state.through, ground: "way" };
+      const { plan } = state, body = { ...asked(plan), through: state.through, ground: alone ? "weights" : "way" };
       const result = await post("run_playground", body);
       if (again) continue;
       // The screens ask about the model they show, also while another one is on its way.
@@ -305,7 +305,7 @@ function show(result, plan) {
   setTime(state.playing ? state.time : state.result.last);
   showPieces();
   showHand();
-  if (result.seen) showLab();
+  showLab();
 }
 
 // ---- Can the answer be trusted?
@@ -403,8 +403,9 @@ function setTime(time) {
   const end = askedUpTo(k);
   $("now").textContent = `Step ${k} of ${result.last}${end === null ? "" : `, ${result.begins} up to ${short(end, 3)}`}`;
   // Standing still, the balls glide to their step. They follow the clock while it runs.
-  stepLab();
-  return;
+  if (!alone) return stepLab();
+  if (!$("space").hidden) scene.setTime(state.time, !state.playing);
+  if (state.shown?.result === result && state.shown.k === k) return;
   state.shown = { result, k };
   if (!$("map").hidden) showMap();
   else if (!$("inside").hidden) showInside();
@@ -1281,7 +1282,13 @@ function recall() {
   }
 }
 
-const TOUR = [
+const TOUR = alone ? [
+  ["#bench", "Model", "Edit the formula. Every new name becomes a trainable weight."],
+  ["#weights", "Initial weights", "Drag a slider and the grey curve changes, together with its cost."],
+  ["#data-part", "Data", "Generate rows from a formula, or open a CSV file with any number of columns. Files stay on this computer."],
+  ["#stage", "Results", "The cost surface with the trajectories, the fitted curve, and with two columns a map of the predictions."],
+  ["#example", "Examples", "Neural network, Fourier series, differential equations and more."],
+] : [
   ["#screens", "Screens", "Prediction, cost surface and equations of the same model. Pointing at something in one screen marks it in the others. Drag a screen by its title: to an edge to split, to the middle for a tab."],
   ["#shelf", "Library", "Screens, layouts, examples, data and all simulations. Drag one in, or double-click."],
   ["#below", "Log, checks, history", "Values of every step, checks of the model, problems, and all changes. Click a change to restore it. Keys 1, 2 and 3 fold the panels, 0 hides all."],

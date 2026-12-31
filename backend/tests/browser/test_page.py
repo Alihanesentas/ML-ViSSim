@@ -41,6 +41,11 @@ def alone(place):
     return f"{front}{'&' if '?' in front else '?'}alone{mark}{plan}"
 
 
+def inside(page):
+    """The simulation that the lab shows as large as the window."""
+    return page.wait_for_selector("#screens .full iframe", timeout=30_000).content_frame()
+
+
 @pytest.fixture(scope="module")
 def address():
     server = make_server("127.0.0.1", 0, create_app(), threaded=True)

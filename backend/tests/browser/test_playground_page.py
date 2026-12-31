@@ -1,4 +1,4 @@
-"""The page for models of one's own, in a real browser."""
+"""The page for models of one's own, by itself. What the lab makes of it is in test_desk.py."""
 
 import math
 import re
@@ -6,7 +6,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 from test_compare_surfaces import number
-from test_page import address, browser, opened  # noqa: F401
+from test_page import address, alone, browser, opened  # noqa: F401
 
 READY = "!document.body.hasAttribute('aria-busy') && document.querySelector('#numbers .run')"
 TABLE = "size,rooms,age,price\n" + "\n".join(
@@ -475,6 +475,7 @@ def test_the_list_of_pages_leads_to_the_equations(page):
     page.locator(".pages > details > summary").click()
     page.get_by_role("link", name="PINN equation solver").click()
     page.wait_for_url("**goal=solve*")
+    page.goto(alone(page.url.split("#")[0]))
     settle(page)
     assert page.locator("#law").is_visible() and page.locator("#law").input_value()
     assert (

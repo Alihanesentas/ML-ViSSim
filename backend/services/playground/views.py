@@ -10,7 +10,7 @@ from services.clusters import cluster_steps
 from services.playground.own_data import Rows
 from services.playground.own_model import OwnModel
 
-SIDE = 45
+SIDE = 61
 # UMAP compares every row with every other one, so it gets no more rows than the page shows.
 MOST_MAPPED = 600
 MAPS = {"pca": "PCA", "umap": "UMAP", "tsne": "t-SNE"}

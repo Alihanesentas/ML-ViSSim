@@ -115,7 +115,7 @@ with sync_playwright() as p:
     if kind == "start":
         page = opened(b, "start", 1600, 940, light, plan=None); page.wait_for_timeout(1500); say("panels", page.evaluate("JSON.stringify(document.body.dataset)"), lay(page)); shot(page, "start" + tag); page.click("#plus"); page.wait_for_timeout(1500); shot(page, "start-library" + tag)
         page.locator("#setup .shut legend button").first.evaluate("(e) => e.click()"); page.wait_for_timeout(300); page.locator("#weights").scroll_into_view_if_needed(); page.evaluate("document.querySelector('#setup').scrollTop = 9999"); page.wait_for_timeout(300); shot(page, "start-weights" + tag)
-        page.select_option("#example", index=3); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(1500); shot(page, "start-example3" + tag); say("math", page.locator("[data-screen=maths]").inner_text()[:900].replace("\n", " | "))
+        page.select_option("#example", "6"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(1500); shot(page, "start-example6" + tag); page.select_option("#example", "2"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(1500); shot(page, "start-example3" + tag); say("math", page.locator("[data-screen=maths]").inner_text()[:900].replace("\n", " | "))
         for w, h, n in ((390, 844, "phone"), (1024, 768, "middle")):
             page = opened(b, n, w, h, light, plan=None); page.wait_for_timeout(1500); shot(page, "start-" + n + tag, True); say(n, page.evaluate("[document.documentElement.scrollWidth, innerWidth]"))
     if kind == "data":

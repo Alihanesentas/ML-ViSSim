@@ -1,3 +1,4 @@
+import { terms } from "../core/algebra.js";
 import { element, short } from "../core/format.js";
 import { onTheme } from "../core/theme.js";
 import { Scene } from "../surface/scene.js";
@@ -55,8 +56,9 @@ export const training = {
         const { values } = bent ?? {}, down = values?.filter((v) => v < 0).length;
         desk.say(values ? (down ? `${down} of ${values.length} eigenvalues negative` : "all eigenvalues positive") : now.ground.held ? `${(100 * now.ground.held[0]).toFixed(0)} % of the trajectory` : "both weights");
       },
-      math({ training: now, model, step }) {
-        const cost = { lead: `Cost, step ${step}`, rows: [], total: { text: "C", value: model.costs[Math.min(step, model.costs.length - 1)] } };
+      math({ training: now, model, step, table }) {
+        const [{ kept, program }] = table ? [{}] : model.at(step);
+        const cost = program ? { lead: `Function value, step ${step}`, rows: terms(program, kept({}, 1)), total: { text: "J", value: model.costs[Math.min(step, model.costs.length - 1)] } } : { lead: `Cost, step ${step}`, rows: [], total: { text: "C", value: model.costs[Math.min(step, model.costs.length - 1)] } };
         if (!bent) return [cost];
         const { values, plane } = bent, ends = values.length > 2 * FEW ? [...values.slice(0, FEW).map((v, k) => [k, v]), ...values.slice(-FEW).map((v, k) => [values.length - FEW + k, v])] : values.map((v, k) => [k, v]);
         const least = values.at(-1), size = { text: "lambda1/lambdan", numbers: `${short(values[0], 3)} / ${short(least, 3)}`, value: values[0] / least };

@@ -222,7 +222,8 @@ def test_the_list_leads_to_every_page(page, address):  # noqa: F811
     page.locator(".pages > details > summary").click()
     page.locator(".pages details summary", has_text="Reinforcement learning").click()
     links.get_by_text("Multi-armed bandits").click()
-    expect(page).to_have_title("Multi-armed bandits – ML-ViSSim")
+    # The lab opens it, as large as the window.
+    expect(page.locator("#screens .full h2")).to_have_text("Multi-armed bandits")
 
 
 def test_a_lab_is_saved_as_a_video(page, address):  # noqa: F811

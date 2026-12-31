@@ -56,15 +56,22 @@ def ready(page):
     page.wait_for_timeout(300)
 
 
-@pytest.mark.parametrize("example", range(8))
+def chosen(page, example):
+    """Opens an example, counted from 0, and waits for it. The first one is there already."""
+    if example:
+        with page.expect_response("**/run_playground", timeout=60_000):
+            page.select_option("#example", str(example))
+    ready(page)
+    page.wait_for_function(f"!{TRAINING}.morphing")
+    page.wait_for_timeout(300)
+
+
+@pytest.mark.parametrize("example", range(10))
 def test_the_last_ball_lies_in_the_valley_and_in_sight(lab, example):
     page = lab()
     ready(page)
-    page.select_option("#example", index=example + 1)
-    page.wait_for_timeout(600)
-    ready(page)
+    chosen(page, example)
     end = page.evaluate(BALLS, None)
-    print("BALL", example, end)
     lift = 0.021 * 1.12
     for ball in end:
         # The ball stands on its foot, and the foot is at the cost of the last step.
@@ -88,23 +95,21 @@ def test_a_view_that_was_turned_by_hand_stays(lab):
     page.mouse.up()
     page.wait_for_timeout(1500)
     turned = page.evaluate(place)
-    page.select_option("#example", index=2)
-    page.wait_for_timeout(600)
-    ready(page)
+    chosen(page, 1)
     assert page.evaluate(place) == pytest.approx(turned, abs=1e-3)
 
 
 @pytest.mark.parametrize(
     ("old", "title"),
     [
-        ("network.html", "A whole network"),
-        ("maze.html", "Maze"),
-        ("lab.html?page=chaos", "Chaos"),
+        ("network.html", "Neural network (MLP)"),
+        ("maze.html", "Q-learning and SARSA"),
+        ("lab.html?page=chaos", "Forecasting chaos (Lorenz)"),
     ],
 )
 def test_an_old_address_opens_its_page_in_the_lab(lab, old, title):
     page = lab(old)
-    expect(page).to_have_url(re.compile(r"/playground\.html\?show="))
+    expect(page).to_have_url(re.compile(r"/playground\.html"))
     frame = page.locator("#screens .screen.full iframe")
     expect(frame).to_have_count(1)
     assert old in frame.get_attribute("src")
@@ -112,7 +117,7 @@ def test_an_old_address_opens_its_page_in_the_lab(lab, old, title):
     expect(inside.locator("body")).not_to_have_attribute(
         "aria-busy", re.compile(".*"), timeout=60_000
     )
-    print("TITLE", page.locator("#screens .screen.full h2").inner_text())
+    expect(page.locator("#screens .screen.full h2")).to_have_text(title)
 
 
 def test_the_bare_address_is_the_lab(lab):
@@ -133,5 +138,44 @@ def test_a_table_of_ones_own_is_shown_at_once(lab, tmp_path):
     page.set_input_files("#file", file)
     expect(page.locator("#file-note")).to_contain_text("60")
     expect(page.locator("[data-screen=table]").first).to_be_visible()
-    ready(page) if page.evaluate(f"!!({TRAINING})") else None
+    page.wait_for_function("!document.body.hasAttribute('aria-busy')")
     expect(page.locator("#message")).to_be_empty()
+
+
+def test_every_control_of_the_lab_says_what_it_does(lab):
+    page = lab()
+    ready(page)
+    page.click("#plus")
+    for tab in page.locator("#shelf [role=tab]").all():
+        tab.click()
+        missing = page.evaluate("import('/js/core/help.js').then((help) => help.missing())")
+        assert missing == []
+
+
+def test_the_tour_of_the_lab_shows_every_part(lab):
+    page = lab()
+    ready(page)
+    page.click("#tour")
+    card = page.get_by_role("dialog")
+    for step in range(1, 8):
+        expect(card).to_contain_text(f"{step} of 7")
+        page.wait_for_timeout(400)
+        ring = page.locator("#ring").bounding_box()
+        assert ring["width"] > 20 and ring["height"] > 20
+        assert ring["x"] < 1440 and ring["y"] < 900
+        card.get_by_role("button", name="Done" if step == 7 else "Next").click()
+    expect(card).to_have_count(0)
+
+
+def test_a_function_without_data_brings_its_surface_and_its_value(lab):
+    page = lab()
+    ready(page)
+    # The Rosenbrock function has no rows. Nothing of the model before it may stay on the desk.
+    chosen(page, 6)
+    math = page.locator("[data-screen=maths]").inner_text()
+    assert "Function value, step" in math and "Prediction" not in math
+    assert page.evaluate("desk.board.table") is None
+    assert page.evaluate("desk.board.model.weights.join()") == "a,b,c,d"
+    chosen(page, 1)
+    assert "Prediction" in page.locator("[data-screen=maths]").inner_text()
+    expect(page.locator("[data-screen=features] svg").first).to_be_visible()

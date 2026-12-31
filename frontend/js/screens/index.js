@@ -21,6 +21,8 @@ export const SCREENS = [features, training, basins, loss, equation, maths, predi
 
 /** What an equation begins with. It has no rows to look at. */
 export const SOLVING = { row: ["features", { column: ["equation", "maths"] }], sizes: [3, 2] };
+/** What the minimum of a function begins with. It has no rows either. */
+export const LOWEST = { row: ["training", "maths"], sizes: [3, 2] };
 // The first one is there at the beginning.
 export const LAYOUTS = {
   "Start": { row: ["features", { column: ["maths", "training"] }], sizes: [3, 2] },

@@ -152,9 +152,10 @@ def test_a_formula_of_ones_own_and_its_way_into_space(page):
     settled(page)
     page.locator("#names button", has_text="Particle swarm").click()
     page.click("#open3d")
-    ready(page)
-    expect(page.locator("#numbers .top")).to_have_text("Particle swarm")
-    assert page.input_value("#own-formula") == "w0^2 + 3 w1^2"
+    # It opens in the lab, with the formula and the algorithm that were chosen.
+    inside = page.locator("#screens .full iframe").content_frame
+    expect(inside.locator("#numbers .top")).to_have_text("Particle swarm", timeout=30_000)
+    assert inside.locator("#own-formula").input_value() == "w0^2 + 3 w1^2"
 
 
 def test_an_address_with_nonsense_is_no_problem(page, address):  # noqa: F811

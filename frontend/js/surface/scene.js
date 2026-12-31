@@ -305,7 +305,7 @@ export class Scene {
     top.setIndex(index);
     const { clear } = this;
     this.ground = new THREE.Mesh(top, relief({
-      shades: this.shades, tall: TALL, levels: LEVELS, line: this.#color("--contour"),
+      shades: this.shades, tall: TALL, levels: LEVELS, line: this.#color("--contour"), calm: !!this.honest,
       strength: 0.26, opacity: 1, relief: this.view === "2d" ? 0.55 : 1,
     }));
     this.ground.material.transparent = clear;
@@ -624,7 +624,7 @@ export class Scene {
       });
       // An edge keeps the line apart from the surface and from itself where it crosses. On paper it is white.
       const line = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick, thick, 1, 8, 1, true), thinning(fading(color, age), this.thin), Math.max(matrices.length, 1));
-      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * rim, thick * rim, 1, 8, 1, true), thinning(fading(this.#color("--edge"), age, 0.3), this.thin), line.instanceMatrix.count);
+      const edge = new THREE.InstancedMesh(new THREE.CylinderGeometry(thick * rim, thick * rim, 1, 8, 1, true), thinning(fading(this.#color("--edge"), age, this.honest ? 0.75 : 0.3), this.thin), line.instanceMatrix.count);
       matrices.forEach((m, k) => line.setMatrixAt(k, m));
       const middles = flatOf(matrices.map((m) => (m === nowhere ? null : new THREE.Vector3().setFromMatrixPosition(m))));
       edge.instanceMatrix = line.instanceMatrix;
@@ -747,14 +747,15 @@ export class Scene {
     // While the surface still moves, the view is chosen for the shape that it is going to have.
     const { heights, morphing } = this;
     Object.assign(this, { heights: this.goal ?? heights, morphing: false });
-    const ways = (this.walkers ?? []).map(({ places, costs }) => places.flatMap((at, k) => (Math.abs(at[0]) <= 1 && Math.abs(at[1]) <= 1 ? [[at[0], (k === places.length - 1 ? this.#lying(at, costs[k]) : this.#ground(...at)) + 0.03, -at[1]]] : []))).filter((way) => way.length);
+    const ways = (this.walkers ?? []).map(({ places, costs }) => places.flatMap((at, k) => (Math.abs(at[0]) <= 1 && Math.abs(at[1]) <= 1 ? [[at[0], (k === places.length - 1 ? this.#lying(at, costs[k]) : this.#ground(...at)) + BALL * RING, -at[1]]] : []))).filter((way) => way.length);
     let best;
     for (const down of [1, 0.75, 0.5]) for (let k = -11; k <= 12 && ways.length; k++) {
       const turn = (k * Math.PI) / 12, eye = new THREE.Vector3().setFromSpherical(new THREE.Spherical(usual.radius, usual.phi * down, usual.theta + turn)).add(target);
       let score = -0.5 * Math.abs(turn) / Math.PI - 0.6 * (1 - down);
       for (const way of ways) {
         const some = way.filter((_, i) => i % Math.ceil(way.length / 40) === 0), end = way.at(-1);
-        score += (4 * !this.#between(eye, end, -0.03) + some.filter((at) => !this.#between(eye, at, 0)).length / some.length) / ways.length;
+        // The end counts most, and best with some air around it.
+        score += (4 * !this.#between(eye, end, 0.002) + !this.#between(eye, end, -0.02) + some.filter((at) => !this.#between(eye, at, 0)).length / some.length) / ways.length;
       }
       if (!best || score > best.score + 1e-9) best = { score, eye };
     }
@@ -765,13 +766,13 @@ export class Scene {
     this.draw();
   }
 
-  /** Whether the surface comes nearer to the line of sight to a place than this much below it. */
+  /** Whether the surface stands higher than the line of sight to a place, by more than `room`. */
   #between(eye, [x, y, z], room) {
     const far = Math.hypot(eye.x - x, eye.y - y, eye.z - z);
-    for (let gone = 0.05; gone < far; gone += 0.04) {
+    for (let gone = 0.02; gone < far; gone += 0.02) {
       const part = gone / far, ground = this.#ground(x + part * (eye.x - x), -(z + part * (eye.z - z)));
       if (ground === null) return false;
-      if (ground > y + part * (eye.y - y) + room * Math.min(1, gone / 0.3)) return true;
+      if (ground > y + part * (eye.y - y) + Math.max(room, -gone / 4)) return true;
     }
     return false;
   }
