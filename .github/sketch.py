@@ -41,6 +41,25 @@ with open("/tmp/diabetes.csv", "w") as f:
     w = csv.writer(f); w.writerow([*d.feature_names, "target"]); w.writerows([[*map(lambda v: round(float(v), 5), x), y] for x, y in zip(d.data, d.target)])
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+    if which.startswith("law"):
+        light = which == "law-light"; page = opened(b, "law", 1440, 900, light, plan=None); names = page.locator("#example option").all_inner_texts(); print("NOTE examples", names)
+        math = lambda: page.evaluate("[...document.querySelectorAll('.maths > *')].map((n) => n.innerText.replace(/\\s+/g, ' '))")
+        for want, tag in (("spring", "spring"), ("Heat in a rod", "heat"), ("Find the friction", "find")):
+            def law():
+                label = next(n for n in names if want.lower() in n.lower()); page.evaluate("page.state.plan.screens = null"); page.select_option("#example", label=label); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(3000); print("NOTE", tag, page.locator("#message").inner_text(), page.evaluate("JSON.stringify(desk.layout.map((x) => x[0]))"), page.locator(".screen header p").all_inner_texts()); at(page, 40); shot(page, "law-" + tag)
+                for name in ("equation", "loss"): page.locator(f"[data-screen={name}] h2").click(); page.wait_for_timeout(300); print("NOTE", name, math())
+                page.select_option("[data-screen=loss] select", "pull"); page.wait_for_timeout(300); shot(page, "law-" + tag + "-loss")
+                r = page.locator(".maths .term").nth(1); r.hover(); r.locator(".switch").click(); page.wait_for_timeout(600); quiet(page); page.wait_for_timeout(1500); print("NOTE without", page.locator("#take-back").inner_text(), math(), page.locator("#message").inner_text()); shot(page, "law-" + tag + "-without")
+            step(tag, law)
+    if which == "cost":
+        page = opened(b, "cost"); page.click("#plus"); page.click("#menu button:text-is('The cost')"); page.wait_for_timeout(4000); page.locator("[data-screen=loss] h2").click(); at(page, 60)
+        math = lambda: page.evaluate("[...document.querySelectorAll('.maths > *')].map((n) => n.innerText.replace(/\\s+/g, ' '))")
+        print("NOTE cost", math(), page.evaluate("page.state.result.runs[0].cost[60]")); shot(page, "cost-1")
+        def drop(): r = page.locator(".maths .term").nth(1); r.hover(); r.locator(".switch").click(); page.wait_for_timeout(600); quiet(page); page.wait_for_timeout(1500); print("NOTE dropped", math(), page.locator("#take-back").inner_text(), page.evaluate("page.state.plan.l2")); shot(page, "cost-2")
+        step("drop", drop)
+        def own():
+            page.evaluate("(() => { const p = page.state.plan; page.takeBack(); })()"); page.wait_for_timeout(800); quiet(page); page.locator("#loss").evaluate("(e) => { e.value = 'log(cosh(p - y)) + 0.05*abs(v1) - 0.01*p'; e.dispatchEvent(new Event('change')); }"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(1000); print("NOTE own", page.locator("#problem").inner_text(), page.locator("#message").inner_text(), math(), page.locator("[data-screen=loss] header p").inner_text()); shot(page, "cost-3")
+        step("own", own)
     if which.startswith("path"):
         page = table(b, which == "path-light"); say = lambda: page.evaluate("[document.querySelector('[data-screen=predictions] header p').textContent, page.state.plan.formula.split('\\n').at(-1), JSON.stringify(page.state.plan.off ?? {}), document.querySelector('#take-back').textContent, page.state.result.learned.length]")
         def one():

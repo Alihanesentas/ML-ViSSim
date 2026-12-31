@@ -2,7 +2,7 @@
 //
 // A screen is one file that says
 //   name, title, group
-//   takes:    what has to be there: "table" (the rows), "model", "training" (its steps). Nothing for one with a world of its own
+//   takes:    what has to be there: "table" (the rows), "model", "training" (its steps), "target" (a y to be foretold), "equation" (a law to be fulfilled). Nothing for one with a world of its own
 //   gives:    a word for what it hands on, one value for every row, or nothing
 //   time:     true if it has steps. Then it can follow the shared bar, or go its own way with a bar of its own
 //   follows:  what else makes it draw again: "row", "held", "given"
@@ -27,7 +27,7 @@ const icon = (d) => drawing("svg", { viewBox: "0 0 24 24", "aria-hidden": "true"
 const LINKED = "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1", PLAY = "M7 4v16l13-8z", PAUSE = "M7 5h3v14H7zM14 5h3v14h-3z";
 /** How long a whole run is played, in milliseconds, and what the speeds are called. */
 const WHOLE = 9000, SPEEDS = { 0.3: "Slow", 1: "Normal", 3: "Fast" };
-const WORDS = { table: "a table", model: "a model", training: "a training" };
+const WORDS = { table: "a table", model: "a model", training: "a training", target: "a column to foretell", equation: "an equation" };
 
 export class Desk {
   /** changed(): the layout is another one, so the page can remember it. along(things, board): what else changes with them */

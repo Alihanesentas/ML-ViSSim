@@ -214,6 +214,19 @@ function switchTerm(name) {
   });
 }
 
+/** An equation that costs nothing is not asked any more. */
+function switchEquation(n) {
+  const kept = state.plan.offEquations ?? {}, on = n in kept, { text } = state.plan.equations[n];
+  another(`${on ? "with" : "without"} ${text}`, (plan) => {
+    plan.offEquations = { ...kept };
+    if (on) { plan.equations[n].weight = kept[n]; delete plan.offEquations[n]; }
+    else { plan.offEquations[n] = plan.equations[n].weight; plan.equations[n].weight = 0; }
+  });
+}
+
+/** The cost without one of its terms. */
+function dropLoss(change) { another("another cost", (plan) => Object.assign(plan, change)); }
+
 function show(result, plan) {
   const { learned, runs, reading } = result, count = learned.length;
   const ready = runs.map((run, k) => {
@@ -223,7 +236,7 @@ function show(result, plan) {
   const before = state.result, old = result.before.map((run, k) => { const flat = floats(run.path), steps = run.cost.length; return { ...run, color: COLORS[k], path: Array.from({ length: steps }, (_, step) => flat.subarray(step * count, (step + 1) * count)) }; });
   state.checked = null;
   state.shownFormula = plan.formula;
-  state.result = { ...result, before: old, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), program: reading.program, steps: worked(reading.program), truth: result.truth && (result.truth.axes ? between(result.truth) : running(result.truth)), solution: result.truth?.axes ? "Calculated solution" : "Known solution", solves: reading.equations.length > 0, each: reading.equations.map(running), inside: prepareInside(result.inside), equations: plan.equations, begins: result.begins, grown: result.grown, made: plan.law && plan.constants, spans: plan.data.kind === "made" ? structuredClone(plan.data.columns) : null, used: reading.columns };
+  state.result = { ...result, before: old, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), program: reading.program, steps: worked(reading.program), cost: reading.cost, costs: worked(reading.cost), truth: result.truth && (result.truth.axes ? between(result.truth) : running(result.truth)), solution: result.truth?.axes ? "Calculated solution" : "Known solution", solves: reading.equations.length > 0, each: reading.equations.map(running), inside: prepareInside(result.inside), equations: plan.equations, begins: result.begins, grown: result.grown, made: plan.law && plan.constants, spans: plan.data.kind === "made" ? structuredClone(plan.data.columns) : null, used: reading.columns };
   $("time").max = Math.max(state.result.last, 1);
   for (const id of ["stage", "facts", "record"]) $(id).inert = false;
   const { surface, axes } = result;
@@ -1172,7 +1185,7 @@ const TOUR = [
 showPages();
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
-begin({ state, valuesOf, asked: (earlier) => asked(earlier ? state.earlier.plan : state.plan), remember, stepIn, takeBack, acts: { addGroups, switchTerm } });
+begin({ state, valuesOf, asked: (earlier) => asked(earlier ? state.earlier.plan : state.plan), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, dropLoss } });
 connect();
 // The page list leads here twice: to the models, and to the equations.
 const first = new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;

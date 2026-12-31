@@ -16,7 +16,7 @@ const told = (share) => (share < -9 ? "far below 0" : share.toFixed(2));
 
 /** What the model says against what is true. On the line it is right. */
 export const predictions = {
-  name: "predictions", title: "Predictions", group: "The model", takes: ["table", "model"], time: true, follows: ["row", "held"], size: [2, 1],
+  name: "predictions", title: "Predictions", group: "The model", takes: ["table", "model", "target"], time: true, follows: ["row", "held"], size: [2, 1],
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "What the model predicts against the true y" });
     host.append(canvas);

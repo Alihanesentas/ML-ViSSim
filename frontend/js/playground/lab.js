@@ -5,7 +5,8 @@ import { prepare } from "../core/neurons.js";
 import { $ } from "../core/page.js";
 import { cssColor, onTheme } from "../core/theme.js";
 import { Desk } from "../screens/desk.js";
-import { LAYOUTS } from "../screens/index.js";
+import { LAYOUTS, SOLVING } from "../screens/index.js";
+import { summands, written } from "../core/algebra.js";
 import { middleRow } from "./profile.js";
 
 let page, desk, before, stepIn, undo;
@@ -34,11 +35,30 @@ export function begin(given) {
 }
 
 export function layOut(plan) {
-  const wanted = Array.isArray(plan.screens) ? plan.screens : Object.values(LAYOUTS)[0];
+  const wanted = Array.isArray(plan.screens) ? plan.screens : plan.equations.length ? SOLVING : Object.values(LAYOUTS)[0];
   if (JSON.stringify(wanted) !== JSON.stringify(desk.layout)) desk.layout = wanted;
 }
 
+/** What somebody has typed as a sum, term by term with its sign. */
+function topTerms(text) {
+  const found = [""];
+  let depth = 0;
+  for (const [i, sign] of [...text].entries()) {
+    if ("([".includes(sign)) depth++;
+    if (")]".includes(sign)) depth--;
+    if (!depth && i && "+-".includes(sign) && !/[*/^(,eE+-]\s*$/.test(text.slice(0, i)) && text.slice(0, i).trim()) found.push("");
+    found[found.length - 1] += sign;
+  }
+  return found.map((one) => one.trim());
+}
+
 const rowOf = ({ columns }, row) => Object.fromEntries(Object.entries(columns).map(([name, xs]) => [name, xs[row]]));
+
+/** The cost with p as one name, because the model has a place of its own. */
+function costOf({ program, cost }) {
+  const same = program.every((step, k) => JSON.stringify(step) === JSON.stringify(cost[k])), root = program.length - 1;
+  return same ? cost.map((step, k) => (k === root ? ["name", "p"] : step)) : cost;
+}
 
 /** What a run says after a step. */
 function said({ result }, run, step) {
@@ -66,7 +86,23 @@ export function showLab() {
   const model = { used: Object.keys(seen.columns).filter((name) => result.used.includes(name)), truth: result.truth, off: seen.y.reduce((most, v, i) => Math.max(most, Math.abs(v - first[i])), 0) / 2 || 1, color: runs[0].color,
     weights: [...result.learned, ...Object.keys(result.fixed)], off: plan.off ?? {}, earlier: state.earlier && { label: state.earlier.label, at: (step) => state.earlier.result.runs.map((run) => said(state.earlier, run, step)) },
     at: (step) => runs.map((run) => said({ result }, run, step)), before: (step) => state.earlier ? state.earlier.result.runs.map((run) => said(state.earlier, run, step)) : (plan.turn && step >= plan.turn.step ? old.map((run) => said({ result }, run, step)) : []) };
-  desk.put({ ...things, model, training: surface?.ways ? { runs, before: old, ground: surface } : null, ...now() });
+  const run = runs[0], cost = costOf(result), { inside } = result, equation = result.solves && inside && { ...inside, texts: result.equations.map(({ text }) => text) };
+  const lossParts = summands(cost, cost.length - 1), typed = topTerms(plan.loss);
+  Object.assign(model, {
+    costs: run.cost, cost: (step) => ({ program: cost, kept: () => result.costs({ ...said({ result }, run, step).weights, ...seen.columns, y: seen.y }, seen.y.length) }),
+    // The penalties come last. If the others are as many as somebody has typed, each can go by itself.
+    lossNames: () => lossParts.map(({ at }, n) => { const penalty = n - (lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0)); return penalty < 0 ? written(cost, at) : penalty === 0 && plan.l1 ? "l1*abs(w)" : "l2*w^2"; }),
+    lossSwitch: (n) => { const own = lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0); return n >= own ? { [n === own && plan.l1 ? "l1" : "l2"]: 0 } : own > 1 && typed.length === own ? { loss: typed.filter((_, k) => k !== n).join(" ").replace(/^\+\s*/, "") } : null; },
+    equation: equation && { run, names: inside.names, texts: equation.texts, weights: result.equations.map(({ weight }) => weight) },
+  });
+  if (equation) {
+    const laws = equation.kinds.flatMap((kind, k) => (kind === "law" ? [k] : [])), start = said({ result }, run, 0).weights, off = laws.flatMap((k) => [...equation.sides[k]({ ...start, ...seen.columns }, seen.y.length)]).filter(Number.isFinite), most = off.reduce((top, v) => Math.max(top, Math.abs(v)), 1e-9);
+    equation.heights = [-1.1 * most, 1.1 * most];
+    // There is no y. What the network says at the end tells how high the pictures have to be.
+    const table = things.table ?? desk.board.table;
+    if (!result.each.some((_, k) => equation.kinds[k] === "measured")) { const end = said({ result }, run, run.path.length - 1).predict(seen.columns, seen.y.length); things.table = { ...table, y: Array.from(result.truth ? result.truth(seen.columns, seen.y.length) : end) }; }
+  }
+  desk.put({ ...things, equation: equation || null, target: !result.solves || null, model, training: surface?.ways ? { runs, before: old, ground: surface } : null, ...now() });
   drawWay();
 }
 

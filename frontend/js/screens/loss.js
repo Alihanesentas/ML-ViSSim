@@ -1,0 +1,61 @@
+import { terms, summands } from "../core/algebra.js";
+import { drawing, short } from "../core/format.js";
+import { plot } from "../core/plot.js";
+import { colorOfEquation } from "../playground/inside.js";
+
+const PLACES = 60;
+const mean = (found) => (typeof found === "number" ? found : found.reduce((a, b) => a + b, 0) / found.length);
+
+/** The cost as it was written, taken apart into what is added up in it. */
+export const loss = {
+  name: "loss", title: "Loss", group: "The model", takes: ["table", "model"], time: true, size: [2, 1],
+  settings: [{ name: "look", label: "What is shown", usual: "value", options: ({ model }) => ({ value: "value", ...(model?.equation ? { pull: "pull" } : {}) }) }],
+  open(host, desk) {
+    const chart = drawing("svg", { class: "whole", role: "img", "aria-label": "How much every term of the cost adds, step by step" });
+    host.append(chart);
+    let model, lines = [], all;
+
+    /** Every term of one run at one step, as a mean over the rows. */
+    const at = (board, step) => {
+      const { program, kept } = board.model.cost(step), found = kept().map(mean);
+      return { program, found };
+    };
+
+    /** Equations bring what they cost with them, anything else is calculated here. */
+    function prepare(board) {
+      const { equation } = board.model;
+      if (equation) {
+        const { run, names } = equation;
+        all = equation.weights.map((weight, n) => ({ name: names[n], color: colorOfEquation(n), value: weight ? run.parts[n].map((v, step) => [step, v]) : [], pull: weight ? run.pulls.steps.map((step, i) => [step, run.pulls.each[n][i]]) : [] }));
+        return;
+      }
+      const last = board.last, steps = [...new Set(Array.from({ length: PLACES + 1 }, (_, i) => Math.round((last * i) / PLACES)))];
+      const { program } = at(board, 0), parts = summands(program, program.length - 1);
+      all = parts.map((_, n) => ({ name: board.model.lossNames(parts.length)[n], color: colorOfEquation(n), value: [] }));
+      for (const step of steps) { const { found } = at(board, step); parts.forEach(({ at: place, sign }, n) => { const v = sign * found[place]; if (v > 0) all[n].value.push([step, v]); }); }
+    }
+
+    return { show(board) {
+      if (board.model !== model) { model = board.model; prepare(board); }
+      const { look } = desk.settings;
+      lines = all.map((one) => ({ name: one.name, color: one.color, points: one[look] ?? one.value })).filter(({ points }) => points.length);
+      plot(chart, { x: { title: "Step", range: [0, Math.max(board.last, 1)] }, y: { title: look === "pull" ? "How hard it pulls at the weights" : "Its part of the cost", log: true }, legend: true, cursor: board.step, lines });
+      desk.say(`${lines.length === 1 ? "one term" : `${lines.length} terms`}, cost ${short(board.model.costs[Math.min(board.step, board.model.costs.length - 1)], 3)}`);
+    },
+    math(board) {
+      const { equation, costs, lossSwitch } = board.model, k = Math.min(board.step, costs.length - 1), rows = board.table.y.length;
+      if (equation) {
+        return [{ lead: "What every equation costs: the square of left − right, as a mean over all places, times its weight", rows: equation.weights.map((weight, n) => ({
+          key: `equation ${n}`, text: equation.texts[n], numbers: weight ? `${short(weight, 3)} × ${short(equation.run.parts[n][k] / weight, 3)}` : "off", value: weight ? equation.run.parts[n][k] : 0,
+          switch: { on: !!weight, turn: () => desk.does.switchEquation(n) },
+        })), total: { text: "C", value: costs[k] } }];
+      }
+      const { program, found } = at(board, k), names = board.model.lossNames(Infinity);
+      const told = terms(program, found).map((one, n) => {
+        const alone = !one.uses.has("p") && !one.uses.has("y") && !board.table.own.some((name) => one.uses.has(name)), able = lossSwitch(n);
+        return { ...one, text: names[n] ?? one.text, numbers: alone ? one.numbers : `mean of ${rows} rows`, below: alone ? one.below : undefined, switch: able && { on: true, turn: () => desk.does.dropLoss(able) } };
+      });
+      return [{ lead: `The cost at step ${k}`, rows: told, total: { text: "C", value: found.at(-1) } }];
+    } };
+  },
+};
