@@ -7,7 +7,7 @@
     "text": "The trainable parameters of your model. Drag one to see its effect. Every algorithm starts with these values. An unchecked weight stays fixed.",
     "also": {
       "Random start": "Draws new initial weights. If the result changes too, the cost has several local minima.",
-      "Continue from here": "Uses the weights of the first algorithm at the current step as the new start for all."
+      "Continue here": "Uses the weights of the first algorithm at the current step as the new start for all."
     },
     "plain": true,
     "covers": "#weights input, #shuffle, #take"
