@@ -65,19 +65,20 @@ export const LIGHT = `
 
 /**
  * The paint of a surface whose colour is its height, with lines that join places of the same height.
- * shades: the colours from the lowest to the highest place, tall: the full height, levels: how many lines
+ * shades: the colours from the lowest to the highest place, tall: the full height, levels: how many lines,
+ * calm: a white line is fainter where the paint is dark, or a valley would be the loudest part of the picture
  */
-export function relief({ shades, tall, levels, line, strength, opacity, relief: much }) {
+export function relief({ shades, tall, levels, line, strength, opacity, relief: much, calm = false }) {
   const colors = new Uint16Array(shades.length / 3 * 4);
   for (let k = 0; k < shades.length / 3; k++) colors.set([0, 1, 2].map((c) => THREE.DataUtils.toHalfFloat(shades[3 * k + c])).concat(THREE.DataUtils.toHalfFloat(1)), 4 * k);
   const map = new THREE.DataTexture(colors, shades.length / 3, 1, THREE.RGBAFormat, THREE.HalfFloatType);
   Object.assign(map, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true });
   const material = new THREE.ShaderMaterial({
-    uniforms: { map: { value: map }, tall: { value: tall }, levels: { value: levels }, line: { value: line }, strength: { value: strength }, opacity: { value: opacity }, relief: { value: much } },
+    uniforms: { map: { value: map }, tall: { value: tall }, levels: { value: levels }, line: { value: line }, strength: { value: strength }, opacity: { value: opacity }, relief: { value: much }, calm: { value: Number(calm) } },
     side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
     vertexShader: `attribute vec2 day; varying vec2 vDay; varying vec3 vUp; varying vec3 vAt;
       void main() { vDay = day; vUp = normal; vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform sampler2D map; uniform vec3 line; uniform float tall, levels, strength, opacity, relief;
+    fragmentShader: `uniform sampler2D map; uniform vec3 line; uniform float tall, levels, strength, opacity, relief, calm;
       varying vec2 vDay; varying vec3 vUp; varying vec3 vAt;
       ${LIGHT}
       void main() {
@@ -88,6 +89,7 @@ export function relief({ shades, tall, levels, line, strength, opacity, relief: 
         // A line is as wide on a steep wall as on a flat floor. Where a floor is so flat that it would become a field, it ends.
         float at = part * levels, wide = fwidth(at), off = abs(fract(at - 0.5) - 0.5), which = floor(at + 0.5);
         float drawn = (1.0 - smoothstep(0.1, 0.95, off / max(wide, 1e-6))) * step(0.5, which) * smoothstep(0.0005, 0.003, wide) * (1.0 - smoothstep(0.35, 0.9, wide));
+        drawn *= mix(1.0, mix(1.0, smoothstep(0.0, 0.45, dot(paint, vec3(0.2126, 0.7152, 0.0722))), step(0.5, line.g)), calm);
         paint = mix(paint, line, drawn * strength * (mod(which, 4.0) < 0.5 ? 1.4 : 1.0));
         paint += relief * (0.07 * shineOn(up, eye, vDay) + 0.22 * paint * pow(1.0 - abs(dot(up, eye)), 3.0));
         gl_FragColor = vec4(paint, opacity);

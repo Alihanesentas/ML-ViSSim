@@ -10,7 +10,7 @@ from services.clusters import cluster_steps
 from services.playground.own_data import Rows
 from services.playground.own_model import OwnModel
 
-SIDE = 45
+SIDE = 61
 # UMAP compares every row with every other one, so it gets no more rows than the page shows.
 MOST_MAPPED = 600
 MAPS = {"pca": "PCA", "umap": "UMAP", "tsne": "t-SNE"}
@@ -41,7 +41,10 @@ def along_the_way(model: OwnModel, data: Rows, paths: list[np.ndarray], end: np.
     low = np.min([one.min(axis=0) for one in places], axis=0)
     high = np.max([one.max(axis=0) for one in places], axis=0)
     room = np.maximum(0.25 * (high - low), 0.15 * (high - low).max())
-    axes = [np.linspace(a, b, SIDE) for a, b in zip(low - room, high + room, strict=True)]
+    # One place of the grid is the end itself, so that the last ball lies on the drawn surface.
+    steps = (high - low + 2 * room) / (SIDE - 1)
+    before = np.round((room - low) / steps)
+    axes = [step * (np.arange(SIDE) - k) for step, k in zip(steps, before, strict=True)]
     first, second = np.meshgrid(*axes)
     flat = np.stack([first.ravel(), second.ravel()], axis=1)
     cost = model.costs_at(data, end + flat @ directions.T)

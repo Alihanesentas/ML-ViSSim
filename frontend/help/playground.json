@@ -13,6 +13,10 @@
     "covers": "#weights input, #shuffle, #take"
   },
   "spread": "Standard deviation of the weights drawn by Random start. A wider spread can lead to other local minima.",
+  "#screens [data-screen=training] h2": {
+    "name": "Training",
+    "text": "With more than two weights, the plane through the final weights that holds most of the trajectory. The line lies on it. The ball stands at the cost of its own step, and at the last step both meet. Dotted: behind it."
+  },
   "#data-part .switch": {
     "name": "Data",
     "options": {

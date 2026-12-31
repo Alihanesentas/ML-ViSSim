@@ -1,3 +1,4 @@
+import { terms } from "../core/algebra.js";
 import { element, short } from "../core/format.js";
 import { onTheme } from "../core/theme.js";
 import { Scene } from "../surface/scene.js";
@@ -11,8 +12,11 @@ export const training = {
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", "aria-label": "The cost surface with the trajectory" }), labels = element("div", { class: "labels", "aria-hidden": "true" });
     host.append(canvas, labels);
-    const scene = new Scene(canvas, labels, { names: ["PC 1", "PC 2", "cost"], bold: 1.4 });
-    scene.tidy = true;
+    const scene = new Scene(canvas, labels, { names: ["PC 1", "PC 2", "cost"], bold: 1.7 });
+    Object.assign(scene, { tidy: true, honest: true });
+    // Once somebody has turned the picture, it stays as they have left it.
+    let turned = false;
+    for (const what of ["pointerdown", "wheel"]) canvas.addEventListener(what, () => { turned = true; }, { passive: true });
     onTheme(() => scene.recolour());
     let last, bent, waiting, asked;
 
@@ -36,6 +40,7 @@ export const training = {
     }
 
     return {
+      scene,
       show(board) {
         const { training: now, time, playing } = board;
         if (now !== last) {
@@ -44,14 +49,16 @@ export const training = {
           scene.names = [...(now.names ?? ["PC 1", "PC 2"]), "cost"];
           scene.setSurface(ground, { places: [], cost: Math.min(...ground.cost.flat()) }, null, true);
           scene.setRuns(ground.ways.map((way, k) => { const { color, cost } = walks[k], none = cost.map(() => 0); return { ...way, color, cost, slope0: none, slope1: none, bare: true }; }));
+          if (!turned) scene.face();
         }
         scene.setTime(time, !playing);
         bend(board);
         const { values } = bent ?? {}, down = values?.filter((v) => v < 0).length;
         desk.say(values ? (down ? `${down} of ${values.length} eigenvalues negative` : "all eigenvalues positive") : now.ground.held ? `${(100 * now.ground.held[0]).toFixed(0)} % of the trajectory` : "both weights");
       },
-      math({ training: now, model, step }) {
-        const cost = { lead: `Cost, step ${step}`, rows: [], total: { text: "C", value: model.costs[Math.min(step, model.costs.length - 1)] } };
+      math({ training: now, model, step, table }) {
+        const [{ kept, program }] = table ? [{}] : model.at(step);
+        const cost = program ? { lead: `Function value, step ${step}`, rows: terms(program, kept({}, 1)), total: { text: "J", value: model.costs[Math.min(step, model.costs.length - 1)] } } : { lead: `Cost, step ${step}`, rows: [], total: { text: "C", value: model.costs[Math.min(step, model.costs.length - 1)] } };
         if (!bent) return [cost];
         const { values, plane } = bent, ends = values.length > 2 * FEW ? [...values.slice(0, FEW).map((v, k) => [k, v]), ...values.slice(-FEW).map((v, k) => [values.length - FEW + k, v])] : values.map((v, k) => [k, v]);
         const least = values.at(-1), size = { text: "lambda1/lambdan", numbers: `${short(values[0], 3)} / ${short(least, 3)}`, value: values[0] / least };
