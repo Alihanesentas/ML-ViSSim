@@ -648,6 +648,8 @@ export class Scene {
       shadow.scale.setScalar(BALL * SHADE);
       const ring = new THREE.Mesh(new THREE.SphereGeometry(BALL * RING, 40, 28), veil(this.#color("--edge"), 1)), core = new THREE.Mesh(new THREE.SphereGeometry(BALL, 48, 32), polished(color));
       ball.add(shadow, ring, core);
+      // A ball in a narrow valley is wider than the valley. It is seen whole, unless its middle is hidden.
+      if (hidden) for (const part of [shadow, ring, core]) part.onBeforeRender = () => { part.material.depthTest = this.#between(this.camera.position, ball.position.toArray(), 0); };
       if (hidden) ball.add(Object.assign(new THREE.Mesh(core.geometry, only(veil(color, 0.35))), { renderOrder: 1 }));
       const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 1, 6), veil(this.#color("--ink"), 0.35));
       for (const mesh of [line, edge, dots]) mesh.frustumCulled = false;

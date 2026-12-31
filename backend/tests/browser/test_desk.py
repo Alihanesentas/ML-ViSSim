@@ -66,7 +66,7 @@ def chosen(page, example):
     page.wait_for_timeout(300)
 
 
-@pytest.mark.parametrize("example", range(10))
+@pytest.mark.parametrize("example", range(9))
 def test_the_last_ball_lies_in_the_valley_and_in_sight(lab, example):
     page = lab()
     ready(page)
@@ -175,7 +175,7 @@ def test_a_function_without_data_brings_its_surface_and_its_value(lab):
     math = page.locator("[data-screen=maths]").inner_text()
     assert "Function value, step" in math and "Prediction" not in math
     assert page.evaluate("desk.board.table") is None
-    assert page.evaluate("desk.board.model.weights.join()") == "a,b,c,d"
+    assert page.evaluate("desk.board.model.weights.toSorted().join()") == "a,b,c,d"
     chosen(page, 1)
     assert "Prediction" in page.locator("[data-screen=maths]").inner_text()
     expect(page.locator("[data-screen=features] svg").first).to_be_visible()

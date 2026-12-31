@@ -72,7 +72,9 @@ function troubled() {
 export function layOut(plan) {
   if (alone) return;
   const wanted = plan.screens && typeof plan.screens === "object" ? plan.screens : plan.law || plan.equations.length ? SOLVING : !plan.loss ? LOWEST : Object.values(LAYOUTS)[0];
-  if (JSON.stringify(wanted) !== JSON.stringify(desk.layout)) desk.layout = structuredClone(wanted);
+  // Without sizes, the parts of a row are as wide as each other. The same desk stays as it is, with the view that somebody has chosen.
+  const told = (node) => JSON.stringify(node, (_, part) => { const parts = part?.row ?? part?.column; return parts ? { ...part, sizes: parts.map((_, k) => part.sizes?.[k] ?? 1) } : part; });
+  if (told(wanted) !== told(desk.layout)) desk.layout = structuredClone(wanted);
 }
 
 /** A simulation of the site, as large as the window. */

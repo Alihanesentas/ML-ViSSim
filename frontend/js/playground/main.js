@@ -1290,12 +1290,12 @@ const TOUR = alone ? [
   ["#example", "Examples", "Neural network, Fourier series, differential equations and more."],
 ] : [
   ["#screens", "Screens", "Prediction, cost surface and equations of the same model. Pointing at something in one screen marks it in the others. Drag a screen by its title: to an edge to split, to the middle for a tab."],
-  ["#shelf", "Library", "Screens, layouts, examples, data and all simulations. Drag one in, or double-click."],
+  ["#shelf, #rail-right", "Library", "Screens, layouts, examples, data and all simulations. Drag one in, or double-click."],
   ["#below", "Log, checks, history", "Values of every step, checks of the model, problems, and all changes. Click a change to restore it. Keys 1, 2 and 3 fold the panels, 0 hides all."],
   ["#bench", "Model", "Open this line and edit the formula. Every new name becomes a trainable weight. The cost can be edited as well, including differential equations."],
-  ["#data-part", "Data", "Drop a CSV or Excel file anywhere, paste cells, draw points, or generate rows from a formula. Files stay on this computer."],
+  ["#data-part, #rail-left", "Data", "Drop a CSV or Excel file anywhere, paste cells, draw points, or generate rows from a formula. Files stay on this computer."],
   ["#timeline", "Time", "Play the training or select a step. The chain icon unlinks a screen from this bar. Change from here edits a run in the middle."],
-  ["#example", "Examples", "Neural network, physics-informed loss, differential equations and more."],
+  ["#example, #rail-left", "Examples", "Neural network, physics-informed loss, differential equations and more."],
 ];
 
 showPages();
