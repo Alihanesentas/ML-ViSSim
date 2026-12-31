@@ -38,7 +38,7 @@ export const maths = {
       list.replaceChildren(...lines.map(({ key, lead, row, deep, opens, total }) => {
         if (lead !== undefined) { const node = element("h3", {}, lead); nodes.set(key, { node }); return node; }
         const name = element(opens ? "button" : "span", { class: "of", ...(opens ? { type: "button", "aria-expanded": String(opened.has(key)) } : {}) }), numbers = element("span", { class: "with" }), bar = element("i"), out = element("b");
-        const node = element("div", { class: `term${total ? " total" : ""}${!row.words && (row.factor || row.text.length > 18) ? " long" : ""}`, style: `--deep:${deep}` }, name, numbers, element("span", { class: "size", "aria-hidden": "true" }, bar), out);
+        const node = element("div", { class: `term${total ? " total" : ""}${!row.words && (row.factor || row.long || row.text.length > 18) ? " long" : ""}`, style: `--deep:${deep}` }, name, numbers, element("span", { class: "size", "aria-hidden": "true" }, bar), out);
         if (row.switch) node.append(element("button", { type: "button", class: "switch", "aria-pressed": String(row.switch.on), "aria-label": `${row.text} ${row.switch.on ? "on" : "off"}`, title: row.switch.on ? "Remove this term and retrain" : "Restore this term", onclick: () => nodes.get(key).row.switch.turn() }));
         if (row.factor) {
           const box = element("input", { type: "number", class: "factor", min: 0, step: "any", value: row.factor.value, "aria-label": `Weight of ${row.text}`, title: "Weight of this term" });
@@ -99,7 +99,7 @@ export const maths = {
         if (told?.id !== whose) { whose = told?.id; opened.clear(); }
         if (now !== sums) { sums = now; unfold(); }
         render();
-        desk.say(!told ? "" : told.equations ? `of ${told.title}${told.step === null ? "" : `, step ${told.step}`}` : `${told.title} has no equations`);
+        desk.say(!told ? "" : told.equations ? `of ${told.title}${told.step === null ? "" : `, ${typeof told.step === "string" ? told.step : `step ${told.step}`}`}` : `${told.title} has no equations`);
       }
       light(marked);
     } };

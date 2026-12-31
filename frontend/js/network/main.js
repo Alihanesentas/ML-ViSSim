@@ -214,7 +214,7 @@ function setFrame(frame) {
   $("now").textContent = `Epoch ${epoch} of ${last}`;
   if (state.shown?.run === run && state.shown.k === k) return;
   state.shown = { run, k };
-  tell(run.frames[k].math, epoch);
+  tell(run.frames[k].math, `epoch ${epoch}`);
   if (state.view === "split") return showSplit(epoch);
   drawAnswer($("answer"), run.frames[k].output, run.points, run.reach);
   if (state.view === "net") drawNet($("net"), run, k);

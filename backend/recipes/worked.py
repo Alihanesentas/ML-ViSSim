@@ -47,7 +47,12 @@ def can_show(algorithm: BaseAlgorithm) -> bool:
 
 
 def told_steps(
-    model: BaseModel, algorithm: BaseAlgorithm, data: Dataset, start: np.ndarray, first: int, many: int
+    model: BaseModel,
+    algorithm: BaseAlgorithm,
+    data: Dataset,
+    start: np.ndarray,
+    first: int,
+    many: int,
 ) -> list[list[dict]]:
     """For algorithms that work with many places at once: the equations that each step says itself."""
     algorithm.telling, w, memory, steps = True, np.array(start, dtype=float), {}, []
@@ -150,7 +155,11 @@ def _run(lines, names, shown, comments, ready) -> None:
                     entry
                     | {"name": GREEK.get(name, name), "value": value}
                     # The same as numbers, for the equations of the lab.
-                    | {"parts": parts.tolist() if parts.size < 3 and np.isfinite(parts).all() else []}
+                    | {
+                        "parts": parts.tolist()
+                        if parts.size < 3 and np.isfinite(parts).all()
+                        else []
+                    }
                 )
 
 

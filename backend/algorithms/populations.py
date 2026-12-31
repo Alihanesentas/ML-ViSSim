@@ -182,9 +182,28 @@ class ParticleSwarm(Blind):
             lambda: [
                 equation(
                     "Velocity of particle 1, w0",
-                    line("ω*v_old", settings["inertia"] * old_way, ω=settings["inertia"], v_old=old_way),
-                    line("c_1*r_1*(p - x_old)", settings["own"] * own[0, 0] * (aim - old), c_1=settings["own"], r_1=own[0, 0], p=aim, x_old=old),
-                    line("c_2*r_2*(g - x_old)", settings["all"] * everyone[0, 0] * (leader[0] - old), c_2=settings["all"], r_2=everyone[0, 0], g=leader[0], x_old=old),
+                    line(
+                        "ω*v_old",
+                        settings["inertia"] * old_way,
+                        ω=settings["inertia"],
+                        v_old=old_way,
+                    ),
+                    line(
+                        "c_1*r_1*(p - x_old)",
+                        settings["own"] * own[0, 0] * (aim - old),
+                        c_1=settings["own"],
+                        r_1=own[0, 0],
+                        p=aim,
+                        x_old=old,
+                    ),
+                    line(
+                        "c_2*r_2*(g - x_old)",
+                        settings["all"] * everyone[0, 0] * (leader[0] - old),
+                        c_2=settings["all"],
+                        r_2=everyone[0, 0],
+                        g=leader[0],
+                        x_old=old,
+                    ),
                     total=("v", ways[0, 0]),
                 ),
                 equation("Position", line("x = x_old + v", birds[0, 0], x_old=old, v=ways[0, 0])),
@@ -242,10 +261,22 @@ class DifferentialEvolution(Blind):
             lambda: [
                 equation(
                     f"Trial vector of member 1, w{j}",
-                    line("u = a + F*(b - c)", crossed, a=a[k, j], F=settings["force"], b=b[k, j], c=c[k, j]),
+                    line(
+                        "u = a + F*(b - c)",
+                        crossed,
+                        a=a[k, j],
+                        F=settings["force"],
+                        b=b[k, j],
+                        c=c[k, j],
+                    ),
                     line("x", old),
                 ),
-                equation("Selection, the lower cost stays", line("f(u)", new[k]), line("f(x)", before), best="min"),
+                equation(
+                    "Selection, the lower cost stays",
+                    line("f(u)", new[k]),
+                    line("f(x)", before),
+                    best="min",
+                ),
             ]
         )
         group, costs = np.where(better[:, None], tried, group), np.where(better, new, costs)
@@ -371,13 +402,40 @@ class CMAES(Blind):
         width *= math.exp(min((size_share / damping) * (long / usual - 1), 1.0))
         self.tell(
             lambda: [
-                terms("Weighted mean of the best samples, w0", "λ_{}*y_{}", zip(weights, throws[order][:, 0], strict=True), ("y", moved[0])),
-                equation("Mean", line("m = m_old + σ_old*y", new_w[0], m_old=current_w[0], σ_old=old_width, y=moved[0])),
+                terms(
+                    "Weighted mean of the best samples, w0",
+                    "λ_{}*y_{}",
+                    zip(weights, throws[order][:, 0], strict=True),
+                    ("y", moved[0]),
+                ),
+                equation(
+                    "Mean",
+                    line(
+                        "m = m_old + σ_old*y",
+                        new_w[0],
+                        m_old=current_w[0],
+                        σ_old=old_width,
+                        y=moved[0],
+                    ),
+                ),
                 equation(
                     "Step size",
-                    line("σ = σ_old*exp(min(c/d*(L/E - 1), 1))", width, σ_old=old_width, c=size_share, d=damping, L=long, E=usual),
+                    line(
+                        "σ = σ_old*exp(min(c/d*(L/E - 1), 1))",
+                        width,
+                        σ_old=old_width,
+                        c=size_share,
+                        d=damping,
+                        L=long,
+                        E=usual,
+                    ),
                 ),
-                equation("Covariance matrix", line("C_00", (shape[0, 0] + shape[0, 0]) / 2), line("C_01", (shape[0, 1] + shape[1, 0]) / 2), line("C_11", shape[1, 1])),
+                equation(
+                    "Covariance matrix",
+                    line("C_00", (shape[0, 0] + shape[0, 0]) / 2),
+                    line("C_01", (shape[0, 1] + shape[1, 0]) / 2),
+                    line("C_11", shape[1, 1]),
+                ),
             ]
         )
         shape = (shape + shape.T) / 2
@@ -437,11 +495,28 @@ class BayesianSearch(Blind):
             lambda: [
                 equation(
                     "Expected improvement at the chosen point",
-                    line("d = f_min - ξ - μ", gain[at], f_min=heights.min(), ξ=self.settings["curious"], μ=guess[at]),
+                    line(
+                        "d = f_min - ξ - μ",
+                        gain[at],
+                        f_min=heights.min(),
+                        ξ=self.settings["curious"],
+                        μ=guess[at],
+                    ),
                     line("z = d/σ", part[at], d=gain[at], σ=doubt[at]),
                     note("Φ, normal distribution function at z", _below(part)[at]),
-                    line("φ = exp(-z^2/2)/sqrt(2*pi)", np.exp(-(part[at] ** 2) / 2) / math.sqrt(2 * math.pi), z=part[at]),
-                    line("EI = d*Φ + σ*φ", expected[at], d=gain[at], Φ=_below(part)[at], σ=doubt[at], φ=np.exp(-(part[at] ** 2) / 2) / math.sqrt(2 * math.pi)),
+                    line(
+                        "φ = exp(-z^2/2)/sqrt(2*pi)",
+                        np.exp(-(part[at] ** 2) / 2) / math.sqrt(2 * math.pi),
+                        z=part[at],
+                    ),
+                    line(
+                        "EI = d*Φ + σ*φ",
+                        expected[at],
+                        d=gain[at],
+                        Φ=_below(part)[at],
+                        σ=doubt[at],
+                        φ=np.exp(-(part[at] ** 2) / 2) / math.sqrt(2 * math.pi),
+                    ),
                 ),
             ]
         )

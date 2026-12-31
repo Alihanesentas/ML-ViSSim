@@ -3,6 +3,7 @@
 import numpy as np
 
 from core.errors import InvalidInput
+from core.told import equation, line, terms
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, band, curve, dots, number, percent
 
 SEASON = 12
@@ -32,7 +33,7 @@ def _frames(s, method):
     errors, plain, inside = [], [], []
     for step, now in enumerate(range(first, s.moments - ahead + 1)):
         past, truth, when = y[:now], y[now : now + ahead], np.arange(now, now + ahead)
-        guess, unsure, say, facts = method(past, ahead)
+        guess, unsure, say, facts, math = method(past, ahead)
         again = past[now - SEASON + np.arange(ahead) % SEASON]
         errors.append(np.abs(guess - truth).mean())
         plain.append(np.abs(again - truth).mean())
@@ -56,6 +57,14 @@ def _frames(s, method):
             {"error of this forecast": {"this method": errors[-1], "seasonal naive": plain[-1]}},
             {"Inside the 95 % interval": f"{percent(float(np.mean(inside)))}", **facts},
             box,
+            [
+                *math,
+                equation(
+                    "95 % interval one step ahead",
+                    line("y_low = y - z*σ", guess[0] - SURE * unsure[0], y=guess[0], z=SURE, σ=unsure[0]),
+                    line("y_high = y + z*σ", guess[0] + SURE * unsure[0], y=guess[0], z=SURE, σ=unsure[0]),
+                ),
+            ],
         )  # fmt: skip
 
 
@@ -117,14 +126,31 @@ def fit(w, p, q, start=None, rounds=60):
     return at, off
 
 
-def go_on(past, at, off, lags, p, ahead):
-    """The forecast of an ARIMA model, and how unsure it is so many moments ahead."""
+def go_on(past, at, off, lags, p, ahead, told=None):
+    """The forecast of an ARIMA model, and how unsure it is so many moments ahead.
+
+    `told` is a list that gets the terms of the first moment, for the equations."""
     echo, shocks = -np.convolve(np.append(1, -at[1 : p + 1]), lags)[1:], at[p + 1 :]
     series, chance, weight = list(past), list(off), []
     for h in range(ahead):
         before = np.array(series[::-1][: len(echo)])
         shock = sum(b * chance[-1 - j] for j, b in enumerate(shocks) if j < len(chance))
         series.append(at[0] + echo[: len(before)] @ before + shock)
+        if told is not None and h == 0:
+            told += [
+                line(f"a_{i + 1}*y_{i + 1}", a * v, **{f"a_{i + 1}": a, f"y_{i + 1}": v})
+                for i, (a, v) in enumerate(zip(echo, before, strict=False))
+                if a
+            ]
+            told += [
+                line(
+                    f"θ_{j + 1}*e_{j + 1}",
+                    b * chance[-1 - j],
+                    **{f"θ_{j + 1}": b, f"e_{j + 1}": chance[-1 - j]},
+                )
+                for j, b in enumerate(shocks)
+                if j < len(chance)
+            ]
         chance.append(0.0)
         # What one surprise of today still does h moments later.
         still = sum(a * weight[h - 1 - i] for i, a in enumerate(echo) if i < h)
@@ -142,7 +168,8 @@ def arima(s):
         nonlocal at
         w = np.convolve(past, lags, "valid")
         at, off = fit(w, s.p, s.q, at, 60 if at is None else 4)
-        guess, unsure = go_on(past, at, off, lags, s.p, ahead)
+        parts = []
+        guess, unsure = go_on(past, at, off, lags, s.p, ahead, parts)
         size = len(off) * np.log(off @ off / len(off) + 1e-300) + 2 * (at.size + 1)
         names = [f"AR {i + 1}" for i in range(s.p)] + [f"MA {i + 1}" for i in range(s.q)]
         said = ", ".join(f"{n} {number(v)}" for n, v in zip(names, at[1:], strict=True))
@@ -151,6 +178,25 @@ def arima(s):
             unsure,
             "The coefficients are estimated from the past and extrapolate the last values and errors.",
             {"Estimated": said or "constant only", "AIC": f"{size:.1f}".replace("-", "−")},
+            [
+                equation(
+                    "Forecast one step ahead (y_i, e_i: value and error i steps back)",
+                    line("c", at[0]),
+                    parts,
+                    total=("y", guess[0]),
+                ),
+                equation(
+                    "Fit",
+                    line(
+                        "σ = sqrt(S/(n - k))",
+                        unsure[0],
+                        S=off @ off,
+                        n=len(off),
+                        k=len(off) - max(len(off) - at.size, 1),
+                    ),
+                    line("AIC = n*log(S/n) + 2*(k + 1)", size, n=len(off), S=off @ off, k=at.size),
+                ),
+            ],
         )
 
     yield from _frames(s, method)
@@ -159,8 +205,10 @@ def arima(s):
 # ---- Exponential smoothing
 
 
-def smooth(y, many):
-    """Level, slope and season after the last moment, and all surprises, for many settings at once."""
+def smooth(y, many, before=None):
+    """Level, slope and season after the last moment, and all surprises, for many settings at once.
+
+    `before` is a table that gets what the first setting knew before the last moment."""
     a, b, c = many.T
     first, second = y[:SEASON].mean(), y[SEASON : 2 * SEASON].mean()
     rise = (second - first) / SEASON
@@ -172,6 +220,8 @@ def smooth(y, many):
     for t in range(SEASON, len(y)):
         k = t % SEASON
         off[:, t - SEASON] = miss = y[t] - level - slope - season[:, k]
+        if before is not None and t == len(y) - 1:
+            before.update(l_old=level[0], b_old=slope[0], s_old=season[0, k])
         level, slope = level + slope + a * miss, slope + b * miss
         season[:, k] += c * miss
     return level, slope, season, off
@@ -205,19 +255,52 @@ def smoothing(s):
             found = _apart(np.array([[s.level, s.slope, s.again]]))[0]
         elif found is None or len(past) >= when + SEASON:
             found, when = best_weights(past), len(past)
-        (level,), (slope,), (season,), (off,) = smooth(past, found[None])
+        old = {}
+        (level,), (slope,), (season,), (off,) = smooth(past, found[None], old)
         steps = np.arange(1, ahead + 1)
         guess = level + steps * slope + season[(len(past) + steps - 1) % SEASON]
         # How much of one surprise is still in the forecast j moments later.
         j = np.arange(1, ahead)
         still = np.append(1, found[0] + found[1] * j + found[2] * (j % SEASON == 0))
         unsure = np.sqrt((off**2).mean() * np.cumsum(still**2))
+        a, b, c = found
+        next_ = season[len(past) % SEASON]
+        math = [
+            equation(
+                "Update with the last observation",
+                line("e = y - (l_old + b_old + s_old)", off[-1], y=past[-1], **old),
+                line(
+                    "l = l_old + b_old + α*e",
+                    level,
+                    l_old=old["l_old"],
+                    b_old=old["b_old"],
+                    α=a,
+                    e=off[-1],
+                ),
+                line("b = b_old + β*e", slope, b_old=old["b_old"], β=b, e=off[-1]),
+                line(
+                    "s = s_old + γ*e",
+                    season[(len(past) - 1) % SEASON],
+                    s_old=old["s_old"],
+                    γ=c,
+                    e=off[-1],
+                ),
+            ),
+            equation(
+                "Forecast one step ahead",
+                line("l", level),
+                line("b", slope),
+                line("s_next", next_),
+                total=("y", guess[0]),
+            ),
+        ]
         return (
             guess,
             unsure,
             "Level, trend and twelve seasonal values. Every new observation updates all of them a little.",
             {"Smoothing α (level)": number(found[0]), "β (trend)": number(found[1]),
              "γ (season)": number(found[2])},
+            math,
         )  # fmt: skip
 
     yield from _frames(s, method)
@@ -247,6 +330,15 @@ def regression(s):
             "A linear trend and a few sine waves are fitted to the whole past and extrapolated.",
             {"Trend per season": number(found[1]), "Autocorrelation it ignores": number(
                 float(off[1:] @ off[:-1] / (off @ off)))},
+            [
+                terms("Forecast one step ahead", "β_{}*x_{}", ((j, b, v) for j, (b, v) in enumerate(zip(found, new[0], strict=True))),
+                      ("y", new[0] @ found)),
+                equation(
+                    "Prediction error",
+                    line("σ = sqrt(S/(n - k)*(1 + h))", np.sqrt(spread * (1 + new[0] @ inverse @ new[0])),
+                         S=off @ off, n=now, k=x.shape[1], h=new[0] @ inverse @ new[0]),
+                ),
+            ],
         )  # fmt: skip
 
     yield from _frames(s, method)

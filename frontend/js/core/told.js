@@ -4,7 +4,7 @@ import { short } from "./format.js";
 
 let now = null;
 
-/** What the page shows now: { step, equations }, or nothing. */
+/** What the page shows now: { step, equations }, or nothing. A step that is no step is told in words, such as "epoch 3". */
 export function tell(equations, step = null) {
   now = equations?.length ? { step, equations: equations.map(open) } : null;
   dispatchEvent(new Event("told"));
@@ -27,7 +27,8 @@ export function numbered(text, given) {
     before = right[at - 1] ?? "(";
     if (power) return POWERS[power];
     if (number) return digits(Number(number));
-    if (name) return given[name] === undefined ? { sqrt: "√", pi: "π" }[name] ?? name : before === "(" && ",)".includes(right[at + all.length] ?? "") ? digits(given[name]) : closed(given[name]);
+    // What stands first in its brackets needs none of its own, but a power does.
+    if (name) return given[name] === undefined ? { sqrt: "√", pi: "π" }[name] ?? name : "(,".includes(before) && right[at + all.length] !== "^" ? digits(given[name]) : closed(given[name]);
     // A minus in front of a number is not one between two.
     return sign === "-" && "(,*/^".includes(before) ? "−" : SIGNS[sign];
   });
@@ -39,5 +40,7 @@ function open({ lead, rows, total, choice }) {
   return { lead, rows: rows.map((row, k) => rowOf(row, k, !total && !choice)), ...(total ? { total: { ...total, numbers: "" } } : {}) };
 }
 function rowOf({ text, value, given, numbers = "", words, best, below }, k, bare) {
-  return { key: `${k} ${text}`, text, value: value ?? NaN, words, best, bare, numbers: given ? numbered(text, given) : numbers, ...(below ? { below: () => below.map(({ rows, total }) => ({ rows: rows.map((one, i) => rowOf(one, i, false)), total: total && { ...total, numbers: "" } })) } : {}) };
+  // The numbers stand in a line of their own if both together are too long for one.
+  const long = !!numbers || (given && text.length + 6 * Object.keys(given).length > 30);
+  return { long, key: `${k} ${text}`, text, value: value ?? NaN, words, best, bare, numbers: given ? numbered(text, given) : numbers, ...(below ? { below: () => below.map(({ rows, total }) => ({ rows: rows.map((one, i) => rowOf(one, i, false)), total: total && { ...total, numbers: "" } })) } : {}) };
 }

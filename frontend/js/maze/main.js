@@ -183,7 +183,7 @@ function update() {
   $("now").textContent = `Episode ${episode} · ${step} of ${length}`;
   showFacts();
   const own = agents[state.agent], done = Math.min(step, own.frames[frame].actions.length);
-  tell(equationsOf(own, frame, done), done);
+  tell(equationsOf(own, frame, done), `episode ${own.frames[frame].episode}, move ${done}`);
   if (scene.pointed !== null) showPlace(scene.pointed);
   if (state.drawn !== `${frame}`) drawCharts(episode);
   state.drawn = `${frame}`;
