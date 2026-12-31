@@ -12,7 +12,7 @@ with sync_playwright() as p:
     c = b.new_context(**h); page = c.new_page(); page.set_default_timeout(60000)
     page.on("pageerror", lambda e: print("ERROR page", str(e)[:300])); page.on("console", lambda m: print("CON", m.text[:300]) if m.type == "error" else None)
     page.on("requestfailed", lambda r: print("ERROR failed", r.url[:160], r.failure)); page.on("response", lambda r: print("ERROR status", r.status, r.url[:160]) if r.status >= 400 else None)
-    t = time.time(); page.goto(S + "playground.html"); say("answered", round(time.time() - t, 1), page.url); page.wait_for_function(READY); say("first picture", round(time.time() - t, 1)); page.wait_for_timeout(1500); shot(page, "p1")
+    t = time.time(); page.goto(S + "playground.html"); say("answered", round(time.time() - t, 1), page.title()); page.get_by_role("button", name="Open the page").tap(); t = time.time(); page.wait_for_function(READY); say("first picture", round(time.time() - t, 1)); page.wait_for_timeout(1500); shot(page, "p1")
     def step(name, act):
         try: act()
         except Exception as e: print("ERROR", name, str(e)[:300].replace("\n", " ~ ")); shot(page, "bad-" + name)
@@ -21,5 +21,5 @@ with sync_playwright() as p:
     def train():
         page.locator("#foot").get_by_role("button", name="Settings").tap(); page.wait_for_timeout(400); a = time.time(); page.select_option("#example", "2"); page.wait_for_timeout(300); page.wait_for_function(READY, timeout=120000); say("another example trained", round(time.time() - a, 1), page.locator("#message").text_content()); page.locator("#foot").get_by_role("button", name="Settings").tap(); page.wait_for_timeout(400)
         page.get_by_role("tab", name="Training", exact=True).tap(); page.wait_for_timeout(900); shot(page, "p2"); page.tap("#play"); page.wait_for_timeout(1500); say("playing", page.locator("#now").text_content()); shot(page, "p3"); page.tap("#play")
-    def maze(): page.goto(S + "maze.html"); f = page.wait_for_selector("#screens iframe").content_frame(); f.wait_for_function("!document.body.hasAttribute('aria-busy')", timeout=60000); page.wait_for_timeout(1500); shot(page, "p4"); say("maze", page.url)
+    def maze(): page.goto(S + "maze.html"); f = page.wait_for_selector("#screens iframe").content_frame(); f.wait_for_function("!document.body.hasAttribute('aria-busy')", timeout=60000); page.wait_for_timeout(1500); shot(page, "p4"); say("maze", page.url, f.url)
     for one in (python, train, maze): step(one.__name__, one)
