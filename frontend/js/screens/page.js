@@ -12,7 +12,7 @@ const INSIDE = `
   .small #stage { flex: 1; min-width: 0; min-height: 0 !important; margin: 0 !important; border-radius: 0 !important; }
   .small.settings main > #setup { display: block !important; flex: none; width: 280px; max-height: none !important; overflow-y: auto; position: static !important; padding: 0 14px 14px !important; box-sizing: border-box; }
   .small #setup > header { display: none; }
-  @media (max-width: 640px) { #setup > header { display: none !important; } }
+  @media (max-width: 640px) { #setup > header { display: none !important; } html { touch-action: pan-x pan-y; overscroll-behavior: none; } }
   .small, .small body { height: 100%; min-height: 0 !important; overflow: hidden; }`;
 // The pages leave fixed room for their own words. In a smaller screen they are drawn at this size and shown smaller.
 const LEAST = { width: 620, height: 400 }, WIDER = 280;

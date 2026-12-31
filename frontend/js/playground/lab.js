@@ -9,6 +9,7 @@ import { LAYOUTS, LOWEST, SOLVING } from "../screens/index.js";
 import { screenAt } from "../screens/page.js";
 import { phone } from "../screens/phone.js";
 import { summands, written } from "../core/algebra.js";
+import { backCloses } from "./back.js";
 import { bringing } from "./bring.js";
 import { Logs } from "./logs.js";
 import { Panels, icon, stripOf } from "./panels.js";
@@ -18,7 +19,7 @@ import { Shelf } from "./shelf.js";
 /** With ?alone the page shows itself without the lab: one picture at a time, the test and the tables of every step. */
 export const alone = /[?&]alone\b/.test(location.search);
 
-let page, desk, before, stepIn, undo, panels, shelf, logs, ways, pictured;
+let page, desk, before, stepIn, undo, panels, shelf, logs, ways, pictured, bearing, opened = () => {};
 
 export function begin(given) {
   if (alone) return;
@@ -29,7 +30,7 @@ export function begin(given) {
   const goods = element("aside", { id: "shelf", "aria-label": "Library" }), below = element("section", { id: "below", "aria-label": "Log, checks, problems and history" });
   main.append(goods, below);
   panels = new Panels(main);
-  panels.onlay = () => { if (matchMedia("(max-width: 1100px)").matches) goods.inert = !panels.open("right"); else goods.inert = false; };
+  panels.onlay = () => { opened(); if (matchMedia("(max-width: 1100px)").matches) goods.inert = !panels.open("right"); else goods.inert = false; };
   const unfold = order(), parts = { weights: "weights", walkers: "training", "data-part": "data" };
   const settings = (id) => () => { panels.set("left", true); unfold(parts[id]); $(id).scrollIntoView({ block: "start" }); $(id).focus({ preventScroll: true }); };
   const offer = (name) => () => { panels.set("right", true); shelf.show(name); };
@@ -39,8 +40,12 @@ export function begin(given) {
     stripOf("rail-left", "Settings, folded", panels.fold("left"), [["Examples", "M5 4h14v16l-7-4-7 4z", settings("example")], ["Data", "M4 5h16v14H4zM4 10h16M10 5v14", settings("data-part")], ["Training", "M4 6c6 0 5 12 16 12M20 18l-3-3M20 18l-3 3", settings("walkers")], ["Initial weights", "M4 7h8M16 7h4M4 17h3M11 17h9M14 4.5v5M9 14.5v5", settings("weights")]]),
     stripOf("rail-right", "Shelf, folded", panels.fold("right"), [["Screens", "M4 5h16v14H4zM12 5v14M12 12h8", offer("screens")], ["Layouts", "M4 5h7v14H4zM14 5h6v6h-6zM14 14h6v5h-6z", offer("layouts")], ["Examples", "M5 4h14v16l-7-4-7 4z", offer("examples")], ["Simulations", "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M4 12h16M12 4c-5 5-5 11 0 16M12 4c5 5 5 11 0 16", offer("simulations")]]),
     element("button", { type: "button", id: "bring-back", title: "Bring the panels back (0)", "aria-label": "Bring the panels back", onclick: () => panels.hide(false) }, icon("M4 5h16v14H4zM9 5v14M9 14h11")));
+  // The settings are those of the model, also while a simulation is seen on a phone.
+  $("example").before(element("button", { type: "button", id: "set-note", hidden: true, onclick: () => { panels.set("left", false); bearing?.(); } }));
   const plus = element("button", { type: "button", id: "plus", "aria-label": "Add a screen", title: "Add a screen", onclick: () => { if (panels.open("right") && $("shelf").contains(document.activeElement)) return panels.set("right", false); panels.set("right", true); if (matchMedia("(hover: hover)").matches) shelf.show(); } }, icon("M12 5v14M5 12h14"));
   $("bench").querySelector(".top").append(plus);
+  // On a phone this line stands where the formula does as long as the screen shows something else, and beside the formula it says which screens are hers.
+  $("small-formula").after(element("button", { type: "button", id: "bearer", hidden: true, onclick: () => bearing?.() }));
   const screens = element("section", { id: "screens", "aria-label": "Screens" });
   $("bench").after(screens, element("section", { id: "timeline", "aria-label": "Playback" }, element("canvas", { id: "way", "aria-hidden": "true" })));
   $("timeline").append($("player"));
@@ -50,7 +55,7 @@ export function begin(given) {
   const acts = element("div", { id: "run-acts" }), seat = () => { if (phone.matches) { $("example-text").after(acts); acts.append(undo, stepIn); } else { acts.remove(); $("now").after(undo, stepIn); } };
   seat();
   phone.addEventListener("change", seat);
-  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { state.plan.screens = desk.layout; ways?.empty(!desk.dock.tree); page.remember(); }, troubled: () => troubled() });
+  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { state.plan.screens = desk.layout; ways?.empty(!desk.dock.tree); page.remember(); }, troubled: () => troubled(), looked: () => { showBearer(settings("data-part")); opened(); } });
   desk.request = page.asked;
   desk.acts = page.acts;
   ways = bringing(desk, page, { open: (id) => settings(id)(), taken: (name) => offer(name)() });
@@ -59,6 +64,10 @@ export function begin(given) {
   $("player").append(panels.foot({ left: [$("setup"), document.querySelector("#setup header")], right: [goods, goods.querySelector(".find")], bottom: [below, below.querySelector(".pane-head")] }));
   logs.onopen = () => { if (!panels.open("bottom")) panels.set("bottom", true); };
   desk.mount("checks", logs.panels.Checks);
+  const bench = $("bench"), writing = () => !bench.classList.contains("folded");
+  opened = backCloses([{ open: writing, close: () => $("fold").click() }, { open: () => ["left", "right", "bottom"].some((name) => panels.open(name)), close: () => panels.show("none") }, { open: () => !!desk.dock.full, close: () => desk.dock.enlarge(desk.dock.full) }], () => page.remember());
+  $("small-formula").addEventListener("click", () => setTimeout(opened));
+  $("fold").addEventListener("click", () => setTimeout(opened));
   // What the page itself says went wrong belongs to the problems as well.
   const watch = new MutationObserver(() => troubled());
   for (const id of ["message", "problem", "read"]) watch.observe($(id), { childList: true, characterData: true, subtree: true, attributes: true });
@@ -72,6 +81,34 @@ function troubled() {
   if (!logs) return;
   const said = [["The model", $("problem").textContent], ["The page", $("message").classList.contains("bad") ? $("message").textContent : ""], ...(page.state.reading?.doubts ?? []).map((text) => ["The model", text])];
   logs.troubles(desk.troubles, said.filter(([, text]) => text).map(([from, text]) => ({ from, text })));
+}
+
+/** Whether a screen shows the model of this page. One that only counts its own rounds shows others. */
+const ofModel = ({ kind }) => !kind.whole && !kind.counts && ["model", "training"].some((name) => kind.takes.includes(name) || kind.follows?.includes(name));
+
+/**
+ * The formula at the top belongs to some screens only. On a phone, where one is seen at a time, the line says what that one shows: the
+ * formula, the data, or the name of a simulation. On a desk the formula stays, and beside a simulation it says where it is seen.
+ */
+function showBearer(toData) {
+  if (!desk) return;
+  const { seen, board, dock } = desk, line = $("bearer"), narrow = dock.narrow.matches, other = seen.map(({ source }) => source).find(({ kind }) => kind.whole), [only] = narrow ? seen : [];
+  const kind = only && !ofModel(only.source) && !only.source.kind.reads ? (only.source.kind.whole ? "simulation" : board.table ? "data" : "") : "", rows = board.table?.y.length;
+  let words = [], title = "";
+  if (kind === "simulation") [words, title] = [[only.source.host.querySelector("h2").textContent, "own example"], "A simulation with its own example. Tap for all of its settings"];
+  else if (kind === "data") [words, title] = [["Data", `${rows} rows, ${Object.keys(board.table.columns).length} features`], "Open the data in the settings"];
+  else if (!narrow && other) { const names = [...new Set(seen.filter(({ source }) => ofModel(source)).map((one) => one.kind.title))]; words = ["", names.length ? `Shown in ${names.join(", ")}` : "Shown on no open screen"]; }
+  const said = JSON.stringify([kind, words]);
+  // With a clock of its own a screen is not moved by the bar at the foot.
+  document.body.toggleAttribute("data-own-time", !!only?.source.clock);
+  bearing = kind === "simulation" ? () => { const { id } = only.source; desk.point(id); dock.enlarge(id); } : kind ? toData : null;
+  if (line.dataset.said === said) return;
+  line.dataset.said = said;
+  if (kind) document.body.dataset.bearer = kind; else delete document.body.dataset.bearer;
+  Object.assign(line, { hidden: !words.length, title, disabled: !kind });
+  $("set-note").hidden = kind !== "simulation";
+  if (kind === "simulation") $("set-note").replaceChildren(`Settings of your own model. ${words[0]} has its own: `, element("u", {}, "open it"));
+  line.replaceChildren(...words.filter(Boolean).map((text, k) => element(k || !words[0] ? "span" : "b", {}, text)));
 }
 
 export function layOut(plan) {
@@ -224,6 +261,7 @@ export function showLab() {
     if (!result.each.some((_, k) => equation.kinds[k] === "measured")) { const end = said({ result }, run, run.path.length - 1).predict(seen.columns, seen.y.length); things.table = { ...table, y: Array.from(result.truth ? result.truth(seen.columns, seen.y.length) : end) }; }
   }
   desk.put({ ...things, equation: equation || null, target: !result.solves || null, rows: !result.solves || null, model, training: wayOf(result), sheet: plan.data.kind === "table" && state.table?.sheet ? state.table : null, ...now() });
+  desk.looked();
   drawWay();
   shelf.fresh();
   logs.steps(result, now().step);
@@ -239,6 +277,7 @@ function showFunction() {
   before = null;
   page.state.earlier = null;
   desk.put({ table: null, target: null, rows: null, equation: null, sheet: null, given: {}, row: null, held: null, moved: false, model, training: wayOf(result), ...now() });
+  desk.looked();
   drawWay();
   shelf.fresh();
   logs.steps(result, now().step);

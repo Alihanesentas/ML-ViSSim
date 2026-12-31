@@ -1,5 +1,7 @@
 """The lab on a phone: one screen at a time, a foot that stays, and panels that come from below."""
 
+import re
+
 import pytest
 from playwright.sync_api import expect
 from test_page import SEEN, address, browser  # noqa: F401
@@ -189,3 +191,85 @@ def test_the_tour_opens_what_it_speaks_of(lab):
         assert box["y"] >= 0 and box["y"] + box["height"] <= room["height"]
         card.get_by_role("button", name="Done" if step == 6 else "Next").tap()
     expect(card).to_have_count(0)
+
+
+def added(lab, name):
+    foot(lab, "Screens")
+    lab.locator(".find input").fill(name)
+    lab.locator("#shelf .good:visible").first.tap()
+    lab.wait_for_timeout(500)
+
+
+def test_the_line_at_the_top_speaks_of_what_is_seen(lab):
+    formula, bearer = lab.locator("#small-formula"), lab.locator("#bearer")
+    expect(formula).to_be_visible()
+    added(lab, "Q-learning")
+    expect(formula).to_be_hidden()
+    expect(bearer).to_contain_text("Q-learning and SARSA")
+    lab.get_by_role("tab", name="Training", exact=True).tap()
+    expect(formula).to_be_visible()
+    expect(bearer).to_be_hidden()
+    added(lab, "All rows with their values")
+    assert seen(lab) == ["table"]
+    expect(formula).to_be_hidden()
+    expect(bearer).to_have_text(re.compile("Data.*rows, 10 features"))
+    bearer.tap()
+    expect(lab.locator("#data-part .switch")).to_be_visible()
+
+
+def test_a_simulation_is_played_by_the_only_button_that_is_seen(lab):
+    added(lab, "Q-learning")
+    clock = "desk.open.find(({ kind }) => kind.name === 'maze')"
+    lab.wait_for_function(f"{clock}.last > 5", timeout=30_000)
+    expect(lab.locator("#play")).to_be_hidden()
+    expect(lab.locator("#time")).to_be_hidden()
+    play = lab.locator("[data-screen=maze] .own-bar button")
+    play.tap()
+    lab.wait_for_function(f"{clock}.clock.time > 2")
+    assert lab.evaluate("page.state.time") == lab.evaluate("page.state.result.last")
+    lab.get_by_role("tab", name="Features", exact=True).tap()
+    expect(lab.locator("#play")).to_be_visible()
+
+
+def test_the_settings_say_whose_they_are_beside_a_simulation(lab):
+    foot(lab, "Settings")
+    expect(lab.locator("#set-note")).to_be_hidden()
+    foot(lab, "Settings")
+    added(lab, "Q-learning")
+    foot(lab, "Settings")
+    lab.locator("#set-note").tap()
+    expect(lab.locator("[data-screen=maze]")).to_have_class(re.compile("full"))
+
+
+def test_two_fingers_do_not_enlarge_the_page(lab):
+    finger, (x, y) = lab.context.new_cdp_session(lab), middle(lab, "#screens")
+    for kind, wide in [("Start", 30), *(("Move", 30 + 12 * k) for k in range(1, 9)), ("End", 0)]:
+        points = [{"x": x - wide, "y": y, "id": 0}, {"x": x + wide, "y": y, "id": 1}]
+        what = {"type": f"touch{kind}", "touchPoints": points if wide else []}
+        finger.send("Input.dispatchTouchEvent", what)
+    lab.wait_for_timeout(400)
+    assert lab.evaluate("visualViewport.scale") == 1
+
+
+def test_a_sheet_goes_when_it_is_drawn_down_anywhere(lab):
+    foot(lab, "Settings")
+    drawn(lab, middle(lab, "#example-text"), (3, 200))
+    assert lab.evaluate(OPEN) == ""
+    foot(lab, "Screens")
+    lab.evaluate("document.querySelector('.goods').scrollTop = 300")
+    drawn(lab, middle(lab, "#shelf"), (3, 200))
+    assert lab.evaluate(OPEN) == "right"
+
+
+def test_the_way_back_closes_what_lies_over_the_desk(lab):
+    there = lab.url.split("#")[0]
+    for name in ("Settings", "Screens", "Log"):
+        foot(lab, name)
+        assert lab.evaluate(OPEN)
+        lab.evaluate("history.back()")
+        lab.wait_for_function(f"!{OPEN}")
+    lab.locator("#small-formula").tap()
+    expect(lab.locator("#formula-field")).to_be_visible()
+    lab.evaluate("history.back()")
+    expect(lab.locator("#formula-field")).to_be_hidden()
+    assert lab.url.split("#")[0] == there

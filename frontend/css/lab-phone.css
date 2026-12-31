@@ -2,7 +2,8 @@
    the names of the others above it, and a foot with the time and three buttons. The settings, the library and the log are sheets that
    come from below. */
 @media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
-  body[data-lab] { --foot: 99px; position: fixed; inset: 0; height: 100dvh; overflow: hidden; overscroll-behavior: none; }
+  body[data-lab] { --foot: 99px; position: fixed; inset: 0; height: 100dvh; overflow: hidden; overscroll-behavior: none; touch-action: pan-x pan-y; }
+  html:has(> body[data-lab]) { overscroll-behavior: none; }
   [data-lab] main, [data-lab][data-left=away] main { display: grid; width: 100%; height: 100dvh; min-height: 0; padding: 0 !important; gap: 1px; grid-template: "bench" 50px "screens" minmax(0, 1fr) "timeline" var(--foot) / minmax(0, 1fr); }
 
   /* The formula: one line that is pushed sideways, and a tap opens it as large as the window. */
@@ -20,13 +21,18 @@
   :where([data-lab]) #bench.folded #small-formula { flex: 1 1 0; min-width: 0; min-height: 0; height: 100%; padding: 0 0 0 14px; font-size: 15px; background: none; border: 0; mask-image: linear-gradient(to left, transparent, #000 20px); }
   :where([data-lab]) #bench:not(.folded) { position: fixed; inset: 0 0 var(--foot); z-index: 14; overflow-y: auto !important; background: var(--panel); }
   :where([data-lab]) #bench:not(.folded) .top { position: sticky; top: 0; z-index: 2; margin: -12px -12px 8px; padding: 6px 12px; background: var(--panel); }
-  :where([data-lab]) #bench:not(.folded) #fold { height: 44px; font-size: 18px; }
+  :where([data-lab]) #bench:not(.folded) #fold { height: 44px; font-size: 18px; white-space: nowrap; }
+  [data-lab] #bench:not(.folded) .top { flex-wrap: nowrap; }
+  [data-lab] #bench:not(.folded) .top > button { flex: none; width: 40px; height: 44px; }
   :where([data-lab]) #bench:not(.folded) #writing { flex: none; margin-left: auto; }
   :where([data-lab]) #bench:not(.folded) #writing span { padding: 11px 14px; }
   :where([data-lab]) #bench .top > .switch > .info, :where([data-lab]) #bench .goal > select + .info { display: none; }
+  /* A screen that shows something else than this model has its own words there. */
+  [data-lab][data-bearer] #bench.folded :is(#small-formula, h2) { display: none; }
+  [data-lab] .folded .top > #bearer:not([hidden]) { flex: 1; height: 100%; padding: 0 15px; font-size: 15px; }
 
   /* One screen, with the names of all in a line above it */
-  :where([data-lab]) .docktabs { background: var(--band); }
+  :where([data-lab]) .docktabs { background: var(--band); user-select: none; }
   :where([data-lab]) .docktabs span { padding: 0; }
   :where([data-lab]) .docktabs [role=tab] { height: 44px; padding: 0 15px; font-size: 16px; }
   :where([data-lab]) .docktabs [aria-selected=true] { font-size: 16px; }
@@ -51,6 +57,8 @@
   :where([data-lab]) .screen:has(> header:not(:has(.more > *))) > .deeds { padding-right: 48px; }
   :where([data-lab]) .own-bar { padding: 0 8px 0 4px; }
   :where([data-lab]) .own-bar button { width: 44px; height: 44px; }
+  /* Then it is the only one that plays, and looks like it. */
+  :where([data-lab][data-own-time]) .own-bar button, :where([data-lab][data-own-time]) .own-bar button:hover:not(:disabled) { background: var(--press); color: var(--on-press); }
   :where([data-lab]) .own-bar select { height: 44px; font-size: 16px; }
   :where([data-lab]) .body.profiles { overflow-y: auto; scrollbar-width: none; margin: 6px 12px 4px; }
   :where([data-lab]) .begin, :where([data-lab]) .checks button { height: 44px; font-size: 15px; }
@@ -83,6 +91,9 @@
   :where([data-lab]) #timeline #player #foot button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex: 1; width: 0; padding: 0; border: 0; border-radius: 0; color: var(--soft); font-size: 13px; line-height: 1.2; }
   :where([data-lab]) #timeline #player #foot svg { width: 20px; height: 20px; margin: 0; }
   :where([data-lab]) #timeline #player #foot button[aria-expanded=true] { color: var(--ink); background: var(--field); box-shadow: inset 0 2px var(--ink); }
+  /* What has a clock of its own is played on its own bar. The foot is then the buttons alone. */
+  [data-lab][data-own-time] { --foot: 53px; }
+  [data-lab][data-own-time] :is(#way, #time, #now, #back, #play, #step) { display: none !important; }
 
   /* The sheets */
   [data-lab] main > :is(#setup, #shelf, #below) { position: fixed; inset: auto 0 var(--foot); z-index: 12; width: auto; max-width: none; max-height: none; margin: 0; box-sizing: border-box; background: var(--panel); border-radius: 12px 12px 0 0; box-shadow: 0 -1px 0 var(--line); overscroll-behavior: contain; transition: transform .24s var(--ease), visibility .24s; transform: translateY(calc(100% + var(--foot))); visibility: hidden; }
@@ -108,6 +119,8 @@
   :where([data-lab]) #tour-note::before { display: none; }
   :where([data-lab]) #tour-note button, :where([data-lab]) #tour-note button:last-child { height: 44px; min-width: 44px; }
   [data-lab] #setup > select { height: 50px; margin: 0; padding: 0 44px 0 16px !important; background-color: transparent; border: 0; border-top: 1px solid var(--line); }
+  [data-lab] #set-note:not([hidden]) { display: block; width: 100%; height: auto; min-height: 44px; margin: 0; padding: 10px 16px; border: 0; border-top: 1px solid var(--line); background: none; font-size: 14px; line-height: 1.4; text-align: left; white-space: normal; }
+  :where([data-lab]) #set-note u { text-underline-offset: 3px; }
   :where([data-lab]) #run-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
   :where([data-lab]) #run-acts button { flex: 1 1 auto; height: 44px; font-size: 15px; }
   [data-lab] #setup > #example-text:not(:empty) { margin: 0; border: 0; padding: 2px 16px; font-size: 14px; }
@@ -150,6 +163,7 @@
 
   /* A simulation as large as the window */
   body[data-lab]:has(.screen.full > .page) main { grid-template: "screens" minmax(0, 1fr) / minmax(0, 1fr); }
+  :where([data-lab]) .screen.full header { gap: 12px; }
   :where([data-lab]) .screen.full header h2 { position: static; opacity: 1; }
 }
 /* On its side a phone has little height: the names stand beside the formula, and the foot is one line. */
@@ -159,6 +173,7 @@
   [data-lab] #bench.folded { position: fixed; z-index: 3; top: 0; left: 0; width: 42vw; height: 44px; background: var(--panel); }
   :where([data-lab]) #bench.folded .top #fold { height: 44px; }
   :where([data-lab]) #screens .docktabs { left: 42vw !important; width: 58vw !important; }
+  [data-lab][data-own-time] { --foot: 49px; }
   :where([data-lab]) #way { left: 140px; width: calc(100% - 490px); height: 48px; }
   :where([data-lab]) #timeline #player { flex-wrap: nowrap; }
   :where([data-lab]) #timeline #player #time { order: 0; flex: 1 1 0 !important; width: 0; height: 48px; }

@@ -8,6 +8,12 @@
 [data-lab] :is(#stage, #facts, #record, #modes, #company) { display: none !important; }
 [data-lab] #bench { max-height: 62vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 [data-lab] #setup { max-height: none; position: static; }
+/* Whose the formula is, where a simulation lies beside the screens of the model. */
+#bearer { flex: 0 1 auto; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 12px; border: 0; background: none; color: var(--soft); font: inherit; font-size: 13px; text-align: left; white-space: nowrap; opacity: 1; }
+#bearer[hidden], #bench:not(.folded) #bearer { display: none; }
+[data-lab] .folded .top > #bearer:not([hidden]) { display: flex !important; width: auto; }
+#bearer > * { overflow: hidden; text-overflow: ellipsis; }
+#bearer b { font-weight: 500; color: var(--ink); }
 #screens { grid-area: screens; position: relative; min-height: 0; overflow: hidden; }
 #shelf, #below, .rail { --page: var(--panel); background: var(--panel); }
 #shelf { grid-area: shelf; display: flex; flex-direction: column; min-height: 0; padding: 8px 4px 0 12px; }
@@ -218,7 +224,7 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
   #shelf { display: flex !important; position: fixed; z-index: 12; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); margin: 0; padding: 12px; background: var(--page); box-shadow: var(--lift); transition: transform .2s var(--ease), visibility .2s; }
   [data-lab]:not([data-right=open]) #shelf { transform: translateX(100%); visibility: hidden; }
 }
-#foot, #behind, .grip { display: none; }
+#foot, #behind, .grip, #set-note { display: none; }
 @media (min-width: 761px) { [data-lab] #bench:not(.folded) { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); } [data-lab] .goal .switch { flex-wrap: wrap; } }
 /* Data that comes in */
 #drop-here { position: fixed; inset: 10px; z-index: 30; display: grid; place-items: center; pointer-events: none; border: 2px dashed var(--ink); background: color-mix(in srgb, var(--panel) 86%, transparent); }
