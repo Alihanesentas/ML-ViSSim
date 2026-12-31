@@ -2,15 +2,22 @@ name: Scratch
 on: {push: {branches: ["scratch/lab-views"]}}
 permissions: {contents: read}
 jobs:
-  sketch:
+  walk:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy: {fail-fast: false, matrix: {which: [start, data, small, small-light, phone]}}
-    env: {WHICH: "${{ matrix.which }}", ONLY: "basins"}
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
-      - run: pip install -q -r backend/requirements-browser.txt pillow openpyxl
-      - run: playwright install --with-deps chromium --only-shell > /dev/null 2>&1
-      - run: python .github/desk.py
+        with: {python-version: "3.13"}
+      - run: git clone -q --branch try/lab-panels https://github.com/Alihanesentas/ml-vissim /tmp/new && cd /tmp/new && git log --oneline -1
+      - run: pip install -q playwright pillow scikit-learn && playwright install --with-deps chromium --only-shell > /dev/null 2>&1
+      - run: |
+          python -c "
+          from sklearn.datasets import load_diabetes
+          d = load_diabetes(scaled=False)
+          with open('/tmp/diabetes.csv', 'w') as f:
+              f.write(','.join([*d.feature_names, 'progression']) + chr(10))
+              for x, y in zip(d.data, d.target): f.write(','.join(map(str, [*x, y])) + chr(10))"
+      - run: |
+          cd /tmp/new; python start.py > /tmp/start.log 2>&1 &
+          python $GITHUB_WORKSPACE/.github/walk2.py; cat /tmp/start.log
