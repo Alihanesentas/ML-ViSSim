@@ -36,6 +36,7 @@ LABS = ["lab.html?page=curves", "lab.html?page=world"]
 def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps):  # noqa: F811
     page = visitor.new_page()
     page.goto(f"{address}{path}")
+    page.get_by_role("button", name="Start tour").click(timeout=30_000)
     card = page.get_by_role("dialog")
     for step in range(1, steps + 1):
         expect(card).to_contain_text(f"{step} of {steps}", timeout=30_000)
@@ -63,7 +64,7 @@ def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F81
     page.goto(f"{address}simulations.html")
     expect(page.locator("#way li")).to_have_count(10)
     page.wait_for_load_state("networkidle")  # the server does not like half a picture
-    page.get_by_role("link", name="Start from nothing").click()
+    page.get_by_role("link", name="Introduction in ten steps").click()
     way, wide = page.locator(".way"), page.viewport_size["width"]
     # Every example is opened once by somebody with a large window, the first three also on a phone.
     last = 10 if wide > 640 else 3
@@ -80,21 +81,74 @@ def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F81
         expect(way).to_contain_text("Step 4 of 10")
         page.goto(f"{address}simulations.html")
         expect(page.locator("#way .seen")).to_have_count(4)
-        expect(page.locator("#go-on")).to_have_text("Go on with step 5")
+        expect(page.locator("#go-on")).to_have_text("Continue with step 5")
     else:
-        expect(page.locator("#simulations .card").first).to_be_in_viewport()
+        expect(page.locator("#index a").first).to_be_in_viewport()
     page.wait_for_load_state("networkidle")
 
 
-def test_the_tour_comes_once_and_can_be_asked_for(visitor, address):  # noqa: F811
+def test_a_category_shows_its_pages_and_stands_in_the_address(visitor, address):  # noqa: F811
+    page = visitor.new_page()
+    page.goto(f"{address}simulations.html?view=pictures")
+    links, cards = page.locator("#categories > a"), page.locator("#simulations .card:visible")
+    counts = [int(text) for text in links.locator("small").all_inner_texts()]
+    assert cards.count() == counts[0] == sum(counts[1:]) == 58
+    expect(page.locator("#categories [aria-current]")).to_contain_text("All")
+    # With the keyboard.
+    links.filter(has_text="Neural networks").focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#categories [aria-current]")).to_contain_text("Neural networks")
+    assert page.url.endswith("?category=neural-networks")
+    shown = int(page.locator("#categories [aria-current] small").inner_text())
+    expect(cards).to_have_count(shown)
+    expect(page.locator("#way")).to_be_hidden()
+    assert page.evaluate("document.documentElement.scrollWidth") <= page.viewport_size["width"]
+    page.go_back()
+    expect(cards).to_have_count(58)
+    # A link leads to every category, and an unknown one to all pages.
+    page.goto(f"{address}simulations.html?category=optimization")
+    expect(page.locator("#simulations h3:visible")).to_have_text("Optimization")
+    page.goto(f"{address}simulations.html?category=nothing")
+    expect(page.locator("#index a[href*=html]:visible")).to_have_count(58)
+    expect(cards).to_have_count(0)
+    page.wait_for_load_state("networkidle")
+
+
+def test_the_names_show_their_picture_and_lead_to_their_category(visitor, address):  # noqa: F811
+    page = visitor.new_page()
+    page.goto(f"{address}simulations.html")
+    names, shown = page.locator("#index a[href*=html]"), page.locator("#shown")
+    expect(names).to_have_count(58)
+    names.filter(has_text="Clustering").first.focus()
+    expect(shown).to_have_attribute("href", "clusters.html")
+    expect(shown.locator("b")).to_have_text("Clustering")
+    page.get_by_role("link", name="Pictures").click()
+    expect(page.locator("#simulations .card:visible")).to_have_count(58)
+    page.get_by_role("link", name="Names").click()
+    page.locator("#index h3 a", has_text="Neural networks").click()
+    assert page.url.endswith("?category=neural-networks")
+    expect(page.locator("#index")).to_be_hidden()
+    assert page.evaluate("document.documentElement.scrollWidth") <= page.viewport_size["width"]
+    page.wait_for_load_state("networkidle")
+
+
+def test_the_note_of_the_tour_comes_once_and_covers_nothing(visitor, address):  # noqa: F811
     page = visitor.new_page()
     page.goto(f"{address}index.html")
-    page.get_by_role("button", name="Skip").click()
+    note = page.locator("#tour-note")
+    expect(note).to_contain_text("There is a tour of this page.")
+    # The tour does not begin by itself, and the title stands below the note.
     expect(page.get_by_role("dialog")).to_have_count(0)
-    page.goto("about:blank")
-    page.goto(f"{address}index.html")
-    finished(page)
-    expect(page.get_by_role("dialog")).to_have_count(0)
+    box, title = note.bounding_box(), page.locator(".pages").bounding_box()
+    assert box["y"] + box["height"] <= title["y"] + 1
+    page.get_by_role("button", name="Close this note").click()
+    expect(note).to_have_count(0)
+    # Once is enough, also for the other pages.
+    for path in ("race.html", "index.html"):
+        page.goto("about:blank")
+        page.goto(f"{address}{path}")
+        finished(page)
+        expect(note).to_have_count(0)
     page.get_by_role("button", name="Tour").click()
     expect(page.get_by_role("dialog")).to_contain_text("1 of 6")
     page.keyboard.press("Escape")
@@ -104,14 +158,14 @@ def test_the_tour_comes_once_and_can_be_asked_for(visitor, address):  # noqa: F8
 def test_a_link_to_settings_shows_them_without_a_tour(visitor, address):  # noqa: F811
     page = visitor.new_page()
     page.goto(f"{address}index.html")
-    page.get_by_role("button", name="Skip").click()
+    page.get_by_role("button", name="Close this note").click()
     link = page.url
     assert "#" in link
     page.evaluate("localStorage.clear()")
     page.goto("about:blank")
     page.goto(link)
     finished(page)
-    expect(page.get_by_role("dialog")).to_have_count(0)
+    expect(page.locator("#tour-note")).to_have_count(0)
 
 
 @pytest.fixture
@@ -119,7 +173,7 @@ def phone(browser, address):  # noqa: F811
     context = browser.new_context(**PHONE)
     page = context.new_page()
     page.goto(f"{address}index.html")
-    page.get_by_role("button", name="Skip").tap()
+    page.get_by_role("button", name="Close this note").tap()
     yield page
     context.close()
 
@@ -168,7 +222,7 @@ def test_two_taps_put_the_start_there(phone):
 
 
 def test_the_choice_of_epochs_leaves_the_tabs_free(phone):
-    phone.select_option("#example", label="Learning from a few rows")
+    phone.select_option("#example", label="Batch size 1, 16 and 200")
     expect(phone.locator("#cost-by")).to_be_visible(timeout=30000)
     choice = phone.locator("#cost-by").bounding_box()
     for tab in phone.get_by_role("tab").all():
@@ -183,7 +237,7 @@ def test_a_phone_shows_the_names_of_all_axes(browser, address, size, path):  # n
     context = browser.new_context(**PHONE | {"viewport": {"width": width, "height": height}})
     page = context.new_page()
     page.goto(f"{address}{path}")
-    page.get_by_role("button", name="Skip").tap()
+    page.get_by_role("button", name="Close this note").tap()
     finished(page)
     if path == "network.html":
         page.locator("#view label", has_text="Loss surface").tap()
@@ -209,7 +263,7 @@ def test_old_curves_say_that_they_are_old(phone):
     expect(problem).to_have_text("")
     phone.route("**/predict", lambda route: route.fulfill(status=500, json={"error": "No."}))
     phone.locator("#back").tap()
-    expect(problem).to_have_text("These curves are not up to date. No.")
+    expect(problem).to_have_text("These curves are out of date. No.")
     phone.unroute("**/predict")
     phone.locator("#back").tap()
     expect(problem).to_have_text("")

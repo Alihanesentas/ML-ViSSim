@@ -123,23 +123,21 @@ def _teach(s, learner):
         if episode in seen:
             worth = float(world.worth(policy)[START])
             end = (
-                {"G": "It reached the goal.", "X": "It fell into a pit."}.get(
-                    FLAT[path[-1]], "It got lost."
+                {"G": "Goal reached.", "X": "It fell into a pit."}.get(
+                    FLAT[path[-1]], "Step limit reached."
                 )
                 if episode
                 else ""
             )
             yield Frame(
                 episode,
-                f"The yellow line is what it did in this episode. {end}"
-                if episode
-                else "It knows nothing yet.",
+                f"Yellow: the path in this episode. {end}" if episode else "Untrained.",
                 _ground(values, policy, path),
                 [
-                    (number(worth), "its way is worth, exactly"),
-                    (number(top), "the best way is worth"),
+                    (number(worth), "expected return of the policy (exact)"),
+                    (number(top), "expected return of the optimal policy"),
                 ],
-                {"worth of its way": {"now": worth, "best possible": top, "only by chance": lazy}},
+                {"expected return": {"now": worth, "optimal": top, "random policy": lazy}},
                 {"Steps in this episode": str(len(path) - 1), **facts},
                 BOX,
             )
@@ -174,7 +172,7 @@ def monte_carlo(s, world, rng):
             after = gain + LATER * after
             count[place, move] += 1
             q[place, move] += max(1 / count[place, move], s.rate) * (after - q[place, move])
-        yield greedy(q), q.max(axis=1), path, {"Learned from": "whole episodes"}
+        yield greedy(q), q.max(axis=1), path, {"Learns from": "complete episodes"}
 
 
 def double_q(s, world, rng):
@@ -197,7 +195,11 @@ def double_q(s, world, rng):
             greedy(q),
             q.max(axis=1),
             path,
-            {"The tables differ by": number(float(np.abs(tables[0] - tables[1]).max()))},
+            {
+                "Difference between the two tables": number(
+                    float(np.abs(tables[0] - tables[1]).max())
+                )
+            },
         )
 
 
@@ -226,7 +228,7 @@ def dyna(s, world, rng):
                 dreamed += 1
             place = new
             path.append(place)
-        yield greedy(q), q.max(axis=1), path, {"Steps only imagined": str(dreamed)}
+        yield greedy(q), q.max(axis=1), path, {"Planning steps so far": str(dreamed)}
 
 
 def _softmax(likes):
@@ -252,7 +254,7 @@ def reinforce(s, world, rng):
             better = after - usual[place]
             usual[place] += s.critic * better
             likes[place] += s.rate * better * ((np.arange(4) == move) - _softmax(likes[place]))
-        yield _softmax(likes), usual.copy(), path, {"Learned from": "whole episodes"}
+        yield _softmax(likes), usual.copy(), path, {"Learns from": "complete episodes"}
 
 
 def actor_critic(s, world, rng):
@@ -274,7 +276,7 @@ def actor_critic(s, world, rng):
             _softmax(likes),
             values.copy(),
             path,
-            {"Surprise of the critic": number(surprise / (len(path) - 1))},
+            {"TD error of the critic": number(surprise / (len(path) - 1))},
         )
 
 
@@ -332,8 +334,8 @@ def ppo(s, world, rng):
             chances, values = np.exp(actor(see).log_chances().data), critic(see).data[:, 0]
             ratio = chances[was, moves] / np.exp(old)
             facts = {
-                "Moves it learned from last": str(len(was)),
-                "Beyond the clip": f"{100 * (np.abs(ratio - 1) > s.clip).mean():.0f} %",
+                "Steps in the last batch": str(len(was)),
+                "Clipped samples": f"{100 * (np.abs(ratio - 1) > s.clip).mean():.0f} %",
             }
             kept = []
         yield chances, values, path, facts
@@ -373,7 +375,7 @@ def deep_q(s, world, rng):
             path,
             {
                 "Weights": str(sum(w.data.size for w in net.weights)),
-                "Steps remembered": str(min(len(memory), 3000)),
+                "Replay buffer": str(min(len(memory), 3000)),
             },
         )
 
@@ -425,21 +427,21 @@ def tree_search(s):
                 said = float(total[place].sum() / count[place].sum())
                 yield Frame(
                     step,
-                    f"Move {turn + 1}: it has played on {thought} times in its head. The bluer a field, the more often it went there.",
+                    f"Move {turn + 1}: {thought} simulations. The darker a cell, the more often it was visited in them.",
                     _ground(visits, share_of, path),
                     [
-                        (number(said), "it expects from here"),
-                        (number(float(truth[place])), "the best way is worth from here"),
+                        (number(said), "expected return from here"),
+                        (number(float(truth[place])), "optimal return from here"),
                     ],
                     {
-                        "worth of its place": {
+                        "expected return from the current cell": {
                             "expected": said,
-                            "best possible": float(truth[place]),
+                            "optimal": float(truth[place]),
                         }
                     },
                     {
-                        "Real moves": str(turn),
-                        "Loses by its next move": number(
+                        "Real steps": str(turn),
+                        "Loss from the chosen move": number(
                             float(best_q[place].max() - best_q[place, count[place].argmax()])
                         ),
                     },
@@ -450,17 +452,17 @@ def tree_search(s):
         if done:
             break
     end = (
-        "It has reached the goal."
+        "Goal reached."
         if place == GOAL
-        else "It has fallen into a pit."
+        else "It fell into a pit."
         if done
-        else "It has not arrived in time."
+        else "Step limit reached."
     )
     yield Frame(
         step + 1,
         end,
         _ground(np.zeros(CELLS), None, path),
-        [(str(len(path) - 1), "moves"), (str(s.thoughts), "thoughts before each")],
+        [(str(len(path) - 1), "moves"), (str(s.thoughts), "simulations before each move")],
         {},
         {},
         BOX,
@@ -475,17 +477,17 @@ def _episodes(usual, most):
     return Dial("episodes", "Episodes", usual, 5, most, whole=True)
 
 
-CURIOUS = Dial("curious", "Share of moves by chance (epsilon)", 0.15, 0, 1)
+CURIOUS = Dial("curious", "Exploration rate ε", 0.15, 0, 1)
 CRITIC = Dial("critic", "Learning rate of the critic", 0.2, 0.01, 1, fine=True)
 SEED = Dial("seed", "Seed", 0, 0, 99, whole=True)
 
 WORLD = Lab(
-    "Eight ways to act",
-    "An agent looks for the goal and does not know the world. The arrows are what it would do, the colour is what it expects of a field. How good its way really is gets calculated exactly.",
+    "Reinforcement learning algorithms",
+    "An agent learns to reach the goal in an unknown grid world. The arrows show the policy, the colours the estimated value of each cell. The expected return of the policy is computed exactly.",
     {
         "actor_critic": Method(
             "Actor-critic",
-            "The critic learns what a field is worth, the actor what to do. A surprise of the critic teaches both, after every single step.",
+            "The critic learns the value of each cell, the actor the policy. The TD error of the critic updates both after every step.",
             _with(actor_critic),
             (
                 _episodes(300, 600),
@@ -496,7 +498,7 @@ WORLD = Lab(
         ),
         "reinforce": Method(
             "Policy gradient (REINFORCE)",
-            "Plays an episode to its end, then makes every move in it more or less likely, by how much better than usual it went.",
+            "After a complete episode, the probability of each action is increased or decreased in proportion to how much better than expected the return was.",
             _with(reinforce),
             (
                 _episodes(300, 600),
@@ -507,25 +509,25 @@ WORLD = Lab(
         ),
         "ppo": Method(
             "PPO",
-            "An actor and a critic, both networks. They learn several times from the same few episodes, and a clip keeps the actor from changing too much at once.",
+            "Actor and critic are neural networks. They are trained several times on the same batch of episodes, and clipping limits how far the policy can move away from the old one.",
             _with(ppo),
             (
                 _episodes(500, 600),
-                Dial("together", "Episodes before it learns", 16, 1, 30, whole=True),
-                Dial("rounds", "Rounds through them", 8, 1, 20, whole=True),
-                Dial("clip", "Clip", 0.2, 0.02, 1, fine=True),
-                Dial("neurons", "Neurons in a layer", 32, 4, 64, whole=True),
+                Dial("together", "Episodes per batch", 16, 1, 30, whole=True),
+                Dial("rounds", "Epochs per batch", 8, 1, 20, whole=True),
+                Dial("clip", "Clip range", 0.2, 0.02, 1, fine=True),
+                Dial("neurons", "Neurons per layer", 32, 4, 64, whole=True),
                 Dial("rate", "Learning rate", 0.004, 0.0001, 0.05, fine=True),
                 SEED,
             ),
         ),
         "deep_q": Method(
-            "Deep Q-network",
-            "Q-learning with a network instead of a table. It learns from steps it remembers, drawn by lot, towards a goal that stands still for a while.",
+            "Deep Q-network (DQN)",
+            "Q-learning with a neural network instead of a table. It trains on random samples from a replay buffer, with a target network that is updated only from time to time.",
             _with(deep_q),
             (
                 _episodes(200, 300),
-                Dial("neurons", "Neurons in a layer", 32, 4, 64, whole=True),
+                Dial("neurons", "Neurons per layer", 32, 4, 64, whole=True),
                 Dial("rate", "Learning rate", 0.003, 0.0001, 0.05, fine=True),
                 CURIOUS,
                 Dial("seed", "Seed", 1, 0, 99, whole=True),
@@ -533,11 +535,11 @@ WORLD = Lab(
         ),
         "dyna": Method(
             "Dyna-Q",
-            "Q-learning that dreams: after every real step it goes through some remembered ones again. It needs far fewer episodes.",
+            "Q-learning with planning: after every real step it also updates from remembered transitions. It needs far fewer episodes.",
             _with(dyna),
             (
                 _episodes(100, 400),
-                Dial("dreams", "Imagined steps after a real one", 10, 0, 50, whole=True),
+                Dial("dreams", "Planning steps per real step", 10, 0, 50, whole=True),
                 Dial("rate", "Learning rate", 0.05, 0.01, 1, fine=True),
                 CURIOUS,
                 SEED,
@@ -545,7 +547,7 @@ WORLD = Lab(
         ),
         "double_q": Method(
             "Double Q-learning",
-            "Two tables. One chooses the best move, the other says what it is worth, so that luck is not taken for quality.",
+            "Two tables: one selects the best action, the other evaluates it. This avoids the overestimation of ordinary Q-learning.",
             _with(double_q),
             (
                 _episodes(400, 1000),
@@ -556,56 +558,56 @@ WORLD = Lab(
         ),
         "monte_carlo": Method(
             "Monte Carlo",
-            "Waits for the end of an episode and averages what really came after each move. It never guesses from guesses.",
+            "Waits for the end of an episode and averages the actual returns. No bootstrapping from its own estimates.",
             _with(monte_carlo),
             (
                 _episodes(400, 1000),
-                Dial("rate", "Least weight of a new episode", 0.02, 0, 1, fine=True),
-                Dial("curious", "Share of moves by chance (epsilon)", 0.3, 0, 1),
+                Dial("rate", "Minimum step size", 0.02, 0, 1, fine=True),
+                Dial("curious", "Exploration rate ε", 0.3, 0, 1),
                 SEED,
             ),
         ),
         "tree_search": Method(
-            "Tree search (MCTS)",
-            "Knows the rules of the world and thinks before every move: it plays on in its head and looks closer where it went well.",
+            "Monte Carlo tree search (MCTS)",
+            "Knows the rules of the environment and plans before every move: it simulates games and explores promising branches more deeply.",
             tree_search,
             (
-                Dial("thoughts", "Thoughts before a move", 400, 8, 600, whole=True),
-                Dial("bold", "Curiosity in its head", 0.7, 0, 3),
+                Dial("thoughts", "Simulations per move", 400, 8, 600, whole=True),
+                Dial("bold", "Exploration constant", 0.7, 0, 3),
                 SEED,
             ),
         ),
     },
     (
-        Dial("slip", "How often it slips", 0.1, 0, 0.6),
-        Dial("cost", "Price of a step", 0.02, 0, 0.2),
+        Dial("slip", "Slip probability", 0.1, 0, 0.6),
+        Dial("cost", "Cost per step", 0.02, 0, 0.2),
     ),
     (
         Example(
-            "Actor and critic",
-            "The colour is the critic, the arrows are the actor. Good news spreads from the goal backwards.",
+            "Actor-critic",
+            "The colours are the critic, the arrows the actor. The value propagates backwards from the goal.",
             "actor_critic",
         ),
         Example(
-            "Many small steps, none too large",
-            "PPO goes eight times through the same 16 episodes. The clip takes away the pull as soon as a move has become a fifth more or less likely, so that a lucky episode cannot turn everything over.",
+            "PPO",
+            "Eight epochs over the same 16 episodes. Clipping removes the gradient once the probability of an action has changed by a fifth, so a single lucky episode cannot change the policy too much.",
             "ppo",
         ),
         Example(
-            "Dreaming saves steps",
-            "After every real step it learns from 30 remembered ones. Its way is good after a few episodes.",
+            "Dyna-Q",
+            "After every real step it also learns from 30 remembered ones. The policy is good after a few episodes.",
             "dyna",
             {"dreams": 30},
         ),
         Example(
-            "Slippery ground",
-            "Every third move goes wrong. The best way now keeps away from the pits, though it is longer.",
+            "Slippery floor",
+            "A third of the moves goes in a wrong direction. The optimal policy now keeps away from the pits, although the path is longer.",
             "double_q",
             {"slip": 0.35, "episodes": 1000},
         ),
         Example(
-            "Thinking instead of learning",
-            "It has never been here, but it knows the rules. Watch where it looks before it moves.",
+            "Planning instead of learning",
+            "MCTS has no experience in this world, but it knows the rules. Watch which cells it simulates before each move.",
             "tree_search",
         ),
     ),

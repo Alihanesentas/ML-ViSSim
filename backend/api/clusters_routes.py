@@ -33,7 +33,7 @@ def create_clusters_api() -> Blueprint:
             {
                 "kind": named(KINDS),
                 "method": named(METHODS),
-                "start": named(STARTS | {"own": "Where I put them"}),
+                "start": named(STARTS | {"own": "Set by hand"}),
                 "shape": named(SHAPES),
             }
         )
@@ -50,7 +50,7 @@ def create_clusters_api() -> Blueprint:
         body = read.json_body()
         cloud, search = _cloud(body), _search(body)
         if search.method == "density":
-            raise InvalidInput("DBSCAN has no start: it always finds the same groups")
+            raise InvalidInput("DBSCAN has no starting point: it always finds the same clusters")
         enough_points(cloud.x, search.groups)
         count = starts_for(len(cloud.x), search.groups, search.method)
         return jsonify(

@@ -254,9 +254,9 @@ def _frames(s, kind):
     ground = [truth]
     if s.hidden:
         what = (
-            "a push the law does not know"
+            "a push that is missing from the equation"
             if s.world == "swing"
-            else "an open door the law does not know"
+            else "an open door that is missing from the equation"
         )
         ground += [
             lines([[(WHERE, size * low), (WHERE, size * high)]], "bad", width=1.5, dash=True, alpha=0.7),
@@ -265,8 +265,8 @@ def _frames(s, kind):
     other = {}
     if own:
         there, ends = _asked(*settings[:5], len(own), *settings[6:])
-        other["With as many places of its own choice"] = (
-            f"off by {percent(_off(there, ends[-1][1]))}"
+        other["With as many adaptively chosen points"] = (
+            f"error {percent(_off(there, ends[-1][1]))}"
         )
     for step, (seen, middle, unsure, some, after) in enumerate(found):
         off = _off(world, middle)
@@ -295,16 +295,16 @@ def _frames(s, kind):
             _say(kind, len(seen), off, inside, bool(s.hidden), step == len(found) - 1),
             layers,
             [
-                (percent(off), "off what really happens"),
-                (percent(inside), "of the curve in its band. 95 % is right"),
+                (percent(off), "error against the true curve"),
+                (percent(inside), "of the curve inside the band (target: 95 %)"),
             ],
             {
                 "in % of the size of the curve": {"off": 100 * off, "unsure": 50 * wide / world.whole},
             },
             {
                 "Measurements": str(len(seen)),
-                "The law": world.law if kind != "free" else "not known",
-                "The band is on average": f"±{number(size * wide)} wide",
+                "Equation": world.law if kind != "free" else "not used",
+                "Mean width of the band": f"±{number(size * wide)}",
             }
             | other,
             box,
@@ -314,21 +314,19 @@ def _frames(s, kind):
 def _say(kind, count, off, inside, hidden, over):
     if inside < 0.6 and off > 0.15:
         if kind == "many" and count < 3:
-            return "All networks nearly agree, and all are wrong. That they agree proves nothing."
+            return "All networks agree closely, and all are wrong. Low ensemble variance is no proof of accuracy."
         if hidden:
-            return "Sure and wrong. It trusts its law, and the law does not know everything."
-        return "The band is too narrow here. It is more sure than it should be."
+            return "Overconfident: the band relies on the equation, and the equation is incomplete."
+        return "The band is too narrow here. The model is overconfident."
     if not count:
-        return (
-            "Nothing is measured yet. Every thin line is an answer that fits what it knows so far."
-        )
+        return "No measurements yet. Every thin line is a sample consistent with the prior."
     if off < 0.1:
         if over:
-            return "Now it knows the curve everywhere, also where nobody has measured."
-        return "The band has closed. More measurements change little."
+            return "The curve is determined everywhere, also where nothing was measured."
+        return "The band is narrow. More measurements change little."
     if over:
-        return "Where nobody has measured, it still can only guess, and it says so."
-    return "The orange hill shows how unsure it is. The next measurement goes to the dashed line."
+        return "Between the measurements the model has no information, and the wide band shows it."
+    return "The orange area is the uncertainty. The next measurement goes to the dashed line."
 
 
 def bayes(s):
@@ -343,65 +341,65 @@ def free(s):
     yield from _frames(s, "free")
 
 
-TRUST = Dial("trust", "The law may be off by, in %", 2, 0.5, 50, fine=True)
+TRUST = Dial("trust", "Allowed model error, in %", 2, 0.5, 50, fine=True)
 
 DOUBT = Lab(
-    "Where to measure next",
-    "The wide pale line is what really happens. The network knows a law of physics and a few measurements, and draws all answers that fit both: the thin lines, with a band around them. The orange hill below shows how unsure it is at every place. The dashed line is where it wants to measure next.",
+    "PINN uncertainty",
+    "Wide pale line: the true curve. The network knows a differential equation and a few measurements. Thin lines are samples that fit both, with a 95 % band. The orange area is the uncertainty at every position, and the dashed line marks the next measurement.",
     {
         "bayes": Method(
             "Bayesian PINN",
-            "A network with 200 neurons that has to obey the law. Its last layer is not trained but calculated, with the chance of every possible weight. So the band is exact for this network.",
+            "A network with 200 neurons that also has to satisfy the equation. Its last layer is Bayesian linear regression. The posterior of that layer is computed in closed form, so the band is exact for this network.",
             bayes,
             (TRUST,),
         ),
         "many": Method(
-            "Twelve PINNs",
-            "Twelve whole networks begin with other weights and learn the law and the measurements. Where they do not agree, they are unsure. This is the usual way, and it can fool you.",
+            "Ensemble of twelve PINNs",
+            "Twelve PINNs with different initial weights, trained on the equation and the measurements. The spread between them is the uncertainty. This is the common approach, and it can be misleading.",
             many,
             (TRUST,),
         ),
         "free": Method(
-            "Without the law",
-            "The same network as the first one, but nobody has told it the law. It only sees the measurements.",
+            "Without the equation",
+            "The same network as the Bayesian PINN, but trained on the measurements only.",
             free,
         ),
     },
     (
-        Choice("world", "What is measured", {
-            "swing": "A swing",
-            "row": "A greenhouse",
+        Choice("world", "System", {
+            "swing": "Pendulum",
+            "row": "Greenhouse",
         }),
         Choice("how", "Next measurement", {
-            "whole": "Teaches most",
-            "unsure": "Least sure",
-            "even": "Spread evenly",
-            "chance": "Anywhere",
+            "whole": "Most informative",
+            "unsure": "Largest uncertainty",
+            "even": "Evenly spaced",
+            "chance": "Random",
         }),
         Dial("count", "Measurements", 6, 1, 14, whole=True),
-        Dial("noise", "Error of a measurement, in %", 5, 1, 30),
-        Dial("hidden", "Something the law does not know", 0, 0, 1),
+        Dial("noise", "Measurement noise, in %", 5, 1, 30),
+        Dial("hidden", "Effect missing from the equation", 0, 0, 1),
         Dial("seed", "Seed", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Two are enough",
-            "It knows how a swing moves, but not how this one began. So every thin line at the start is a swing that could be the right one. After two measurements only one is left, and the band is closed over the whole time, also where nobody has looked.", "bayes"),
+            "Two measurements are enough",
+            "The equation is known, the initial state is not. Before any measurement, each thin line is a possible motion. After two measurements only one is left, and the band is narrow over the whole time range, also where nothing was measured.", "bayes"),
         Example(
-            "The same without the law",
-            "Now nobody tells the network how a swing moves. Every measurement helps only near its own place. With 20 seeds it is still 99 % off after six measurements, and 14 % after fourteen. With the law it was 4 % after two. It does say honestly how little it knows.", "free"),
+            "The same without the equation",
+            "Now the network has only the measurements, and each one helps only locally. Over 20 seeds the error is still 99 % after six measurements and 14 % after fourteen. With the equation it was 4 % after two. The band is honest about this.", "free"),
         Example(
-            "Sensors in a greenhouse",
-            "Warmth along a greenhouse of 50 m, in °C above the air outside. The place is in steps of 10 m. The law knows the two heating pipes, but not how warm the ends are. So the sensors belong to the ends: with two of them the curve is 7 % off, with two spread evenly 44 %.", "bayes", {"world": "row", "count": 4}),
+            "Sensor placement in a greenhouse",
+            "Temperature along a 50 m greenhouse, in °C above the outside air. Position is in units of 10 m. The equation includes the two heating pipes but not the temperature at the ends. So the best sensor positions are the ends: two sensors there give an error of 7 %, two evenly spaced ones 44 %.", "bayes", {"world": "row", "count": 4}),
         Example(
-            "Sure and wrong",
-            "At 2.7 somebody pushes the swing, and the law knows nothing of it. The band is as narrow as before, but what really happens lies outside of it. A band only counts what the network doubts. It has never been told to doubt its law.", "bayes", {"hidden": 1}),
+            "Wrong equation, narrow band",
+            "At t = 2.7 the pendulum is pushed, and the equation does not include it. The band stays narrow while the true curve leaves it. The band covers uncertainty inside the model, not errors of the model itself.", "bayes", {"hidden": 1}),
         Example(
-            "A little less trust",
-            "The same push, but now the law may be off by 20 %. The band grows wider and holds most of what really happens, and new measurements can bend the curve. With 20 seeds the error falls from 46 % to 11 % after ten measurements.", "bayes", {"hidden": 1, "trust": 20, "count": 10}),
+            "Allowing for model error",
+            "The same push, but the equation may now be off by 20 %. The band widens and contains most of the true curve, and new measurements can correct the prediction. Over 20 seeds the error drops from 46 % to 11 % after ten measurements.", "bayes", {"hidden": 1, "trust": 20, "count": 10}),
         Example(
-            "All agree, all wrong",
-            "Twelve whole networks are trained, and where they differ they are unsure. But a swing that never moves obeys the law too, and that is what all twelve find first. They agree, and all are wrong. It takes about eight measurements until this way is as good as the first one with two.", "many"),
+            "An ensemble that agrees and is wrong",
+            "Twelve networks are trained, and their spread is taken as the uncertainty. But a pendulum at rest satisfies the equation too, and all twelve converge to that first. They agree and are all wrong. It takes about eight measurements to match the Bayesian PINN with two.", "many"),
     ),
     clicks="Click to choose where to measure",
     equal=False,

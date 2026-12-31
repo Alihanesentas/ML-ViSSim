@@ -19,11 +19,11 @@ function showNumbers(step) {
     const at = Math.min(step, run.steps), ended = step >= run.steps, { walker } = run;
     const searched = algorithm(walker).name === "BruteForce" && ended;
     const rows = [
-      ["Above the lowest cost", short(run.excess_cost[at])], ["Slope", short(run.gradient_norm[at])],
-      ["Next step turns off by", run.turn[at] === null ? "–" : `${run.turn[at].toFixed(run.turn[at] < 9.95 ? 1 : 0)}°`],
-      ["w0", short(run.w0[at], 9)], ["w1", short(run.w1[at], 9)],
+      ["Gap to minimum", short(run.excess_cost[at])], ["Gradient norm", short(run.gradient_norm[at])],
+      ["Angle between step and −gradient", run.turn[at] === null ? "–" : `${run.turn[at].toFixed(run.turn[at] < 9.95 ? 1 : 0)}°`],
+      ["w₀", short(run.w0[at], 9)], ["w₁", short(run.w1[at], 9)],
     ];
-    if (searched) rows.push([`Best cost, at step ${run.best_step}`, short(run.cost[run.best_step], 6)]);
+    if (searched) rows.push([`Lowest cost, at step ${run.best_step}`, short(run.cost[run.best_step], 6)]);
     return element("section", { class: "run", style: `--run:var(${walker.color})` },
       element("div", { class: "top" }, element("i", { class: "dot" }), nameOf(walker)),
       element("div", { class: "value" }, `${short(run.cost[at], 10)} `, element("small", {}, "cost")),
@@ -42,9 +42,9 @@ function showCost(step) {
   const at = (run, k) => (epochs ? run.epoch[k] : k), most = Math.max(...state.runs.map((run) => at(run, run.steps)));
   plot($("cost"), {
     x: { title: epochs ? "Epoch" : "Step", range: [0, epochs ? most : Math.max(lastStep(), 1)] },
-    y: { title: "Height above the lowest cost", log: true },
+    y: { title: "Gap to minimum", log: true },
     lines: state.runs.map((run) => ({ name: nameOf(run.walker), color: `var(${run.walker.color})`, points: run.excess_cost.map((cost, k) => [at(run, k), cost]) })),
-    references: state.facts.uncertainty ? [{ axis: "y", at: state.facts.uncertainty.cost, name: "below this it fits only noise:" }] : [],
+    references: state.facts.uncertainty ? [{ axis: "y", at: state.facts.uncertainty.cost, name: "sampling error:" }] : [],
     cursor: epochs ? undefined : step, tooltip: true,
   });
 }
@@ -54,7 +54,7 @@ function showSizes(step) {
   const x = { title: "Step", range: [0, Math.max(lastStep(), 1)] }, more = { cursor: step, tooltip: true };
   const line = (run, points) => ({ name: nameOf(run.walker), color: `var(${run.walker.color})`, points });
   plot($("lengths"), {
-    x, y: { title: "Length of the step", log: true }, ...more,
+    x, y: { title: "Step length", log: true }, ...more,
     lines: state.runs.map((run) => line(run, run.w0.slice(1).map((w0, k) => [k + 1, Math.hypot(w0 - run.w0[k], run.w1[k + 1] - run.w1[k])]))),
   });
   const rated = state.runs.filter(({ walker }) => walker.settings.learning_rate !== undefined && walker.algorithm !== "OwnRule");
@@ -81,7 +81,7 @@ async function showFit(step) {
       const marked = state.batches && !state.swarm ? runs.flatMap((run) => { const seen = run.seen?.(step); return seen?.length ? [{ points: seen, color: `var(${run.walker.color})`, radius: 4 }] : []; }).sort((a, b) => b.points.length - a.points.length) : [];
       const ys = points.map((p) => p[1]), low = Math.min(...ys), high = Math.max(...ys), room = (high - low) * 0.06 || 1;
       plot($("fit"), {
-        x: { title: "Feature x" }, y: { title: state.data.task === "classification" ? "Class, chance" : "Target y", range: [low - room, high + room] },
+        x: { title: "Feature x" }, y: { title: state.data.task === "classification" ? "Class probability" : "Target y", range: [low - room, high + room] },
         dots: [{ points, color: "var(--soft)", radius: 1.8, opacity: 0.55 }, ...marked],
         lines: lines.map((line, i) => ({ name: nameOf(runs[i].walker), color: `var(${runs[i].walker.color})`, points: line.x.map((x, k) => [x, line.y[k]]) })),
       });
@@ -89,7 +89,7 @@ async function showFit(step) {
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     // The picture stays, but nobody should take it for the one of this step.
-    if (runs === state.runs) $("fit-problem").textContent = `These curves are not up to date. ${error.message}`;
+    if (runs === state.runs) $("fit-problem").textContent = `These curves are out of date. ${error.message}`;
   } finally {
     asking = false;
   }
@@ -99,13 +99,13 @@ async function showFit(step) {
 export function showFacts() {
   const { facts, grid } = state;
   const rows = [
-    [facts.minimum.is_bottom ? "Lowest cost" : "Lowest cost in view", short(facts.minimum.cost, 6)],
-    ...facts.minimum.places.map((w) => ["at w0, w1", w.map((value) => short(value)).join(", ")]),
-    ...(facts.uncertainty ? [["The data fixes w0 to", `± ${short(1.96 * facts.uncertainty.standard_error[0], 2)}`], ["and w1 to", `± ${short(1.96 * facts.uncertainty.standard_error[1], 2)}`]] : []),
-    ["Valley, long to wide", facts.condition_number ? `${short(Math.sqrt(facts.condition_number), 3)} : 1` : facts.minimum.is_bottom ? "flat floor" : "–"],
-    ["Largest stable rate", short(facts.learning_rate.largest_stable)],
-    ["Error of the picture", grid.accuracy.max_error === null ? "–" : `≤ ${short(grid.accuracy.max_error, 2)}`],
-    ["Error of the slope", `≤ ${short(facts.gradient_error, 2)}`],
+    [facts.minimum.is_bottom ? "Minimum" : "Minimum in view", short(facts.minimum.cost, 6)],
+    ...facts.minimum.places.map((w) => ["at w₀, w₁", w.map((value) => short(value)).join(", ")]),
+    ...(facts.uncertainty ? [["95 % interval of w₀", `± ${short(1.96 * facts.uncertainty.standard_error[0], 2)}`], ["95 % interval of w₁", `± ${short(1.96 * facts.uncertainty.standard_error[1], 2)}`]] : []),
+    ["Condition number κ", facts.condition_number ? short(facts.condition_number, 3) : facts.minimum.is_bottom ? "singular" : "–"],
+    ["Largest stable learning rate", short(facts.learning_rate.largest_stable)],
+    ["Interpolation error", grid.accuracy.max_error === null ? "–" : `≤ ${short(grid.accuracy.max_error, 2)}`],
+    ["Gradient error", `≤ ${short(facts.gradient_error, 2)}`],
   ];
   $("about-edge").hidden = facts.minimum.is_bottom;
   $("about-note").hidden = !facts.uncertainty;

@@ -1,14 +1,14 @@
 {
-  "some": { "text": "Which digits are laid out. The network does not know their names.", "options": {
-    "five": "Five that look quite different from each other.",
-    "four": "Four that look alike. Hard to keep apart without names.",
-    "all": "All of them. A plane with two directions is narrow for ten groups." } },
-  "push": "How far the two views of a picture may be moved. It tells the network that the place of a digit does not matter.",
-  "noise": "How much noise is laid over each view. Some keeps it from looking at single dots, much makes different digits alike.",
-  "steps": "How long it learns.",
-  "which": "Which digit is shown twice at the side, as an example of two views. It does not change the learning.",
-  "seed": "The number the first weights and the views are made from.",
-  "straight.push": "Only changes the two example views at the side. This method does not use views.",
-  "straight.noise": "Only changes the two example views at the side. This method does not use views.",
-  "straight.steps": "This method does not learn in steps, so the number changes nothing."
+  "some": { "text": "The digits to embed. The network never sees their labels.", "options": {
+    "five": "Five digits that look quite different from each other.",
+    "four": "Four digits that look alike. Hard to separate without labels.",
+    "all": "All ten digits. Two dimensions are few for ten clusters." } },
+  "push": "The largest shift between the two augmented views of an image. It teaches the network that the position of a digit does not matter.",
+  "noise": "The noise added to each view. Some noise prevents the network from relying on single pixels, too much makes different digits look the same.",
+  "steps": "The number of training steps.",
+  "which": "The digit shown at the side as an example of two augmented views. It does not affect the training.",
+  "seed": "Seed of the initial weights and of the augmentations.",
+  "straight.push": "Only changes the two example views at the side. This method uses no augmentations.",
+  "straight.noise": "Only changes the two example views at the side. This method uses no augmentations.",
+  "straight.steps": "This method is not trained step by step, so this setting has no effect."
 }

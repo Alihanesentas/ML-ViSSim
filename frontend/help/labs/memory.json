@@ -1,12 +1,12 @@
 {
-  "task": { "text": "What the network has to say at every moment. It hears one number at a time and never sees the past again.", "options": {
-    "hold": "Now and then a pulse up or down comes in. It has to keep saying the last one until the next comes.",
-    "echo": "Pulses up and down come in at every moment. It has to say each of them again some moments later, so many must be held at once.",
-    "wave": "A wave comes in. It has to say how it will be some moments ahead." } },
-  "gap": "How far apart the thing heard and the right answer are. For the pulses it is the usual pause between two, for the wave how far ahead to look. The larger, the harder.",
-  "data_seed": "The number the signals are drawn from. It is tested with signals it has not learned from.",
-  "neurons": "How many numbers the network can carry from one moment to the next. That is all its memory.",
-  "rate": "How large the training steps are. Networks with a memory react strongly, so a large rate can make the error jump.",
-  "steps": "How many training steps are taken. Each looks at all 24 signals.",
-  "seed": "The number the first weights are made from."
+  "task": { "text": "The task at every time step. The network receives one number at a time and never sees earlier inputs again.", "options": {
+    "hold": "Occasional pulses up or down. It has to output the last pulse until the next one arrives.",
+    "echo": "A random pulse at every time step. It has to repeat each one after a delay, so many have to be stored at once.",
+    "wave": "A wave. It has to predict the value some steps ahead." } },
+  "gap": "The distance between an input and its answer. For the pulses it is the usual pause between two, for the wave the forecast distance. Longer distances are harder.",
+  "data_seed": "Seed of the signals. The test uses signals that were not in the training data.",
+  "neurons": "The size of the hidden state, which is all the memory of the network.",
+  "rate": "The learning rate. Recurrent networks are sensitive to it, so the loss can jump if it is high.",
+  "steps": "The number of training steps, each on all 24 signals.",
+  "seed": "Seed of the initial weights."
 }

@@ -1,15 +1,15 @@
 {
-  "moments": "How many moments the thing is followed.",
-  "noise": "How far a sighting may be from the real place. This is how the world is; what the method believes is set below.",
-  "hidden": "How often nothing is seen. Then the method can only go on as before, and gets less sure.",
-  "wild": "How often a sighting is simply wrong, anywhere on the plane.",
-  "gap": "For how many moments in a row nothing is seen, starting in the middle of the way.",
-  "turns": "How sharply it changes its direction from moment to moment. 0 is nearly straight.",
-  "data_seed": "The number the way and the sightings are drawn from.",
-  "believed": "How blurred the method thinks a sighting is. Too small, and it follows every error; too large, and it hardly listens. Best is the real blur.",
-  "nimble": "How much its speed may change by itself in one moment. Small makes a calm way that misses turns, large a nervous one.",
-  "particles": "How many guesses there are. Few may all be in the wrong place, many only cost time.",
-  "doubt": "Which part of the sightings it holds for simply wrong. At 0 a single wild one drags the belief away.",
-  "seed": "The number the guesses are drawn from.",
-  "stride": "How far the thing usually gets in one moment. If this is too small, the method cannot keep up with it."
+  "moments": "The number of time steps.",
+  "noise": "Standard deviation of the actual measurement error. The value assumed by the filter is set below.",
+  "hidden": "The probability that a measurement is missing. The filter then only predicts, and its uncertainty grows.",
+  "wild": "The probability that a measurement is an outlier, anywhere in the plane.",
+  "gap": "The number of consecutive steps without measurements, starting in the middle.",
+  "turns": "How sharply the target turns. 0 is almost straight.",
+  "data_seed": "Seed of the path and of the measurements.",
+  "believed": "The measurement noise assumed by the filter. If it is too small, the filter follows every error. If it is too large, it hardly uses the measurements. The actual noise is the best value.",
+  "nimble": "The process noise: how much the velocity can change per step. Small values give a smooth path that misses turns, large ones a noisy path.",
+  "particles": "The number of particles. With few of them all can be in the wrong place, many only take longer.",
+  "doubt": "The assumed fraction of outliers. At 0 a single outlier pulls the estimate away.",
+  "seed": "Seed of the particles.",
+  "stride": "The assumed movement per step. If it is too small, the filter cannot follow the target."
 }

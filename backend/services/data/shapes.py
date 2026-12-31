@@ -73,8 +73,8 @@ SHAPES = {
     "rings": ("Three rings", lambda: [_polar(0.2), _polar(0.6), _polar(1)]),
     "flower": ("Flower", _flower),
     "moons": ("Two moons", _moons),
-    "ring": ("Ring of eight dots", _ring),
-    "dots": ("Nine dots", _dots),
+    "ring": ("Eight clusters in a ring", _ring),
+    "dots": ("Nine clusters in a grid", _dots),
     "text": ("Text", None),
     "drawing": ("Own drawing", None),
 }

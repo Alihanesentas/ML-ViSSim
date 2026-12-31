@@ -126,24 +126,22 @@ def _frames(s, keeps):
         apart = float(np.hypot(*((found[now] - truth[k]) / [land.far, land.fast])))
         facts = {
             "Time": f"{k * STRIDE:.0f}",
-            "Measured places": str(s.rows),
+            "Training points": str(s.rows),
             "Weights of the network": str(one.network.count),
         }
         if keeps:
-            facts["Its own energy has changed by"] = percent(
-                float(np.abs(own[now] - own[0])) / whole
-            )
+            facts["Change of its own energy"] = percent(float(np.abs(own[now] - own[0])) / whole)
         yield Frame(
             step,
             _say(keeps, gone, change, s.friction),
             sheet.layers(truth, found[:left], k, now),
             [
-                ("gone" if gone else f"{100 * change:+.0f} %".replace("+0 ", "0 ").replace("-0 ", "0 ").replace("-", "−"), "of the first energy, against what is right"),
-                (percent(one.off), "off in the slopes, at places it has not seen"),
+                ("gone" if gone else f"{100 * change:+.0f} %".replace("+0 ", "0 ").replace("-0 ", "0 ").replace("-", "−"), "energy error, relative to the start"),
+                (percent(one.off), "error of the derivatives on unseen points"),
             ],
             {
-                "energy": {"the network": None if gone else energy[now], "in truth": right_energy[k]},
-                "distance from the right place": None if gone else apart,
+                "energy": {"network": None if gone else energy[now], "true": right_energy[k]},
+                "position error": None if gone else apart,
             },
             facts,
             sheet.box,
@@ -152,16 +150,14 @@ def _frames(s, keeps):
 
 def _say(keeps, gone, change, friction):
     if gone:
-        return (
-            "It has left all places it has learned from, and nothing it says there means anything."
-        )
+        return "It has left the region of the training data. Predictions there are meaningless."
     if keeps and friction and change > CLOSE:
-        return "Friction takes energy away, but this network cannot lose any. It is sure of something that is not true here."
+        return "Friction removes energy, but this network conserves it by construction. The built-in assumption is wrong here."
     if keeps:
-        return "It has learned one height for every place and speed, and it moves along that height. So the path closes again and again."
+        return "It has learned one energy function and moves along a contour of it, so the orbit stays closed."
     if abs(change) < CLOSE:
-        return "Each of its slopes is off a little. So far that has not added up."
-    return f"In every round it {'wins' if change > 0 else 'loses'} a little energy, and nothing in it says that this cannot be."
+        return "Every derivative has a small error. So far the errors have not accumulated."
+    return f"It {'gains' if change > 0 else 'loses'} a little energy in every cycle. Nothing in the model prevents that."
 
 
 class Sheet:
@@ -194,7 +190,7 @@ class Sheet:
             lines([np.column_stack([self.aside + ground, self.up(land.height(ground))])], "soft", width=2.4),
             words(
                 [(0, -up * 1.04), (self.aside, -up * 1.04)],
-                ["place and speed", "the ground and the energy"],
+                ["phase space", "potential and energy"],
                 color="soft",
                 size=12,
             ),
@@ -242,55 +238,55 @@ def keeper(s):
 
 
 ENERGY = Lab(
-    "Keeping the energy",
-    "Two networks learn from the same noisy measurements how a pendulum moves. Then each goes on alone from the same start. The right movement has no colour, the network is blue. The colours show where it wins energy (blue) or loses it (orange), and on the right the ball lies at its height, with the energy as a line.",
+    "Hamiltonian neural network",
+    "Two networks learn the motion of a pendulum from the same noisy derivatives and are then integrated from the same start. Gray: true motion. Blue: network. The colours show where it gains (blue) or loses (orange) energy. On the right, the ball in its potential with the energy as a line.",
     {
         "ordinary": Method(
-            "Ordinary network",
-            "Takes a place and a speed and says how both change. Nothing connects its two answers.",
+            "Plain network",
+            "Input: position and velocity. Output: their two derivatives, with no constraint between them.",
             ordinary,
         ),
         "keeper": Method(
             "Hamiltonian network",
-            "Takes a place and a speed and says one number, an energy. How both change follows from its slopes, by the rule of Hamilton. Whatever it has learned, along the way this number stays the same.",
+            "Input: position and velocity. Output: one number, the energy H. The derivatives follow from Hamilton’s equations, so H is constant along every trajectory, whatever was learned.",
             keeper,
         ),
     },
     (
-        Choice("land", "What moves", {
-            "pendulum": "A pendulum",
-            "spring": "A spring",
-            "wells": "Two valleys",
+        Choice("land", "System", {
+            "pendulum": "Pendulum",
+            "spring": "Spring",
+            "wells": "Double-well potential",
         }),
-        Dial("start", "Start, as a part of the way out", 0.7, 0.2, 0.95),
-        Dial("long", "How long it goes on alone", 60, 10, 120),
+        Dial("start", "Starting amplitude, relative", 0.7, 0.2, 0.95),
+        Dial("long", "Integration time", 60, 10, 120),
         Dial("friction", "Friction", 0, 0, 0.3),
-        Dial("noise", "Noise of the measured slopes", 0.05, 0, 0.3),
-        Dial("rows", "Measured places", 100, 30, 300, whole=True),
+        Dial("noise", "Noise of the derivatives", 0.05, 0, 0.3),
+        Dial("rows", "Training points", 100, 30, 300, whole=True),
         Dial("neurons", "Neurons", 16, 6, 32, whole=True),
-        Dial("steps", "Steps of the training", 60, 10, 150, whole=True),
+        Dial("steps", "Training steps", 60, 10, 150, whole=True),
         Dial("seed", "Seed", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "It adds up",
-            "An ordinary network has learned from 100 places how a pendulum moves, and its slopes are only 3 % off. But in every swing it wins or loses a little. Move the seed: with some it swings higher and higher, with others it dies away.",
+            "Energy drift of a plain network",
+            "A plain network trained on 100 points. Its derivatives are only 3 % off, but it gains or loses a little energy in every swing. Change the seed: with some the amplitude grows, with others it decays.",
             "ordinary",
         ),
         Example(
-            "Along one height",
-            "The same measurements, and slopes that are hardly better. This network says a single number for every place and speed, and moves so that it does not change. With 20 seeds its energy was never off by more than 3 %. The ordinary one was off by 34 % in the middle.",
+            "The same data, Hamiltonian",
+            "The derivatives are hardly more accurate. But this network predicts a single energy and moves along its contours. Over 20 seeds its energy error never exceeded 3 %. The median for the plain network was 34 %.",
             "keeper",
         ),
         Example(
-            "Two valleys",
-            "The ball has enough energy to get over the hill between two valleys. If a network loses a little, it stays in one of them for ever. If it wins, it climbs out of everything it has seen.",
+            "Double-well potential",
+            "The particle has just enough energy to cross the barrier. A network that loses a little stays in one well for good. One that gains energy leaves the region of the training data.",
             "ordinary",
             {"land": "wells", "start": 0.95, "seed": 1},
         ),
         Example(
-            "When it is wrong to be sure",
-            "Now there is friction, and the right pendulum comes to rest. This network cannot lose energy, whatever it measures, so it swings on for ever. The ordinary one does better here. What is built in helps only as long as it is true.",
+            "With friction",
+            "With friction the true pendulum comes to rest. The Hamiltonian network cannot lose energy, whatever the data says, and keeps swinging. The plain network does better here. A built-in constraint only helps when it is true.",
             "keeper",
             {"friction": 0.05},
         ),

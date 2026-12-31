@@ -1,12 +1,12 @@
 {
-  "neurons": "How large the student is. The teacher has 64 neurons. The smaller the student, the less it can take over.",
-  "count": "From how many pictures the student learns. With few of them a teacher helps most, with all 1300 it hardly matters.",
-  "more.count": "Here the student learns from all 1300 pictures, whatever this says. The number only counts for the student without a teacher it is compared with.",
-  "hide": { "text": "Every picture of this digit is kept from the student. It can only hear of it through the small doubts of the teacher.", "options": {
+  "neurons": "Neurons of the student network. The teacher has 64. The smaller the student, the less it can learn.",
+  "count": "The number of training images for the student. Distillation helps most with few of them. With all 1300 it hardly matters.",
+  "more.count": "This student uses all 1300 images. The number only applies to the student without a teacher that it is compared with.",
+  "hide": { "text": "This digit is removed from the training images of the student. It can only learn about it from the soft labels of the teacher.", "options": {
     "none": "The student sees all ten digits." }, "plain": true },
-  "lift": "Added to what the student says for the hidden digit. It has learned that this answer never comes, so it needs a push to give it. Without a hidden digit it does nothing.",
-  "which": "Which new digit is shown in the picture. It does not change the learning.",
-  "steps": "How long the student learns.",
-  "seed": "The number the first weights and the choice of pictures are made from.",
-  "heat": "How much the teacher's chances are evened out before the student learns them. At 1 it hears almost only the right name, higher it also hears what the digit resembles."
+  "lift": "Added to the output of the student for the omitted digit, which it has learned never to predict. Without an omitted digit it has no effect.",
+  "which": "The test digit to show. It does not affect the training.",
+  "steps": "Training steps of the student.",
+  "seed": "Seed of the initial weights and of the training subset.",
+  "heat": "The temperature T that softens the outputs of the teacher. At 1 the student sees almost only the correct label. Higher values also show which digits are similar."
 }

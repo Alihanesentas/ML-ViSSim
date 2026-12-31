@@ -291,7 +291,7 @@ def growing(task, s):
         yield Round(
             lambda at, best=best: best.answer(_from_zero(at)), [one.score for one in group],
             lambda best=best, species=species: [*_genome(best), *_species(species, s.members)],
-            {"Hidden nodes": str(best.hidden()), "Links": str(sum(link[3] for link in best.links.values())), "Species": str(len(species))},
+            {"Hidden nodes": str(best.hidden()), "Connections": str(sum(link[3] for link in best.links.values())), "Species": str(len(species))},
         )  # fmt: skip
 
 
@@ -330,7 +330,7 @@ def painting(task, s):
         yield Round(
             lambda at, w=weights: _large(w, at), [one.score for one in group],
             lambda best=best, w=weights: [*_genome(best, low=-0.5), *_painting(w)],
-            {"Hidden nodes of the painter": str(best.hidden()), "Weights that it paints": str(4 * WIDE), "Species": str(len(species))},
+            {"Hidden nodes of the CPPN": str(best.hidden()), "Weights it generates": str(4 * WIDE), "Species": str(len(species))},
         )  # fmt: skip
 
 
@@ -491,7 +491,7 @@ def aging(task, s):
         yield Round(
             lambda at, b=best: b[0].answer(b[1], at), [one[2] for one in group],
             lambda b=best, g=tuple(group): [*_layers(b[0], b[1], low=-0.7), *_ages(g)],
-            {"Best shape": " – ".join(map(str, best[0].sizes)) + f", {best[0].kind}", "Shapes tried": str(age)},
+            {"Best architecture": " – ".join(map(str, best[0].sizes)) + f", {best[0].kind}", "Architectures tried": str(age)},
         )  # fmt: skip
         some = rng.choice(len(group), min(s.drawn, len(group)), replace=False)
         parent = group[max(some, key=lambda k: group[k][2])][0]
@@ -630,13 +630,13 @@ def _ages(group):
 
 
 SAYS = {
-    "growing": "All begin without hidden nodes. Now and then a link or a node is added, and species (the bar) give new ones time.",
-    "painting": "A small network paints the weights of a large one (the table). Colors are what its nodes calculate.",
-    "weights": "The shape stays. Children are copies of good networks with noise on all weights.",
-    "cloud": "All throws together say where to go. The network in the picture is the middle of the cloud.",
-    "aging": "Every dot is a shape that has been trained for a moment. The oldest one (red) dies, however good it is.",
-    "slope": "No evolution: every step follows the slope of the loss.",
-    "chance": "Networks with weights by chance. The best one is remembered.",
+    "growing": "All networks start without hidden nodes. Connections and nodes are added at random, and species (the bar) protect new structures.",
+    "painting": "A small network (CPPN) generates the weights of a large one, shown in the table. The colours are the activation functions of its nodes.",
+    "weights": "The architecture is fixed. Children are copies of good networks with noise on all weights.",
+    "cloud": "All samples together define the update. The network in the picture is the mean of the distribution.",
+    "aging": "Every dot is an architecture after a short training. The oldest one (red) is removed, however good it is.",
+    "slope": "No evolution: every step follows the gradient of the loss.",
+    "chance": "Networks with random weights. The best one is remembered.",
 }
 
 
@@ -686,12 +686,12 @@ def _frames(way, s):
                 dots(task.at, np.where(task.orange, 1, 0), size=2 if len(task.at) == 4 else 1.1),
                 *one.sketch(),
             ],
-            [(percent(here), "of the points are right"), (str(looks), f"looks at all points, round {k + 1}")],
-            {"score, 1 is perfect": {"best": max(one.scores), "average": float(np.mean(one.scores))}},
+            [(percent(here), "accuracy on the points"), (str(looks), f"evaluations, iteration {k + 1}")],
+            {"fitness (1 = perfect)": {"best": max(one.scores), "average": float(np.mean(one.scores))}},
             {
-                f"Of {OTHERS} other seeds": f"{there} get all points right",
-                "Looks that takes, in the middle": "–" if middle is None else f"{middle:.0f}",
-                "Points right in the end, in the middle": percent(part),
+                f"With {OTHERS} other seeds": f"{there} reach 100 %",
+                "Evaluations needed, median": "–" if middle is None else f"{middle:.0f}",
+                "Final accuracy, median": percent(part),
                 **one.facts,
             },
             BOX,
@@ -700,8 +700,8 @@ def _frames(way, s):
 
 def _say(task):
     if task.found:
-        return f"All points are on the right side, after {task.found} looks."
-    return "The looks are used up, and some points are still on the wrong side."
+        return f"100 % accuracy after {task.found} evaluations."
+    return "The evaluations are used up, and some points are still misclassified."
 
 
 def _method(way):
@@ -709,45 +709,45 @@ def _method(way):
 
 
 def _members(value):
-    return Dial("members", "Networks in the group", value, 10, 200, whole=True)
+    return Dial("members", "Population size", value, 10, 200, whole=True)
 
 
 NEAT = (
     _members(100),
-    Dial("jump", "Largest change of a weight", 2.5, 0.05, 5),
-    Dial("new_node", "Chance for a new node", 0.03, 0, 0.3),
-    Dial("new_link", "Chance for a new link", 0.05, 0, 0.5),
-    Dial("apart", "How different a new species is", 3, 0.5, 8),
+    Dial("jump", "Largest weight change", 2.5, 0.05, 5),
+    Dial("new_node", "Probability of a new node", 0.03, 0, 0.3),
+    Dial("new_link", "Probability of a new connection", 0.05, 0, 0.5),
+    Dial("apart", "Compatibility threshold for species", 3, 0.5, 8),
 )
 SHAPE = (
-    Dial("nodes", "Nodes in a layer", 6, 1, 12, whole=True),
+    Dial("nodes", "Nodes per layer", 6, 1, 12, whole=True),
     Dial("layers", "Hidden layers", 1, 1, 3, whole=True),
 )
 GROWING = Lab(
-    "Networks that grow",
-    "No slope is needed to train a network: try some, keep the good ones, change them a little. On the left is what the best network answers everywhere, on the right the network itself. Blue links are positive, orange ones negative.",
+    "Neuroevolution",
+    "Networks trained by selection and mutation, without gradients. Left: the output of the best network over the plane. Right: the network itself, with positive weights in blue and negative ones in orange.",
     {
-        "growing": Method("NEAT, a network that grows", "It begins with nothing between the inputs and the result (Stanley and Miikkulainen 2002). Links and nodes are added by chance, and new shapes compete only within their own species at first.", _method("growing"), NEAT),
-        "painting": Method("HyperNEAT, a network that paints one", "NEAT evolves a small network, and this one says how strong every link of a large network is, from where to where it goes (Stanley and others 2009). It was made for networks with thousands of links. Here the large one has 48.", _method("painting"), NEAT),
-        "weights": Method("Genetic algorithm on the weights", "The shape is given. The best fifth has children, with noise on every weight and no crossing (Such and others 2017).", _method("weights"), (_members(100), *SHAPE, Dial("noise", "Noise on the weights", 0.3, 0.01, 2))),
-        "cloud": Method("Evolution strategy", "One network and a cloud of small changes around it. The ranks of all of them say where to go (Salimans and others 2017). Thousands of computers can share this work.", _method("cloud"), (_members(40), *SHAPE, Dial("width", "Width of the cloud", 0.3, 0.01, 2), Dial("rate", "Learning rate", 0.1, 0.005, 0.5))),
-        "aging": Method("Evolution of shapes, the oldest dies", "Only the number of nodes and what they calculate is inherited. Every child is trained by its slope for 40 steps (Real and others 2019).", _method("aging"), (Dial("alive", "Living shapes", 12, 3, 40, whole=True), Dial("drawn", "Drawn to be the parent", 4, 1, 12, whole=True))),
-        "slope": Method("The usual way: the slope", "For comparison: the same network, trained with Adam. When there is a slope, nothing here is faster.", _method("slope"), (*SHAPE, Dial("rate", "Learning rate", 0.1, 0.005, 0.5))),
-        "chance": Method("Pure chance", "Weights by chance.", _method("chance"), (_members(100), *SHAPE)),
+        "growing": Method("NEAT", "Starts without hidden nodes (Stanley and Miikkulainen 2002). Connections and nodes are added by mutation, and new structures first compete only within their own species.", _method("growing"), NEAT),
+        "painting": Method("HyperNEAT", "NEAT evolves a small network that outputs the weight of every connection of a large one, given the positions of both ends (Stanley and others 2009). It was designed for networks with thousands of connections. Here the large one has 48.", _method("painting"), NEAT),
+        "weights": Method("Genetic algorithm on the weights", "Fixed architecture. The best fifth is copied with noise on every weight, without crossover (Such and others 2017).", _method("weights"), (_members(100), *SHAPE, Dial("noise", "Mutation strength", 0.3, 0.01, 2))),
+        "cloud": Method("Evolution strategy", "Random perturbations around one network. Their fitness ranks give the direction of the update (Salimans and others 2017). Easy to parallelize over thousands of machines.", _method("cloud"), (_members(40), *SHAPE, Dial("width", "Perturbation size σ", 0.3, 0.01, 2), Dial("rate", "Learning rate", 0.1, 0.005, 0.5))),
+        "aging": Method("Architecture search (aging evolution)", "Only the number of nodes, the number of layers and the activation are inherited. Every child is trained by gradient descent for 40 steps (Real and others 2019).", _method("aging"), (Dial("alive", "Population size", 12, 3, 40, whole=True), Dial("drawn", "Tournament size", 4, 1, 12, whole=True))),
+        "slope": Method("Gradient descent (Adam)", "Baseline: the same network trained with Adam. If a gradient is available, no other method here is faster.", _method("slope"), (*SHAPE, Dial("rate", "Learning rate", 0.1, 0.005, 0.5))),
+        "chance": Method("Random search", "Random weights.", _method("chance"), (_members(100), *SHAPE)),
     },
     (
-        Choice("data", "Points", {"ring": "a ring", "four": "four corners (XOR)", "squares": "four squares", "moons": "two moons", "spiral": "two spirals"}),
-        Dial("looks", "Looks at all points", 6000, 200, 10000, whole=True),
+        Choice("data", "Points", {"ring": "ring", "four": "XOR", "squares": "four squares", "moons": "two moons", "spiral": "two spirals"}),
+        Dial("looks", "Evaluation budget", 6000, 200, 10000, whole=True),
         Dial("seed", "Seed", 1, 0, 99, whole=True),
     ),
     (
-        Example("Four corners", "The classic test: opposite corners have the same color, and one straight line cannot part them. NEAT begins with no hidden node at all and has to grow one. The bar below shows the species, in which new shapes are left in peace for a while.", "growing", {"data": "four", "members": 150, "looks": 8000}),
-        Example("Growing a ring", "The border has to close around the orange points. The network grows link by link. It is slower than a genetic algorithm that was given a good shape from the start.", "growing", {"data": "ring"}),
-        Example("Only the weights", "Six nodes in one layer, and nothing but noise and selection. All 5 other seeds get the ring right, after about 4400 looks at the points. The slope needs 39.", "weights", {"data": "ring"}),
-        Example("A cloud that walks", "An evolution strategy pulls all throws together into one step. This is how large networks were trained to play games without a slope.", "cloud", {"data": "moons"}),
-        Example("Shapes that breed", "Two spirals are too hard for six nodes in one layer, even with the slope. Here the shapes breed: how many nodes, how many layers, and which bend. Each one is trained for a moment only, and the oldest dies. 2 of 5 seeds find a shape that gets all points right, the others miss one or two.", "aging", {"data": "spiral"}),
-        Example("A network that paints a network", "The small network on top evolves. It is asked about every link of a large one and answers with its weight, here in the table. So neighbouring links have similar weights. For a task as small as this that is more hindrance than help.", "painting", {"data": "moons"}),
-        Example("When there is a slope", "The same six nodes, trained the usual way. It takes 39 looks, where evolution needs thousands. Evolution is for what has no slope.", "slope", {"data": "ring"}),
+        Example("XOR with NEAT", "Opposite corners have the same class, so no straight line separates them. NEAT starts without a hidden node and has to add one. The bar below shows the species, which protect new structures for a while.", "growing", {"data": "four", "members": 150, "looks": 8000}),
+        Example("A ring with NEAT", "The decision boundary has to close around the orange points. The network grows connection by connection. This is slower than a genetic algorithm with a good fixed architecture.", "growing", {"data": "ring"}),
+        Example("Fixed architecture", "Six nodes in one layer, trained by selection and mutation only. All 5 other seeds reach 100 % after about 4400 evaluations. Gradient descent needs 39.", "weights", {"data": "ring"}),
+        Example("Evolution strategy", "All perturbations are combined into one update. This method has trained large networks for games without backpropagation.", "cloud", {"data": "moons"}),
+        Example("Architecture search", "Two spirals are too hard for six nodes in one layer, even with gradients. Here nodes, layers and activation evolve, and every candidate is trained only briefly. 2 of 5 seeds find an architecture that classifies all points correctly, the others miss one or two.", "aging", {"data": "spiral"}),
+        Example("HyperNEAT", "The small network on top evolves. It outputs the weight of each connection of the large one, shown in the table, so neighbouring connections get similar weights. On a task this small that is a disadvantage.", "painting", {"data": "moons"}),
+        Example("When a gradient is available", "The same six nodes trained with Adam: 39 evaluations, where evolution needs thousands. Neuroevolution is for problems without a usable gradient.", "slope", {"data": "ring"}),
     ),
     equal=True,
     rules=False,

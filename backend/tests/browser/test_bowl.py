@@ -32,7 +32,7 @@ def test_the_bowl_is_the_one_of_the_formula(page):  # noqa: F811
 
 def test_the_bowl_comes_and_goes(page):  # noqa: F811
     canvas, button = page.locator("#surface"), page.locator("#bowl")
-    page.select_option("#example", label="What a step believes")
+    page.select_option("#example", label="Local model of a step")
     expect(page.locator("#example-text")).not_to_have_text("", timeout=30000)
     ready(page)
     expect(button).to_have_attribute("aria-pressed", "true")

@@ -97,6 +97,6 @@ def test_a_browser_that_cannot_film_says_so(browser, address):  # noqa: F811
     page.add_init_script(SEEN + "delete window.MediaRecorder")
     page.goto(address)
     ready(page)
-    expect(page.locator("#film")).to_have_text("No video here")
+    expect(page.locator("#film")).to_have_text("Video not supported")
     expect(page.locator("#film")).to_be_disabled()
     page.close()

@@ -14,7 +14,7 @@ export function cssColor(name) {
   return [1, 3, 5].map((k) => parseInt(digits.slice(k, k + 2), 16));
 }
 
-const button = element("button", { type: "button", id: "theme", "aria-label": "Light look", title: "Dark or light", onclick: () => setTheme(!isLight()) },
+const button = element("button", { type: "button", id: "theme", "aria-label": "Light theme", title: "Dark or light", onclick: () => setTheme(!isLight()) },
   drawing("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, drawing("path", { d: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18" }), drawing("path", { class: "half", d: "M12 3a9 9 0 0 1 0 18z" })));
 
 function show() {

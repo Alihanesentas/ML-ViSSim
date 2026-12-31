@@ -1,12 +1,12 @@
 {
-  "tastes": "How many hidden tastes the table is really made of. The method does not know this number.",
-  "known": "Which part of the table is given. The rest has to be guessed, and is what the result is measured by.",
-  "noise": "How far the given values are off.",
-  "data_seed": "The number the table and its holes are drawn from.",
-  "numbers": "How many numbers each row and each column gets. Fewer than the hidden tastes cannot describe the table, many more learn the noise.",
-  "price": "What large numbers cost. It keeps rows with few known places from making wild guesses. Too much pulls every guess to zero.",
-  "rounds": "How often the rows and then the columns are solved.",
-  "rate": "How far one single place moves the numbers. Large is fast, but may jump around or run away.",
-  "epochs": "How often every known place is looked at.",
-  "seed": "The number the first guesses are made from."
+  "tastes": "The true rank of the table. The method does not know it.",
+  "known": "The fraction of known entries. The rest is predicted and used for the test error.",
+  "noise": "Standard deviation of the noise in the known entries.",
+  "data_seed": "Seed of the table and of the known entries.",
+  "numbers": "The rank of the model: factors per row and column. If it is lower than the true rank, the model underfits. If it is much higher, it overfits.",
+  "price": "The regularization λ. It keeps rows with few known entries from extreme predictions. If it is too high, all predictions shrink to 0.",
+  "rounds": "Iterations. In each one the row factors and the column factors are solved in turn.",
+  "rate": "The learning rate. High values are fast but can oscillate or diverge.",
+  "epochs": "The number of passes over all known entries.",
+  "seed": "Seed of the initial factors."
 }

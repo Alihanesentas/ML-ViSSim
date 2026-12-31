@@ -162,7 +162,7 @@ def _read_csv(content: str, x_column: str, y_column: str) -> tuple[np.ndarray, n
     pairs = []
     for row in rows:
         if max(first, second) >= len(row):
-            raise InvalidInput("Every row needs a number for the feature and one for the target")
+            raise InvalidInput("Every row needs a number for the input and one for the target")
         pair = number(row[first]), number(row[second])
         # A row with an empty cell is left out, a row with a word in it is a mistake worth telling.
         if not row[first].strip() or not row[second].strip():
@@ -174,5 +174,5 @@ def _read_csv(content: str, x_column: str, y_column: str) -> tuple[np.ndarray, n
         raise InvalidInput("The table needs at least two complete rows")
     x, y = np.array(pairs).T
     if np.ptp(x) == 0:
-        raise InvalidInput("The feature has the same value in every row")
+        raise InvalidInput("The input has the same value in every row")
     return x, y

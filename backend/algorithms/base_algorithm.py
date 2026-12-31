@@ -25,11 +25,11 @@ SEED = Hyperparameter("seed", "Random seed", 0, 0, 2**31 - 1, whole=True)
 
 # How the list of algorithms is parted, in this order.
 ALONG, EACH, CURVED, BLIND, OWN = (
-    "Along the slope",
-    "A rate for every direction",
-    "With the curvature",
-    "Without the slope",
-    "Your own",
+    "Gradient descent family",
+    "Adaptive learning rates",
+    "Second-order and line search",
+    "Gradient-free",
+    "Custom",
 )
 
 

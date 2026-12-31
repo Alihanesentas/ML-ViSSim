@@ -1,13 +1,13 @@
 {
-  "#method": "The way the task is solved. All methods work on the same data, so they can be compared fairly. Changing it keeps the data and brings the settings of the new method.",
-  "#clicks": "The picture itself can be used: what you do there becomes part of the data, and everything is calculated again.",
-  "#clear": "Takes away only what you added in the picture. The other data and all settings stay.",
-  "#own-table .file": "A CSV file with columns of numbers. It is worked on in place of the data above. It stays on your computer and is not kept in the address of the page.",
+  "#method": "The method to run. All methods use the same data, so they can be compared. Changing it keeps the data and loads the settings of the new method.",
+  "#clicks": "The picture is interactive: what you do there becomes part of the data, and everything is computed again.",
+  "#clear": "Removes only what you added in the picture. The other data and all settings stay.",
+  "#own-table .file": "A CSV file with numeric columns. It replaces the data above. It stays on your computer and is not stored in the address of the page.",
   "[role=tablist]": {
     "name": "Below the picture",
     "options": {
-      "tab-progress": "One chart for each number that changes with the steps. The line marks the step that is shown.",
-      "tab-all": "How every method ends on the same data, each with its usual settings. A click opens one."
+      "tab-progress": "One chart for every quantity that changes with the steps. The line marks the current step.",
+      "tab-all": "The final result of every method on the same data, each with its default settings. A click opens one."
     }
   }
 }

@@ -5,7 +5,7 @@ import { Bowl, bowlOf } from "./bowl.js";
 import { Cameras, left } from "../core/camera.js";
 import { Company } from "./company.js";
 import { clearOf, coversOf, roomOf } from "../core/cover.js";
-import { element, short } from "../core/format.js";
+import { element, printed, short } from "../core/format.js";
 import { Ground } from "./ground.js";
 import { daylight, polished, relief, seeThrough, shadowOf } from "./relief.js";
 import { NEAR, Near } from "./near.js";
@@ -48,13 +48,13 @@ export function rendererOf(canvas) {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     return renderer;
   } catch (error) {
-    Object.assign(document.getElementById("message"), { textContent: "This browser shows no 3D pictures: WebGL is missing or switched off. Try another browser, or switch on hardware acceleration in its settings.", className: "bad" });
+    Object.assign(document.getElementById("message"), { textContent: "3D is not available: WebGL is missing or disabled. Try another browser, or enable hardware acceleration in its settings.", className: "bad" });
     throw error;
   }
 }
 
 export class Scene {
-  constructor(canvas, labels, { onpick = () => {}, names = ["w0", "w1", "cost"], bold = 1, notes = false } = {}) {
+  constructor(canvas, labels, { onpick = () => {}, names = ["w₀", "w₁", "cost J"], bold = 1, notes = false } = {}) {
     // bold: how much thicker the paths and larger the balls are, for a small picture
     // notes: whether a click on a step shows its numbers
     Object.assign(this, { names, bold });
@@ -271,6 +271,9 @@ export class Scene {
   costAt(part) {
     return this.floor + (this.top - this.floor) * (this.log ? (1000 ** part - 1) / 999 : part);
   }
+
+  /** Where a cost stands on the scale of the colours, for whoever draws it beside the surface. */
+  toneOf(cost) { return this.toneAt(this.height(cost) / TALL); }
 
   /** Draw everything new. `morph`: let the surface move from its present shape into the new one. */
   rebuild(morph = false) {
@@ -934,8 +937,8 @@ export class Scene {
     const y = flat ? 0 : BASE, out = 0.16 * Math.max(1, 520 / height, 520 / width);
     for (const { value, part } of ticks(this.grid.w0)) add(short(value), part, y, front * 1.08);
     for (const { value, part } of ticks(this.grid.w1)) add(short(value), side * (flat ? 1.09 : 1.1), y, -part);
-    add(this.names[0], 0, y, front * (flat ? 1.17 : 1.08 + out), "axis");
-    add(this.names[1], side * (flat ? 1.2 : 1.12 + out), y, 0, "axis");
+    add(printed(this.names[0]), 0, y, front * (flat ? 1.17 : 1.08 + out), "axis");
+    add(printed(this.names[1]), side * (flat ? 1.2 : 1.12 + out), y, 0, "axis");
     if (!flat) {
       for (const { value, height } of this.costTicks) add(short(value), -side * 1.1, height, front * 1.1);
       add(this.names[2], -side * 1.1, TALL, front * 1.1, "axis", 18);
@@ -944,8 +947,8 @@ export class Scene {
       const [u, v] = this.#onMap(...w), ground = this.#ground(u, v);
       if (ground === null) continue;
       // Looking through the surface, the word lies on the floor below, out of the way of the balls.
-      if (this.clear) add("lowest", u, BASE - 0.05, -v + 0.05 * front, "mark", -Math.max(0, (640 - width) / 16));
-      else add("lowest", u, ground + (flat ? 0 : 0.13), -v - (flat ? 0.08 : 0), "mark");
+      if (this.clear) add("minimum", u, BASE - 0.05, -v + 0.05 * front, "mark", -Math.max(0, (640 - width) / 16));
+      else add("minimum", u, ground + (flat ? 0 : 0.13), -v - (flat ? 0.08 : 0), "mark");
     }
     // The numbers of the steps keep away from these words.
     this.said = texts.map(({ box }) => box);

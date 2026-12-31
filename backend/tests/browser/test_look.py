@@ -38,7 +38,7 @@ def test_a_button_changes_the_look_and_the_choice_stays(browser, address, place,
     errors = []
     page.on("pageerror", errors.append)
     page.goto(f"{address}{place}")
-    button = page.get_by_role("button", name="Light look")
+    button = page.get_by_role("button", name="Light theme")
     expect(button).to_have_attribute("aria-pressed", "false")
     assert lightness(page.evaluate(BACKGROUND)) < 40
     page.wait_for_function("!document.body.hasAttribute('aria-busy')")
@@ -49,7 +49,7 @@ def test_a_button_changes_the_look_and_the_choice_stays(browser, address, place,
         assert page.evaluate(LIGHT, picture) > 150
     page.goto(f"{address}maze.html")
     assert lightness(page.evaluate(BACKGROUND)) > 200
-    page.get_by_role("button", name="Light look").click()
+    page.get_by_role("button", name="Light theme").click()
     assert lightness(page.evaluate(BACKGROUND)) < 40
     page.reload()
     assert lightness(page.evaluate(BACKGROUND)) < 40

@@ -255,7 +255,7 @@ def _surface(net: Net, path: np.ndarray, frames: list[int], seen: Points, side: 
     last = path[-1]
     away = path[frames] - last
     if len(frames) < 3 or not np.abs(away).max() > 0:
-        raise InvalidInput("The training diverged at once: try a smaller learning rate")
+        raise InvalidInput("The training diverged at once: try a lower learning rate")
     _, strength, directions = np.linalg.svd(away, full_matrices=False)
     directions = directions[:2]
     places = away @ directions.T

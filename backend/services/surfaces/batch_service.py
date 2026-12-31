@@ -29,7 +29,7 @@ def batch_grounds(
     for step in range(first, first + count):
         rows = algorithm.rows(data, step)
         if rows is None:
-            raise InvalidInput(f"{algorithm.label} looks at every row in every step")
+            raise InvalidInput(f"{algorithm.label} uses every row in every step")
         few = data.take(rows)
         with np.errstate(all="ignore"):
             costs.append(model.cost_map(few, w0, w1))

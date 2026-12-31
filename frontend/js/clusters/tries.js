@@ -43,7 +43,7 @@ async function load(what, run, on, show) {
   kept.now = { run, on };
   if (kept.key === key) return void (kept.answer && show(kept.answer, run, on));
   Object.assign(kept, { key, answer: null });
-  $(`${what}-text`).textContent = what === "starts" ? "The same search is run from many starts …" : "One to eight groups are tried, each from ten starts …";
+  $(`${what}-text`).textContent = what === "starts" ? "Running the same algorithm from many starts …" : "Testing one to eight clusters, ten starts each …";
   panel.setAttribute("aria-busy", "true");
   // Only one of these runs at a time. When it ends, the newest settings have their turn.
   if (kept.working) return;
@@ -73,10 +73,10 @@ async function load(what, run, on, show) {
 function showStarts({ starts, down, results, count, different, best }, run, { onstart }) {
   const stuck = (name) => `${Math.round(starts[name].stuck * count)} of ${count}`;
   const swatch = (name) => element("i", { style: `--run:${STARTS[name][1]}` });
-  $("starts-text").replaceChildren("Stuck in a worse result: ", swatch("random"), `${stuck("random")} starts from random points, `, swatch("spread"), `${stuck("spread")} with k-means++. Stuck means ${down ? "an inertia more than 5 % above" : "a log-likelihood per point more than 0.02 below"} the best of all. Choose a result to see how it came about.`);
+  $("starts-text").replaceChildren("Stuck in a local optimum: ", swatch("random"), `${stuck("random")} starts with random points, `, swatch("spread"), `${stuck("spread")} with k-means++. A run counts as stuck if its ${down ? "inertia is more than 5 % above" : "log-likelihood per point is more than 0.02 below"} the best one. Click a result to open it.`);
   const lines = Object.entries(STARTS).map(([name, [text, color]]) => ({ name: text, color, points: starts[name].scores.toSorted((a, b) => (down ? a - b : b - a)).map((score, i) => [i + 1, score]) }));
   const mine = run.frames.at(-1).score;
-  plot($("starts"), { x: { title: "Starts, from the best to the worst", range: [1, count] }, y: { title: down ? "Inertia at the end" : "Log-likelihood per point at the end" }, lines, references: [{ axis: "y", at: mine, name: "on the page:" }], tooltip: true });
+  plot($("starts"), { x: { title: "Starts, sorted by result", range: [1, count] }, y: { title: down ? "Final inertia" : "Final log-likelihood per point" }, lines, references: [{ axis: "y", at: mine, name: "current run:" }], tooltip: true });
   const list = $("results"), key = JSON.stringify([results, run.plan.start, run.plan.seed]);
   if (list.dataset.of === key && list.dataset.wide === String(list.clientHeight)) return;
   Object.assign(list.dataset, { of: key, wide: list.clientHeight });
@@ -84,7 +84,7 @@ function showStarts({ starts, down, results, count, different, best }, run, { on
   list.replaceChildren(...results.map((result, i) => {
     const { start, seed, score, counts, stuck: bad } = result, here = Math.abs(score - mine) < 1e-9 * Math.max(1, Math.abs(best));
     return element("button", { type: "button", "aria-pressed": String(here), title: `Show the start with seed ${seed}`, onclick: () => onstart(start, seed) },
-      element("canvas"), element("span", {}, i ? (bad ? "Stuck" : "Nearly as good") : "Best"), element("small", {}, short(score, 5)), element("small", {}, `${counts.random + counts.spread} of ${2 * count} starts`));
+      element("canvas"), element("span", {}, i ? (bad ? "Stuck" : "Close to the best") : "Best"), element("small", {}, short(score, 5)), element("small", {}, `${counts.random + counts.spread} of ${2 * count} starts`));
   }), ...(different > results.length ? [element("small", { class: "hint" }, `and ${different - results.length} other results`)] : []));
   results.forEach(({ labels, centres }, i) => drawSmall(list.children[i].firstChild, run.points, labels, centres, run.reach, colors));
 }
@@ -93,16 +93,16 @@ function showCounts(parts, run, { ongroups }) {
   const now = run.plan.groups, best = (name, sign) => parts.filter((p) => p[name] !== null).reduce((a, b) => (sign * b[name] > sign * a[name] ? b : a), parts.find((p) => p[name] !== null))?.groups;
   const fewest = best("bic", -1), clearest = best("silhouette", 1);
   if (!$("panel-counts").hasAttribute("aria-busy")) {
-    $("counts-text").textContent = `Every number of groups from the best of ${parts[0].tries} starts. BIC, for mixtures, is best with ${fewest}${clearest ? `; the silhouette, for k-means, with ${clearest}` : ""}. Choose a point to try that number.`;
+    $("counts-text").textContent = `Best of ${parts[0].tries} starts for every k. BIC (mixture) is best with ${fewest}${clearest ? `, the silhouette score (k-means) with ${clearest}` : ""}. Click a point to use that k.`;
   }
   const chart = (id, title, name, marked) => {
     const points = parts.filter((p) => p[name] !== null).map((p) => [p.groups, p[name]]);
     plot($(id), {
-      x: { title: "Groups", range: [1, MOST] }, y: { title }, lines: [{ name: title, color: "var(--run-1)", points }], cursor: now,
-      dots: [{ color: "var(--run-1)", radius: 4, onpick: (k) => ongroups(k), points: points.map(([k, v]) => [k, v, `${k} groups: ${short(v, 5)}`, k !== marked]) }],
+      x: { title: "Number of clusters k", range: [1, MOST] }, y: { title }, lines: [{ name: title, color: "var(--run-1)", points }], cursor: now,
+      dots: [{ color: "var(--run-1)", radius: 4, onpick: (k) => ongroups(k), points: points.map(([k, v]) => [k, v, `k = ${k}: ${short(v, 5)}`, k !== marked]) }],
     });
   };
-  chart("by-bic", "BIC, low is good", "bic", fewest);
-  chart("by-silhouette", "Silhouette, high is good", "silhouette", clearest);
-  chart("by-inertia", "Inertia, look for the bend", "inertia", null);
+  chart("by-bic", "BIC (lower is better)", "bic", fewest);
+  chart("by-silhouette", "Silhouette (higher is better)", "silhouette", clearest);
+  chart("by-inertia", "Inertia (look for the elbow)", "inertia", null);
 }

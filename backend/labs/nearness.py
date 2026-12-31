@@ -53,10 +53,10 @@ def _by_size(labels) -> np.ndarray:
 
 
 LINKS = {
-    "ward": "Least added spread (Ward)",
-    "single": "Nearest two points",
-    "complete": "Furthest two points",
-    "average": "Average of all pairs",
+    "ward": "Ward (least added variance)",
+    "single": "Single (nearest points)",
+    "complete": "Complete (furthest points)",
+    "average": "Average (all pairs)",
 }
 
 
@@ -109,17 +109,17 @@ def joining(s):
             score = silhouette(x, labels) if left <= 30 else None
             yield Frame(
                 k,
-                "Every point is a group of its own."
+                "Every point is its own cluster."
                 if not k
-                else f"The two nearest groups have become one. {left} {'is' if left == 1 else 'are'} left.",
+                else f"The two closest clusters were merged. {left} {'is' if left == 1 else 'are'} left.",
                 layers,
                 [
                     (str(left), "group" if left == 1 else "groups"),
-                    (number(height), "apart when joined"),
+                    (number(height), "distance of the merge"),
                 ],
-                {"apart when joined": height},
+                {"distance of the merge": height},
                 {
-                    "Next join": number(following) if following is not None else "–",
+                    "Next merge": number(following) if following is not None else "–",
                     "Silhouette": number(score) if score is not None else "–",
                 },
                 box,
@@ -169,12 +169,12 @@ def uphill(s):
             layers.append(dots(tops, "ink", ring=True))
         yield Frame(
             k,
-            f"All have arrived: {len(tops)} {'top' if len(tops) == 1 else 'tops'}, so many groups."
+            f"Converged: {len(tops)} {'mode' if len(tops) == 1 else 'modes'}, one cluster each."
             if done
-            else "Every walker goes to the average of the points around it.",
+            else "Every point moves to the weighted mean of its neighbourhood.",
             layers,
-            [(str(len(tops)) if done else "?", "groups found"), (number(move), "longest move")],
-            {"longest move": move},
+            [(str(len(tops)) if done else "?", "clusters found"), (number(move), "largest shift")],
+            {"largest shift": move},
             {
                 "Points": str(len(x)),
                 "Silhouette": number(score)
@@ -203,20 +203,24 @@ def spectral(s):
     waves /= np.abs(waves).max(axis=0)
     facts = {
         "Edges": str(len(a)),
-        "Slowest vibrations": ", ".join(number(max(v, 0)) for v in slow[: min(groups + 1, 6)]),
+        "Smallest eigenvalues": ", ".join(number(max(v, 0)) for v in slow[: min(groups + 1, 6)]),
     }
 
     def frame(step, say, layers, score=None):
         scores = [
-            (str(groups), "groups wanted"),
-            ("–" if score is None else number(score), "silhouette in the vibrations"),
+            (str(groups), "clusters requested"),
+            ("–" if score is None else number(score), "silhouette in the embedding"),
         ]
-        return Frame(step, say, layers, scores, {"silhouette in the vibrations": score}, facts, box)
+        return Frame(step, say, layers, scores, {"silhouette in the embedding": score}, facts, box)
 
-    yield frame(0, "Points without a net.", [dots(x, "soft")])
-    yield frame(1, f"Every point is tied to its {most} nearest points.", [edges, dots(x, "ink")])
+    yield frame(0, "The points, before the graph is built.", [dots(x, "soft")])
+    yield frame(
+        1,
+        f"Neighbour graph: every point is connected to its {most} nearest points.",
+        [edges, dots(x, "ink")],
+    )
     for k in range(groups):
-        say = f"Vibration {k + 1} of the net, blue one way and orange the other, at a speed of {number(max(slow[k], 0))}."
+        say = f"Eigenvector {k + 1} of the graph Laplacian (blue and orange: opposite signs), eigenvalue {number(max(slow[k], 0))}."
         yield frame(2 + k, say, [edges, dots(x, "ink", tone=waves[:, k])])
     # k-means in the space of the vibrations. It begins with points far from each other.
     centres = [int(np.argmax(np.abs(waves).sum(axis=1)))]
@@ -227,10 +231,10 @@ def spectral(s):
         new = _far(waves, centre).argmin(axis=1)
         done = labels is not None and np.array_equal(new, labels)
         labels = new
-        say = "Points that vibrate alike are one group."
+        say = "k-means on the eigenvectors gives the clusters."
         yield frame(
             2 + groups + k,
-            say + (" Nothing changes any more." if done else ""),
+            say + (" Converged." if done else ""),
             [edges, dots(x, _by_size(labels))],
             silhouette(waves, labels),
         )
@@ -244,64 +248,64 @@ def spectral(s):
         )
 
 
-GROUPS = Dial("groups", "Groups", 3, 1, 8, whole=True)
+GROUPS = Dial("groups", "Clusters", 3, 1, 8, whole=True)
 SHAPES = {name: label for name, label in KINDS.items() if name != "own"}
 
 NEARNESS = Lab(
-    "Groups by nearness",
-    "Three ways to find groups that need no centre: join what is nearest, climb to where it is densest, or listen to how a net vibrates.",
+    "Hierarchical and spectral clustering",
+    "Three clustering methods without centroids: merging the closest clusters, moving points to the modes of the density, and the eigenvectors of a neighbour graph.",
     {
         "joining": Method(
-            "Hierarchical grouping",
-            "Begins with every point alone and joins the two nearest groups, again and again. What nearest means is up to you.",
+            "Hierarchical clustering",
+            "Agglomerative: starts with single points and merges the two closest clusters in every step. The linkage defines the distance between clusters.",
             joining,
-            (Choice("link", "Distance of two groups", LINKS), GROUPS),
+            (Choice("link", "Linkage", LINKS), GROUPS),
         ),
         "uphill": Method(
             "Mean shift",
-            "Every point sends a walker uphill to where the points are densest. Those that end at the same top are one group. Nobody has to say how many there are.",
+            "Every point moves uphill to a mode of the density. Points that end at the same mode form a cluster. The number of clusters is not set in advance.",
             uphill,
             (
-                Choice("window", "Window", {"soft": "Soft (Gaussian)", "sharp": "With an edge"}),
-                Dial("width", "Width of the window", 0.3, 0.05, 2, fine=True),
+                Choice("window", "Kernel", {"soft": "Gaussian", "sharp": "Flat"}),
+                Dial("width", "Bandwidth", 0.3, 0.05, 2, fine=True),
             ),
         ),
         "spectral": Method(
-            "Spectral grouping",
-            "Ties every point to its neighbours and looks at the slowest vibrations of this net. Parts that hang together move together.",
+            "Spectral clustering",
+            "Builds a neighbour graph and uses the eigenvectors of its Laplacian with the smallest eigenvalues. Connected parts get similar values.",
             spectral,
-            (GROUPS, Dial("neighbours", "Neighbours of a point", 8, 1, 40, whole=True)),
+            (GROUPS, Dial("neighbours", "Neighbours per point", 8, 1, 40, whole=True)),
         ),
     },
     (
         Choice("kind", "Shape", SHAPES),
         Dial("rows", "Points", 150, 0, 250, whole=True),
-        Dial("blobs", "Blobs, if it is blobs", 3, 1, 8, whole=True),
+        Dial("blobs", "Blobs (for shape blobs)", 3, 1, 8, whole=True),
         Dial("noise", "Noise", 0.08, 0, 0.5),
         Dial("data_seed", "Seed of the points", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Two moons, one net",
-            "No centre could part them. The second vibration of the net is blue on one moon and orange on the other.",
+            "Two moons, spectral",
+            "k-means cannot separate them. The second eigenvector of the graph is blue on one moon and orange on the other.",
             "spectral",
             {"kind": "moons", "noise": 0.04, "groups": 2},
         ),
         Example(
-            "Join what is nearest",
-            "The first joins are short. A long one at the end tells that two groups are joined that do not belong together.",
+            "Ward linkage",
+            "The first merges are short. A long one at the end means that two separate clusters are being merged.",
             "joining",
             {"groups": 1},
         ),
         Example(
-            "A chain of nearest points",
-            "With the nearest two points as distance, a group can follow any shape.",
+            "Single linkage",
+            "With the distance between the nearest points, a cluster can follow any shape.",
             "joining",
             {"kind": "moons", "noise": 0.04, "groups": 2, "link": "single"},
         ),
         Example(
-            "Uphill to the densest place",
-            "The number of groups comes out by itself. Make the window narrower, and there are more tops.",
+            "Mean shift",
+            "The number of clusters follows from the bandwidth. A smaller bandwidth gives more modes.",
             "uphill",
         ),
     ),

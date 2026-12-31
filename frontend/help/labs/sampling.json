@@ -1,17 +1,17 @@
 {
-  "hill": { "text": "Which hill they walk on.", "options": {
-    "banana": "It is easy to go along the bend and easy to fall off the side.",
-    "ridge": "Narrow across and long along. Steps that suit the one do not suit the other.",
-    "two": "Two hills far apart. Walkers may stay on one and never learn of the other. The right one should get 70 percent of the visits." } },
-  "begin": { "text": "Where the walkers stand at first.", "options": {
-    "together": "Close together at one place. You see how long it takes until they have spread.",
-    "spread": "Scattered over the whole picture." } },
-  "walkers": "How many walk side by side. They know nothing of each other, but together their visits fill the picture sooner.",
-  "looks": "How often each walker may ask for the height or the slope. This is what costs time, so methods are compared by it. Methods that ask several times for one move make fewer moves.",
-  "seed": "The number all chance is made from.",
-  "size": "How long one step is. Short ones hardly get anywhere, long ones are mostly refused.",
-  "langevin.size": "How long one step is. Nobody asks whether it may be made, so long steps give a wrong picture of the hill, or throw walkers off it.",
-  "rolling.size": "How long the small steps of a ride are. Too long, and the ride does not follow the ground and is refused.",
-  "downhill.size": "How long one step is. Whatever it is, all of them end on a top, which is not what is wanted here.",
-  "ride": "How many small steps one ride has. Long rides get far, but each of their steps uses up a look."
+  "hill": { "text": "The target distribution.", "options": {
+    "banana": "A curved distribution (banana shape). Moving along the curve is easy, but steps across it are often rejected.",
+    "ridge": "Strongly correlated: narrow in one direction, long in the other. No single step size fits both.",
+    "two": "Two separate modes. Chains can stay in one and never reach the other. The right one has 70 % of the probability." } },
+  "begin": { "text": "The initial positions of the chains.", "options": {
+    "together": "All close to one point. It shows how long the chains take to spread (burn-in).",
+    "spread": "Spread over the whole picture." } },
+  "walkers": "The number of independent chains. Together their samples cover the distribution sooner.",
+  "looks": "Evaluations of the density or its gradient per chain. This is the main cost, so methods are compared by it. Methods with several evaluations per move make fewer moves.",
+  "seed": "Random seed.",
+  "size": "The step size. With small steps the chain hardly moves, large steps are mostly rejected.",
+  "langevin.size": "The step size. There is no accept or reject step here, so large steps give a biased distribution or diverge.",
+  "rolling.size": "The step size of the leapfrog integrator. If it is too large, the trajectory is inaccurate and gets rejected.",
+  "downhill.size": "The learning rate. With any value all points end at a mode, which is not a sample of the distribution.",
+  "ride": "Leapfrog steps per trajectory. Long trajectories move further, but every step costs an evaluation."
 }

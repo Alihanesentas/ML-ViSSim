@@ -10,6 +10,7 @@ keep their own terms.
 | `frontend/vendor/` | [three.js](https://threejs.org) | MIT, see [`LICENSE-three`](frontend/vendor/LICENSE-three) |
 | `frontend/vendor/barlow-*.woff2` | [Barlow](https://github.com/jpt/barlow) | SIL Open Font License 1.1, see [`LICENSE-barlow`](frontend/vendor/LICENSE-barlow) |
 | `exp` and `tanh` in `standalone/python/loops.c` | the numbers of the formulas in the [Cephes](https://www.netlib.org/cephes/) library by Stephen L. Moshier | free to use, as its author says |
+| `frontend/vendor/stix-two*.woff2` | [STIX Two](https://github.com/stipub/stixfonts), reduced to the characters the pages use | SIL Open Font License 1.1, see [`LICENSE-stix-two`](frontend/vendor/LICENSE-stix-two) |
 
 ## Data that other people collected
 

@@ -12,8 +12,10 @@ NOTHING = 0.0
 class GradientDescent(BaseAlgorithm):
     name = "GradientDescent"
     label = "Gradient descent"
-    formula = "w ← w − rate · slope"
-    description = "Walks against the slope. The steeper the ground, the longer the step."
+    formula = "w ← w − η · g"
+    description = (
+        "Moves against the gradient. The step length is proportional to the size of the gradient."
+    )
     follows_slope = True
     side_by_side = True
     hyperparameters = rated(0.1)
@@ -31,15 +33,14 @@ class GradientDescent(BaseAlgorithm):
 class StochasticGradientDescent(BaseAlgorithm):
     name = "StochasticGradientDescent"
     label = "Stochastic gradient descent"
-    formula = "w ← w − rate · slope of a few rows"
+    formula = "w ← w − η · g of a batch"
     description = (
-        "Looks at a few rows per step, and at every row once per epoch. "
-        "Cheap, but the path trembles."
+        "Uses a small batch per step and every row once per epoch. Cheap steps, but a noisy path."
     )
     follows_slope = True
     hyperparameters = rated(
         0.05,
-        Hyperparameter("batch_size", "Rows per step", 16, 1, 100_000, whole=True),
+        Hyperparameter("batch_size", "Batch size", 16, 1, 100_000, whole=True),
         SEED,
     )
     needs_data = True
@@ -73,8 +74,10 @@ def _shuffled(seed: int, epoch: int, rows: int) -> np.ndarray:
 class Momentum(BaseAlgorithm):
     name = "Momentum"
     label = "Momentum"
-    formula = "v ← momentum · v − rate · slope\nw ← w + v"
-    description = "Rolls like a ball: earlier steps carry on. Fast in long valleys, may overshoot."
+    formula = "v ← μ · v − η · g\nw ← w + v"
+    description = (
+        "Accumulates past gradients in a velocity. Fast in long valleys, but it can overshoot."
+    )
     follows_slope = True
     side_by_side = True
     hyperparameters = rated(
@@ -92,8 +95,10 @@ class Momentum(BaseAlgorithm):
 class Nesterov(BaseAlgorithm):
     name = "Nesterov"
     label = "Nesterov momentum"
-    formula = "v ← momentum · v − rate · slope at (w + momentum · v)\nw ← w + v"
-    description = "Momentum that measures the slope where it is about to be. Overshoots less."
+    formula = "v ← μ · v − η · g at (w + μ · v)\nw ← w + v"
+    description = (
+        "Momentum with the gradient taken at the predicted next position. Overshoots less."
+    )
     follows_slope = True
     side_by_side = True
     hyperparameters = Momentum.hyperparameters
@@ -107,15 +112,15 @@ class Nesterov(BaseAlgorithm):
 
 class AveragedSGD(StochasticGradientDescent):
     name = "AveragedSGD"
-    label = "SGD with an average"
-    formula = "v ← v − rate · slope of a few rows at v\nw ← mean of all v"
+    label = "Averaged SGD"
+    formula = "v ← v − η · g of a batch at v\nw ← mean of all v"
     description = (
-        "The small ball trembles as stochastic gradient descent does. The large one stands at the "
-        "mean of all its places, where the trembling cancels out."
+        "The small marker is ordinary SGD. The large marker is the mean of all its positions, in "
+        "which the noise cancels out."
     )
     hyperparameters = (
         *StochasticGradientDescent.hyperparameters[:2],
-        Hyperparameter("begin", "Steps before the mean", 20, 0, 100_000, whole=True),
+        Hyperparameter("begin", "Steps before averaging starts", 20, 0, 100_000, whole=True),
         *StochasticGradientDescent.hyperparameters[2:],
     )
     company_shape = "points"
@@ -134,13 +139,13 @@ class AveragedSGD(StochasticGradientDescent):
 class SharpnessAware(BaseAlgorithm):
     name = "SharpnessAware"
     label = "Sharpness-aware (SAM)"
-    formula = "u = w + reach · slope / |slope|\nw ← w − rate · slope at u"
+    formula = "u = w + ρ · g / |g|\nw ← w − η · g at u"
     description = (
-        "First looks a little uphill, at the small ball, and uses the slope from there. Narrow "
-        "valleys push it out, wide ones keep it."
+        "Takes the gradient at a point slightly uphill (small ball). This favours flat "
+        "minima over sharp ones."
     )
     follows_slope = True
-    hyperparameters = rated(0.05, Hyperparameter("reach", "Reach uphill", 0.1, 0, 100))
+    hyperparameters = rated(0.05, Hyperparameter("reach", "Radius ρ", 0.1, 0, 100))
     company_shape = "points"
 
     def step(self, model, data, current_w, iteration, memory):

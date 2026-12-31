@@ -28,7 +28,7 @@ def _points(s):
         more = np.array(s.added)
         x, y = np.append(x, more[:, 0]), np.append(y, more[:, 1])
     if not len(x):
-        raise InvalidInput("There must be at least one point")
+        raise InvalidInput("At least one point is needed")
     return x, y
 
 
@@ -60,21 +60,21 @@ def _sure(s, prior, solve):
         if k:
             layers.append(dots([[x[k - 1], y[k - 1]]], 1, ring=True))
         away = _away(s, mean)
-        say = "Before the first point every curve of this kind is possible."
+        say = "The prior: before any data, all curves of this kind are possible."
         if k:
-            say = f"{k} points are known. The band holds each place with 95 % by its own belief."
+            say = f"Posterior after {k} points, with a 95 % credible band."
         yield Frame(
             k,
             say.replace("1 points are", "1 point is"),
             layers,
             [
-                (number(away), "away from the true curve"),
-                (number(4 * wide.mean()), "width of the band"),
+                (number(away), "RMS error to the true function"),
+                (number(4 * wide.mean()), "mean width of the band"),
             ],
-            {"away from the true curve": away, "width of the band": 4 * wide.mean()},
+            {"error to the true function": away, "width of the band": 4 * wide.mean()},
             {
-                "Points known": f"{k} of {count}",
-                "True curve inside the band": f"{100 * inside.mean():.0f} %",
+                "Points used": f"{k} of {count}",
+                "True function inside the band": f"{100 * inside.mean():.0f} %",
             },
             BOX,
         )
@@ -130,7 +130,7 @@ def _path(s, solve, least):
     table, line = x[:, None] ** powers, LINE[:, None] ** powers
     middle, wide = table.mean(axis=0), table.std(axis=0)
     if np.any(wide < 1e-9):
-        raise InvalidInput("The points must lie at two places at least")
+        raise InvalidInput("The points need at least two different x values")
     table, line = (table - middle) / wide, (line - middle) / wide
     truth, cloud = _truth(s), dots(np.column_stack([x, y]), 1)
     weights = np.zeros(s.degree)
@@ -140,15 +140,18 @@ def _path(s, solve, least):
         away, error = _away(s, fit), float(np.std(y - y.mean() - table @ weights))
         yield Frame(
             k,
-            f"Penalty {number(price)}: {np.count_nonzero(weights)} of {s.degree} weights are not zero.",
+            f"λ = {number(price)}: {np.count_nonzero(weights)} of {s.degree} weights are not zero.",
             [truth, cloud, curve(LINE, fit, 0, width=2.5)],
-            [(number(away), "away from the true curve"), (number(error), "away from the points")],
+            [
+                (number(away), "RMS error to the true function"),
+                (number(error), "RMS error to the points"),
+            ],
             {
                 "weights": {
                     f"x^{p}" if p > 1 else "x": w for p, w in zip(powers, weights, strict=True)
                 }
             },
-            {"Penalty": number(price), "Size of all weights": number(np.abs(weights).sum())},
+            {"Penalty λ": number(price), "Norm of the weights": number(np.abs(weights).sum())},
             BOX,
         )
 
@@ -211,9 +214,9 @@ def tube(s):
             away = _away(s, fit)
             yield Frame(
                 step,
-                "Done: only the marked points hold the curve."
+                "Converged: only the marked support vectors define the curve."
                 if done
-                else f"{held.sum()} points pull at the curve. All others lie inside the tube.",
+                else f"{held.sum()} support vectors. All other points lie inside the ε-tube.",
                 [
                     band(LINE, fit - s.tube, fit + s.tube, 0),
                     truth,
@@ -221,9 +224,12 @@ def tube(s):
                     dots(np.column_stack([x, y]), 1),
                     dots(np.column_stack([x, y])[held], 1, ring=True),
                 ],
-                [(number(away), "away from the true curve"), (str(held.sum()), "points hold it")],
-                {"away from the true curve": away},
-                {"Furthest disagreement": number(max(gap, 0)), "Points": str(n)},
+                [
+                    (number(away), "RMS error to the true function"),
+                    (str(held.sum()), "support vectors"),
+                ],
+                {"error to the true function": away},
+                {"Largest KKT violation": number(max(gap, 0)), "Points": str(n)},
                 BOX,
             )
         if done:
@@ -253,15 +259,15 @@ def boosting(s):
             ]
             yield Frame(
                 k,
-                f"{k} trees added up. The next one learns the red distances."
+                f"Sum of {k} trees. The next one is fitted to the red residuals."
                 if k
-                else "It begins with the average of all points.",
+                else "The initial model is the mean of all points.",
                 [truth, *pulls, cloud, curve(LINE, fit, 0, width=2.5)],
                 [
-                    (number(away), "away from the true curve"),
-                    (number(error), "away from the points"),
+                    (number(away), "RMS error to the true function"),
+                    (number(error), "RMS error to the points"),
                 ],
-                {"distance": {"to the true curve": away, "to the points": error}},
+                {"distance": {"to the true function": away, "to the points": error}},
                 {"Trees": f"{k} of {s.trees}"},
                 BOX,
             )
@@ -273,83 +279,85 @@ def boosting(s):
         own = own + s.rate * answers(tree, flat, WIDE, value)
 
 
-DEGREE = Dial("degree", "Highest power of x", 9, 1, 12, whole=True)
-BELIEVED = Dial("believed", "Noise it believes in", 0.2, 0.01, 1, fine=True)
-MOST = Dial("most", "Penalty at the beginning", 300, 1, 1000, fine=True)
-DRAWS = Dial("seed", "Seed of the five curves", 0, 0, 99, whole=True)
+DEGREE = Dial("degree", "Polynomial degree", 9, 1, 12, whole=True)
+BELIEVED = Dial("believed", "Assumed noise", 0.2, 0.01, 1, fine=True)
+MOST = Dial("most", "Initial penalty λ", 300, 1, 1000, fine=True)
+DRAWS = Dial("seed", "Seed of the five samples", 0, 0, 99, whole=True)
 
 CURVES = Lab(
-    "Curves and doubt",
-    "One curve through noisy points, found in six ways. Two of them also know how sure they are. The dashed line is the truth, which no method sees.",
+    "Regression and uncertainty",
+    "One noisy dataset, six regression methods. Two of them also give an uncertainty band. The dashed line is the true function, which no method sees.",
     {
         "gp": Method(
             "Gaussian process",
-            "A belief about whole curves. Places close to a known point must have a similar value, so the band is narrow there and wide where nothing is known.",
+            "A distribution over functions. Nearby inputs have correlated outputs, so the band is narrow at the data and wide where there is none.",
             gaussian_process,
             (
                 Choice(
                     "kernel",
                     "Kernel",
                     {
-                        "smooth": "Smooth (RBF)",
-                        "rough": "Rough (exponential)",
-                        "again": "Repeats itself",
+                        "smooth": "RBF (smooth)",
+                        "rough": "Exponential (rough)",
+                        "again": "Periodic",
                     },
                 ),
-                Dial("length", "How far a point reaches", 0.4, 0.05, 3, fine=True),
-                Dial("period", "Length of a repeat", 2.1, 0.2, 4),
-                Dial("height", "Height it expects", 1, 0.1, 3),
+                Dial("length", "Length scale", 0.4, 0.05, 3, fine=True),
+                Dial("period", "Period", 2.1, 0.2, 4),
+                Dial("height", "Signal amplitude", 1, 0.1, 3),
                 BELIEVED,
                 DRAWS,
             ),
         ),
         "bayes": Method(
             "Bayesian regression",
-            "Every weight is a Gaussian instead of one number. With each point the belief becomes narrower.",
+            "A Gaussian prior on every polynomial coefficient. Each new point narrows the posterior.",
             bayes,
             (
-                Dial("degree", "Highest power of x", 5, 1, 12, whole=True),
-                Dial("prior", "Width of the first belief", 2, 0.1, 10, fine=True),
+                Dial("degree", "Polynomial degree", 5, 1, 12, whole=True),
+                Dial("prior", "Width of the prior", 2, 0.1, 10, fine=True),
                 BELIEVED,
                 DRAWS,
             ),
         ),
         "ridge": Method(
             "Ridge",
-            "Powers of x with a price on the squares of the weights. The price falls from step to step: the curve goes from too stiff to too free.",
+            "Polynomial regression with an L2 penalty. The penalty decreases from step to step, so the fit goes from underfitting to overfitting.",
             ridge,
             (DEGREE, MOST),
         ),
         "lasso": Method(
             "Lasso",
-            "The same with a price on the size of the weights. It keeps most of them at exactly zero and lets them in one by one.",
+            "The same with an L1 penalty. Most weights are exactly zero and enter the model one by one.",
             lasso,
             (DEGREE, MOST),
         ),
         "tube": Method(
             "Support vector regression",
-            "Lays a tube around the curve. Points inside of it cost nothing, and only those at its edge or outside hold the curve.",
+            "Errors smaller than ε cost nothing. Only the points on or outside this tube, the support vectors, define the curve.",
             tube,
             (
-                Dial("tube", "Half the width of the tube", 0.2, 0, 1),
-                Dial("cost", "Price of a mistake (C)", 10, 0.1, 100, fine=True),
-                Dial("narrow", "Narrowness (gamma)", 3, 0.1, 50, fine=True),
+                Dial("tube", "Tube half-width ε", 0.2, 0, 1),
+                Dial("cost", "Penalty C", 10, 0.1, 100, fine=True),
+                Dial("narrow", "Kernel width γ", 3, 0.1, 50, fine=True),
             ),
         ),
         "boosting": Method(
             "Gradient boosting",
-            "Adds up small trees. Each learns the distances that are left, and only a part of its answer is added.",
+            "A sum of small trees. Each one is fitted to the residuals of the previous ones and added with a learning rate.",
             boosting,
             (
                 Dial("trees", "Trees", 60, 1, 200, whole=True),
-                Dial("depth", "Cuts in a row at most", 2, 1, 6, whole=True),
+                Dial("depth", "Tree depth", 2, 1, 6, whole=True),
                 Dial("rate", "Learning rate", 0.2, 0.01, 1, fine=True),
             ),
         ),
     },
     (
         Choice(
-            "truth", "True curve", {"wave": "Wave", "line": "Line", "bump": "Bump", "step": "Step"}
+            "truth",
+            "True function",
+            {"wave": "Sine", "line": "Line", "bump": "Bump", "step": "Step"},
         ),
         Dial("rows", "Points", 25, 0, 80, whole=True),
         Dial("noise", "Noise", 0.2, 0, 1),
@@ -358,31 +366,31 @@ CURVES = Lab(
     ),
     (
         Example(
-            "It knows what it does not know",
-            "The band closes around every new point and stays wide in the gap. Click a point into the gap and see what happens to it.",
+            "Gaussian process with a gap",
+            "The band closes around every new point and stays wide in the gap. Click to add a point inside the gap.",
             "gp",
         ),
         Example(
-            "Too free, and sure of it",
-            "A point reaches only a very short way. The curve falls back to zero between the points, and the band opens.",
+            "Length scale too short",
+            "Each point only influences its close neighbourhood. Between the points the curve falls back to zero and the band opens.",
             "gp",
             {"length": 0.05},
         ),
         Example(
-            "One weight after the other",
-            "The penalty falls, and the powers of x come in one by one. Compare it with ridge, where all of them are there from the beginning.",
+            "The lasso path",
+            "As the penalty falls, the powers of x enter one by one. With ridge all of them are present from the start.",
             "lasso",
             {"gap": 0},
         ),
         Example(
-            "Few points hold the curve",
-            "Only the ringed points matter. All others lie inside the tube and could be taken away.",
+            "Support vectors",
+            "Only the ringed points matter. All others lie inside the tube and could be removed without changing the curve.",
             "tube",
             {"noise": 0.1, "gap": 0, "rows": 50},
         ),
         Example(
-            "Trees that learn the rest",
-            "The red lines are what is still missing. A tree is good at a step and makes stairs out of everything else.",
+            "Boosting on a step function",
+            "The red lines are the residuals. Trees fit a step well and approximate everything else with stairs.",
             "boosting",
             {"truth": "step", "gap": 0, "rows": 60},
         ),

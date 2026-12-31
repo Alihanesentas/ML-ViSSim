@@ -66,9 +66,9 @@ def test_the_page_shows_the_numbers_of_the_game(page, address):  # noqa: F811
         expect(numbers.nth(0)).to_have_text(f"{frame['distance']:.3f}")
         expect(numbers.nth(2)).to_have_text(f"{frame['covered']} of {parts}")
         if k:
-            shown_loss = float(fact(page, "Loss of the discriminator"))
+            shown_loss = float(fact(page, "Discriminator loss"))
             assert shown_loss == pytest.approx(losses[k - 1][0], rel=6e-3)
-    page.get_by_role("tab", name="Parts of the shape").click()
+    page.get_by_role("tab", name="Modes").click()
     expect(page.locator("#shares .bar")).to_have_count(parts)
     assert page.locator("#covered path").count()
 
@@ -104,10 +104,10 @@ def test_hills_pushes_bent_noise_and_the_trail(page):
         }"""
     )
     lines = "(name) => [game[name].visible, game[name].geometry.attributes.position.count]"
-    page.get_by_label("Pushes").check(force=True)
+    page.get_by_label("Gradients").check(force=True)
     # An arrow is three lines for each of 300 points.
     assert page.evaluate(lines, "arrows") == [True, 300 * 6]
-    page.get_by_label("Bent noise").check(force=True)
+    page.get_by_label("Noise grid").check(force=True)
     assert page.evaluate(lines, "sheet") == [True, 2 * 17 * 32 * 2]
     expect(page.locator("#sheet-hint")).to_be_visible()
     page.get_by_label("Trail").check(force=True)
@@ -115,7 +115,7 @@ def test_hills_pushes_bent_noise_and_the_trail(page):
     page.get_by_role("checkbox", name="Real points").uncheck(force=True)
     assert not page.evaluate(lines, "real")[0]
     page.locator("label", has_text="Hills").click()
-    expect(page.locator("#labels")).to_contain_text("taken for real")
+    expect(page.locator("#labels")).to_contain_text("predicted real")
     expect(page.locator("#opinion")).to_be_hidden()
     page.locator("label", has_text="Flat").click()
     expect(page.locator("#labels")).to_be_empty()
@@ -158,7 +158,7 @@ def test_a_game_can_be_stopped(browser, address):  # noqa: F811
     held = []
     page.route("**/train_gan", lambda route: held.append(route))
     page.goto(place(address, steps=10_000, g_neurons=100))
-    page.get_by_role("button", name="Stop learning").click()
+    page.get_by_role("button", name="Stop training").click()
     for route in held:
         route.continue_()
     page.unroute("**/train_gan")
@@ -204,19 +204,19 @@ def last(frames, key):
 # A game like this is chaotic, so other processors end elsewhere. The limits leave room for that:
 # they hold for other seeds as well.
 SHOWN = {
-    "A good game": lambda frames, _losses: (
+    "Stable training": lambda frames, _losses: (
         last(frames, "covered") > 16
         and last(frames, "distance") < 0.15
         and 0.4 < last(frames, "answer_made") < 0.6
     ),
     "Mode collapse": lambda frames, _losses: last(frames, "covered") < 4.5,
-    "The same dots with WGAN": lambda frames, _losses: (
+    "The same data with WGAN-GP": lambda frames, _losses: (
         last(frames, "covered") > 6.5 and frames[-1]["covered"] >= 7
     ),
-    "Too strong a discriminator": lambda frames, losses: (
+    "Vanishing generator gradient": lambda frames, losses: (
         losses[-1][0] < 1e-3 and last(frames, "pushed") < 1e-3 and last(frames, "covered") < 1
     ),
-    "Round in circles": lambda frames, _losses: middle_turns(frames) > 3,
+    "Oscillation": lambda frames, _losses: middle_turns(frames) > 3,
 }
 
 
@@ -229,14 +229,14 @@ def test_the_examples_show_what_they_say(page, address, example):  # noqa: F811
     _parts, frames, losses = game(page, address)
     assert SHOWN[example](frames, losses)
     expect(page.locator("#message")).to_be_empty()
-    if example == "Round in circles":
+    if example == "Oscillation":
         go_to(page, len(frames) - 1)
-        assert float(fact(page, "Times round the middle")) == pytest.approx(
+        assert float(fact(page, "Revolutions of the mean")) == pytest.approx(
             middle_turns(frames), abs=0.06
         )
-    if example == "Too strong a discriminator":
+    if example == "Vanishing generator gradient":
         go_to(page, len(frames) - 1)
-        expect(page.locator("#say")).to_contain_text("pushes them nowhere")
+        expect(page.locator("#say")).to_contain_text("generator cannot learn")
 
 
 def test_every_other_example_opens(page):

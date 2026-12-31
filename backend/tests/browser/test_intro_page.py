@@ -87,11 +87,10 @@ def test_it_goes_through_every_topic_and_names_all_simulations(intro):
     labs = sum(href.startswith("lab.html") for href in seen)
     expect(intro.locator("#shelf .on")).to_have_count(labs)
     expect(intro.locator("#shelf img:visible")).to_have_count(len(seen))
-    # What the words say about their number.
+    # The words speak of what the pictures show, and name no number.
     words = [intro.locator("section").nth(k).inner_text() for k in (8, 9)]
-    assert f"one of {len(seen)}" in words[0]
-    assert f"{labs} of them are labs" in words[1]
-    assert f"The other {len(seen) - labs} " in words[1]
+    assert words[0].startswith("The other simulations") and words[1].startswith("Labs")
+    assert not any(str(count) in "".join(words) for count in (len(seen), labs, len(seen) - labs))
 
 
 def test_the_bare_address_leads_there_once(browser, address):  # noqa: F811

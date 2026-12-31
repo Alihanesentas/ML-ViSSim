@@ -7,7 +7,7 @@
 // Nothing is ever moved within the document, because a page in a frame would begin again. Every element only gets its rectangle.
 import { drawing, element } from "../core/format.js";
 
-const GAP = 6, STRIP = 30, NARROW = 150, LOW = 90;
+const GAP = 2, REACH = 4, STRIP = 30, NARROW = 150, LOW = 90;
 /** So much of a place counts as its edge, and so many pixels at the border of the desk as the edge of all. */
 const EDGE = 0.27, BORDER = 14, STEP = 24;
 const kindOf = (node) => (node.row ? "row" : node.column ? "column" : null);
@@ -219,7 +219,8 @@ export class Dock {
   #seat() {
     const box = (node, { x, y, width, height }) => Object.assign(node.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
     this.places.filter(({ leaf }) => leaf.tabs.length > 1).forEach((place, k) => box(this.strips[k], { ...place, height: STRIP }));
-    this.seams.forEach((seam, k) => box(this.lines[k], seam));
+    // They can be taken a little beside the line as well.
+    this.seams.forEach(({ x, y, width, height, flat }, k) => box(this.lines[k], flat ? { x: x - REACH, y, width: width + 2 * REACH, height } : { x, y: y - REACH, width, height: height + 2 * REACH }));
   }
 
   #pull({ node, k, room, whole, flat }, sizes, by) {

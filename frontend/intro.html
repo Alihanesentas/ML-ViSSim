@@ -3,82 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How does a machine learn? ML-ViSSim</title>
-<meta name="description" content="Scroll, and watch a model learn: a guess, a mistake, and a walk downhill. Calculated on the page.">
-<meta name="theme-color" content="#121417">
+<title>Gradient descent, step by step – ML-ViSSim</title>
+<meta name="description" content="Scroll through a run of gradient descent on a linear model: the cost, the gradient, the learning rate, momentum and Adam. Computed on the page.">
+<meta name="theme-color" content="#1b1b1b">
 <meta property="og:type" content="website">
-<meta property="og:title" content="How does a machine learn? ML-ViSSim">
-<meta property="og:description" content="Scroll, and watch a model learn: a guess, a mistake, and a walk downhill. Calculated on the page.">
+<meta property="og:title" content="Gradient descent, step by step – ML-ViSSim">
+<meta property="og:description" content="Scroll through a run of gradient descent on a linear model: the cost, the gradient, the learning rate, momentum and Adam. Computed on the page.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/intro.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
-<meta property="og:image:alt" content="Two algorithms on their way down a cost surface">
+<meta property="og:image:alt" content="Trajectories of two optimizers on a cost surface">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg">
 <script src="js/theme-first.js"></script>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/intro.css">
+<link rel="stylesheet" href="css/look.css">
 <script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
 <script type="module" src="js/intro/main.js"></script>
 </head>
 <body>
-<header class="top"><a href="simulations.html">ML-ViSSim</a><a class="skip" href="simulations.html">Skip to the simulations</a></header>
+<header class="top"><a href="simulations.html">ML-ViSSim</a><a class="skip" href="simulations.html">All simulations</a></header>
 <div id="picture" aria-hidden="true">
   <canvas id="surface"></canvas><div id="labels"></div>
   <svg id="fit"></svg>
   <div id="shelf"></div>
   <ul id="who"></ul>
+  <p id="caption"></p>
 </div>
 <p id="message" role="status"></p>
 <nav id="ruler" aria-label="Parts of the introduction"></nav>
 <article>
   <section><div>
-    <h1>How does a machine learn?</h1>
-    <p>Scroll down and watch one do it.</p>
+    <h1>Gradient descent, step by step</h1>
+    <p>A linear model is fitted to 30 data points. Scroll to follow the computation: the cost, its gradient, and every update of the two parameters.</p>
   </div></section>
   <section><div>
-    <h2>It starts with a guess</h2>
-    <p>The dots are data. The line is the model, and two numbers decide where it lies. At first they are only a guess, so the line is far off.</p>
+    <h2>Model and parameters</h2>
+    <p>The dots are the training data and the line is the model, <i>ŷ = w₀ + w₁x</i>. Its two parameters are the intercept <i>w₀</i> and the slope <i>w₁</i>. Their initial values are arbitrary, so the first fit is poor.</p>
   </div></section>
   <section><div>
-    <h2>It measures the mistake</h2>
-    <p>Each thin line is one mistake. Square them, take the mean, and you have a single number for how wrong the model is. It is called the cost.</p>
-    <p class="number"><b id="cost"></b> cost of this guess</p>
+    <h2>The cost function</h2>
+    <p>Each thin line is a residual, the difference between a prediction and its target. The mean of the squared residuals is the cost <i>J(w₀, w₁)</i>, here the mean squared error.</p>
+    <p class="number"><b id="cost"></b> cost at the initial parameters</p>
   </div></section>
   <section><div>
-    <h2>Every guess is a place</h2>
-    <p>Try every pair of numbers and draw the cost as a height. Red is far off. The closer to the best answer, the more the colour shifts to violet.</p>
+    <h2>The cost surface</h2>
+    <p>Every pair <i>(w₀, w₁)</i> has a cost. Plotted as a height, these costs form a surface. The colours repeat the height as a redshift scale: red is a high cost, violet is close to the minimum.</p>
   </div></section>
   <section class="long"><div>
-    <h2>Then it walks downhill</h2>
-    <p>The slope says which way is down. The model takes a step, measures again, and takes the next. Keep scrolling: the line moves with the ball.</p>
+    <h2>One update after another</h2>
+    <p>The gradient <i><span class="upright">∇</span>J</i> points in the direction of steepest ascent, so each step goes the opposite way: <i>w ← w − η<span class="upright">∇</span>J(w)</i>. Keep scrolling. The fitted line changes with every update.</p>
     <p class="number"><b id="walked"></b> cost after <span id="steps"></span></p>
   </div></section>
   <section class="long"><div>
-    <h2>How big is a step?</h2>
-    <p>That is the learning rate. Too small, and it hardly moves. Too big, and it jumps from one wall to the other and climbs back up.</p>
+    <h2>The learning rate</h2>
+    <p>The learning rate <i>η</i> scales every step. With 0.004 the cost has barely decreased after 40 steps. With 0.1 it converges. With 0.34 every update overshoots the minimum: the cost falls at first, then rises again, and the run diverges.</p>
   </div></section>
   <section class="long"><div>
-    <h2>There are many ways down</h2>
-    <p>Gradient descent follows the slope. Momentum keeps its speed. Adam gives every number a step of its own. Same start, same data, three different walks.</p>
+    <h2>Momentum and Adam</h2>
+    <p>Momentum accumulates past gradients in a velocity. Adam scales the step of each parameter with running averages of the gradient and of its square. The data and the initial parameters are the same, the trajectories are not.</p>
   </div></section>
   <section><div>
-    <h2>A large network does the same</h2>
-    <p>It has millions of numbers instead of two. Nobody can draw that surface, but the steps are these.</p>
+    <h2>From two parameters to millions</h2>
+    <p>Neural networks are trained with the same kind of update, and backpropagation computes the gradient. Their cost surface is non-convex and has far too many dimensions to draw. Plots of it show a slice along one or two directions.</p>
   </div></section>
   <section class="longest"><div>
-    <h2>That was one of 58</h2>
-    <p>Networks, equations, mazes, swarms: each picture is a simulation of its own. All of them calculate while you watch.</p>
+    <h2>The other simulations</h2>
+    <p>They cover the topics below. Each one is computed in the browser while you watch.</p>
     <p class="topic"><b id="topic"></b><span id="titles"></span></p>
   </div></section>
   <section><div>
-    <h2>45 of them are labs</h2>
-    <p>A lab takes one question and lets several methods answer it. Choose a method, change its settings, and play it step by step.</p>
-    <p>The other 13 have a page built for them alone, such as a network you can look into, a maze to rebuild, or a playground for your own formulas.</p>
+    <h2>Labs</h2>
+    <p>A lab compares several methods on the same problem. Choose a method, change its hyperparameters, and go through the run step by step.</p>
+    <p>Some topics have a page of their own, such as the activations inside a neural network, Q-learning in a maze, or a playground for your own formulas.</p>
   </div></section>
   <section class="last"><div>
-    <h2>Now you</h2>
+    <h2>Run it yourself</h2>
     <p>I started this two years ago to see the algorithms I was learning. Today it is also a place to try an idea before you build it.</p>
-    <p class="actions"><a class="first" href="index.html">Open the simulation</a><a href="simulations.html">All 58 simulations</a><a href="guide.html">Guide</a></p>
+    <p class="actions"><a class="first" href="index.html">Open the cost surface</a><a href="simulations.html">All simulations</a><a href="guide.html">Guide</a></p>
+    <p class="motto">Predict the future. Align it for good.</p>
     <p class="maker">made by <a href="https://github.com/Alihanesentas">relatone</a></p>
   </div></section>
 </article>

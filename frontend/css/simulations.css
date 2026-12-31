@@ -9,6 +9,15 @@ body { padding: 0 max(20px, calc(50vw - 600px)) 56px; font-size: 16px; }
 .actions .first:hover { background: var(--strong); }
 .top { position: relative; }
 .top #theme { position: absolute; right: 0; top: 56px; margin: 0; }
+/* The categories: words in a line, the chosen one underlined. On a phone the line can be moved sideways and stays in sight. */
+#categories { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0 0 44px; padding: 10px 0; border: solid var(--line); border-width: 1px 0; }
+#categories a { padding: 5px 0; color: var(--soft); text-decoration: none; white-space: nowrap; }
+#categories a:hover { color: var(--ink); }
+#categories a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+#categories small { color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+:is(#way, #all, .topic)[hidden] { display: none; }
+#categories:has(+ [hidden]) { margin-bottom: 0; }
+#categories:has(+ [hidden]) ~ #simulations .topic header { border: 0; }
 #way h2, #all { margin: 0 0 6px; font-size: 24px; }
 #way p { max-width: 42em; margin: 0 0 14px; color: var(--soft); }
 #way ol { columns: 2; column-gap: 48px; margin: 0 0 56px; padding: 0; list-style: none; counter-reset: step; }
@@ -22,7 +31,7 @@ body { padding: 0 max(20px, calc(50vw - 600px)) 56px; font-size: 16px; }
 #all { margin-bottom: 0; }
 #simulations { scroll-margin-top: 60px; }
 .topic { padding: 26px 0 14px; }
-.topic header { justify-content: flex-start; align-items: baseline; gap: 14px; margin: 0 0 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.topic header { justify-content: flex-start; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; margin: 0 0 14px; padding: 12px 0 0; border-top: 1px solid var(--line); }
 .topic h3 { margin: 0; font-size: 18px; font-weight: 600; }
 .topic header small { color: var(--soft); font-size: 14px; }
 .topic div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 26px 20px; }
@@ -44,4 +53,9 @@ a:focus-visible { outline: 2px solid var(--run-1); outline-offset: 2px; }
 .sample span:first-child { color: var(--soft); font-size: 16px; }
 .limits { margin-top: 24px; color: var(--soft); }
 @media (max-width: 760px) { #way ol { columns: 1; } }
+@media (max-width: 760px) {
+  #categories { position: sticky; top: 0; z-index: 2; flex-wrap: nowrap; gap: 22px; margin-inline: -20px; padding: 0 20px; overflow-x: auto; overscroll-behavior-x: contain; background: var(--page); scrollbar-width: none; }
+  #categories::-webkit-scrollbar { display: none; }
+  #categories a { flex: none; padding: 12px 0; }
+}
 @media (max-width: 600px) { .top { padding: 36px 0 28px; } #way a { padding: 12px 0; } #way small { grid-column: 2; } }

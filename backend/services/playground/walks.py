@@ -97,7 +97,8 @@ def walk(
         if not good:
             if not path:
                 raise InvalidInput(
-                    "The cost or its slope is no number at the start. Change the first weights."
+                    "The cost or its gradient is not a number at the start. Change the "
+                    "initial weights."
                 )
             stopped = "diverged"
             break
@@ -227,7 +228,7 @@ def cut(model: OwnModel, data: Rows, through: np.ndarray, axes: tuple[int, int],
     cost = model.costs_at(data, places)
     good = np.isfinite(cost)
     if not good.any():
-        raise InvalidInput("The cost is no number anywhere around here")
+        raise InvalidInput("The cost is not a number anywhere around here")
     return {
         "w0": lines[0].tolist(),
         "w1": lines[1].tolist(),
