@@ -21,7 +21,8 @@ from werkzeug.serving import make_server
 from app import create_app
 
 # Somebody who has been here before. The tour of a first visit has its own tests.
-SEEN = """for (const page of ["two-numbers", "whole-network", "learning-agent",
+SEEN = """localStorage.setItem("intro", "seen");
+for (const page of ["two-numbers", "whole-network", "learning-agent",
     "side-by-side", "finding-groups", "diffusion", "two-rivals", "attention",
     "all-algorithms", "drawing-borders", "playground", "physics"])
     localStorage.setItem(`tour-${page}`, "seen");
@@ -163,6 +164,41 @@ def on_the_way(page, part=0.0):
             if page.locator("#surface.on-step").count():
                 return at
     raise AssertionError("There is no step to click")
+
+
+def test_the_mouse_near_a_step_shows_its_numbers(page):
+    near = page.locator(".near-step")
+    page.click("#reset")
+    page.click("#step")
+    page.mouse.move(5, 5)
+    rest(page)
+    expect(near).to_have_count(0)
+    at = on_the_way(page)
+    expect(near).to_have_count(1)
+    assert re.match(r"step [01]\n[−\d.]+\n[−\d.]+$", near.inner_text())
+    # The nearer, the clearer, and never quite solid.
+    clear = "(one) => Number(one.style.opacity)"
+    on = near.evaluate(clear)
+    page.mouse.move(at[0] - 30, at[1])
+    assert 0 < near.evaluate(clear) < on <= 0.8
+    page.mouse.move(*at)
+    # A click shows the same with its cost, and not twice.
+    page.mouse.click(*at)
+    expect(page.locator(".step-note.on")).to_have_count(1)
+    page.mouse.move(at[0] + 1, at[1])
+    expect(near).to_have_count(0)
+    page.keyboard.press("Escape")
+    page.mouse.move(*at)
+    expect(near).to_have_count(1)
+    page.mouse.move(5, 5)
+    expect(near).to_have_count(0)
+    # The camera alone brings no numbers, however near it is.
+    page.mouse.move(*at)
+    for _ in range(9):
+        page.mouse.wheel(0, -200)
+    page.mouse.move(5, 5)
+    rest(page)
+    expect(near).to_have_count(0)
 
 
 def test_a_click_on_a_step_shows_its_numbers(page):
@@ -786,7 +822,7 @@ def test_moving_through_the_space(page):
     assert box_of(page, "lowest")["x"] == pytest.approx(home["x"], abs=2)
 
 
-def test_depth_can_be_the_colour_of_falling_light(page):
+def test_heights_go_from_red_to_violet(page):
     light = page.evaluate(
         """async () => {
           const { cssLight, wavelengthAt } = await import("/js/core/spectrum.js");
@@ -799,28 +835,32 @@ def test_depth_can_be_the_colour_of_falling_light(page):
     )
     assert light["nm"][0] == 700 and light["nm"][-1] == 400
     assert light["nm"] == sorted(light["nm"], reverse=True)
-    # Red, orange, yellow, green, blue and violet follow in equal steps, none is left out.
-    hues = [360 * rgb_to_hsv(*c)[0] for c in light["colours"]]
+    # Red, orange, yellow, green, blue and violet follow each other, and none is left out.
+    # Counted from pink, so that no red falls behind violet.
+    hues = [(360 * rgb_to_hsv(*c)[0] + 30) % 360 for c in light["colours"]]
     assert hues == sorted(hues)
-    assert hues[0] == pytest.approx(0, abs=5) and hues[-1] == pytest.approx(277, abs=5)
-    assert max(b - a for a, b in pairwise(hues)) < 50
+    assert hues[0] < 35 and 285 < hues[-1] < 315
+    assert max(b - a for a, b in pairwise(hues)) < 80
 
-    rest(page)
-    scale, switch = page.locator("#depth-scale"), page.locator("label:has(#redshift)")
-    canvas = page.locator("#surface")
-    before = canvas.screenshot()
-    expect(scale).not_to_contain_text("nm")
-    switch.click()
-    expect(scale.locator("span").first).to_contain_text("700 nm")
-    expect(scale.locator("span").last).to_contain_text("400 nm")
-    rest(page)
-    assert apart(page, canvas.screenshot(), before) > 50
-    # Without any depth colours there is no redshift either.
-    page.locator("label:has(#depth)").click()
-    expect(page.locator("#redshift")).not_to_be_checked()
-    page.locator("label:has(#depth)").click()
-    expect(scale).not_to_contain_text("nm")
-    shows(canvas, before)
+    # Each look shows the whole scale, also where nearly all of the surface lies high or low.
+    scale = page.locator("#depth-scale span")
+    for example in ("Stuck in the wrong valley", "A bent valley"):
+        page.select_option("#example", label=example)
+        ready(page)
+        for _ in range(2):
+            expect(scale.first).to_contain_text("700 nm")
+            expect(scale.last).to_contain_text("400 nm")
+            page.locator("#theme").click()
+    spread = page.evaluate(
+        """async () => {
+          const { spread } = await import("/js/core/spectrum.js");
+          // A narrow valley in a high plain: nine places of ten lie at the top.
+          const tone = spread(Array.from({ length: 1000 }, (_, k) => (k < 100 ? k / 100 : 1)));
+          return Array.from({ length: 21 }, (_, k) => tone(k / 20));
+        }"""
+    )
+    assert spread[0] == pytest.approx(1) and spread[-1] == pytest.approx(0)
+    assert spread == sorted(spread, reverse=True)
 
 
 def test_depth_colours_can_be_switched_off(page):

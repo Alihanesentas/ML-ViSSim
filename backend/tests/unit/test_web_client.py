@@ -35,7 +35,7 @@ def test_the_page_loads_nothing_from_the_internet():
         # These lines only tell other sites where to find the page and its picture.
         text = re.sub(r'<meta property="og:(url|image)" content="[^"]+">', "", file.read_text())
         # And these are links, which open only when somebody clicks them.
-        text = text.replace('<a href="https://github.com/Alihanesentas/ML-ViSSim">', "")
+        text = re.sub(r'<a href="https://github.com/Alihanesentas[^"]*">', "", text)
         if file.name == "checked.js":
             page = "https://github.com/Alihanesentas/ML-ViSSim/blob/main/docs/validation.md"
             text = text.replace(f'const PAGE = "{page}";', "")

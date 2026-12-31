@@ -19,7 +19,7 @@ jobs:
       - name: Make the package
         run: |
           version=${GITHUB_REF_NAME#v}
-          case "$GITHUB_REF" in refs/tags/*) ;; *) version=trial ;; esac
+          case "$GITHUB_REF" in refs/tags/*) grep "<span>Version $version</span>" frontend/simulations.html ;; *) version=trial ;; esac
           git archive --prefix="ml-vissim-$version/" -o "ml-vissim-$version.zip" HEAD \
             start.py README.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md docs \
             frontend backend ':!backend/tests'

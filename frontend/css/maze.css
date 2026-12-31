@@ -27,11 +27,11 @@
   --stone: #8d94a0;
   --floor: #e2e5ea;
   /* The colours of the surfaces. Yellow is where it wants to go, so a high value has it here. Below zero it is slate. */
-  --value-0: var(--depth-4);
-  --value-1: var(--depth-3);
-  --value-2: var(--depth-2);
-  --value-3: var(--depth-1);
-  --value-4: var(--depth-0);
+  --value-0: #7c0f26;
+  --value-1: #b72728;
+  --value-2: #e66003;
+  --value-3: #f7a623;
+  --value-4: #fbe176;
   --arrow: #230a08;
   --on-arrow: #fff1e0;
   --below-1: #8596ab;
