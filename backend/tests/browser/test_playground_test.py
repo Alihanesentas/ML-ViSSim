@@ -40,7 +40,7 @@ def lab(browser, address):  # noqa: F811
         yield page
 
 
-def tested(page):
+def finished(page):
     page.click("#run-test")
     expect(page.locator("#run-test")).to_have_text("Run it again", timeout=SLOW)
 
@@ -54,7 +54,7 @@ def watched(page):
 def test_the_right_law_beats_the_ready_models(lab):
     assert "10 splits: learned from 160 rows, tested on 40" in lab.inner_text("#test-plan")
     assert lab.locator("[name=view][value=watch]").is_disabled()
-    tested(lab)
+    finished(lab)
     said = lab.inner_text("#verdict")
     assert re.match(r"Yours has the lowest error|Your model is better than all others", said)
     entries = lab.locator(".entry")
@@ -75,7 +75,7 @@ def test_the_right_law_beats_the_ready_models(lab):
 
 
 def test_both_are_seen_learning_step_by_step(lab):
-    tested(lab)
+    finished(lab)
     lab.click("[data-model=boosting]")
     watched(lab)
     assert "60 of 60" in lab.inner_text("#watch-own .at")
@@ -107,7 +107,7 @@ def test_a_test_that_is_stopped_has_no_result(lab):
 
 
 def test_a_result_stays_until_the_model_is_another(lab):
-    tested(lab)
+    finished(lab)
     said = lab.inner_text("#verdict")
     lab.locator("[name=mode][value=build]").evaluate("radio => radio.click()")
     expect(lab.locator("#stage")).to_be_visible()
@@ -119,7 +119,7 @@ def test_a_result_stays_until_the_model_is_another(lab):
     lab.locator("[name=mode][value=test]").evaluate("radio => radio.click()")
     expect(lab.locator("#verdict")).to_have_text("Not tested yet.")
     expect(lab.locator("#run-test")).to_be_enabled(timeout=SLOW)
-    tested(lab)
+    finished(lab)
     assert "model 2 on these rows" in lab.inner_text("#test-notes")
 
 
@@ -129,13 +129,13 @@ def test_a_model_that_has_not_arrived_can_learn_in_another_way(browser, address)
     way = {"walkers": [{"algorithm": "Adam", "settings": {}}]}
     with opened(browser, f"{address}playground.html{plan(**line, **way, data=data)}") as page:
         expect(page.locator("#run-test")).to_be_enabled(timeout=SLOW)
-        tested(page)
+        finished(page)
         assert "still falling" in page.inner_text("#test-notes")
         page.click("#test-notes button")
         expect(page.locator("#verdict")).to_have_text("Not tested yet.")
         settle(page)
         expect(page.locator("#run-test")).to_be_enabled(timeout=SLOW)
-        tested(page)
+        finished(page)
         assert "L-BFGS" in page.inner_text("#two-runs")
         assert "still falling" not in page.inner_text("#test-notes")
         # A straight line, learned in both ways, ends at the same place.
@@ -148,7 +148,7 @@ def test_the_test_fits_on_every_screen(browser, address, width):  # noqa: F811
     size = {"width": width, "height": 900}
     with opened(browser, f"{address}playground.html{plan()}", viewport=size) as page:
         expect(page.locator("#run-test")).to_be_enabled(timeout=SLOW)
-        tested(page)
+        finished(page)
         for view in ("errors", "watch"):
             if view == "watch":
                 watched(page)
