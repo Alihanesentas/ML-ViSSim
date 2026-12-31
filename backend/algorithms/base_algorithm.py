@@ -62,7 +62,7 @@ class BaseAlgorithm(ABC):
     told: tuple | list = ()
 
     def tell(self, make) -> None:
-        """`make` gives the equations of the step. It is only asked if somebody wants to read them."""
+        """`make` gives the equations of the step. It is only asked if somebody wants them."""
         if self.telling:
             self.told = make()
 

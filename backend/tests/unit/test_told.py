@@ -1,7 +1,7 @@
-"""The equations that the simulations show in the lab: the numbers in a formula give what stands behind it.
+"""The equations that the simulations show in the lab: the numbers in a formula give its result.
 
-What stands behind a formula comes from the calculation of the step itself, so a formula that is not the
-one that was calculated is found here.
+The result comes from the calculation of the step itself, so a formula that is not the one that was
+calculated is found here.
 """
 
 import ast
@@ -26,8 +26,9 @@ from services.surfaces.simulation_service import walk as steps_of
 ALL = [(lab, method) for lab, one in LABS.items() for method in one.methods]
 KNOWN = {
     "exp": np.exp, "log": np.log, "sqrt": np.sqrt, "tanh": np.tanh, "sin": np.sin, "cos": np.cos,
-    "abs": np.abs, "sign": np.sign, "max": np.maximum, "min": np.minimum, "floor": np.floor, "pi": np.pi,
-    "softplus": lambda v: np.logaddexp(0, v), "atan": np.arctan, "sigmoid": lambda v: 1 / (1 + np.exp(-v)), "relu": lambda v: np.maximum(v, 0),
+    "abs": np.abs, "sign": np.sign, "max": np.maximum, "min": np.minimum, "floor": np.floor,
+    "pi": np.pi, "atan": np.arctan, "atan2": np.arctan2, "relu": lambda v: np.maximum(v, 0),
+    "softplus": lambda v: np.logaddexp(0, v), "sigmoid": lambda v: 1 / (1 + np.exp(-v)),
 }  # fmt: skip
 
 

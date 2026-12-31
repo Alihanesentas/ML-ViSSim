@@ -76,7 +76,7 @@ class Steps:
     def __init__(self, plan, net, most: int):
         self.plan, self.net, self.most = plan, net, max(most, 1)
         self.taken, self.speed, self.size, self.memory = 0, 0.0, 0.0, {}
-        # Whether the next step is kept with everything it was calculated with, and the one that was.
+        # Whether the next step is kept with all it was calculated with, and the one that was.
         self.keep, self.kept = False, None
         self.chosen = OPTIMIZERS[plan.optimizer]
         self.shrinking = plan.penalty * net.is_weight

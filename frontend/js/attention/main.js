@@ -9,6 +9,7 @@ import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, con
 import { showPages } from "../core/pages.js";
 import { plot } from "../core/plot.js";
 import { fill, slider } from "../core/slider.js";
+import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 
@@ -258,6 +259,20 @@ function drawFacts() {
   ];
   showAbout(rows);
   showHeads();
+  tellPlace();
+}
+
+/** The equations at the chosen symbol, for the lab. They are fetched one place at a time, the newest one last. */
+let asking = 0;
+async function tellPlace() {
+  const { job, reading, frame, place, run: plan, off } = state, mine = ++asking;
+  // Nobody reads them outside of the lab.
+  if (window.parent === window) return;
+  const heads = Array.from({ length: plan.layers }, (_, l) => Array.from({ length: plan.heads }, (_, h) => [l, h])).flat().filter(([l, h]) => !isOn(l, h));
+  const known = (reading.told ??= new Map()), key = `${frame} ${place} ${[...off].join(" ")}`;
+  if (!known.has(key)) known.set(key, post("told_attention", { id: job.id, moment: frame, tokens: tokens().slice(0, place + 1), off: heads }).catch((error) => { known.delete(key); if (!(error instanceof ApiError)) throw error; return null; }));
+  const answer = await known.get(key);
+  if (mine === asking) tell(answer?.math, `${grouped(reading.frames[frame].step)} steps, position ${place + 1}`);
 }
 
 function verdict(exam) {

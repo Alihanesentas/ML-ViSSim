@@ -54,7 +54,7 @@ def told_steps(
     first: int,
     many: int,
 ) -> list[list[dict]]:
-    """For algorithms that work with many places at once: the equations that each step says itself."""
+    """For algorithms that work with many places at once: the equations that each step says."""
     algorithm.telling, w, memory, steps = True, np.array(start, dtype=float), {}, []
     with np.errstate(all="ignore"):
         for t in range(first + many):

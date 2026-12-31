@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.told import equation, line, terms
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, cells, dots, lines, percent, words
 from labs.slopes import Adam, Layers, Value, joined, value
 
@@ -136,7 +137,75 @@ def _frames(s, flows):
             {("Time" if flows else "Layer"): f"{step / last:.2f}" if flows else f"{step} of {last}"}
             | facts,
             sheet.box,
+            _went(way, path, step, last, kind),
         )  # fmt: skip
+
+
+def _went(way, path, step, last, kind):
+    """How the first point came here from the frame before, and its class if the line were drawn now."""
+    now, found = path[step][0], []
+    if step:
+        x, h = path[step - 1][:1], 1 / last
+        t = (step - 1) * h
+        part = way.parts[0 if way.flows else step - 1]
+        into = np.append(x, [[t]], axis=1) if way.flows else x
+        first, shift, out, end = (w.data for w in part.weights)
+        hidden = np.tanh(into @ first + shift)[0]
+        name, lead = (
+            ("a_1", f"Velocity of point 1 in x_1 at time {t:.3f}")
+            if way.flows
+            else ("f_1", f"What layer {step} adds to x_1 of point 1")
+        )
+        total = (name, float((hidden @ out + end)[0]))
+        found.append(
+            terms(
+                lead,
+                "h_{}*v_{}",
+                zip(hidden, out[:, 0], strict=True),
+                total,
+                6,
+                plus=line("b", end[0]),
+            )
+        )
+        if way.flows:
+            a = way.field(x, t).data
+            b = way.field(x + a * (h / 2), t + h / 2).data
+            c = way.field(x + b * (h / 2), t + h / 2).data
+            d = way.field(x + c * h, t + h).data
+            rows = [
+                line(
+                    f"x_{j} = u_{j} + h/6*(a_{j} + 2*b_{j} + 2*c_{j} + d_{j})", now[j - 1],
+                    **{f"u_{j}": x[0, j - 1], "h": h} | {f"{n}_{j}": one[0, j - 1] for n, one in zip("abcd", (a, b, c, d), strict=True)},
+                )
+                for j in range(1, way.size + 1)
+            ]  # fmt: skip
+            found.append(
+                equation("Its Runge-Kutta step, a to d are the velocities at four places", rows)
+            )
+        else:
+            added = part(x).data[0]
+            rows = [
+                line(f"x_{j} = u_{j} + f_{j}", now[j - 1], **{f"u_{j}": x[0, j - 1], f"f_{j}": added[j - 1]})
+                for j in range(1, way.size + 1)
+            ]  # fmt: skip
+            found.append(
+                equation("Residual connection: the layer's output is added to its input", rows)
+            )
+    names = {f"x_{j + 1}": now[j] for j in range(way.size)}
+    names |= {f"w_{j + 1}": way.line.data[j, 0] for j in range(way.size)} | {"c": way.shift.data[0]}
+    text = " + ".join(f"w_{j + 1}*x_{j + 1}" for j in range(way.size)) + " + c"
+    missed = ((way.side(path[step]) > 0) != (kind == 1)).sum()
+    return [
+        *found,
+        equation(
+            "Linear classifier for point 1, blue below 0 and orange above",
+            line("z = " + text, way.side(now[None])[0], **names),
+        ),
+        equation(
+            "Misclassified points at this time",
+            line("M = m/n", missed / len(kind), m=missed, n=len(kind)),
+        ),
+    ]
 
 
 def _say(flows, step, last, wrong, turned):

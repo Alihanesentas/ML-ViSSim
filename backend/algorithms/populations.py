@@ -325,15 +325,32 @@ class GeneticAlgorithm(Blind):
         child, duel = group[1, 0], [costs[k] for k in rivals[0, 1]]
         self.tell(
             lambda: [
-                equation("Tournament for the first parent of child 2, the lower cost wins",
-                         *(line(f"f(x_{k + 1})", v) for k, v in zip(rivals[0, 1], duel, strict=True)), best="min"),
+                equation(
+                    "Tournament for the first parent of child 2, the lower cost wins",
+                    *(line(f"f(x_{k + 1})", v) for k, v in zip(rivals[0, 1], duel, strict=True)),
+                    best="min",
+                ),
                 equation(
                     "Child 2, w0",
-                    line("σ = σ_0*c^t", size, σ_0=settings["change"], c=settings["calm"], t=iteration),
-                    line("x = u*a + (1 - u)*b + σ*z", child, u=share[1, 0], a=first[1, 0], b=second[1, 0], σ=size, z=push[1, 0]),
+                    line(
+                        "σ = σ_0*c^t",
+                        size,
+                        σ_0=settings["change"],
+                        c=settings["calm"],
+                        t=iteration,
+                    ),
+                    line(
+                        "x = u*a + (1 - u)*b + σ*z",
+                        child,
+                        u=share[1, 0],
+                        a=first[1, 0],
+                        b=second[1, 0],
+                        σ=size,
+                        z=push[1, 0],
+                    ),
                 ),
             ]
-        )  # fmt: skip
+        )
         group[0] = best
         costs = costs_at(model, data, group)
         _keep(memory, "member", group)

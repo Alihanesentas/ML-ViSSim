@@ -268,7 +268,7 @@ def smoothing(s):
         math = [
             equation(
                 "Update with the last observation",
-                line("e = y - (l_old + b_old + s_old)", off[-1], y=past[-1], **old),
+                line("e = y_t - (l_old + b_old + s_old)", off[-1], y_t=past[-1], **old),
                 line(
                     "l = l_old + b_old + α*e",
                     level,
