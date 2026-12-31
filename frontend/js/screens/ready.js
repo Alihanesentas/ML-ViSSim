@@ -8,7 +8,7 @@ const ONLY_NUMBERS = ["ridge", "polynomial"];
 
 /** A well-known model on the same rows, beside the model somebody has written, and the sum behind its answer. */
 export const ready = {
-  name: "ready", title: "Ready models", group: "Methods on your table", takes: ["table", "target"], time: true, follows: ["model", "row", "held", "marked"], size: [3, 1],
+  name: "ready", title: "Ready models", group: "Methods on your table", takes: ["table", "target"], time: true, counts: true, follows: ["model", "row", "held", "marked"], size: [3, 1],
   settings: [{ name: "kind", label: "Which model", usual: "tree", options: ({ model }) => Object.fromEntries(Object.entries(READY).filter(([name]) => !model?.classes || !ONLY_NUMBERS.includes(name)).map(([name, label]) => [name, name === "linear" && model?.classes ? "Logistic" : name === "guess" && model?.classes ? "Always the larger class" : label])) }],
   open(host, desk) {
     const charts = new Profiles(host, { onmove: (name, value) => desk.put({ held: { ...now.held, [name]: value }, moved: true }), onpoint: (name) => desk.put({ marked: name && { name } }) });
@@ -26,7 +26,7 @@ export const ready = {
       charts.show({ columns: table.own.map((name) => ({ name, low: table.spans[name][0], high: table.spans[name][1] })), at: held, marked: marked?.name, heights: found.classes ? [-0.05, 1.05] : heights(table.y),
         lines: [{ color: color("--run-2"), predict: between }, ...(own ? [{ color: color(own.color), faint: true, predict: (given, count) => Array.from(own.predict({ ...held, ...given }, count), model.chance) }] : [])] });
       const { fresh } = table, share = goodness(firstOf(fresh.y, frame.new), frame.new, found.classes).share, yours = own && goodness(fresh.y, Array.from(own.predict(fresh.columns, fresh.y.length), model.chance), found.classes).share;
-      desk.say(`${found.word ? `${frame.step} ${found.word}, ` : ""}${goodnessOf(share, found.classes)} on new rows${own ? `, yours ${goodnessOf(yours, found.classes).replace("R² ", "").replace(" right", "")}` : ""}`);
+      desk.say(`${found.word ? `${found.word === "depth" ? `depth ${frame.step}` : `${frame.step} ${found.word}`}, ` : ""}${goodnessOf(share, found.classes)} on new rows${own ? `, yours ${goodnessOf(yours, found.classes).replace("R² ", "").replace(" right", "")}` : ""}`);
     }
 
     return { async show(board) {

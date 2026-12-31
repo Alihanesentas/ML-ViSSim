@@ -57,7 +57,7 @@ const SUMS = {
   density({ near, enough, around, labels }, _table, row) {
     const count = around[row], group = labels.at(-1)[row];
     return [{ lead: `Row ${row + 1} has ${count} rows within this distance, itself among them. ${count >= enough ? `With ${enough} or more a group goes on from it` : group < 0 ? `That is fewer than ${enough}, and no group reaches it: it stays alone` : `That is fewer than ${enough}, but a group reaches it: it is its edge`}`,
-      rows: [{ key: "near", bare: true, text: "epsilon", numbers: "", value: near }, { key: "enough", bare: true, text: "n", numbers: "are enough", value: enough }, { key: "around", bare: true, text: "abs(N)", numbers: `around row ${row + 1}`, value: count }] }];
+      rows: [{ key: "near", bare: true, text: "r", numbers: "", value: near }, { key: "enough", bare: true, text: "n", numbers: "are enough", value: enough }, { key: "around", bare: true, text: "abs(N)", numbers: `around row ${row + 1}`, value: count }] }];
   },
   joining({ gaps, next, left, k }) {
     const done = gaps.slice(0, k + 1).slice(-5), begins = left + gaps.length - 1 - k;

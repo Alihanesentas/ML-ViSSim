@@ -1,7 +1,7 @@
 import { element, short } from "../core/format.js";
 import { prepare } from "../core/neurons.js";
 import { cssColor } from "../core/theme.js";
-import { firstOf, goodness, heights } from "./shared.js";
+import { firstOf, goodness, goodnessOf, heights } from "./shared.js";
 
 const color = (name) => `rgb(${cssColor(name)})`, percent = (v) => `${(100 * v).toFixed(1)} %`;
 
@@ -32,7 +32,7 @@ export const finder = {
         pen.globalAlpha = 1;
         pen.fillStyle = color("--soft"); pen.textAlign = "right"; pen.fillText(short(high, 2), left - 6, y(high) + 8); pen.fillText(short(low, 2), left - 6, y(low)); pen.fillText("true y", width - 8, height - 5);
         pen.textAlign = "left"; pen.fillText("the formula", left + 4, 12);
-        desk.say(`${terms.length === 1 ? "1 term" : `${terms.length} terms`}, R² ${goodness(ys, said).share.toFixed(2)} on new rows${step === found.best ? ". One more is not worth its weight" : ""}`);
+        desk.say(`${terms.length === 1 ? "1 term" : `${terms.length} terms`}, ${goodnessOf(goodness(ys, said).share)} on new rows${step === found.best && found.best < found.steps.length - 1 ? ". One more is not worth its weight" : ""}`);
       },
       math({ step }) {
         if (!found) return null;

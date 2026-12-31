@@ -75,7 +75,7 @@ export class Desk {
         const other = this.open.find(({ id }) => id === this.board.chosen) ?? this.open.find(({ screen, kind }) => screen?.math && !kind.reads);
         if (!other) return null;
         const board = this.#seenBy(other), without = other.kind.takes.some((name) => !this.board[name]);
-        return { title: other.kind.title, id: other.id, step: other.kind.time ? board.step : null, equations: without ? null : other.screen.math?.(board) };
+        return { title: other.kind.title, id: other.id, step: other.kind.time && !other.kind.counts ? board.step : null, equations: without ? null : other.screen.math?.(board) };
       },
     };
   }
@@ -117,7 +117,8 @@ export class Desk {
       const list = Object.entries(options(this.board));
       if (!list.some(([value]) => value === String(one.settings[name]))) one.settings[name] = list[0][0];
       return element("select", { "aria-label": label, title: label, onchange: ({ target }) => { one.settings[name] = target.value; this.#controls(one); this.#show(one, [name]); this.changed(); } }, ...list.map(([value, text]) => element("option", { value, selected: value === String(one.settings[name]) }, text)));
-    }), ...(one.kind.acts ?? []).filter(({ when }) => !when || when(one.settings)).map(({ label, act }) => element("button", { type: "button", class: "text", onclick: () => act(this.acts, one.settings, one.screen) }, label)));
+    }));
+    one.strip?.replaceChildren(one.said, ...one.kind.acts.filter(({ when }) => !when || when(one.settings)).map(({ label, act }) => element("button", { type: "button", class: "text", onclick: () => act(this.acts, one.settings, one.screen) }, label)));
   }
 
   // ---- Time
@@ -184,10 +185,10 @@ export class Desk {
     const kind = SCREENS.find((one) => one.name === name);
     if (!kind) return null;
     const id = `${name}-${++this.latest}`, button = (label, d, onclick) => element("button", { type: "button", "aria-label": `${label} ${kind.title}`, title: label, onclick }, icon(d));
-    const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...Object.fromEntries((kind.settings ?? []).map((one) => [one.name, one.usual])), ...settings }, at: [...(at ?? kind.size)], said: element("p", {}), more: element("div", { class: "more" }) };
+    const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...Object.fromEntries((kind.settings ?? []).map((one) => [one.name, one.usual])), ...settings }, at: [...(at ?? kind.size)], said: element("p", { class: "said" }), more: element("div", { class: "more" }) };
     const body = element("div", { class: "body" }), corner = element("i", { class: "corner", "aria-hidden": "true" });
-    const head = element("header", {}, element("h2", {}, kind.title), one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Follows the shared bar. Let it go its own way", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.#large(one)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
-    one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, body, ...(kind.time ? [one.bar = this.#barOf(one)] : []), corner);
+    const head = element("header", {}, element("h2", {}, kind.title), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Follows the shared bar. Let it go its own way", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.#large(one)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
+    one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, ...(kind.acts ? [one.strip = element("div", { class: "strip" }, one.said)] : []), body, ...(kind.time ? [one.bar = this.#barOf(one)] : []), corner);
     this.host.append(one.host);
     this.open.push(one);
     one.reach = this.#reach(one);

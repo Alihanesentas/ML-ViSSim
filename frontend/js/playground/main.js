@@ -204,7 +204,7 @@ function addGroups({ count }) {
 }
 
 /** A formula that a screen has found becomes the model, with the weights it was found with. */
-function useFormula(formula, weights, label) { another(label, (plan) => Object.assign(plan, { formula, weights, fixed: [], off: {}, axes: null, data: { ...plan.data, added: [] } })); }
+function useFormula(formula, found, label) { const weights = Object.fromEntries(Object.entries(found).map(([name, w]) => [name, Number(w.toPrecision(4))])); another(label, (plan) => Object.assign(plan, { formula, weights, fixed: [], off: {}, axes: null, data: { ...plan.data, added: [] } })); }
 
 /** A term is off while the weight in front of it is 0 and does not learn. */
 function switchTerm(name) {

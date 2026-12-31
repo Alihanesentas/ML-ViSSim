@@ -60,6 +60,6 @@ function sides(pen, width, height, said, ys) {
   pen.globalAlpha = 0.8;
   said.forEach((v, i) => { pen.fillStyle = color((v > 0.5) === (ys[i] === 1) ? "--run-1" : "--run-2"); pen.beginPath(); pen.arc(x(v), tall * ((ys[i] === 1 ? 0 : 1) + spread(i)), 2.5, 0, 7); pen.fill(); });
   Object.assign(pen, { globalAlpha: 1, fillStyle: color("--soft"), textAlign: "left" });
-  pen.fillText("y is 1", 8, 12); pen.fillText("y is 0", 8, tall + 14); pen.fillText("0", x(0), height - 5);
+  pen.fillText("y is 1", 8, 12); pen.textAlign = "right"; pen.fillText("y is 0", x(1), height - 28); pen.textAlign = "left"; pen.fillText("0", x(0), height - 5);
   pen.textAlign = "center"; pen.fillText("chance of a 1", x(0.5), height - 5); pen.textAlign = "right"; pen.fillText("1", x(1), height - 5);
 }
