@@ -51,7 +51,7 @@ const CHECKS = [
   } },
   { name: "splits", asks: "Was it luck with the rows?", press: true, when: ({ target }) => target, async run(_board, ask) {
     const { splits } = await ask("begin_test", { test: TEST }), own = [], usual = [];
-    for (let split = 0; split < splits; split++) { const { models } = await ask("test_split", { test: TEST, split, rivals: ["mean"] }); own.push(models[0].error); usual.push(models[1].error); }
+    for (let split = 0; split < splits; split++) { const { models } = await ask("test_split", { test: TEST, split, rivals: ["guess"] }); own.push(models[0].error); usual.push(models[1].error); }
     return { odd: Math.max(...own) > mean(usual), says: `Trained ${splits} times, each time without other rows: the error on those is ${short(Math.min(...own), 3)} to ${short(Math.max(...own), 3)}. Always saying the mean gives ${short(mean(usual), 3)}.` };
   } },
 ];
