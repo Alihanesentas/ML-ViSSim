@@ -29,7 +29,8 @@
 - **A shorter README:** what the project is, how it is checked and how to run it. Everything else moved to `docs/pages.md`.
 - **An introduction to scroll through:** a line learns from thirty points while one scrolls: a guess, its mistake, the surface of all
   guesses, and the walk down it with different steps and algorithms. It is worked out on the page. The bare address leads there once.
-  Then it goes through all 58 simulations, topic by topic, and says what a lab is.
+  Then it goes through all 58 simulations, topic by topic, and says what a lab is. On a phone every part is a page with its own picture:
+  a swipe, or **Next**, brings the next one, and a run plays when its page arrives.
 - **Light and shadow on every surface:** a valley lies in the shade of its walls, both worked out from the heights themselves. A surface has
   an edge and leaves a tinted shadow on the floor, and it hides its own folds, but never a path or a ball. The hills of *Generative adversarial network*, the
   bowls of *Clustering* and the columns of *Q-learning and SARSA* are lit in the same way. A flat place keeps the exact colour of the scale.
