@@ -183,9 +183,7 @@ def _way(tree, at, names, classes) -> dict:
     for before, after in zip(way, way[1:], strict=False):
         left = after == tree.children_left[before]
         text = f"{names[tree.feature[before]]} is {'low' if left else 'high'}"
-        rows.append(
-            one(text, f"{tree.n_node_samples[after]} rows", says[after] - says[before])
-        )
+        rows.append(one(text, f"{tree.n_node_samples[after]} rows", says[after] - says[before]))
     return _sum(
         "Decision path",
         rows,

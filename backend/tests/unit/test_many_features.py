@@ -108,3 +108,38 @@ def test_a_map_needs_two_columns_and_a_constant_one_does_no_harm():
         np.zeros(30),
     )
     assert np.isfinite(views.map_rows(flat, "pca")["places"]).all()
+
+
+def _columns_of(*given):
+    columns = own_data.checked_columns(list(given))
+    shape = own_data.Shape(columns=columns)
+    return own_data.make(" + ".join(name for name, *_ in given), len(given), 400, 0, 0, 3, 0, shape)
+
+
+def test_a_column_has_the_kind_of_numbers_it_was_asked_for():
+    seen, _new = _columns_of(
+        ("age", 17.5, 65.2, "whole"), ("smokes", 0, 1, "two"), ("bmi", 18, 40, "even")
+    )
+    age, smokes, bmi = (seen.columns[name] for name in ("age", "smokes", "bmi"))
+    assert set(age) <= set(range(18, 66)) and {age.min(), age.max()} == {18, 65}
+    assert set(smokes) == {0, 1} and 0.4 < smokes.mean() < 0.6
+    assert bmi.min() >= 18 and bmi.max() <= 40 and np.unique(bmi).size == bmi.size
+    assert seen.y == pytest.approx(age + smokes + bmi)
+
+
+def test_every_whole_number_comes_as_often():
+    seen, _new = _columns_of(("die", 1, 6, "whole"))
+    counts = np.unique(seen.columns["die"], return_counts=True)[1]
+    assert counts.size == 6 and counts.min() > 400 / 6 * 0.6
+
+
+def test_a_column_of_whole_numbers_needs_two_of_them():
+    with pytest.raises(InvalidInput, match="two whole numbers"):
+        own_data.checked_columns([("age", 1.2, 2.4, "whole")])
+
+
+def test_a_row_of_a_table_keeps_its_place():
+    rows = Rows({"x": np.arange(6.0)}, np.arange(6.0), places=np.arange(6))
+    some = rows.take([4, 1])
+    assert some.places.tolist() == [4, 1] and some.columns["x"].tolist() == [4, 1]
+    assert Rows({"x": np.arange(3.0)}, np.arange(3.0)).take([0]).places is None
