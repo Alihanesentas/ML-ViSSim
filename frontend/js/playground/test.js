@@ -291,8 +291,8 @@ function whyOf(own, rival) {
 
 /** What somebody has to know who wants to believe the numbers. */
 function notesOf(own, rival, now) {
-  const { about } = state, { test, data } = page.plan(), notes = [];
-  if (own.moving) notes.push([`In ${own.moving} of ${about.splits} splits the cost of your model was still falling when the steps ran out. Take more steps, or an algorithm that needs fewer.`, true, ["Learn with L-BFGS", () => page.learnWith("LBFGS")]]);
+  const { about } = state, { test, data } = page.plan(), notes = [], fast = page.plan().walkers[0].algorithm === "LBFGS";
+  if (own.moving) notes.push([`In ${own.moving} of ${about.splits} splits the cost of your model was still falling when the steps ran out. Take more steps${fast ? "" : ", or an algorithm that needs fewer"}.`, true, fast ? null : ["Learn with L-BFGS", () => page.learnWith("LBFGS")]]);
   if (now.starts > 1 && own.alike < 0.5 * about.splits * now.starts) notes.push(["Most starts of your model end at a higher cost than the best one. With a single start it can be much worse.", true]);
   if (rival?.against && verdictOf(rival) === "unclear") notes.push([`${rival.label}: the difference can be luck, because the interval contains 0. More rows make it narrower, more rounds hardly do.`, true]);
   if (about.seen < 10 * about.weights) notes.push([`${about.seen} rows for ${about.weights} weights are few. Such a model can learn the noise.`, true]);
