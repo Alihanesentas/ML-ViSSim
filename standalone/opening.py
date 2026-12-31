@@ -143,9 +143,12 @@ window.fetch = (address, options) => {
 
 def without_repeats(asked: list) -> list:
     """Every request once. The ways at the earlier moments of the diffusion have a megabyte each.
-    They are for the row of small pictures, which fills up after the large one."""
+    They are for the row of small pictures, which fills up after the large one. The check of the
+    lab asks about the last weights, which end in other digits on every processor."""
     kept = []
     for one in asked:
+        if one[0] == "check_slope":
+            continue
         if one not in kept and not (one[0] == "walk_diffusion" and one[0] in dict(kept)):
             kept.append(one)
     return kept
@@ -168,11 +171,13 @@ def record() -> None:
         for page in [n for n in names if ".html" in n and not n.startswith("lab.html")]:
             server = make_server("127.0.0.1", 0, create_app(), threaded=True)
             threading.Thread(target=server.serve_forever).start()
+            # Every page but the lab would open in the lab.
+            by_itself = "" if page.startswith("playground") else "?alone"
             for _ in range(2):
                 tab = browser.new_page()
                 tab.add_init_script(ASKS)
                 tab.goto(
-                    f"http://127.0.0.1:{server.port}/{page}",
+                    f"http://127.0.0.1:{server.port}/{page}{by_itself}",
                     wait_until="networkidle",
                     timeout=120_000,
                 )

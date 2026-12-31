@@ -16,7 +16,7 @@ from urllib.parse import quote, urljoin
 
 import pytest
 from playwright.sync_api import TimeoutError, expect, sync_playwright
-from test_page import SEEN, alone
+from test_page import SEEN, alone, inside
 
 from app import create_app
 from labs import LABS
@@ -167,10 +167,12 @@ def test_every_page_opens_before_python_is_there(visitor, page, site):
     """What a page asks first lies beside it. Python never comes here, so nobody else answers."""
     page.route("**/worker.js", lambda route: None)
     for name in opening.pages():
-        page.goto(alone(site + name))
+        # The lab is a page of its own, and every other one opens in it.
+        page.goto(site + name if name.startswith("playground") else alone(site + name))
         page.wait_for_function(
-            "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong,"
-            " #numbers .run, #results td, #off td, #ranking *, #answer *')",
+            "!document.body.hasAttribute('aria-busy') && (document.querySelector('#scores strong,"
+            " #numbers .run, #results td, #off td, #ranking *, #answer *')"
+            " || window.desk?.board.model)",
             timeout=20_000,
         )
         expect(page.locator("#message")).to_be_empty()
@@ -299,11 +301,13 @@ def test_the_page_of_the_whole_network(page, site):
     page.locator(".pages > details > summary").click()
     page.locator(".pages details summary", has_text="Neural networks").click()
     page.get_by_role("link", name="Neural network (MLP)").click()
-    page.wait_for_function(
+    # The lab opens it, and both ask the same Python.
+    shown = inside(page)
+    shown.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
     )
-    expect(page.locator("#message")).to_be_empty()
-    page.reload()
+    expect(shown.locator("#message")).to_be_empty()
+    page.goto(alone(f"{site}network.html"))
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
     )
@@ -369,7 +373,9 @@ def test_the_labs_run_without_a_server(page, site):
     client = create_app().test_client()
     for name, lab in LABS.items():
         page.goto(
-            f"{site}lab.html?page={name}#{quote(json.dumps({'method': list(lab.methods)[-1]}))}"
+            alone(
+                f"{site}lab.html?page={name}#{quote(json.dumps({'method': list(lab.methods)[-1]}))}"
+            )
         )
         page.wait_for_function(
             "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')",
@@ -538,7 +544,7 @@ def test_a_model_of_ones_own_is_tested_without_a_server(page, site):
     few = ["ridge", "polynomial", "neighbours", "forest", "boosting", "vectors", "network"]
     model = {"formula": "a + b * x", "loss": "(p - y)^2 / 2"}
     plan = model | {"mode": "test", "test": {"rounds": 1, "without": few}}
-    page.goto(f"{site}playground.html#{quote(json.dumps(plan))}")
+    page.goto(alone(f"{site}playground.html#{quote(json.dumps(plan))}"))
     expect(page.locator("#run-test")).to_be_enabled(timeout=PATIENCE)
     # The first split waits for scikit-learn.
     page.click("#run-test")
@@ -546,6 +552,23 @@ def test_a_model_of_ones_own_is_tested_without_a_server(page, site):
     assert page.locator(".entry").count() == 4
     page.locator("[name=view][value=watch]").evaluate("radio => radio.click()")
     expect(page.locator("#watch-rival .sums")).to_contain_text("on new ones", timeout=PATIENCE)
+
+
+def test_the_lab_takes_a_table_without_a_server(page, site, tmp_path):
+    page.goto(f"{site}playground.html")
+    trained = "!document.body.hasAttribute('aria-busy') && window.desk?.board.model"
+    page.wait_for_function(trained)
+    file = tmp_path / "homes.csv"
+    lines = [f"{40 + 7 * k % 90},{1 + k % 4},{100 + 3 * (40 + 7 * k % 90)}" for k in range(60)]
+    file.write_text("size,rooms,price\n" + "\n".join(lines))
+    page.set_input_files("#file", file)
+    page.wait_for_function(f"{trained}.weights.length === 3")
+    # A screen that needs scikit-learn waits for it.
+    page.evaluate("desk.add('ready')")
+    said = page.locator("[data-screen=ready] .said")
+    expect(said).not_to_be_empty(timeout=PATIENCE)
+    page.wait_for_function("desk.troubles.size === 0")
+    expect(page.locator("#message")).to_be_empty()
 
 
 def test_a_visitor_without_the_internet_is_told(visitor, site):

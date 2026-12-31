@@ -13,8 +13,9 @@ const QUIET = 700;
 
 // ---- The first answers
 
-/** `lab.html?page=flow` is `lab-flow`, as in standalone/opening.py. */
-const name = [location.pathname.split("/").pop().replace(/\.html$/, "") || "index", ...new URLSearchParams(location.search).values()].join("-");
+/** `lab.html?page=flow` is `lab-flow`, as in standalone/opening.py. Only these two parts of an address change what is asked first. */
+const asked = new URLSearchParams(location.search);
+const name = [location.pathname.split("/").pop().replace(/\.html$/, "") || "index", ...["page", "goal"].map((one) => asked.get(one)).filter(Boolean)].join("-");
 const place = (file) => new URL(`../../first/${file}`, import.meta.url);
 const read = async (file) => {
   const response = await fetch(place(file));
