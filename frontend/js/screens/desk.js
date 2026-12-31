@@ -15,6 +15,7 @@
 //   math(board): its equations with the numbers of this step, or nothing: [{ lead, rows, total }], as in core/algebra.js.
 //             A row can say what it means in the picture as `mark`. While somebody points at it, that is board.marked, and the
 //             other way round: a screen that puts { marked } on the desk lights up the rows with that key or that name
+//   step():   the step these equations belong to, if it is not the one on the board
 // and nothing else about it is known here. The list of all screens is index.js.
 import { ApiError, post } from "../core/api.js";
 import { drawing, element } from "../core/format.js";

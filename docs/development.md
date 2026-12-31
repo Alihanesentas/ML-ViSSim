@@ -88,6 +88,7 @@ files can serve it.
 | `GET /attention_choices` | the tasks for the transformer |
 | `POST /train_attention` | prepares a training, or finds the one with the same settings. Its `id` is used below |
 | `POST /continue_attention` | trains for a moment and tells how far it is: losses, and scores on sequences it has never seen |
+| `POST /told_attention` | the equations of one `moment` of a training at the last of some `tokens`, for the lab |
 | `POST /read_attention` | what it writes behind a `sequence` at every moment, all attention weights and chances; `off` lists heads to leave out |
 | `POST /heads_attention` | where every head looks at one `moment`, and the scores without it |
 | `POST /symbols_attention` | symbols and places as points on their two main directions |
@@ -101,7 +102,7 @@ files can serve it.
 | `GET /analyze` | facts about the surface |
 | `POST /calculate_next_step` | one step |
 | `POST /run_simulation` | a whole run |
-| `POST /worked_steps` | `count` steps after the `first` ones, line by line: `formula`, `numbers` and `value` |
+| `POST /worked_steps` | `count` steps after the `first` ones, line by line: `formula`, `numbers` and `value`. For an algorithm with many places, `told` holds the equations of one of them |
 | `POST /notebook` | the walks of one to three `walkers` as a Jupyter notebook |
 | `POST /search_learning_rate` | the steps needed with many learning rates |
 | `POST /try_starts` | one algorithm from `side` x `side` starts: which arrive, steps, looks at the data |
@@ -115,7 +116,7 @@ backend/              Python and NumPy, behind a small HTTP interface
   api/                one file of addresses for every page
   core/               what everything builds on: errors, settings, packed numbers, typed-in formulas
                       (`script.py` is the language of the playground, `graph.py` its slopes, `kept.py` holds
-                      trainings between two requests)
+                      trainings between two requests, `told.py` writes the equations of a step for the lab, `losses.py` the common losses)
   algorithms/         the ways down a surface
   models/             the models and their slopes
   services/           the calculations of the pages, one folder for each kind
@@ -158,7 +159,11 @@ standalone/           what it takes to run both without a server
 - **A lab:** one file in `backend/labs/`, its name in `__init__.py` and one line in `frontend/js/core/pages.js`.
   The file holds a `Lab` under its own name in capital letters, and is read only when somebody opens it. It returns its
   settings, layers, curves and tables; `js/lab/` draws them and knows no method. With `clicks` a lab takes points, with
-  `draws` a curve drawn by hand.
+  `draws` a curve drawn by hand. Every step also says its equations as `math`, written with `core/told.py`.
+- **An equation of a simulation:** `line("w_new = w - α*g", new, w=old, α=rate, g=slope)`: the formula, the result the step was
+  calculated with, and the numbers in it. The page hands them on with `tell(equations, step)` from `js/core/told.js`, and the screen
+  **Math** of the lab shows them. `test_told.py` puts the numbers into every formula and fails if the result is another one. Within a
+  step one letter stands for one number.
 - **A screen of the lab:** one file in `frontend/js/screens/` and one line in its `index.js`. It says what it takes (`table`, `model`,
   `training`, ...) and draws it. With `math` its terms appear on the screen **Math**.
 - **A setting:** a sentence or two in `frontend/help/`, under its name. `method.name` is for the setting of one method alone,
