@@ -27,7 +27,7 @@ def opened(b, name, w=1440, h=900, light=False, url="playground.html", plan=WAVE
     page.wait_for_function("!document.body.hasAttribute('aria-busy')"); return page
 def tested(page, name):
     page.wait_for_selector("#run-test:not([disabled])"); print("NOTE", name, page.locator("#test-plan").inner_text()); t = time.time(); page.click("#run-test")
-    page.wait_for_function("document.querySelector('#run-test').textContent === 'Run it again'", timeout=150000); print("NOTE", name, "signs missing", page.evaluate("import('/js/core/help.js').then((help) => help.missing())"), "took", round(time.time() - t, 1), page.locator("#verdict").inner_text(), "|", page.locator("#test-notes").inner_text().replace("\n", " / "), "|", page.locator("#message").inner_text())
+    page.wait_for_function("document.querySelector('#run-test').textContent === 'Run it again'", timeout=60000); print("NOTE", name, "signs missing", page.evaluate("import('/js/core/help.js').then((help) => help.missing())"), "took", round(time.time() - t, 1), page.locator("#verdict").inner_text(), "|", page.locator("#test-notes").inner_text().replace("\n", " / "), "|", page.locator("#message").inner_text())
     for bad in page.evaluate("[...document.querySelectorAll('#setup,#test-facts,#test-stage,#test-record [role=tabpanel]')].filter(e=>e.checkVisibility()&&e.scrollHeight>e.clientHeight+2).map(e=>e.id+' '+e.scrollHeight+'>'+e.clientHeight)"): print("CHECK", name, bad)
 which = os.environ.get("WHICH", "wave")
 with sync_playwright() as p:

@@ -133,14 +133,12 @@ def own(model: OwnModel, algorithm, first, steps, batch, rows: Rows, cut, split,
     """The typed-in model on one split. An answer that is no number counts as none."""
     seen, new = cut
     ground = scaled(rows, seen) if test.scaled else rows
-    known, best, lowest = ground.take(seen), None, np.inf
-    for k in range(test.starts):
-        w = walks.arrive(
-            model, known, algorithm(), begin(first, split, k, test), steps, batch, None
-        )
-        cost = np.inf if w is None else model.calculate_cost(known, w)
-        if cost < lowest:
-            best, lowest = w, cost
+    known = ground.take(seen)
+    ends = [
+        learned(model, algorithm, begin(first, split, k, test), steps, batch, known)
+        for k in range(test.starts)
+    ]
+    best, _cost, moving = min(ends, key=lambda end: end[1])
     if best is None:
         return {"error": None, "off": None}
     p, classes = model.predict(ground.take(new), best), two_classes(rows.y)
