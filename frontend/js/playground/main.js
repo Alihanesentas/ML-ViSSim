@@ -891,7 +891,7 @@ const same = (one, other) => one.replace(/\s/g, "") === other.replace(/\s/g, "")
 
 /** Whether somebody has made the part above the pictures small. */
 function folds() {
-  try { return localStorage.getItem("playground-folded") === "1"; } catch { return false; /* Then it begins open. */ }
+  try { return localStorage.getItem("playground-folded") !== ""; } catch { return true; /* Then it begins as one line. */ }
 }
 
 /** Makes the formula and its signs a single line, or opens them again. */
@@ -1181,11 +1181,12 @@ function recall() {
 }
 
 const TOUR = [
-  ["#bench", "Build your model from symbols", "Click into the formula and choose a sign, or type. Every name you make up is a weight that is learned. Sums, layers, cases, slopes and integrals are all there, and the building blocks bring whole models."],
-  ["#weights", "Move the weights by hand", "The curve without a colour is yours. Drag a slider and it follows at once, with its cost. Then let the algorithms go on from there."],
+  ["#screens", "Every thing has a screen", "What the model does, its mathematics, its cost, its rows. Point at something on one screen, and the others show the same. Drag a screen by its head, or make it larger at its corner."],
+  ["#plus", "Add what you need", "Loss, checks, groups, ready models, and all other simulations. The cross on a screen takes it away again."],
+  ["#bench", "Write your own model", "Open this line and click into the formula. Every name you make up is a weight that is learned. The cost beside it is yours to write as well, also with an equation in it."],
   ["#data-part", "On your own data", "Make rows from a rule, or open a table of your own with any number of columns. It stays on this computer."],
-  ["#stage", "See what comes of it", "The ground the algorithms walk on, the curve they find, and with two columns a map of all predictions."],
-  ["#example", "Or begin with an example", "A deep network, a Fourier series or a differential equation, each written out in the field on top."],
+  ["#timeline", "One clock for all of them", "Play the training or go to any step. The chain on a screen lets it go its own way, and Step in here changes something in the middle."],
+  ["#example", "Or begin with an example", "A deep network, few rows and a law in one cost, or a differential equation."],
 ];
 
 showPages();
