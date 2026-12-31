@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: {part: [phone]}
+      matrix: {part: [live, before]}
     env: {PART: "${{ matrix.part }}"}
     steps:
       - uses: actions/checkout@v4
@@ -16,20 +16,3 @@ jobs:
       - run: pip install -r backend/requirements-browser.txt pillow
       - run: playwright install --with-deps chromium && (command -v ffmpeg || sudo apt-get install -y ffmpeg) > /dev/null
       - run: python .github/shots.py
-  tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix: {files: [tests/browser/test_intro_phone.py, ./tests/browser/test_intro_phone.py, ././tests/browser/test_intro_phone.py, lint]}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
-      - run: pip install -r backend/requirements-browser.txt
-      - if: matrix.files == 'lint'
-        run: cd backend && (ruff check . | sed "s,^,CHECK R ,"; ruff format --diff . | sed "s/^/FMT:/") || true
-      - if: contains(matrix.files, 'browser')
-        run: playwright install --with-deps chromium --only-shell
-      - if: matrix.files != 'lint'
-        run: cd backend && (pytest -q --tb=line -rf --show-capture=no $(ls ${{ matrix.files }}) 2>&1 | grep -v werkzeug | cut -c1-260 | grep -v '^  - \|^    - ' | tail -40 | sed "s/^/CHECK T /") || true

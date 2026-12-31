@@ -28,7 +28,19 @@ with sync_playwright() as p:
         g.on("pageerror", lambda e: print("CHECK ERROR", what, e)); g.on("console", lambda m: print("CHECK CONSOLE", m.text[:200]) if m.type == "error" else None)
         if light: g.add_init_script("localStorage.setItem('theme','light')")
         g.goto("http://127.0.0.1:5000/intro.html"); g.wait_for_selector("body[data-part]"); g.wait_for_timeout(1200); return g
-    if what == "before":
+    if what == "live":
+        c = b.new_context(viewport={"width": 412, "height": 771}, is_mobile=True, has_touch=True, device_scale_factor=2); g = c.new_page()
+        g.on("pageerror", lambda e: print("CHECK ERROR", e)); g.on("requestfailed", lambda r: print("CHECK LOST", r.url[-80:]))
+        g.goto("https://raw.githack.com/Alihanesentas/ml-vissim/preview/intro/intro.html"); g.wait_for_timeout(4000); print("CHECK", g.title(), g.url); keep("live-0", g)
+        for one in g.locator("a, button").all()[:6]: print("CHECK LINK", one.inner_text()[:60])
+        if not g.locator("#turn").count():
+            g.get_by_text("Open the page").first.tap(); g.wait_for_timeout(6000); print("CHECK", g.title(), g.url)
+        keep("live-1", g)
+        for k in range(4): swipe(g, 460); g.wait_for_timeout(1500)
+        g.wait_for_timeout(6000); print("CHECK", g.evaluate(LOOK), g.locator("#walked").inner_text()); keep("live-2", g)
+        for k in range(6): g.locator("#next").tap(); g.wait_for_timeout(900)
+        g.get_by_text("Open the lab").tap(); g.wait_for_timeout(15000); print("CHECK", g.title(), g.url); keep("live-3", g)
+    elif what == "before":
         g = phone(390, 760)
         for k in range(12): keep(f"before-{k:02d}", g); print("CHECK", what, k, g.evaluate("[document.body.dataset.part, scrollY]")); swipe(g, 330); g.wait_for_timeout(700)
     elif what == "video":
