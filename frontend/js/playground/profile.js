@@ -2,15 +2,18 @@
 import { element, short } from "../core/format.js";
 import { prepare } from "../core/neurons.js";
 import { cssColor } from "../core/theme.js";
+import { phone } from "../screens/phone.js";
 
 const PLACES = 61, GAP = 14, HEAD = 20, FOOT = 5;
 /** How wide a chart should be, as a part of its height. */
 const SHAPE = 1.7;
+/** On a phone two stand beside each other at most, each at least this high. More than fit are scrolled. */
+const MOST = 2, LOWEST = 84;
 
 /** As many charts beside each other as makes them come nearest to that shape. */
-export function gridOf(count, width, height) {
+export function gridOf(count, width, height, most = count) {
   let best = { across: 1, off: Infinity };
-  for (let across = 1; across <= count; across++) {
+  for (let across = 1; across <= Math.min(count, most); across++) {
     const down = Math.ceil(count / across), off = Math.abs(Math.log(width / across / (height / down) / SHAPE)) + 0.25 * (across * down - count) / count;
     if (off < best.off) best = { across, down, off };
   }
@@ -56,12 +59,14 @@ export class Profiles {
 
   draw() {
     if (!this.now || !this.canvas.isConnected) return;
+    const small = phone.matches, most = small ? MOST : undefined, words = `${small ? 13 : 12}px Barlow, system-ui, sans-serif`;
+    this.canvas.style.height = small ? `${Math.max(this.host.clientHeight, LOWEST * Math.ceil(this.now.columns.length / MOST))}px` : "";
     const { columns, at, lines, heights: [low, high], marked } = this.now, { pen, width, height } = prepare(this.canvas);
     if (width < 80 || height < 60) return;
     const [ink, soft, grid] = ["--ink", "--soft", "--grid"].map((name) => `rgb(${cssColor(name)})`), left = 34;
-    const { across, down } = gridOf(columns.length, width - left, height), wide = (width - left + GAP) / across - GAP, tall = height / down;
+    const { across, down } = gridOf(columns.length, width - left, height, most), wide = (width - left + GAP) / across - GAP, tall = height / down;
     const large = tall > 150, foot = large ? 22 : FOOT;
-    pen.font = "12px Barlow, system-ui, sans-serif";
+    pen.font = words;
     pen.lineJoin = "round";
     columns.forEach(({ name, low: from, high: to }, k) => {
       const x0 = left + (k % across) * (wide + GAP), y0 = Math.floor(k / across) * tall + HEAD, h = tall - HEAD - foot - 6;
@@ -105,7 +110,7 @@ export class Profiles {
       pen.textAlign = "left";
       pen.font = `${this.focus === k ? "600 " : ""}13px Barlow, system-ui, sans-serif`;
       pen.fillText(cut(pen, name, wide - 44), x0, y0 - 7);
-      pen.font = "12px Barlow, system-ui, sans-serif";
+      pen.font = words;
       pen.fillStyle = soft;
       pen.textAlign = "right";
       pen.fillText(short(at[name], 3), x0 + wide, y0 - 7);

@@ -1,6 +1,7 @@
 import { element } from "../core/format.js";
 import { PAGES } from "../core/pages.js";
 import { isLight, onTheme } from "../core/theme.js";
+import { phone } from "./phone.js";
 
 // Large, a simulation is shown with everything it has. Small, only its picture is, and beside it the settings if somebody wants them:
 // its own bar of steps stays there unseen, and the desk moves it.
@@ -11,9 +12,12 @@ const INSIDE = `
   .small #stage { flex: 1; min-width: 0; min-height: 0 !important; margin: 0 !important; border-radius: 0 !important; }
   .small.settings main > #setup { display: block !important; flex: none; width: 280px; max-height: none !important; overflow-y: auto; position: static !important; padding: 0 14px 14px !important; box-sizing: border-box; }
   .small #setup > header { display: none; }
+  @media (max-width: 640px) { #setup > header { display: none !important; } }
   .small, .small body { height: 100%; min-height: 0 !important; overflow: hidden; }`;
 // The pages leave fixed room for their own words. In a smaller screen they are drawn at this size and shown smaller.
 const LEAST = { width: 620, height: 400 }, WIDER = 280;
+// On a phone they have a form of their own for that width, and need nothing smaller.
+const HELD = { width: 320, height: 300 };
 
 const fileOf = ({ pathname }) => pathname.split("/").at(-1) || "index.html";
 
@@ -65,10 +69,10 @@ export const page = (name, title, address, group = "With their own example", abo
     const lay = () => {
       const { clientWidth: width, clientHeight: height } = host, beside = !!desk.settings.beside;
       if (!width || !height) return;
-      const large = full(), { classList } = frame.contentDocument?.documentElement ?? {};
-      classList?.toggle("settings", beside);
+      const large = full(), least = phone.matches ? HELD : LEAST, { classList } = frame.contentDocument?.documentElement ?? {};
+      classList?.toggle("settings", beside && !phone.matches);
       classList?.toggle("small", !large);
-      const scale = large ? 1 : Math.min(1, width / (LEAST.width + (beside ? WIDER : 0)), height / LEAST.height);
+      const scale = large ? 1 : Math.min(1, width / (least.width + (beside && !phone.matches ? WIDER : 0)), height / least.height);
       Object.assign(frame.style, { width: `${width / scale}px`, height: `${height / scale}px`, transform: `scale(${scale})` });
     };
     onTheme(() => { const inside = frame.contentDocument; if (inside && (inside.documentElement.dataset.theme === "light") !== isLight()) inside.getElementById("theme")?.click(); });

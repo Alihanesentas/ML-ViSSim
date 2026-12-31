@@ -4,10 +4,12 @@
 //   { row: [part, ...], sizes }     beside each other
 //   { column: [part, ...], sizes }  below each other
 //   { tabs: [id, ...], front }      one place, where one of several is seen
+// On a phone all of them share one place, and the tree waits for a wider window.
 // Nothing is ever moved within the document, because a page in a frame would begin again. Every element only gets its rectangle.
 import { drawing, element } from "../core/format.js";
+import { phone } from "./phone.js";
 
-const GAP = 2, REACH = 4, STRIP = 30, NARROW = 150, LOW = 90;
+const GAP = 2, REACH = 4, STRIP = 30, FINGER = 44, NARROW = 150, LOW = 90;
 /** So much of a place counts as its edge, and so many pixels at the border of the desk as the edge of all. */
 const EDGE = 0.27, BORDER = 14, STEP = 24;
 const kindOf = (node) => (node.row ? "row" : node.column ? "column" : null);
@@ -28,7 +30,7 @@ export class Dock {
     this.mark = element("div", { class: "landing", hidden: true });
     this.over = element("div", { class: "seams" });
     host.append(this.over, this.mark);
-    this.narrow = matchMedia("(max-width: 640px)");
+    this.narrow = phone;
     this.narrow.addEventListener("change", () => this.lay());
     new ResizeObserver(() => this.lay()).observe(host);
   }
@@ -36,6 +38,12 @@ export class Dock {
   // ---- What lies where
 
   #leaves(node = this.tree, found = []) { if (node?.tabs) found.push(node); else if (node) for (const part of partsOf(node)) this.#leaves(part, found); return found; }
+  /** On a phone: all screens as the tabs of one place. `near` is the one that is seen. */
+  #one() {
+    const leaves = this.#leaves(), tabs = leaves.flatMap((leaf) => leaf.tabs);
+    if (!tabs.includes(this.near)) this.near = leaves[0].tabs[leaves[0].front];
+    return { tabs, front: tabs.indexOf(this.near) };
+  }
   leafOf(id) { return this.#leaves().find(({ tabs }) => tabs.includes(id)); }
   /** What can be seen, for whoever wants to put something beside it. */
   get fronts() { return this.#leaves().map(({ tabs, front }) => tabs[front]); }
@@ -58,10 +66,12 @@ export class Dock {
       else this.#split(leaf ?? this.tree, added, side);
     }
     this.full = null;
+    this.near = id;
   }
 
+  /** Whoever sees one screen at a time adds it where a usual window would have room for it. */
   #roomiest() {
-    this.lay();
+    if (this.narrow.matches) { this.places = []; this.seams = []; this.#walk(this.tree, { x: 0, y: 0, width: 1200, height: 800 }); } else this.lay();
     const [best] = [...this.places].sort((a, b) => b.width * b.height - a.width * a.height);
     if (!best) return [this.#leaves()[0], "right"];
     return [best.leaf, best.width > 1.25 * best.height ? "right" : "bottom"];
@@ -88,6 +98,7 @@ export class Dock {
     const leaf = this.leafOf(id);
     if (!leaf) return;
     if (this.full === id) this.full = null;
+    if (this.near === id) { const { tabs, front } = this.#one(); this.near = tabs[front + 1] ?? tabs[front - 1]; }
     const at = leaf.tabs.indexOf(id);
     leaf.tabs.splice(at, 1);
     if (at < leaf.front || leaf.front === leaf.tabs.length) leaf.front = Math.max(leaf.front - 1, 0);
@@ -133,9 +144,13 @@ export class Dock {
     const leaf = this.leafOf(id);
     if (!leaf) return;
     leaf.front = leaf.tabs.indexOf(id);
+    this.near = id;
     this.lay();
     this.changed();
   }
+
+  /** On a phone: the next screen, or with -1 the one before. */
+  turn(by) { const { tabs, front } = this.#one(), id = tabs[front + by]; if (id) { this.bring(id); this.onfront(id); } }
 
   /** Twice the same one makes it small again. Its element knows first, because that can change how much room there is. */
   enlarge(id) {
@@ -148,26 +163,25 @@ export class Dock {
 
   /** While somebody pulls a line, the lines and the strips stay the same ones and only move. */
   lay(pulled = false) {
-    const { host, tree } = this, flat = this.narrow.matches && !this.full, { clientWidth: width, clientHeight: height } = host;
-    host.classList.toggle("flat", flat);
+    const { host, tree } = this, single = this.narrow.matches, { clientWidth: width, clientHeight: height } = host;
     this.places = [];
     this.seams = [];
-    if (!flat && tree && width && height) this.#walk(tree, { x: 0, y: 0, width, height });
+    if (tree && width && height) { const whole = { x: 0, y: 0, width, height }; if (single) this.places.push({ leaf: this.#one(), ...whole }); else this.#walk(tree, whole); }
     const seen = new Map();
     for (const place of this.places) {
-      const { leaf, x, y } = place, strip = leaf.tabs.length > 1 ? STRIP : 0;
+      const { leaf, x, y } = place, strip = single ? FINGER : leaf.tabs.length > 1 ? STRIP : 0;
       seen.set(leaf.tabs[leaf.front], { x, y: y + strip, width: place.width, height: place.height - strip, tabbed: !!strip });
     }
-    if (this.full && !flat) { seen.clear(); seen.set(this.full, { x: 0, y: 0, width, height, tabbed: false }); }
+    if (this.full) { seen.clear(); seen.set(this.full, { x: 0, y: 0, width, height, tabbed: false }); }
     for (const { tabs } of this.#leaves()) for (const id of tabs) {
       const node = this.elementOf(id), rect = seen.get(id);
       if (!node) continue;
-      node.hidden = !flat && !rect;
+      node.hidden = !rect;
       node.classList.toggle("tabbed", !!rect?.tabbed);
       node.classList.toggle("full", this.full === id);
       Object.assign(node.style, rect ? { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.width}px`, height: `${rect.height}px` } : { left: "", top: "", width: "", height: "" });
     }
-    if (pulled) this.#seat(); else this.#draw(flat);
+    if (pulled) this.#seat(); else this.#draw(single);
   }
 
   #walk(node, { x, y, width, height }) {
@@ -184,15 +198,15 @@ export class Dock {
   }
 
   /** The strips of tabs, and the lines between two places that can be moved. */
-  #draw(flat) {
+  #draw(single) {
     const { activeElement } = document, held = this.over.contains(activeElement) ? activeElement.dataset.key : null;
     this.over.replaceChildren();
     this.strips = [];
     this.lines = [];
-    if (flat || this.full) return;
+    if (this.full) return;
     for (const place of this.places) {
       const { leaf } = place;
-      if (leaf.tabs.length < 2) continue;
+      if (leaf.tabs.length < 2 && !single) continue;
       const strip = element("div", { class: "docktabs", role: "tablist" }, ...leaf.tabs.map((id, k) => {
         const tab = element("button", { type: "button", role: "tab", "data-key": `tab ${id}`, "aria-selected": String(k === leaf.front), tabindex: k === leaf.front ? 0 : -1, onclick: () => { this.bring(id); this.onfront(id); } }, this.titleOf(id));
         tab.addEventListener("pointerdown", (event) => this.drag(event, { id, title: this.titleOf(id) }));
@@ -219,12 +233,15 @@ export class Dock {
     });
     this.over.append(...this.strips, ...this.lines);
     this.#seat();
+    // More names than fit are pushed sideways, and the chosen one is in sight.
+    if (single) for (const strip of this.strips) { const at = strip.querySelector("[aria-selected=true]")?.parentElement; if (at) strip.scrollLeft = at.offsetLeft - (strip.clientWidth - at.offsetWidth) / 2; }
     if (held) this.over.querySelector(`[data-key="${held}"]`)?.focus({ preventScroll: true });
   }
 
   #seat() {
     const box = (node, { x, y, width, height }) => Object.assign(node.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
-    this.places.filter(({ leaf }) => leaf.tabs.length > 1).forEach((place, k) => box(this.strips[k], { ...place, height: STRIP }));
+    const single = this.narrow.matches;
+    this.places.filter(({ leaf }) => single || leaf.tabs.length > 1).forEach((place, k) => box(this.strips[k], { ...place, height: single ? FINGER : STRIP }));
     // They can be taken a little beside the line as well.
     this.seams.forEach(({ x, y, width, height, flat }, k) => box(this.lines[k], flat ? { x: x - REACH, y, width: width + 2 * REACH, height } : { x, y: y - REACH, width, height: height + 2 * REACH }));
   }

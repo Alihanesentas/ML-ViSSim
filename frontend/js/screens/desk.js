@@ -245,6 +245,10 @@ export class Desk {
     const head = element("header", { tabindex: 0, title: "Drag to move. Keyboard: Alt and an arrow" }, element("h2", {}, kind.title), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Linked to the timeline. Click to unlink", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), ...(kind.whole ? [element("button", { type: "button", class: "text to-lab", onclick: () => this.dock.enlarge(id) }, "Back to the lab")] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.dock.enlarge(id)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
     one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, ...(kind.acts ? [one.strip = element("div", { class: "deeds" }, one.said)] : []), one.body, ...(kind.time ? [one.bar = this.#barOf(one)] : []));
     head.addEventListener("pointerdown", (event) => { if (!event.target.closest("button, select")) this.dock.drag(event, { id, title: kind.title }); });
+    // On a phone a finger that is drawn along the head goes to the next screen.
+    let from = null;
+    head.addEventListener("pointerdown", ({ pointerType, clientX, clientY }) => { from = pointerType === "touch" ? [clientX, clientY] : null; });
+    head.addEventListener("pointerup", ({ clientX, clientY }) => { if (!from || !this.dock.narrow.matches || this.dock.full) return; const [x, y] = [clientX - from[0], clientY - from[1]]; from = null; if (Math.abs(x) > 50 && Math.abs(x) > 2 * Math.abs(y)) this.dock.turn(x < 0 ? 1 : -1); });
     head.addEventListener("dblclick", (event) => { if (!event.target.closest("button, select") && (kind.whole || !this.dock.narrow.matches)) this.dock.enlarge(id); });
     head.addEventListener("keydown", (event) => { const side = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "top", ArrowDown: "bottom" }[event.key]; if (!side || !event.altKey) return; event.preventDefault(); this.dock.shift(id, side); head.focus(); });
     return one;
