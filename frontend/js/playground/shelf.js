@@ -33,7 +33,12 @@ export class Shelf {
     host.append(element("div", { class: "find" }, this.search, fold), this.list, this.none);
     this.search.addEventListener("input", () => this.#find());
     this.search.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") { event.preventDefault(); this.#shown().find((one) => !one.disabled)?.dispatchEvent(new CustomEvent("take")); }
+      if (event.key === "Enter") {
+        event.preventDefault();
+        // New data takes the place of what is on the desk, so a word that means a screen as well means the screen.
+        const able = this.#shown().filter((one) => !one.disabled);
+        (able.find((one) => !one.closest("[data-part=data]")) ?? able[0])?.dispatchEvent(new CustomEvent("take"));
+      }
       if (event.key === "Escape" && this.search.value) { event.stopPropagation(); this.search.value = ""; this.#find(); }
     });
     // Up and down go from one thing to the next, whatever stands beside it.
