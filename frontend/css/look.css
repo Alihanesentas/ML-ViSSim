@@ -178,18 +178,19 @@ button:hover:not(:disabled) { border-color: transparent; background: var(--part-
   .toggle { min-height: 40px; }
   #player { gap: 1px; }
   #time { order: -2; flex: 1 0 100%; width: 100%; height: 40px; }
-  #player:has(> .info) #time { flex: 1 0 calc(100% - 44px); width: calc(100% - 44px); }
+  #player:has(> .info) #time { flex: 1 0 calc(100% - 44px) !important; width: calc(100% - 44px); }
   #player button, #player button:has(+ :not(button)), #player #reset { width: 44px; height: 46px; }
   #player #play { width: 58px; }
-  #speed { order: 0; width: 104px; margin: 0; }
+  #speed { order: 0; flex: 1 1 84px !important; width: 84px; margin: 0; }
   #player select { height: 46px; }
   #player > .info { order: -1; margin: 0 11px; }
   #now { margin: 0 auto; padding: 0 4px; min-width: 0; font-size: 14px; }
   #places, #stages { left: 8px; right: 8px; bottom: 98px; }
   #places button, #stages button { height: 40px; }
   #places > .info { margin-left: 4px; }
-  #speed, #player #film { flex: 1 0 100px; }
-  #player:not(:has(#film)) #speed { flex: none; }
+  #player #film { flex: 1 0 100px; }
+  main { overflow-x: clip; }
+  body:has(#plan) #places { bottom: 144px; }
 }
 
 /* ---- The list of all simulations */
@@ -335,3 +336,11 @@ body:has(> #slides) > footer > button { margin: 0; height: 46px; min-width: 92px
 #palette-tabs button { padding: 0 9px; border: 0; background: var(--field); font-size: 14px; }
 #palette-tabs [aria-pressed=true] { background: var(--press); color: var(--on-press); }
 .palette { border-left: 2px solid var(--seam); }
+
+/* ---- Fields that stand alone, and the guide */
+#setup fieldset :is(select, input[type=text], textarea):not(.row *, .editor *), [role=tabpanel] select { border-color: transparent; background-color: var(--field); padding-left: 9px; }
+body:has(#strip) #places { bottom: 84px; }
+body:has(> #contents), body:has(> #book), body:has(#contents) { background: var(--panel); }
+#book { border-top: 2px solid var(--seam); }
+article + article { border-top: 2px solid var(--seam); }
+@media (max-width: 640px) { body:has(#strip) #places { bottom: 150px; } }
