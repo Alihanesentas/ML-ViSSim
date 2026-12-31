@@ -22,4 +22,10 @@ with sync_playwright() as p:
         page.locator("#foot").get_by_role("button", name="Settings").tap(); page.wait_for_timeout(400); a = time.time(); page.select_option("#example", "2"); page.wait_for_timeout(300); page.wait_for_function(READY, timeout=120000); say("another example trained", round(time.time() - a, 1), page.locator("#message").text_content()); page.locator("#foot").get_by_role("button", name="Settings").tap(); page.wait_for_timeout(400)
         page.get_by_role("tab", name="Training", exact=True).tap(); page.wait_for_timeout(900); shot(page, "p2"); page.tap("#play"); page.wait_for_timeout(1500); say("playing", page.locator("#now").text_content()); shot(page, "p3"); page.tap("#play")
     def maze(): page.goto(S + "maze.html"); f = page.wait_for_selector("#screens iframe").content_frame(); f.wait_for_function("!document.body.hasAttribute('aria-busy')", timeout=60000); page.wait_for_timeout(1500); shot(page, "p4"); say("maze", page.url, f.url)
-    for one in (python, train, maze): step(one.__name__, one)
+    def split():
+        page.goto(S + "playground.html"); page.wait_for_function(READY); page.locator("#foot").get_by_role("button", name="Settings").tap(); page.locator("#data-part legend button:not(.info)").tap(); page.wait_for_timeout(500)
+        part = page.locator("#split, .split, [class*=split]").first; part.scroll_into_view_if_needed(); page.wait_for_timeout(500); shot(page, "q1"); say("split", part.bounding_box(), page.evaluate("[document.querySelector('#setup').scrollWidth, innerWidth]"))
+        page.locator("#foot").get_by_role("button", name="Screens").tap(); page.wait_for_timeout(400); page.locator("#shelf .good", has_text="Loss").first.tap(); page.wait_for_timeout(2500); shot(page, "q2")
+    def equations():
+        page.goto("about:blank"); page.goto(S + "maze.html"); page.wait_for_timeout(4000); page.get_by_role("button", name="Back to the lab").tap(); page.wait_for_timeout(1500); page.get_by_role("tab", name="Math", exact=True).tap(); page.wait_for_timeout(1500); shot(page, "q3")
+    for one in (python, split, equations): step(one.__name__, one)
