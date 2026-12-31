@@ -9,11 +9,11 @@ const value = (v) => short(v, 4);
 
 /** The equations of whatever screen was touched last, with the numbers of its step. It knows none of them. */
 export const maths = {
-  name: "maths", title: "Math", group: "The model", about: "The equations of another screen with their numbers. Terms can be switched off.", takes: [], reads: true, follows: ["marked", "chosen"],
+  name: "maths", title: "Math", group: "Model", about: "The equations of the selected screen with their values. Terms can be switched off.", takes: [], reads: true, follows: ["marked", "chosen"],
   open(host, desk) {
     const list = element("div", { class: "maths" }), opened = new Set();
     host.append(list);
-    let nodes = new Map(), shape, told, whose;
+    let nodes = new Map(), shape, told, whose, sums;
 
     /** The rows of a sum as they are to be seen now, each with the path that leads to it. */
     function* seen(rows, total, path, deep) {
@@ -29,7 +29,7 @@ export const maths = {
         yield { key, row, deep, most, opens: !!row.below };
         if (row.below && opened.has(key)) for (const [k, inner] of row.below().entries()) yield* seen(inner.rows, inner.total, `${key}/${k}`, deep + 1);
       }
-      if (rest) yield { key: `${path}…`, row: { text: `${rest.length} more, together`, words: true, numbers: "", value: rest.reduce((sum, one) => sum + one.value, 0) }, deep, most, opens: true };
+      if (rest) yield { key: `${path}…`, row: { text: `${rest.length} more`, words: true, numbers: "", value: rest.reduce((sum, one) => sum + one.value, 0) }, deep, most, opens: true };
       if (total) yield { key: `${path}=`, row: total, deep, most, total: true };
     }
 
@@ -39,9 +39,9 @@ export const maths = {
         if (lead !== undefined) { const node = element("h3", {}, lead); nodes.set(key, { node }); return node; }
         const name = element(opens ? "button" : "span", { class: "of", ...(opens ? { type: "button", "aria-expanded": String(opened.has(key)) } : {}) }), numbers = element("span", { class: "with" }), bar = element("i"), out = element("b");
         const node = element("div", { class: `term${total ? " total" : ""}${!row.words && (row.factor || row.text.length > 18) ? " long" : ""}`, style: `--deep:${deep}` }, name, numbers, element("span", { class: "size", "aria-hidden": "true" }, bar), out);
-        if (row.switch) node.append(element("button", { type: "button", class: "switch", "aria-pressed": String(row.switch.on), "aria-label": `${row.text} ${row.switch.on ? "on" : "off"}`, title: row.switch.on ? "Switch this term off and learn again" : "Switch it on again", onclick: () => nodes.get(key).row.switch.turn() }));
+        if (row.switch) node.append(element("button", { type: "button", class: "switch", "aria-pressed": String(row.switch.on), "aria-label": `${row.text} ${row.switch.on ? "on" : "off"}`, title: row.switch.on ? "Remove this term and retrain" : "Restore this term", onclick: () => nodes.get(key).row.switch.turn() }));
         if (row.factor) {
-          const box = element("input", { type: "number", class: "factor", min: 0, step: "any", value: row.factor.value, "aria-label": `How much ${row.text} counts`, title: "How much this term counts" });
+          const box = element("input", { type: "number", class: "factor", min: 0, step: "any", value: row.factor.value, "aria-label": `Weight of ${row.text}`, title: "Weight of this term" });
           box.addEventListener("change", () => { const v = Number(box.value); if (box.value && v > 0) nodes.get(key).row.factor.set(v); else box.value = nodes.get(key).row.factor.value; });
           node.append(box);
         }
@@ -52,6 +52,18 @@ export const maths = {
         nodes.set(key, { node, numbers, bar, out });
         return node;
       }));
+    }
+
+    /** A model whose sum is folded into one term is opened as far as there is only one thing to open. */
+    function unfold() {
+      const walk = (rows, path) => {
+        const folded = rows.filter((row) => row.below);
+        if (folded.length !== 1) return;
+        const [row] = folded, key = `${path}/${row.key}`;
+        opened.add(key);
+        row.below().forEach((inner, k) => walk(inner.rows, `${key}/${k}`));
+      };
+      told?.equations?.forEach(({ rows }, k) => walk(rows, `${k}`));
     }
 
     function render() {
@@ -81,9 +93,11 @@ export const maths = {
     return { show({ marked }, { changed }) {
       if (changed.length !== 1 || changed[0] !== "marked" || !told) {
         told = desk.told();
+        const now = `${told?.id} ${told?.equations?.map(({ rows }) => rows.map(({ text }) => text)).join()}`;
         if (told?.id !== whose) { whose = told?.id; opened.clear(); }
+        if (now !== sums) { sums = now; unfold(); }
         render();
-        desk.say(!told ? "" : told.equations ? `of ${told.title}${told.step === null ? "" : `, step ${told.step}`}` : `${told.title} has no equation here yet`);
+        desk.say(!told ? "" : told.equations ? `of ${told.title}${told.step === null ? "" : `, step ${told.step}`}` : `${told.title} has no equations`);
       }
       light(marked);
     } };

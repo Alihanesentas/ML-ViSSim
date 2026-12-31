@@ -33,5 +33,12 @@ export function goodness(ys, said, classes) {
 /** The same in words. */
 export const goodnessOf = (share, classes) => (classes ? `${(100 * share).toFixed(1)} % right` : `R² ${share < -9 ? "far below 0" : (Math.round(100 * share) / 100 || 0).toFixed(2).replace("-", "−")}`);
 
+/** Where the rows lie in two dimensions. One column needs no projection: its rows are drawn as y over x. */
+export async function placesOf(desk, table, kind) {
+  if (table.own.length > 1) return desk.ask("map_rows", { kind });
+  const xs = table.columns[table.own[0]];
+  return { places: table.y.map((y, i) => [xs[i], y]), names: [table.own[0], "y"] };
+}
+
 /** The first rows as the backend has sent them. */
 export const firstOf = (list, some) => (list.length > some.length ? list.slice(0, some.length) : list);

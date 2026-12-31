@@ -8,10 +8,10 @@ const mean = (found) => (typeof found === "number" ? found : found.reduce((a, b)
 
 /** The cost as it was written, taken apart into what is added up in it. */
 export const loss = {
-  name: "loss", title: "Loss", group: "The model", about: "The cost, term by term, and how hard each one pulls.", takes: ["table", "model"], time: true,
-  settings: [{ name: "look", label: "What is shown", usual: "value", options: () => ({ value: "value", pull: "pull" }) }],
+  name: "loss", title: "Loss", group: "Model", about: "The terms of the cost and their gradient norms.", takes: ["table", "model"], time: true,
+  settings: [{ name: "look", label: "Shown", usual: "value", options: () => ({ value: "value", pull: "gradient norm" }) }],
   open(host, desk) {
-    const chart = drawing("svg", { class: "whole", role: "img", "aria-label": "How much every term of the cost adds, step by step" });
+    const chart = drawing("svg", { class: "whole", role: "img", "aria-label": "Terms of the cost by step" });
     host.append(chart);
     let model, lines = [], all;
 
@@ -47,13 +47,13 @@ export const loss = {
       const { look } = desk.settings, mine = all;
       if (look === "pull" && !all[0].pull) { await pull(board); if (mine !== all) return; }
       lines = all.map((one) => ({ name: one.name, color: one.color, points: one[look] ?? one.value })).filter(({ points }) => points.length);
-      plot(chart, { x: { title: "Step", range: [0, Math.max(board.last, 1)] }, y: { title: look === "pull" ? "How hard it pulls at the weights" : "Its part of the cost", log: true }, legend: true, cursor: board.step, lines });
-      desk.say(`${lines.length === 1 ? "one term" : `${lines.length} terms`}, cost ${short(board.model.costs[Math.min(board.step, board.model.costs.length - 1)], 3)}`);
+      plot(chart, { x: { title: "Step", range: [0, Math.max(board.last, 1)] }, y: { title: look === "pull" ? "Gradient norm" : "Contribution to the cost", log: true }, legend: true, cursor: board.step, lines });
+      desk.say(`${lines.length === 1 ? "1 term" : `${lines.length} terms`}, cost ${short(board.model.costs[Math.min(board.step, board.model.costs.length - 1)], 3)}`);
     },
     math(board) {
       const { equation, costs, lossSwitch } = board.model, k = Math.min(board.step, costs.length - 1), rows = board.table.y.length;
       if (equation) {
-        return [{ lead: "What every equation costs: the square of left − right, as a mean over all places, times its weight", rows: equation.weights.map((weight, n) => ({
+        return [{ lead: "Mean squared residual × weight", rows: equation.weights.map((weight, n) => ({
           key: `equation ${n}`, text: equation.texts[n], numbers: weight ? `${short(weight, 3)} × ${short(equation.run.parts[n][k] / weight, 3)}` : "off", value: weight ? equation.run.parts[n][k] : 0,
           switch: { on: !!weight, turn: () => desk.does.switchEquation(n) }, factor: weight ? { value: weight, set: (v) => desk.does.weighEquation(n, v) } : undefined,
         })), total: { text: "C", value: costs[k] } }];
@@ -63,7 +63,7 @@ export const loss = {
         const alone = !one.uses.has("p") && !one.uses.has("y") && !board.table.own.some((name) => one.uses.has(name)), able = lossSwitch(n), factor = board.model.lossFactor(n);
         return { ...one, text: names[n].text, numbers: alone ? one.numbers : `mean of ${rows} rows`, below: alone ? one.below : undefined, switch: able && { on: true, turn: () => desk.does.dropLoss(able) }, factor: factor && names.length > 1 ? { value: factor.value, set: (v) => desk.does.dropLoss(factor.change(v)) } : undefined };
       });
-      return [{ lead: `The cost at step ${k}`, rows: told, total: { text: "C", value: found.at(-1) } }];
+      return [{ lead: `Cost, step ${k}`, rows: told, total: { text: "C", value: found.at(-1) } }];
     } };
   },
 };

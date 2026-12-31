@@ -7,14 +7,14 @@ const color = (name) => `rgb(${cssColor(name)})`;
 
 /** What the model says against what is true. On the line it is right. */
 export const predictions = {
-  name: "predictions", title: "Predictions", group: "The model", about: "What the model says against what is true.", takes: ["table", "model", "target"], time: true, follows: ["row", "held"],
+  name: "predictions", title: "Predictions", group: "Model", about: "Predicted against true y on the test rows.", takes: ["table", "model", "target"], time: true, follows: ["row", "held"],
   open(host, desk) {
-    const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "What the model predicts against the true y" });
+    const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Predicted against true y" });
     host.append(canvas);
     return { show({ table, model, row, moved, step }) {
       const { pen, width, height } = prepare(canvas), [low, high] = heights(table.y), [run] = model.at(step), told = (one) => goodness(table.fresh.y, chances(one, table.fresh, model), model.classes).share;
       if (width < 60 || height < 60) return;
-      desk.say(`${goodnessOf(told(run), model.classes)}${model.earlier ? `, before ${goodnessOf(told(model.earlier.at(step)[0]), model.classes).replace("R² ", "").replace(" right", "")}` : " on new rows"}`);
+      desk.say(`${goodnessOf(told(run), model.classes)}${model.earlier ? `, before ${goodnessOf(told(model.earlier.at(step)[0]), model.classes).replace("R² ", "").replace(" right", "")}` : " on test rows"}`);
       if (model.classes) return sides(pen, width, height, chances(run, table.fresh, model), table.fresh.y);
       const left = 38, x = (v) => left + ((width - left - 8) * (v - low)) / (high - low), y = (v) => height - 24 - ((height - 32) * (v - low)) / (high - low);
       Object.assign(pen, { font: "12px Barlow, system-ui, sans-serif", strokeStyle: color("--line"), lineWidth: 1 });
@@ -40,12 +40,12 @@ export const predictions = {
       const [run] = model.at(step), here = run.predict(Object.fromEntries(Object.entries(columns).map(([name, xs]) => [name, xs[row]])), 1)[0], line = (key, text, value, more) => ({ key, bare: true, text, numbers: "", value, ...more });
       if (model.classes) {
         const said = chances(run, fresh, model), count = (truth, side) => fresh.y.reduce((sum, v, i) => sum + (v === truth && (said[i] > 0.5) === (side === 1) ? 1 : 0), 0), [a, b, c, d] = [count(1, 1), count(0, 0), count(0, 1), count(1, 0)], score = model.chance(1) !== 1;
-        return [...(moved ? [] : [{ lead: `Row ${row + 1}. Its true y is ${y[row]}`, rows: [line("said", "p", here)], ...(score ? { total: { text: "1/(1 + exp(-p))", numbers: "the chance of a 1", value: model.chance(here) } } : {}) }]),
-          { lead: `${fresh.y.length} new rows. Above one half counts as a 1`, rows: [["1, and it says 1", a, true], ["0, and it says 0", b, true], ["0, but it says 1", c], ["1, but it says 0", d]].map(([text, value, good]) => ({ key: text, words: true, text: `y is ${text}`, numbers: "", value, best: good })), total: { text: "right", words: true, numbers: `(${a} + ${b}) / ${fresh.y.length}`, value: (a + b) / fresh.y.length } }];
+        return [...(moved ? [] : [{ lead: `Prediction, row ${row + 1}. True class ${y[row]}`, rows: [line("said", "p", here)], ...(score ? { total: { text: "1/(1 + exp(-p))", numbers: "probability of class 1", value: model.chance(here) } } : {}) }]),
+          { lead: `Confusion matrix, ${fresh.y.length} test rows, threshold 0.5`, rows: [["true positives", a, true], ["true negatives", b, true], ["false positives", c], ["false negatives", d]].map(([text, value, good]) => ({ key: text, words: true, text, numbers: "", value, best: good })), total: { text: "accuracy", words: true, numbers: `(${a} + ${b}) / ${fresh.y.length}`, value: (a + b) / fresh.y.length } }];
       }
       const { left, all, share } = goodness(fresh.y, run.predict(fresh.columns, fresh.y.length));
-      const own = moved ? [] : [{ lead: `Row ${row + 1}`, rows: [line("true", "y", y[row]), line("said", "-p", -here)], total: { text: "y - p", value: y[row] - here } }];
-      return [...own, { lead: `${fresh.y.length} new rows. S₁ adds up the squared errors, S₂ those of always saying the mean`, rows: [line("one", "1", 1), line("off", "-S1/S2", -left / all, { numbers: `−${short(left, 4)} / ${short(all, 4)}` })], total: { text: "R^2", value: share } }];
+      const own = moved ? [] : [{ lead: `Residual, row ${row + 1}`, rows: [line("true", "y", y[row]), line("said", "-p", -here)], total: { text: "y - p", value: y[row] - here } }];
+      return [...own, { lead: `R², ${fresh.y.length} test rows. S₁: residual, S₂: total sum of squares`, rows: [line("one", "1", 1), line("off", "-S1/S2", -left / all, { numbers: `−${short(left, 4)} / ${short(all, 4)}` })], total: { text: "R^2", value: share } }];
     } };
   },
 };
@@ -60,6 +60,6 @@ function sides(pen, width, height, said, ys) {
   pen.globalAlpha = 0.8;
   said.forEach((v, i) => { pen.fillStyle = color((v > 0.5) === (ys[i] === 1) ? "--run-1" : "--run-2"); pen.beginPath(); pen.arc(x(v), tall * ((ys[i] === 1 ? 0 : 1) + spread(i)), 2.5, 0, 7); pen.fill(); });
   Object.assign(pen, { globalAlpha: 1, fillStyle: color("--soft"), textAlign: "left" });
-  pen.fillText("y is 1", 8, 12); pen.textAlign = "right"; pen.fillText("y is 0", x(1), height - 28); pen.textAlign = "left"; pen.fillText("0", x(0), height - 5);
-  pen.textAlign = "center"; pen.fillText("chance of a 1", x(0.5), height - 5); pen.textAlign = "right"; pen.fillText("1", x(1), height - 5);
+  pen.fillText("class 1", 8, 12); pen.textAlign = "right"; pen.fillText("class 0", x(1), height - 28); pen.textAlign = "left"; pen.fillText("0", x(0), height - 5);
+  pen.textAlign = "center"; pen.fillText("P(class 1)", x(0.5), height - 5); pen.textAlign = "right"; pen.fillText("1", x(1), height - 5);
 }

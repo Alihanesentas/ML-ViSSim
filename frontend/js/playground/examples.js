@@ -15,7 +15,7 @@ const EIGHT = Array.from({ length: 8 }, (_, i) => [`v${i + 1}`, ...Array.from({ 
 const TEN = Array.from({ length: 10 }, (_, k) => ({ name: `x${k + 1}`, low: 0, high: 1 }));
 
 export const EXAMPLES = [
-  ["Ten features, five of them useless", "y comes from x1 to x5 alone (Friedman 1991). Every feature has a small chart, and the dashed line is the truth. Drag x1 and see x2 change with it: they only work together. x3 is the last one the network understands: watch it bend after step 100. x6 to x10 should stay flat.", {
+  ["Friedman function, ten features", "y depends on x1 to x5 only (Friedman 1991). Dashed: the true function. x1 and x2 interact: drag x1 and the curve of x2 changes. The quadratic effect of x3 is learned last, after step 100. x6 to x10 should stay flat.", {
     formula: "h[i] = tanh(sum(j, 1, 10, a[i, j]*x[j]) + b[i])\nsum(i, 1, 8, v[i]*h[i]) + c", loss: SQUARED, l2: 0.003, weights: mixed([...EIGHT, "c"], 0.384, 2), walkers: [plain("LBFGS", { memory: 20 })], steps: 200,
     data: { formula: "10 sin(pi x1 x2) + 20 (x3 - 0.5)^2 + 10 x4 + 5 x5", columns: TEN, rows: 500, noise: 1 },
   }],
@@ -51,7 +51,7 @@ export const EXAMPLES = [
     formula: "sum(k, 0, 6, a[k]*x^k)", loss: "(diff(p, x) + p)^2 + (p(0) - 1)^2", weights: Object.fromEntries(Array.from({ length: 7 }, (_, k) => [`a${k}`, 0])), data: { formula: "exp(-x)", features: 1, noise: 0, reach: 2 },
     walkers: [adam(0.05), plain("LBFGS")], steps: 300, show: "fit",
   }],
-  ["Few rows and a law in one cost", "Twelve rows with noise, and a law that is known: what is there falls in proportion to itself. Both stand in one cost, and k, how fast it falls, is learned with them. The true k is 0.7. Give the law less weight in the Math of the Loss screen, and the network runs after the noise again.", {
+  ["Physics-informed loss, twelve rows", "Twelve noisy measurements of an exponential decay. The cost adds the residual of p' = −k p to the squared error, and k is trained with the network. The true k is 0.7. Lower the weight of the residual in Math, and the network overfits.", {
     formula: "sum(i, 1, 4, v[i]*tanh(a[i]*t + b[i])) + c", loss: "(p - y)^2 / 2 + 1 * (diff(p, t) + k*p)^2", weights: { ...mixed([1, 2, 3, 4].flatMap((i) => [`v${i}`, `a${i}`, `b${i}`]), 0.384, 1.5), c: 0, k: 0.1 },
     data: { formula: "2 exp(-0.7 t)", columns: [{ name: "t", low: 0, high: 5 }], rows: 12, noise: 0.1, seed: 2 }, walkers: [plain("LBFGS", { memory: 20 })], steps: 200, show: "fit", screens: { row: ["loss", { column: ["maths", "features"] }] },
   }],

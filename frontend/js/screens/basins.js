@@ -11,9 +11,9 @@ const SAME = 0.02;
 
 /** From every place of the plane one training: which end it comes to. */
 export const basins = {
-  name: "basins", title: "Basins", group: "The model", about: "Where trainings from other first weights end.", takes: ["training", "model"], time: true, follows: ["marked"],
+  name: "basins", title: "Basins of attraction", group: "Model", about: "Which minimum each initialization converges to.", takes: ["training", "model"], time: true, follows: ["marked"],
   open(host, desk) {
-    const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Every place coloured by the end that a training from there comes to" }), button = element("button", { type: "button", class: "begin" }, "Begin from everywhere");
+    const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Initial weights coloured by the minimum they converge to" }), button = element("button", { type: "button", class: "begin" }, "Run from a grid of initial weights");
     host.append(canvas, button);
     let now, ends = null, side = SIDES[0], valleys = [], going = 0, mine = 0;
 
@@ -31,14 +31,14 @@ export const basins = {
           const left = ((performance.now() - begun) / (i + 1)) * (count - i - 1) / 1000;
           if (!ends || count === SIDES[0] || i === count - 1) { ends = found; side = count; sort(); }
           desk.again();
-          desk.say(i < count - 1 || count !== SIDES.at(-1) ? `${count} × ${count} trainings, about ${Math.ceil(left)} s left` : told());
+          desk.say(i < count - 1 || count !== SIDES.at(-1) ? `${count} × ${count} runs, about ${Math.ceil(left)} s left` : told());
         }
       }
     });
 
     /** With two weights the whole ground is there, and with more only a part around the way. */
     const reach = ({ w0, w1, held }) => [w0, w1].map((w) => { const middle = (w[0] + w.at(-1)) / 2, half = ((held ? WIDER : 1) * (w.at(-1) - w[0])) / 2; return [middle - half, middle + half]; });
-    const told = () => `${valleys.length === 1 ? "all end at the same answer" : `${valleys.length} different ends`} from ${side * side} starts with ${now.training.runs[0].name}${going ? `, ${going} not at rest yet` : ""}`;
+    const told = () => `${valleys.length === 1 ? "1 minimum" : `${valleys.length} minima`} from ${side * side} initializations, ${now.training.runs[0].name}${going ? `, ${going} not converged` : ""}`;
 
     /** Which ends are the same answer. The lowest valley comes first. */
     function sort() {
@@ -80,12 +80,12 @@ export const basins = {
         pen.beginPath(); for (let i = 0; i <= to; i++) pen.lineTo(x(way.w0[i]), y(way.w1[i])); pen.stroke();
         pen.beginPath(); pen.arc(x(way.w0[to]), y(way.w1[to]), 4, 0, 7); pen.fill();
       });
-      if (!ends) desk.say("one training from every place");
+      if (!ends) desk.say("not computed yet");
     },
     math() {
       if (!valleys.length) return null;
       const all = valleys.reduce((sum, { many }) => sum + many, going);
-      return [{ lead: `The cost at the end, from ${all} starts on this plane${going ? `. ${going} trainings were still moving after the last step, they are grey` : ""}`, rows: valleys.slice(0, 12).map(({ cost, many }, k) => ({ key: `valley ${k}`, bare: true, text: `C${k + 1}`, numbers: `${short((100 * many) / all, 2)} % of the starts`, value: cost, mark: { valley: k } })) }];
+      return [{ lead: `Final cost, ${all} initializations in this plane${going ? `. ${going} have not converged (grey)` : ""}`, rows: valleys.slice(0, 12).map(({ cost, many }, k) => ({ key: `valley ${k}`, bare: true, text: `C${k + 1}`, numbers: `${short((100 * many) / all, 2)} % of the runs`, value: cost, mark: { valley: k } })) }];
     } };
   },
 };

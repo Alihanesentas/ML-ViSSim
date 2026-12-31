@@ -4,14 +4,15 @@ import { Scene } from "../surface/scene.js";
 
 const AROUND = 72, REST = 160, FEW = 6;
 
-/** The cost over the plane in which the weights have moved most. */
+/** The cost surface with the trajectory. */
 export const training = {
-  name: "training", title: "Training", group: "The model", about: "The way of the weights over the ground of the cost.", takes: ["training", "model"], time: true,
-  settings: [{ name: "lens", label: "How the cost bends here", usual: false, sign: "M4 8c4 11 12 11 16 0M12 16.2V5M9.5 7.5 12 5l2.5 2.5" }],
+  name: "training", title: "Training", group: "Model", about: "The trajectory of the weights on the cost surface.", takes: ["training", "model"], time: true,
+  settings: [{ name: "lens", label: "Curvature at this step (Hessian)", usual: false, sign: "M4 8c4 11 12 11 16 0M12 16.2V5M9.5 7.5 12 5l2.5 2.5" }],
   open(host, desk) {
-    const canvas = element("canvas", { class: "whole", "aria-label": "The cost over the plane in which the weights have moved most" }), labels = element("div", { class: "labels", "aria-hidden": "true" });
+    const canvas = element("canvas", { class: "whole", "aria-label": "The cost surface with the trajectory" }), labels = element("div", { class: "labels", "aria-hidden": "true" });
     host.append(canvas, labels);
-    const scene = new Scene(canvas, labels, { names: ["main direction", "second direction", "cost"], bold: 1.4 });
+    const scene = new Scene(canvas, labels, { names: ["PC 1", "PC 2", "cost"], bold: 1.4 });
+    scene.tidy = true;
     onTheme(() => scene.recolour());
     let last, bent, waiting, asked;
 
@@ -40,23 +41,23 @@ export const training = {
         if (now !== last) {
           last = now;
           const { ground, runs, before } = now, walks = ground.whose.map(([old, k]) => (old ? { ...before[k], color: "--map" } : runs[k]));
-          scene.names = [...(now.names ?? ["main direction", "second direction"]), "cost"];
+          scene.names = [...(now.names ?? ["PC 1", "PC 2"]), "cost"];
           scene.setSurface(ground, { places: [], cost: Math.min(...ground.cost.flat()) }, null, true);
           scene.setRuns(ground.ways.map((way, k) => { const { color, cost } = walks[k], none = cost.map(() => 0); return { ...way, color, cost, slope0: none, slope1: none, bare: true }; }));
         }
         scene.setTime(time, !playing);
         bend(board);
         const { values } = bent ?? {}, down = values?.filter((v) => v < 0).length;
-        desk.say(values ? (down ? `bends down in ${down} of ${values.length} directions` : "bends up in every direction") : now.ground.held ? `${(100 * now.ground.held[0]).toFixed(0)} % of the way lies in it` : "both weights");
+        desk.say(values ? (down ? `${down} of ${values.length} eigenvalues negative` : "all eigenvalues positive") : now.ground.held ? `${(100 * now.ground.held[0]).toFixed(0)} % of the trajectory` : "both weights");
       },
       math({ training: now, model, step }) {
-        const cost = { lead: `The cost at step ${step}`, rows: [], total: { text: "C", value: model.costs[Math.min(step, model.costs.length - 1)] } };
+        const cost = { lead: `Cost, step ${step}`, rows: [], total: { text: "C", value: model.costs[Math.min(step, model.costs.length - 1)] } };
         if (!bent) return [cost];
         const { values, plane } = bent, ends = values.length > 2 * FEW ? [...values.slice(0, FEW).map((v, k) => [k, v]), ...values.slice(-FEW).map((v, k) => [values.length - FEW + k, v])] : values.map((v, k) => [k, v]);
         const least = values.at(-1), size = { text: "lambda1/lambdan", numbers: `${short(values[0], 3)} / ${short(least, 3)}`, value: values[0] / least };
         return [cost,
-          { lead: `The Hessian in all ${values.length} weights: how fast the slope changes along its own directions${ends.length < values.length ? `. The ${FEW} largest and the ${FEW} smallest` : ""}`, rows: ends.map(([k, value]) => ({ key: `value ${k}`, text: `lambda${k + 1}`, numbers: "", value })), ...(least > 0 ? { total: { ...size, text: `lambda1/lambda${values.length}` } } : {}) },
-          ...(now.names ? [] : [{ lead: "Within the plane that is drawn", rows: plane.values.map((value, k) => ({ key: `plane ${k}`, text: `mu${k + 1}`, numbers: "", value })) }])];
+          { lead: `Eigenvalues of the Hessian, ${values.length} weights${ends.length < values.length ? `, ${FEW} largest and ${FEW} smallest` : ""}`, rows: ends.map(([k, value]) => ({ key: `value ${k}`, text: `lambda${k + 1}`, numbers: "", value })), ...(least > 0 ? { total: { ...size, text: `lambda1/lambda${values.length}` } } : {}) },
+          ...(now.names ? [] : [{ lead: "Eigenvalues within the drawn plane", rows: plane.values.map((value, k) => ({ key: `plane ${k}`, text: `mu${k + 1}`, numbers: "", value })) }])];
       },
       close() { clearTimeout(waiting); scene.renderer.dispose(); scene.renderer.forceContextLoss(); },
     };

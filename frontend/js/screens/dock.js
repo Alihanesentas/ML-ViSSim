@@ -137,13 +137,18 @@ export class Dock {
     this.changed();
   }
 
-  enlarge(id) { this.full = this.full === id ? null : id; this.lay(); }
+  /** Twice the same one makes it small again. Its element knows first, because that can change how much room there is. */
+  enlarge(id) {
+    this.full = this.full === id ? null : id;
+    for (const { tabs } of this.#leaves()) for (const one of tabs) this.elementOf(one)?.classList.toggle("full", this.full === one);
+    this.lay();
+  }
 
   // ---- The rectangles
 
   /** While somebody pulls a line, the lines and the strips stay the same ones and only move. */
   lay(pulled = false) {
-    const { host, tree } = this, flat = this.narrow.matches, { clientWidth: width, clientHeight: height } = host;
+    const { host, tree } = this, flat = this.narrow.matches && !this.full, { clientWidth: width, clientHeight: height } = host;
     host.classList.toggle("flat", flat);
     this.places = [];
     this.seams = [];
@@ -159,6 +164,7 @@ export class Dock {
       if (!node) continue;
       node.hidden = !flat && !rect;
       node.classList.toggle("tabbed", !!rect?.tabbed);
+      node.classList.toggle("full", this.full === id);
       Object.assign(node.style, rect ? { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.width}px`, height: `${rect.height}px` } : { left: "", top: "", width: "", height: "" });
     }
     if (pulled) this.#seat(); else this.#draw(flat);

@@ -8,7 +8,7 @@ const color = (name) => `rgb(${cssColor(name)})`;
 
 /** What the model says along every column, while the others are held where one row has them. */
 export const features = {
-  name: "features", title: "Features", group: "The model", about: "What every feature does to the prediction.", takes: ["table", "model"], time: true, follows: ["row", "held", "marked"],
+  name: "features", title: "Features", group: "Model", about: "The prediction along each feature, all others fixed.", takes: ["table", "model"], time: true, follows: ["row", "held", "marked"],
   open(host, desk) {
     const charts = new Profiles(host, { onmove: (name, value) => desk.put({ held: { ...now.held, [name]: value }, moved: true }), onpoint: (name) => desk.put({ marked: name && { name } }) });
     let now;
@@ -22,7 +22,7 @@ export const features = {
       if (model.truth) lines.push({ color: color("--soft"), dashed: true, predict: (given, count) => model.truth({ ...held, ...given }, count) });
       if (marked?.term) lines.push({ color: color("--run-2"), predict: says(first.without(marked.term)) });
       charts.show({ columns, at: held, lines, heights: heights(table.y), marked: marked?.name });
-      desk.say(marked?.term ? "orange: without the term you point at" : model.earlier ? `pale: the model before, now ${model.earlier.label}` : moved ? `row ${row + 1}, changed by hand. Click a row to go back` : board.rows ? `along each one, the others as in row ${row + 1}` : model.truth ? "what the network says. Dashed: the solution" : "what the network says");
+      desk.say(marked?.term ? "orange: without this term" : model.earlier ? `pale: previous model, now ${model.earlier.label}` : moved ? `row ${row + 1}, edited` : board.rows ? `others fixed at row ${row + 1}` : model.truth ? "network output. Dashed: solution" : "network output");
     },
     math({ model, held, row, moved, step, rows: rows_ }) {
       const [{ kept, program }] = model.at(step), found = kept(held, 1);
@@ -37,7 +37,7 @@ export const features = {
       };
       const inner = (list) => list.map((one) => ({ ...one, switch: switched(one), mark: alone(one) && { name: alone(one) }, below: one.below && (() => one.below().map((part) => ({ ...part, rows: inner(part.rows) }))) }));
       const rows = inner(terms(program, found)).map((one) => ({ ...one, mark: { term: { at: one.at, sign: one.sign }, name: alone(one) } }));
-      return [{ lead: !rows_ ? `What the network says at ${model.used.map((name) => `${name} = ${short(held[name], 3)}`).join(", ")}` : moved ? `What the model says for row ${row + 1}, changed by hand` : `What the model says for row ${row + 1}`, rows, total: { text: "p", value: found.at(-1) } }];
+      return [{ lead: !rows_ ? `Network output, ${model.used.map((name) => `${name} = ${short(held[name], 3)}`).join(", ")}` : moved ? `Prediction, row ${row + 1} (edited)` : `Prediction, row ${row + 1}`, rows, total: { text: "p", value: found.at(-1) } }];
     } };
   },
 };

@@ -25,7 +25,7 @@ import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
 import { LEAST, changes, plain, sheetFrom, sheetOf } from "./sheet.js";
 import { textOfExcel } from "./xlsx.js";
-import { begin, layOut, showLab, showSheet, stepLab } from "./lab.js";
+import { begin, forTable, layOut, showLab, showSheet, stepLab, visit } from "./lab.js";
 import { connectTest, leaveTest, showTest, testOf } from "./test.js";
 
 const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
@@ -209,7 +209,7 @@ function restore({ full, table }) {
 
 /** Every group but the first gets a column and a weight of its own. They begin at 0, so the model begins as it was. */
 function addGroups({ count }) {
-  another(`with ${count} groups`, (plan) => {
+  another(`with ${count} clusters`, (plan) => {
     const terms = (n) => Array.from({ length: n - 1 }, (_, k) => ` + u${k + 2}*g${k + 2}`).join("");
     for (const old of plan.data.added ?? []) plan.formula = plan.formula.replace(terms(old.count), "");
     plan.data.added = [{ kind: "groups", count }];
@@ -1187,6 +1187,7 @@ function firstModel(names, drawn) {
   Object.assign(plan, { formula: formula ?? `w0 + ${last.map((name, k) => `w${k + 1}*${name}`).join(" + ")}`, weights, fixed: [], off: {}, axes: null, sides: null, equations: [], loss: loss.formula, l1: 0, l2: drawn === "classes" ? 0.001 : 0, batch: 0, turn: null, steps: drawn ? 200 : 60, walkers: [{ algorithm: "LBFGS", settings: { ...fresh("LBFGS").settings, memory: 20 } }] });
   $("example-text").textContent = "";
   $("example").value = "";
+  plan.screens = forTable() ?? plan.screens;
   open(plan);
   changed();
 }
@@ -1273,16 +1274,19 @@ function recall() {
 }
 
 const TOUR = [
-  ["#screens", "Every thing has a screen", "What the model does, its mathematics, its cost, its rows. Point at something on one screen, and the others show the same. Drag a screen by its head: at an edge it makes a place of its own, in the middle a tab. The lines between them move."],
-  ["#shelf", "Take what you need", "Screens, whole layouts, examples and all simulations. Drag one onto the desk, or click it twice."],
-  ["#below", "What has happened", "Every step with its numbers, the checks, what went wrong, and everything you have changed. Click a change to go back to it. 1, 2 and 3 fold the panels, 0 takes all of them away."],
-  ["#bench", "Write your own model", "Open this line and click into the formula. Every name you make up is a weight that is learned. The cost beside it is yours to write as well, also with an equation in it."],
-  ["#data-part", "On your own data", "Make rows from a rule, or open a table of your own with any number of columns. It stays on this computer."],
-  ["#timeline", "One clock for all of them", "Play the training or go to any step. The chain on a screen lets it go its own way, and Step in here changes something in the middle."],
-  ["#example", "Or begin with an example", "A deep network, few rows and a law in one cost, or a differential equation."],
+  ["#screens", "Screens", "Prediction, cost surface and equations of the same model. Pointing at something in one screen marks it in the others. Drag a screen by its title: to an edge to split, to the middle for a tab."],
+  ["#shelf", "Library", "Screens, layouts, examples, data and all simulations. Drag one in, or double-click."],
+  ["#below", "Log, checks, history", "Values of every step, checks of the model, problems, and all changes. Click a change to restore it. Keys 1, 2 and 3 fold the panels, 0 hides all."],
+  ["#bench", "Model", "Open this line and edit the formula. Every new name becomes a trainable weight. The cost can be edited as well, including differential equations."],
+  ["#data-part", "Data", "Drop a CSV or Excel file anywhere, paste cells, draw points, or generate rows from a formula. Files stay on this computer."],
+  ["#timeline", "Time", "Play the training or select a step. The chain icon unlinks a screen from this bar. Change from here edits a run in the middle."],
+  ["#example", "Examples", "Neural network, physics-informed loss, differential equations and more."],
 ];
 
 showPages();
+// The address of a simulation leads here, and what stands behind the # is hers. See theme-first.js.
+const wanted = new URLSearchParams(location.search).get("show"), asIs = wanted && `${wanted}${location.hash}`;
+if (wanted) history.replaceState(null, "", location.pathname);
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
 begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, asked: (earlier) => asked(earlier ? state.earlier.plan : state.plan), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
@@ -1295,7 +1299,8 @@ if (kept) {
   if (found) state.table = { ...kept.table, columns: found };
 }
 open((linked && recall()) || (state.table && planOf(kept.plan)) || planOf(EXAMPLES[first][2]));
+if (wanted) visit(asIs);
 if (!linked && !state.table) { $("example").value = first; $("example-text").textContent = EXAMPLES[first][1]; }
 update(() => {
-  offerTour("playground", TOUR, !linked);
+  offerTour("playground", TOUR, !linked && !wanted);
 });

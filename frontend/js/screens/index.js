@@ -20,13 +20,15 @@ import { training } from "./training.js";
 export const SCREENS = [features, training, basins, loss, equation, maths, predictions, data, table, drawing, groups, compare, checks, ready, finder, odd, ...pages];
 
 /** What an equation begins with. It has no rows to look at. */
-export const SOLVING = { row: ["features", { column: ["equation", "loss"] }, { column: ["maths", "training"] }], sizes: [3, 2, 2] };
+export const SOLVING = { row: ["features", { column: ["equation", "maths"] }], sizes: [3, 2] };
 // The first one is there at the beginning.
 export const LAYOUTS = {
-  "Everything": { row: [{ column: ["features", { row: ["data", "predictions"] }], sizes: [3, 2] }, { column: ["maths", "training"], sizes: [3, 2] }], sizes: [5, 3] },
-  "What the model does": { row: ["features", "maths"], sizes: [2, 1] },
-  "Can I trust it": { row: ["checks", { column: ["predictions", "compare"] }] },
-  "The cost": { row: [{ column: ["loss", "training"] }, { column: ["maths", "features"] }] },
-  "The rows": { row: [{ column: [["data", { map: "umap" }], "odd"] }, { column: ["groups", "maths"] }] },
-  "Other methods": { row: [{ column: ["ready", "finder"] }, { column: ["groups", "maths"] }] },
+  "Start": { row: ["features", { column: ["maths", "training"] }], sizes: [3, 2] },
+  "Overview": { row: [{ column: ["features", { row: ["data", "predictions"] }], sizes: [3, 2] }, { column: ["maths", "training"], sizes: [3, 2] }], sizes: [5, 3] },
+  "Own data": { row: [{ column: ["table", "data"], sizes: [3, 2] }, { column: ["features", "maths"], sizes: [3, 2] }] },
+  "Validation": { row: ["checks", { column: ["predictions", "compare"] }] },
+  "Loss": { row: [{ column: ["loss", "training"] }, { column: ["maths", "features"] }] },
+  "PINN": { row: ["features", { column: ["equation", "loss"] }, { column: ["maths", "training"] }], sizes: [3, 2, 2] },
+  "Clusters and outliers": { row: [{ column: [["data", { map: "umap" }], "odd"] }, { column: ["groups", "maths"] }] },
+  "Baselines": { row: [{ column: ["ready", "finder"] }, { column: ["groups", "maths"] }] },
 };
