@@ -406,8 +406,8 @@ def test_any_equation_makes_its_network_and_its_conditions(page):
     page.locator("[name=show][value=map]").evaluate("radio => radio.click()")
     assert page.locator("#map").is_visible() and page.locator("#inside").is_hidden()
     # Another range moves the condition at its end.
-    page.get_by_label("To x", exact=True).fill("2")
-    page.get_by_label("To x", exact=True).blur()
+    page.get_by_label("End of x", exact=True).fill("2")
+    page.get_by_label("End of x", exact=True).blur()
     settle(page)
     assert "at(u, x, 2) = 0" in page.locator("#equation-list").evaluate(
         "list => [...list.querySelectorAll('input.as-text')].map(i => i.value)"
@@ -547,8 +547,8 @@ def test_the_training_of_an_equation_can_be_seen_from_inside(page):
 def test_a_long_range_can_grow_piece_by_piece(page):
     page.select_option("#example", "14")
     settle(page)
-    page.get_by_label("To t", exact=True).fill("5")
-    page.get_by_label("To t", exact=True).press("Tab")
+    page.get_by_label("End of t", exact=True).fill("5")
+    page.get_by_label("End of t", exact=True).press("Tab")
     settle(page)
     to_the_end(page)
     assert "up to 1" in page.locator("#numbers").inner_text()
@@ -575,8 +575,8 @@ def test_other_networks_say_whether_an_answer_can_be_trusted(page):
     trust = page.locator("#trust")
     assert "error against the numerical solution" in trust.inner_text()
     assert "bad" not in (trust.get_attribute("class") or "")
-    page.get_by_label("To t", exact=True).fill("5")
-    page.get_by_label("To t", exact=True).press("Tab")
+    page.get_by_label("End of t", exact=True).fill("5")
+    page.get_by_label("End of t", exact=True).press("Tab")
     settle(page)
     to_the_end(page)
     assert "Not reliable" in trust.inner_text() and "of the terms" in trust.inner_text()

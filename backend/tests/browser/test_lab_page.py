@@ -220,7 +220,7 @@ def test_the_list_leads_to_every_page(page, address):  # noqa: F811
     page.keyboard.press("Escape")
     expect(links.first).to_be_hidden()
     page.locator(".pages > details > summary").click()
-    page.locator(".pages details", has_text="Reinforcement learning").locator("summary").click()
+    page.locator(".pages details summary", has_text="Reinforcement learning").click()
     links.get_by_text("Multi-armed bandits").click()
     expect(page).to_have_title("Multi-armed bandits – ML-ViSSim")
 
