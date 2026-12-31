@@ -87,12 +87,12 @@ def ready(page):
 
 
 def ask(page, path, body=None):
-    """One request to the backend inside the page."""
+    """One request to Python inside the page, also if the answer lies beside it."""
     options = {"method": "POST", "body": json.dumps(body)} if body is not None else {}
     status, content = page.evaluate(
         """async ([path, options]) => {
-            const { send } = await import(new URL("js/core/transport.js", location.href).href);
-            const answer = await send(path, options);
+            const way = await import(new URL("js/core/transport.js", location.href).href);
+            const answer = await way.fromPython(path, options);
             return [answer.status, await answer.json()];
         }""",
         [path, options],
@@ -161,7 +161,7 @@ def test_every_page_opens_before_python_is_there(visitor, page, site):
         page.goto(site + name)
         page.wait_for_function(
             "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong,"
-            " #numbers .run, #results td, #ranking *, #answer *')",
+            " #numbers .run, #results td, #off td, #ranking *, #answer *')",
             timeout=20_000,
         )
         expect(page.locator("#message")).to_be_empty()
@@ -370,7 +370,9 @@ def test_formulas_and_notebooks_without_a_server(page, site):
     page.goto(site)
     ready(page)
     page.locator("#tab-worked").click()
-    expect(page.locator("#worked li").last).to_contain_text("w = w − rate · g")
+    # Nothing beside the page answers this, so it has to wait for Python.
+    worked = page.locator("#worked li").last
+    expect(worked).to_contain_text("w = w − rate · g", timeout=PATIENCE)
     with page.expect_download() as saved:
         page.locator("#notebook").click()
     assert len(json.loads(saved.value.path().read_text("utf-8"))["cells"]) > 10
@@ -519,7 +521,14 @@ def test_networks_with_and_without_equations_work_without_a_server(page, site):
 def test_a_visitor_without_the_internet_is_told(visitor, site):
     page = visitor.new_page()
     page.route("**/cdn.jsdelivr.net/**", lambda route: route.abort())
+    # What lies beside the page can be seen all the same. Everything else needs Python.
     page.goto(site)
+    ready(page)
+    expect(page.locator("#message")).to_be_empty()
+    page.locator("#tab-worked").click()
+    expect(page.locator("#worked-note")).to_contain_text("Python could not be loaded")
+    without_first_answers(page)
+    page.reload()
     expect(page.locator("#message")).to_contain_text("Python could not be loaded")
     expect(page.locator("#loading")).to_have_count(0)
     page.close()
