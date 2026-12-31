@@ -501,7 +501,7 @@ A network with up to 8 layers of 32 neurons, trained with backpropagation.
 
 ![Sixteen initializations, four of which solve the task](images/wall.png)
 
-![A sheet with two spirals is folded until a flat cut separates them](images/folding.gif)
+![A sheet with two spirals, folded by three layers until a flat cut separates them](images/folding.png)
 
 ### Digit recognition (CNN)
 
@@ -656,7 +656,7 @@ Agents learn to cross a maze. The height of a cell is its learned value.
 - The learned values, the true ones from value iteration, and the error between them.
 - The expected return of the learned policy is computed exactly, not estimated from episodes.
 
-![Lights cross a maze, some to the goal and some in circles](images/maze.png)
+![The learned value of every cell of a maze as its height, and the way to the goal](images/maze.png)
 
 ### Cart-pole control
 
