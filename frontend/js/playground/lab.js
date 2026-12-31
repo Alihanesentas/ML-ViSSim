@@ -88,7 +88,7 @@ export function showLab() {
   const model = { used: Object.keys(seen.columns).filter((name) => result.used.includes(name)), truth: result.truth, off: seen.y.reduce((most, v, i) => Math.max(most, Math.abs(v - first[i])), 0) / 2 || 1, color: runs[0].color,
     weights: [...result.learned, ...Object.keys(result.fixed)], off: plan.off ?? {}, earlier: earlier && { label: earlier.label, at: (step) => earlier.result.runs.map((run) => said(earlier, run, step)) },
     at: (step) => runs.map((run) => said({ result }, run, step)), before: (step) => earlier ? earlier.result.runs.map((run) => said(earlier, run, step)) : (plan.turn && step >= plan.turn.step ? old.map((run) => said({ result }, run, step)) : []) };
-  const run = runs[0], cost = costOf(result), { inside } = result, equation = result.solves && inside && { ...inside, texts: result.equations.map(({ text }) => text) };
+  const run = runs[0], cost = costOf(result), { inside } = result, equation = result.solves && inside && { ...inside, texts: result.equations.map(({ text }) => text), solution: result.solution };
   const lossParts = summands(cost, cost.length - 1), typed = topTerms(plan.loss);
   Object.assign(model, {
     // Where the first run ended, by name, for whoever wants to look closer at it.

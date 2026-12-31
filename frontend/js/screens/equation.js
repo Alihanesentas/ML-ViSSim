@@ -19,7 +19,7 @@ export const equation = {
       const lines = shown.flatMap((k) => [{ color: color(k), predict: (given, count) => told.sides[k]({ ...weights, ...given }, count) }, { color: color(k), faint: true, predict: (given, count) => told.sides[k]({ ...first, ...given }, count) }]);
       if (!lines.length) return desk.say("there is no law, only conditions");
       charts.show({ columns, at: held, lines, heights: told.heights, marked: marked?.name });
-      desk.say("left − right side, pale at the start");
+      desk.say("left − right side");
     },
     math({ equation: told, model, held, step }) {
       const { weights } = model.at(step)[0], given = { ...weights, ...held }, one = (run) => run(given, 1)[0], where = model.used.map((name) => `${name} = ${short(held[name], 3)}`).join(", ");

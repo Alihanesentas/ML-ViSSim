@@ -41,6 +41,18 @@ with open("/tmp/diabetes.csv", "w") as f:
     w = csv.writer(f); w.writerow([*d.feature_names, "target"]); w.writerows([[*map(lambda v: round(float(v), 5), x), y] for x, y in zip(d.data, d.target)])
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+    if which.startswith("checks"):
+        light = which == "checks-light"; page = opened(b, "checks", 1440, 900, light)
+        said = lambda: page.evaluate("[...document.querySelectorAll('.checks section')].map((n) => n.innerText.replace(/\\s+/g, ' '))")
+        def go(tag):
+            page.evaluate("desk.layout = [['checks', 3, 2], ['maths', 3, 1], ['features', 3, 1]]"); page.wait_for_timeout(1500)
+            for k in range(page.locator(".checks button:visible").count()): page.locator(".checks button:visible").first.click(); page.wait_for_timeout(200); page.wait_for_function("![...document.querySelectorAll('.checks section p')].some((p) => p.textContent === '…')", timeout=100000)
+            print("NOTE", tag, page.locator("[data-screen=checks] header p").inner_text(), said()); shot(page, "checks-" + tag)
+        step("friedman", lambda: go("friedman"))
+        def law(): page.select_option("#example", label="A spring that comes to rest"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); go("spring")
+        step("spring", law)
+        def growth(): page.select_option("#example", label="Growth to a limit"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); go("growth")
+        step("growth", growth)
     if which.startswith("law"):
         light = which == "law-light"; page = opened(b, "law", 1440, 900, light, plan=None); names = page.locator("#example option").all_inner_texts(); print("NOTE examples", names)
         math = lambda: page.evaluate("[...document.querySelectorAll('.maths > *')].map((n) => n.innerText.replace(/\\s+/g, ' '))")

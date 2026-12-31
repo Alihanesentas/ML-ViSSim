@@ -38,7 +38,7 @@ export const maths = {
       list.replaceChildren(...lines.map(({ key, lead, row, deep, opens, total }) => {
         if (lead !== undefined) { const node = element("h3", {}, lead); nodes.set(key, { node }); return node; }
         const name = element(opens ? "button" : "span", { class: "of", ...(opens ? { type: "button", "aria-expanded": String(opened.has(key)) } : {}) }), numbers = element("span", { class: "with" }), bar = element("i"), out = element("b");
-        const node = element("div", { class: total ? "term total" : "term", style: `--deep:${deep}` }, name, numbers, element("span", { class: "size", "aria-hidden": "true" }, bar), out);
+        const node = element("div", { class: `term${total ? " total" : ""}${!row.words && row.text.length > 18 ? " long" : ""}`, style: `--deep:${deep}` }, name, numbers, element("span", { class: "size", "aria-hidden": "true" }, bar), out);
         if (row.switch) node.append(element("button", { type: "button", class: "switch", "aria-pressed": String(row.switch.on), "aria-label": `${row.text} ${row.switch.on ? "on" : "off"}`, title: row.switch.on ? "Switch this term off and learn again" : "Switch it on again", onclick: () => nodes.get(key).row.switch.turn() }));
         name.append(row.words ? row.text : symbol(row.text));
         if (opens) name.addEventListener("click", () => { if (!opened.delete(key)) opened.add(key); render(); });
