@@ -15,6 +15,7 @@
 //   math(board): its equations with the numbers of this step, or nothing: [{ lead, rows, total }], as in core/algebra.js.
 //             A row can say what it means in the picture as `mark`. While somebody points at it, that is board.marked, and the
 //             other way round: a screen that puts { marked } on the desk lights up the rows with that key or that name
+//   step():   the step these equations belong to, if it is not the one on the board
 // and nothing else about it is known here. The list of all screens is index.js.
 import { ApiError, post } from "../core/api.js";
 import { drawing, element } from "../core/format.js";
@@ -96,22 +97,16 @@ export class Desk {
       keep: () => this.changed(),
       /** What the screen says that somebody has touched last, or else the first one that has something to say. */
       told: () => {
-        const found = this.#told();
-        if (one.from !== found?.id) { one.from = found?.id; this.looked(); }
-        return found;
+        const able = this.open.filter(({ screen, kind, aside }) => screen?.math && !kind.reads && !aside), chosen = able.find(({ id }) => id === this.board.chosen);
+        // Without a word the model speaks for itself, and so it does if there is nothing to calculate on the chosen screen.
+        const all = [...(chosen ? [chosen] : []), ...able.filter((one) => one !== chosen).sort((a, b) => b.kind.takes.includes("model") - a.kind.takes.includes("model"))];
+        for (const other of all) {
+          const board = this.#seenBy(other), equations = other.kind.takes.some((name) => !this.board[name]) ? null : other.screen.math(board);
+          if (equations?.length) return { title: other.kind.title, id: other.id, step: other.screen.step ? other.screen.step() : other.kind.time && !other.kind.counts ? board.step : null, equations };
+        }
+        return all.length ? { title: all[0].kind.title, id: all[0].id, step: null, equations: null } : null;
       },
     };
-  }
-
-  #told() {
-    const able = this.open.filter(({ screen, kind, aside }) => screen?.math && !kind.reads && !aside), chosen = able.find(({ id }) => id === this.board.chosen);
-    // Without a word the model speaks for itself, and so it does if there is nothing to calculate on the chosen screen.
-    const all = [...(chosen ? [chosen] : []), ...able.filter((one) => one !== chosen).sort((a, b) => b.kind.takes.includes("model") - a.kind.takes.includes("model"))];
-    for (const other of all) {
-      const board = this.#seenBy(other), equations = other.kind.takes.some((name) => !this.board[name]) ? null : other.screen.math(board);
-      if (equations?.length) return { title: other.kind.title, id: other.id, step: other.kind.time && !other.kind.counts ? board.step : null, equations };
-    }
-    return all.length ? { title: all[0].kind.title, id: all[0].id, step: null, equations: null } : null;
   }
 
   /** The screens that are seen now, each as the one that what it shows comes from: a screen that reads another one stands for that one. */
@@ -271,6 +266,9 @@ export class Desk {
     if (!one.host.parentElement) this.host.append(one.host);
     this.open.push(one);
     one.reach = this.#reach(one);
+    // Whom it reads is known as soon as it has read.
+    const { told } = one.reach;
+    one.reach.told = () => { const found = told(); if (one.from !== found?.id) { one.from = found?.id; this.looked(); } return found; };
     one.screen = one.kind.open(one.body, one.reach);
     for (const what of ["pointerdown", "focusin"]) one.host.addEventListener(what, () => this.#choose(one));
     this.watcher.observe(one.host);

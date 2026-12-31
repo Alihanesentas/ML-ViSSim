@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.told import equation, line
 from labs.lab import (
     Choice,
     Dial,
@@ -109,6 +110,7 @@ class Bayes:
         wide = reads @ spread
         self.shared = wide @ wide.T
         self.some = self.middle[:, None] + wide @ rng.normal(size=(NEURONS + 1, SEEN))
+        self.math = []
 
     def says(self, x):
         inner = np.tanh(np.outer(x, self.a) + self.b)
@@ -123,16 +125,58 @@ class Bayes:
 
     def learn(self, at, value):
         """One more measurement: whoever does not fit it becomes less likely."""
+        before, wide = self.middle[at], self.shared[at, at]
         line = self.shared[:, at] / (self.shared[at, at] + self.noise**2)
         self.middle = self.middle + line * (value - self.middle[at])
         wrong = value + self.noise * self.rng.normal(size=SEEN) - self.some[at]
         self.some = self.some + line[:, None] * wrong
         self.shared = self.shared - np.outer(line, self.shared[at])
+        self.math = _update(at, value, self.noise, before, wide, line[at], self)
         yield
 
     @property
     def unsure(self):
         return np.sqrt(np.diag(self.shared).clip(0))
+
+
+def _update(at, value, noise, before, wide, gain, one):
+    """What a measurement does to the answer at its own place."""
+    return [
+        equation(
+            f"Update with the measurement at x = {number(X[at])}",
+            line("K = V_old/(V_old + σ^2)", gain, V_old=wide, σ=noise),
+            line("m = m_old + K*(y - m_old)", one.middle[at], m_old=before, K=gain, y=value),
+            line("V = (1 - K)*V_old", one.shared[at, at], K=gain, V_old=wide),
+        )
+    ]
+
+
+def _spread(at, one):
+    """The mean of all networks at one place, and how far they are apart there."""
+    some, middle, wide = one.some[at], one.middle[at], one.shared[at, at]
+    n = len(some)
+    return [
+        equation(
+            f"Mean of {n} networks at x = {number(X[at])}",
+            [line(f"u_{k}/n", u / n, **{f"u_{k}": u, "n": n}) for k, u in enumerate(some, 1)],
+            total=("m", middle),
+        ),
+        equation(
+            "Their variance",
+            line("V = D/(n - 1)", wide, D=((some - middle) ** 2).sum(), n=n),
+        ),
+    ]
+
+
+def _next(at, one):
+    """How unsure the answer is where the next measurement goes, and what it would tell."""
+    wide = one.shared[at, at]
+    told = (one.shared[at] ** 2).sum()
+    return equation(
+        f"Next place, x = {number(X[at])}",
+        line("s_x = sqrt(V_x)", one.unsure[at], V_x=wide),
+        line("G = C/(V_x + σ^2)", told / (wide + one.noise**2), C=told, V_x=wide, σ=one.noise),
+    )
 
 
 STEPS, SMALL_NEURONS, FEW = 12, 24, 1e-4
@@ -189,6 +233,8 @@ class Many:
         self.middle = self.some.mean(axis=1)
         away = self.some - self.middle[:, None]
         self.shared = away @ away.T / (SEEN - 1)
+        at = self.at[-1] if self.at else PLACES // 2
+        self.math = _spread(at, self)
 
     def learn(self, at, value):
         self.at.append(at)
@@ -224,12 +270,14 @@ def _asked(kind, name, hidden, trust, how, count, noise, seed, own=()):
     count = len(own) or count
     for k in range(count + 1):
         after = own[k] if own and k < count else next_place(one, how, k, count, rng)
-        found.append((list(seen), one.middle, one.unsure, one.some, after))
+        told = [*one.math, _next(after, one)] if k < count else one.math
+        found.append((list(seen), one.middle, one.unsure, one.some, after, told))
         if k == count:
             break
         value = world.truth[after] + noise * rng.normal()
         ways = [
-            (list(seen), one.middle, one.unsure, one.some, None) for _ in one.learn(after, value)
+            (list(seen), one.middle, one.unsure, one.some, None, one.math)
+            for _ in one.learn(after, value)
         ]
         seen.append((after, value))
         # While the networks still learn, the new measurement can be seen already.
@@ -268,7 +316,7 @@ def _frames(s, kind):
         other["With as many adaptively chosen points"] = (
             f"error {percent(_off(there, ends[-1][1]))}"
         )
-    for step, (seen, middle, unsure, some, after) in enumerate(found):
+    for step, (seen, middle, unsure, some, after, told) in enumerate(found):
         off = _off(world, middle)
         inside = float((np.abs(middle - world.truth) <= 2 * unsure + 1e-9).mean())
         wide = 2 * float(np.sqrt((unsure**2).mean()))
@@ -308,6 +356,7 @@ def _frames(s, kind):
             }
             | other,
             box,
+            [*told, equation("Error against the true curve", line("E = sqrt(S/N)/s_0", off, S=((middle - world.truth) ** 2).sum(), N=PLACES, s_0=world.whole))],
         )  # fmt: skip
 
 

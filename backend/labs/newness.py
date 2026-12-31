@@ -6,6 +6,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.told import equation, largest, line, note
 from labs.front import ranks, room
 from labs.lab import (
     Choice,
@@ -311,7 +312,10 @@ def _frames(way, s):
         if seen.far[k] < max(near, REACHED) and (best is None or near >= REACHED or seen.long[k] < best[1]):  # fmt: skip
             best, near = (ways[:, k], float(seen.long[k])), min(near, float(seen.far[k]))
         mean = float(np.median(seen.far))
-        history.append((ways, seen, store, counts.copy(), best, near, one.found, one.tries, mean))
+        math = _told(way, s, k, ways, seen, store)
+        history.append(
+            (ways, seen, store, counts.copy(), best, near, one.found, one.tries, mean, math)
+        )
         if one.tries >= s.tries:
             break
     if len(history) == 1:
@@ -326,7 +330,7 @@ def _frames(way, s):
         words([(goal[0] + 0.05, goal[1])], ["goal"], color=2, size=13),
         words([(start[0] + 0.03, start[1] - 0.035)], ["start"], color="soft", size=12),
     ]
-    for k, (ways, seen, store, counted, best, near, found, tried, mean) in enumerate(history):
+    for k, (ways, seen, store, counted, best, near, found, tried, mean, math) in enumerate(history):
         if k not in wanted:
             continue
         reached = int(np.count_nonzero(counted))
@@ -358,7 +362,62 @@ def _frames(way, s):
                 "Cells reached, median": f"{fields} of {FIELDS**2}",
             },
             (0, 0, 1, 1),
+            math,
         )  # fmt: skip
+
+
+def _told(way, s, k, ways, seen, store):
+    """What the robot k, the nearest to the goal, is worth to the method."""
+    (x, y), (a, b) = seen.ends[k], MAZES[s.maze][2]
+    names = {"x": x, "g_x": a, "y": y, "g_y": b}
+    far = line("d = sqrt((x - g_x)^2 + (y - g_y)^2)", seen.far[k], **names)
+    found = [equation("Distance of the best robot to the goal", far)]
+    if way == "goal":
+        found.append(equation("Its fitness", line("F = -d", -seen.far[k], d=seen.far[k])))
+    if way == "elites":
+        steps = np.diff(ways[:, k], axis=0)
+        rows = [
+            line(f"sqrt(u_{i}^2 + v_{i}^2)", np.hypot(u, v), **{f"u_{i}": u, f"v_{i}": v})
+            for i, (u, v) in enumerate(steps, 1)
+        ]
+        lead = "Length of its path, step by step. The shortest path to a cell stays"
+        found.append(equation(lead, largest(rows, 6, seen.long[k]), total=("L", seen.long[k])))
+    if way not in ("new", "both", "local"):
+        return found
+    known = seen.ends if store is None else np.concatenate([seen.ends, store])
+    new, gap = fresh(seen.ends, known), np.sort(np.linalg.norm(known - seen.ends[k], axis=1))
+    count = min(NEAR + 1, len(known))
+    rows = [
+        line(f"d_{i}/n", d / (count - 1), **{f"d_{i}": d, "n": count - 1})
+        for i, d in enumerate(gap[1:count], 1)
+    ]
+    lead = f"Its novelty: mean distance to the {count - 1} nearest final positions"
+    found.append(equation(lead, largest(rows, 6, new[k]), total=("ν", new[k])))
+    if way == "both":
+        names = {
+            "w": s.new,
+            "ν": new[k],
+            "ν_min": new.min(),
+            "ν_max": new.max(),
+            "d_min": seen.far.min(),
+            "d_max": seen.far.max(),
+            "d": seen.far[k],
+        }
+        text = "F = w*(ν - ν_min)/(ν_max - ν_min) + (1 - w)*(d_max - d)/(d_max - d_min)"
+        found.append(
+            equation(
+                "Its fitness, both parts from 0 to 1",
+                line(text, by_both(seen, known, s)[k], **names),
+            )
+        )
+    if way == "local":
+        near = np.argsort(np.linalg.norm(seen.ends - seen.ends[k], axis=1), kind="stable")[
+            1 : NEAR + 1
+        ]
+        beaten = (seen.long[near] > seen.long[k] + 1e-9).sum()
+        lead = "Its local competition: neighbors with a longer path"
+        found.append(equation(lead, note(f"of {len(near)} neighbors", beaten)))
+    return found
 
 
 SAYS = {

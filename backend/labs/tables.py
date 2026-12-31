@@ -3,6 +3,7 @@
 import numpy as np
 
 from core.errors import InvalidInput
+from core.told import equation, line, terms
 from labs.lab import Dial, Example, Frame, Lab, Method, cells, number, shown, words
 
 ROWS, COLUMNS = 18, 24
@@ -34,7 +35,7 @@ def _frames(s, steps):
         cells(whole, [0.1, -0.2, 4.75, 2.75], alpha=1),
         labels,
     ]
-    for step, say, rows, columns in steps(known, seen):
+    for step, say, rows, columns, how in steps(known, seen):
         guess = rows @ columns.T
         inside = float(np.sqrt(np.mean((guess - seen)[known] ** 2)))
         outside = float(np.sqrt(np.mean((guess - whole)[~known] ** 2)))
@@ -59,7 +60,40 @@ def _frames(s, steps):
                 "Parameters": str(rows.size + columns.size),
             },
             BOX,
+            [*how, *_entry(rows, columns, whole, known, outside)],
         )
+
+
+def _entry(rows, columns, whole, known, error):
+    """The first missing entry as it is predicted, and the error over all of them."""
+    i, j = np.argwhere(~known)[0]
+    off = ((rows @ columns.T - whole)[~known] ** 2).sum()
+    return [
+        terms(
+            f"Missing entry, row {i + 1}, column {j + 1}",
+            "u_{}*v_{}",
+            zip(rows[i], columns[j], strict=True),
+            ("y", rows[i] @ columns[j]),
+        ),
+        equation(
+            "Error over the missing entries", line("E = sqrt(S/N)", error, S=off, N=(~known).sum())
+        ),
+    ]
+
+
+def _solved(other, known, seen, price, found, what):
+    """The first of the equations that the first row, or column, has been solved from."""
+    near, right = other[known[0]], seen[0][known[0]]
+    left = near.T @ near + price * np.eye(near.shape[1])
+    pairs = zip(left[0], found[0], strict=True)
+    return [
+        terms(
+            f"First normal equation of {what} 1, solved for its factors c",
+            "A_{}*c_{}",
+            pairs,
+            ("b", near[:, 0] @ right),
+        )
+    ]
 
 
 def _begin(s):
@@ -81,17 +115,20 @@ def alternating(s):
 
     def steps(known, seen):
         rows, columns = _begin(s)
-        yield 0, "Every row and every column starts with a few random factors.", rows, columns
+        yield 0, "Every row and every column starts with a few random factors.", rows, columns, []
         for step in range(1, 2 * s.rounds + 1):
             if step % 2:
                 rows = solve(columns, known, seen)
+                how = _solved(columns, known, seen, s.price + 1e-9, rows, "row")
             else:
                 columns = solve(rows, known.T, seen.T)
+                how = _solved(rows, known.T, seen.T, s.price + 1e-9, columns, "column")
             yield (
                 step,
                 f"The {'columns' if step % 2 else 'rows'} are fixed, and the factors of all {'rows' if step % 2 else 'columns'} are solved by least squares.",
                 rows,
                 columns,
+                how,
             )
 
     yield from _frames(s, steps)
@@ -105,7 +142,7 @@ def one_by_one(s):
         rng, places = np.random.default_rng(s.seed + 1), np.argwhere(known)
         # Every place carries its share of the price of its row and its column.
         in_row, in_column = known.sum(axis=1), known.sum(axis=0)
-        keep = shown(s.epochs, 60)
+        keep, how = shown(s.epochs, 60), []
         for epoch in range(s.epochs + 1):
             if epoch in keep:
                 yield (
@@ -113,12 +150,28 @@ def one_by_one(s):
                     "For one known entry after the other, the factors of its row and its column take a small gradient step.",
                     rows.copy(),
                     columns.copy(),
+                    how,
                 )
             for i, j in places[rng.permutation(len(places))] if epoch < s.epochs else ():
                 missed = seen[i, j] - rows[i] @ columns[j]
-                row = rows[i].copy()
+                row, column = rows[i].copy(), columns[j].copy()
                 rows[i] += s.rate * (missed * columns[j] - s.price * row / in_row[i])
                 columns[j] += s.rate * (missed * row - s.price * columns[j] / in_column[j])
+            if epoch < s.epochs:
+                step = {
+                    "u_old": row[0],
+                    "η": s.rate,
+                    "e": missed,
+                    "v_old": column[0],
+                    "λ": s.price,
+                    "n": in_row[i],
+                }
+                how = [
+                    equation(
+                        f"Last update of the epoch, first factor of row {i + 1}",
+                        line("u_new = u_old + η*(e*v_old - λ*u_old/n)", rows[i][0], **step),
+                    )
+                ]
 
     yield from _frames(s, steps)
 

@@ -212,7 +212,7 @@ def test_the_line_at_the_top_speaks_of_what_is_seen(lab):
     added(lab, "All rows with their values")
     assert seen(lab) == ["table"]
     expect(formula).to_be_hidden()
-    expect(bearer).to_have_text(re.compile("Data.*rows, 10 columns"))
+    expect(bearer).to_have_text(re.compile("Data.*rows, 10 features"))
     bearer.tap()
     expect(lab.locator("#data-part .switch")).to_be_visible()
 
@@ -233,11 +233,11 @@ def test_a_simulation_is_played_by_the_only_button_that_is_seen(lab):
 
 def test_the_settings_say_whose_they_are_beside_a_simulation(lab):
     foot(lab, "Settings")
-    expect(lab.locator("#whose")).to_be_hidden()
+    expect(lab.locator("#set-note")).to_be_hidden()
     foot(lab, "Settings")
     added(lab, "Q-learning")
     foot(lab, "Settings")
-    lab.locator("#whose").tap()
+    lab.locator("#set-note").tap()
     expect(lab.locator("[data-screen=maze]")).to_have_class(re.compile("full"))
 
 

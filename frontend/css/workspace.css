@@ -224,7 +224,7 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
   #shelf { display: flex !important; position: fixed; z-index: 12; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); margin: 0; padding: 12px; background: var(--page); box-shadow: var(--lift); transition: transform .2s var(--ease), visibility .2s; }
   [data-lab]:not([data-right=open]) #shelf { transform: translateX(100%); visibility: hidden; }
 }
-#foot, #behind, .grip, #whose { display: none; }
+#foot, #behind, .grip, #set-note { display: none; }
 @media (min-width: 761px) { [data-lab] #bench:not(.folded) { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); } [data-lab] .goal .switch { flex-wrap: wrap; } }
 /* Data that comes in */
 #drop-here { position: fixed; inset: 10px; z-index: 30; display: grid; place-items: center; pointer-events: none; border: 2px dashed var(--ink); background: color-mix(in srgb, var(--panel) 86%, transparent); }

@@ -47,6 +47,10 @@ export const page = (name, title, address, group = "With their own example", abo
       new MutationObserver(count).observe(bar, { attributes: true, attributeFilter: ["max"] });
       const now = inside.getElementById("now");
       if (now) new MutationObserver(says).observe(now, { childList: true, characterData: true, subtree: true });
+      // The page says the equations of its step itself: core/told.js. Whoever touches it wants to read them.
+      frame.contentWindow.addEventListener("told", () => desk.again());
+      inside.addEventListener("pointerdown", () => host.dispatchEvent(new Event("pointerdown", { bubbles: true })));
+      if (navigator.userActivation?.isActive) host.dispatchEvent(new Event("focusin", { bubbles: true }));
       lay();
       count();
     } });
@@ -80,7 +84,8 @@ export const page = (name, title, address, group = "With their own example", abo
     host.append(frame);
     new ResizeObserver(lay).observe(host);
     desk.say("loading");
-    return { show({ step }) {
+    const told = () => frame.contentWindow?.told?.() ?? null;
+    return { math: () => told()?.equations ?? null, step: () => told()?.step ?? null, show({ step }) {
       lay();
       if (!bar || step === shown) return;
       shown = step;

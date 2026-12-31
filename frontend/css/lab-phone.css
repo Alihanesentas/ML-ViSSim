@@ -58,7 +58,7 @@
   :where([data-lab]) .own-bar { padding: 0 8px 0 4px; }
   :where([data-lab]) .own-bar button { width: 44px; height: 44px; }
   /* Then it is the only one that plays, and looks like it. */
-  :where([data-lab][data-own-time]) .own-bar button { background: var(--press); color: var(--on-press); }
+  :where([data-lab][data-own-time]) .own-bar button, :where([data-lab][data-own-time]) .own-bar button:hover:not(:disabled) { background: var(--press); color: var(--on-press); }
   :where([data-lab]) .own-bar select { height: 44px; font-size: 16px; }
   :where([data-lab]) .body.profiles { overflow-y: auto; scrollbar-width: none; margin: 6px 12px 4px; }
   :where([data-lab]) .begin, :where([data-lab]) .checks button { height: 44px; font-size: 15px; }
@@ -119,8 +119,8 @@
   :where([data-lab]) #tour-note::before { display: none; }
   :where([data-lab]) #tour-note button, :where([data-lab]) #tour-note button:last-child { height: 44px; min-width: 44px; }
   [data-lab] #setup > select { height: 50px; margin: 0; padding: 0 44px 0 16px !important; background-color: transparent; border: 0; border-top: 1px solid var(--line); }
-  [data-lab] #whose:not([hidden]) { display: block; width: 100%; height: auto; min-height: 44px; margin: 0; padding: 10px 16px; border: 0; border-top: 1px solid var(--line); background: none; font-size: 14px; line-height: 1.4; text-align: left; white-space: normal; }
-  :where([data-lab]) #whose u { text-underline-offset: 3px; }
+  [data-lab] #set-note:not([hidden]) { display: block; width: 100%; height: auto; min-height: 44px; margin: 0; padding: 10px 16px; border: 0; border-top: 1px solid var(--line); background: none; font-size: 14px; line-height: 1.4; text-align: left; white-space: normal; }
+  :where([data-lab]) #set-note u { text-underline-offset: 3px; }
   :where([data-lab]) #run-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
   :where([data-lab]) #run-acts button { flex: 1 1 auto; height: 44px; font-size: 15px; }
   [data-lab] #setup > #example-text:not(:empty) { margin: 0; border: 0; padding: 2px 16px; font-size: 14px; }

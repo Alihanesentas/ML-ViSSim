@@ -12,6 +12,7 @@ import numpy as np
 from models.denoiser import Denoiser
 from models.layers import Adam
 from services.data.shapes import Shape
+from services.diffusion import diffusion_equations as math
 
 MOMENTS = 8
 ENOUGH = 4000  # points on which the loss is measured
@@ -126,24 +127,32 @@ def levels(noise_steps: int, steps: int) -> np.ndarray:
     return even.round().astype(int)
 
 
-def add_noise(plan: Plan, count: int) -> np.ndarray:
-    """Real points on their way into the noise, one step after the other: (steps + 1, count, 2)."""
+def add_noise(plan: Plan, count: int, tell: list | None = None) -> np.ndarray:
+    """Real points on their way into the noise, one step after the other: (steps + 1, count, 2).
+    `tell` gets the equations of every step for the first point."""
     rng = np.random.default_rng([plan.data_seed, 2])
     left = kept(plan.schedule, plan.noise_steps)
     path = [plan.points()[:count]]
-    for part in left[1:] / left[:-1]:
+    for t, part in enumerate(left[1:] / left[:-1], 1):
         fresh = rng.normal(size=path[0].shape)
         path.append(np.sqrt(part) * path[-1] + np.sqrt(1 - part) * fresh)
+        if tell is not None:
+            tell.append(math.noised(part, path[-2][0], fresh[0], path[-1][0], t))
     return np.array(path)
 
 
 def take_noise_away(
-    noise_in: Callable[[np.ndarray, int], np.ndarray], left: np.ndarray, walk: Walk, most: float
+    noise_in: Callable[[np.ndarray, int], np.ndarray],
+    left: np.ndarray,
+    walk: Walk,
+    most: float,
+    tell: list | None = None,
 ) -> np.ndarray:
     """The whole way of every point, from pure noise to the shape: (steps + 1, points, 2).
 
     `noise_in(x, t)` is the noise somebody sees in the points at step t. The guess of the clean
-    point stays between -most and most, the range of the real points, as is usual.
+    point stays between -most and most, the range of the real points, as is usual. `tell` gets the
+    equations of every step for the first point.
     """
     rng = np.random.default_rng([walk.seed, 3])
     share = WALKS[walk.kind][1]
@@ -151,14 +160,21 @@ def take_noise_away(
     path, stands = [x], levels(left.size - 1, walk.steps)
     for t, after in zip(stands, stands[1:], strict=False):
         now, then = left[t], left[after]
-        guess = (x - np.sqrt(1 - now) * noise_in(x, t)) / np.sqrt(now)
+        before, seen, fresh = x, noise_in(x, t), None
+        guess = (x - np.sqrt(1 - now) * seen) / np.sqrt(now)
         guess = np.clip(guess, -most, most)
         noise = (x - np.sqrt(now) * guess) / np.sqrt(1 - now)
         spread = share * np.sqrt((1 - then) / (1 - now) * (1 - now / then))
         x = np.sqrt(then) * guess + np.sqrt(max(1 - then - spread**2, 0)) * noise
         if share:
-            x = x + spread * rng.standard_normal(x.shape)
+            fresh = rng.standard_normal(x.shape)
+            x = x + spread * fresh
         path.append(x)
+        if tell is not None:
+            first = [
+                None if one is None else one[0] for one in (before, seen, guess, noise, fresh, x)
+            ]
+            tell.append(math.denoised(now, then, most, spread, *first, t))
     return np.array(path)
 
 
