@@ -199,3 +199,27 @@ def test_the_formula_says_where_it_is_seen_beside_a_simulation(lab):
     expect(page.locator("#small-formula")).to_be_visible()
     page.evaluate("desk.close(desk.open.find(({ kind }) => kind.name === 'maze'))")
     expect(bearer).to_be_hidden()
+
+
+def test_the_shelf_is_ordered_by_what_somebody_wants_to_do(lab):
+    page = lab()
+    ready(page)
+    page.locator("#plus").click()
+    shelf = page.locator("#shelf")
+    names = shelf.locator("summary").all_text_contents()
+    assert names[:4] == ["New data", "Model", "Validation", "Data"]
+    assert {"Regression", "Clustering", "Time series"} < set(names)
+    assert not any("imulation" in name or re.search(r"\d", name) for name in names)
+    shelf.locator("summary", has_text="Clustering").click()
+    group = shelf.locator("details", has=page.locator("summary", has_text="Clustering"))
+    words = group.locator(".good").all_text_contents()
+    assert words == ["Clusters", "Clustering", "Hierarchical and spectral clustering"]
+    everything = page.evaluate(
+        """async () => (await import("/js/screens/index.js")).SCREENS.length"""
+    )
+    assert (
+        page.evaluate(
+            "[...document.querySelectorAll('#shelf .good')].filter((one) => one.kind).length"
+        )
+        == everything
+    )

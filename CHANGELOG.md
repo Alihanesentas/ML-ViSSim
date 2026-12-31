@@ -12,7 +12,8 @@ and the results are compared with other programs, published values and exact ans
   marks it in the others. It begins with the prediction along every feature, the terms of the prediction with their values, and the
   trajectory on the cost surface. Screens are added with the plus or dragged in, split, stacked and closed. There are 16 of them, among
   them the loss and its terms, the residual of an equation, basins of attraction, a projection by PCA, UMAP or t-SNE, clusters, outliers,
-  baseline models, cross-validation and a formula search. All other simulations open in the lab as well, with their old addresses.
+  baseline models, cross-validation and a formula search. The library is ordered by what one wants to do, from
+  regression and clustering to time series, and the old addresses of all pages open in the lab.
 - **The lab on a phone:** one screen at a time fills the window, with the names of the others above it. The time, the settings, the library
   and the log stand at the foot, and the last three come from below and are pulled down again. The line at the top always speaks of
   the screen that is seen: the formula of the model, the data, or the name of a simulation.

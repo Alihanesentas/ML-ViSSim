@@ -38,7 +38,7 @@ export function begin(given) {
   document.querySelector("#setup header").append(panels.fold("left"));
   main.append(
     stripOf("rail-left", "Settings, folded", panels.fold("left"), [["Examples", "M5 4h14v16l-7-4-7 4z", settings("example")], ["Data", "M4 5h16v14H4zM4 10h16M10 5v14", settings("data-part")], ["Training", "M4 6c6 0 5 12 16 12M20 18l-3-3M20 18l-3 3", settings("walkers")], ["Initial weights", "M4 7h8M16 7h4M4 17h3M11 17h9M14 4.5v5M9 14.5v5", settings("weights")]]),
-    stripOf("rail-right", "Shelf, folded", panels.fold("right"), [["Screens", "M4 5h16v14H4zM12 5v14M12 12h8", offer("screens")], ["Layouts", "M4 5h7v14H4zM14 5h6v6h-6zM14 14h6v5h-6z", offer("layouts")], ["Examples", "M5 4h14v16l-7-4-7 4z", offer("examples")], ["Simulations", "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M4 12h16M12 4c-5 5-5 11 0 16M12 4c5 5 5 11 0 16", offer("simulations")]]),
+    stripOf("rail-right", "Shelf, folded", panels.fold("right"), [["Screens", "M4 5h16v14H4zM12 5v14M12 12h8", offer("screens")], ["Layouts", "M4 5h7v14H4zM14 5h6v6h-6zM14 14h6v5h-6z", offer("layouts")], ["Examples", "M5 4h14v16l-7-4-7 4z", offer("examples")]]),
     element("button", { type: "button", id: "bring-back", title: "Bring the panels back (0)", "aria-label": "Bring the panels back", onclick: () => panels.hide(false) }, icon("M4 5h16v14H4zM9 5v14M9 14h11")));
   // The settings are those of the model, also while a simulation is seen on a phone.
   $("example").before(element("button", { type: "button", id: "set-note", hidden: true, onclick: () => { panels.set("left", false); bearing?.(); } }));
@@ -93,9 +93,9 @@ const ofModel = ({ kind }) => !kind.whole && !kind.counts && ["model", "training
 function showBearer(toData) {
   if (!desk) return;
   const { seen, board, dock } = desk, line = $("bearer"), narrow = dock.narrow.matches, other = seen.map(({ source }) => source).find(({ kind }) => kind.whole), [only] = narrow ? seen : [];
-  const kind = only && !ofModel(only.source) && !only.source.kind.reads ? (only.source.kind.whole ? "simulation" : board.table ? "data" : "") : "", rows = board.table?.y.length;
+  const kind = only && !ofModel(only.source) && !only.source.kind.reads ? (only.source.kind.whole ? "simulation" : board.table ? "data" : "") : "", rows = board.sheet?.sheet.rows.length ?? board.table?.y.length;
   let words = [], title = "";
-  if (kind === "simulation") [words, title] = [[only.source.host.querySelector("h2").textContent, "own example"], "A simulation with its own example. Tap for all of its settings"];
+  if (kind === "simulation") [words, title] = [[only.source.host.querySelector("h2").textContent, "own example"], "It has its own example. Tap for all of its settings"];
   else if (kind === "data") [words, title] = [["Data", `${rows} rows, ${Object.keys(board.table.columns).length} features`], "Open the data in the settings"];
   else if (!narrow && other) { const names = [...new Set(seen.filter(({ source }) => ofModel(source)).map((one) => one.kind.title))]; words = ["", names.length ? `Shown in ${names.join(", ")}` : "Shown on no open screen"]; }
   const said = JSON.stringify([kind, words]);
