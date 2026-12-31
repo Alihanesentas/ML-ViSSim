@@ -39,7 +39,7 @@ def _forward(net, w, seen) -> list[dict]:
     rows = [row for _, row in sorted(rows, key=lambda one: one[0])]
     rest = float(z - shifts[0] - sum(row["value"] for row in rows))
     if len(hidden) > FEW:
-        rows.append(note(f"{len(hidden) - FEW} smaller terms", rest))
+        rows.append(note(f"{len(hidden) - FEW} more terms", rest))
     chance = float(sigmoid(z))
     loss = float(np.logaddexp(0, -z if y else z))
     return [

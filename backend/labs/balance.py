@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.told import equation, largest, line
 from labs.lab import (
     Choice,
     Dial,
@@ -309,16 +310,16 @@ def _frames(s, way):
         key = None
         tilts = np.array([60, 40, 30, 20] if s.begin == "up" else [177, 150, 130, 110])
         starts[2] = np.radians(tilts)
-        rides = [ride(Driver(), starts, LONG, s.late, s.tip, s.push)]
+        drivers = [Driver()]
+        rides = [ride(drivers[0], starts, LONG, s.late, s.tip, s.push)]
         names = [f"start at {tilt}°" for tilt in tilts]
         facts["Practice"] = "none"
     else:
         key = (way, s.rounds, np.radians(s.far), s.seed)
         kept, each = _kept(*key)
         after = [0, s.rounds // 4, s.rounds // 2, s.rounds]
-        rides = [
-            ride(Driver(kept[at]), starts[:, [0]], LONG, s.late, s.tip, s.push) for at in after
-        ]
+        drivers = [Driver(kept[at]) for at in after]
+        rides = [ride(one, starts[:, [0]], LONG, s.late, s.tip, s.push) for one in drivers]
         names = [f"after {at} iterations" if at else "untrained" for at in after]
         facts["Practice time"] = _time(each * s.rounds)
         facts["Weights of the network"] = str(PARTS[-1])
@@ -349,7 +350,68 @@ def _frames(s, way):
             },
             {"Time": f"{now:.1f} s", "Poles upright now": f"{up[k].sum()} of {LANES}"} | facts,
             scene.box,
+            _told(drivers[-1], paths[:, :, -1], forces[:, -1], k, s),
         )
+
+
+def _told(driver, path, forces, k, s):
+    """The last step of the lowest cart: its force, from what was seen, and what it did to cart and pole."""
+    found = [
+        equation(
+            "Height of the tip above the cart", line("h = cos(θ)", np.cos(path[k, 2]), θ=path[k, 2])
+        )
+    ]
+    if not k or np.abs(path[k - 1, 0]) >= RAIL:
+        return found
+    seen, state, push = path[max(k - 1 - s.late, 0)], path[k - 1].copy(), forces[k]
+    x, v, tilt, turn = seen
+    if driver.weights is None:
+        names = {
+            "g_x*x": (gains()[0], x),
+            "g_v*v": (gains()[1], v),
+            "g_θ*θ_s": (gains()[2], tilt),
+            "g_ω*ω_s": (gains()[3], turn),
+        }
+        rows = [
+            line(text, a * b, **dict(zip(text.split("*"), (a, b), strict=True)))
+            for text, (a, b) in names.items()
+        ]
+        whole = sum(row["value"] for row in rows)
+        first = equation("Linear regulator: gains times state", rows, total=("u", whole))
+        last = line(f"F = max(-{STRONG:g}, min({STRONG:g}, -u))", push, u=whole)
+    else:
+        a, b, c, d = (driver.weights[i:j] for i, j in zip(PARTS, PARTS[1:], strict=False))
+        sees = np.array([x / 2, v / 3, np.sin(tilt), np.cos(tilt), turn / 4])
+        inner = np.tanh(sees @ a.reshape(5, 12) + b)
+        whole = inner @ c + d[0]
+        rows = [
+            line(f"w_{i}*h_{i}", p * q, **{f"w_{i}": p, f"h_{i}": q})
+            for i, (p, q) in enumerate(zip(c, inner, strict=True), 1)
+        ]
+        first = equation(
+            "Output neuron of the controller",
+            largest(rows, 6, inner @ c),
+            line("b", d[0]),
+            total=("u", whole),
+        )
+        last = line(f"F = {STRONG:g}*tanh(u)", push, u=whole)
+    for i, at in enumerate(PUSHES):
+        if k - 1 == round(at / STEP):
+            state[3] += s.push * (-1) ** i
+    _v, speeds, _turn, turns = pulled(state, push, s.tip)
+    names = {"θ_1": state[2], "ω_1": state[3]}
+    moves = equation(
+        "Acceleration of the cart and of the pole",
+        line(
+            "a = (F + m*sin(θ_1)*(ω_1^2 - 9.81*cos(θ_1)))/(1 + m*sin(θ_1)^2)",
+            speeds,
+            F=push,
+            m=s.tip,
+            **names,
+        ),
+        line("α = 9.81*sin(θ_1) - a*cos(θ_1)", turns, θ_1=state[2], a=speeds),
+    )
+    return [first, equation("Force on the cart", last), moves, *found]
 
 
 def _time(seconds):
