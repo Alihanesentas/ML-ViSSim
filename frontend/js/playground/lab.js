@@ -85,6 +85,15 @@ export function visit(address) {
   return true;
 }
 
+/** Brings a screen to the front, and puts it on the desk if it is not there. */
+export function showScreen(name, settings) {
+  const one = desk.open.find(({ kind, aside }) => kind.name === name && !aside) ?? desk.add(name);
+  Object.assign(one.settings, settings);
+  desk.put({ model: desk.board.model });
+  if (matchMedia("(max-width: 640px), (max-width: 950px) and (max-height: 480px)").matches) panels.set("left", false);
+  desk.point(one.id);
+}
+
 /** Whoever brings a table wants to see it. Only a desk that nobody has arranged yet makes room for it by itself. */
 export function forTable() {
   if (alone) return null;
@@ -178,7 +187,7 @@ export function showLab() {
   if (sign !== before || columns.length !== Object.keys(desk.board.table.columns).length) {
     const same = sign === before;
     before = sign;
-    const table = { ...seen, fresh: result.new, own: columns.slice(0, columns.length - added.reduce((sum, { count }) => sum + count - 1, 0)), spans: Object.fromEntries(Object.entries(seen.columns).map(([name, xs]) => [name, [Math.min(...xs), Math.max(...xs)]])) }, row = same ? desk.board.row : middleRow(seen.columns, seen.y.length);
+    const table = { ...seen, fresh: result.new, rows: result.rows, valid: result.valid && { ...result.valid, count: result.valid_rows }, own: columns.slice(0, columns.length - added.reduce((sum, { count }) => sum + count - 1, 0)), spans: Object.fromEntries(Object.entries(seen.columns).map(([name, xs]) => [name, [Math.min(...xs), Math.max(...xs)]])) }, row = same ? desk.board.row : middleRow(seen.columns, seen.y.length);
     Object.assign(things, { table, ...(same ? {} : { given: {} }), row, held: rowOf(table, row), moved: false });
   }
   const first = said({ result }, runs[0], 0).predict(seen.columns, seen.y.length);
@@ -193,7 +202,7 @@ export function showLab() {
   const lossParts = summands(cost, cost.length - 1), typed = topTerms(plan.loss);
   Object.assign(model, {
     // Where the first run ended, by name, for whoever wants to look closer at it.
-    run, ended: Object.fromEntries(result.learned.map((name, i) => [name, run.path.at(-1)[i]])), last: run.path.length - 1, weightsAt: (step) => Object.fromEntries(result.learned.map((name, i) => [name, run.path[Math.min(step, run.path.length - 1)][i]])),
+    run, ended: Object.fromEntries(result.learned.map((name, i) => [name, run.path.at(-1)[i]])), last: run.path.length - 1, curves: runs.map(({ name, color, cost, valid }) => ({ name, color, cost, valid })), weightsAt: (step) => Object.fromEntries(result.learned.map((name, i) => [name, run.path[Math.min(step, run.path.length - 1)][i]])),
     costs: run.cost, cost: (step) => ({ program: cost, kept: () => result.costs({ ...said({ result }, run, step).weights, ...seen.columns, y: seen.y }, seen.y.length) }),
     // The penalties come last. If the others are as many as somebody has typed, each can go by itself.
     lossNames: () => lossParts.map(({ at, sign }, n) => { const penalty = n - (lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0)); return penalty < 0 ? { text: typed.length === n - penalty ? factorOf(typed[n]).whole : `${sign < 0 ? "-" : ""}${written(cost, at, sign < 0 ? 2 : 0)}` } : penalty === 0 && plan.l1 ? { text: "lambda*abs(w)", label: "penalty L1" } : { text: "lambda*abs(w)^2", label: "penalty L2" }; }),
