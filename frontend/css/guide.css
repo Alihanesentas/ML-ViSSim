@@ -63,5 +63,6 @@ article .words { columns: 3; column-gap: 32px; padding: 0; list-style: none; max
   .top { padding: 28px 0; }
   .top #theme { top: 20px; }
   article .words { columns: 2; }
-  .open a, section details summary { display: inline-block; padding: 6px 0; }
+  .open a { display: inline-block; padding: 6px 0; }
+  section details summary { padding: 6px 0; }
 }

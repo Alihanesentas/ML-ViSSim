@@ -257,13 +257,13 @@ def _to_the_best(rng, group, heights, old, forces, mixes, share):
     count, n = group.shape
     best = np.maximum(2, np.round(np.broadcast_to(share, count) * count))
     lead = group[np.argsort(heights)[(rng.random(count) * best).astype(int)]]
-    a, b, _c = _three(rng, count)
-    # The second one may also be somebody who was beaten before.
+    own, a = np.arange(count), _three(rng, count)[0]
+    # The second one may also be somebody who was beaten before. All but those two are equally likely.
     pool = np.concatenate([group, old])
-    far = rng.integers(len(pool), size=count)
-    clash = (far == np.arange(count)) | (far == a)
-    second = np.where(clash[:, None], group[b], pool[far])
-    made = group + forces[:, None] * (lead - group) + forces[:, None] * (group[a] - second)
+    far = rng.integers(len(pool) - 2, size=count)
+    far += far >= np.minimum(own, a)
+    far += far >= np.maximum(own, a)
+    made = group + forces[:, None] * (lead - group) + forces[:, None] * (group[a] - pool[far])
     # Beyond the edge it stops half way between the edge and where it came from.
     made = np.where(
         made > EDGE, (EDGE + group) / 2, np.where(made < -EDGE, (group - EDGE) / 2, made)

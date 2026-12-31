@@ -31,6 +31,8 @@ body { padding: 0 max(20px, calc(50vw - 600px)) 56px; font-size: 16px; }
 .card:hover h2 { text-decoration: underline; text-underline-offset: 3px; }
 .card h2 { margin: 0 0 2px; font-size: 16px; }
 .card p { margin: 0; color: var(--soft); font-size: 14px; }
+footer { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+footer a { color: inherit; text-underline-offset: 3px; }
 a:focus-visible { outline: 2px solid var(--run-1); outline-offset: 2px; }
 .open h2 { margin: 34px 0 12px; font-size: 24px; }
 .open { max-width: 46em; margin-top: 40px; }
