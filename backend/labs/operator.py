@@ -182,7 +182,8 @@ def _deep(s, push, fresh):
         parts = much * shapes * net.size / np.sqrt(SHAPES)
         some = parts[:, np.argsort(-np.abs(parts).max(axis=0))[:6]].T
         answer = net(push[None]).data[0] * net.size
-        at = int(np.abs(answer).argmax())
+        # Rounded, because an untrained network answers nothing but the last digit of a zero.
+        at = int(np.abs(answer).round(9).argmax())
         scale = net.size / np.sqrt(SHAPES)
         rows = [
             line(
