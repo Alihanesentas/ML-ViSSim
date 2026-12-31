@@ -5,7 +5,7 @@ jobs:
   see:
     runs-on: ubuntu-latest
     timeout-minutes: 8
-    strategy: {fail-fast: false, matrix: {where: [raw]}}
+    strategy: {fail-fast: false, matrix: {where: [raw], what: [prev, prev3]}}
     env: {BASE: "${{ matrix.where == 'raw' && 'https://raw.githack.com/Alihanesentas/ML-ViSSim/preview/all/' || format('https://rawcdn.githack.com/Alihanesentas/ML-ViSSim/{0}/', '882dcf4ad45bce4c87150b6753220fcfd58aaeae') }}"}
     steps:
       - uses: actions/checkout@v4
@@ -13,4 +13,4 @@ jobs:
         with: {python-version: "3.13"}
       - run: pip install -q playwright pillow
       - run: playwright install --with-deps chromium --only-shell > /dev/null 2>&1
-      - run: python .github/prev3.py
+      - run: python .github/${{ matrix.what }}.py

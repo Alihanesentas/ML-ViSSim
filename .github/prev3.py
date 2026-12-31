@@ -2,7 +2,7 @@
 import base64, io, os, time
 from PIL import Image
 from playwright.sync_api import sync_playwright
-S = os.environ["BASE"]; READY = "!document.body.hasAttribute('aria-busy') && window.desk?.board.model"
+S = os.environ["BASE"]; READY = "document.body && !document.body.hasAttribute('aria-busy') && window.desk?.board.model"
 def shot(page, name):
     im = Image.open(io.BytesIO(page.screenshot())).convert("RGB"); im = im.resize((im.width // 2, im.height // 2)); o = io.BytesIO(); im.save(o, "WEBP", quality=85); t = base64.b64encode(o.getvalue()).decode()
     for k in range(0, len(t), 20000): print("PART", name + ".webp", t[k:k + 20000])
