@@ -91,7 +91,8 @@ export class Desk {
     one.missed.clear();
     if (all.some((name) => name === "given" || name === "table" || name === "model")) this.#controls(one);
     if (one.clock) this.#bar(one);
-    const failed = (error) => { if (!(error instanceof ApiError)) throw error; say(error.message); };
+    // What a screen can not do is said on that screen, and the others go on.
+    const failed = (error) => { if (!(error instanceof ApiError)) throw error; one.host.classList.add("without"); one.reach.say(error.message); };
     try { Promise.resolve(one.screen.show(this.#seenBy(one), { large: one.at[0] > 3 && one.at[1] > 1, changed: all })).then(() => this.#read(one, all), failed); } catch (error) { failed(error); }
   }
 
