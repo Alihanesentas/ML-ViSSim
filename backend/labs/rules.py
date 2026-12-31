@@ -1,10 +1,11 @@
 """Rules that fight: a crowd of small rules that together know the answer, and detectors that fill up
 all that is not normal."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
+from core.told import equation, largest, line
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, cells, dots, lines, percent, shown
 
 OTHERS = 3  # so many other seeds show whether it is chance
@@ -25,6 +26,9 @@ TASKS = {
 def truth(task, at):
     """1 for orange and 0 for blue."""
     return TASKS[task][1](at[:, 0], at[:, 1]).astype(int)
+
+
+MIDDLE = np.array([0.5125, 0.5125])  # the place whose sums are shown
 
 
 def places():
@@ -112,6 +116,7 @@ def wider(rules, k):
 class XCS:
     def __init__(self, s, rng):
         self.s, self.rng, self.now, self.rules = s, rng, 0, Rules()
+        self.last = None
 
     def see(self, at, orange):
         """One example: match, choose, get the reward, learn, and now and then breed."""
@@ -128,7 +133,12 @@ class XCS:
         inside = np.flatnonzero(match & (rules.says == chosen))
         if not len(inside):
             return
-        told(rules, inside, REWARD * (chosen == orange))
+        # What one of them knew before.
+        k, reward = inside[0], REWARD * (chosen == orange)
+        before = rules.table[k].copy()
+        told(rules, inside, reward)
+        crowd = sharp(rules.error[inside]) * rules.count[inside]
+        self.last = before, rules.table[k].copy(), reward, crowd[0] / crowd.sum()
         inside = self.merge(inside)
         count = rules.count[inside]
         if self.now - (rules.stamp[inside] * count).sum() / count.sum() > GA_EVERY:
@@ -200,6 +210,50 @@ class XCS:
         else:
             rules.drop(k)
 
+    def told(self):
+        """The last update of a rule, and what the rules in the middle of the plane predict."""
+        found = []
+        if self.last:
+            old, new, reward, share = self.last
+            p, e, f, age = (old[WHERE[name]] for name in ("worth", "error", "fit", "age"))
+            rate = max(1 / (age + 1), BETA)
+            found = [
+                equation(
+                    "Last update of a rule, with the reward R",
+                    line("b = max(1/(n + 1), β)", rate, n=age, β=BETA),
+                    line(
+                        "ε = ε_old + b*(abs(R - p_old) - ε_old)",
+                        new[WHERE["error"]],
+                        ε_old=e,
+                        b=rate,
+                        R=reward,
+                        p_old=p,
+                    ),
+                    line(
+                        "p = p_old + b*(R - p_old)", new[WHERE["worth"]], p_old=p, b=rate, R=reward
+                    ),
+                    line("F = F_old + β*(κ - F_old)", new[WHERE["fit"]], F_old=f, β=BETA, κ=share),
+                )
+            ]
+        rules, here = self.rules, np.flatnonzero(self.rules.fits(MIDDLE)[0])
+        for says, name in ((1, "orange"), (0, "blue")):
+            who = here[(rules.says[here] == says) & (rules.fit[here] > 0)]
+            if not len(who):
+                continue
+            whole = rules.fit[who].sum()
+            letter = "ab"[says]
+            rows = [
+                line(
+                    f"{letter}_{i}*q_{letter}{i}/{letter}_0", rules.fit[k] * rules.worth[k] / whole,
+                    **{f"{letter}_{i}": rules.fit[k], f"q_{letter}{i}": rules.worth[k], f"{letter}_0": whole},
+                )
+                for i, k in enumerate(who, 1)
+            ]  # fmt: skip
+            total = (rules.fit[who] * rules.worth[who]).sum() / whole
+            lead = f"Predicted reward for {name} at (0.51, 0.51), weighted by fitness"
+            found.append(equation(lead, largest(rows, 5, total), total=(f"P_{name}", total)))
+        return found
+
     def answers(self, at):
         """1, 0, or 0.5 where no box is. Every rule that fits speaks as loudly as it is fit."""
         rules, fits = self.rules, self.rules.fits(at)
@@ -217,7 +271,7 @@ class ZCS:
     TAX, START, BREEDS, CROSSES = 0.1, 20.0, 0.25, 0.5
 
     def __init__(self, s, rng):
-        self.s, self.rng, self.now, self.rules = s, rng, 0, Rules()
+        self.s, self.rng, self.now, self.rules, self.last = s, rng, 0, Rules(), None
 
     def see(self, at, orange):
         self.now += 1
@@ -232,10 +286,25 @@ class ZCS:
         strong = rules.fit[here]
         says = rules.says[rng.choice(here, p=strong / strong.sum())]
         inside, others = here[rules.says[here] == says], here[rules.says[here] != says]
+        before, reward = rules.fit[inside[0]], REWARD * (says == orange)
         rules.fit[inside] += BETA * (REWARD * (says == orange) / len(inside) - rules.fit[inside])
+        self.last = before, reward, len(inside), rules.fit[inside[0]]
         rules.fit[others] *= 1 - self.TAX
         if rng.random() < self.BREEDS:
             self.breed()
+
+    def told(self):
+        """The last reward, shared by all rules that said the same, and the vote in the middle."""
+        found = []
+        if self.last:
+            old, reward, many, new = self.last
+            step = line("F = F_old + β*(R/n - F_old)", new, F_old=old, β=BETA, R=reward, n=many)
+            found = [equation("Last update of a rule: the reward R is shared by n rules", step)]
+        rules, here = self.rules, np.flatnonzero(self.rules.fits(MIDDLE)[0])
+        votes = [rules.fit[here[rules.says[here] == says]].sum() for says in (1, 0)]
+        rows = line("V_orange", votes[0]), line("V_blue", votes[1])
+        lead = "Strength of the rules at (0.51, 0.51) for both classes"
+        return [*found, equation(lead, rows, best="max")]
 
     def breed(self):
         rules, rng = self.rules, self.rng
@@ -273,6 +342,7 @@ class Look:
     boxes: list  # low, high, what it says, how much it counts
     rules: int
     facts: dict
+    math: list = field(default_factory=list)  # the equations of the last thing it learned
 
 
 def _crowd(kind):
@@ -295,7 +365,9 @@ def _crowd(kind):
             best = [k for k in np.argsort(-loud, kind="stable")[:30] if loud[k] > 0]
             top = max(loud.max(), 1e-9)
             boxes = [(rules.low[k].copy(), rules.high[k].copy(), int(rules.says[k]), float(loud[k] / top)) for k in best]  # fmt: skip
-            yield Look(one.now, one.answers(ALL), boxes, rules.many, facts)
+            yield Look(
+                one.now, one.answers(ALL), boxes, rules.many, facts, [] if brief else one.told()
+            )
 
     return run
 
@@ -318,11 +390,14 @@ def _any_lists(s, rng, count):
     return np.concatenate([middle - half, middle + half, says], axis=2)
 
 
-def _shown(lists, points, seen):
+def _shown(lists, points, seen, count):
     best = lists[int(np.argmax(points))]
     boxes = [(one[:2], one[2:4], int(one[4]), 1 - 0.6 * k / len(best)) for k, one in enumerate(best)]  # fmt: skip
     facts = {"Training accuracy": percent(float(points.max()))}
-    return Look(seen, obeyed(best[None], ALL)[0], boxes, len(best), facts)
+    right_ = round(float(points.max()) * count)
+    fitness = line("F = c/n", points.max(), c=right_, n=count)
+    math = [equation("Fitness of the best rule set: training points it gets right", fitness)]
+    return Look(seen, obeyed(best[None], ALL)[0], boxes, len(best), facts, math)
 
 
 def lists(s, seed, brief=False):
@@ -332,7 +407,7 @@ def lists(s, seed, brief=False):
     orange = truth(s.task, at)
     group = _any_lists(s, rng, s.members)
     points = (obeyed(group, at) == orange).mean(axis=1)
-    yield _shown(group, points, s.members)
+    yield _shown(group, points, s.members, len(at))
     for k in range(1, s.rounds):
         pairs = rng.integers(s.members, size=(2, s.members, 3))
         one, other = (trio[np.arange(s.members), np.argmax(points[trio], axis=1)] for trio in pairs)
@@ -348,7 +423,7 @@ def lists(s, seed, brief=False):
         born[0] = group[int(np.argmax(points))]
         group, points = born, (obeyed(born, at) == orange).mean(axis=1)
         if not brief or k == s.rounds - 1:
-            yield _shown(group, points, s.members * (k + 1))
+            yield _shown(group, points, s.members * (k + 1), len(at))
 
 
 def chance(s, seed, brief=False):
@@ -363,7 +438,7 @@ def chance(s, seed, brief=False):
         points = (obeyed(group, at) == orange).mean(axis=1)
         best = group[int(np.argmax(points))].copy()
         if not brief or k == s.rounds - 1:
-            yield _shown(group, points, s.members * (k + 1))
+            yield _shown(group, points, s.members * (k + 1), len(at))
 
 
 # ---- negative selection with detectors of any size (V-detector, Ji and Dasgupta 2004)
@@ -376,7 +451,7 @@ def detectors(s, seed, brief=False):
     at = rng.random((20 * s.normal, 2))
     normal = at[truth(s.task, at) == 1][: s.normal]
     middles, sizes = np.zeros((0, 2)), np.zeros(0)
-    tries, held, idle, enough = 0, 0, 0, round(1 / (1 - s.cover))
+    tries, held, idle, enough, math = 0, 0, 0, round(1 / (1 - s.cover)), []
     answers = np.ones(len(ALL))
     # It also gives up if there is no room, because everything is close to a normal one.
     while held < enough and len(sizes) < 300 and idle < 1000:
@@ -386,15 +461,24 @@ def detectors(s, seed, brief=False):
             held += 1
             continue
         idle += 1
+        away = np.hypot(*(normal - place).T)
         size = float(np.hypot(*(normal - place).T).min()) - s.near
         if size <= 0:
             continue
-        held = idle = 0
+        (a, b), held, idle = normal[away.argmin()], 0, 0
+        names = {"x": place[0], "y": place[1], "x_1": a, "y_1": b}
+        gap = line("d = sqrt((x - x_1)^2 + (y - y_1)^2)", away.min(), **names)
+        radius = line("r = d - s", size, d=away.min(), s=s.near)
+        math = [
+            equation("Radius of the newest detector, from the nearest normal point", gap, radius)
+        ]
         middles, sizes = np.vstack([middles, place]), np.append(sizes, size)
         answers = np.where(np.hypot(*(ALL - place).T) < size, 0, answers)
         if not brief:
-            yield Look(tries, answers, [(normal, middles.copy(), sizes.copy())], len(sizes), {})
-    yield Look(tries, answers, [(normal, middles.copy(), sizes.copy())], len(sizes), {})
+            yield Look(
+                tries, answers, [(normal, middles.copy(), sizes.copy())], len(sizes), {}, math
+            )
+    yield Look(tries, answers, [(normal, middles.copy(), sizes.copy())], len(sizes), {}, math)
 
 
 WAYS = {"xcs": _crowd(XCS), "zcs": _crowd(ZCS), "lists": lists, "detectors": detectors, "chance": chance}  # fmt: skip
@@ -467,6 +551,15 @@ def _frames(way, s):
                 "Majority class": percent(share),
             },
             (-0.03, -0.03, 1.03, 1.03),
+            [
+                *one.math,
+                equation(
+                    "Accuracy over the plane, in percent",
+                    line(
+                        "A = 100*c_right/N", 100 * part, c_right=round(part * len(ALL)), N=len(ALL)
+                    ),
+                ),
+            ],
         )
 
 

@@ -27,7 +27,7 @@ ALL = [(lab, method) for lab, one in LABS.items() for method in one.methods]
 KNOWN = {
     "exp": np.exp, "log": np.log, "sqrt": np.sqrt, "tanh": np.tanh, "sin": np.sin, "cos": np.cos,
     "abs": np.abs, "sign": np.sign, "max": np.maximum, "min": np.minimum, "floor": np.floor, "pi": np.pi,
-    "softplus": lambda v: np.logaddexp(0, v), "atan": np.arctan, "sigmoid": lambda v: 1 / (1 + np.exp(-v)), "relu": lambda v: np.maximum(v, 0),
+    "softplus": lambda v: np.logaddexp(0, v), "atan": np.arctan, "atan2": np.arctan2, "sigmoid": lambda v: 1 / (1 + np.exp(-v)), "relu": lambda v: np.maximum(v, 0),
 }  # fmt: skip
 
 
