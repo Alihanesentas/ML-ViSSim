@@ -50,4 +50,9 @@ def test_the_groups_are_those_of_scikit_learn():
     told = views.groups(seen, 4)
     begin = cluster_steps.first_centres(x, 4, "spread", 0)
     theirs = KMeans(4, init=begin, n_init=1, tol=0, algorithm="lloyd").fit(x)
-    assert told[-1] == theirs.labels_.tolist()
+    assert told["labels"][-1] == theirs.labels_.tolist()
+    # The last centres are the means of their rows, so nothing moves any more.
+    assert np.array(told["centres"][-1]) == pytest.approx(theirs.cluster_centers_)
+    assert told["squares"][-1] == pytest.approx(theirs.inertia_)
+    assert told["sizes"][-1] == np.bincount(theirs.labels_).tolist()
+    assert (np.diff(told["squares"]) <= 1e-9).all()

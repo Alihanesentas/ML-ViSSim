@@ -4,7 +4,7 @@ import { showChecked } from "../core/checked.js";
 import { showCompany } from "../core/company.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
-import { running } from "../core/formula.js";
+import { running, worked } from "../core/formula.js";
 import { $, clock, connectKeys, connectSteps, connectTabs, floats, openTab, say } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { plot } from "../core/plot.js";
@@ -181,7 +181,7 @@ function show(result, plan) {
   const before = state.result, old = result.before.map((run, k) => { const flat = floats(run.path), steps = run.cost.length; return { ...run, color: COLORS[k], path: Array.from({ length: steps }, (_, step) => flat.subarray(step * count, (step + 1) * count)) }; });
   state.checked = null;
   state.shownFormula = plan.formula;
-  state.result = { ...result, before: old, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), truth: result.truth && (result.truth.axes ? between(result.truth) : running(result.truth)), solution: result.truth?.axes ? "Calculated solution" : "Known solution", solves: reading.equations.length > 0, each: reading.equations.map(running), inside: prepareInside(result.inside), equations: plan.equations, begins: result.begins, grown: result.grown, made: plan.law && plan.constants, spans: plan.data.kind === "made" ? structuredClone(plan.data.columns) : null, used: reading.columns };
+  state.result = { ...result, before: old, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), program: reading.program, steps: worked(reading.program), truth: result.truth && (result.truth.axes ? between(result.truth) : running(result.truth)), solution: result.truth?.axes ? "Calculated solution" : "Known solution", solves: reading.equations.length > 0, each: reading.equations.map(running), inside: prepareInside(result.inside), equations: plan.equations, begins: result.begins, grown: result.grown, made: plan.law && plan.constants, spans: plan.data.kind === "made" ? structuredClone(plan.data.columns) : null, used: reading.columns };
   $("time").max = Math.max(state.result.last, 1);
   for (const id of ["stage", "facts", "record"]) $(id).inert = false;
   const { surface, axes } = result;

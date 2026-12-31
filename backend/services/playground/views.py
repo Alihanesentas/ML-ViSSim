@@ -96,16 +96,24 @@ def map_rows(rows: Rows, kind: str, neighbours: int = NEIGHBOURS, least: float =
     return {"kind": kind, "places": places.tolist(), "kept": kept, "rows": len(x)} | told
 
 
-def groups(rows: Rows, count: int) -> list[list[int]]:
-    """The groups of the first rows after every step of k-means on all columns and all rows."""
+def groups(rows: Rows, count: int) -> dict:
+    """k-means on all columns and all rows: after every step the groups of the first rows, all
+    centres, how many rows belong to each, and what all squared distances add up to."""
     x = even(rows.columns)
     centres = cluster_steps.first_centres(x, min(count, len(x)), "spread", 0)
-    labels, _squares = cluster_steps.join(x, centres)
-    told = [labels]
+    labels, squares = cluster_steps.join(x, centres)
+    told = [(labels, centres, squares.sum())]
     for _ in range(100):
         centres = cluster_steps.move(x, labels, centres)
-        labels, _squares = cluster_steps.join(x, centres)
-        if (labels == told[-1]).all():
+        labels, squares = cluster_steps.join(x, centres)
+        told.append((labels, centres, squares.sum()))
+        if (labels == told[-2][0]).all():
             break
-        told.append(labels)
-    return [one[:MOST_MAPPED].tolist() for one in told]
+    return {
+        "labels": [one[:MOST_MAPPED].tolist() for one, _centres, _all in told],
+        "centres": [one.tolist() for _labels, one, _all in told],
+        "sizes": [
+            np.bincount(one, minlength=len(centres)).tolist() for one, _centres, _all in told
+        ],
+        "squares": [float(one) for _labels, _centres, one in told],
+    }

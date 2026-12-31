@@ -16,7 +16,7 @@ const LEAST = { width: 620, height: 400 }, WIDER = 280;
 /** Any page of the site as a screen. It takes nothing from the desk but the step. */
 export const page = (name, title, address, group = "With their own example", about = "") => ({
   name, title, group, about, takes: [], time: true, free: true, size: [2, 1],
-  settings: [{ name: "beside", label: "What is shown", usual: "", options: () => ({ "": "Picture", settings: "With settings" }) }],
+  settings: [{ name: "beside", label: "Its settings", usual: false, sign: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" }],
   open(host, desk) {
     let bar, shown;
     const says = () => { desk.say(frame.contentDocument.getElementById("now")?.textContent.trim() || "its own example"); };
@@ -32,7 +32,7 @@ export const page = (name, title, address, group = "With their own example", abo
       count();
     } });
     const lay = () => {
-      const { clientWidth: width, clientHeight: height } = host, beside = desk.settings.beside === "settings";
+      const { clientWidth: width, clientHeight: height } = host, beside = !!desk.settings.beside;
       if (!width || !height) return;
       frame.contentDocument?.documentElement.classList.toggle("settings", beside);
       const scale = Math.min(1, width / (LEAST.width + (beside ? WIDER : 0)), height / LEAST.height);

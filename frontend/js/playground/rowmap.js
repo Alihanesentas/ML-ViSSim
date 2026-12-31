@@ -11,9 +11,13 @@ function tones() {
 }
 
 export class RowMap {
-  /** onpick(i): somebody has chosen a row */
-  constructor(canvas, { onpick }) {
+  /** onpick(i): somebody has chosen a row. onpoint(i or null): somebody points at one */
+  constructor(canvas, { onpick, onpoint }) {
     this.canvas = canvas;
+    let there = null;
+    const point = (row) => { if (row !== there) onpoint?.(there = row); };
+    canvas.addEventListener("pointermove", (event) => { const box = canvas.getBoundingClientRect(); if (event.pointerType !== "touch") point(this.#nearest(event.clientX - box.left, event.clientY - box.top)); });
+    canvas.addEventListener("pointerleave", () => point(null));
     canvas.addEventListener("click", (event) => {
       const box = canvas.getBoundingClientRect(), row = this.#nearest(event.clientX - box.left, event.clientY - box.top);
       if (row !== null) onpick(row);
@@ -23,6 +27,7 @@ export class RowMap {
   /**
    * places: [[x, y], ...], chosen: the row that is marked
    * parts: for every row where its colour lies, from 0 to 1, or groups: the number of its group
+   * lit: only the rows of this group stand out
    * ways: { column: [x, y] }, how far one step of a column leads. Only a straight map has them.
    */
   show(now) {
@@ -38,7 +43,7 @@ export class RowMap {
 
   draw() {
     if (!this.now || !this.canvas.isConnected) return;
-    const { places, parts, groups, chosen, ways } = this.now, { pen, width, height } = prepare(this.canvas);
+    const { places, parts, groups, lit = null, chosen, ways } = this.now, { pen, width, height } = prepare(this.canvas);
     if (width < 40 || height < 40) return;
     const ends = [0, 1].map((k) => places.reduce(([low, high], at) => [Math.min(low, at[k]), Math.max(high, at[k])], [Infinity, -Infinity]));
     const [[left, right], [bottom, top]] = ends, unit = Math.min((width - 2 * EDGE) / (right - left || 1), (height - 2 * EDGE) / (top - bottom || 1));
@@ -52,9 +57,11 @@ export class RowMap {
       pen.beginPath();
       pen.arc(x, y, radius, 0, 7);
       pen.fillStyle = colors[groups ? groups[i] % colors.length : Math.round(32 * Math.min(Math.max(parts[i], 0), 1))];
+      pen.globalAlpha = lit === null || groups[i] === lit ? 1 : 0.18;
       pen.fill();
       pen.stroke();
     });
+    pen.globalAlpha = 1;
     const ink = `rgb(${cssColor("--ink")})`;
     if (ways) this.#ways(pen, ways, place, Math.min(width, height) * 0.36, ink);
     if (chosen === null || !this.at[chosen]) return;

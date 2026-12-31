@@ -6,9 +6,14 @@
 //   gives:    a word for what it hands on, one value for every row, or nothing
 //   time:     true if it has steps. Then it can follow the shared bar, or go its own way with a bar of its own
 //   follows:  what else makes it draw again: "row", "held", "given"
-//   settings: [{ name, label, options(board), usual }], shown above it and kept with the layout
+//   settings: [{ name, label, options(board), usual }], shown above it and kept with the layout.
+//             Or { name, label, sign }: a button that is on or off, with its picture
 //   size:     [columns, rows] on the desk at first
-//   open(host, desk): gives { show(board, { large, changed }), close() }. The step on the board is the one it has to show
+//   reads:    true if it shows what another screen says, and not something of its own
+//   open(host, desk): gives { show(board, { large, changed }), math(board), close() }. The step on the board is the one it has to show
+//   math(board): its equations with the numbers of this step, or nothing: [{ lead, rows, total }], as in core/algebra.js.
+//             A row can say what it means in the picture as `mark`. While somebody points at it, that is board.marked, and the
+//             other way round: a screen that puts { marked } on the desk lights up the rows with that key or that name
 // and nothing else about it is known here. The list of all screens is index.js.
 import { ApiError, post } from "../core/api.js";
 import { drawing, element } from "../core/format.js";
@@ -41,6 +46,7 @@ export class Desk {
     const things = { ...some, ...this.along(some, this.board) };
     if (things.table && things.table !== this.board.table) this.answers.clear();
     Object.assign(this.board, things);
+    if (things.table && this.board.marked) things.marked = this.board.marked = null;
     const names = Object.keys(things);
     for (const one of this.open) if (names.some((name) => one.kind.takes.includes(name) || one.kind.follows?.includes(name) || (name === "step" && one.kind.time && !one.clock))) this.#show(one, names);
   }
@@ -62,6 +68,13 @@ export class Desk {
       /** How many steps it has. Without a word it has those of the training. */
       steps: (last) => { if (one.last !== last) { if (one.last === undefined && one.clock) one.clock.time = last; one.last = last; this.#bar(one); this.#show(one, ["step"]); } },
       again: () => this.#show(one, []),
+      /** What the screen says that somebody has touched last, or else the first one that has something to say. */
+      told: () => {
+        const other = this.open.find(({ id }) => id === this.board.chosen) ?? this.open.find(({ screen, kind }) => screen?.math && !kind.reads);
+        if (!other) return null;
+        const board = this.#seenBy(other), without = other.kind.takes.some((name) => !this.board[name]);
+        return { title: other.kind.title, id: other.id, step: other.kind.time ? board.step : null, equations: without ? null : other.screen.math?.(board) };
+      },
     };
   }
 
@@ -76,11 +89,28 @@ export class Desk {
     one.missed.clear();
     if (all.some((name) => name === "given" || name === "table" || name === "model")) this.#controls(one);
     if (one.clock) this.#bar(one);
-    try { one.screen.show(this.#seenBy(one), { large: one.at[0] > 3 && one.at[1] > 1, changed: all }); } catch (error) { if (!(error instanceof ApiError)) throw error; say(error.message); }
+    const failed = (error) => { if (!(error instanceof ApiError)) throw error; say(error.message); };
+    try { Promise.resolve(one.screen.show(this.#seenBy(one), { large: one.at[0] > 3 && one.at[1] > 1, changed: all })).then(() => this.#read(one, all), failed); } catch (error) { failed(error); }
+  }
+
+  /** Whoever reads what this screen says has to read again. */
+  #read(one, changed) {
+    if (one.kind.reads) return;
+    for (const other of this.open) if (other.kind.reads) this.#show(other, changed.length ? changed : ["read"]);
+  }
+
+  /** The screen that is spoken of, wherever one screen reads another. */
+  #choose(one) {
+    if (one.kind.reads || this.board.chosen === one.id) return;
+    this.board.marked = null;
+    this.board.chosen = one.id;
+    for (const other of this.open) other.host.classList.toggle("chosen", other === one);
+    this.#read(one, ["chosen"]);
   }
 
   #controls(one) {
-    one.more.replaceChildren(...(one.kind.settings ?? []).map(({ name, label, options }) => {
+    one.more.replaceChildren(...(one.kind.settings ?? []).map(({ name, label, options, sign }) => {
+      if (sign) return element("button", { type: "button", "aria-label": label, title: label, "aria-pressed": String(!!one.settings[name]), onclick: ({ currentTarget }) => { currentTarget.setAttribute("aria-pressed", String(one.settings[name] = !one.settings[name])); this.#show(one, [name]); this.changed(); } }, icon(sign));
       const list = Object.entries(options(this.board));
       if (!list.some(([value]) => value === String(one.settings[name]))) one.settings[name] = list[0][0];
       return element("select", { "aria-label": label, title: label, onchange: ({ target }) => { one.settings[name] = target.value; this.#show(one, [name]); this.changed(); } }, ...list.map(([value, text]) => element("option", { value, selected: value === String(one.settings[name]) }, text)));
@@ -160,6 +190,7 @@ export class Desk {
     one.reach = this.#reach(one);
     one.screen = kind.open(body, one.reach);
     this.#movable(one, head, corner);
+    for (const kind of ["pointerdown", "focusin"]) one.host.addEventListener(kind, () => this.#choose(one));
     this.#lay(one);
     this.watcher.observe(one.host);
     this.sight.observe(one.host);
@@ -175,6 +206,8 @@ export class Desk {
     one.screen.close?.();
     one.host.remove();
     this.open.splice(this.open.indexOf(one), 1);
+    if (this.board.chosen === one.id) this.board.chosen = this.board.marked = null;
+    this.#read(one, ["chosen"]);
     if (one.id in this.board.given) { const { [one.id]: gone, ...given } = this.board.given; this.put({ given }); }
     this.changed();
   }
@@ -246,7 +279,7 @@ export class Desk {
       }
       none.hidden = buttons().some((one) => !one.hidden);
     });
-    search.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); buttons().find((one) => !one.hidden)?.click(); } });
+    search.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); const left = buttons().filter((one) => !one.hidden); (left.find((one) => one.textContent.toLowerCase().startsWith(search.value.trim().toLowerCase())) ?? left[0])?.click(); } });
     const none = element("p", { hidden: true }, "No screen with this word.");
     return [search, element("div", { class: "near" }, ...near), element("div", { class: "far" }, ...far), none];
   }
