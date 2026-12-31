@@ -84,15 +84,18 @@ export function showLab() {
   }
   const first = said({ result }, runs[0], 0).predict(seen.columns, seen.y.length);
   // A colour that says how far off a row is keeps its meaning over all steps.
+  const { earlier } = state;
   const model = { used: Object.keys(seen.columns).filter((name) => result.used.includes(name)), truth: result.truth, off: seen.y.reduce((most, v, i) => Math.max(most, Math.abs(v - first[i])), 0) / 2 || 1, color: runs[0].color,
-    weights: [...result.learned, ...Object.keys(result.fixed)], off: plan.off ?? {}, earlier: state.earlier && { label: state.earlier.label, at: (step) => state.earlier.result.runs.map((run) => said(state.earlier, run, step)) },
-    at: (step) => runs.map((run) => said({ result }, run, step)), before: (step) => state.earlier ? state.earlier.result.runs.map((run) => said(state.earlier, run, step)) : (plan.turn && step >= plan.turn.step ? old.map((run) => said({ result }, run, step)) : []) };
+    weights: [...result.learned, ...Object.keys(result.fixed)], off: plan.off ?? {}, earlier: earlier && { label: earlier.label, at: (step) => earlier.result.runs.map((run) => said(earlier, run, step)) },
+    at: (step) => runs.map((run) => said({ result }, run, step)), before: (step) => earlier ? earlier.result.runs.map((run) => said(earlier, run, step)) : (plan.turn && step >= plan.turn.step ? old.map((run) => said({ result }, run, step)) : []) };
   const run = runs[0], cost = costOf(result), { inside } = result, equation = result.solves && inside && { ...inside, texts: result.equations.map(({ text }) => text) };
   const lossParts = summands(cost, cost.length - 1), typed = topTerms(plan.loss);
   Object.assign(model, {
+    // Where the first run ended, by name, for whoever wants to look closer at it.
+    run, ended: Object.fromEntries(result.learned.map((name, i) => [name, run.path.at(-1)[i]])), last: run.path.length - 1, weightsAt: (step) => Object.fromEntries(result.learned.map((name, i) => [name, run.path[Math.min(step, run.path.length - 1)][i]])),
     costs: run.cost, cost: (step) => ({ program: cost, kept: () => result.costs({ ...said({ result }, run, step).weights, ...seen.columns, y: seen.y }, seen.y.length) }),
     // The penalties come last. If the others are as many as somebody has typed, each can go by itself.
-    lossNames: () => lossParts.map(({ at }, n) => { const penalty = n - (lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0)); return penalty < 0 ? written(cost, at) : penalty === 0 && plan.l1 ? "l1*abs(w)" : "l2*w^2"; }),
+    lossNames: () => lossParts.map(({ at, sign }, n) => { const penalty = n - (lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0)); return penalty < 0 ? { text: `${sign < 0 ? "-" : ""}${written(cost, at, sign < 0 ? 2 : 0)}` } : penalty === 0 && plan.l1 ? { text: "lambda*abs(w)", label: "penalty L1" } : { text: "lambda*abs(w)^2", label: "penalty L2" }; }),
     lossSwitch: (n) => { const own = lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0); return n >= own ? { [n === own && plan.l1 ? "l1" : "l2"]: 0 } : own > 1 && typed.length === own ? { loss: typed.filter((_, k) => k !== n).join(" ").replace(/^\+\s*/, "") } : null; },
     equation: equation && { run, names: inside.names, texts: equation.texts, weights: result.equations.map(({ weight }) => weight) },
   });

@@ -8,7 +8,7 @@ from core.errors import InvalidInput
 from core.packing import packed
 from services.equations.reference import NoReference, solve
 from services.equations.set_up import set_up
-from services.playground import fair_test, own_data, ready_models, trust, views, walks
+from services.playground import checks, fair_test, own_data, ready_models, trust, views, walks
 from services.playground.own_model import Formulas, OwnModel
 
 MOST_WALKERS = 4
@@ -279,6 +279,47 @@ def create_playground_api() -> Blueprint:
             model, seen, new, lambda: kind(settings), found, starts, steps, rows, ways
         )
         return jsonify(checked | trust.signs(model, seen, new, found) | {"begins": begins})
+
+    def _asked(body: dict):
+        """The rows, the model and the weights that somebody wants to look closer at."""
+        seen, new = _data(body)
+        model, start = _model(body, tuple(seen.columns))
+        if not model.task:
+            seen = new = own_data.NOTHING
+        given = read.table(body, "at")
+        at = [read.number(given, name, 0, -1e13, 1e13) for name in model.learned]
+        return seen, new, model, start, np.array(at)
+
+    @api.post("/check_slope")
+    def check_slope():
+        """The slope the training follows, against the one measured with very small steps."""
+        seen, _new, model, _start, at = _asked(read.json_body())
+        return jsonify(checks.slope(model, seen, at))
+
+    @api.post("/check_starts")
+    def check_starts():
+        """The same training from other first weights: whether it ends at the same answer."""
+        body = read.json_body()
+        seen, new, model, start, at = _asked(body)
+        first = _objects(body, "walkers", MOST_WALKERS)[:1]
+        if not first:
+            raise InvalidInput("walkers must begin with the algorithm to check")
+        kind = walks.usable_kind(read.text(first[0], "algorithm"), model)
+        settings, steps = (
+            read.table(first[0], "settings"),
+            read.whole_number(body, "steps", 300, 1, MOST_STEPS),
+        )
+        batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS) * walks.in_batches(kind)
+        return jsonify(
+            checks.starts(model, seen, new, lambda: kind(settings), start, at, steps, batch)
+        )
+
+    @api.post("/curvature")
+    def curvature():
+        """How the cost bends at one place: in all weights, and in the plane that is drawn."""
+        body = read.json_body()
+        seen, _new, model, _start, at = _asked(body)
+        return jsonify(checks.bend(model, seen, at, body.get("directions")))
 
     @api.post("/begin_test")
     def begin_test():

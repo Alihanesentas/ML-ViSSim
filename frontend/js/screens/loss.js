@@ -31,7 +31,7 @@ export const loss = {
       }
       const last = board.last, steps = [...new Set(Array.from({ length: PLACES + 1 }, (_, i) => Math.round((last * i) / PLACES)))];
       const { program } = at(board, 0), parts = summands(program, program.length - 1);
-      all = parts.map((_, n) => ({ name: board.model.lossNames(parts.length)[n], color: colorOfEquation(n), value: [] }));
+      all = board.model.lossNames().map(({ text, label = text }, n) => ({ name: label, color: colorOfEquation(n), value: [] }));
       for (const step of steps) { const { found } = at(board, step); parts.forEach(({ at: place, sign }, n) => { const v = sign * found[place]; if (v > 0) all[n].value.push([step, v]); }); }
     }
 
@@ -50,10 +50,10 @@ export const loss = {
           switch: { on: !!weight, turn: () => desk.does.switchEquation(n) },
         })), total: { text: "C", value: costs[k] } }];
       }
-      const { program, found } = at(board, k), names = board.model.lossNames(Infinity);
+      const { program, found } = at(board, k), names = board.model.lossNames();
       const told = terms(program, found).map((one, n) => {
         const alone = !one.uses.has("p") && !one.uses.has("y") && !board.table.own.some((name) => one.uses.has(name)), able = lossSwitch(n);
-        return { ...one, text: names[n] ?? one.text, numbers: alone ? one.numbers : `mean of ${rows} rows`, below: alone ? one.below : undefined, switch: able && { on: true, turn: () => desk.does.dropLoss(able) } };
+        return { ...one, text: names[n].text, numbers: alone ? one.numbers : `mean of ${rows} rows`, below: alone ? one.below : undefined, switch: able && { on: true, turn: () => desk.does.dropLoss(able) } };
       });
       return [{ lead: `The cost at step ${k}`, rows: told, total: { text: "C", value: found.at(-1) } }];
     } };
