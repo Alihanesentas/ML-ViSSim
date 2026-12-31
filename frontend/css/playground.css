@@ -296,3 +296,4 @@ body:not([data-tested]) #test-record { visibility: hidden; }
   #views span { padding: 11px 0; }
   #test-setup .check { min-height: 34px; margin: 0; }
 }
+#test-record .tabs { margin: 0; }

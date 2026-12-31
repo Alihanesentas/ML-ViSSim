@@ -26,7 +26,7 @@ const icon = (d) => drawing("svg", { viewBox: "0 0 24 24", "aria-hidden": "true"
 const LINKED = "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1", PLAY = "M7 4v16l13-8z", PAUSE = "M7 5h3v14H7zM14 5h3v14h-3z";
 /** How long a whole run is played, in milliseconds, and what the speeds are called. */
 const WHOLE = 9000, SPEEDS = { 0.3: "Slow", 1: "Normal", 3: "Fast" };
-const WORDS = { table: "a table", model: "a model", training: "a training", target: "a column to foretell", rows: "rows of data", equation: "an equation" };
+const WORDS = { table: "a table", model: "a model", training: "a training", target: "a target column y", rows: "rows of data", equation: "an equation" };
 
 /** Layouts of before were a list of [name, how many of 6 columns, rows, settings, time]. Those that filled a line stay beside each other. */
 function packed(list) {

@@ -42,8 +42,10 @@ function show(name, steps) {
   const skip = element("button", { type: "button", onclick: () => close() }, "Skip");
   const card = element("section", { id: "card", role: "dialog", "aria-labelledby": "card-title" }, title, element("div", { style: "display:block", "aria-live": "polite" }, text), element("div", {}, count, skip, back, next));
 
+  /** Where a part can be folded, the step names both forms, and the one that is there counts. */
+  const partOf = (step) => { const all = [...document.querySelectorAll(steps[step][0])]; return all.find((one) => one.offsetWidth) ?? all[0]; };
   const place = () => {
-    const box = document.querySelector(steps[at][0]).getBoundingClientRect(), { offsetWidth: width, offsetHeight: height } = card, gap = 12;
+    const box = partOf(at).getBoundingClientRect(), { offsetWidth: width, offsetHeight: height } = card, gap = 12;
     Object.assign(ring.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
     const middle = (from, size, room) => Math.min(Math.max(from, gap), room - size - gap);
     const x = middle(box.left, width, innerWidth), y = middle(box.top, height, innerHeight);
@@ -56,7 +58,7 @@ function show(name, steps) {
   const watcher = new ResizeObserver(() => place());
   /** Bring the part into sight. On a phone the card covers the lower end of the window. */
   const look = () => {
-    const target = document.querySelector(steps[at][0]), { top, bottom } = target.getBoundingClientRect(), covered = card.offsetWidth > innerWidth - 40 ? card.offsetHeight + 20 : 0;
+    const target = partOf(at), { top, bottom } = target.getBoundingClientRect(), covered = card.offsetWidth > innerWidth - 40 ? card.offsetHeight + 20 : 0;
     if (top < 0 || bottom > innerHeight - covered) target.scrollIntoView({ block: "start" });
   };
   const go = (to) => {
@@ -71,7 +73,7 @@ function show(name, steps) {
     act?.();
     // Its numbers go on changing, and so may its height.
     watcher.disconnect();
-    watcher.observe(document.querySelector(steps[at][0]));
+    watcher.observe(partOf(at));
     look();
     place();
     later.forEach(clearTimeout);

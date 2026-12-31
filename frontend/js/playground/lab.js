@@ -5,7 +5,7 @@ import { prepare } from "../core/neurons.js";
 import { $ } from "../core/page.js";
 import { cssColor, onTheme } from "../core/theme.js";
 import { Desk } from "../screens/desk.js";
-import { LAYOUTS, SOLVING } from "../screens/index.js";
+import { LAYOUTS, LOWEST, SOLVING } from "../screens/index.js";
 import { screenAt } from "../screens/page.js";
 import { summands, written } from "../core/algebra.js";
 import { bringing } from "./bring.js";
@@ -14,9 +14,13 @@ import { Panels, icon, stripOf } from "./panels.js";
 import { middleRow } from "./profile.js";
 import { Shelf } from "./shelf.js";
 
+/** With ?alone the page shows itself without the lab: one picture at a time, the test and the tables of every step. */
+export const alone = /[?&]alone\b/.test(location.search);
+
 let page, desk, before, stepIn, undo, panels, shelf, logs, ways, pictured;
 
 export function begin(given) {
+  if (alone) return;
   page = given;
   const { body } = document, main = document.querySelector("main"), { state } = page;
   body.dataset.lab = "";
@@ -66,13 +70,16 @@ function troubled() {
 }
 
 export function layOut(plan) {
-  const wanted = plan.screens && typeof plan.screens === "object" ? plan.screens : plan.law || plan.equations.length ? SOLVING : Object.values(LAYOUTS)[0];
-  if (JSON.stringify(wanted) !== JSON.stringify(desk.layout)) desk.layout = structuredClone(wanted);
+  if (alone) return;
+  const wanted = plan.screens && typeof plan.screens === "object" ? plan.screens : plan.law || plan.equations.length ? SOLVING : !plan.loss ? LOWEST : Object.values(LAYOUTS)[0];
+  // Without sizes, the parts of a row are as wide as each other. The same desk stays as it is, with the view that somebody has chosen.
+  const told = (node) => JSON.stringify(node, (_, part) => { const parts = part?.row ?? part?.column; return parts ? { ...part, sizes: parts.map((_, k) => part.sizes?.[k] ?? 1) } : part; });
+  if (told(wanted) !== told(desk.layout)) desk.layout = structuredClone(wanted);
 }
 
 /** A simulation of the site, as large as the window. */
 export function visit(address) {
-  const wanted = screenAt(address);
+  const wanted = !alone && screenAt(address);
   if (!wanted) return false;
   desk.dock.enlarge(desk.add(wanted.name, { settings: wanted.settings }).id);
   return true;
@@ -80,8 +87,9 @@ export function visit(address) {
 
 /** Whoever brings a table wants to see it. Only a desk that nobody has arranged yet makes room for it by itself. */
 export function forTable() {
+  if (alone) return null;
   const names = (layout) => JSON.stringify(layout).match(/"[a-z]+"/g).filter((one) => !/row|column|sizes|tabs|front/.test(one)).sort().join(), there = desk.layout && names(desk.layout);
-  return there === names(Object.values(LAYOUTS)[0]) || there === names(SOLVING) ? structuredClone(LAYOUTS["Own data"]) : null;
+  return there === names(Object.values(LAYOUTS)[0]) || there === names(SOLVING) || there === names(LOWEST) ? structuredClone(LAYOUTS["Own data"]) : null;
 }
 
 /** The settings in the order of the work. The weights come last and begin folded, because few set them by hand. */
@@ -96,7 +104,7 @@ function order() {
 }
 
 /** The table somebody has brought is on the desk at once, before the model has learned from it. */
-export function showSheet() { desk.put({ sheet: page.state.plan.data.kind === "table" && page.state.table?.sheet ? page.state.table : null }); }
+export function showSheet() { if (!alone) desk.put({ sheet: page.state.plan.data.kind === "table" && page.state.table?.sheet ? page.state.table : null }); }
 
 /** The model as it stands goes into the history. What only belongs to the view does not count as a change. */
 function note() {
@@ -161,6 +169,8 @@ function said({ result }, run, step) {
 
 /** A new answer of the backend. All of it is put down at once, or a new table would meet an old model. */
 export function showLab() {
+  if (alone) return;
+  if (!page.state.result.seen) return showFunction();
   const { state } = page, { result, plan } = state, { seen, runs, surface, before: old } = result, things = {}, { added = [], ...data } = plan.data;
   const sign = JSON.stringify([data, seen.y.length, seen.y[0]]), columns = Object.keys(seen.columns);
   // Other rows have nothing to compare with. A column more is not another table: whoever has chosen a row keeps it.
@@ -210,8 +220,23 @@ export function showLab() {
   troubled();
 }
 
+/** A function of the weights alone. It has no rows, so there is only its surface, its value and the way to its minimum. */
+function showFunction() {
+  const { result, plan } = page.state, { runs } = result, [run] = runs, last = run.path.length - 1, named = (w) => Object.fromEntries(result.learned.map((name, i) => [name, w[i]]));
+  const model = { used: [], weights: [...result.learned, ...Object.keys(result.fixed)], off: plan.off ?? {}, color: run.color, run, last, costs: run.cost, ended: named(run.path[last]), weightsAt: (step) => named(run.path[Math.min(step, last)]),
+    classes: false, chance: (v) => v, at: (step) => runs.map((one) => said({ result }, one, step)), before: () => [] };
+  before = null;
+  page.state.earlier = null;
+  desk.put({ table: null, target: null, rows: null, equation: null, sheet: null, given: {}, row: null, held: null, moved: false, model, training: wayOf(result), ...now() });
+  drawWay();
+  shelf.fresh();
+  logs.steps(result, now().step);
+  note();
+  troubled();
+}
+
 const now = () => { const { time, playing, result } = page.state; return { step: Math.floor(time), time, playing, last: result.last }; };
-export function stepLab() { if (desk.board.table) desk.put(now()); if (page.state.result) logs.steps(page.state.result, now().step); showTurn(); }
+export function stepLab() { if (desk.board.model) desk.put(now()); if (page.state.result) logs.steps(page.state.result, now().step); showTurn(); }
 
 function showTurn() {
   const { turn } = page.state.plan, { step, last } = now(), able = step < last;
