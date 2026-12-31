@@ -7,6 +7,7 @@
   --panel: #242426;
   --field: #343437;
   --part-of: #55555a;
+  --strip: #98989e;
   --band: #19191a;
   --ink: #f4f3f0;
   --soft: #b0afac;
@@ -21,11 +22,12 @@
   --large: "Barlow Condensed", "Arial Narrow", sans-serif;
 }
 :root[data-theme=light] {
-  --page: #b5b4b0;
+  --page: #cbcac6;
   --stage: #ffffff;
   --panel: #ecebe8;
   --field: #dad8d3;
   --part-of: #b7b4ad;
+  --strip: #77746d;
   --band: #d3d1cc;
   --ink: #151514;
   --soft: #55534f;
@@ -69,7 +71,7 @@ h1, header h1 { font-size: 15px; }
 fieldset { margin: 0 -14px; padding: 0 14px 16px; }
 legend { width: calc(100% + 28px); margin: 0 -14px 10px; padding: 8px 14px 0; border-top: 2px solid var(--seam); font: 600 20px/1.2 var(--large); }
 :root { --seam: #080809; }
-:root[data-theme=light] { --seam: #b5b4b0; }
+:root[data-theme=light] { --seam: #cbcac6; }
 :is(h2, figcaption) { font-size: 14px; }
 .hint { font-size: 13px; line-height: 1.4; }
 
@@ -79,8 +81,12 @@ input[type=range]::-webkit-slider-runnable-track { height: 100%; }
 input[type=range]::-moz-range-track { height: 100%; }
 input[type=range]::-webkit-slider-thumb { width: 3px; height: 100%; margin: 0; border-radius: 0; box-shadow: none; }
 input[type=range]::-moz-range-thumb { width: 3px; height: 100%; border-radius: 0; box-shadow: none; }
-.setting { position: relative; display: flex; align-items: center; min-height: 32px; margin-top: 3px; padding: 3px 9px; line-height: 1.15; }
+.setting { position: relative; display: flex; align-items: center; min-height: 32px; margin-top: 3px; padding: 2px 9px 6px; line-height: 1.15; }
 .setting > input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The filled part is a strip along the lower edge, so that its end never crosses the name or the number. */
+.setting > input[type=range] { background: linear-gradient(90deg, var(--accent, var(--strip)) var(--fill), transparent var(--fill)) 0 100% / 100% 4px no-repeat var(--field); }
+.setting > input[type=range]::-webkit-slider-thumb { background: linear-gradient(0deg, var(--ink) 9px, transparent 9px); }
+.setting > input[type=range]::-moz-range-thumb { background: linear-gradient(0deg, var(--ink) 9px, transparent 9px); }
 .setting > :not([type=range]) { z-index: 1; }
 .setting > span { position: relative; flex: 0 1 auto; pointer-events: none; }
 .setting > input[type=number], .setting:has(> .info) input[type=number] { position: relative; order: 3; flex: none; width: 62px; height: 26px; margin: 0 0 0 auto; }
@@ -189,7 +195,8 @@ button:hover:not(:disabled) { border-color: transparent; background: var(--part-
   #places button, #stages button { height: 40px; }
   #places > .info { margin-left: 4px; }
   #player #film { flex: 1 0 100px; }
-  main { overflow-x: clip; }
+  main { overflow-x: clip; padding-bottom: 64px !important; }
+  #theme { width: 40px; }
   body:has(#plan) #places { bottom: 144px; }
 }
 
