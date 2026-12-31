@@ -241,8 +241,8 @@ class Loss:
         """The numbers that are looked for, in their own size: (networks, numbers)."""
         return theta[:, self.network.count :] * self.units
 
-    def off(self, k: int, theta, back=False):
-        """How far the two sides of term `k` are apart at its points, and the way back."""
+    def values(self, k: int, theta) -> tuple[dict, list]:
+        """Everything that term `k` is calculated from at its points, and how the network gave it."""
         one, rows, equations = self.reads[k], self.rows[k], self.equations
         inner, found = theta[:, : self.network.count], self.numbers(theta)
         values = equations.numbers | rows.columns
@@ -257,12 +257,17 @@ class Loss:
             slopes, way = self.network.forward(inner, x, orders, self.scales)
             values |= {name: slopes[orders][..., unknown] for name, unknown, orders in wanted}
             ways.append((wanted, slopes, way))
+        return values, ways
+
+    def off(self, k: int, theta, back=False):
+        """How far the two sides of term `k` are apart at its points, and the way back."""
+        one, shape = self.reads[k], (len(theta), self.rows[k].share.shape[1])
+        values, ways = self.values(k, theta)
+        equations = self.equations
         if not back:
-            result = one.program(values)
-            return np.broadcast_to(result, (len(theta), size)), None
+            return np.broadcast_to(one.program(values), shape), None
         names = {name for wanted, *_ in ways for name, *_ in wanted} | {*equations.sought}
         result, pulls = one.program.value_and_slopes(values, names)
-        shape = (len(theta), size)
 
         def way_back(slope, each=False):
             """From slopes in the differences to those in the vector of every network.

@@ -44,33 +44,27 @@ def equation(lead: str, *rows: dict | Iterable[dict], total=None, best=None) -> 
     return told
 
 
+def largest(rows: list[dict], most: int, total: float) -> list[dict]:
+    """The `most` largest lines of a sum in their order, and the others as one line."""
+    order = sorted(range(len(rows)), key=lambda k: -abs(rows[k]["value"]))
+    kept = [rows[k] for k in sorted(order[:most])]
+    rest = len(rows) - len(kept)
+    if not rest:
+        return kept
+    left = float(total) - sum(row["value"] for row in kept)
+    return [*kept, note(f"{rest} more term{'s' * (rest > 1)}", left)]
+
+
 def terms(lead: str, text: str, pairs: Iterable[tuple], total: tuple, most: int = 40) -> dict:
-    """A sum of products `w*x`: `text` names both with {} for the number of the term. Only the `most`
-    largest are sent one by one, and the others as one line."""
+    """A sum of products `w*x`: `text` names both with {} for the number of the term, which is given
+    before the two values or counted from 1."""
     a, b = text.split("*")
-    all_ = [
-        (k, float(u), float(v)) if len(pair) == 2 else (pair[0], float(pair[1]), float(pair[2]))
-        for k, pair in enumerate(pairs, 1)
-        for u, v in [pair[-2:]]
-    ]
-    large = sorted(sorted(all_, key=lambda one: -abs(one[1] * one[2]))[:most])
-    rows = [
-        line(
-            text.replace("{}", str(k)),
-            u * v,
-            **{a.replace("{}", str(k)): u, b.replace("{}", str(k)): v},
-        )
-        for k, u, v in large
-    ]
-    rest = len(all_) - len(large)
-    if rest:
-        rows.append(
-            note(
-                f"{rest} smaller term{'s' * (rest > 1)}",
-                total[1] - sum(row["value"] for row in rows),
-            )
-        )
-    return equation(lead, rows, total=total)
+    rows = []
+    for k, pair in enumerate(pairs, 1):
+        at, u, v = pair if len(pair) == 3 else (k, *pair)
+        given = {a.replace("{}", str(at)): u, b.replace("{}", str(at)): v}
+        rows.append(line(text.replace("{}", str(at)), float(u) * float(v), **given))
+    return equation(lead, largest(rows, most, total[1]), total=total)
 
 
 def packed(equations: list[dict]) -> list[dict]:
@@ -86,3 +80,10 @@ def packed(equations: list[dict]) -> list[dict]:
         return one
 
     return fewer(equations)
+
+
+def relative(name: str, found, right, value) -> dict:
+    """The error against a known answer as a part of its size: `value`, with both sums it is made of."""
+    found, right = np.asarray(found, float), np.asarray(right, float)
+    sums = {"S": float(((found - right) ** 2).sum()), "S_0": float((right**2).sum())}
+    return line(f"{name} = sqrt(S/S_0)", value, **sums)

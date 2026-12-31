@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from core.told import equation, inside, largest, line
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, number, shown
 from services.data.cluster_data import KINDS, Recipe, make_cloud
 
@@ -60,14 +61,30 @@ LINKS = {
 }
 
 
-def merges(x, link):
+def _joined(link, gap, da, db, a, b, c, new):
+    """How far the joined group is from the nearest other one c."""
+    both, sizes = {"d_ac": da, "d_bc": db}, {"n_a": a, "n_b": b}
+    text, given = {
+        "single": ("min(d_ac, d_bc)", both),
+        "complete": ("max(d_ac, d_bc)", both),
+        "average": ("(n_a*d_ac + n_b*d_bc)/(n_a + n_b)", both | sizes),
+        "ward": (
+            "sqrt(((n_a + n_c)*d_ac^2 + (n_b + n_c)*d_bc^2 - n_c*d_ab^2)/(n_a + n_b + n_c))",
+            both | sizes | {"n_c": c, "d_ab": gap},
+        ),
+    }[link]
+    return [line("d_ab", gap), line(f"d_new = {text}", new, **given)]
+
+
+def merges(x, link, math=None):
     """Joins the two nearest groups until one is left. Yields (group kept, group taken in, distance)."""
     far, sizes = _far(x, x), np.ones(len(x))
     np.fill_diagonal(far, np.inf)
-    alive = np.ones(len(x), dtype=bool)
+    alive, math = np.ones(len(x), dtype=bool), [] if math is None else math
     for _ in range(len(x) - 1):
         a, b = sorted(np.unravel_index(np.argmin(far), far.shape))
         gap, da, db = far[a, b], far[a], far[b]
+        da_, db_, sizes_ = da.copy(), db.copy(), sizes.copy()
         yield a, b, float(gap)
         if link == "single":
             new = np.minimum(da, db)
@@ -84,13 +101,21 @@ def merges(x, link):
         far[a] = far[:, a] = np.where(alive, new, np.inf)
         far[b] = far[:, b] = np.inf
         far[a, a] = np.inf
+        if left := np.flatnonzero(np.isfinite(far[a])).tolist():
+            c = min(left, key=lambda k: far[a, k])
+            math.append(
+                _joined(link, gap, da_[c], db_[c], sizes_[a], sizes_[b], sizes_[c], far[a, c])
+            )
+        else:
+            math.append([line("d_ab", gap)])
 
 
 def joining(s):
     """Hierarchical grouping, from single points up to the wanted number of groups."""
     x, box = _cloud(s)
     count = max(len(x) - s.groups, 0)
-    steps = list(merges(x, s.link))
+    math = []
+    steps = list(merges(x, s.link, math))
     end = np.arange(len(x))
     for a, b, _ in steps[:count]:
         end[end == b] = a
@@ -123,6 +148,9 @@ def joining(s):
                     "Silhouette": number(score) if score is not None else "–",
                 },
                 box,
+                [equation("Merge of a and b, distance to the nearest other cluster c", math[k - 1])]
+                if k
+                else [],
             )
         if k < count:
             a, b, _ = steps[k]
@@ -130,6 +158,39 @@ def joining(s):
             i, j = np.unravel_index(np.argmin(far[np.ix_(here, there)]), (len(here), len(there)))
             joined.append([x[here[i]], x[there[j]]])
             labels[labels == b] = a
+
+
+def _climb(s, x, walkers, weight, far, target):
+    """Where the point goes that moves the furthest: its first coordinate."""
+    at = int(((target - walkers) ** 2).sum(axis=1).argmax())
+    whole, rows = weight[at].sum(), []
+    for i, (w, d) in enumerate(zip(weight[at], far[at], strict=True), 1):
+        row = line(
+            f"w_{i}*x_{i}/W",
+            w * x[i - 1, 0] / whole,
+            **{f"w_{i}": w, f"x_{i}": x[i - 1, 0], "W": whole},
+        )
+        if s.window == "soft":
+            row = inside(
+                row,
+                equation(
+                    "", line(f"w_{i} = exp(-d_{i}^2/(2*h^2))", w, **{f"d_{i}": d, "h": s.width})
+                ),
+            )
+        rows.append(row)
+    lead = f"Point {at + 1}, new first coordinate"
+    return [
+        equation(lead, largest(rows, 8, target[at, 0]), total=("x_new", target[at, 0])),
+        equation(
+            "Shift",
+            line(
+                "Δ = x_new - x_old",
+                target[at, 0] - walkers[at, 0],
+                x_new=target[at, 0],
+                x_old=walkers[at, 0],
+            ),
+        ),
+    ]
 
 
 def uphill(s):
@@ -145,7 +206,7 @@ def uphill(s):
         target = weight @ x / weight.sum(axis=1, keepdims=True)
         move = float(np.sqrt(((target - walkers) ** 2).sum(axis=1)).max())
         done = move < 1e-4 * s.width or k == 300
-        ways.append((k, move, walkers.copy(), done))
+        ways.append((k, move, walkers.copy(), done, _climb(s, x, walkers, weight, far, target)))
         if done:
             break
         walkers = target
@@ -158,7 +219,7 @@ def uphill(s):
         labels[i] = near[0] if near else len(tops) - 1
     color, still = _by_size(labels), dots(x, "soft", alpha=0.45, size=0.7)
     ground = dots(x, color, alpha=0.5, size=0.7)
-    for k, move, places, done in ways:
+    for k, move, places, done, math in ways:
         if k:
             trail.append(places)
         if k not in seen and not done:
@@ -182,7 +243,43 @@ def uphill(s):
                 else "–",
             },
             box,
+            math,
         )
+
+
+def _quiet(k, wave, a, b, value):
+    """An eigenvalue is the sum over all edges of how much the wave differs at their ends."""
+    rows = [
+        line(
+            f"(z_{i + 1} - z_{j + 1})^2",
+            round((wave[i] - wave[j]) ** 2, 20),
+            **{f"z_{i + 1}": wave[i], f"z_{j + 1}": wave[j]},
+        )
+        for i, j in zip(a, b, strict=True)
+    ]
+    lead = f"Eigenvalue {k + 1}, sum over the edges"
+    return equation(lead, largest(rows, 8, value), total=(f"λ_{k + 1}", round(value, 14)))
+
+
+def _assigned(waves, centre, labels):
+    """The point that is the least sure of its group: its squared distance to every centre."""
+    far = _far(waves, centre)
+    order = np.sort(far, axis=1)
+    at = int((order[:, 1] - order[:, 0]).argmin()) if far.shape[1] > 1 else 0
+    rows = []
+    for g, one in enumerate(centre, 1):
+        parts = [
+            line(f"(z_{i} - m_{g}{i})^2", (z - m) ** 2, **{f"z_{i}": z, f"m_{g}{i}": m})
+            for i, (z, m) in enumerate(zip(waves[at], one, strict=True), 1)
+        ]
+        rows.append(
+            inside(
+                line(f"D_{g}", far[at, g - 1] ** 2),
+                equation("", parts, total=(f"D_{g}", far[at, g - 1] ** 2)),
+            )
+        )
+    lead = f"Point {at + 1}, squared distance to every center"
+    return equation(lead, rows, best=int(labels[at]))
 
 
 def spectral(s):
@@ -200,28 +297,47 @@ def spectral(s):
     edges = lines(np.stack([x[a], x[b]], axis=1), "soft", alpha=0.35, width=1)
     slow, waves = np.linalg.eigh(np.eye(n) - net / np.sqrt(degree[:, None] * degree))
     waves = waves[:, :groups] / np.sqrt(degree)[:, None]
+    flat = waves.copy()
     waves /= np.abs(waves).max(axis=0)
     facts = {
         "Edges": str(len(a)),
         "Smallest eigenvalues": ", ".join(number(max(v, 0)) for v in slow[: min(groups + 1, 6)]),
     }
 
-    def frame(step, say, layers, score=None):
+    def frame(step, say, layers, score=None, math=()):
         scores = [
             (str(groups), "clusters requested"),
             ("–" if score is None else number(score), "silhouette in the embedding"),
         ]
-        return Frame(step, say, layers, scores, {"silhouette in the embedding": score}, facts, box)
+        return Frame(
+            step, say, layers, scores, {"silhouette in the embedding": score}, facts, box, [*math]
+        )
 
     yield frame(0, "The points, before the graph is built.", [dots(x, "soft")])
     yield frame(
         1,
         f"Neighbour graph: every point is connected to its {most} nearest points.",
         [edges, dots(x, "ink")],
+        math=[
+            equation(
+                f"Laplacian, edge between points {a[0] + 1} and {b[0] + 1}",
+                line(
+                    "L_ij = -1/sqrt(D_i*D_j)",
+                    -net[a[0], b[0]] / np.sqrt(degree[a[0]] * degree[b[0]]),
+                    D_i=degree[a[0]],
+                    D_j=degree[b[0]],
+                ),
+            )
+        ],
     )
     for k in range(groups):
         say = f"Eigenvector {k + 1} of the graph Laplacian (blue and orange: opposite signs), eigenvalue {number(max(slow[k], 0))}."
-        yield frame(2 + k, say, [edges, dots(x, "ink", tone=waves[:, k])])
+        yield frame(
+            2 + k,
+            say,
+            [edges, dots(x, "ink", tone=waves[:, k])],
+            math=[_quiet(k, flat[:, k], a, b, slow[k])],
+        )
     # k-means in the space of the vibrations. It begins with points far from each other.
     centres = [int(np.argmax(np.abs(waves).sum(axis=1)))]
     while len(centres) < groups:
@@ -237,6 +353,7 @@ def spectral(s):
             say + (" Converged." if done else ""),
             [edges, dots(x, _by_size(labels))],
             silhouette(waves, labels),
+            [_assigned(waves, centre, labels)],
         )
         if done:
             return
