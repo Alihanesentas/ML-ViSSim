@@ -6,11 +6,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy: {fail-fast: false, matrix: {os: [ubuntu-latest], part: [0, 1, 2]}}
-    env: {PART: "${{ matrix.part }}/3", MODE: site}
+    env: {PART: "${{ matrix.part }}/3", PAGES: "curves dimensions family front ants making memory physics.html solve compare-surfaces.html flow growing rules balance alike", MODE: site}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
       - run: pip install -r backend/requirements-browser.txt
-      - run: python standalone/build.py after
-      - run: python .github/agree.py
+      - run: git fetch -q --depth 1 origin main && git worktree add ../old FETCH_HEAD && (cd ../old && python standalone/build.py ../before)
+      - run: mv ../before . && python standalone/build.py after
+      - run: python .github/agree2.py
