@@ -31,6 +31,10 @@ def step(name, act):
 def wait(page, js, ms=20000): page.wait_for_function(js, timeout=ms)
 
 which = os.environ.get("WHICH", "wide")
+from sklearn.datasets import load_diabetes
+d = load_diabetes(scaled=False)
+with open("/tmp/diabetes.csv", "w") as f:
+    w = csv.writer(f); w.writerow([*d.feature_names, "target"]); w.writerows([[*map(lambda v: round(float(v), 5), x), y] for x, y in zip(d.data, d.target)])
 OPEN = 'localStorage.setItem("lab-panels", JSON.stringify({left:{open:true,size:288},right:{open:true,size:292},bottom:{open:true,size:210}}))'
 say = lambda name, *more: print("NOTE", name, *more)
 def lay(page): return page.evaluate("JSON.stringify(desk.layout)")
@@ -97,6 +101,17 @@ with sync_playwright() as p:
     if kind == "phone":
         page = opened(b, "phone", 390, 844, light, plan=None); page.wait_for_timeout(2000); shot(page, "phone" + tag, True); page.tap("#plus"); page.wait_for_timeout(500); shot(page, "phone-shelf" + tag); page.locator("#shelf summary:has-text('Layouts')").wait_for(); page.locator("#shelf .good:has-text('Loss')").first.tap(); page.wait_for_timeout(1500); say("tapped", lay(page), page.evaluate("document.body.dataset.right"), page.evaluate("[document.documentElement.scrollWidth, innerWidth]"))
         page = opened(b, "middle", 1024, 768, light, plan=None); page.wait_for_timeout(1500); shot(page, "middle" + tag, True); page.click("#plus"); page.wait_for_timeout(500); shot(page, "middle-shelf" + tag)
+    if kind == "show":
+        page = opened(b, "show", 1600, 940, light, plan=None); page.wait_for_timeout(1500)
+        def one(): page.set_input_files("#file", "/tmp/diabetes.csv"); page.wait_for_timeout(1500); quiet(page); page.evaluate("Object.assign(page.state.plan, { l2: 8, steps: 300, walkers: [{algorithm: 'Adam', settings: {learning_rate: 0.03}}] })"); page.locator("#formula").evaluate("(e) => { e.value = 'h[i] = tanh(a1[i]*age + a2[i]*sex + a3[i]*bmi + a4[i]*bp + a5[i]*s1 + a6[i]*s2 + a7[i]*s3 + a8[i]*s4 + a9[i]*s5 + a10[i]*s6 + b[i])\\n150 + 60*(sum(i, 1, 3, v[i]*h[i]) + c)'; e.dispatchEvent(new Event('change')); }"); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); page.locator("#pane-log .log-row").first.hover(); page.mouse.move(800, 5); page.evaluate("getSelection().removeAllRanges(); document.activeElement.blur()"); shot(page, "show-1" + tag)
+        def two(): drag(page, page.locator("#shelf .good:has-text('Groups')").first, spot(page, "predictions", 0.9, 0.5), "show-2" + tag); page.wait_for_timeout(1500); shot(page, "show-2b" + tag)
+        def three():
+            page.evaluate("document.activeElement.blur()"); [page.keyboard.press(k) for k in "123"]; page.wait_for_timeout(1200); shot(page, "show-3" + tag); page.keyboard.press("0"); page.wait_for_timeout(1000); shot(page, "show-3b" + tag); page.keyboard.press("0"); [page.keyboard.press(k) for k in "123"]
+        def four():
+            page.evaluate("document.querySelector('#example').value = 2; document.querySelector('#example').dispatchEvent(new Event('change'))"); page.wait_for_timeout(1500); quiet(page); page.locator("#steps-control input").first.evaluate("(e) => { e.value = 40; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }"); page.wait_for_timeout(1000); quiet(page); page.click("#below [role=tab]:has-text('Problems')"); page.wait_for_timeout(2500); say("problems", page.locator("#pane-problems").inner_text()); shot(page, "show-4" + tag); page.click("#below [role=tab]:has-text('History')"); page.wait_for_timeout(300); shot(page, "show-4b" + tag)
+        def five():
+            n = page.evaluate("[...document.querySelectorAll('#example option')].find((o) => /spring|oscillator/i.test(o.textContent)).textContent"); say("law", n); page.select_option("#example", label=n); page.wait_for_timeout(1500); quiet(page); page.wait_for_timeout(2500); page.click("#below [role=tab]:has-text('Checks')"); page.wait_for_timeout(2500); page.locator("#screens [data-screen=equation] h2").click(); page.wait_for_timeout(500); shot(page, "show-5" + tag)
+        for k, act in enumerate([one, two, three, four, five]): step(str(k + 1), act)
     if kind == "small":
         page = opened(b, "small", 1600, 1000, light, plan=None); page.keyboard.press("0"); d = page.evaluate("Object.fromEntries(desk.dock ? [] : [])")
         for name in ["features", "training", "loss", "maths", "predictions", "data", "groups", "compare", "checks", "ready", "finder", "odd", "basins"]:

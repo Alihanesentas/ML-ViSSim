@@ -1,13 +1,13 @@
 {
-  "machines": "From how many machines one can choose. More have to be tried before the best is known.",
-  "unlike": "How far apart their averages are. Small makes them hard to tell apart, but a wrong choice then costs little.",
-  "noise": "How much one win differs from the average of its machine. With much chance a single try says little.",
-  "rounds": "How many times one may play.",
-  "data_seed": "The number the averages of the machines are drawn from.",
-  "seed": "The number the wins are drawn from. The machines stay the same.",
-  "prior": "How far from zero it thinks the averages may be before the first try. Wide leads to more trying at the beginning.",
-  "bold": "How much a machine gains from being little known. At 0 it soon stays with the first one that looked good.",
-  "curious": "How often it plays any machine at all, by lot. It never stops, so even when it knows the best one it keeps losing there.",
-  "hopeful": "At 1 every machine is played once before anything is compared. At 0 it may hang on the first one that pays.",
-  "rate": "How strongly one win changes what it likes. High decides quickly, sometimes for the wrong machine."
+  "machines": "The number of arms. With more of them it takes longer to find the best one.",
+  "unlike": "The spread of the mean rewards. If it is small, the arms are hard to distinguish, but a wrong choice costs little.",
+  "noise": "Standard deviation of a single reward. With much noise a single pull says little.",
+  "rounds": "The number of pulls.",
+  "data_seed": "Seed of the mean rewards.",
+  "seed": "Seed of the single rewards. The arms stay the same.",
+  "prior": "Standard deviation of the prior for the mean rewards. A wide prior leads to more exploration at the start.",
+  "bold": "The size of the confidence bonus for rarely pulled arms. At 0 the method soon stays with the first arm that looks good.",
+  "curious": "The probability ε of pulling a random arm. It stays constant, so regret keeps growing even when the best arm is known.",
+  "hopeful": "At 1 every arm is pulled once before the comparison starts. At 0 the method can stay with the first arm that pays.",
+  "rate": "The learning rate: how strongly one reward changes the preferences. High values decide quickly, sometimes for the wrong arm."
 }

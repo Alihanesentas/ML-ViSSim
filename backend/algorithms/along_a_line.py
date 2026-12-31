@@ -63,10 +63,10 @@ class LineSearch(BaseAlgorithm):
 class SteepestDescent(LineSearch):
     name = "SteepestDescent"
     label = "Steepest descent"
-    formula = "w ← lowest place along the slope"
+    formula = "w ← minimum along −g"
     description = (
-        "Goes against the slope until the ground rises again. Every step then stands at a right "
-        "angle to the last one, which gives the well-known zigzag."
+        "Follows the negative gradient to the minimum along that line. Consecutive steps are "
+        "orthogonal, which gives the well-known zigzag."
     )
     flat = 1e-3
 
@@ -78,8 +78,8 @@ class SteepestDescent(LineSearch):
 class CoordinateDescent(LineSearch):
     name = "CoordinateDescent"
     label = "Coordinate descent"
-    formula = "w0 ← lowest place along w0\nw1 ← lowest place along w1, and so on"
-    description = "Changes one number at a time, each as far as it helps. The path is all corners."
+    formula = "w0 ← minimum along w0\nw1 ← minimum along w1, and so on"
+    description = "Minimizes over one coordinate at a time. The path consists of right angles."
     flat = 1e-3
 
     def step(self, model, data, current_w, iteration, memory):
@@ -95,10 +95,10 @@ class CoordinateDescent(LineSearch):
 class ConjugateGradient(LineSearch):
     name = "ConjugateGradient"
     label = "Conjugate gradient"
-    formula = "d ← −slope + β · d\nw ← lowest place along d"
+    formula = "d ← −g + β · d\nw ← minimum along d"
     description = (
-        "Keeps a part of the last direction, so that a new step does not undo the one before. On a "
-        "perfect bowl over two numbers it needs exactly two steps."
+        "Combines the new gradient with the previous direction, so that a step does not undo "
+        "the last one. On a quadratic surface with two parameters it needs exactly two steps."
     )
     flat = 1e-3
     hyperparameters = (
@@ -133,10 +133,10 @@ def _table(memory, name: str, rows: int) -> np.ndarray:
 class BFGS(LineSearch):
     name = "BFGS"
     label = "BFGS"
-    formula = "H ← guess of the curvature from all steps so far\nw ← w − length · H⁻¹ · slope"
+    formula = "H ← estimate of the Hessian from all steps so far\nw ← w − length · H⁻¹ · g"
     description = (
-        "Newton's method without asking for the curvature: it learns it from how the slope changes "
-        "on the way. After a few steps it knows the ground."
+        "Quasi-Newton method: estimates the curvature from changes of the gradient, without "
+        "computing second derivatives."
     )
     flat = 0.9
 
@@ -174,12 +174,12 @@ class BFGS(LineSearch):
 class LBFGS(BFGS):
     name = "LBFGS"
     label = "L-BFGS"
-    formula = "H⁻¹ · slope from the last few steps alone\nw ← w − length · H⁻¹ · slope"
+    formula = "H⁻¹ · g from the last few steps only\nw ← w − length · H⁻¹ · g"
     description = (
-        "BFGS with a short memory. It keeps a few steps instead of a table with every pair of "
-        "numbers, so it also works for millions of them."
+        "BFGS with limited memory. It stores a few steps instead of a full matrix, so it "
+        "scales to millions of parameters."
     )
-    hyperparameters = (Hyperparameter("memory", "Steps kept", 5, 1, 20, whole=True),)
+    hyperparameters = (Hyperparameter("memory", "Stored steps", 5, 1, 20, whole=True),)
 
     def pairs(self, memory):
         """The steps it remembers and how the slope changed on each, the oldest first."""
@@ -212,13 +212,13 @@ class LBFGS(BFGS):
 class TrustRegion(BaseAlgorithm):
     name = "TrustRegion"
     label = "Trust region"
-    formula = "w ← lowest place of the parabola here, inside a circle\ngood step: larger circle"
+    formula = "w ← minimum of the quadratic model inside a circle\ngood step: larger circle"
     description = (
-        "Newton's method that believes its picture of the ground only inside a circle. When the "
-        "cost falls as foretold the circle grows, and when not it shrinks and the ball waits."
+        "Newton's method with a limit on the step. The radius grows if the cost falls as "
+        "predicted. Otherwise it shrinks and the step is rejected."
     )
     family = CURVED
-    hyperparameters = (Hyperparameter("radius", "First radius", 1.0, 1e-6, 1e6),)
+    hyperparameters = (Hyperparameter("radius", "Initial radius", 1.0, 1e-6, 1e6),)
     company_shape = "ring"
 
     def step(self, model, data, current_w, iteration, memory):

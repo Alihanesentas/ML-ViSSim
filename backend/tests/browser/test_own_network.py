@@ -33,7 +33,7 @@ def plan(page):
 
 
 def test_an_activation_is_typed_in(page):
-    field = page.get_by_label("An activation of your own")
+    field = page.get_by_label("Custom activation")
     field.fill("ln(z)")
     field.press("Enter")
     expect(page.locator("#activation-problem")).to_contain_text("no value at z")
@@ -98,7 +98,7 @@ def test_points_are_drawn(page):
     assert all(point[1] > 0 for point, y in zip(given["x"], given["y"], strict=True) if y == 0)
     expect(page.locator("#scores")).to_contain_text("100")
     page.locator("[name=show][value=split]").evaluate("radio => radio.click()")
-    expect(page.locator("#scores")).to_contain_text("points kept aside")
+    expect(page.locator("#scores")).to_contain_text("held-out points")
     page.reload()
     settled(page)
     assert plan(page)["points"] == given

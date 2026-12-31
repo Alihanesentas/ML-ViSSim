@@ -275,7 +275,7 @@ def _frames(way):
         drawn = s.world == "curve"
         ground = _curve_ground(world) if drawn else _digit_ground(world)
         names = [
-            f"piece {k + 1}" if drawn else f"{2 * k} and {2 * k + 1}" for k in range(world.pieces)
+            f"task {k + 1}" if drawn else f"{2 * k} and {2 * k + 1}" for k in range(world.pieces)
         ]
         best, last, earlier = {}, None, 0
         for n, (step, piece, w, off) in enumerate(told):
@@ -290,9 +290,9 @@ def _frames(way):
                 else _digit_layers(world, ground, piece, off, best)
             )
             if drawn:
-                notes = [f"{100 * v:.0f} % off" for v in off]
+                notes = [f"{100 * v:.0f} % error" for v in off]
             else:
-                notes = [f"{100 * (1 - v):.0f} % right" for v in off]
+                notes = [f"{100 * (1 - v):.0f} % correct" for v in off]
             notes = [one if k <= piece else "not yet" for k, one in enumerate(notes)]
             bad = [k <= piece and off[k] > 0.3 for k in range(world.pieces)]
             layers.append(
@@ -312,21 +312,21 @@ def _frames(way):
                 _say(way, piece, world.pieces, lost, off[piece], n == len(told) - 1, drawn),
                 layers,
                 [
-                    (percent(mean), "off on what it has seen")
+                    (percent(mean), "error on all tasks so far")
                     if drawn
-                    else (percent(1 - mean), "of what it has seen is right"),
-                    (percent(max(lost, 0)), "lost again of the older pieces"),
+                    else (percent(1 - mean), "accuracy on all tasks so far"),
+                    (percent(max(lost, 0)), "forgetting on earlier tasks"),
                 ],
                 {
-                    "off in %" if drawn else "wrong in %": {
+                    "error, in %" if drawn else "error rate, in %": {
                         name: 100 * float(off[k]) if n and k <= piece else None
                         for k, name in enumerate(names)
                     }
                 },
                 {
-                    "Learns now": names[piece],
+                    "Current task": names[piece],
                     "Weights": str(len(w)),
-                    "Kept from older pieces": _stored(way, world, kept, piece, len(w)),
+                    "Stored from earlier tasks": _stored(way, world, kept, piece, len(w)),
                 },
                 BOX,
             )
@@ -346,128 +346,128 @@ def _stored(way, world, kept, piece, count):
 def _say(way, piece, pieces, lost, now, over, drawn):
     what = "piece" if drawn else "pair of digits"
     if piece == 0:
-        return f"It learns the first {what}. Nothing can be forgotten yet."
+        return f"Training on the first {what}. There is nothing to forget yet."
     if way == "together":
-        return "It is shown everything again each time. This is as good as it can get, and it needs all the old examples."
+        return "Trained on all data of all tasks so far. This is the upper bound, and it needs every old example."
     if now > 0.35 and over:
-        return "What is held too tightly cannot learn anything new either."
+        return "The penalty is too strong: the old tasks are kept, but the new one is not learned."
     if lost > 0.3:
         return (
-            f"The new {what} is learned, and the older ones are gone. Nobody told it to keep them."
+            f"The new {what} is learned, and the earlier ones are lost. Nothing in the loss protects them."
             if way == "plain"
-            else f"The new {what} is learned, but much of the older ones is lost."
+            else f"The new {what} is learned, but much of the earlier ones is lost."
         )
     if lost > 0.08:
-        return "A part of the older ones is lost."
+        return "The earlier tasks are partly lost."
     if over:
-        return f"All {pieces} are learned, one after the other, and the first is still there."
-    return f"It learns the new {what}, and the older ones hold."
+        return f"All {pieces} tasks were trained one after the other, and the first is still known."
+    return f"The new {what} is learned, and the earlier ones are kept."
 
 
 def _strength(value):
-    return Dial("strength", "How tightly, as a power of ten", value, -2, 4)
+    return Dial("strength", "Penalty strength (log10)", value, -2, 4)
 
 
 WHERE = Choice(
     "where",
-    "Where it asks its old self",
-    {"old": "At the old inputs", "new": "At the new inputs only"},
+    "Inputs for distillation",
+    {"old": "Inputs of the old tasks", "new": "Inputs of the new task only"},
 )
 
 FORGETTING = Lab(
-    "What is forgotten",
-    "The network learns one piece after the other and never sees the older ones again. The gray curve is right, the blue one is what the network says, and the dashed one is what it said before this piece. Below stands how far it is off on every piece.",
+    "Catastrophic forgetting",
+    "A network is trained on one task after another, without access to the earlier data. Gray: target. Blue: current output. Dashed: output before the current task. Below, the error on every task.",
     {
         "plain": Method(
-            "Just go on learning",
-            "The weights go wherever the new piece wants them.",
+            "Fine-tuning (no protection)",
+            "Ordinary training on the current task only.",
             _frames("plain"),
         ),
         "same": Method(
-            "Hold all weights",
-            "Every weight is held at its old value by a spring, all equally strong (L2).",
+            "L2 penalty on all weights",
+            "Every weight is pulled back to its old value with the same strength.",
             _frames("same"),
             (_strength(-1.5),),
         ),
         "important": Method(
-            "Hold the important ones (EWC)",
-            "A weight that the old pieces depend on gets a strong spring, any other one a weak one. How strong comes from the bend of the old cost.",
+            "Elastic weight consolidation (EWC)",
+            "Weights that matter for the old tasks get a strong penalty, the others a weak one. The importance is the diagonal of the Fisher information.",
             _frames("important"),
             (_strength(1),),
         ),
         "path": Method(
-            "Hold what did the work (SI)",
-            "The same springs, but how important a weight is comes from how much of the way down it has made while it learned.",
+            "Synaptic intelligence (SI)",
+            "The same penalty, but the importance of a weight is its contribution to the decrease of the loss during training.",
             _frames("path"),
             (_strength(-1),),
         ),
         "table": Method(
-            "Hold them together (Laplace)",
-            "Weights can replace each other. This one also keeps how every two of them go together, a table with a row and a column for each weight.",
+            "Full Laplace approximation",
+            "Weights can compensate for each other. This method uses the full curvature matrix instead of its diagonal, with one row and one column per weight.",
             _frames("table"),
             (_strength(1),),
         ),
         "answers": Method(
-            "Ask the old self (LwF)",
-            "Before each piece it writes down what it says now, and must go on saying it. No old answers are needed, only places to ask.",
+            "Learning without forgetting (LwF)",
+            "Knowledge distillation from the old network: its outputs before the task serve as targets. No old labels are needed, only inputs.",
             _frames("answers"),
             (WHERE,),
         ),
         "kept": Method(
-            "Keep a few examples",
-            "A few examples of every piece are written down and shown again and again.",
+            "Experience replay",
+            "A few examples of every task are stored and mixed into every training step.",
             _frames("kept"),
-            (Dial("much", "Examples to keep of each piece or digit", 5, 1, 20, whole=True),),
+            (Dial("much", "Stored examples per task or digit", 5, 1, 20, whole=True),),
         ),
         "together": Method(
-            "Everything again",
-            "No piece ever goes away. It shows what would be possible.",
+            "Joint training",
+            "All data stays available. The upper bound for the other methods.",
             _frames("together"),
         ),
     },
     (
-        Choice("world", "What it learns", {"curve": "A curve, piece by piece", "digits": "Digits, two at a time"}),
-        Dial("pieces", "Pieces, with digits at most 5", 4, 2, 6, whole=True),
-        Dial("steps", "Steps for each piece", 500, 50, 1000, whole=True),
+        Choice("world", "Tasks", {"curve": "Regression, one interval at a time", "digits": "Digits, two classes at a time"}),
+        Dial("pieces", "Number of tasks (digits: at most 5)", 4, 2, 6, whole=True),
+        Dial("steps", "Steps per task", 500, 50, 1000, whole=True),
         Dial("seed", "Seed", 2, 0, 99, whole=True),
     ),
     (
         Example(
-            "Learned, and gone",
-            "Each piece is learned well, and each time the older ones are ruined. In the middle of 20 seeds the curve is 83 % off at the end, although every piece was within a few percent when it was new. This is called catastrophic forgetting.",
+            "Catastrophic forgetting",
+            "Each task is learned well, and each time the earlier ones are overwritten. Median over 20 seeds: 83 % error at the end, although every task was within a few percent right after its training.",
             "plain",
         ),
         Example(
-            "Springs on what matters",
-            "The important weights are held, and the others are free to learn. In the middle of 20 seeds 21 % off instead of 83 %. The next method also keeps how the weights go together, and comes to 13 %.",
+            "Elastic weight consolidation",
+            "Important weights are held, the others can adapt. Median over 20 seeds: 21 % error instead of 83 %. With the full curvature matrix (Laplace) it is 13 %.",
             "important",
         ),
         Example(
-            "Held too tightly",
-            "Nothing is lost any more, but the last piece is not learned either. Between holding and learning there is no free choice: move the strength and watch both numbers.",
+            "Penalty too strong",
+            "Nothing is forgotten, but the last task is not learned either. The penalty trades stability against plasticity. Change its strength and compare both numbers.",
             "important",
             {"strength": 4},
         ),
         Example(
-            "Five points of each piece",
-            "The orange rings are all that is kept. They are shown again with every step, and that is enough for 10 % off. It is the simplest way, and often the best one.",
+            "Replay with five points per task",
+            "Only the orange rings are stored. They are part of every training step, which is enough for 10 % error. It is the simplest method, and often the best.",
             "kept",
         ),
         Example(
-            "Asked in the wrong place",
-            "The network must go on saying what it said before, but it is only asked where the new points are. There the old piece hardly shows. Asked at the old places it is 5 % off, here 73 % in the middle of 20 seeds.",
+            "Distillation on the wrong inputs",
+            "The network should keep its old outputs, but they are only compared at the inputs of the new task. There the old tasks hardly show. With the old inputs the error is 5 %, here it is 73 % (median over 20 seeds).",
             "answers",
             {"where": "new"},
         ),
         Example(
-            "Ten digits, two at a time",
-            "Here the springs fail. After the last pair it reads 0 and 1 against 8 and 9 for the first time, and no old weight has ever learned that. With the best strength 42 % are right, and without springs 19 %, only the last pair.",
+            "Class-incremental digits",
+            "Weight penalties fail here. After the last pair the network has to separate 0 and 1 from 8 and 9 for the first time, and no old weight was trained for that. The best penalty reaches 42 % accuracy, fine-tuning 19 %, which is only the last pair.",
             "important",
             {"world": "digits", "pieces": 5, "steps": 250, "strength": 3},
         ),
         Example(
-            "Five examples of each digit",
-            "The same task. Five kept pictures of each digit bring it to 87 %, and all pictures again to 96 %.",
+            "Replay with five images per digit",
+            "The same tasks. Five stored images per digit give 87 % accuracy, all images 96 %.",
             "kept",
             {"world": "digits", "pieces": 5, "steps": 250},
         ),

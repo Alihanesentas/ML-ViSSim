@@ -5,7 +5,7 @@ jobs:
   sketch:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy: {fail-fast: false, matrix: {which: [wide, wide-light, drag, old, phone, small]}}
+    strategy: {fail-fast: false, matrix: {which: [show, show-light, small, small-light]}}
     env: {WHICH: "${{ matrix.which }}"}
     steps:
       - uses: actions/checkout@v4

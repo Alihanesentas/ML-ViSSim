@@ -209,9 +209,9 @@ class Map:
         off = self.longer(tall) if np.isfinite(tall) else None
         return Frame(
             step, say, [*layers, self.dots],
-            [("–" if off is None else percent(off), "longer than the shortest way known"), other],
+            [("–" if off is None else percent(off), "above the best known tour"), other],
             marks,
-            {"Shortest way known": number(self.short * self.unit) if self.unit == 1 else f"{self.short * self.unit:.0f}", **facts},
+            {"Best known tour length": number(self.short * self.unit) if self.unit == 1 else f"{self.short * self.unit:.0f}", **facts},
             self.box,
         )  # fmt: skip
 
@@ -240,7 +240,7 @@ def _ants(kind):
         rounds_ = max(round(s.tours / s.ants), 2)
         wanted, told = (
             shown(rounds_, 74),
-            "All ants set out at once. Nobody has left a scent yet, so they only look for what is near.",
+            "Start of the first iteration. There is no pheromone yet, so the ants only use distances.",
         )
         for k in range(rounds_):
             before = _scent(plan, colony)
@@ -252,10 +252,10 @@ def _ants(kind):
                     yield plan.frame(
                         k * plan.n + int(j), told,
                         [before, lines(paths, 0, width=1.2, alpha=0.4), dots(plan.cities[tours[:12, min(j, plan.n - 1)]], 1, size=1.6)],
-                        colony.tall, (str(k * s.ants), "tours finished"),
-                        {"longer than the shortest, in %": {"best ant so far": None, "all ants": None}, "ways open at a city": None}, {},
+                        colony.tall, (str(k * s.ants), "tours constructed"),
+                        {"above the best known, in %": {"best ant so far": None, "mean of all ants": None}, "branching factor": None}, {},
                     )  # fmt: skip
-                told = "The second walk. The yellow scent of the first one draws them to ways that short tours used."
+                told = "Second iteration. The pheromone (yellow) of the first one attracts the ants to edges of short tours."
             talls = colony.learn(tours)
             if k + 1 not in wanted and k + 1 < rounds_:
                 continue
@@ -263,12 +263,12 @@ def _ants(kind):
             yield plan.frame(
                 (k + 1) * plan.n, _told(kind, plan.longer(colony.tall), open_, k + 1 == rounds_, k),
                 [_scent(plan, colony), plan.tour(tours[int(np.argmin(talls))], 0, width=1, alpha=0.35), plan.tour(colony.best, 2, width=2.2, alpha=0.95)],
-                colony.tall, (str((k + 1) * s.ants), "tours finished"),
+                colony.tall, (str((k + 1) * s.ants), "tours constructed"),
                 {
-                    "longer than the shortest, in %": {"best ant so far": 100 * plan.longer(colony.tall), "all ants": 100 * plan.longer(float(talls.mean()))},
-                    "ways open at a city": open_,
+                    "above the best known, in %": {"best ant so far": 100 * plan.longer(colony.tall), "mean of all ants": 100 * plan.longer(float(talls.mean()))},
+                    "branching factor": open_,
                 },
-                {"All ants, on average": f"{percent(plan.longer(float(talls.mean())))} longer", "Ways open at a city": f"{open_:.1f}"},
+                {"Mean of all ants": f"{percent(plan.longer(float(talls.mean())))} longer", "Branching factor": f"{open_:.1f}"},
             )  # fmt: skip
 
     return run
@@ -276,18 +276,18 @@ def _ants(kind):
 
 def _told(kind, off, open_, over, k):
     if off < 1e-9:
-        return "This is the shortest way known. No ant has ever seen the whole map: the scent remembers it."
+        return "Best known tour found. No single ant stores it: it is encoded in the pheromone."
     if over:
         if open_ < 2.3:
-            return "All ants walk the same way now, and it is not the shortest. The scent has settled too early."
-        return "The tours are used up. The ants still try other ways."
+            return "Stagnation: all ants build the same tour, and it is not the shortest. The pheromone converged too early."
+        return "The budget is used up. The ants still explore other edges."
     if k < 3:
-        return "Home again. Short tours leave more scent (yellow), and all of it fades a little."
+        return "Tours complete. Shorter tours deposit more pheromone (yellow), and all of it evaporates a little."
     if kind == "colony":
-        return "Only the best tour (green) gets new scent. Who passes takes some away, so the others try something else."
+        return "Only the best tour (green) receives new pheromone. Every ant removes some along its way, so the others explore other edges."
     if kind == "limits":
-        return "Only the best tour of the round gets new scent. No way ever loses all of its scent."
-    return "Ways that are part of many short tours get stronger, the others fade."
+        return "Only the best tour of the iteration receives pheromone. Limits keep every edge possible."
+    return "Edges that belong to many short tours gain pheromone, the others lose it."
 
 
 # ---- Evolution
@@ -321,8 +321,8 @@ def _evolution(better):
                 yield plan.frame(
                     3 * k, _bred(off, talls, k, k == rounds_, better),
                     [lines([plan.cities[np.append(t, t[0])] for t in group[1:13]], "soft", width=1, alpha=0.13), plan.tour(group[best], 2, width=2.2)],
-                    float(talls[best]), (str(tried), f"tours tried, generation {k}"),
-                    _marks(plan, talls), {"All, on average": f"{percent(plan.longer(float(talls.mean())))} longer"},
+                    float(talls[best]), (str(tried), f"tours evaluated, generation {k}"),
+                    _marks(plan, talls), {"Population mean": f"{percent(plan.longer(float(talls.mean())))} longer"},
                 )  # fmt: skip
             if k == rounds_:
                 return
@@ -347,13 +347,13 @@ def _evolution(better):
 
 
 def _marks(plan, talls=None):
-    none = {"best so far": None, "all of the group": None}
+    none = {"best so far": None, "population mean": None}
     if talls is None:
-        return {"longer than the shortest, in %": none}
+        return {"above the best known, in %": none}
     return {
-        "longer than the shortest, in %": {
+        "above the best known, in %": {
             "best so far": 100 * plan.longer(float(talls.min())),
-            "all of the group": 100 * plan.longer(float(talls.mean())),
+            "population mean": 100 * plan.longer(float(talls.mean())),
         }
     }
 
@@ -366,36 +366,36 @@ def _family(plan, k, tried, group, talls, crossed, children, better):
     mother, father = (
         plan.tour(group[one], color, width=1.3, alpha=0.4) for one, color in ((i, 0), (j, 1))
     )
-    now, most = float(talls.min()), (str(tried), f"tours tried, generation {k}")
+    now, most = float(talls.min()), (str(tried), f"tours evaluated, generation {k}")
     yield plan.frame(
-        3 * k + 1, "Two parents, blue and orange. The child takes a piece of the blue one as it is (thick).",
+        3 * k + 1, "Order crossover: the child copies a segment of the blue parent (thick).",
         [father, mother, piece], now, most, _marks(plan), {},
     )  # fmt: skip
     ends = (
-        "then every knot that a turn can untie is untied."
+        "then 2-opt is applied until no move helps."
         if better
-        else "and with some luck a piece is turned round."
+        else "and sometimes a segment is reversed."
     )
     yield plan.frame(
-        3 * k + 2, f"The other cities follow in the order of the orange one, {ends}",
+        3 * k + 2, f"The remaining cities follow in the order of the orange parent, {ends}",
         [plan.tour(child, 1, width=1.3, alpha=0.5), piece, plan.tour(children[first], 2, width=2)], now, most, _marks(plan), {},
     )  # fmt: skip
 
 
 def _bred(off, talls, k, over, better):
     if off < 1e-9:
-        return "This is the shortest way known."
+        return "Best known tour found."
     if np.ptp(talls) < 1e-9:
-        return "All tours are the same now. Crossing them brings nothing new."
+        return "All tours are identical. Crossover cannot produce anything new."
     if over:
-        return "The tours are used up, and it is not the shortest way."
+        return "The budget is used up without finding the best known tour."
     if k == 0:
         return (
-            "Every one is a tour through all cities, each untied."
+            "Initial population: random tours, each improved with 2-opt."
             if better
-            else "Every one is a tour through all cities, in a random order."
+            else "Initial population: random tours."
         )
-    return "The best one stays, and all others are children of the generation before."
+    return "The best tour is kept, all others are children of the previous generation."
 
 
 # ---- One tour alone
@@ -421,17 +421,17 @@ def cooling(s):
         if k in wanted:
             off = plan.longer(tall)
             say = (
-                "This is the shortest way known." if off < 1e-9 and k == steps
-                else "Cold. It has settled, and not in the shortest way." if k == steps
-                else "Hot: nearly every change is taken, also those that make it longer." if warm > 0.15 * plan.table.mean()
-                else "Cooler: large detours are gone, small ones still come and go." if warm > 0.02 * plan.table.mean()
-                else "Nearly cold: only changes that make it shorter are taken."
+                "Best known tour found." if off < 1e-9 and k == steps
+                else "Low temperature: converged, but not to the best known tour." if k == steps
+                else "High temperature: nearly every move is accepted, including those that make the tour longer." if warm > 0.15 * plan.table.mean()
+                else "Medium temperature: large detours are gone, small ones still appear and disappear." if warm > 0.02 * plan.table.mean()
+                else "Low temperature: only improving moves are accepted."
             )  # fmt: skip
             yield plan.frame(
                 k, say, [plan.tour(np.array(best), 2, width=1.4, alpha=0.4), plan.tour(np.array(tour), 1, width=2.2)],
-                now if k < steps else tall, (f"{k}", "changes tried"),
-                {"longer than the shortest, in %": {"now": 100 * plan.longer(now), "best so far": 100 * off}, "heat": warm},
-                {"Heat": number(warm), "Changes taken that made it longer": str(worse)},
+                now if k < steps else tall, (f"{k}", "moves tried"),
+                {"above the best known, in %": {"now": 100 * plan.longer(now), "best so far": 100 * off}, "heat": warm},
+                {"Temperature": number(warm), "Accepted moves that made it longer": str(worse)},
             )  # fmt: skip
         if k == steps:
             return
@@ -454,7 +454,7 @@ def untying(s):
     tour = nearest(plan.table) if s.begin == "nearest" else plan.rng.permutation(plan.n)
     now = float(length(plan.table, tour))
     say = (
-        "Always to the nearest city that is left. In the end long ways home remain."
+        "Nearest-neighbour tour: always go to the closest unvisited city. The last edges are long."
         if s.begin == "nearest"
         else "A random order."
     )
@@ -469,16 +469,16 @@ def untying(s):
         cut = lines([plan.cities[list(pair)] for pair in gone], "bad", width=2, dash=True)
         off, over = plan.longer(now), k == len(course) - 1
         if k:
-            say = "Two ways are taken out (red), and the piece between them is turned round. Of all such changes this one saves most."
+            say = "2-opt move: two edges are removed (red) and the segment between them is reversed. This is the move with the largest improvement."
         if over:
             say = (
-                "No single turn makes it shorter."
+                "Local optimum: no 2-opt move makes it shorter."
                 if off > 1e-9
-                else "This is the shortest way known, found without any learning."
+                else "Best known tour found, with local search only."
             )
         yield plan.frame(
-            k, say, [cut, plan.tour(tour, 2, width=2.2)], now, (str(k), "changes made"),
-            {"longer than the shortest, in %": 100 * off}, {},
+            k, say, [cut, plan.tour(tour, 2, width=2.2)], now, (str(k), "moves made"),
+            {"above the best known, in %": 100 * off}, {},
         )  # fmt: skip
 
 
@@ -490,112 +490,112 @@ def chance(s):
     for k in sorted(shown(s.tours - 1, 60)):
         best = tours[int(np.argmin(talls[: k + 1]))]
         yield plan.frame(
-            k + 1, "A random order every time. Even the best of thousands is a tangle.",
-            [plan.tour(tours[k], 0, width=1, alpha=0.4), plan.tour(best, 2, width=2)], float(low[k]), (str(k + 1), "tours tried"),
-            {"longer than the shortest, in %": {"best so far": 100 * plan.longer(float(low[k])), "this one": 100 * plan.longer(float(talls[k]))}}, {},
+            k + 1, "A new random order each time. Even the best of thousands is poor.",
+            [plan.tour(tours[k], 0, width=1, alpha=0.4), plan.tour(best, 2, width=2)], float(low[k]), (str(k + 1), "tours evaluated"),
+            {"above the best known, in %": {"best so far": 100 * plan.longer(float(low[k])), "current tour": 100 * plan.longer(float(talls[k]))}}, {},
         )  # fmt: skip
 
 
 ANTS_ = Dial("ants", "Ants", 20, 2, 60, whole=True)
-TOURS = Dial("tours", "Tours in all", 3000, 200, 6000, whole=True)
-NEAR = Dial("near", "Pull of what is near", 2, 0, 8)
-MEMBERS = Dial("members", "Tours in the group", 60, 10, 100, whole=True)
-CHANGE = Dial("change", "Chance that a piece is turned round", 0.3, 0, 1)
+TOURS = Dial("tours", "Tour budget", 3000, 200, 6000, whole=True)
+NEAR = Dial("near", "Weight of the distance β", 2, 0, 8)
+MEMBERS = Dial("members", "Population size", 60, 10, 100, whole=True)
+CHANGE = Dial("change", "Mutation rate (segment reversal)", 0.3, 0, 1)
 
 ANTS = Lab(
-    "Ants find the way",
-    "Which is the shortest way through all cities and home again? No ant knows. Each one goes from city to city, rather to near ones and rather where it smells of others. Short tours leave more scent. After a while the scent (yellow) knows the way.",
+    "Ant colony optimization (TSP)",
+    "The travelling salesman problem: the shortest tour through all cities and back. Each ant builds a tour and prefers short edges and edges with much pheromone (yellow). Short tours deposit more pheromone, so good edges are reinforced over the iterations.",
     {
         "system": Method(
             "Ant system",
-            "The first one (Dorigo 1992). All ants leave scent, the more the shorter their tour. Elite ants walk the best tour once more.",
+            "The original version (Dorigo 1992). All ants deposit pheromone, in proportion to the quality of their tour. Elite ants reinforce the best tour once more.",
             _ants("system"),
-            (ANTS_, Dial("near", "Pull of what is near", 5, 0, 8), Dial("fade", "Share of the scent that fades", 0.5, 0.01, 0.99), Dial("elite", "Elite ants", 8, 0, 30, whole=True), TOURS),
+            (ANTS_, Dial("near", "Weight of the distance β", 5, 0, 8), Dial("fade", "Evaporation rate", 0.5, 0.01, 0.99), Dial("elite", "Elite ants", 8, 0, 30, whole=True), TOURS),
         ),
         "colony": Method(
             "Ant colony system",
-            "Most of the time an ant takes the best way out without a second thought. Only the best tour is given new scent, and every ant takes some away where it goes.",
+            "Ants usually take the best edge directly (exploitation). Only the best tour receives pheromone, and every ant removes some from the edges it uses.",
             _ants("colony"),
-            (Dial("ants", "Ants", 10, 2, 60, whole=True), NEAR, Dial("fade", "Share of the scent that is exchanged", 0.1, 0.01, 0.99), Dial("sure", "Chance to take the best way at once", 0.9, 0, 1), TOURS),
+            (Dial("ants", "Ants", 10, 2, 60, whole=True), NEAR, Dial("fade", "Evaporation rate", 0.1, 0.01, 0.99), Dial("sure", "Exploitation probability q₀", 0.9, 0, 1), TOURS),
         ),
         "limits": Method(
             "Max-min ant system",
-            "Only the best ant of a round leaves scent, and the scent of every way stays between two limits. So no way is ever forgotten.",
+            "Only the best ant deposits pheromone, and the pheromone of every edge stays between two limits. This prevents early stagnation.",
             _ants("limits"),
-            (ANTS_, NEAR, Dial("fade", "Share of the scent that fades", 0.1, 0.01, 0.99), TOURS),
+            (ANTS_, NEAR, Dial("fade", "Evaporation rate", 0.1, 0.01, 0.99), TOURS),
         ),
         "genetic": Method(
             "Genetic algorithm",
-            "Tours have children. A child takes a piece from one parent, and the order of the rest from the other.",
+            "Order crossover: a child takes a segment from one parent and the remaining cities in the order of the other.",
             _evolution(False),
-            (MEMBERS, CHANGE, Dial("tours", "Tours in all", 12000, 200, 30000, whole=True)),
+            (MEMBERS, CHANGE, Dial("tours", "Tour budget", 12000, 200, 30000, whole=True)),
         ),
         "memetic": Method(
             "Memetic algorithm",
-            "The same, but every child first unties its own tour, as far as single turns can. What it has learned in its life it passes on.",
+            "Genetic algorithm with local search: every child is improved with 2-opt before selection, and the improved tour is inherited.",
             _evolution(True),
-            (Dial("members", "Tours in the group", 12, 6, 30, whole=True), CHANGE, Dial("tours", "Tours in all", 300, 50, 600, whole=True)),
+            (Dial("members", "Population size", 12, 6, 30, whole=True), CHANGE, Dial("tours", "Tour budget", 300, 50, 600, whole=True)),
         ),
         "cooling": Method(
             "Simulated annealing",
-            "One tour, and thousands of tiny changes. While it is hot it also takes some that make it longer. It has no group and no memory.",
+            "One tour and thousands of small moves. At high temperature it also accepts moves that make the tour longer.",
             cooling,
-            (Dial("changes", "Changes, in thousands", 60, 5, 150, whole=True), Dial("heat", "Heat at the start", 0.5, 0.003, 2)),
+            (Dial("changes", "Moves, in thousands", 60, 5, 150, whole=True), Dial("heat", "Initial temperature", 0.5, 0.003, 2)),
         ),
         "untying": Method(
-            "Just untying (2-opt)",
-            "Take two ways out, turn the piece between them round, and do it again as long as it helps. No learning at all: what the others have to beat.",
+            "2-opt local search",
+            "Remove two edges, reverse the segment between them, and repeat while the tour gets shorter. The baseline for all other methods.",
             untying,
-            (Choice("begin", "Begins with", {"nearest": "always the nearest city", "random": "a random order"}),),
+            (Choice("begin", "Initial tour", {"nearest": "nearest neighbour", "random": "random order"}),),
         ),
         "chance": Method("Random tours", "Shuffles the cities again and again.", chance, (TOURS,)),
     },
     (
-        Choice("map", "Map", {"random": "Anywhere", "towns": "Four towns", "ring": "On a ring", "berlin": "52 places in Berlin"}),
+        Choice("map", "Map", {"random": "uniform", "towns": "four clusters", "ring": "ring", "berlin": "Berlin52 (TSPLIB)"}),
         Dial("rows", "Cities", 30, 5, 60, whole=True),
         Dial("seed", "Seed", 3, 0, 99, whole=True),
     ),
     (
         Example(
-            "The scent learns the way",
-            "Watch the first walk: every ant only looks for what is near. Then short tours leave more scent, and the next ants follow it. In the middle of 20 maps the ants end 0.4 % above the shortest way known.",
+            "Ant system",
+            "In the first iteration the ants only use distances. Then short tours deposit more pheromone, and later ants follow it. Median over 20 maps: 0.4 % above the best known tour.",
             "system",
         ),
         Example(
-            "Settled too early",
-            "Thirty elite ants walk the best tour again, and the scent fades quickly. After a few rounds everybody follows the same way, and nobody looks for a shorter one: 4 % too long in the middle of 12 maps.",
+            "Early stagnation",
+            "Thirty elite ants reinforce the best tour, and the pheromone evaporates quickly. After a few iterations all ants follow the same tour: 4 % above the best known, median of 12 maps.",
             "system",
             {"near": 2, "elite": 30, "fade": 0.9},
         ),
         Example(
-            "Scent alone",
-            "These ants do not see which city is near. Scent is all they have, and it is not enough: 67 % too long. An ant colony learns by scent, but it begins with a good guess.",
+            "Pheromone without distances",
+            "These ants do not use the distances, only pheromone. The result is 67 % above the best known tour. Ant colonies depend on a good heuristic.",
             "system",
             {"near": 0},
         ),
         Example(
-            "52 places in Berlin",
-            "A well-known test. The shortest way is 7544 m, and this page finds it by a long search. Ants end about 2 % above it, and a memetic algorithm finds it with 11 of 12 seeds.",
+            "Berlin52",
+            "A standard benchmark with an optimal tour of 7544 m, which this page finds with a long search. The ant colony ends about 2 % above it, the memetic algorithm finds it with 11 of 12 seeds.",
             "colony",
             {"map": "berlin"},
         ),
         Example(
-            "A piece from each parent",
-            "The child takes a thick piece from the blue tour, and the other cities in the order of the orange one. That is a poor start for a map: after 12 000 tours it is still 14 % too long.",
+            "Order crossover",
+            "The child copies the thick segment from the blue parent and takes the other cities in the order of the orange one. This works poorly on its own: after 12 000 tours it is still 14 % above the best known.",
             "genetic",
         ),
         Example(
-            "First learn, then have children",
-            "The same evolution, but every child unties its own tour before it is judged. That is all it takes: the shortest way known on 18 of 20 maps, with 300 tours instead of 12 000.",
+            "Crossover with 2-opt",
+            "The same algorithm, but every child is improved with 2-opt first. This is enough to find the best known tour on 18 of 20 maps, with 300 tours instead of 12 000.",
             "memetic",
             {"map": "berlin"},
         ),
         Example(
-            "What they have to beat",
-            "No ants, no evolution. Start at the nearest city, then turn a piece round wherever that helps. It takes a moment and ends 2 % above the shortest way known, so ants have to be compared with this and not with random tours.",
+            "The 2-opt baseline",
+            "Nearest neighbour, then 2-opt, without ants or evolution. It takes a moment and ends 2 % above the best known tour. Ant colonies should be compared with this, not with random tours.",
             "untying",
         ),
     ),
-    clicks="Click into the picture to add a city.",
+    clicks="Click to add a city",
     rules=False,
 )  # fmt: skip

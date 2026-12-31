@@ -235,7 +235,7 @@ class Scene:
             lines([[(left, 0), (right, 0)], [(BESIDE, -ASIDE), (BESIDE, ASIDE)]], "soft", width=1, alpha=0.5),
             words(
                 [(BESIDE, ASIDE + 0.3), (left + 0.55, -ASIDE - 0.3), (BESIDE, -ASIDE - 0.3), (right - 0.55, -ASIDE - 0.3)],
-                ["what the lowest cart can save", "hangs", "upright", "hangs"],
+                ["region the lowest cart can stabilize", "hangs", "upright", "hangs"],
                 color="soft",
                 size=12,
             ),
@@ -310,7 +310,7 @@ def _frames(s, way):
         tilts = np.array([60, 40, 30, 20] if s.begin == "up" else [177, 150, 130, 110])
         starts[2] = np.radians(tilts)
         rides = [ride(Driver(), starts, LONG, s.late, s.tip, s.push)]
-        names = [f"starts at {tilt}°" for tilt in tilts]
+        names = [f"start at {tilt}°" for tilt in tilts]
         facts["Practice"] = "none"
     else:
         key = (way, s.rounds, np.radians(s.far), s.seed)
@@ -319,8 +319,8 @@ def _frames(s, way):
         rides = [
             ride(Driver(kept[at]), starts[:, [0]], LONG, s.late, s.tip, s.push) for at in after
         ]
-        names = [f"after {at} rounds" if at else "before learning" for at in after]
-        facts["Practice"] = _time(each * s.rounds)
+        names = [f"after {at} iterations" if at else "untrained" for at in after]
+        facts["Practice time"] = _time(each * s.rounds)
         facts["Weights of the network"] = str(PARTS[-1])
     paths = np.concatenate([path for path, _ in rides], axis=2)
     forces = np.concatenate([one for _, one in rides], axis=1)
@@ -340,14 +340,14 @@ def _frames(s, way):
             _say(way, s, up[: k + 1, -1], off[k, -1], side, k == last),
             scene.layers(k, side),
             [
-                (f"{time_up:.1f} s", f"of {now:.1f} s the lowest pole has been standing"),
-                (percent(saved.mean()), "of all starts in the map end upright"),
+                (f"{time_up:.1f} s", f"the lowest pole has been upright, of {now:.1f} s"),
+                (percent(saved.mean()), "of the starting states in the map are stabilized"),
             ],
             {
-                "tilt, in degrees": {names[0]: float(tilt[0]), "the lowest cart": float(tilt[-1])},
-                "force on the lowest cart, in newton": float(forces[k, -1]),
+                "angle, in degrees": {names[0]: float(tilt[0]), "the lowest cart": float(tilt[-1])},
+                "force on the lowest cart, in N": float(forces[k, -1]),
             },
-            {"Time": f"{now:.1f} s", "Poles standing now": f"{up[k].sum()} of {LANES}"} | facts,
+            {"Time": f"{now:.1f} s", "Poles upright now": f"{up[k].sum()} of {LANES}"} | facts,
             scene.box,
         )
 
@@ -360,18 +360,20 @@ def _time(seconds):
 
 def _say(way, s, up, off, pushed, over):
     if off:
-        return "The lowest cart has left the rail. That is the end of it."
+        return "The lowest cart has left the rail, which ends the episode."
     if pushed:
-        return "Somebody pushes the tip. The cart has to run after it."
+        return "The tip gets a push. The cart has to move after it."
     if up[-1]:
         if over:
-            return "It stands, and the cart goes on correcting. Left alone, the pole would fall at once."
-        return "To hold the pole, the cart goes to where it is about to fall."
+            return (
+                "Upright, and the controller keeps correcting. Without control the pole would fall."
+            )
+        return "To keep the pole up, the cart moves in the direction in which it is falling."
     if s.begin == "down" and not up.any():
         if way is None:
-            return "The formula believes that every tilt is small. For a hanging pole it does the wrong thing."
-        return "The motor is too weak to lift the pole at once. It has to swing it, a little higher each time."
-    return "The pole is falling. From some tilts no force of this motor can save it any more."
+            return "LQR assumes small angles. For a hanging pole its output is wrong."
+        return "The motor is too weak to lift the pole directly. The cart has to pump energy into the swing."
+    return "The pole is falling. From some angles the maximum force is no longer enough to save it."
 
 
 def trying(s):
@@ -387,67 +389,67 @@ def regulator(s):
 
 
 BALANCE = Lab(
-    "Keeping it upright",
-    "A cart can only drive left and right, and has to keep the pole on it from falling. Each cart is the same network at another moment of its learning. The map shows from which tilts and turns the lowest one ends upright: blue is saved, orange is lost.",
+    "Cart-pole control",
+    "A cart moves left and right and has to keep the pole on it upright. The four carts are the same network at different stages of training. The map shows for which angles and angular velocities the lowest cart succeeds: blue is stabilized, orange fails.",
     {
         "slopes": Method(
-            "Learns through the physics",
-            "It knows the equations of cart and pole, and follows the slope back through every moment of a movement. So it knows at once which force would have been better.",
+            "Gradients through the simulator",
+            "The equations of motion are differentiable, so the loss is backpropagated through the whole trajectory. The network gets an exact gradient of the force at every time step.",
             slopes,
             (
-                Dial("rounds", "Rounds of learning", 60, 10, 120, whole=True),
-                Dial("far", "Tilt at the start of a practice, up to", 20, 5, 180, whole=True),
+                Dial("rounds", "Training iterations", 60, 10, 120, whole=True),
+                Dial("far", "Largest starting angle in training", 20, 5, 180, whole=True),
                 Dial("seed", "Seed", 0, 0, 99, whole=True),
             ),
         ),
         "trying": Method(
-            "Learns by trying",
-            "Evolution: 96 networks that differ a little try their luck in every round, and the weights move towards the better ones. It never sees an equation, only how well it went.",
+            "Evolution strategy",
+            "96 perturbed copies of the network are simulated in every iteration, and the weights move towards the better ones. It uses only the final score, no equations and no gradients.",
             trying,
             (
-                Dial("rounds", "Rounds of learning", 200, 20, 300, whole=True),
-                Dial("far", "Tilt at the start of a practice, up to", 180, 5, 180, whole=True),
+                Dial("rounds", "Training iterations", 200, 20, 300, whole=True),
+                Dial("far", "Largest starting angle in training", 180, 5, 180, whole=True),
                 Dial("seed", "Seed", 0, 0, 99, whole=True),
             ),
         ),
         "formula": Method(
-            "Formula (LQR)",
-            "Nothing is learned. For small tilts the equations are nearly straight, and then the best force can be calculated. The four carts start with different tilts.",
+            "LQR (no training)",
+            "Linear-quadratic regulator. The equations are linearized around the upright position, and the optimal gain is computed from the Riccati equation. The four carts start at different angles.",
             regulator,
         ),
     },
     (
-        Choice("begin", "The pole begins", {"up": "Nearly upright", "down": "Hanging down"}),
-        Dial("push", "Push against the tip, in m/s", 1, 0, 5),
-        Dial("tip", "Weight at the tip, in kg", 0.1, 0.05, 2),
-        Dial("late", "The eyes are late, in 1/25 s", 0, 0, 8, whole=True),
+        Choice("begin", "Starting position", {"up": "Nearly upright", "down": "Hanging down"}),
+        Dial("push", "Push at the tip, in m/s", 1, 0, 5),
+        Dial("tip", "Mass at the tip, in kg", 0.1, 0.05, 2),
+        Dial("late", "Sensor delay, in 1/25 s", 0, 0, 8, whole=True),
     ),
     (
         Example(
-            "An hour of practice",
-            "The same network four times: before it learned anything, on the way, and at the end. It practised for less than an hour of its own time, always with a pole that nearly stood. With 17 of 20 seeds it also gets over the two pushes.",
+            "Balancing after training",
+            "The same network at four stages: untrained, twice during training, and at the end. It trained for less than an hour of simulated time, always starting nearly upright. With 17 of 20 seeds it also recovers from both pushes.",
             "slopes",
         ),
         Example(
-            "Swing it up",
-            "The motor is too weak to lift a hanging pole at once, so the cart has to swing it. Nobody has told it so. It found out by trying, for 160 hours of practice, and with 12 of 20 seeds it learned it well. Look how much larger the blue part of the map is.",
+            "Swing-up",
+            "The motor is too weak to lift a hanging pole directly, so the cart has to swing it up. This strategy was not programmed. The evolution strategy found it in 160 hours of simulated time, and with 12 of 20 seeds it works well. Note how much larger the blue region is.",
             "trying",
             {"begin": "down"},
         ),
         Example(
-            "Where the formula ends",
-            "The formula needs no practice and is the best there is for small tilts. The lower two carts start with 30° and 20° and stand for ever. From 40° it is lost, as the map shows: the equations are straight only near the middle.",
+            "The limits of LQR",
+            "LQR needs no training and is optimal for small angles. The two lower carts start at 30° and 20° and stay up. From 40° it fails, as the map shows, because the linearization only holds near the upright position.",
             "formula",
         ),
         Example(
-            "Late eyes",
-            "The network now sees where the pole was 0.08 seconds ago. So it corrects too late and too much, first to one side and then to the other, and the pole is down within a second. With half of this delay it still holds. It never practised with late eyes.",
+            "Sensor delay",
+            "The network now sees the state of 0.08 seconds ago. It corrects too late and too strongly, oscillates, and the pole falls within a second. With half the delay it still works. It never trained with a delay.",
             "slopes",
             {"late": 2},
         ),
         Example(
-            "Too much at once",
-            "Now it has to practise from every tilt, also hanging, and follows the slope as before. It learns nothing at all, with none of 8 seeds. A pole that goes over the top moves so differently after the smallest change that the slope no longer says where to go.",
+            "When the gradient fails",
+            "Now it trains from every angle, including hanging, again with gradients through the simulator. It learns nothing with any of 8 seeds. When a pole goes over the top, tiny changes lead to very different trajectories, and the gradient is no longer useful.",
             "slopes",
             {"far": 180},
         ),

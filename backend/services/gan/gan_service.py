@@ -86,9 +86,9 @@ RULES = {
     ),
 }
 LOSSES = {
-    "classic": "Classic",
-    "saturating": "Saturating (the first)",
-    "wgan": "WGAN with penalty",
+    "classic": "Non-saturating",
+    "saturating": "Minimax (original)",
+    "wgan": "WGAN-GP",
 }
 
 

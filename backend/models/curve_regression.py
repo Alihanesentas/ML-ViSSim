@@ -10,7 +10,7 @@ class CurveRegression(TwoTerms):
     """prediction = w0 * x + w1 * x^3, cost = sum((prediction - y)^2) / (2 n)"""
 
     name = "curve_regression"
-    label = "Curve regression"
+    label = "Polynomial regression"
     hyperparameters = (Hyperparameter("power", "Power of x", 3, 2, 6, whole=True), *SETTINGS)
 
     def describe(self) -> None:

@@ -47,7 +47,7 @@ def _still(known, seen):
     tiles = [_tile(one, 0.2 + i * size, 0, size * 0.88) for i, one in enumerate(known)]
     labels = words(
         [[1.7, 5.0], [7.1, 5.0], [5, 1.62]],
-        ["damaged", "what the network sees in it", "the pictures it has learned"],
+        ["damaged", "activation of the hidden neurons", "stored patterns"],
         color="soft",
     )
     return [_tile(seen, 0.2, 1.9, 2.9), labels, *tiles], size
@@ -96,14 +96,16 @@ def hopfield(s):
             step,
             say,
             layers,
-            [(percent(right), "of the dots are right"), (number(energy), "energy")],
+            [(percent(right), "of the pixels correct"), (number(energy), "energy")],
             {"energy": energy},
-            {"Dots turned over": str(turned), "Pictures learned": str(len(known))},
+            {"Flipped pixels": str(turned), "Stored patterns": str(len(known))},
             BOX,
         )
 
     frames.append(
-        frame("Every dot looks at all others and follows them. No dot can make the energy rise.")
+        frame(
+            "Each pixel is set to the sign of the weighted sum of all others. This never increases the energy."
+        )
     )
     while True:
         changed = False
@@ -115,7 +117,7 @@ def hopfield(s):
                 turned, step = turned + 1, step + 1
                 frames.append(
                     frame(
-                        f"The others outvote the dot in row {at // SIDE + 1}, column {at % SIDE + 1}: it turns over.",
+                        f"The weighted sum disagrees with the pixel in row {at // SIDE + 1}, column {at % SIDE + 1}: it flips.",
                         at,
                     )
                 )
@@ -125,11 +127,11 @@ def hopfield(s):
     good = np.array_equal(state, signs[which])
     frames.append(
         frame(
-            "No dot wants to turn over any more. "
+            "Converged: no pixel flips any more. "
             + (
-                "The picture is found again."
+                "The stored pattern is restored."
                 if good
-                else "This is a picture that nobody has taught it."
+                else "This is a spurious state, not a stored pattern."
             )
         )
     )
@@ -164,16 +166,16 @@ def modern(s):
         done = moved < 1e-3 or step == 30
         yield Frame(
             step,
-            "Nothing changes any more."
+            "Converged."
             if done
-            else "It compares what it sees with every known picture and mixes them by how alike they are. This is what attention does.",
+            else "The input is compared with every stored pattern, and the patterns are averaged with softmax weights. This is the same operation as attention.",
             [*still, _tile((state + 1) / 2, 5.6, 1.9, 2.9), mark, shares],
             [
-                (percent(right), "of the dots are right"),
-                (percent(float(chances.max())), "sure of one picture"),
+                (percent(right), "of the pixels correct"),
+                (percent(float(chances.max())), "largest softmax weight"),
             ],
-            {"share of the wanted picture": float(chances[which])},
-            {"Largest change": number(moved), "Pictures learned": str(len(known))},
+            {"weight of the correct pattern": float(chances[which])},
+            {"Largest change": number(moved), "Stored patterns": str(len(known))},
             BOX,
         )
         if done:
@@ -240,10 +242,10 @@ def boltzmann(s):
             mark, _ = _nearest(known, size, guess)
             yield Frame(
                 k,
-                "Dots wake hidden neurons, and those draw the dots again. It learns until its own dreams look like the pictures.",
+                "Trained with contrastive divergence: pixels activate hidden neurons, which reconstruct the pixels.",
                 [*still, _tile(guess, 5.6, 1.9, 2.9), mark],
-                [(percent(right), "of the dots are right"), (number(lost), "off when drawn again")],
-                {"off when drawn again": lost, "energy below random pictures": gap},
+                [(percent(right), "of the pixels correct"), (number(lost), "reconstruction error")],
+                {"reconstruction error": lost, "energy gap to random patterns": gap},
                 {
                     "Hidden neurons": str(s.hidden),
                     "Weights": str(machine.ties.size + SIDE**2 + s.hidden),
@@ -257,61 +259,61 @@ def boltzmann(s):
 SEED = Dial("seed", "Seed of the method", 0, 0, 99, whole=True)
 
 PATTERNS = Lab(
-    "Remembering pictures",
-    "Three networks learn some pictures of 8 × 8 dots. Then they see one of them with many dots turned over, and have to find it again.",
+    "Associative memory (Hopfield)",
+    "Three networks store some 8 × 8 patterns. Then they get one of them with many flipped pixels and have to restore it.",
     {
         "hopfield": Method(
             "Hopfield network",
-            "All dots are tied to each other. One after the other follows the vote of the rest, and the energy can only fall, down to a picture it remembers.",
+            "Every pixel is connected to every other one. Pixels are updated one at a time, and the energy falls until a minimum is reached, ideally a stored pattern.",
             hopfield,
             (SEED,),
         ),
         "modern": Method(
             "Modern Hopfield network",
-            "Mixes all known pictures by how alike they are to what it sees. It can hold far more pictures, and works like attention.",
+            "Averages all stored patterns, weighted by a softmax of their similarity to the input. Much higher capacity, and equivalent to attention.",
             modern,
-            (Dial("sharp", "Sharpness", 12, 1, 60, fine=True),),
+            (Dial("sharp", "Inverse temperature β", 12, 1, 60, fine=True),),
         ),
         "boltzmann": Method(
-            "Boltzmann machine (RBM)",
-            "Dots on one side, hidden neurons on the other, and chance between them. It learns to dream the pictures it was shown.",
+            "Restricted Boltzmann machine (RBM)",
+            "Visible pixels and hidden neurons with random activations. It is trained to generate the patterns it was shown.",
             boltzmann,
             (
                 Dial("hidden", "Hidden neurons", 24, 2, 64, whole=True),
                 Dial("rate", "Learning rate", 0.2, 0.01, 1, fine=True),
-                Dial("rounds", "Rounds of a dream", 1, 1, 10, whole=True),
-                Dial("steps", "Steps", 600, 10, 1500, whole=True),
+                Dial("rounds", "Gibbs steps (CD-k)", 1, 1, 10, whole=True),
+                Dial("steps", "Training steps", 600, 10, 1500, whole=True),
                 SEED,
             ),
         ),
     },
     (
-        Dial("count", "Pictures to learn", 3, 1, len(KNOWN), whole=True),
-        Dial("wanted", "The picture that is damaged", 1, 1, len(KNOWN), whole=True),
-        Dial("damage", "Dots turned over", 0.2, 0, 0.5),
-        Dial("data_seed", "Seed of the damage", 0, 0, 99, whole=True),
+        Dial("count", "Patterns to store", 3, 1, len(KNOWN), whole=True),
+        Dial("wanted", "Corrupted pattern", 1, 1, len(KNOWN), whole=True),
+        Dial("damage", "Flipped pixels", 0.2, 0, 0.5),
+        Dial("data_seed", "Seed of the corruption", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Found again",
-            "A fifth of the heart is damaged. Dot by dot, the network walks back to what it remembers.",
+            "Restoring a pattern",
+            "A fifth of the heart is corrupted. The network moves back to the stored pattern pixel by pixel.",
             "hopfield",
         ),
         Example(
-            "Too many pictures",
-            "Eight pictures are too many for 64 dots that are tied in pairs. It ends in a mixture that nobody has taught it.",
+            "Over capacity",
+            "Eight patterns are too many for 64 pixels with pairwise weights. It converges to a mixture that was never stored.",
             "hopfield",
             {"count": 8},
         ),
         Example(
-            "The same eight, a newer network",
-            "It compares with every picture as a whole, and finds the right one.",
+            "The same eight, modern Hopfield network",
+            "It compares the input with whole patterns and finds the correct one.",
             "modern",
             {"count": 8, "sharp": 30},
         ),
         Example(
-            "Learning to dream",
-            "At first the machine knows nothing. The clearer its dreams, the better it repairs the picture.",
+            "Training an RBM",
+            "Before training the reconstruction is random. The better the RBM models the patterns, the better it restores the corrupted one.",
             "boltzmann",
         ),
     ),

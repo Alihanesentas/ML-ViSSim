@@ -49,7 +49,7 @@ def test_features_come_and_go(page):
 
 
 def test_one_feature_always_stays(page):
-    page.select_option("#example", label="The right features")
+    page.select_option("#example", label="Feature engineering")
     for name in ("x₁²", "x₂²"):
         # The last one says that it cannot be taken away, and a click tells why.
         page.locator("#features").get_by_role("button", name=name).click(force=True)
@@ -87,7 +87,7 @@ def test_the_pictures_calculate_what_the_backend_does(page):
 
 
 def test_a_person_types_in_a_feature(page):
-    field = page.get_by_label("A feature of your own")
+    field = page.get_by_label("Custom feature")
     field.fill("a * x1")
     field.press("Enter")
     expect(page.locator("#feature-problem")).to_contain_text("only use x1 and x2, not a")

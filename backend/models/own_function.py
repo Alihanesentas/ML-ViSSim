@@ -42,7 +42,7 @@ class OwnFunction(BaseModel):
     Without an x the formula is the cost itself and needs no data.
     """
 
-    label = "Own function"
+    label = "Custom function"
 
     def __init__(self, name: str, formula: str, loss: str, parameters: dict, window: Window):
         self.name = name
@@ -51,9 +51,9 @@ class OwnFunction(BaseModel):
         self.formula = self._formula.text
         names = set(self._formula.names)
         if "y" in names or "p" in names:
-            raise InvalidInput("The function cannot use y or p. They belong into the loss.")
+            raise InvalidInput("The function cannot use y or p. They belong in the loss.")
         if not names & set(VARIABLES):
-            raise InvalidInput("The function needs w0 or w1, the numbers that are learned")
+            raise InvalidInput("The function needs w0 or w1, the trainable parameters")
         self.task = "any" if "x" in names else None
         self._loss = Expression(loss, "loss", LOSS_WORDS) if self.task else None
         self.loss = self._loss.text if self._loss else ""
@@ -202,7 +202,7 @@ def _valleys(model: OwnFunction, data: Dataset) -> tuple[list[np.ndarray], float
     if not finite.all():
         i, j = np.argwhere(~finite)[0]
         raise InvalidInput(
-            f"The cost is no number at w0 = {axes[0][j]:.3g}, w1 = {axes[1][i]:.3g}. "
+            f"The cost is not a number at w0 = {axes[0][j]:.3g}, w1 = {axes[1][i]:.3g}. "
             "Choose another range or change the function."
         )
     padded = np.pad(cost, 1, constant_values=np.inf)
@@ -221,7 +221,7 @@ def _valleys(model: OwnFunction, data: Dataset) -> tuple[list[np.ndarray], float
     found = [bottom(model, data, start, low, high, tile) for start in starts]
     costs = [model.calculate_cost(data, w) for w in found]
     if not np.isfinite(costs).all():
-        raise InvalidInput("The cost is no number in a part of this range. Choose another one.")
+        raise InvalidInput("The cost is not a number in part of this range. Choose another one.")
     lowest = min(costs)
     scale = float(np.median(cost) - lowest) / 25
     scale = scale if scale > 0 else 1.0

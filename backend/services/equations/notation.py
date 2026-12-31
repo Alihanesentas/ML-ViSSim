@@ -278,7 +278,7 @@ def written_out(node: tuple, known: dict, now: dict | None = None, inside: tuple
     if kind in ("diff", "at"):
         body, by, *value = map(again, parts)
         if by[0] != "name":
-            raise InvalidInput("A slope needs a name behind the comma, as in diff(K(u), u)")
+            raise InvalidInput("A derivative needs a variable after the comma, as in diff(K(u), u)")
         return (kind, body, by, *value)
     return (kind, *(again(one) if isinstance(one, tuple) else one for one in parts))
 

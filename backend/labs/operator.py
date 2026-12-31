@@ -236,7 +236,7 @@ def _frames(s, way, say):
     ground = [
         lines([[(0, 0), (FAR, 0)], [(0, ABOVE), (FAR, ABOVE)]], "soft", width=1, alpha=0.4),
         lines([[(0, y), (FAR, y)] for y in (-HIGH, HIGH)], "soft", width=1, dash=True, alpha=0.4),
-        words([(FAR / 2, -HIGH - 0.6), (FAR / 2, ABOVE - HIGH - 0.6)], ["the push: draw your own here", "what follows from it"], color="soft", size=12),
+        words([(FAR / 2, -HIGH - 0.6), (FAR / 2, ABOVE - HIGH - 0.6)], ["input: the forcing. Draw your own here", "output: the response"], color="soft", size=12),
         band(EYES, np.minimum(push, 0), np.maximum(push, 0), 1),
         curve(EYES, push, 1, width=2.4),
         dots(np.column_stack([EYES, push]), 1, size=0.6),
@@ -259,14 +259,14 @@ def _frames(s, way, say):
             say(off, whole, strange, step == found[-1][0]),
             layers,
             [
-                (percent(off), "off for this push"),
-                (percent(whole), "off for new pushes of the usual kind"),
+                (percent(off), "error for this input"),
+                (percent(whole), "mean error on unseen inputs of the training kind"),
             ],
-            {"off, in %": {"this push": 100 * min(off, 3), "usual pushes": 100 * min(whole, 3)}},
+            {"error, in %": {"this input": 100 * min(off, 3), "unseen training kind": 100 * min(whole, 3)}},
             {
-                "The law": TASKS[s.task].written,
-                "Unusual, 1 is normal": number(strange),
-                "Examples": str(s.rows),
+                "Equation": TASKS[s.task].written,
+                "Distance from the training data (1 = typical)": number(strange),
+                "Training examples": str(s.rows),
             },
             (0, -HIGH - 1.0, FAR, ABOVE + HIGH + 0.4),
         )  # fmt: skip
@@ -275,12 +275,14 @@ def _frames(s, way, say):
 def deep(s):
     def say(off, _whole, strange, over):
         if not over:
-            return "It learns from pushes and what followed. Nobody shows it the law."
+            return "It is trained on pairs of input and response. The equation is not given."
         if strange > 3 and off > 0.2:
-            return "This push is unlike all it has learned from, and the answer is only a guess."
+            return "This input is far from the training data, so the prediction is not reliable."
         if off < 0.12:
-            return "Draw another push. The answer comes at once, and nothing is trained again."
-        return "The rough shape is right. More pushes to learn from or more steps make it better."
+            return (
+                "Draw another input. The prediction is a single forward pass, without retraining."
+            )
+        return "The overall shape is right. More training pairs or more steps reduce the error."
 
     yield from _frames(s, _deep, say)
 
@@ -288,10 +290,10 @@ def deep(s):
 def matrix(s):
     def say(off, _whole, _strange, over):
         if not over:
-            return "Every new example makes the table of numbers a little better."
+            return "Every new example improves the estimate of the matrix a little."
         if off < 0.03:
-            return "This law is linear: twice the push, twice the answer. Then one table of numbers is all it takes."
-        return "It can only double the answer when the push is doubled. This spring gets stiffer, and does not do that."
+            return "This equation is linear: twice the input gives twice the response. A single matrix is enough."
+        return "A linear map can only scale the response with the input. This spring gets stiffer when stretched, so the map does not fit."
 
     yield from _frames(s, _matrix, say)
 
@@ -299,78 +301,78 @@ def matrix(s):
 def nearest(s):
     def say(_off, _whole, _strange, over):
         if over:
-            return "The green curve is the most similar push it knows. It repeats what followed from that one."
-        return "It looks for the most similar push, and with more examples it finds a better one."
+            return "The green curve is the closest input in the training data. The prediction is its response."
+        return "It returns the response of the closest training input. More examples mean a closer match."
 
     yield from _frames(s, _nearest, say)
 
 
 OPERATOR = Lab(
-    "Draw it, solved at once",
-    "Below is a push over time, above is what follows from it. The network has seen many pushes and learned how the one leads to the other. Draw your own push into the lower half. The answer comes without any new training: the blue line is the network, the wide pale one is right.",
+    "Operator learning (DeepONet)",
+    "Bottom: a forcing over time. Top: the response of the system. The network has been trained on many such pairs. Draw your own forcing in the lower half. The prediction (blue) appears without retraining. The wide pale line is the reference solution.",
     {
         "deep": Method(
             "DeepONet",
-            "One network reads the push at 41 places, another one the time. What they say is multiplied and added up. The thin lines are the largest parts of that sum.",
+            "A branch network reads the forcing at 41 points, a trunk network reads the time. Their outputs are multiplied and summed. The thin lines are the largest terms of that sum.",
             deep,
-            (Dial("steps", "Steps of the training", 3000, 200, 4000, whole=True),),
+            (Dial("steps", "Training steps", 3000, 200, 4000, whole=True),),
         ),
         "matrix": Method(
-            "One table of numbers",
-            "The best straight way from the push to the answer, found with least squares. For a linear law nothing can be better.",
+            "Linear map",
+            "The best matrix from input to response, fitted by least squares. For a linear equation nothing can do better.",
             matrix,
         ),
         "nearest": Method(
-            "The most similar one",
-            "It learns nothing. It looks for the most similar push that it knows, and repeats what followed.",
+            "Nearest neighbour",
+            "No training. It finds the most similar input in the data and returns its response.",
             nearest,
         ),
     },
     (
-        Choice("push", "Push", {
+        Choice("push", "Input", {
             "smooth": "Smooth",
-            "knock": "One knock",
-            "wave": "Wave",
-            "block": "On and off",
-            "shaking": "Fast shaking",
+            "knock": "Single pulse",
+            "wave": "Sine wave",
+            "block": "Square wave",
+            "shaking": "High frequency",
         }),
-        Dial("strong", "Strength", 1, 0.1, 1.5),
-        Choice("task", "What is pushed", {"spring": "Stiff spring", "rod": "Heated rod"}),
-        Dial("rows", "Pushes to learn from", 1000, 20, 1000, whole=True),
+        Dial("strong", "Amplitude", 1, 0.1, 1.5),
+        Choice("task", "System", {"spring": "Stiffening spring", "rod": "Heated rod"}),
+        Dial("rows", "Training pairs", 1000, 20, 1000, whole=True),
         Dial("seed", "Seed", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Watch it learn",
-            "It sees 1000 pushes and what followed from each. With every step the blue line comes nearer to the pale one, for this push and for all others of its kind. At the end draw your own: the training is over, and the answer is there at once.",
+            "Training a DeepONet",
+            "It is trained on 1000 pairs of forcing and response. With every step the blue line gets closer to the reference, for this input and for all others of the same kind. Afterwards draw your own input: the prediction is immediate.",
             "deep",
         ),
         Example(
-            "Suddenly on and off",
-            "All pushes it has learned from were smooth. This one jumps. It still finds the rough shape, with 8 seeds about 12 % off. That is what one hopes for: it has not learned the pushes by heart, but what they do.",
+            "A square wave as input",
+            "All training inputs were smooth, this one has jumps. The prediction still has the right shape, with an error of about 12 % over 8 seeds. The network has learned the operator rather than the individual inputs.",
             "deep",
             {"push": "block"},
         ),
         Example(
-            "Unlike all it knows",
-            "Fast shaking hardly moves the heavy weight. The network has never seen anything like it, and answers with a large swing that does not happen. Nothing in its answer warns you. Only the number on the right says how unusual the push is.",
+            "Out of distribution",
+            "A high-frequency forcing hardly moves the heavy mass. The network has never seen such an input and predicts a large oscillation that does not happen. Nothing in the output warns you. Only the distance from the training data on the right does.",
             "deep",
             {"push": "shaking", "seed": 1},
         ),
         Example(
-            "Too few examples",
-            "The same network has only seen 50 pushes. It knows them well, but a new one is 38 % off, no better than repeating the most similar one of 1000. Somebody has to calculate all these examples first, and that is the price of this way.",
+            "Too few training pairs",
+            "The same network trained on 50 pairs. It fits them well, but on a new input the error is 38 %, no better than the nearest neighbour out of 1000. All training pairs have to be computed first, which is the main cost of this method.",
             "deep",
             {"rows": 50},
         ),
         Example(
-            "Where a table is enough",
-            "Warmth along a rod obeys a linear law: twice the heating, twice the warmth. Then the right answer is one table of numbers, exact and without any network. Change to the stiff spring, and the same table is 38 % off.",
+            "A linear problem",
+            "The temperature along a rod depends linearly on the heating. The solution operator is a matrix, exact and without a network. Switch to the stiffening spring, and the same linear map is 38 % off.",
             "matrix",
             {"task": "rod"},
         ),
     ),
-    clicks="Draw a push into the lower half",
+    clicks="Draw a forcing in the lower half",
     draws=(-HIGH, HIGH),
     equal=False,
     rules=False,

@@ -163,7 +163,7 @@ def _frames(way):
             lines([[(LEFT, _up(v)), (LEFT + WIDE, _up(v))] for v in (0, 0.5, 1)], "soft", width=1, alpha=0.3),
             words([(LEFT - 0.5, _up(v)) for v in (0.5, 1)], ["50 %", "100 %"], color="soft", size=11),
             words([(_across(v, last), 3.05) for v in marks], [percent(v).replace(".0", "") for v in marks], color="soft", size=11),
-            words([(4.6, 2.85), (LEFT + WIDE / 2, 2.55)], ["32 neurons", "what is left"], color="soft", size=12),
+            words([(4.6, 2.85), (LEFT + WIDE / 2, 2.55)], ["32 neurons", "remaining weights"], color="soft", size=12),
         ]  # fmt: skip
         free = ~Flat(SIZES, np.random.default_rng(0)).shifts
         x, *_ = data()
@@ -202,19 +202,19 @@ def _frames(way):
                 _say(way, just, good, whole, left, step == len(rounds) - 1, s.again),
                 layers,
                 [
-                    (percent(good), "of new digits are right"),
-                    (percent(left), "of the connections are left"),
+                    (percent(good), "test accuracy"),
+                    (percent(left), "of the weights left"),
                 ],
                 {
-                    "right in %": {
-                        "after learning on": 100 * after[-1][1],
-                        "just cut": 100 * cuts[-1][1] if cuts else 100 * whole,
+                    "test accuracy, in %": {
+                        "after fine-tuning": 100 * after[-1][1],
+                        "right after pruning": 100 * cuts[-1][1] if cuts else 100 * whole,
                     }
                 },
                 {
-                    "Connections": f"{int(mask[free].sum())} of {int(free.sum())}",
-                    "Neurons still in use": f"{used} of {NEURONS}",
-                    "Of what is kept, from dots that are nearly always dark": percent(idle),
+                    "Weights": f"{int(mask[free].sum())} of {int(free.sum())}",
+                    "Active neurons": f"{used} of {NEURONS}",
+                    "Remaining weights on pixels that are nearly always dark": percent(idle),
                 },
                 BOX,
             )
@@ -224,103 +224,105 @@ def _frames(way):
 
 def _say(way, just, good, whole, left, over, again):
     if left == 1:
-        return "The whole network. Every connection is there."
+        return "The full network before pruning."
     if just:
         if way == "ticket":
-            return "The smallest are cut, and all others go back to where they once began."
+            return "The smallest weights are removed, and all others are reset to their initial values."
         if way == "fresh":
-            return "The same connections as with the ticket, and all of them begin somewhere else."
+            return "The mask of the winning ticket with new random initial weights."
         return (
-            "It is cut, and that hurts. Now the rest may learn on."
+            "Weights removed, and accuracy drops. Fine-tuning follows."
             if whole - good > 0.1
-            else "It is cut, and hardly anything happens."
+            else "Weights removed, with almost no effect on accuracy."
         )
     if good > whole - 0.02:
-        return f"{percent(1 - left)} are gone, and it reads as well as before."
+        return f"{percent(1 - left)} of the weights are gone, without a loss of accuracy."
     if good > 0.8:
-        return "What is left makes up for most of it."
+        return "Fine-tuning recovers most of the accuracy."
     if over and good < 0.5:
-        return "Now too much is gone."
-    return "Learning on helps, but no longer enough." if again else "Nobody lets it learn on."
+        return "Too many weights have been removed."
+    return (
+        "Fine-tuning helps, but it no longer recovers the accuracy." if again else "No fine-tuning."
+    )
 
 
 PRUNING = Lab(
-    "Cutting a network down",
-    "On the left is what each neuron looks for in a digit: blue wants light, orange wants dark, gray is cut. On the right, how many new digits are read right as less and less is left. The dashed line is right after each cut, the other one after the rest has learned on.",
+    "Network pruning",
+    "Left: the input weights of each neuron (blue positive, orange negative, gray removed). Right: test accuracy as more and more weights are removed. Dashed: right after pruning. Solid: after fine-tuning.",
     {
         "size": Method(
-            "The smallest go",
-            "A weight close to zero does little, so it goes first. This is what is mostly done.",
+            "Magnitude pruning",
+            "Removes the weights with the smallest absolute value. The standard method.",
             _frames("size"),
         ),
         "slope": Method(
-            "Size times slope",
-            "What the cost would change if it went along a straight line down to zero (SNIP).",
+            "Weight times gradient (SNIP)",
+            "First-order estimate of how the loss changes if a weight is set to zero.",
             _frames("slope"),
         ),
         "harm": Method(
-            "The least harm (OBD)",
-            "In a valley the slope is zero and says nothing. The bend of the valley tells how much the cost will rise.",
+            "Optimal brain damage (OBD)",
+            "At a minimum the gradient is zero and carries no information. OBD uses the second derivative to estimate the increase of the loss.",
             _frames("harm"),
         ),
         "neurons": Method(
-            "Whole neurons",
-            "All connections of a neuron go at once. A computer saves time only with this kind.",
+            "Neuron pruning",
+            "Removes whole neurons with all their weights (structured pruning). Only this makes ordinary hardware faster.",
             _frames("neurons"),
         ),
         "ticket": Method(
-            "Back to the start (lottery ticket)",
-            "After each cut what is left goes back to its very first values and learns everything again.",
+            "Lottery ticket (rewind)",
+            "After each round the remaining weights are reset to their initial values and trained again.",
             _frames("ticket"),
         ),
         "fresh": Method(
-            "The same, from another start",
-            "The connections of the ticket, but with new first values. Is it the connections or where they began?",
+            "Lottery ticket mask, new weights",
+            "The same mask with new random initial values. Tests whether the mask or the initialization matters.",
             _frames("fresh"),
         ),
         "chance": Method(
-            "Pure chance",
-            "Any connection may go.",
+            "Random pruning",
+            "Removes weights at random.",
             _frames("chance"),
         ),
     },
     (
-        Dial("left", "What is left at the end, in %", 2.5, 1, 50, fine=True),
-        Dial("rounds", "Cuts until then", 12, 1, 20, whole=True),
-        Dial("again", "Steps to learn after each cut", 120, 0, 300, whole=True),
+        Dial("left", "Remaining weights at the end, in %", 2.5, 1, 50, fine=True),
+        Dial("rounds", "Pruning rounds", 12, 1, 20, whole=True),
+        Dial("again", "Fine-tuning steps per round", 120, 0, 300, whole=True),
         Dial("seed", "Seed", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Four fifths for nothing",
-            "The smallest weights go, a few at a time, and the rest learns on after each cut. With a fifth of the connections it still reads 96 % of the new digits, with all of them 98 %. After that it goes downhill.",
+            "Iterative magnitude pruning",
+            "The smallest weights are removed in rounds, with fine-tuning in between. With a fifth of the weights the accuracy is 96 %, with all of them 98 %. Below that it drops.",
             "size",
         ),
         Example(
-            "Large and useless",
-            "Now what counts is how much harm a cut does. With a tenth of the connections 96 % are right, against 89 % when the smallest go. Look at the edges of the pictures: the smallest-first rule keeps many weights that look at dots which are always dark. They have never learned anything, so they are as large as on the first day.",
+            "Magnitude is not importance",
+            "OBD ranks weights by the expected increase of the loss. With a tenth of the weights it keeps 96 % accuracy, magnitude pruning 89 %. Look at the image borders: magnitude pruning keeps many weights on pixels that are always dark. They never received a gradient and still have their initial size.",
             "harm",
         ),
         Example(
-            "Any connection may go",
-            "By pure chance it falls much sooner: 78 % are right with a tenth of the connections. Half of them can go even so.",
+            "Random pruning",
+            "Accuracy drops much earlier: 78 % with a tenth of the weights. But even here half of the weights can be removed without harm.",
             "chance",
         ),
         Example(
-            "The lottery ticket",
-            "What is left goes back to its first values, learns again, and does very well. It was said that these connections had won in a lottery by where they began. See the next example.",
+            "Lottery ticket hypothesis",
+            "The remaining weights are reset to their initial values and trained again, with very good results. The claim is that these subnetworks were lucky in their initialization. Compare the next example.",
             "ticket",
             {"left": 5, "rounds": 8},
         ),
         Example(
-            "Another start does as well",
-            "The same connections with other first values are just as good here. In this small network it matters which connections are left, not where they began. In larger ones on harder pictures the start did matter.",
+            "Lottery ticket, control experiment",
+            "The same mask with other initial values does equally well here. In this small network the mask matters, not the initialization. In larger networks on harder images the initialization did matter.",
             "fresh",
             {"left": 5, "rounds": 8},
         ),
         Example(
-            "Nobody lets it learn on",
-            "Cut at once and never taught again. The dashed line and the other one are the same, and a fifth of the connections is no longer enough.",
+            "One-shot, without fine-tuning",
+            "All weights are removed at once, without training afterwards, so both lines are identical. A fifth of the weights is no longer enough.",
             "size",
             {"again": 0, "left": 5, "rounds": 8},
         ),

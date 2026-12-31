@@ -314,7 +314,7 @@ export class MazeScene {
     this.draw();
   }
 
-  /** The colour of a value: pale at zero, stronger the further it is from there, in another hue below zero. */
+  /** The colour of a value: none at zero, above it longer waves the higher it is, and shorter ones below zero. */
   #shade(color, value) {
     const list = value < 0 ? this.below : this.above, most = Math.max(...this.range.map(Math.abs)) || 1;
     const at = Math.min(Math.abs(value) / most, 1) * (list.length - 1), k = Math.min(Math.floor(at), list.length - 2);
@@ -410,7 +410,7 @@ export class MazeScene {
     };
     const { cells, start } = this.maze;
     if (start !== this.pointed) add("start", start);
-    cells.forEach((kind, cell) => { if ((kind === GOAL || kind === PRIZE) && cell !== this.pointed) add(kind === GOAL ? "goal" : "small prize", cell); });
+    cells.forEach((kind, cell) => { if ((kind === GOAL || kind === PRIZE) && cell !== this.pointed) add(kind === GOAL ? "goal" : "small reward", cell); });
     if (this.pointed !== null) add(this.nameOf?.(this.pointed) ?? "", this.pointed);
     this.labels.replaceChildren(...texts);
   }

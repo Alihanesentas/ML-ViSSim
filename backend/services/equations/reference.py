@@ -127,7 +127,7 @@ class Problem:
     def value(self, one: Told, moving: dict) -> tuple[str, tuple, np.ndarray]:
         """A condition as: this slope of this unknown has this value."""
         if len(one.slopes) != 1:
-            raise NoReference("a condition with more than one slope")
+            raise NoReference("a condition with more than one derivative")
         (name, by), *_ = one.slopes
         run, own = self._program(one.tree), key(name, by)
         there = {n: self._number(tree) for n, tree in one.places.items()}
@@ -177,14 +177,14 @@ class Problem:
 
         zero = left(np.zeros(count))
         if not (np.abs(zero) < LARGEST).all():
-            raise NoReference("the solution runs away in this range")
+            raise NoReference("the solution diverges in this range")
         matrix = np.stack([left(np.eye(count)[k]) - zero for k in range(count)], axis=1)
         bent = left(np.full(count, 2.0)) - zero - 2 * matrix.sum(axis=1)
         if np.any(np.abs(bent) > 1e-6 * (1 + np.abs(zero))):
-            raise NoReference("a highest slope that is not linear")
+            raise NoReference("a highest derivative that is not linear")
         moved = np.moveaxis(matrix.reshape(count, count, -1), -1, 0)
         if np.any(np.abs(np.linalg.det(moved)) < 1e-12):
-            raise NoReference("a highest slope that disappears")
+            raise NoReference("a highest derivative that vanishes")
         found = np.linalg.solve(moved, -zero.reshape(count, -1).T[..., None])[..., 0]
         return found.T.reshape(count, *size)
 
@@ -197,7 +197,7 @@ class Problem:
         low, high = self.spans[by]
         orders = [self.order(name, by) for name in self.unknowns]
         if 0 in orders:
-            raise NoReference("an unknown without a slope")
+            raise NoReference("an unknown without a derivative")
         state = [
             key(n, by * k) for n, o in zip(self.unknowns, orders, strict=True) for k in range(o)
         ]
@@ -218,7 +218,7 @@ class Problem:
             name, letters, value = self.value(one, {})
             place = self._number(one.places[by])
             if key(name, letters) not in state:
-                raise NoReference("a condition for the highest slope")
+                raise NoReference("a condition for the highest derivative")
             given.append((state.index(key(name, letters)), place, float(value)))
         if len({(k, place) for k, place, _ in given}) != len(state) or len(given) != len(state):
             raise NoReference("the number of conditions does not fit")
@@ -241,7 +241,7 @@ class Problem:
                     max_step=(high - low) / STRIDES,
                 )
                 if not found.success:
-                    raise NoReference("the solution runs away in this range")
+                    raise NoReference("the solution diverges in this range")
                 return found.sol
 
         elif max(ends_of) < 1e-9:
@@ -271,7 +271,7 @@ class Problem:
         careful = answer(1)
         rough, fine = on(LINES[-1], answer(100)), on(LINES[-1], careful)
         if not all(_agree(rough[n], fine[n], MOST_PLACES) for n in self.unknowns):
-            raise NoReference("a solution in which the smallest rounding grows large")
+            raise NoReference("a solution that is too sensitive to rounding errors")
         # Now only the straight lines between the places are in question.
         return self._settled(lambda count: on(count, careful), LINES, 1)
 
@@ -291,22 +291,22 @@ class Problem:
         for law in self.laws:
             for _name, letters in law.slopes:
                 if {*letters} == {"t", by}:
-                    raise NoReference("a mixed slope")
+                    raise NoReference("a mixed derivative")
         starts, edges = {}, {}
         for one in self.given:
             if [*one.places] == ["t"]:
                 name, letters, value = self.value(one, {by: x})
                 if abs(self._number(one.places["t"]) - begin) > 1e-9 or {*letters} - {"t"}:
-                    raise NoReference("a condition at another time than the beginning")
+                    raise NoReference("a condition at another time than the initial one")
                 starts[name, len(letters)] = np.broadcast_to(value, x.shape).astype(float)
             elif [*one.places] == [by]:
                 place = self._number(one.places[by])
                 side = 0 if abs(place - low) < 1e-9 else -1 if abs(place - high) < 1e-9 else None
                 names = {name for name, _letters in one.slopes}
                 if side is None or any(some not in ((), (by,)) for _n, some in one.slopes):
-                    raise NoReference("a condition that is not at an edge")
+                    raise NoReference("a condition that is not at a boundary")
                 if len(names) > 1:
-                    raise NoReference("an edge that ties two unknown functions together")
+                    raise NoReference("a boundary condition that couples two unknown functions")
                 if len(one.slopes) > 1 or not self._straight(one, begin):
                     # The flow through an edge, such as -K(u) u_x = q.
                     edges[names.pop(), side] = (None, self._program(one.tree))
@@ -317,11 +317,11 @@ class Problem:
                 raise NoReference("a condition at a single point")
         layout = [(n, k) for n, o in zip(self.unknowns, orders, strict=True) for k in range(o)]
         if {*layout} != {*starts}:
-            raise NoReference("the beginning is not fully given")
+            raise NoReference("incomplete initial conditions")
         for name in self.unknowns:
             need = self.order(name, by)
             if need == 2 and not {(name, 0), (name, -1)} <= {*edges} or need == 1 and not edges:
-                raise NoReference("the edges are not fully given")
+                raise NoReference("incomplete boundary conditions")
         wanted = [key(n, "t" * o) for n, o in zip(self.unknowns, orders, strict=True)]
 
         def at_edges(t, name, u):
@@ -382,7 +382,7 @@ class Problem:
             **more,
         )
         if not found.success or not np.isfinite(found.y).all():
-            raise NoReference("the solution runs away in this range")
+            raise NoReference("the solution diverges in this range")
         y = found.y.reshape(len(layout), many, moments)
         tables = {}
         for name in self.unknowns:
@@ -406,9 +406,9 @@ class Problem:
         off = [float(run(known | {key(name, by): slope})) for slope in (0.0, 1.0, 2.0)]
         steep = off[1] - off[0]
         if not np.isfinite(off).all() or abs(steep) < 1e-300:
-            raise NoReference("an edge that says nothing about the slope there")
+            raise NoReference("a boundary condition without the derivative there")
         if abs(off[2] - 2 * off[1] + off[0]) > 1e-6 * (abs(off[0]) + abs(steep)):
-            raise NoReference("an edge that is not linear in the slope")
+            raise NoReference("a boundary condition that is not linear in the derivative")
         return -off[0] / steep
 
     # ---- Two places
@@ -460,7 +460,7 @@ class Problem:
             _name, letters, value = self.value(one, moving)
             end = next((k for k in (0, -1) if abs(axes[axis][k] - side) < 1e-9), None)
             if end is None or letters:
-                raise NoReference("a condition that is not a value at an edge")
+                raise NoReference("a condition that is not a value at a boundary")
             here = np.take(places, end, axis=axis)
             system[here] = csr_matrix(eye(grids[0].size, format="csr")[here])
             right[here] = np.broadcast_to(value, right.shape)[here]
@@ -468,10 +468,10 @@ class Problem:
         around = np.ones_like(edge)
         around[1:-1, 1:-1] = False
         if not edge[around].all():
-            raise NoReference("the edges are not fully given")
+            raise NoReference("incomplete boundary conditions")
         found = spsolve(system.tocsr(), right).reshape(grids[0].shape)
         if not np.isfinite(found).all():
-            raise NoReference("the system has no single solution")
+            raise NoReference("a system without a unique solution")
         return {name: Table(dict(zip(names, axes, strict=True)), found)}
 
 

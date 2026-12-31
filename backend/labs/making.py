@@ -114,7 +114,7 @@ def flow(s):
             bent = net.from_noise(net_lines.reshape(-1, 2)).reshape(net_lines.shape)
             yield Frame(
                 k,
-                "The lines are a straight net that the flow has bent. Where they lie close together, points are likely.",
+                "The grid shows how the flow deforms the plane. Where the lines are dense, the density is high.",
                 [
                     cells(np.exp((density - density.max()) / 2), BOX, smooth=True, alpha=0.55),
                     lines(np.clip(bent, -9, 9), "soft", alpha=0.3, width=0.8),
@@ -122,14 +122,14 @@ def flow(s):
                     dots(net.from_noise(noise), 1),
                 ],
                 [
-                    (number(good), "log-likelihood of new points"),
-                    (number(learned), "of the learned points"),
+                    (number(good), "log-likelihood of test points"),
+                    (number(learned), "training points"),
                 ],
-                {"log-likelihood": {"new points": good, "learned points": learned}},
+                {"log-likelihood": {"test points": good, "training points": learned}},
                 {
                     "Layers": str(s.layers),
                     "Weights": str(sum(w.data.size for w in net.weights)),
-                    "Points made": "250",
+                    "Samples": "250",
                 },
                 BOX,
             )
@@ -181,21 +181,21 @@ def vae(s):
             layers.append(dots(net.out(noise).data, 1))
             yield Frame(
                 k,
-                "Orange points are made from pure noise. A thin line leads from each real point to how the network draws it again.",
+                "Orange: samples decoded from noise. Thin lines connect each data point with its reconstruction.",
                 layers,
                 [
-                    (number(float(drawn.data)), "lost when drawn again"),
-                    (number(float(apart.data)), "told by a code (KL)"),
+                    (number(float(drawn.data)), "reconstruction error"),
+                    (number(float(apart.data)), "KL divergence of a code"),
                 ],
                 {
-                    "loss of a point": {
-                        "drawn again": float(drawn.data),
+                    "loss per point (ELBO)": {
+                        "reconstruction": float(drawn.data),
                         "code": float(apart.data),
                         "together": float(drawn.data + apart.data),
                     }
                 },
                 {
-                    "Numbers in a code": str(s.codes),
+                    "Latent dimensions": str(s.codes),
                     "Weights": str(sum(w.data.size for w in net.weights)),
                 },
                 BOX,
@@ -230,18 +230,18 @@ def kernels(s):
         good, left_out = float(likely(new, wide).mean()), float(likely(x, wide, own=True).mean())
         yield Frame(
             k,
-            f"Every point is a small cloud with a width of {number(wide)}. New points are drawn from their sum.",
+            f"A Gaussian with width {number(wide)} on every point. Samples are drawn from the sum.",
             [
                 cells(np.exp((density - density.max()) / 2), BOX, smooth=True, alpha=0.55),
                 cloud,
                 dots(x[who] + wide * noise, 1),
             ],
             [
-                (number(good), "log-likelihood of new points"),
-                (number(left_out), "each point from the others"),
+                (number(good), "log-likelihood of test points"),
+                (number(left_out), "leave-one-out, training points"),
             ],
-            {"log-likelihood": {"new points": good, "each point from the others": left_out}},
-            {"Width": number(wide)},
+            {"log-likelihood": {"test points": good, "leave-one-out": left_out}},
+            {"Bandwidth": number(wide)},
             BOX,
         )
 
@@ -250,16 +250,16 @@ RATE = Dial("rate", "Learning rate", 0.01, 0.0005, 0.1, fine=True)
 SEED = Dial("seed", "Seed of the method", 0, 0, 99, whole=True)
 
 MAKING = Lab(
-    "Where points come from",
-    "Gray points are given. A model learns what they have in common and makes new ones, in orange, out of pure noise.",
+    "Normalizing flow, VAE and KDE",
+    "Gray: training points. Each model estimates their distribution and generates new samples (orange) from random noise.",
     {
         "flow": Method(
             "Normalizing flow",
-            "Bends the plane, step by step, until simple noise has the shape of the points. Every step can be undone, so the chance of each place is known exactly.",
+            "A chain of invertible layers maps a Gaussian to the data. Because every layer is invertible, the density is known exactly.",
             flow,
             (
                 Dial("layers", "Layers", 8, 2, 12, whole=True),
-                Dial("neurons", "Neurons in a layer", 16, 4, 32, whole=True),
+                Dial("neurons", "Neurons per layer", 16, 4, 32, whole=True),
                 RATE,
                 Dial("steps", "Steps", 300, 10, 600, whole=True),
                 SEED,
@@ -267,12 +267,12 @@ MAKING = Lab(
         ),
         "vae": Method(
             "Variational autoencoder",
-            "Turns every point into a blurred code and draws it again from that. The codes are kept close to pure noise, so noise can be drawn as well.",
+            "Encodes every point as a Gaussian in latent space and decodes it. The codes are kept close to a standard normal, so that random codes can be decoded too.",
             vae,
             (
-                Dial("codes", "Numbers in a code", 2, 1, 4, whole=True),
-                Dial("exact", "Width it may be off", 0.15, 0.05, 1, fine=True),
-                Dial("neurons", "Neurons in a layer", 24, 4, 48, whole=True),
+                Dial("codes", "Latent dimensions", 2, 1, 4, whole=True),
+                Dial("exact", "Reconstruction width σ", 0.15, 0.05, 1, fine=True),
+                Dial("neurons", "Neurons per layer", 24, 4, 48, whole=True),
                 RATE,
                 Dial("steps", "Steps", 800, 10, 1500, whole=True),
                 SEED,
@@ -280,40 +280,40 @@ MAKING = Lab(
         ),
         "kernels": Method(
             "Kernel density",
-            "Learns nothing: it puts a small cloud on every point. Too narrow, and it only repeats the points; too wide, and the shape is lost.",
+            "No training: a Gaussian on every point. If the bandwidth is too small it only reproduces the points, if it is too large the shape is lost.",
             kernels,
-            (Dial("narrowest", "Width at the beginning", 0.03, 0.01, 0.5, fine=True), SEED),
+            (Dial("narrowest", "Initial bandwidth", 0.03, 0.01, 0.5, fine=True), SEED),
         ),
     },
     (
         Choice(
             "shape",
-            "Shape",
+            "Data",
             {"moons": "Two moons", "ring": "Ring", "blobs": "Four blobs", "spiral": "Spiral"},
         ),
         Dial("data_seed", "Seed of the points", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Bend a net into two moons",
-            "The net begins straight. The flow pulls it together where the points are.",
+            "Normalizing flow on two moons",
+            "The grid starts out straight. The flow contracts it where the points are.",
             "flow",
         ),
         Example(
             "A flow cannot tear",
-            "Four blobs from one piece of noise: thin bridges stay between them, for a flow can stretch the plane but not cut it.",
+            "Four separate blobs from one Gaussian: thin bridges remain, because a continuous invertible map can stretch the plane but not cut it.",
             "flow",
             {"shape": "blobs"},
         ),
         Example(
-            "One number is a line",
-            "With one number in a code, all that can be made lies on one bent line, the blue one.",
+            "One latent dimension",
+            "With a one-dimensional code, everything the decoder can generate lies on one curve, drawn in blue.",
             "vae",
             {"codes": 1, "shape": "spiral"},
         ),
         Example(
-            "Neither too narrow nor too wide",
-            "The best width is where points that were not learned are most likely.",
+            "Choosing the bandwidth",
+            "The best bandwidth is where the log-likelihood of the test points is highest.",
             "kernels",
         ),
     ),

@@ -35,7 +35,7 @@ def test_the_curves_follow_the_ball(page):  # noqa: F811
 
 def test_a_surface_without_data_has_two_curves(page):  # noqa: F811
     page.click("#tab-slices")
-    page.select_option("#model", label="Four valleys (Himmelblau)")
+    page.select_option("#model", label="Himmelblau (four minima)")
     expect(page.locator("#row-loss")).to_be_hidden()
     ready(page)
     expect(page.locator("#cut1 path")).to_have_count(4)

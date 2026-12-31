@@ -117,8 +117,8 @@ def _frames(s, flows):
     if flows:
         back = carried(lambda at, t: way.field(at, t).data, path[-1], FRAMES, 1.0, 0.0)[-1]
         off = np.linalg.norm(back - x, axis=1).max()
-        facts["Wrong, with the steps of the training"] = percent(way.wrong(fresh, right, s.count))
-        facts["Carried back to the start, off by"] = f"{off:.0e}" if off > 1e-9 else "0"
+        facts["Error with the training step size"] = percent(way.wrong(fresh, right, s.count))
+        facts["Error when integrated back to the start"] = f"{off:.0e}" if off > 1e-9 else "0"
     last = len(path) - 1
     for step in range(last + 1):
         yield Frame(
@@ -126,12 +126,12 @@ def _frames(s, flows):
             _say(flows, step, last, wrong, turned),
             sheet.layers(step),
             [
-                (percent(wrong), f"of {FRESH} fresh points end on the wrong side"),
-                (percent(turned), "of the space is turned over at the end"),
+                (percent(wrong), f"of {FRESH} test points are misclassified"),
+                (percent(turned), "of the space is reversed in orientation (folded)"),
             ],
             {
-                "points on the wrong side so far": float(((way.side(path[step]) > 0) != (kind == 1)).mean()),
-                "way so far": float(long[step - 1]) if step else 0.0,
+                "misclassified points at this time": float(((way.side(path[step]) > 0) != (kind == 1)).mean()),
+                "time so far": float(long[step - 1]) if step else 0.0,
             },
             {("Time" if flows else "Layer"): f"{step / last:.2f}" if flows else f"{step} of {last}"}
             | facts,
@@ -141,26 +141,20 @@ def _frames(s, flows):
 
 def _say(flows, step, last, wrong, turned):
     if step == 0:
-        return "Here the points start. At the end a straight line has to part the two colours."
+        return "The input points. At the end a straight line has to separate the two classes."
     if step < last:
         if flows:
-            return "Every point swims with the current of its place. Two of them can come close, but they never meet."
-        return (
-            "One more layer, one more jump. Nothing keeps two points from jumping past each other."
-        )
+            return "Every point follows the velocity field. Trajectories can get close, but they never cross."
+        return "One more layer, one more jump. Nothing prevents trajectories from crossing."
     if not flows:
         if turned:
-            return "The jumps have turned a part of the plane over, like a sheet of paper. A flow could never do that."
-        return "This time nothing was turned over. The jumps were small enough to be nearly a flow."
+            return "The jumps have folded part of the plane over. A continuous flow cannot do that."
+        return "Nothing was folded this time. The jumps were small enough to behave almost like a flow."
     if wrong > 0.05:
-        return (
-            "The colours are not apart. Compare it with what came out at the steps of its training."
-        )
+        return "The classes are not separated. Compare the error with the training step size."
     if wrong > 0:
-        return (
-            "Nearly apart. What was next to each other is still next to each other, only stretched."
-        )
-    return "Apart. The sheet was bent and stretched, but it was never torn."
+        return "Almost separated. Neighbouring points are still neighbours, the plane is only stretched."
+    return "Separated. The plane was bent and stretched, but never torn or folded."
 
 
 class Sheet:
@@ -188,7 +182,7 @@ class Sheet:
             dots(x[:, :2], kind, size=0.7),
             words(
                 [(0, -1.16 * WIDE), (self.aside, -1.16 * WIDE)],
-                ["start and answers", "on their way"],
+                ["input space and predictions", "transformed space"],
                 color="soft",
                 size=12,
             ),
@@ -239,62 +233,62 @@ def jumps(s):
 
 
 FLOW = Lab(
-    "Layers that flow",
-    "A network moves points until a straight line can part their colours. On the left the points where they start, with the answer for every place. On the right the same points on their way, with a net that shows how the plane is bent. The dashed line parts them at the end.",
+    "Neural ODE and ResNet",
+    "A network moves points until a straight line separates the two classes. Left: the input points with the prediction for every position. Right: the same points while they move, with a grid that shows the deformation. The dashed line is the final linear classifier.",
     {
         "flow": Method(
             "Neural ODE",
-            "One small network says for every place and time where to go, like the current of a river. The points are carried along without a break. There are no layers, only time.",
+            "One small network defines a velocity for every position and time, and the points follow it continuously. There are no discrete layers.",
             flow,
         ),
         "jumps": Method(
             "Residual network",
-            "Every layer has its own weights and adds something to the place of a point. That is a jump. With more and more layers and smaller jumps it comes near to a flow.",
+            "Every layer has its own weights and adds a displacement to the position. With more layers and smaller displacements it approaches a flow.",
             jumps,
         ),
     },
     (
-        Choice("shape", "Points", {
-            "ring": "Disc in a ring",
+        Choice("shape", "Data", {
+            "ring": "Disc inside a ring",
             "spirals": "Two spirals",
             "moons": "Two moons",
         }),
-        Choice("room", "Where they can move", {
-            "plane": "In the plane",
-            "more": "Also upwards",
+        Choice("room", "State space", {
+            "plane": "2D",
+            "more": "3D (augmented)",
         }),
-        Dial("count", "Layers, or steps of the flow in its training", 8, 1, 12, whole=True),
+        Dial("count", "Layers, or solver steps in training", 8, 1, 12, whole=True),
         Dial("rows", "Number of points", 200, 60, 300, whole=True),
         Dial("neurons", "Neurons", 16, 6, 24, whole=True),
-        Dial("steps", "Steps of the training", 300, 50, 400, whole=True),
+        Dial("steps", "Training steps", 300, 50, 400, whole=True),
         Dial("seed", "Seed", 0, 0, 99, whole=True),
     ),
     (
         Example(
-            "Two spirals come apart",
-            "Nothing here jumps. One small network says for every place and every time where to go, and all points swim along until a straight line parts them. Watch the net: it is bent and stretched, but never torn.",
+            "Neural ODE on two spirals",
+            "One network defines the velocity for every position and time, and the points move continuously until a straight line separates them. The grid is bent and stretched, but never torn.",
             "flow",
             {"shape": "spirals"},
         ),
         Example(
-            "The disc stays caught",
-            "In the plane a flow cannot lift the disc out of the ring. So the ring has to open somewhere, and what lies in the gap gets the wrong answer: look for the narrow blue path on the left. With 20 seeds between 0.3 % and 3.3 % were wrong, and never none.",
+            "A limit of flows in 2D",
+            "A continuous flow in the plane cannot take the disc out of the ring. The ring has to open somewhere, and points in the gap are misclassified: look for the narrow blue path on the left. Over 20 seeds the error was between 0.3 % and 3.3 %, never zero.",
             "flow",
         ),
         Example(
-            "One more direction",
-            "Now the points can also move up. The disc is lifted out, and the ring stays whole. With 18 of 20 seeds not one of 4000 fresh points was wrong.",
+            "Augmented neural ODE",
+            "With a third dimension the disc moves out of the plane and the ring stays closed. With 18 of 20 seeds none of 4000 test points was misclassified.",
             "flow",
             {"room": "more"},
         ),
         Example(
-            "Layers may jump",
-            "Every layer has its own weights and moves the points with a jump. So a part of the plane can be turned over, which no flow can do. That alone does not make it better: with 20 seeds 1.6 % were wrong in the middle, and with the flow 0.9 %.",
+            "Residual network",
+            "Every layer moves the points by a discrete step, so part of the plane can be folded, which a flow cannot do. This is not an advantage by itself: median error over 20 seeds 1.6 %, against 0.9 % with the neural ODE.",
             "jumps",
         ),
         Example(
-            "A flow in name only",
-            "In its training this flow took a single large step, and so it learned a jump. With that step about 3 % are wrong. When the same current carries the points without a break, it is about 27 %. A neural ODE needs steps that are small enough.",
+            "Solver step too large",
+            "This neural ODE was trained with a single large solver step, so it learned a jump instead of a flow. With that step the error is about 3 %, with an accurate solver about 27 %. The step size in training has to be small enough.",
             "flow",
             {"count": 1, "seed": 5},
         ),

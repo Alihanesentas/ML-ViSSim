@@ -1,15 +1,15 @@
 {
-  "world": { "text": "What really happens, and which law is known about it.", "options": {
-    "swing": "Something that swings and slowly comes to rest.",
-    "row": "The warmth along a greenhouse with two heating pipes." } },
-  "how": { "text": "Who decides where the next measurement is made, one after the other. Your own clicks replace this.", "options": {
-    "whole": "Where a measurement would make the whole curve more certain, all places together.",
-    "unsure": "Where the band is widest. That is often at the edge, and teaches little about the rest.",
-    "even": "At equal distances, without looking at the answer so far.",
-    "chance": "At a random place." } },
-  "count": "How many measurements are made, each after the answer to the one before is known. If you clicked places, there are as many as your clicks.",
-  "noise": "How far a measurement may be from the truth. The method is told this number, so it does not trust single points too much.",
-  "hidden": "Adds something real that the known law says nothing about: a push for the swing, an open door for the greenhouse. At 0 the law is complete.",
-  "seed": "The number the errors of the measurements are drawn from.",
-  "trust": "How exactly the law is believed. Small means the curve must obey it nearly strictly. If the law misses something, a small value makes the band too narrow around a wrong answer."
+  "world": { "text": "The system and its known equation.", "options": {
+    "swing": "A damped oscillation.",
+    "row": "The temperature along a greenhouse with two heating pipes." } },
+  "how": { "text": "The rule that chooses the position of the next measurement. Your own clicks replace it.", "options": {
+    "whole": "The position that reduces the total uncertainty of the curve the most.",
+    "unsure": "The position with the widest band. It is often at the edge and says little about the rest.",
+    "even": "Evenly spaced, independent of the earlier measurements.",
+    "chance": "A random position." } },
+  "count": "The number of measurements. Each position is chosen after the previous result. If you clicked positions, one measurement is made for each click.",
+  "noise": "Standard deviation of the measurement error. The model knows this value.",
+  "hidden": "Adds an effect that the equation does not contain: an external force on the oscillator, an open door in the greenhouse. At 0 the equation is complete.",
+  "seed": "Seed of the measurement errors.",
+  "trust": "The tolerance of the equation. A small value enforces it almost exactly. If the equation is incomplete, the band then becomes too narrow around a wrong solution."
 }

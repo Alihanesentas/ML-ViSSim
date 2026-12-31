@@ -1,14 +1,14 @@
 {
   "shape": {
-    "text": "What the real points look like. The network never sees the outline, only points on it.",
+    "text": "The distribution of the real points. The network only sees points sampled from it, never the outline.",
     "options": {
-      "spiral": "One long line, rolled up.", "heart": "One closed line with a sharp corner above and below.", "butterfly": "A closed line with several loops.",
-      "star": "Straight lines with sharp corners.", "smile": "A face: parts that do not touch each other.", "rings": "Three circles inside each other. The gaps between them are hard to keep free.",
-      "flower": "A closed line with petals.", "moons": "Two arcs that reach into each other.", "ring": "Eight dots in a circle. Good to see whether every part gets points.",
-      "dots": "Nine dots in a square. Good to see whether every part gets points.", "text": "Letters that you type.", "drawing": "What you draw in the field above."
+      "spiral": "One long curve, rolled up.", "heart": "A closed curve with two sharp corners.", "butterfly": "A closed curve with several loops.",
+      "star": "Straight edges with sharp corners.", "smile": "A face with separate parts.", "rings": "Three concentric circles. The gaps between them are hard to keep empty.",
+      "flower": "A closed curve with petals.", "moons": "Two interleaving arcs.", "ring": "Eight Gaussian clusters on a circle, a common test for mode collapse.",
+      "dots": "Nine Gaussian clusters on a grid, a common test for mode collapse.", "text": "Text that you type.", "drawing": "The shape you draw in the field above."
     }
   },
-  "text": "Up to 8 letters from A to Z, digits or + - . ! ?. Long words have finer lines and are harder to learn.",
-  "thickness": "How far the real points lie beside the line. At 0 they are exactly on it, which is the hardest to learn. It is part of what is learned, not an error.",
-  "#clear": "Empties the drawing. What was learned from it is dropped."
+  "text": "Up to 8 characters: A to Z, digits or + - . ! ?. Long words have finer strokes and are harder to learn.",
+  "thickness": "How far the real points scatter around the curve. At 0 they lie exactly on it, which is the hardest case. This scatter belongs to the data and is not an error.",
+  "#clear": "Clears the drawing. The network trained on it is discarded."
 }

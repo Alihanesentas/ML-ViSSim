@@ -137,5 +137,5 @@ export function drawNet(canvas, run, k) {
   pen.font = `13px ${style.fontFamily}`;
   pen.textAlign = "center";
   const roomy = across(1) - across(0) > 60;
-  sizes.forEach((_, l) => pen.fillText(l === 0 ? (roomy ? "features" : "in") : l === sizes.length - 1 ? "answer" : roomy ? `layer ${l}` : l, across(l) + (l === sizes.length - 1 ? last / 2 : 0), top - 10));
+  sizes.forEach((_, l) => pen.fillText(l === 0 ? (roomy ? "features" : "in") : l === sizes.length - 1 ? "output" : roomy ? `layer ${l}` : l, across(l) + (l === sizes.length - 1 ? last / 2 : 0), top - 10));
 }
