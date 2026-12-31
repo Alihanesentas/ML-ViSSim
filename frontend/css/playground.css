@@ -227,6 +227,7 @@ body:not([data-tested]) #test-record { visibility: hidden; }
 #verdict { margin: 0 0 14px; font-size: 17px; line-height: 1.35; font-weight: 600; }
 #test-notes { margin: 0; padding: 0 0 0 16px; color: var(--soft); font-size: 13px; }
 #test-notes li + li { margin-top: 6px; }
+#test-notes button { display: block; margin: 6px 0 10px; }
 #test-notes .bad { color: var(--ink); }
 #test-notes .bad::marker { color: var(--bad); }
 #test-record .hint { margin: 0; }

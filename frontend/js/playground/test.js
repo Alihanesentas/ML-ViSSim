@@ -27,12 +27,12 @@ export function testOf(kept) {
 
 let page;
 // about: what there is to test. run: the splits so far, with the numbers of all models.
-const state = { about: null, sign: "", run: null, chosen: null, column: null, view: "errors", tried: new Map() };
+const state = { about: null, sign: "", run: null, chosen: null, column: null, picked: false, view: "errors", tried: new Map() };
 
 export function connectTest(given) {
   page = given;
   $("run-test").addEventListener("click", () => (state.run?.going ? stop() : run()));
-  const choose = (column) => { state.column = column; show(); };
+  const choose = (column) => { Object.assign(state, { column, picked: true }); show(); };
   $("place-column").addEventListener("change", (event) => choose(event.target.value));
   $("views").addEventListener("change", (event) => { state.view = event.target.value; show(); });
   connectWatch({ choose, now: () => {
@@ -61,11 +61,12 @@ const words = (error) => { if (!(error instanceof ApiError)) throw error; say(er
 
 /** Called whenever the test comes to sight or its model has changed. */
 export async function showTest() {
-  if (page.busy()) return;
+  // A model that is still being read is tested as soon as it is known.
+  if (page.busy()) { $("run-test").disabled = true; return; }
   const body = request(), sign = signOf(body);
   if (sign !== state.sign) {
     stop();
-    Object.assign(state, { sign, run: null, about: null });
+    Object.assign(state, { sign, run: null, about: null, picked: false });
     show();
     try {
       const about = await post("begin_test", body);
@@ -163,7 +164,7 @@ function show() {
   document.body.toggleAttribute("data-tested", !!now?.done);
   const rival = other(), names = Object.keys(about?.columns ?? {});
   if (now?.judged && rival && !("from" in rival)) rival.from = sourceOf(now.models[0], rival);
-  if (!names.includes(state.column)) state.column = now?.judged ? rival?.from?.column ?? strongest() : names[0];
+  if (!state.picked) state.column = now?.judged ? rival?.from?.column ?? strongest() : names[0];
   $("views").querySelector("[value=watch]").disabled = !now?.judged;
   for (const input of $("views").querySelectorAll("input")) input.checked = input.value === (watching() ? "watch" : "errors");
   $("errors").hidden = watching();
@@ -248,7 +249,7 @@ function showFacts() {
   $("why").textContent = now.judged ? whyOf(own, rival) : "";
   const notes = now.judged ? notesOf(own, rival, now) : [];
   $("notes-title").hidden = !notes.length;
-  $("test-notes").replaceChildren(...notes.map(([text, bad]) => element("li", { class: bad ? "bad" : null }, text)));
+  $("test-notes").replaceChildren(...notes.map(([text, bad, act]) => element("li", { class: bad ? "bad" : null }, text, ...(act ? [element("button", { type: "button", onclick: act[1] }, act[0])] : []))));
 }
 
 /**
@@ -291,7 +292,7 @@ function whyOf(own, rival) {
 /** What somebody has to know who wants to believe the numbers. */
 function notesOf(own, rival, now) {
   const { about } = state, { test, data } = page.plan(), notes = [];
-  if (own.moving) notes.push([`In ${own.moving} of ${about.splits} splits the cost of your model was still falling when the steps ran out. Take more steps, or L-BFGS.`, true]);
+  if (own.moving) notes.push([`In ${own.moving} of ${about.splits} splits the cost of your model was still falling when the steps ran out. Take more steps, or an algorithm that needs fewer.`, true, ["Learn with L-BFGS", () => page.learnWith("LBFGS")]]);
   if (now.starts > 1 && own.alike < 0.5 * about.splits * now.starts) notes.push(["Most starts of your model end at a higher cost than the best one. With a single start it can be much worse.", true]);
   if (rival?.against && verdictOf(rival) === "unclear") notes.push([`${rival.label}: the difference can be luck, because the interval contains 0. More rows make it narrower, more rounds hardly do.`, true]);
   if (about.seen < 10 * about.weights) notes.push([`${about.seen} rows for ${about.weights} weights are few. Such a model can learn the noise.`, true]);

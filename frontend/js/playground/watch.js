@@ -47,7 +47,7 @@ export async function showWatch() {
   const { run, about, own, rival, column, body } = now, names = Object.keys(about.columns), known = (run.watched ??= new Map());
   $("watch-column").replaceChildren(...names.map((name) => element("option", { value: name, selected: name === column }, name)));
   $("watch-column").parentElement.hidden = names.length < 2;
-  $("watch-says").textContent = `The first of ${about.splits} splits. The line is what a model says, a dot is a row, and the strong dots are the rows held back.${names.length > 1 ? ` All columns but ${column} stay in their middle.` : ""}`;
+  $("watch-says").textContent = `The first of ${about.splits} splits. Dots are rows, the strong ones were held back.${names.length > 1 ? ` The lines are drawn with every column but ${column} at its median.` : ""}`;
   for (const [id, model] of [["watch-own", own], ["watch-rival", rival]]) {
     const key = keyOf(model, column);
     $(id).hidden = !model;

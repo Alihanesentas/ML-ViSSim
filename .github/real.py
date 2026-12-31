@@ -46,11 +46,12 @@ with sync_playwright() as p:
         page = opened(b, "people", 1440, 960, light=True, plan=None); page.set_input_files("#file", "/tmp/diabetes.csv") if page.locator("[name=source][value=table] + span").click() is None else None; page.wait_for_timeout(1500); page.wait_for_function("!document.body.hasAttribute('aria-busy')")
         page.click("[name=mode][value=test] + span"); tested(page, "people"); shot(page, "people")
         page.click("[data-model=network]"); print("NOTE why", page.locator("#why").inner_text()); page.click("[name=view][value=watch] + span"); page.wait_for_function("document.querySelector('#watch-rival .sums').textContent", timeout=40000); page.wait_for_timeout(500); shot(page, "people-watch"); page.click("[name=view][value=errors] + span")
-        page.click("[name=mode][value=build] + span"); page.click("[name=writing][value=text] + span"); page.fill("#formula", "w0 + w1*bmi + w2*bp + w3*s5 + w4*sex + w5*s3 + w6*bmi*bp"); page.press("#formula", "Enter"); page.wait_for_timeout(1500); page.wait_for_function("!document.body.hasAttribute('aria-busy')")
+        page.click("[name=mode][value=build] + span"); page.click("[name=writing][value=text] + span"); page.fill("#formula", "w0 + w1*bmi + w2*bp + w3*s5 + w4*sex + w5*s3 + w6*bmi*bp"); page.press("#formula", "Enter")
         page.click("[name=mode][value=test] + span"); page.on("request", lambda r: print("NOTE req", round(time.time() % 1000, 1), r.url[-14:], (r.post_data or "")[-60:]))
         try: tested(page, "people2")
         except Exception as e: print("NOTE stuck", page.locator("#run-test").inner_text(), page.locator("#test-plan").inner_text(), page.locator("#verdict").inner_text(), "|", page.locator("#message").inner_text())
         shot(page, "people2")
+        page.click("#test-notes button"); page.wait_for_timeout(300); tested(page, "people3"); shot(page, "people3"); print("NOTE why", page.locator("#why").inner_text())
     if which == "phone":
         page = opened(b, "phone", 390, 844); tested(page, "phone"); shot(page, "phone", True); page.tap("[name=view][value=watch] + span"); page.wait_for_function("document.querySelector('#watch-rival .sums').textContent", timeout=40000); page.wait_for_timeout(500); shot(page, "phone-watch", True)
         TWO = {"formula": "w0 + w1*x1 + w2*x2", "loss": "softplus(p) - y*p + 0.01 * (w1^2 + w2^2)", "weights": {"w0": 0, "w1": 0, "w2": 0}, "walkers": [{"algorithm": "Newton", "settings": {}}], "steps": 50, "mode": "test", "data": {"formula": "max(0, sign(x1 + x2 - 0.5 + 0.4*x1*x2))", "features": 2, "noise": 0}}
