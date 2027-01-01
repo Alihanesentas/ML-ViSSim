@@ -92,7 +92,7 @@ function run(on) {
 }
 function tick(ms) {
   if (!running) return;
-  const show = shows[now], gone = before ? Math.min(ms - before, 50) : 0;
+  const show = shows[now], gone = before ? Math.min(ms - before, 150) : 0;
   before = ms;
   requestAnimationFrame(tick);
   // While a finger moves the slides, the phone has nothing else to draw.
