@@ -11,6 +11,7 @@ import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { showCourse } from "../core/course.js";
+import { readPlaces } from "../core/paper.js";
 import { plot } from "../core/plot.js";
 import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
@@ -326,6 +327,7 @@ function connectPlane() {
   let held = null;
   const where = (event) => { const box = canvas.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
   canvas.addEventListener("pointerdown", (event) => { if (!event.button && state.run) held = where(event); });
+  readPlaces(canvas);
   canvas.addEventListener("pointermove", (event) => { if (state.run) look(plane.place(...where(event))); });
   canvas.addEventListener("pointerup", (event) => {
     const from = held, at = where(event);

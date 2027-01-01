@@ -1,5 +1,5 @@
 // Draws the layers of a lab: dots, lines, bands, tables of colours and words. It knows no method.
-import { blend, drawAxes, glowing, readColor, rgba } from "../core/paper.js";
+import { blend, drawAxes, glowing, readColor, rgba, withoutAxes } from "../core/paper.js";
 import { isLight } from "../core/theme.js";
 
 const NAMES = ["run-1", "run-2", "run-3", "run-4", "run-5", "run-6"];
@@ -64,6 +64,7 @@ export class LabPlane {
       this[`_${layer.kind}`](layer, colors);
     });
     if (!this.small && run.rules) this.#axes(colors);
+    else withoutAxes(this.canvas);
     this.#write();
     if (cross) this.#cross(cross, colors);
   }

@@ -12,6 +12,7 @@ import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { showCourse } from "../core/course.js";
+import { readPlaces } from "../core/paper.js";
 import { plot } from "../core/plot.js";
 import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
@@ -383,6 +384,7 @@ function connectPlane() {
     state.plan.centres = state.run.frames[Math.floor(state.frame)].centres.map(rounded);
     if (move) moveCentre(g, plane.place(...at), () => setFrame(0));
   });
+  readPlaces(canvas);
   canvas.addEventListener("pointermove", (event) => {
     const at = where(event);
     if (!held || held.g < 0) return showTip(at);

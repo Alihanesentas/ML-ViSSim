@@ -245,11 +245,11 @@ function addTooltip(svg, spec, lines, x, y, width, height, edge) {
     if (!rows.length) return;
     const texts = [`${spec.x.title} ${at}`, ...rows.map((r) => `${r.name}: ${r.point[1] > 0 || !spec.y.log ? short(r.point[1]) : "0"}`)];
     const boxWidth = Math.max(...texts.map((t) => t.length)) * 6.6 + 34, boxHeight = texts.length * 18 + 10;
-    const left = x(at) + boxWidth + 14 > width ? x(at) - boxWidth - 10 : x(at) + 10;
+    const left = Math.max(x(at) + boxWidth + 14 > width ? x(at) - boxWidth - 10 : x(at) + 10, 1);
     layer.replaceChildren(
       drawing("line", { class: "cursor", x1: x(at), x2: x(at), y1: edge.top, y2: height - edge.bottom }),
       ...rows.filter((r) => Number.isFinite(y(r.point[1]))).map((r) => drawing("circle", { cx: x(at), cy: y(r.point[1]), r: 4, style: `fill:${r.color};stroke:var(--panel);stroke-width:2` })),
-      drawing("rect", { x: left, y: edge.top, width: boxWidth, height: boxHeight, rx: 6 }),
+      drawing("rect", { x: left, y: edge.top, width: boxWidth, height: boxHeight }),
       ...texts.map((t, i) => drawing("text", { x: left + (i ? 24 : 10), y: edge.top + 19 + i * 18 }, t)),
       ...rows.map((r, i) => drawing("circle", { cx: left + 14, cy: edge.top + 15 + (i + 1) * 18, r: 4, style: `fill:${r.color}` })),
     );

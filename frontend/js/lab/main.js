@@ -9,6 +9,7 @@ import { $, connectTabs, openTab, say, showAbout, showScores } from "../core/pag
 import { showPages } from "../core/pages.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { showCourse } from "../core/course.js";
+import { readPlaces } from "../core/paper.js";
 import { plot } from "../core/plot.js";
 import { slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
@@ -345,6 +346,7 @@ function connect() {
   connectPlayer({ state, play, setFrame });
   filmButton($("film"), filmOf, say);
   onTheme(redraw);
+  readPlaces($("plane"));
   connectTabs(() => { redraw(); remember(); });
   if (lab.clicks) connectPlane();
   const watcher = new ResizeObserver(redraw);

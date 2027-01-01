@@ -81,6 +81,27 @@ export function drawAxes(pen, { left, top, right, bottom, width, height, at, pla
   if (names[0]) pen.fillText(names[0], right, bottom + 17);
   if (names[1]) pen.fillText(names[1], left - 7, top + 12);
   pen.restore();
+  framed.set(pen.canvas, { left, top, right, bottom, width, height, place, names });
+}
+
+/** The axes that every picture has at this moment. */
+const framed = new WeakMap();
+export const withoutAxes = (canvas) => framed.delete(canvas);
+
+/** Says in the corner of the axes which place the pointer is at, as exactly as a pixel can tell it. */
+export function readPlaces(canvas) {
+  const told = element("output", { class: "place", hidden: true, "aria-hidden": "true" });
+  canvas.after(told);
+  canvas.addEventListener("pointerleave", () => { told.hidden = true; });
+  canvas.addEventListener("pointermove", ({ clientX, clientY, pointerType }) => {
+    const axes = framed.get(canvas), box = canvas.getBoundingClientRect(), x = clientX - box.left, y = clientY - box.top;
+    told.hidden = !axes || pointerType === "touch" || x < axes.left || x > axes.right || y < axes.top || y > axes.bottom;
+    if (told.hidden) return;
+    const here = axes.place(x, y), next = axes.place(x + 1, y + 1);
+    const words = here.map((v, i) => v.toFixed(Math.min(Math.max(Math.ceil(-Math.log10(Math.abs(next[i] - v))), 0), 6)).replace("-", "−"));
+    told.replaceChildren(...words.map((word, i) => element("span", {}, element("i", {}, axes.names[i] ?? ["x", "y"][i]), ` ${word}`)));
+    Object.assign(told.style, { right: `${axes.width - axes.right + 10}px`, bottom: `${axes.height - axes.bottom + 8}px` });
+  });
 }
 
 export class Paper {

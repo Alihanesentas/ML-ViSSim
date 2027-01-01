@@ -72,3 +72,26 @@ def test_the_ticks_point_inwards_on_all_sides(chart):
             assert float(y) == (bottom if int(length) < 0 else top)
         else:
             assert float(x) == (right if int(length) < 0 else left)
+
+
+@pytest.mark.parametrize("name", ["clusters.html", "lab.html?page=curves"])
+def test_a_flat_picture_tells_the_place_under_the_pointer(browser, address, name):  # noqa: F811
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.add_init_script(SEEN)
+    page.goto(alone(address + name))
+    page.wait_for_function("!document.querySelector('#stage').inert")
+    told = page.locator("output.place")
+    expect(told).to_be_hidden()
+    box = page.locator("#plane").bounding_box()
+    places = []
+    for x in (200, 300, 400):
+        page.mouse.move(box["x"] + x, box["y"] + 200)
+        expect(told).to_be_visible()
+        numbers = re.findall(r"−?\d+\.\d+", told.inner_text())
+        places.append([float(number.replace("−", "-")) for number in numbers])
+    (a, y), (b, _), (c, _) = places
+    assert a < b < c and b - a == pytest.approx(c - b, abs=0.03)
+    assert all(other == y for _, other in places)
+    page.mouse.move(box["x"] + 3, box["y"] + 200)
+    expect(told).to_be_hidden()
+    page.close()
