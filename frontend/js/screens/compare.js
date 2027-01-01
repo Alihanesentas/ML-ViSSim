@@ -53,7 +53,7 @@ export const compare = {
         pen.globalAlpha = 1; pen.fillStyle = color("--ink"); pen.fillRect(x(one.mean) - 1, y - 8, 2, 16);
       });
       const unit = board.model.classes ? "share misclassified" : "RMSE";
-      desk.say(run.done < run.splits ? `fold ${run.done} of ${run.splits}` : run.final ? `${unit} on ${run.final.unseen} test rows: ${run.final.all.map(([name, error]) => `${name} ${short(error, 3)}`).join(", ")}${run.final.asked > 1 ? `. Used ${run.final.asked} times, so no longer unseen` : ""}` : `${unit} on validation folds, ${run.splits} folds${same(board.model) ? ". Linear regression is the same model as yours" : ""}`);
+      desk.say(run.done < run.splits ? `fold ${run.done} of ${run.splits}` : run.final ? `${unit} on ${run.final.unseen} test rows: ${run.final.all.map(([name, error]) => `${name}: ${short(error, 3)}`).join(", ")}${run.final.asked > 1 ? `. Used ${run.final.asked} times, so no longer unseen` : ""}` : `${unit} on validation folds, ${run.splits} folds${same(board.model) ? ". Linear regression is the same model as yours" : ""}`);
     } };
   },
 };

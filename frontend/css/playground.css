@@ -20,7 +20,7 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
 #small-formula > * > * { flex: none; }
 #small-formula .line { display: flex; align-items: center; gap: .3em; min-width: 0; white-space: nowrap; }
 #small-formula .line > * { flex: none; }
-#small-formula .sign { color: var(--soft); }
+#small-formula .sign { width: auto; color: var(--soft); }
 #small-formula small { font: 13px Barlow, system-ui, sans-serif; color: var(--soft); white-space: nowrap; }
 /* The model and its cost stand beside each other, whatever is open below. */
 #small-formula .of-model { flex: 0 1 auto; }
