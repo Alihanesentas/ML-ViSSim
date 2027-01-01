@@ -1,6 +1,7 @@
 """The pages on the data of the desk: what they learn is in those data, not in their own."""
 
 import json
+from base64 import b64decode
 
 import numpy as np
 import pytest
@@ -77,14 +78,19 @@ def test_a_lab_says_what_it_needs(client, name):
 
 
 def test_clusters_are_found_in_the_rows(post):
-    answer = post("/find_groups", own=DATA["plane"], method="k_means", count=2)
-    labels = np.array(answer["steps"][-1]["labels"] if "steps" in answer else answer["labels"])
-    assert len(set(labels[:60].tolist())) == 1 and labels[0] != labels[-1]
+    """The two clouds are far apart, so the two groups are the two clouds."""
+    answer = post("/find_groups", own=DATA["plane"], method="means", groups=2)
+    points = np.array(answer["points"])
+    assert len(points) == N and (np.argsort(points[:, 0]) == np.argsort(CLOUD[:, 0])).all()
+    labels = np.frombuffer(b64decode(answer["labels"]), np.uint8).reshape(-1, N)[-1]
+    assert len(set(labels[:60].tolist())) == 1 and len(set(labels[60:].tolist())) == 1
+    assert labels[0] != labels[-1]
 
 
 def test_a_border_is_learned_from_the_classes(post):
     answer = post("/learn_border", own=DATA["classes"])
-    assert len(answer["x"]) == N
+    points = np.array(answer["points"])
+    assert len(points) == N and (np.argsort(points[:, 0]) == np.argsort(CLOUD[:, 0])).all()
 
 
 @pytest.mark.parametrize(
