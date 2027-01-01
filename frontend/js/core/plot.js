@@ -55,7 +55,7 @@ export function plot(svg, spec) {
   const x = scale(spec.x, [...all.map((p) => p[0]), ...extra("x")], edge.left, width - edge.right);
   const y = scale(spec.y, [...all.map((p) => p[1]), ...extra("y")], height - edge.bottom, edge.top, ROOM);
 
-  const ups = y.ticks(Math.max(2, Math.floor(height / 45))), acrosses = x.ticks(Math.max(4, Math.floor(width / 90)));
+  const ups = y.ticks(Math.max(3, Math.floor(height / 45))), acrosses = x.ticks(Math.max(4, Math.floor(width / 90)));
   for (const tick of ups) {
     svg.append(
       drawing("line", { class: "rule", x1: edge.left, x2: width - edge.right, y1: y(tick), y2: y(tick) }),
