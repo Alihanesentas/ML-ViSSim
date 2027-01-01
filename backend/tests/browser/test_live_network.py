@@ -49,7 +49,7 @@ def small(browser, address):  # noqa: F811
         ("spirals", (16, 16), 0.01, 0.0, 30),
         ("circles", (3,), 0.3, 0.01, 30),
         ("squares", (5, 5), 0.05, 0.003, 30),
-        ("spirals", (2, 2), 1e7, 0.0, 10),
+        ("spirals", (2, 2), 1e9, 0.0, 10),
     ],
 )
 def test_the_page_trains_as_the_backend_does(small, shape, layers, rate, penalty, epochs):
@@ -83,12 +83,21 @@ def test_the_page_finds_the_recorded_run_again(small, shape):
 # ---- What a hand does
 
 
+@pytest.fixture(autouse=True)
+def patient():
+    """Without a graphics chip the first slide of the introduction needs long to start."""
+    expect.set_options(timeout=30_000)
+    yield
+    expect.set_options(timeout=5_000)
+
+
 def ready(open_at, size="desk"):  # noqa: F811
     page = open_at(size)
     go(page, PART)
     expect(page.locator(f"{SLIDE} .line")).to_have_count(5)
     expect(page.locator("#told")).to_have_text("Epoch 300, 98.6 % right")
-    page.wait_for_timeout(1500)  # behind it, the page calculates the recorded run again
+    # Behind it, the page calculates the recorded run again.
+    page.locator(f"{SLIDE}[data-trained]").wait_for()
     return page
 
 

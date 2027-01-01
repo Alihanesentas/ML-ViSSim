@@ -76,7 +76,7 @@ export default async function network({ frame, data, chosen, redraw, renew = red
     if (slide.inert || run.done) return;
     const quiet = !!run.recorded;
     run.grow(performance.now() + (quiet ? QUIET : SLICE), pace && !calm() ? pace.epoch + Math.ceil(Math.max(ms - pace.since, 0) * PACE) : Infinity);
-    if (!run.done) go();
+    if (run.done) slide.dataset.trained = ""; else go();
     if (quiet) return;
     if (run.done || ms - told > 110) { told = ms; renew(); } else if (!calm() || hand) redraw();
   }
