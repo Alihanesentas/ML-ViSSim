@@ -43,7 +43,6 @@ export default async function surface({ frame, data, chosen, redraw, renew, view
   const touched = () => method !== "adam" || Object.keys(FIRST).some((name) => String(set[name]) !== String(FIRST[name]));
   const older = () => (before ?? []).map((run, k) => (same(run, runs()[k]) ? null : run));
   const placeOf = (run, k = step) => run.path[Math.min(k, run.path.length - 1)], costOf = (run, k = step) => run.cost[Math.min(k, run.cost.length - 1)];
-  const outside = ([a, b]) => Math.abs(a) > REACH[0] || Math.abs(b) > REACH[1];
   const show = () => {
     const [one, other] = runs();
     picture({ runs: runs(), time, step, lit, probe, before: older(), start: set.start, ahead: touched(), holds });
@@ -84,10 +83,10 @@ export default async function surface({ frame, data, chosen, redraw, renew, view
       if (one.stop === "diverged" && step >= last) return `Diverged at step ${last + 1}, ${rest}`;
       if (one.stop === "flat" && step >= last && !last) return `${label} stays here: the gradient is 0. Cost ${short(one.cost[0], 3)}, ${rest}`;
       const place = placeOf(one);
-      if (outside(place)) { const [k, name] = Math.abs(place[1]) > REACH[1] ? [1, "b"] : [0, "a"]; return `Off the surface at ${name} = ${short(place[k], 3)}. Cost ${short(costOf(one), 3)}, ${rest}`; }
+      if (!within(place)) { const k = Number(Math.abs(place[1]) > REACH[1]); return `Off the surface, ${"ab"[k]} = ${short(place[k], 3)}. Cost ${short(costOf(one), 3)}, ${rest}`; }
       return `Cost: ${label} ${short(costOf(one), 3)}, ${rest}`;
     },
-    sum: () => sumOf(method, runs()[0], step, set.rate, memoryOf(method), rows.length),
+    sum: () => sumOf(method, runs()[0], step, set.rate, memoryOf(method)),
     lit(key) { lit = key; redraw(); },
     chart() {
       const said = [METHODS[method].label, "Swarm"];
@@ -137,11 +136,11 @@ export default async function surface({ frame, data, chosen, redraw, renew, view
 const two = ([a, b]) => `(${short(a, 3)}, ${short(b, 3)})`;
 
 /** What the next step of the gradient method is made of, with the numbers of this moment. */
-function sumOf(method, run, step, rate, memory, count) {
+function sumOf(method, run, step, rate, memory) {
   const k = Math.min(step, run.path.length - 1), w = run.path[k], g = run.slope[k], { m, s, way } = run.moved[k], none = [0, 0], was = run.moved[k - 1] ?? { m: none, s: none }, next = [w[0] + way[0], w[1] + way[1]];
   const eta = short(rate, 3), keep = short(memory, 4), rest = short(1 - memory, 3), squared = g.map((v) => v * v);
   const first = [
-    { key: "cost", text: "C = mean((a sin(b x) − y)²) / 2", numbers: `a = ${short(w[0], 4)}, b = ${short(w[1], 4)}, over ${count} rows`, value: run.cost[k] },
+    { key: "cost", text: "C(a, b) = mean((a sin(b x) − y)²) / 2", value: run.cost[k] },
     { key: "slope", text: "g = (∂C/∂a, ∂C/∂b)", value: two(g) },
   ];
   const last = { key: "next", text: method === "momentum" ? "(a, b) ← (a, b) + v" : "(a, b) ← (a, b) + Δ", numbers: `${two(w)} + ${two(way)}`, value: two(next) };
@@ -380,7 +379,7 @@ function inset(frame, rows) {
     const { weights, probe, lit } = given, roomy = frame.clientWidth > 620, wide = roomy ? 250 : 148, high = roomy ? 172 : 104, sharp = Math.min(devicePixelRatio || 1, 2), head = roomy ? 24 : 18;
     if (canvas.width !== wide * sharp || canvas.height !== high * sharp) {
       Object.assign(canvas, { width: wide * sharp, height: high * sharp });
-      canvas.style.cssText = `inset:var(--over) ${roomy ? 14 : 10}px auto auto;width:${wide}px;height:${high}px`;
+      canvas.style.cssText = `inset:${roomy ? "var(--over) 14px auto" : "auto 10px 8px"} auto;width:${wide}px;height:${high}px`;
     }
     pen.setTransform(sharp, 0, 0, sharp, 0, 0);
     pen.clearRect(0, 0, wide, high);
