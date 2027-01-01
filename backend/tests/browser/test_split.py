@@ -36,7 +36,11 @@ def shares(page):  # noqa: F811
 @pytest.fixture
 def split(page):  # noqa: F811
     page.asked = []
-    page.on("request", lambda request: page.asked.append(request.url.split("/")[-1]))
+    # What is calculated. The equations below the results also fetch a few files.
+    page.on(
+        "request",
+        lambda request: request.method == "POST" and page.asked.append(request.url.split("/")[-1]),
+    )
     page.locator("#view label:has([value=split][name=show])").click()
     settled(page)
     last_epoch(page)
