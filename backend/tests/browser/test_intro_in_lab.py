@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import expect
 from test_desk import lab, ready  # noqa: F401
+from test_page import address, browser  # noqa: F401
 
 SHOWN = json.loads(
     (Path(__file__).parents[3] / "frontend" / "assets" / "intro" / "sine.json").read_text("utf-8")

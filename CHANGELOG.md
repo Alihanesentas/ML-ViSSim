@@ -6,7 +6,8 @@
   at its top what it uses. 16 simulations, among them clustering, decision boundaries, a diffusion model and a GAN, run on the data of the lab
   and say what is missing if these do not fit. The others, such as a maze, stay pages of their own, with the equations of their steps.
 - **One cost:** a term for the data, differential equations and conditions with their weights, and penalties are added up. An equation is added
-  to any model, and the data term can be switched off. The line at the top always shows the model and its cost.
+  to any model, and the data term can be switched off. The line at the top always shows the model and its cost. A table is not
+  standardized as long as an equation is in the cost, because the derivatives are in the units of the table.
 - **What kind of model it is** is proven from its formula: linear or polynomial regression, logistic regression, or the weights in which it is
   nonlinear. If the cost is quadratic in the weights, its exact minimum from the normal equations stands beside the training.
 - **Algorithms from the library** train the same model on the same cost. Particles and simplices are drawn on the cost surface.
