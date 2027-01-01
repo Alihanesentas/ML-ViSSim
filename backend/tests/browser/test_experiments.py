@@ -142,7 +142,7 @@ def test_the_interval_says_how_many_rows_it_holds(lab):
     # Its charts fill the screen.
     size = "(e) => [e.clientWidth, e.parentElement.parentElement.clientWidth]"
     assert len(set(page.locator("[data-screen=interval] .around > canvas").evaluate(size))) == 1
-    share = float(re.search(r"held ([\d.]+) %", said.inner_text())[1])
+    share = float(re.search(r"holds ([\d.]+) %", said.inner_text())[1])
     assert 85 < share < 97
     page.locator("[data-screen=interval] select").nth(1).select_option("exact")
     way = "desk.open.find(({ kind }) => kind.name === 'interval').settings.way"

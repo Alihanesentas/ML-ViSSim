@@ -28,7 +28,7 @@ export const interval = {
       charts.show({ columns: table.own.map((name) => ({ name, low: table.spans[name][0], high: table.spans[name][1] })), at: held, marked: marked?.name, heights: [Math.min(low, from), Math.max(high, to)],
         lines: [{ color: color(own.color), band: along, predict: (given, count) => own.predict({ ...held, ...given }, count) }] });
       const held_in = check && check.inside / check.rows;
-      desk.say(`${LEVELS[desk.settings.level]} interval${check ? `, held ${part(held_in)} of ${check.rows} ${table.valid ? "validation" : "new"} rows, mean width ${short(check.width, 3)}` : `, from ${rows} rows. Set validation rows to measure it`}`);
+      desk.say(check ? `holds ${part(held_in)} of ${check.rows} ${table.valid ? "validation" : "new"} rows, mean width ${short(check.width, 3)}` : `from ${rows} rows. Set validation rows to measure it`);
       // With few rows the share jumps by chance: two standard errors are no reason to doubt.
       desk.trouble("level", check && held_in < level - 2 * Math.sqrt((level * (1 - level)) / check.rows) ? `The ${LEVELS[desk.settings.level]} interval holds only ${part(held_in)} of ${check.rows} rows. It is right for ${sure}.` : null);
     }
