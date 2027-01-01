@@ -27,7 +27,7 @@ import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
 import { LEAST, changes, plain, sheetFrom, sheetOf } from "./sheet.js";
 import { textOfExcel } from "./xlsx.js";
-import { Journal, markOf } from "./journal.js";
+import { Journal, markOf, planOfExperiment } from "./journal.js";
 import { alone, begin, fitting, forTable, grounded, layOut, showLab, showSheet, stepLab, unfolded, visit } from "./lab.js";
 import { phone } from "../screens/phone.js";
 import { connectTest, leaveTest, showTest, testOf } from "./test.js";
@@ -268,19 +268,21 @@ function restore({ full, table }) {
 
 /** What a search has found becomes the settings. The experiments say of it how many trials it took. */
 function useSearch({ label, searched, ...change }) {
-  state.searched = { searched };
   another(label, (plan) => Object.assign(plan, { ...change, walkers: [...change.walkers, ...plan.walkers.slice(1)] }));
+  state.searched = { searched, sign: markOf(JSON.stringify(planOfExperiment(state.plan))) };
 }
 
 /** An experiment from before, with its data. `sheet` is the table it used, if that has been kept. */
 async function reopen({ plan, data: { mark, name } }, sheet) {
+  const mine = reopen.latest = (reopen.latest ?? 0) + 1;
   if (plan.data.kind === "table" && !(state.table && markOf(state.table.content) === mark)) {
     if (!sheet) return say(`This experiment used ${name}, which is not kept in this browser. Load the same table first.`);
     try {
       const made = plain(sheet), { columns: found } = await post("read_table", { content: made.content });
+      if (mine !== reopen.latest) return;
       state.table = { ...made, sheet, columns: found, mark: ++marks };
     } catch (error) {
-      return say(error.message);
+      return mine === reopen.latest && say(error.message);
     }
     noteTable();
   }

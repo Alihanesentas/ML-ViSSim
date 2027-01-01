@@ -22,14 +22,19 @@ export const interval = {
       const { table, model, held, marked } = now;
       plots.hidden = !!found.chances;
       canvas.hidden = !found.chances;
-      if (found.chances) return reliability(found.chances);
+      if (found.chances) { desk.trouble("level", null); return reliability(found.chances); }
       const own = model.at(model.last)[0], { along, check, rows, holds_for: sure } = found, level = Number(desk.settings.level);
       const all = Object.values(along).flatMap(({ low, high }) => [...low, ...high]).sort((a, b) => a - b), [low, high] = heights(table.y), from = all[Math.floor(0.02 * all.length)], to = all[Math.ceil(0.98 * (all.length - 1))];
       charts.show({ columns: table.own.map((name) => ({ name, low: table.spans[name][0], high: table.spans[name][1] })), at: held, marked: marked?.name, heights: [Math.min(low, from), Math.max(high, to)],
         lines: [{ color: color(own.color), band: along, predict: (given, count) => own.predict({ ...held, ...given }, count) }] });
       const held_in = check && check.inside / check.rows;
-      desk.say(check ? `holds ${part(held_in)} of ${check.rows} ${table.valid ? "validation" : "new"} rows, mean width ${short(check.width, 3)}` : `from ${rows} rows. Set validation rows to measure it`);
+      desk.say(check ? `holds ${part(held_in)} of ${check.rows} ${table.valid ? "validation" : "new"} rows${check.clean ? " without outliers" : ""}, mean width ${short(check.width, 3)}` : `from ${rows} rows. Set validation rows to measure it`);
       // With few rows the share jumps by chance: two standard errors are no reason to doubt.
+      // The formula speaks of the least squares solution. Where the training has stopped before it, the line lies elsewhere.
+      if (desk.settings.way === "exact") {
+        const apart = Object.entries(along).some(([name, { places, low, high }]) => { const line = own.predict({ ...held, [name]: Float64Array.from(places) }, places.length); return places.some((_, k) => Math.abs(line[k] - (low[k] + high[k]) / 2) > 0.1 * (high[k] - low[k])); });
+        desk.trouble("apart", apart ? "The training has not reached the least squares solution. The interval lies around that solution, not around the line." : null);
+      } else desk.trouble("apart", null);
       desk.trouble("level", check && held_in < level - 2 * Math.sqrt((level * (1 - level)) / check.rows) ? `The ${LEVELS[desk.settings.level]} interval holds only ${part(held_in)} of ${check.rows} rows. It is right for ${sure}.` : null);
     }
 
@@ -63,6 +68,7 @@ export const interval = {
         await new Promise((done) => { clearTimeout(waiting); waiting = setTimeout(done, quick ? 0 : REST); });
         let answer;
         try { answer = await desk.ask("interval", { level: Number(level), way, held: Object.fromEntries(table.own.map((name) => [name, held[name]])) }); } catch (error) {
+          if (mine !== turn) return;
           asked = null;
           // The formula is for some models only. The other way is for all of them.
           if (way === "exact" && /linear in its weights/.test(error.message)) { asked = { key: "", table, model }; desk.settings.way = "cross"; desk.trouble("way", `${error.message}. Cross-validation is used instead.`); desk.again(true); return; }

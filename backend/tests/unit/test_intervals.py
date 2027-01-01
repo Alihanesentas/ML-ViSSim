@@ -6,7 +6,7 @@ from sklearn.linear_model import LinearRegression
 
 from algorithms import ALGORITHMS
 from core.errors import InvalidInput
-from services.playground import intervals
+from services.playground import intervals, own_data
 from services.playground.own_data import Rows
 from services.playground.own_model import Formulas, OwnModel
 
@@ -150,3 +150,48 @@ def test_the_page_gets_the_interval_and_never_the_test_rows(client):
     assert client.post("/interval", json=body | {"data": data}).get_json()["check"] is None
     bent = client.post("/interval", json=body | {"formula": "a * tanh(b*size)", "way": "exact"})
     assert bent.status_code == 400 and "linear in its weights" in bent.get_json()["error"]
+
+
+def test_a_long_table_is_judged_by_rows_from_all_of_it():
+    """Its end is much noisier than its start, and the interval knows it."""
+    rng, model, count = np.random.default_rng(4), model_of("a + b*x"), 4 * intervals.MOST
+    x = rng.uniform(-2, 2, count)
+    rows = Rows({"x": x}, line(x) + rng.normal(size=count) * np.linspace(0.1, 2, count))
+    told = intervals.covered(intervals.cross(model, learning(model), rows, LEVEL), rows)
+    assert told["inside"] / told["rows"] == pytest.approx(LEVEL, abs=0.02)
+
+
+def test_the_page_says_what_an_interval_cannot_be_made_of(client):
+    data = {"kind": "table", "content": "", "target": "y", "share": 0.1, "scaled": False}
+    body = {
+        "formula": "a + b*x",
+        "walkers": [{"algorithm": "LBFGS", "settings": {}}],
+        "level": 0.5,
+        "held": {},
+    }
+
+    def asked(lines, **more):
+        content = "\n".join(["x,y", *lines])
+        return client.post("/interval", json=body | more | {"data": data | {"content": content}})
+
+    # Fifteen rows are enough for the formula, whatever the folds would need.
+    few = asked([f"{k},{2 * k + k % 3}" for k in range(15)], loss="(p - y)^2 / 2", way="exact")
+    assert few.status_code == 200 and few.get_json()["rows"] < 20
+    # The only row of the other class is a test row. A band around a score would say nothing.
+    _held, rest = own_data.held_back(30, 0.1, 0)
+    one = next(k for k in range(30) if k not in rest)
+    lone = asked([f"{k},{int(k == one)}" for k in range(30)], loss="softplus(p) - y*p")
+    assert lone.status_code == 400 and "both classes" in lone.get_json()["error"]
+
+
+def test_new_rows_without_outliers_are_called_that(client):
+    data = {"kind": "made", "formula": "1 + 2*x1", "rows": 80, "features": 1, "noise": 0.5}
+    body = {
+        "formula": "a + b*x1",
+        "loss": "(p - y)^2 / 2",
+        "walkers": [{"algorithm": "LBFGS", "settings": {}}],
+        "held": {},
+    }
+    for share in (0, 0.1):
+        told = client.post("/interval", json=body | {"data": data | {"outliers": share}})
+        assert told.get_json()["check"]["clean"] is (share > 0)

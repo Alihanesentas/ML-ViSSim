@@ -222,6 +222,11 @@ The [introduction](https://alihanesentas.github.io/ML-ViSSim/intro.html) shows i
 - **Checks**, below the screens, tests the model: gradient, convergence, generalization, other initializations and cross-validation.
 - **Cross-validation** compares the model with ten ready ones on training and validation rows. The test rows are evaluated at the end, with
   a button of their own, and the lab counts how often.
+- **Hyperparameter search** tries settings over ranges of your choice and scores them on validation folds. The number of trials stands beside
+  the result.
+- **Prediction interval** draws the range in which new values lie with a chosen probability, and counts how many unseen rows it holds.
+- **Experiments**, below the screens, keeps every finished run with its data, model, cost, settings and result in the browser. Runs can be
+  compared, opened again and saved as a report, CSV or JSON.
 - `playground.html?alone` shows the page without the lab: a surface over two weights of your choice, the view into the neurons of an
   equation, a video, and the values of every weight at every step.
 

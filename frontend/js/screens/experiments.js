@@ -55,6 +55,6 @@ export const experiments = {
 
     const leave = journal.on(draw);
     draw();
-    return { show() { desk.say(`${journal.entries.length}, kept in this browser`); }, close: leave };
+    return { show() { desk.say(journal.kept === false ? `${journal.entries.length}, gone after a reload: this browser stores nothing` : `${journal.entries.length}, kept in this browser`); }, close: leave };
   },
 };

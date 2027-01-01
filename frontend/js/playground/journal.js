@@ -23,9 +23,16 @@ export function planOfExperiment({ screens, show, sides, axes, mode, test, learn
 
 export class Journal {
   constructor() {
+    this.heard = new Set();
+    this.#read();
+    // What another tab writes down is known here as well, or this one would write over it.
+    addEventListener("storage", ({ key }) => { if (key === KEY || key === TABLES) this.#read(); });
+  }
+
+  #read() {
     this.entries = load(KEY, []).filter((one) => one?.id && one.plan && Array.isArray(one.runs));
     this.tables = load(TABLES, {});
-    this.heard = new Set();
+    for (const hear of this.heard) hear();
   }
 
   on(hear) { this.heard.add(hear); return () => this.heard.delete(hear); }
@@ -34,7 +41,10 @@ export class Journal {
     // Those with a note stay longest. A table goes with the last experiment that used it.
     while (this.entries.length > MOST) { const at = this.entries.findIndex(({ note }) => !note); this.entries.splice(Math.max(at, 0), 1); }
     for (const mark of Object.keys(this.tables)) if (!this.entries.some((one) => one.data.mark === mark)) delete this.tables[mark];
-    while (!store(KEY, this.entries) && this.entries.length > 1) this.entries.shift();
+    // The oldest ones make room. Where nothing can be stored at all, they stay as long as the page is open.
+    let some = this.entries;
+    while (!(this.kept = store(KEY, some)) && some.length > 1) some = some.slice(1);
+    if (this.kept) this.entries = some;
     store(TABLES, this.tables);
     for (const hear of this.heard) hear();
   }
@@ -43,6 +53,7 @@ export class Journal {
   add({ plan, runs, data, kind, exact, table, scores, searched }) {
     const own = planOfExperiment(plan), sign = markOf(JSON.stringify([own, data.mark])), before = this.entries.find((one) => one.sign === sign), ends = runs.map(({ cost }) => cost.at(-1));
     if (before) {
+      if (searched) { before.searched = searched; this.#keep(); }
       const off = Math.max(...ends.map((v, k) => Math.abs(v - before.runs[k]?.cost) / Math.max(Math.abs(v), 1e-12)));
       // Undo and redo ask for nothing new, so only another visit counts as another time.
       if (!this.fresh?.has(sign)) { before.again = { times: (before.again?.times ?? 0) + 1, same: off < 1e-6 }; (this.fresh ??= new Set()).add(sign); this.#keep(); }
@@ -91,7 +102,7 @@ export const FIELDS = [
   ["Found by", (one) => (one.searched ? `search, best of ${one.searched.trials} trials, ${one.searched.unit} ${number(one.searched.error)} ± ${number(one.searched.off, 2)} on ${one.searched.folds} folds` : "")],
   ["Steps", (one) => [`${one.plan.steps}`, one.plan.batch ? `batch ${one.plan.batch}` : "", one.plan.clip ? `clipping ${one.plan.clip}` : "", one.plan.patience ? `early stopping ${one.plan.patience}` : "", one.plan.pieces > 1 ? `${one.plan.pieces} time segments` : ""].filter(Boolean).join(", ")],
   ["Initial weights", (one) => { const all = Object.entries(one.plan.weights); return `${all.slice(0, 6).map(([name, w]) => `${name} = ${number(w)}`).join(", ")}${all.length > 6 ? `, and ${all.length - 6} more` : ""}`; }],
-  ["Final weights", (one) => { const [{ weights }] = one.runs, names = Object.keys(one.plan.weights).filter((name) => !one.plan.fixed?.includes(name)); return weights && weights.length === names.length ? `${weights.slice(0, 6).map((w, k) => `${names[k]} = ${number(w)}`).join(", ")}${weights.length > 6 ? `, and ${weights.length - 6} more` : ""}` : ""; }],
+  ["Final weights", (one) => { const names = Object.keys(one.plan.weights).filter((name) => !one.plan.fixed?.includes(name)), all = one.runs.map(({ weights }) => (weights?.length === names.length ? `${weights.slice(0, 6).map((w, k) => `${names[k]} = ${number(w)}`).join(", ")}${weights.length > 6 ? `, and ${weights.length - 6} more` : ""}` : "")); return all.some(Boolean) ? all.join("\n") : ""; }],
   ["Training cost", (one) => one.runs.map(({ cost }) => number(cost, 5)).join("\n"), (one) => Math.min(...one.runs.map(({ cost }) => cost))],
   ["Validation cost", (one) => one.runs.map(({ valid }) => number(valid, 5)).join("\n"), (one) => Math.min(...one.runs.map(({ valid }) => valid ?? Infinity))],
   ["Validation score", (one) => one.runs.map(scoreOf).join("\n"), (one) => -Math.max(...one.runs.map(({ score }) => score ?? -Infinity))],
@@ -101,7 +112,9 @@ export const FIELDS = [
 ];
 
 const save = (name, text, type) => { const link = element("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name }); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000); };
-const cell = (text) => `"${String(text).replaceAll('"', '""').replaceAll("\n", " | ")}"`;
+// A note that begins like a formula stays a text in a spreadsheet.
+const plain = (text) => (/^[=+\-@\t\r]/.test(text) && !Number.isFinite(Number(text)) ? `'${text}` : text);
+const cell = (text) => `"${plain(String(text)).replaceAll('"', '""').replaceAll("\n", " | ")}"`;
 const day = () => new Date().toISOString().slice(0, 10);
 
 export const asTable = (entries) => [["Experiment", ...FIELDS.map(([name]) => name)], ...entries.map((one) => [one.id, ...FIELDS.map(([, of]) => of(one))])].map((row) => row.map(cell).join(",")).join("\n");
@@ -117,7 +130,7 @@ export function bestOf(entries) {
   for (const some of groups.values()) { const able = some.filter((one) => Number.isFinite(by(one))); if (able.length > 1) best.add(able.reduce((a, b) => (by(b) < by(a) ? b : a)).id); }
   return best;
 }
-const groupOf = ({ data, runs: [run] }) => `${data.mark} ${data.train} ${data.valid} ${run.classes ? 1 : 0}`;
+const groupOf = ({ data, plan, runs: [run] }) => JSON.stringify([data.mark, data.train, data.valid, plan.data.target, plan.data.seed, !!run.classes]);
 
 /** The curves of the cost as a picture that fits into a page. */
 export function curvesOf(entries, width = 720, height = 220) {
