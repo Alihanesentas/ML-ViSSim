@@ -19,7 +19,7 @@ export default async function surface({ frame, data }) {
   const draw = () => {
     const { space, turning } = scene.cameras, shape = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
     // The picture turns a little while it plays. A narrow one is seen from further away.
-    const angle = between(0.18, 0.78, part), far = 3.35 * (shape < 1 ? 1.28 : shape < 1.35 ? 1.12 : 1);
+    const angle = between(0.18, 0.78, part), far = 3.35 * (shape < 1.1 ? 1.38 : shape < 1.35 ? 1.16 : 1);
     turning.target.set(0, shape < 1.1 ? 0.22 : 0.3, 0);
     space.position.set(far * Math.sin(angle + 0.1), 0.78 * far, far * Math.cos(angle + 0.1));
     space.lookAt(turning.target);
@@ -31,6 +31,6 @@ export default async function surface({ frame, data }) {
   new ResizeObserver(draw).observe(canvas);
   return {
     seconds: 8, at(to) { part = to; draw(); }, look: () => scene.recolour(),
-    told: () => `Step ${step}, cost ${short(runs[0].cost[step], 3)} and ${short(runs[1].cost[step], 3)}`,
+    told: () => `Step ${step}, cost: Adam ${short(runs[0].cost[step], 3)}, swarm ${short(runs[1].cost[step], 3)}`,
   };
 }

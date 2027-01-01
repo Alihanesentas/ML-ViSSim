@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: {part: [probe]}
+      matrix: {part: [desk, light, tablet, phone, phone-light, small, side, film-desk, film-phone, pace]}
     env: {PART: "${{ matrix.part }}"}
     steps:
       - uses: actions/checkout@v4

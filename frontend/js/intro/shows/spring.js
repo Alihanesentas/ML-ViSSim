@@ -12,7 +12,7 @@ export default async function spring({ frame, data, redraw }) {
       const time = part * (steps.length - 1), k = Math.min(Math.floor(time), steps.length - 2), rest = time - k;
       step = Math.round(time);
       sheet.clear();
-      const { pen, high, top } = sheet, { px, py, edge } = axes(sheet, { x: [0, 6], y: [-1.15, 1.35], across: [0, 1, 2, 3, 4, 5, 6], up: [-1, -0.5, 0, 0.5, 1], names: ["t", "u"] });
+      const { pen, high } = sheet, { px, py, edge } = axes(sheet, { x: [0, 6], y: [-1.15, 1.35], across: [0, 1, 2, 3, 4, 5, 6], up: [-1, -0.5, 0, 0.5, 1], names: ["t", "u"] });
       // Behind the last measurement nobody has looked.
       pen.fillStyle = ink("--soft", 0.07);
       pen.fillRect(px(until), edge.top, px(6) - px(until), high - edge.bottom - edge.top);
@@ -24,9 +24,8 @@ export default async function spring({ frame, data, redraw }) {
       pen.fillStyle = ink("--ink");
       seen[0].forEach((x, n) => sheet.dot(px(x), py(seen[1][n]), 4.5));
       pen.font = "600 13px Barlow, sans-serif";
-      [["With the equation", "--run-1"], ["Without it", "--run-2"], ["Exact solution", "--soft"]].forEach(([name, color], n) => { pen.fillStyle = ink(color); pen.fillText(name, px(until) + 8, high - edge.bottom - 54 + 18 * n); });
-      void top;
+      [["With the equation", "--run-1"], ["Without it", "--run-2"], ["Exact solution", "--soft"]].forEach(([name, color], n) => { pen.fillStyle = ink(color); pen.fillText(name, px(until) + 8, edge.top + 34 + 18 * n); });
     },
-    told: () => `Step ${steps[step]}, error after the last measurement ${short(off.physics[step], 2)} and ${short(off.plain[step], 2)}`,
+    told: () => `Error after the last measurement: ${short(off.physics[step], 2)} with the equation, ${short(off.plain[step], 2)} without`,
   };
 }

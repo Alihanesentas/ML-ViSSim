@@ -18,16 +18,18 @@ export const GROUPS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "-
 
 /** A canvas that fills a frame. `draw` is called again whenever the frame has another size. */
 export function flat(frame, draw) {
-  const canvas = document.createElement("canvas"), pen = canvas.getContext("2d"), sheet = { canvas, pen, wide: 0, high: 0, top: 0 };
+  const canvas = document.createElement("canvas"), pen = canvas.getContext("2d"), sheet = { canvas, pen, wide: 0, high: 0, top: 0, tall: 0 };
   frame.append(canvas);
   sheet.fit = () => {
     const { clientWidth: wide, clientHeight: high } = frame, sharp = Math.min(devicePixelRatio || 1, MOST);
-    if (wide === sheet.wide && high === sheet.high) return;
-    Object.assign(sheet, { wide, high, top: parseFloat(getComputedStyle(frame).getPropertyValue("--over")) || 0 });
+    if (wide === sheet.wide && high === sheet.tall) return;
+    const style = getComputedStyle(frame), room = (name) => parseFloat(style.getPropertyValue(name)) || 0;
+    // What lies over the picture at its upper and lower edge leaves the middle free: from top to high. tall is the whole of it.
+    Object.assign(sheet, { wide, tall: high, top: room("--over"), high: high - room("--under") });
     Object.assign(canvas, { width: Math.round(wide * sharp), height: Math.round(high * sharp) });
     pen.setTransform(sharp, 0, 0, sharp, 0, 0);
   };
-  sheet.clear = () => pen.clearRect(0, 0, sheet.wide, sheet.high);
+  sheet.clear = () => pen.clearRect(0, 0, sheet.wide, sheet.tall);
   sheet.dot = (x, y, radius) => { pen.beginPath(); pen.arc(x, y, radius, 0, 7); pen.fill(); };
   new ResizeObserver(() => { sheet.fit(); draw(); }).observe(frame);
   sheet.fit();
@@ -76,7 +78,7 @@ export function line(pen, points, color, width = 2, dash = []) {
 
 /** A field of colours behind the points: `color(x, y)` gives red, green, blue and how strong, for every few pixels. */
 export function field(sheet, { scale, step, soft }, color) {
-  const { pen, wide, high, top } = sheet, columns = Math.ceil(wide / step), rows = Math.ceil(high / step);
+  const { pen, wide, high, top, tall } = sheet, columns = Math.ceil(wide / step), rows = Math.ceil(tall / step);
   const small = (sheet.small ??= document.createElement("canvas")), draft = small.getContext("2d");
   if (small.width !== columns || small.height !== rows) Object.assign(small, { width: columns, height: rows });
   const image = draft.createImageData(columns, rows), middle = [wide / 2, top + (high - top) / 2];

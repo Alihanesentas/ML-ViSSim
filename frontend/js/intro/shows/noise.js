@@ -1,7 +1,7 @@
 // Points on their way from noise to a butterfly, one place for every step of a trained network.
-import { between, flat, ink, unpacked } from "../picture.js";
+import { between, flat, ink, inside, unpacked } from "../picture.js";
 
-const REACH = 1.25, TRAIL = 2.6;
+const REACH = 1.4, TRAIL = 2.6;
 
 export default async function noise({ frame, data, redraw }) {
   const run = await data("noise"), { count, kept } = run, path = unpacked(run.path), last = kept.length - 1, sheet = flat(frame, redraw);
@@ -10,7 +10,8 @@ export default async function noise({ frame, data, redraw }) {
   return {
     seconds: 8,
     at(part) {
-      const time = part * last, before = Math.max(time - TRAIL, 0), { pen, wide, high, top } = sheet, scale = (Math.min(wide, high - top) * 0.5) / REACH, px = (x) => wide / 2 + x * scale, py = (y) => top + (high - top) / 2 - y * scale;
+      // At the end the points stand still, and their trails run into them.
+      const time = Math.min(part / 0.86, 1) * last, before = Math.max(time - TRAIL * inside((1 - part) / 0.14), 0), { pen, wide, high, top } = sheet, scale = (Math.min(wide, high - top) * 0.5) / REACH, px = (x) => wide / 2 + x * scale, py = (y) => top + (high - top) / 2 - y * scale;
       step = Math.round(time);
       sheet.clear();
       pen.strokeStyle = ink("--way-2", 0.32); pen.lineWidth = 1.4;
