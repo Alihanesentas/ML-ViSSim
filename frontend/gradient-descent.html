@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gradient descent, step by step – ML-ViSSim</title>
+<meta name="description" content="Scroll through a run of gradient descent on a linear model: the cost, the gradient, the learning rate, momentum and Adam. Computed on the page.">
+<meta name="theme-color" content="#1b1b1b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gradient descent, step by step – ML-ViSSim">
+<meta property="og:description" content="Scroll through a run of gradient descent on a linear model: the cost, the gradient, the learning rate, momentum and Adam. Computed on the page.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/gradient-descent.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
+<meta property="og:image:alt" content="Trajectories of two optimizers on a cost surface">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg">
+<script src="js/theme-first.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/descent.css">
+<link rel="stylesheet" href="css/look.css">
+<link rel="stylesheet" href="css/descent-phone.css" id="on-phone" media="(max-width: 760px), (max-height: 480px)">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
+<script type="module" src="js/descent/main.js"></script>
+</head>
+<body>
+<header class="top"><a href="simulations.html">ML-ViSSim</a><a class="skip" href="guide.html#steps">Guide</a></header>
+<div id="picture" aria-hidden="true">
+  <canvas id="surface"></canvas><div id="labels"></div>
+  <svg id="fit"></svg>
+  <div id="shelf"></div>
+  <ul id="who"></ul>
+  <p id="caption"></p>
+</div>
+<p id="message" role="status"></p>
+<nav id="ruler" aria-label="Parts"></nav>
+<article>
+  <section><div class="frame"></div><div>
+    <h1>Gradient descent, step by step</h1>
+    <p>A linear model is fitted to 30 data points. Scroll to follow the computation: the cost, its gradient, and every update of the two parameters.</p>
+  </div></section>
+  <section><div class="frame"></div><div>
+    <h2>Model and parameters</h2>
+    <p>The dots are the training data and the line is the model, <i>ŷ = w₀ + w₁x</i>. Its two parameters are the intercept <i>w₀</i> and the slope <i>w₁</i>. Their initial values are arbitrary, so the first fit is poor.</p>
+  </div></section>
+  <section><div class="frame"></div><div>
+    <h2>The cost function</h2>
+    <p>Each thin line is a residual, the difference between a prediction and its target. The mean of the squared residuals is the cost <i>J(w₀, w₁)</i>, here the mean squared error.</p>
+    <p class="number"><b id="cost"></b> cost at the initial parameters</p>
+  </div></section>
+  <section><div class="frame"></div><div>
+    <h2>The cost surface</h2>
+    <p>Every pair <i>(w₀, w₁)</i> has a cost. Plotted as a height, these costs form a surface. The colours repeat the height as a redshift scale: red is a high cost, violet is close to the minimum.</p>
+  </div></section>
+  <section class="long"><div class="frame"></div><div>
+    <h2>One update after another</h2>
+    <p>The gradient <i><span class="upright">∇</span>J</i> points in the direction of steepest ascent, so each step goes the opposite way: <i>w ← w − η<span class="upright">∇</span>J(w)</i>. <span class="wide">Keep scrolling. </span>The fitted line changes with every update.</p>
+    <p class="number"><b id="walked"></b> cost after <span id="steps"></span></p>
+  </div></section>
+  <section class="long"><div class="frame"></div><div>
+    <h2>The learning rate</h2>
+    <p>The learning rate <i>η</i> scales every step. With 0.004 the cost has barely decreased after 40 steps. With 0.1 it converges. With 0.34 every update overshoots the minimum: the cost falls at first, then rises again, and the run diverges.</p>
+  </div></section>
+  <section class="long"><div class="frame"></div><div>
+    <h2>Momentum and Adam</h2>
+    <p>Momentum accumulates past gradients in a velocity. Adam scales the step of each parameter with running averages of the gradient and of its square. The data and the initial parameters are the same, the trajectories are not.</p>
+  </div></section>
+  <section><div class="frame"></div><div>
+    <h2>From two parameters to millions</h2>
+    <p>Neural networks are trained with the same kind of update, and backpropagation computes the gradient. Their cost surface is non-convex and has far too many dimensions to draw. Plots of it show a slice along one or two directions.</p>
+  </div></section>
+  <section class="longest"><div class="frame"></div><div>
+    <h2>The other simulations</h2>
+    <p>They cover the topics below. Each one is computed in the browser while you watch.</p>
+    <p class="topic"><b id="topic"></b><span id="titles"></span></p>
+  </div></section>
+  <section><div class="frame"></div><div>
+    <h2>Labs</h2>
+    <p>A lab compares several methods on the same problem. Choose a method, change its hyperparameters, and go through the run step by step.</p>
+    <p>Some topics have a page of their own, such as the activations inside a neural network, Q-learning in a maze, or a playground for your own formulas.</p>
+  </div></section>
+  <section class="last"><div class="frame"></div><div>
+    <h2>Run it yourself</h2>
+    <p>I started this two years ago to see the algorithms I was learning. Today it is also a place to try an idea before you build it.</p>
+    <p class="actions"><a class="first" href="playground.html">Open the lab</a><a href="simulations.html">All simulations</a><a href="guide.html">Guide</a></p>
+    <p class="maker">made by <a href="https://github.com/Alihanesentas">relatone</a></p>
+  </div></section>
+</article>
+<nav id="turn" aria-label="Parts"><span id="count"></span><button type="button" id="back">Back</button><button type="button" id="next">Next</button></nav>
+</body>
+</html>
