@@ -1,35 +1,29 @@
 name: Scratch
 on: {push: {branches: ["scratch/lab-views"]}}
-permissions: {contents: write}
+permissions: {contents: read}
 jobs:
-  build:
+  desk:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs: {sha: "${{ steps.put.outputs.sha }}"}
+    timeout-minutes: 15
+    strategy: {fail-fast: false, matrix: {part: [1, 2, 3, 4, 5, 6]}}
+    defaults: {run: {working-directory: backend}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
-      - run: pip install -q -r backend/requirements.txt
-      - run: python standalone/build.py /tmp/site
-      - id: put
-        run: |
-          git clone -q --depth 1 -b preview/all "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" /tmp/there
-          cd /tmp/there && git rm -rqf . && cp -a /tmp/site/. . && touch .nojekyll && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A && git diff --cached --stat | tail -15 && git commit -qm "Preview of the lab with one context. Not for main"
-          git push -q origin HEAD:refs/heads/preview/0.4.0
-          echo "sha=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT; echo "NOTE preview $(git rev-parse HEAD)"
-  see:
-    needs: build
+      - run: pip install -q -r requirements-browser.txt pillow openpyxl pytest-timeout
+      - run: playwright install --with-deps chromium --only-shell > /dev/null 2>&1
+      - run: pytest -q --tb=short --timeout 240 tests/browser --ignore tests/browser/test_site.py
+        env: {PART: "${{ matrix.part }}/6"}
+  unit:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: {fail-fast: false, matrix: {where: [raw]}}
-    env: {BASE: "${{ matrix.where == 'raw' && 'https://raw.githack.com/Alihanesentas/ML-ViSSim/preview/0.4.0/' || format('https://rawcdn.githack.com/Alihanesentas/ML-ViSSim/{0}/', needs.build.outputs.sha) }}"}
+    strategy: {fail-fast: false, matrix: {part: [1, 2, 3, 4, 5, 6]}}
+    defaults: {run: {working-directory: backend}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.13"}
-      - run: pip install -q playwright pillow
-      - run: playwright install --with-deps chromium --only-shell > /dev/null 2>&1
-      - run: sleep 60
-      - run: python .github/prev5.py
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
+      - run: pip install -q -r requirements-dev.txt pytest-xdist pytest-timeout
+      - run: pytest -q --timeout 300 --tb=short
+        env: {PART: "${{ matrix.part }}/6"}
