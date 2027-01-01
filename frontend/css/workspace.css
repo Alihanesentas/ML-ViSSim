@@ -150,9 +150,8 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 .profiles input::-moz-range-thumb { width: 1px; box-shadow: none; }
 .begin { position: absolute; left: 0; top: 4px; }
 #timeline { grid-area: timeline; position: relative; background: var(--stage); border-radius: var(--round); }
-#way { position: absolute; inset: 0; width: 100%; height: 100%; }
 #timeline #player { position: absolute; inset: 0; }
-#timeline #time { height: 100%; background: none; }
+#timeline #time { height: 100%; }
 #timeline #time::-webkit-slider-runnable-track { height: 100%; }
 #timeline #time::-webkit-slider-thumb { height: 100%; width: 2px; margin: 0; }
 #timeline #player { border: 0; background: none; }
@@ -248,8 +247,9 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 .dots { width: 100%; height: 100%; fill: var(--soft); }
 .dots .class-0 { fill: var(--run-1); }
 .dots .class-1 { fill: var(--run-2); }
-.drawing { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: calc(100% - 84px) !important; cursor: crosshair; touch-action: none; }
-.body:has(> .drawing) { margin: 0; }
+.body > .drawn { position: absolute; inset: 8px 12px 90px 10px; }
+.drawing { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+.body:has(> .drawn) { margin: 0; }
 .draw-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; padding: 6px 12px 8px; background: var(--panel); }
 .patterns { display: flex; gap: 1px; overflow-x: auto; scrollbar-width: none; }
 .patterns button { flex: none; height: 28px; padding: 0 10px; font-size: 13px; }

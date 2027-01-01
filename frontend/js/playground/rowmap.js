@@ -1,10 +1,13 @@
 // The rows of a table as dots on a plane, near each other where they are alike. A click chooses one of them.
 import { prepare } from "../core/neurons.js";
+import { readPlaces, withoutAxes } from "../core/paper.js";
+import { cssLight } from "../core/spectrum.js";
 import { cssColor } from "../core/theme.js";
+import { axed } from "../screens/shared.js";
 
-const EDGE = 14, ROOM = 16, NEAR = 18, COLORS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6"];
+const EDGE = 14, NEAR = 18, COLORS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6"];
 
-/** From blue over grey to orange. Its middle can be seen as well, because a dot lies alone on the ground. */
+/** From too low over right to too high: blue, grey and orange. The middle can be seen as well, because a dot lies alone on the ground. */
 function tones() {
   const [low, middle, high] = ["--run-1", "--soft", "--run-2"].map(cssColor);
   return Array.from({ length: 33 }, (_, k) => { const p = k / 16 - 1, end = p < 0 ? low : high; return `rgb(${middle.map((none, c) => Math.round(none + (end[c] - none) * Math.abs(p) ** 0.8))})`; });
@@ -14,6 +17,7 @@ export class RowMap {
   /** onpick(i): somebody has chosen a row. onpoint(i or null): somebody points at one */
   constructor(canvas, { onpick, onpoint }) {
     this.canvas = canvas;
+    readPlaces(canvas);
     let there = null;
     const point = (row) => { if (row !== there) onpoint?.(there = row); };
     canvas.addEventListener("pointermove", (event) => { const box = canvas.getBoundingClientRect(); if (event.pointerType !== "touch") point(this.#nearest(event.clientX - box.left, event.clientY - box.top)); });
@@ -27,8 +31,9 @@ export class RowMap {
   /**
    * places: [[x, y], ...], chosen: the row that is marked
    * parts: for every row where its colour lies, from 0 to 1, or groups: the number of its group
+   * scale: { high, low }, the numbers at both ends of the spectrum. Without it the parts are signed, and their middle is zero
    * lit: only the rows of this group stand out
-   * names: the two axes, if these are not a projection. Then each is stretched by itself, and curve: { points, color } lies over the rows
+   * names: of the two axes, if these have a meaning. plain: each is stretched by itself. curve: { points, color } lies over the rows
    * ways: { column: [x, y] }, how far one step of a column leads. Only a straight map has them.
    */
   show(now) {
@@ -44,15 +49,13 @@ export class RowMap {
 
   draw() {
     if (!this.now || !this.canvas.isConnected) return;
-    const { places, parts, groups, lit = null, chosen, ways, names, curve } = this.now, { pen, width, height } = prepare(this.canvas);
-    if (width < 40 || height < 40) return;
-    const ends = [0, 1].map((k) => places.reduce(([low, high], at) => [Math.min(low, at[k]), Math.max(high, at[k])], [Infinity, -Infinity]));
-    const [[left, right], [bottom, top]] = ends, unit = Math.min((width - 2 * EDGE) / (right - left || 1), (height - 2 * EDGE) / (top - bottom || 1));
-    const [across, up] = names ? [(width - 2 * EDGE) / (right - left || 1), (height - 2 * EDGE - ROOM) / (top - bottom || 1)] : [unit, unit], middle = height / 2 - (names ? ROOM / 2 : 0);
-    const place = ([x, y]) => [width / 2 + (x - (left + right) / 2) * across, middle - (y - (bottom + top) / 2) * up];
+    const { places, parts, groups, scale, lit = null, chosen, ways, names, plain, curve } = this.now;
+    const ends = [0, 1].map((k) => places.reduce(([low, high], at) => [Math.min(low, at[k]), Math.max(high, at[k])], [Infinity, -Infinity])).map(([low, high]) => { const room = 0.05 * (high - low || 1); return [low - room, high + room]; });
+    const sheet = names ? axed(this.canvas, ...ends, names, { equal: !plain, scale }) : this.#free(ends), { pen, width, height } = sheet, place = sheet.at;
+    if (width < 40 || height < 40 || sheet.ok === false) return;
     this.at = places.map(place);
     const radius = Math.min(Math.max(Math.sqrt((width * height) / places.length) / 9, 2), 4.5);
-    const colors = groups ? COLORS.map((name) => `rgb(${cssColor(name)})`) : tones();
+    const colors = groups ? COLORS.map((name) => `rgb(${cssColor(name)})`) : scale ? Array.from({ length: 33 }, (_, k) => cssLight(1 - k / 32)) : tones();
     pen.strokeStyle = `rgb(${cssColor("--stage")})`;
     pen.lineWidth = 0.75;
     this.at.forEach(([x, y], i) => {
@@ -72,17 +75,20 @@ export class RowMap {
       for (const at of curve.points) if (Number.isFinite(at[1])) pen.lineTo(...place(at));
       pen.stroke();
     }
-    if (names) {
-      Object.assign(pen, { fillStyle: `rgb(${cssColor("--soft")})`, font: 'italic 14px "STIX Two Text", Cambria, serif', textAlign: "right" });
-      pen.fillText(names[0], width - 4, height - 4);
-      pen.textAlign = "left";
-      pen.fillText(names[1], 4, 12);
+    if (chosen !== null && this.at[chosen]) {
+      pen.beginPath();
+      pen.arc(...this.at[chosen], radius + 4, 0, 7);
+      Object.assign(pen, { strokeStyle: ink, lineWidth: 1.75 });
+      pen.stroke();
     }
-    if (chosen === null || !this.at[chosen]) return;
-    pen.beginPath();
-    pen.arc(...this.at[chosen], radius + 4, 0, 7);
-    Object.assign(pen, { strokeStyle: ink, lineWidth: 1.75 });
-    pen.stroke();
+    sheet.axes?.();
+  }
+
+  /** A map whose numbers say nothing fills the picture and has no axes. */
+  #free([[left, right], [bottom, top]]) {
+    withoutAxes(this.canvas);
+    const { pen, width, height } = prepare(this.canvas), unit = Math.min((width - 2 * EDGE) / (right - left), (height - 2 * EDGE) / (top - bottom));
+    return { pen, width, height, at: ([x, y]) => [width / 2 + (x - (left + right) / 2) * unit, height / 2 - (y - (bottom + top) / 2) * unit] };
   }
 
   /** From the middle of all rows, where each column leads. Short ones have hardly a say in this picture. */

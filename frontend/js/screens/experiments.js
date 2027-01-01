@@ -1,6 +1,8 @@
-import { element, short } from "../core/format.js";
-import { FIELDS, algorithmOf, bestOf, curvesOf, savePlans, saveReport, saveTable, scoreOf } from "../playground/journal.js";
+import { drawing, element, short } from "../core/format.js";
+import { plot } from "../core/plot.js";
+import { FIELDS, algorithmOf, bestOf, savePlans, saveReport, saveTable, scoreOf } from "../playground/journal.js";
 
+const COLORS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6"], toneOf = (n) => `var(${COLORS[n % COLORS.length]})`;
 const clock = (at) => { const day = new Date(at), today = new Date().toDateString() === day.toDateString(); return day.toLocaleString([], today ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
 const lines = (text) => text.split("\n").map((line) => element("span", {}, line));
 
@@ -45,12 +47,12 @@ export const experiments = {
       const all = some();
       box.classList.toggle("holding", !!all.length);
       if (!all.length) return beside.replaceChildren();
-      const filled = FIELDS.filter(([, of]) => all.some((one) => of(one))), differs = ([, of]) => new Set(all.map(of)).size > 1, curves = element("div", { class: "curves" });
+      const filled = FIELDS.filter(([, of]) => all.some((one) => of(one))), differs = ([, of]) => new Set(all.map(of)).size > 1, chart = drawing("svg", { id: "held-curves", role: "img", "aria-label": "Training cost over the steps" }), curves = element("div", { class: "curves" }, chart);
       const rows = (fields) => fields.map(([name, of]) => element("tr", {}, element("th", { scope: "row" }, name), ...all.map((one) => element("td", {}, ...lines(of(one))))));
-      curves.innerHTML = curvesOf(all, 560, 190);
       const note = all.length === 1 ? [element("label", { class: "noted" }, "Note", element("input", { type: "text", maxlength: 200, value: all[0].note ?? "", onchange: ({ target }) => journal.note(all[0].id, target.value) }))] : [], same = all.length > 1 ? filled.filter((one) => !differs(one)) : [];
-      beside.replaceChildren(...note, curves, element("table", {}, element("thead", {}, element("tr", {}, element("th", {}, all.length > 1 ? "Differs" : ""), ...all.map(({ id }) => element("th", { scope: "col" }, String(id))))), element("tbody", {}, ...rows(all.length > 1 ? filled.filter(differs) : filled))),
+      beside.replaceChildren(...note, curves, element("table", {}, element("thead", {}, element("tr", {}, element("th", {}, all.length > 1 ? "Differs" : ""), ...all.map(({ id }, n) => element("th", { scope: "col" }, element("i", { class: "swatch", style: `background:${toneOf(n)}` }), String(id))))), element("tbody", {}, ...rows(all.length > 1 ? filled.filter(differs) : filled))),
         ...(same.length ? [element("details", {}, element("summary", {}, `The same in all: ${same.length}`), element("table", {}, element("tbody", {}, ...same.map(([name, of]) => element("tr", {}, element("th", { scope: "row" }, name), element("td", {}, ...lines(of(all[0]))))))))] : []));
+      plot(chart, { x: { title: "Step" }, y: { title: "Training cost", log: true }, lines: all.flatMap(({ id, runs }, n) => runs.map(({ name, curve }, k) => ({ name: runs.length > 1 ? `${id} ${name ?? k + 1}` : `${id}`, color: toneOf(n), faded: k ? 0.6 : undefined, points: curve.filter(([, v]) => v > 0) }))).filter(({ points }) => points.length > 1) });
     }
 
     const leave = journal.on(draw);

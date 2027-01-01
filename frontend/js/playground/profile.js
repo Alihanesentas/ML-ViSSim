@@ -1,6 +1,7 @@
 // A small chart for every column: what the model says along it, while all others stay where one row has them.
 import { element, short } from "../core/format.js";
 import { prepare } from "../core/neurons.js";
+import { UP, drawAxes, marksOf } from "../core/paper.js";
 import { cssColor } from "../core/theme.js";
 import { phone } from "../screens/phone.js";
 
@@ -59,11 +60,13 @@ export class Profiles {
 
   draw() {
     if (!this.now || !this.canvas.isConnected) return;
-    const small = phone.matches, most = small ? (innerWidth > 640 ? 4 : 2) : undefined, words = `${small ? 13 : 12}px Barlow, system-ui, sans-serif`;
+    const small = phone.matches, most = small ? (innerWidth > 640 ? 4 : 2) : undefined, words = "12px Barlow, system-ui, sans-serif";
     this.canvas.style.height = small ? `${Math.max(this.host.clientHeight, LOWEST * Math.ceil(this.now.columns.length / most))}px` : "";
     const { columns, at, lines, heights: [low, high], marked } = this.now, { pen, width, height } = prepare(this.canvas);
     if (width < 80 || height < 60) return;
-    const [ink, soft, grid] = ["--ink", "--soft", "--grid"].map((name) => `rgb(${cssColor(name)})`), left = 34;
+    const [ink, soft, grid] = ["--ink", "--soft", "--grid"].map((name) => `rgb(${cssColor(name)})`), serif = getComputedStyle(this.canvas).getPropertyValue("--large");
+    pen.font = words;
+    const left = Math.max(...[low, high].map((v) => pen.measureText(short(v, 2)).width), 22) + 12;
     const { across, down } = gridOf(columns.length, width - left, height, most), wide = (width - left + GAP) / across - GAP, tall = height / down;
     const large = tall > 150, foot = large ? 22 : FOOT;
     pen.font = words;
@@ -79,8 +82,7 @@ export class Profiles {
       // Only as many lines as one needs to compare the heights.
       pen.lineWidth = 1;
       pen.strokeStyle = grid;
-      for (const v of ticks(low, high)) { pen.beginPath(); pen.moveTo(x0, Math.round(y(v)) + 0.5); pen.lineTo(x0 + wide, Math.round(y(v)) + 0.5); pen.stroke(); }
-      if (k % across === 0) { pen.fillStyle = soft; pen.textAlign = "right"; let last = Infinity; for (const v of ticks(low, high)) if (last - y(v) > 13) { last = y(v); pen.fillText(short(v, 2), x0 - 6, last + 4); } }
+      for (const { value: v, long } of marksOf(low, high, UP(h))) if (long) { pen.beginPath(); pen.moveTo(x0, Math.round(y(v)) + 0.5); pen.lineTo(x0 + wide, Math.round(y(v)) + 0.5); pen.stroke(); }
       pen.save();
       pen.beginPath();
       pen.rect(x0, y0 - 2, wide, h + 4);
@@ -111,22 +113,22 @@ export class Profiles {
       pen.setLineDash([]);
       pen.globalAlpha = 1;
       pen.restore();
+      drawAxes(pen, { left: x0, top: y0, right: x0 + wide, bottom: y0 + h, width, height, at: ([a, b]) => [x(a), y(b)], place: (a, b) => [from + ((a - x0) / wide) * (to - from || 1), high - ((b - y0) / h) * (high - low || 1)], font: "Barlow, system-ui, sans-serif", serif, soft: cssColor("--soft"), numbers: [large, k % across === 0], alone: false });
       const held = Math.min(Math.max(x(at[name]), x0), x0 + wide);
       Object.assign(pen, { strokeStyle: ink, lineWidth: 1, globalAlpha: 0.55 });
-      pen.beginPath(); pen.moveTo(held, y0 - 2); pen.lineTo(held, y0 + h + 2); pen.stroke();
+      pen.beginPath(); pen.moveTo(held, y0); pen.lineTo(held, y0 + h); pen.stroke();
       pen.globalAlpha = 1;
       const [first] = lines, here = first.predict({ ...at }, 1)[0];
       if (here >= low && here <= high) { pen.beginPath(); pen.arc(held, y(here), 3.5, 0, 7); pen.fillStyle = first.color; pen.fill(); }
       pen.fillStyle = ink;
       pen.textAlign = "left";
-      pen.font = `${this.focus === k ? "600 " : ""}13px Barlow, system-ui, sans-serif`;
+      pen.font = `italic ${this.focus === k ? "600 " : ""}15px ${serif}`;
       pen.fillText(cut(pen, name, wide - 44), x0, y0 - 7);
       pen.font = words;
       pen.fillStyle = soft;
       pen.textAlign = "right";
       pen.fillText(short(at[name], 3), x0 + wide, y0 - 7);
-      if (large) { pen.textAlign = "left"; pen.fillText(short(from, 3), x0, y0 + h + 18); pen.textAlign = "right"; pen.fillText(short(to, 3), x0 + wide, y0 + h + 18); }
-      if (marked === name) { pen.fillStyle = ink; pen.fillRect(x0, y0 - 3, Math.min(pen.measureText(name).width, wide - 44) + 2, 1); }
+      if (marked === name) { pen.font = `italic 15px ${serif}`; pen.fillStyle = ink; pen.fillRect(x0, y0 - 3, Math.min(pen.measureText(name).width, wide - 44) + 2, 1); }
       if (this.focus === k) { pen.strokeStyle = ink; pen.strokeRect(x0 - 4.5, y0 - HEAD + 0.5, wide + 9, tall - 6); }
     });
   }
@@ -136,14 +138,6 @@ function cut(pen, text, room) {
   if (pen.measureText(text).width <= room) return text;
   while (text.length > 1 && pen.measureText(`${text}…`).width > room) text = text.slice(0, -1);
   return `${text}…`;
-}
-
-/** Two or three round heights. */
-function ticks(low, high) {
-  const rough = (high - low) / 2, unit = 10 ** Math.floor(Math.log10(rough)), step = [1, 2, 5, 10].map((n) => n * unit).findLast((n) => n <= rough) ?? unit, found = [];
-  if (!(rough > 0)) return [low];
-  for (let v = Math.ceil(low / step) * step; v <= high + 1e-9 * step; v += step) found.push(Math.abs(v) < step * 1e-9 ? 0 : v);
-  return found.length > 4 ? found.filter((_, i) => i % 2 === 0) : found;
 }
 
 /** The row that lies nearest to the middle of all columns: a real one, and an ordinary one. */

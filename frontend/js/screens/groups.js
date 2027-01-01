@@ -20,12 +20,12 @@ export const groups = {
     let turn = 0, handed, now;
     return { async show({ table, row, step, marked }) {
       const mine = ++turn, { kind } = desk.settings, count = Number(desk.settings.count);
-      const [{ places, names }, found] = await Promise.all([placesOf(desk, table, "pca"), desk.ask("table_groups", { kind, ...(kind === "density" ? {} : { count }) })]);
+      const [{ places, names, plain }, found] = await Promise.all([placesOf(desk, table, "pca"), desk.ask("table_groups", { kind, ...(kind === "density" ? {} : { count }) })]);
       if (mine !== turn) return;
       const { labels } = found, k = Math.min(step, labels.length - 1);
       now = { ...found, kind, k };
       desk.steps(labels.length - 1);
-      map.show({ places, names, groups: labels[k], chosen: row, lit: marked?.centre ?? null });
+      map.show({ places, names, plain, groups: labels[k], chosen: row, lit: marked?.centre ?? null });
       const many = new Set(labels[k].filter((g) => g >= 0)).size, alone = labels[k].filter((g) => g < 0).length;
       desk.say(kind === "density" ? `${many === 1 ? "1 cluster" : `${many} clusters`}, ${alone} rows ${k < labels.length - 1 ? "not visited" : "noise"}` : kind === "joining" ? `${found.left + labels.length - 1 - k} clusters` : `iteration ${k} of ${labels.length - 1}`);
       if (handed !== labels) { handed = labels; desk.give(labels.at(-1), kind === "density" ? "DBSCAN clusters" : `${count} clusters`); }

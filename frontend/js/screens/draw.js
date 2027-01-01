@@ -1,7 +1,9 @@
 import { element } from "../core/format.js";
-import { TONES, prepare } from "../core/neurons.js";
+import { TONES } from "../core/neurons.js";
+import { readPlaces } from "../core/paper.js";
 import { slider } from "../core/slider.js";
 import { cssColor } from "../core/theme.js";
+import { axed } from "./shared.js";
 import { LEAST, PATTERNS, pattern, pointsOf, sheetOfPoints } from "../playground/sheet.js";
 
 const REACH = 3.4, SPRAY = 14, FINGER = 26, SIDE = 64, FREE = { rows: 120, noise: 0.2, outliers: 0 };
@@ -17,14 +19,13 @@ export const drawing = {
   ],
   open(host, desk) {
     const canvas = element("canvas", { class: "drawing", tabindex: 0, role: "img", "aria-label": "Points to learn from. Click to add one" }), patterns = element("div", { class: "patterns", role: "group", "aria-label": "Patterns" }), sliders = element("div", { class: "pattern-sliders" });
-    host.append(canvas, element("div", { class: "draw-bar" }, patterns, sliders));
+    host.append(element("div", { class: "drawn" }, canvas), element("div", { class: "draw-bar" }, patterns, sliders));
+    readPlaces(canvas);
     let points = [], kind, board = {}, from = null, made = { ...FREE }, seed = 0, stroke = null, mine = null;
 
-    const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight });
     /** Classes lie on a plane whose two sides have the same scale, a curve fills the room. */
-    const unit = () => { const { width, height } = size(); return kind === "classes" ? Array(2).fill(Math.min(width, height) / (2 * REACH)) : [width / (2 * REACH), height / (2 * REACH)]; };
-    const place = (x, y) => { const { width, height } = size(), [u, v] = unit(); return [width / 2 + x * u, height / 2 - y * v]; };
-    const back = (left, top) => { const { width, height } = size(), [u, v] = unit(); return [(left - width / 2) / u, (height / 2 - top) / v]; };
+    let plane;
+    const size = () => ({ width: plane.right - plane.left, height: plane.bottom - plane.top }), place = (x, y) => plane.at([x, y]), back = (left, top) => plane.place(left, top);
 
     /** What the model says now, if it has learned from what is drawn here. */
     function answer(pen) {
@@ -32,7 +33,7 @@ export const drawing = {
       if (sheet?.sheet.drawn !== kind || !model || model.used.some((name) => !names.includes(name))) return;
       const [run] = model.at(step), { width, height } = size();
       if (kind === "curve") {
-        const [left] = back(0, 0), [right] = back(width, 0), xs = Float64Array.from({ length: 241 }, (_, i) => left + ((right - left) * i) / 240), ys = run.predict({ x: xs }, xs.length);
+        const [left] = back(plane.left, 0), [right] = back(plane.right, 0), xs = Float64Array.from({ length: 241 }, (_, i) => left + ((right - left) * i) / 240), ys = run.predict({ x: xs }, xs.length);
         pen.beginPath();
         xs.forEach((x, i) => pen.lineTo(...place(x, ys[i])));
         Object.assign(pen, { strokeStyle: color(model.color), lineWidth: 2, lineJoin: "round" });
@@ -40,24 +41,25 @@ export const drawing = {
         return;
       }
       const down = Math.max(2, Math.round((SIDE * height) / width)), x1 = new Float64Array(SIDE * down), x2 = new Float64Array(SIDE * down), image = new ImageData(SIDE, down);
-      for (let j = 0; j < down; j++) for (let i = 0; i < SIDE; i++) [x1[j * SIDE + i], x2[j * SIDE + i]] = back(((i + 0.5) * width) / SIDE, ((j + 0.5) * height) / down);
+      for (let j = 0; j < down; j++) for (let i = 0; i < SIDE; i++) [x1[j * SIDE + i], x2[j * SIDE + i]] = back(plane.left + ((i + 0.5) * width) / SIDE, plane.top + ((j + 0.5) * height) / down);
       run.predict({ x1, x2 }, x1.length).forEach((said, k) => { const part = 2 * model.chance(said) - 1, [none, end] = [TONES[1], TONES[part < 0 ? 0 : 2]], much = 0.5 * Math.min(Math.abs(part), 1); for (let c = 0; c < 3; c++) image.data[4 * k + c] = none[c] + (end[c] - none[c]) * much; image.data[4 * k + 3] = 255; });
       const small = new OffscreenCanvas(SIDE, down);
       small.getContext("2d").putImageData(image, 0, 0);
-      pen.drawImage(small, 0, 0, width, height);
+      pen.drawImage(small, plane.left, plane.top, width, height);
     }
 
     function paint() {
-      const { pen, width, height } = prepare(canvas);
-      if (width < 40 || height < 40) return;
+      const ends = [-REACH, REACH], { pen } = plane = axed(canvas, ends, ends, kind === "classes" ? ["x1", "x2"] : ["x", "y"], { equal: kind === "classes" });
+      if (!plane.ok) return;
       answer(pen);
-      Object.assign(pen, { strokeStyle: color("--line"), lineWidth: 1 });
-      const [x0, y0] = place(0, 0);
-      pen.beginPath(); pen.moveTo(0, y0); pen.lineTo(width, y0); pen.moveTo(x0, 0); pen.lineTo(x0, height); pen.stroke();
+      Object.assign(pen, { strokeStyle: color("--grid"), lineWidth: 1 });
+      const [x0, y0] = place(0, 0).map((v) => Math.round(v) + 0.5);
+      pen.beginPath(); pen.moveTo(plane.left, y0); pen.lineTo(plane.right, y0); pen.moveTo(x0, plane.top); pen.lineTo(x0, plane.bottom); pen.stroke();
       const tones = kind === "classes" ? ["--run-1", "--run-2"].map(color) : [color("--soft")];
       Object.assign(pen, { strokeStyle: color("--stage"), lineWidth: 1 });
       for (const [x, y, c = 0] of points) { pen.beginPath(); pen.arc(...place(x, y), points.length > 500 ? 2.4 : 3.6, 0, 7); pen.fillStyle = tones[c]; pen.fill(); pen.stroke(); }
-      if (!points.length) { Object.assign(pen, { fillStyle: color("--soft"), font: '16px "STIX Two Text", serif', textAlign: "center" }); pen.fillText("Click or drag to add points", width / 2, height / 2 - 14); }
+      if (!points.length) { Object.assign(pen, { fillStyle: color("--soft"), font: '16px "STIX Two Text", serif', textAlign: "center" }); pen.fillText("Click or drag to add points", (plane.left + plane.right) / 2, y0 - 14); }
+      plane.axes();
     }
 
     function hand(label) {
