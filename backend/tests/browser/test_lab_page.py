@@ -1,6 +1,7 @@
 """The page of all labs, and the list that leads to every page."""
 
 import json
+import re
 from urllib.parse import quote, unquote
 
 import pytest
