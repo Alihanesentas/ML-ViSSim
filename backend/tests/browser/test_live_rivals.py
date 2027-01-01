@@ -248,17 +248,18 @@ def test_the_sliders_and_the_rows_give_the_errors_of_the_backend(slide):
     rows, test = record_slides.known_rows(), fair_test.Test(folds=5, rounds=1, scaled=False)
     cuts = fair_test.splits(rows.y, test)
 
-    def lab(name, **given):
+    def lab(name, rows=rows, **given):
         return np.mean([record_slides.error_with(name, given, rows, cut)[1] for cut in cuts])
 
     choose(slide, "Degree of the polynomial", 1)
     assert value(slide, 2) == pytest.approx(lab("polynomial", degree=1), abs=1e-3)
     choose(slide, "Neighbours k", 12)
     assert value(slide, 2) == pytest.approx(lab("neighbours", n_neighbors=12), abs=0.01)
-    # Without noise nothing is left to miss.
+    # Without noise only what the polynomial cannot follow is left.
     choose(slide, "Noise σ of the rows", 0)
     choose(slide, "Degree of the polynomial", 12)
-    assert value(slide, 2) < 0.02
+    bare = lab("polynomial", given(96, 0, False), degree=12)
+    assert value(slide, 2) == pytest.approx(bare, abs=1e-4) and bare < 0.05
     slide.get_by_text("24 rows", exact=True).click()
     expect(slide.locator("#told")).to_have_text("Fold 5 of 5, 4 of 24 rows held back")
     slide.get_by_role("button", name="One step back").click()
