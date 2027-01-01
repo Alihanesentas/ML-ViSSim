@@ -41,13 +41,14 @@
   phone every part of it is a page with its own picture.
 - **The introduction on a phone:** every part is a page with its own picture. A swipe, or **Next**, brings the next one, and a run
   plays when its page arrives.
-- **The time as a spectrum:** the bar of every simulation shows its run in the colours of the cost surface, red where the cost, the error
+- **The time as a spectrum:** the bar of the lab and of every simulation shows its run in the colours of the cost surface, red where the cost, the error
   or the measure of that method is highest and violet where it is lowest. Several optimizers, or training and validation, stand one above the other. Pointing at
   the bar says what its colours stand for. Below them is a ruler with the steps.
 - **Charts as in a paper:** they have a closed frame with long and short ticks on all sides, and so have the flat pictures of the
-  clusters, the decision boundaries and the lab simulations. There the corner also says which place the pointer is at.
+  clusters, the decision boundaries, the lab simulations and the screens of the lab. There the corner also says which place the pointer is at.
+- **Colours of values in the lab:** the projection of the rows by *y* and the outlier scores have the spectrum and its scale beside the picture.
 - **Saving a chart:** pointing at it brings **CSV** for its numbers in full and **SVG** for the picture.
-- **One look:** the simulations have the same greys as the lab, their numbers stand in tables, and the colour scale has a frame and ticks.
+- **One look:** the guide, the list of simulations and the simulations have the same greys as the lab, their numbers stand in tables, and the colour scale has a frame and ticks.
 - **No count of the simulations:** the pages and the README say what the simulations cover, not how many there are.
 - **Bees Algorithm without scouts:** it ended with an error as soon as a patch was given up.
 - **Symbolic regression:** the error under the plot is called what it is, the mean absolute error.
