@@ -22,14 +22,15 @@ NAMES = {
     "descent": ("GradientDescent", None),
 }
 STARTS = [(1.0, 0.5), (-2.4, 1.1), (0.3, -2.2), (2.9, 2.5), (0.0, 0.0)]
-# The last rate of each runs away. There b gets so large that the last digit of a sine decides where
-# the next step goes, so only its first steps can be the same on two machines.
+# The last rate of each runs away. With a large b the last digit of a sine decides where the next
+# step goes: what two machines differ by grows about a thousandfold with every step there, from
+# 1e-16 at the start to 1e-6 after four steps. So the start and three steps have to be the same.
 RATES = {
     "adam": (0.05, 0.2, 0.9, 6.0),
     "momentum": (0.02, 0.1, 1.5, 9.0),
     "descent": (0.05, 0.2, 2.0, 7.0),
 }
-SAME = 5
+SAME = 4
 LIVE = """async (given) => {
     const live = await import("/js/intro/live/surface.js");
     const { rowsOf } = await import("/js/intro/models.js");

@@ -1,7 +1,7 @@
 // The cost of a sine model over its two weights, with the steps of a gradient method and of a particle swarm. The start is set by hand on the
 // surface, and both runs are calculated again from there.
 import { element, short } from "../../core/format.js";
-import { packed } from "../../core/page.js";
+import { calm, packed } from "../../core/page.js";
 import { rgbLight } from "../../core/spectrum.js";
 import { Scene } from "../../surface/scene.js";
 import { costAt, descend, fly, METHODS, STEPS, tableOf } from "../live/surface.js";
@@ -81,7 +81,6 @@ export default async function surface({ frame, data, chosen, redraw, renew, view
     told() {
       const [one, other] = runs(), { label } = METHODS[method], last = one.path.length - 1, rest = `swarm ${short(costOf(other), 3)}`;
       if (one.stop === "diverged" && step >= last) return `Diverged at step ${last + 1}, ${rest}`;
-      if (one.stop === "flat" && step >= last && !last) return `${label} stays here: the gradient is 0. Cost ${short(one.cost[0], 3)}, ${rest}`;
       const place = placeOf(one);
       if (!within(place)) { const k = Number(Math.abs(place[1]) > REACH[1]); return `Off the surface, ${"ab"[k]} = ${short(place[k], 3)}. Cost ${short(costOf(one), 3)}, ${rest}`; }
       return `Cost: ${label} ${short(costOf(one), 3)}, ${rest}`;
@@ -164,6 +163,7 @@ function sumOf(method, run, step, rate, memory) {
  * Both give null outside.
  */
 function marks({ pen, dot }, spot, { runs, time, step, lit, probe, before, start, ahead, holds }) {
+  pen.save();
   const halo = (points, color, width, dash) => { line(pen, points, ink("--stage", 0.8), width + 2.5); line(pen, points, ink(color), width, dash); };
   pen.lineCap = "round";
   before.forEach((run, k) => { if (run) { pen.globalAlpha = 0.5; line(pen, wayOf(run, 0, spot), ink(COLORS[k]), 1.5, [2, 5]); pen.globalAlpha = 1; } });
@@ -223,6 +223,7 @@ function marks({ pen, dot }, spot, { runs, time, step, lit, probe, before, start
     const at = spot(probe);
     if (at) { const [x, y] = at; halo([[x - 7, y], [x + 7, y]], "--ink", 1.5); halo([[x, y - 7], [x, y + 7]], "--ink", 1.5); pen.fillStyle = ink("--ink"); dot(x, y, 1.5); }
   }
+  pen.restore();
 }
 const ARROW = 0.2; // as long as the arrow that shows the steepest way
 const within = ([a, b]) => Math.abs(a) <= REACH[0] && Math.abs(b) <= REACH[1];
@@ -242,7 +243,8 @@ function wayOf(run, time, spot) {
     const [inA, inB] = [within(from), within(to)];
     if (!inA && !inB) { points.push(null); continue; }
     if (!inA) from = edgeOf(to, from); else if (!inB) to = edgeOf(from, to);
-    const begin = k < time ? time - k : 0, far = Math.hypot((to[0] - from[0]) / REACH[0], (to[1] - from[1]) / REACH[1]), count = Math.min(Math.max(Math.ceil(far / 0.04), 1), 60);
+    // A ball rolls slowly at both ends of a step, see setTime in js/surface/scene.js.
+    const part = k < time && !calm() ? time - k : 0, begin = part * part * (3 - 2 * part), far = Math.hypot((to[0] - from[0]) / REACH[0], (to[1] - from[1]) / REACH[1]), count = Math.min(Math.max(Math.ceil(far / 0.04), 1), 60);
     if (!points.length || !inA) points.push(null, spot([0, 1].map((i) => between(from[i], to[i], begin))));
     for (let n = 1; n <= count; n++) points.push(spot([0, 1].map((i) => between(from[i], to[i], begin + ((1 - begin) * n) / count))));
   }
@@ -357,7 +359,7 @@ function fromAbove(frame, sine, rows, redraw, view) {
       // The particles of the swarm
       if (run.places && now.step) for (let n = 0; n < run.count; n++) { const i = 2 * (Math.min(now.step, run.path.length - 1) * run.count + n); sheet.dot(px(run.places[i]), py(run.places[i + 1]), 2.6); }
     });
-    marks(sheet, draw.spot, now);
+    marks(sheet, draw.spot, { ...now, time: now.step });
     close();
   };
   draw.spot = (w) => (at && within(w) ? [at.px(w[0]), at.py(w[1])] : null);
