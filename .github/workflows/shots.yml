@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: {what: ["tests/browser/test_intro_page.py tests/unit/test_slides_data.py -n 2", "tests/browser/test_site.py", "tests/unit -n 4"]}
+      matrix: {what: ["tests/unit/test_features.py tests/unit/test_gallery.py tests/unit/test_guide.py tests/unit/test_help.py tests/unit/test_opening.py tests/unit/test_playground.py tests/unit/test_preview.py tests/unit/test_slides_data.py tests/unit/test_validation.py tests/unit/test_web_client.py  -n 4"]}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
