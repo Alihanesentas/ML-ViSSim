@@ -6,6 +6,7 @@ import { compare } from "./compare.js";
 import { data } from "./data.js";
 import { drawing } from "./draw.js";
 import { equation } from "./equation.js";
+import { experiments } from "./experiments.js";
 import { features } from "./features.js";
 import { finder } from "./finder.js";
 import { groups } from "./groups.js";
@@ -18,7 +19,7 @@ import { ready } from "./ready.js";
 import { table } from "./table.js";
 import { training } from "./training.js";
 
-export const SCREENS = [features, training, basins, loss, equation, maths, predictions, data, table, drawing, groups, compare, checks, ready, finder, odd, ...pages.filter(({ uses }) => uses !== "nothing")];
+export const SCREENS = [features, training, basins, loss, equation, maths, predictions, data, table, drawing, groups, compare, checks, experiments, ready, finder, odd, ...pages.filter(({ uses }) => uses !== "nothing")];
 
 /** What an equation begins with. It has no rows to look at. */
 export const SOLVING = { row: ["features", { column: ["equation", "maths"] }], sizes: [3, 2] };
