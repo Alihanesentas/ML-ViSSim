@@ -39,7 +39,7 @@ export function sensitivity({ host, state, settings, ask, about, set, changed })
   /** The seeds of a plan, without the one that is varied itself. */
   const seedsOf = (one) => everyOne().filter(({ name, options }) => !options && SEED.test(name) && name !== one?.name);
   const reseeded = (one, plan, k) => ({ ...plan, ...Object.fromEntries(seedsOf(one).map(({ name, low, high }) => [name, low + ((plan[name] - low + k) % (high - low + 1))])) });
-  const repeats = (one) => (seedsOf(one).length ? now.seeds : 1);
+  const repeats = (one) => (one.options || !seedsOf(one).length ? 1 : now.seeds);
   /** undefined: not there yet. null: the run has no such number */
   const result = (plan) => { const found = known.get(keyOf(plan)); return found && (found.failed ? null : readOut(found.frames, { ...now.outcome, when: now.when }, state.run.frames[Math.floor(state.frame)].step)); };
   const why = (plan) => known.get(keyOf(plan))?.failed ?? GONE;
@@ -69,7 +69,7 @@ export function sensitivity({ host, state, settings, ask, about, set, changed })
     return new Map(plans.map((plan) => [keyOf(plan), plan]));
   }
 
-  const open = () => !host.hidden && state.run && chosen();
+  const open = () => !host.hidden && state.run && now.outcome && chosen();
   let waiting;
   const soon = () => { clearTimeout(waiting); waiting = setTimeout(go, QUIET); };
 
@@ -124,6 +124,13 @@ export function sensitivity({ host, state, settings, ask, about, set, changed })
   function ask_() {
     const groups = settings(), outcomes = outcomesOf(state.run.frames), same = (a) => (b) => b.title === a?.title && b.line === a?.line;
     if (!chosen()) now.setting = (groups.flatMap(([, list]) => list.filter(({ options, name }) => !options && !SEED.test(name)))[0] ?? everyOne()[0]).name;
+    // A run that has diverged from the start has no number, and it is asked about all the same.
+    if (now.outcome && !outcomes.some(same(now.outcome)) && state.run.frames.some(({ marks }) => now.outcome.title in marks)) outcomes.push(now.outcome);
+    if (!outcomes.length) {
+      Object.assign(now, { outcome: null });
+      view.words.textContent = "This run has no numbers to compare.";
+      return;
+    }
     if (!outcomes.some(same(now.outcome))) {
       const judged = outcomes.filter(({ title, line }) => goodSide(title, line)), [first] = judged.length ? judged : outcomes, lines = outcomes.filter(({ title }) => title === first.title);
       now.outcome = lines.find(({ line }) => /test|best|this|others/.test(line ?? "")) ?? first;
@@ -135,7 +142,7 @@ export function sensitivity({ host, state, settings, ask, about, set, changed })
     view.outcome.replaceChildren(...titles.map((title) => { const lines = outcomes.filter((one) => one.title === title); return lines[0].line === null ? option(lines[0], title) : element("optgroup", { label: large(title) }, ...lines.map((one) => option(one, one.line))); }));
     view.when.replaceChildren(...Object.entries(sides).map(([name, words]) => element("option", { value: name, selected: name === now.when }, words(side))));
     view.seeds.value = now.seeds;
-    view.seeds.disabled = !seedsOf(chosen()).length;
+    view.seeds.disabled = !!chosen().options || !seedsOf(chosen()).length;
     view.all.setAttribute("aria-pressed", now.all);
   }
 
@@ -249,8 +256,8 @@ export function sensitivity({ host, state, settings, ask, about, set, changed })
         shown = run;
         ask_();
         soon();
-        draw();
-      } else if (now.when === "shown") { draw(); colour(); }
+        if (open()) draw();
+      } else if (now.when === "shown" && open()) { draw(); colour(); }
     },
     opened() { if (state.run) change({}); },
     asked: () => [now.setting, now.outcome, now.when, now.seeds, now.all],

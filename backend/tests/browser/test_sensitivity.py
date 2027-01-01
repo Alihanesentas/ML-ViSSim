@@ -1,7 +1,6 @@
 """The tab "Sensitivity" of the labs: every point of a curve is a run of the backend."""
 
 import json
-import time
 
 import pytest
 from playwright.sync_api import expect
@@ -189,21 +188,23 @@ def test_the_bars_are_the_runs_with_other_seeds(page, address):  # noqa: F811
 
 def test_it_stops_and_only_what_is_needed_runs(page, address):  # noqa: F811
     open_lab(page, address, "curves")
-    asked = []
+    asked, held = [], [True]
 
-    def slow(route):
+    def answer(route):
         asked.append(json.loads(route.request.post_data))
-        time.sleep(0.05)
-        route.continue_()
+        if not held[0]:
+            route.continue_()
 
-    page.route("**/lab_numbers/*", slow)
+    page.route("**/lab_numbers/*", answer)
     page.get_by_role("tab", name="Sensitivity").click()
+    page.wait_for_timeout(500)
+    # Two at once, and no more as long as nobody has answered them.
+    assert len(asked) == 2
     page.get_by_role("button", name="Stop").click()
     page.wait_for_timeout(300)
-    many = len(asked)
-    page.wait_for_timeout(500)
-    assert len(asked) == many < 13
-    expect(page.locator("#sense-progress")).to_contain_text("of")
+    assert len(asked) == 2
+    expect(page.locator("#sense-progress")).to_contain_text("of 14 runs")
+    held[0] = False
     page.get_by_role("button", name="Continue").click()
     page.wait_for_function(DONE, timeout=60_000)
     # Nothing is asked for while another tab is open, and the colours go with their values.
