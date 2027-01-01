@@ -2,6 +2,7 @@ import { ApiError } from "../core/api.js";
 import { element, short } from "../core/format.js";
 import { prepare } from "../core/neurons.js";
 import { cssColor } from "../core/theme.js";
+import { planOfExperiment } from "../playground/journal.js";
 
 const TEST = { folds: 5, rounds: 1, hold: "random", starts: 1, tuned: false }, TRIALS = [12, 24, 48, 96], PRIMES = [2, 3, 5, 7, 11, 13, 17, 19];
 const color = (name) => `rgb(${cssColor(name)})`, words = (name) => name.replaceAll("_", " ");
@@ -20,16 +21,18 @@ export function candidates(ranges, count, seed) {
   const shifts = ranges.map(random), halton = (k, base) => { let part = 1, sum = 0; for (let n = k; n > 0; n = Math.floor(n / base)) { part /= base; sum += part * (n % base); } return sum; };
   return Array.from({ length: count }, (_, k) => Object.fromEntries(ranges.map(({ name, low, high, whole, log }, i) => {
     const u = (halton(k + 1, PRIMES[i]) + shifts[i]) % 1, v = log ? low * (high / low) ** u : low + (high - low) * u;
-    return [name, whole ? Math.round(v) : Number(v.toPrecision(3))];
+    // Rounding must not lead out of the range.
+    return [name, Math.min(high, Math.max(low, whole ? Math.round(v) : Number(v.toPrecision(3))))];
   })));
 }
 
 const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
-/** The mean of the folds and how sure it is. A fold without a number makes the trial useless. */
+/** The mean of the folds and how sure it is. A fold without a number makes the trial useless.
+ * The folds learn from the same rows, so they are more alike than independent ones: the correction of Nadeau and Bengio (2003). */
 export function judged(errors) {
   if (errors.some((v) => v === null)) return { mean: Infinity, off: Infinity };
-  const middle = mean(errors);
-  return { mean: middle, off: Math.sqrt(errors.reduce((sum, v) => sum + (v - middle) ** 2, 0) / Math.max(1, errors.length - 1) / errors.length) };
+  const middle = mean(errors), count = errors.length, rest = Math.max(1, count - 1);
+  return { mean: middle, off: Math.sqrt((errors.reduce((sum, v) => sum + (v - middle) ** 2, 0) / rest) * (1 / count + 1 / rest)) };
 }
 
 /** Other hyperparameters for the same model, cost and data, judged on validation folds. */
@@ -40,6 +43,12 @@ export const search = {
     host.append(box);
     let board, ranges = [], run = null, sign = "", chosen = null, count = 24, seed = 0;
 
+    /** Everything a trial depends on besides what is searched. */
+    function ground(on) {
+      const { l1, l2, clip, batch, steps, walkers: [{ algorithm, settings }], ...rest } = planOfExperiment(desk.does.plan()), all = { l1, l2, clip, batch, steps, ...settings };
+      return JSON.stringify([rest, algorithm, Object.entries(all).filter(([name, v]) => v !== undefined && !on.some((one) => one.name === name)).sort(([a], [b]) => (a < b ? -1 : 1))]);
+    }
+
     /** What can be searched for the algorithm that trains the model, with its range. */
     function rangesOf() {
       const plan = desk.does.plan(), [walker] = plan.walkers, { hyperparameters } = desk.does.algorithm(walker.algorithm);
@@ -47,7 +56,7 @@ export const search = {
         const [from, to] = USUAL[name] ?? [low, high];
         return { name, label: label ?? words(name), low: Math.max(from, low), high: Math.min(to, high), whole, walker: true, now: walker.settings[name] };
       });
-      return [...own, ...ALSO.filter(({ name }) => !["clip", "batch"].includes(name) || hyperparameters.some(({ name: one }) => one === "learning_rate")).map(({ of, ...one }) => ({ ...one, now: of(plan) }))].map((one) => ({ ...one, log: one.low > 0 && one.high / one.low >= 50, on: false }));
+      return [...own, ...ALSO.filter(({ name }) => !["clip", "batch"].includes(name) || (hyperparameters.some(({ name: one }) => one === "learning_rate") && !(name === "batch" && hyperparameters.some(({ name: one }) => one === "batch_size")))).map(({ of, ...one }) => ({ ...one, now: of(plan) }))].map((one) => ({ ...one, log: one.low > 0 && one.high / one.low >= 50, on: false }));
     }
 
     const body = (values) => {
@@ -56,15 +65,17 @@ export const search = {
     };
 
     async function begin() {
-      const on = ranges.filter((one) => one.on), mine = run = { on, count, seed, trials: [], over: false };
+      const on = ranges.filter((one) => one.on), mine = run = { on, count, seed, trials: [], over: false, ground: ground(on) };
       if (!on.length) { run = null; return desk.say("choose at least one hyperparameter"); }
       chosen = null;
       draw();
       // The settings of now come first, so there is something to beat.
       for (const values of [Object.fromEntries(on.map(({ name, now }) => [name, now])), ...candidates(on, count, seed)]) {
         let told;
-        try { told = await desk.ask("search_trial", { test: TEST, ...body(values) }); } catch (error) { if (!(error instanceof ApiError)) throw error; told = { errors: [null], classes: false }; mine.wrong = error.message; }
+        try { told = await desk.ask("search_trial", { test: TEST, ...body(values) }); } catch (error) { if (!(error instanceof ApiError)) throw error; told = { errors: [null], classes: false }; mine.wrong = error.message; mine.gone = !error.status; }
         if (run !== mine || mine.over) return;
+        // What the settings of now cannot do, or a backend that is gone, will not be better at the next trial.
+        if (mine.wrong && (!mine.trials.length || mine.gone)) { mine.over = true; draw(); return desk.say(mine.wrong); }
         mine.trials.push({ values, ...judged(told.errors), errors: told.errors });
         mine.classes = told.classes;
         draw();
@@ -82,7 +93,7 @@ export const search = {
     }
 
     function ask() {
-      const working = run && !run.over, number = (one, which) => element("input", { type: "number", step: "any", value: one[which], "aria-label": `${which === "low" ? "Lowest" : "Highest"} ${one.label}`, disabled: !!working, onchange: ({ target }) => { const v = Number(target.value); if (Number.isFinite(v) && (which === "low" ? v < one.high : v > one.low)) { one[which] = v; one.log = one.low > 0 && one.high / one.low >= 50; } else target.value = one[which]; } });
+      const working = run && !run.over, number = (one, which) => element("input", { type: "number", step: "any", value: one[which], "aria-label": `${which === "low" ? "Lowest" : "Highest"} ${one.label}`, disabled: !!working, onchange: ({ target }) => { const v = one.whole ? Math.round(Number(target.value)) : Number(target.value); if (Number.isFinite(v) && (which === "low" ? v < one.high : v > one.low)) { one[which] = v; one.log = one.low > 0 && one.high / one.low >= 50; } target.value = one[which]; } });
       form.replaceChildren(...ranges.map((one) => element("div", { class: `range${one.on ? " on" : ""}` }, element("label", {}, element("input", { type: "checkbox", checked: one.on, disabled: !!working || (!one.on && ranges.filter(({ on }) => on).length >= PRIMES.length), onchange: () => { one.on = !one.on; ask(); } }), one.label), ...(one.on ? [number(one, "low"), element("span", {}, "to"), number(one, "high"), element("small", {}, one.log ? "log" : "")] : [element("small", {}, `now ${short(one.now ?? 0, 3)}`)]))),
         element("div", { class: "go" }, element("label", {}, "Trials", element("select", { disabled: !!working, onchange: ({ target }) => { count = Number(target.value); ask(); } }, ...TRIALS.map((n) => element("option", { value: n, selected: n === count }, String(n))))),
           element("label", {}, "Seed", element("input", { type: "number", min: 0, step: 1, value: seed, disabled: !!working, onchange: ({ target }) => { seed = Math.max(0, Math.floor(Number(target.value) || 0)); } })),
@@ -122,7 +133,7 @@ export const search = {
       const done = run.trials.length - 1;
       desk.say(`${unit} on ${TEST.folds} validation folds, ${done} of ${run.count} trials`);
       const gain = before.mean - marked.mean;
-      foot.replaceChildren(element("p", {}, element("b", {}, `${marked === best ? "Lowest" : "Selected"}: ${short(marked.mean, 4)} ± ${short(marked.off, 2)}`), ` with ${told(marked)}. Now: ${short(before.mean, 4)} ± ${short(before.off, 2)}.${marked !== before && gain < marked.off ? " The difference is smaller than the standard error of the folds." : ""}`),
+      foot.replaceChildren(element("p", {}, element("b", {}, `${marked === best ? "Lowest" : "Selected"}: ${short(marked.mean, 4)} ± ${short(marked.off, 2)}`), ` with ${told(marked)}. Now: ${short(before.mean, 4)} ± ${short(before.off, 2)}.${marked !== before && gain < marked.off ? " The folds cannot tell this difference from chance." : ""}`),
         element("p", { class: "fine" }, `The lowest of ${done + 1} results is a little too good by chance. The test rows, used once in Cross-validation, say how good it is.`),
         ...(marked === before ? [] : [element("button", { type: "button", onclick: use }, "Use these values")]));
     }
@@ -135,8 +146,9 @@ export const search = {
       // Another model or other data make the trials of before useless. Other hyperparameters do not.
       const plan = desk.does.plan(), { walkers: [{ algorithm }], formula, loss, equations } = plan, next = JSON.stringify([algorithm, formula, loss, equations]);
       if (next !== sign || now.table !== board?.table) { if (run) run.over = true; run = null; chosen = null; sign = next; ranges = rangesOf(); for (const one of ranges) one.on = ["learning_rate", "l2"].includes(one.name) || (!ranges.some(({ name }) => name === "learning_rate") && one === ranges[0] && one.name !== "memory"); } else for (const one of ranges) one.now = rangesOf().find(({ name }) => name === one.name)?.now;
-      // What is changed meanwhile ends a search, and what it has found so far stays.
+      // What is changed meanwhile ends a search. What it has found holds only as long as all that was not searched stays as it was.
       if (run && !run.over && now.model !== board?.model) run.over = true;
+      if (run && run.ground !== ground(run.on)) { run = null; chosen = null; }
       board = now;
       draw();
     }, close() { if (run) run.over = true; } };

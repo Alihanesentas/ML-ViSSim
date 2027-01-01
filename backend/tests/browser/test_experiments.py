@@ -112,6 +112,44 @@ def test_a_search_beats_bad_settings_and_says_how_many_trials(lab):
     page.wait_for_function(f"(n) => {RUNS}.length > n", arg=before, timeout=30_000)
     assert page.evaluate(f"{RUNS}.at(-1).searched.trials") == 12
     assert page.evaluate("page.state.plan.walkers[0].settings.learning_rate") > 0.0003
+    # The trials are still right for what was not searched, until that changes as well.
+    expect(box.locator(".found")).to_contain_text("Lowest")
+    run(page, {"formula": page.evaluate("page.state.plan.formula"), "l1": 0.01})
+    expect(box.locator(".found")).to_be_empty()
+    assert "searched" not in page.evaluate(f"Object.keys({RUNS}.at(-1))")
+
+
+def test_two_tabs_write_into_the_same_experiments(lab):
+    other, page = lab.context.new_page(), lab
+    other.goto(page.url.split("#")[0])
+    other.wait_for_function(
+        "window.desk?.board.model && page.acts.journal.now === 1", timeout=60_000
+    )
+    run(page, {"l2": 0.1})
+    other.wait_for_function(f"{RUNS}.length === 2")
+    run(other, {"l2": 0.2})
+    page.wait_for_function(f"{RUNS}.length === 3")
+    assert page.evaluate(f"{RUNS}.map(({{ id }}) => id)") == [1, 2, 3]
+    other.close()
+
+
+def test_a_note_is_no_formula_for_a_spreadsheet(lab):
+    lab.evaluate("page.acts.journal.note(1, '=1+1')")
+    table = lab.evaluate(f"async () => (await import('/js/playground/journal.js')).asTable({RUNS})")
+    assert '"\'=1+1"' in table
+
+
+def test_a_run_is_written_down_as_it_was_also_if_the_next_one_fails(lab):
+    page = lab
+    page.evaluate("page.acts.dropLoss({ l2: 0.3 })")
+    page.wait_for_function(
+        "!document.body.hasAttribute('aria-busy') && page.state.asked.l2 === 0.3"
+    )
+    page.evaluate("page.acts.dropLoss({ formula: 'w0 +* x1' })")
+    expect(page.locator("#problem")).not_to_be_empty()
+    page.wait_for_function(f"{RUNS}.length === 2", timeout=30_000)
+    assert page.evaluate(f"{RUNS}[1].plan.l2") == 0.3
+    assert "+*" not in page.evaluate(f"{RUNS}[1].plan.formula")
 
 
 def test_the_same_seed_gives_the_same_trials_within_the_ranges(lab):
@@ -123,6 +161,14 @@ def test_the_same_seed_gives_the_same_trials_within_the_ranges(lab):
             return [3, 3, 4].map((seed) => candidates(ranges, 40, seed));
         }"""
     )
+    near = lab.evaluate(
+        """async () => {
+            const { candidates } = await import("/js/screens/search.js");
+            const range = { name: "a", low: 0.98765, high: 0.98812 };
+            return candidates([range], 40, 0).map(({ a }) => a);
+        }"""
+    )
+    assert all(0.98765 <= v <= 0.98812 for v in near)
     assert values[0] == values[1] != values[2]
     rates = [one["a"] for one in values[0]]
     assert all(1e-4 <= v <= 1 for v in rates) and {one["b"] for one in values[0]} <= set(
@@ -148,7 +194,7 @@ def test_the_interval_says_how_many_rows_it_holds(lab):
     way = "desk.open.find(({ kind }) => kind.name === 'interval').settings.way"
     page.wait_for_function(f"{way} === 'exact'")
     expect(said).to_contain_text("of 500 new rows")
-    expect(page.locator("[data-screen=maths]")).to_contain_text("width")
+    expect(page.locator("[data-screen=maths]")).to_contain_text("(XᵀX)⁻¹")
     # For a model that is bent in its weights there is no formula, and the other way takes over.
     page.evaluate("page.acts.dropLoss({ formula: 'w0*tanh(w1*x1) + w2*x2 + w3*x3' })")
     page.wait_for_function(f"{way} === 'cross'", timeout=30_000)

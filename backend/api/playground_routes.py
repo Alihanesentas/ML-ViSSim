@@ -27,6 +27,8 @@ MOST_STEPS = 2000
 SHOWN_ROWS = 600
 MOST_EQUATIONS = 16
 MOST_PIECES = 10
+# A trial of a search trains once for each fold.
+MOST_FOLDS = 10
 
 
 def _plain(value) -> bool:
@@ -240,7 +242,8 @@ def _test(body: dict) -> fair_test.Test:
 
 def _learning(body: dict, rows: own_data.Rows | None = None) -> tuple:
     """Rows, test, splits and model, and how the model learns: algorithm, start, steps, batch."""
-    rows, test = rows or _all_rows(body), _test(body)
+    given, test = rows, _test(body)
+    rows = given or _all_rows(body)
     model, start = _model(body, tuple(rows.columns))
     first = _objects(body, "walkers", MOST_WALKERS)[:1]
     if not first:
@@ -252,7 +255,8 @@ def _learning(body: dict, rows: own_data.Rows | None = None) -> tuple:
     work = steps * test.starts * (rows.size + walks.EXTRA) * model.formulas.work
     if work > walks.MOST_WORK:
         raise InvalidInput("This is too much work: use fewer steps, starts or rows")
-    cuts = fair_test.splits(rows.y, test)
+    # Whoever brings the rows also splits them.
+    cuts = [] if given else fair_test.splits(rows.y, test)
     return rows, test, cuts, model, (lambda: kind(settings), start, steps, batch)
 
 
@@ -459,6 +463,8 @@ def create_playground_api() -> Blueprint:
     def search_trial():
         """One set of hyperparameters, measured on every fold. The test rows take no part."""
         rows, test, cuts, model, learning = _learning(read.json_body())
+        if len(cuts) > MOST_FOLDS:
+            raise InvalidInput(f"A trial is measured on at most {MOST_FOLDS} folds")
         ends = [fair_test.own(model, *learning, rows, cut, k, test) for k, cut in enumerate(cuts)]
         return jsonify(
             {
@@ -487,6 +493,8 @@ def create_playground_api() -> Blueprint:
                 else (lambda p: p)
             )
             return jsonify({"chances": intervals.calibration(model, learning, seen, chance)})
+        if kinds.loss_kind(model.formulas, loss) == "logistic":
+            raise InvalidInput("The training rows need both classes, 0 and 1")
         kind = kinds.kind_of(model, loss)
         plain = not (model.formulas.l1 or model.formulas.l2 or model.formulas.equations)
         squared = kinds.loss_kind(model.formulas, loss) == "squared"
@@ -508,12 +516,16 @@ def create_playground_api() -> Blueprint:
         # New rows from a formula cost nothing. Those of a table are kept for the end.
         made = read.table(body, "data").get("kind") != "table"
         check = valid or (new if made else None)
+        # The new rows have no outliers, whatever the training rows have.
+        clean = (
+            made and not valid and read.number(read.table(body, "data"), "outliers", 0, 0, 0.5) > 0
+        )
         return jsonify(
             {
                 "along": intervals.along(band, seen, held),
                 "ways": ways,
                 "holds_for": band.sure,
-                "check": intervals.covered(band, check) if check else None,
+                "check": intervals.covered(band, check) | {"clean": clean} if check else None,
                 "rows": seen.size,
             }
         )

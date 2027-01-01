@@ -35,6 +35,13 @@ class Band:
     sure: str
 
 
+def _some(rows: Rows) -> Rows:
+    """Not more rows than needed, from everywhere: the end of a table may differ from its start."""
+    if rows.size <= MOST:
+        return rows
+    return rows.take(np.sort(np.random.default_rng(0).permutation(rows.size)[:MOST]))
+
+
 def _folds(model: OwnModel, learning, rows: Rows, seed: int) -> list[tuple]:
     """The weights learned without each fold, and the rows of that fold."""
     test = fair_test.Test(folds=min(FOLDS, rows.size), rounds=1, seed=seed, scaled=False)
@@ -52,7 +59,7 @@ def _folds(model: OwnModel, learning, rows: Rows, seed: int) -> list[tuple]:
 
 def cross(model: OwnModel, learning, rows: Rows, level: float, seed: int = 0) -> Band:
     """CV+: the quantiles of what the models without a row say, moved by how far off they were."""
-    rows, count = rows.take(slice(0, MOST)), min(rows.size, MOST)
+    rows, count = _some(rows), min(rows.size, MOST)
     low, high = np.floor((1 - level) * (count + 1)), np.ceil(level * (count + 1))
     if low < 1:
         raise InvalidInput(
@@ -130,7 +137,7 @@ def along(band: Band, rows: Rows, held: dict[str, float]) -> dict:
 
 def calibration(model: OwnModel, learning, rows: Rows, chance, seed: int = 0) -> dict:
     """How often a chance comes true, for rows that the model has not learned from."""
-    rows = rows.take(slice(0, MOST))
+    rows = _some(rows)
     said = np.empty(rows.size)
     for w, left in _folds(model, learning, rows, seed):
         said[left] = chance(model.predict(rows.take(left), w))

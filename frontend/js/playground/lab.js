@@ -5,9 +5,9 @@ import { prepare } from "../core/neurons.js";
 import { $ } from "../core/page.js";
 import { cssColor, onTheme } from "../core/theme.js";
 import { Desk } from "../screens/desk.js";
-import { LAYOUTS, LOWEST, SOLVING } from "../screens/index.js";
+import { LAYOUTS, LOWEST, SCREENS, SOLVING } from "../screens/index.js";
 import { goodness } from "../screens/shared.js";
-import { markOf } from "./journal.js";
+import { markOf, planOfExperiment } from "./journal.js";
 import { screenAt } from "../screens/page.js";
 import { exampleFor } from "../screens/uses.js";
 import { phone } from "../screens/phone.js";
@@ -123,7 +123,7 @@ function showBearer(toData) {
 
 export function layOut(plan) {
   if (alone) return;
-  const wanted = plan.screens && typeof plan.screens === "object" ? plan.screens : plan.law || plan.equations.length ? SOLVING : !plan.loss ? LOWEST : Object.values(LAYOUTS)[0];
+  const own = plan.screens && (typeof plan.screens === "object" || SCREENS.some(({ name }) => name === plan.screens)), wanted = own ? plan.screens : plan.law || plan.equations.length ? SOLVING : !plan.loss ? LOWEST : Object.values(LAYOUTS)[0];
   // Without sizes, the parts of a row are as wide as each other. The same desk stays as it is, with the view that somebody has chosen.
   const told = (node) => JSON.stringify(node, (_, part) => { const parts = part?.row ?? part?.column; return parts ? { ...part, sizes: parts.map((_, k) => part.sizes?.[k] ?? 1) } : part; });
   if (told(wanted) !== told(desk.layout)) desk.layout = structuredClone(wanted);
@@ -194,24 +194,28 @@ function note() {
   logs.note({ sign: JSON.stringify(plan), plan: structuredClone(plan), full: structuredClone(state.plan), table: state.table, words, score: `cost ${short(run.cost.at(-1), 3)}` });
 }
 
-let settling;
-/** How the settings were found, for the first experiment with them. */
-function takeSearched(state) {
-  const { searched } = state.searched ?? {};
+let settling, taken;
+/** How the settings were found, for the first experiment with them. Whoever changes something else first has not found it by the search. */
+function takeSearched(state, plan) {
+  const { searched, sign } = state.searched ?? {};
   state.searched = null;
-  return searched ?? null;
+  return sign === markOf(JSON.stringify(planOfExperiment(plan))) ? searched : null;
 }
 /** Puts a training down among the experiments, once nobody changes anything any more. */
 function record() {
   clearTimeout(settling);
   const { state } = page, { result } = state;
-  settling = setTimeout(() => {
-    if (state.result !== result || document.body.hasAttribute("aria-busy")) return;
-    const { data } = state.plan, own = data.kind === "table", { validation, share, added, ...made } = data, { table, model } = desk.board, valid = table?.valid;
+  // What is changed afterwards, and may fail, is no part of this training, also if its picture is drawn again.
+  if (taken?.result !== result) taken = { result, plan: structuredClone(state.plan), sheet: state.table };
+  const { plan, sheet } = taken;
+  settling = setTimeout(function settled() {
+    if (state.result !== result) return;
+    if (document.body.hasAttribute("aria-busy")) { settling = setTimeout(settled, 300); return; }
+    const { data } = plan, own = data.kind === "table", { validation, share, added, ...made } = data, { table, model } = desk.board, valid = table?.valid;
     page.acts.journal.add({
-      plan: state.plan, runs: result.runs, kind: result.kind?.name, exact: result.exact?.cost, table: own ? state.table : null,
-      data: { mark: markOf(own ? state.table.content : JSON.stringify(made)), name: own ? state.table.sheet?.title || "Own table" : result.task === false || !table ? "no data" : data.formula ? `y = ${data.formula}, noise ${data.noise}` : "points for the equation", train: table?.y.length ?? 0, valid: valid?.y.length ?? 0, test: desk.board.target && own ? table.fresh?.y.length ?? 0 : 0 },
-      searched: takeSearched(state),
+      plan, runs: result.runs, kind: result.kind?.name, exact: result.exact?.cost, table: own ? sheet : null,
+      data: { mark: markOf(own ? sheet.content : JSON.stringify(made)), name: own ? sheet.sheet?.title || "Own table" : result.task === false || !table ? "no data" : data.formula ? `y = ${data.formula}, noise ${data.noise}` : "points for the equation", train: table?.y.length ?? 0, valid: valid?.y.length ?? 0, test: desk.board.target && own ? table.fresh?.y.length ?? 0 : 0 },
+      searched: takeSearched(state, plan),
       // Only the validation rows speak for a model here. The test rows are left alone.
       scores: result.runs.map((run) => { if (!valid || !desk.board.target) return {}; const { share: score } = goodness(valid.y, Array.from(said({ result }, run, run.path.length - 1).predict(valid.columns, valid.y.length), model.chance), model.classes); return { score: Number.isFinite(score) ? score : null, classes: model.classes }; }),
     });

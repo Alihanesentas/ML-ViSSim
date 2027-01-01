@@ -60,3 +60,9 @@ def test_a_trial_never_sees_the_test_rows(client, table):
 
 def test_a_trial_that_runs_away_has_no_error(client, table):
     assert errors(client, asked(table, 50, steps=400)) == [None] * 5
+
+
+def test_a_trial_has_a_limit_of_folds(client, table):
+    body = asked(table, test={"folds": 10, "rounds": 2})
+    answer = client.post("/search_trial", json=body)
+    assert answer.status_code == 400 and "at most 10 folds" in answer.get_json()["error"]
