@@ -1,0 +1,41 @@
+/* The experiments of the lab: a table of all runs, and beside it those that are held against each other. */
+.experiments { position: absolute; inset: 0; display: flex; flex-direction: column; container-type: inline-size; font-size: 13px; }
+#pane-experiments { overflow: hidden; }
+#pane-experiments > .screen { position: absolute; inset: 0; background: none; }
+#pane-experiments > .screen > header { display: none; }
+#pane-experiments > .screen .body { margin: 0; }
+.experiments .run-acts { flex: none; display: flex; gap: 1px; padding: 4px 8px; }
+.experiments .run-acts button { height: 28px; min-height: 0; padding: 0 12px; font-size: 13px; }
+.experiments .run-acts button:last-child { margin-left: auto; }
+.experiments .both { flex: 1; min-height: 0; display: flex; }
+.experiments .runs, .experiments .held { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.experiments .runs { flex: 1 1 55%; min-width: 0; }
+.experiments .held { display: none; flex: 1 1 45%; min-width: 0; padding: 0 12px 12px; border-left: 1px solid var(--line); }
+.experiments.holding .held { display: block; }
+.run-row { display: grid; grid-template-columns: 22px 26px 74px minmax(90px, 1fr) minmax(110px, 1.5fr) minmax(90px, .8fr) 88px 78px 60px; gap: 0 10px; align-items: start; min-width: 760px; padding: 5px 10px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+.run-row > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run-row.heads { position: sticky; top: 0; z-index: 1; background: var(--page); color: var(--soft); }
+.run-row.now { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.run-row input { width: 16px; height: 16px; min-height: 0; margin: 1px 0 0; }
+.run-row .typed { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+.run-row em { font: 13px Barlow, system-ui, sans-serif; }
+.run-row .many, .held td { white-space: normal; }
+.run-row .many span, .held td span { display: block; }
+.run-row .many span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run-row .numbers { text-align: right; }
+.run-row.heads span:nth-child(7), .run-row.heads span:nth-child(8) { text-align: right; }
+.run-row .best { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.run-row button { height: 24px; min-height: 0; padding: 0 8px; font-size: 13px; }
+.held table { width: 100%; border-collapse: collapse; }
+.held :is(th, td) { padding: 4px 10px 4px 0; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.held th { color: var(--soft); font-weight: 400; white-space: nowrap; }
+.held thead th:not(:first-child) { color: var(--ink); font-weight: 600; }
+.held .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
+.held summary { padding: 8px 0; color: var(--soft); }
+.held .curves svg { display: block; width: 100%; height: 200px; }
+.held .noted { display: flex; gap: 10px; align-items: center; padding: 8px 0; color: var(--soft); }
+.held .noted input { flex: 1; }
+@container (max-width: 760px) {
+  .experiments .both { flex-direction: column; }
+  .experiments .held { border-left: 0; border-top: 1px solid var(--line); }
+}

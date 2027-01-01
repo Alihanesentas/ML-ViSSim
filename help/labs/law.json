@@ -1,0 +1,24 @@
+{
+  "law": { "text": "The measured system. The method only sees the numbers and has to find the equation. A table of your own replaces it.", "options": {
+    "spring": "A damped oscillation.",
+    "hunters": "Lotka–Volterra: predator and prey populations that oscillate.",
+    "pulse": "An oscillator with a limit cycle: every start ends in the same loop.",
+    "pendulum": "A pendulum. Its equation contains a sine, so polynomials can only approximate it. Add trigonometric candidate functions.",
+    "growth": "Logistic growth.",
+    "butterfly": "The Lorenz system: three variables and a sensitive dependence on the initial state.",
+    "furs": "Hares and lynxes in Canada, estimated from fur records from 1900 to 1920. Only 21 rows, and the true equation is unknown." } },
+  "noise": "Standard deviation of the noise, relative to the spread of each variable. Noise is most harmful where derivatives are needed.",
+  "runs": "The number of runs with different initial states. More starts are more informative than one long run.",
+  "moments": "Samples per run. The runs do not get longer, only denser.",
+  "keep": "Terms are removed one by one while the error grows by less than this threshold. High values give a short equation, low values keep terms that only fit noise.",
+  "power": "The highest power of the candidate functions, products such as x² y included. More candidates can represent more equations, but also more wrong ones.",
+  "waves": { "text": "The library of candidate functions. A term that is not in it can never be found.", "options": {
+    "powers": "Only polynomials of the variables.",
+    "waves": "Also sines and cosines of the variables." } },
+  "view": { "text": "Changes only the plot. The equation stays the same.", "options": {
+    "plane": "Phase portrait: one variable against another, so an oscillation becomes a loop.",
+    "time": "Every variable over time, for one of the runs." } },
+  "data_seed": "Seed of the measurement noise. The initial states stay the same.",
+  "slopes.window": "The window size for estimating a derivative. Small windows keep the noise, large ones smooth out the dynamics.",
+  "weak.window": "The width of the test functions in samples. Wide ones average out noise but blur fast changes. The width is limited to a third of a run."
+}

@@ -1,0 +1,13 @@
+{
+  "world": { "text": "The tasks, learned one after the other.", "options": {
+    "curve": "One curve from left to right. You can see how the earlier parts are lost.",
+    "digits": "Two new handwritten digits per task. At the end all of them have to be classified." } },
+  "pieces": "The number of tasks. With digits there are at most five. The first task is affected by all later ones.",
+  "steps": "Training steps per task. More steps fit the new task better and forget the earlier ones more.",
+  "seed": "Seed of the initial weights and of the data.",
+  "strength": "Strength of the regularization, as a power of ten: 1 means 10, -1 means 0.1. Low values forget, high values prevent new learning. The scales of the methods are not comparable.",
+  "where": { "text": "The inputs at which the outputs of the old network are stored before a new task.", "options": {
+    "old": "Inputs of the earlier tasks. They have to be kept, but not their labels.",
+    "new": "Inputs of the new task only. No old data is stored, but it says little about the earlier tasks." } },
+  "much": "Stored examples per task or per digit. A few already help a lot."
+}

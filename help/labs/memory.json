@@ -1,0 +1,12 @@
+{
+  "task": { "text": "The task at every time step. The network receives one number at a time and never sees earlier inputs again.", "options": {
+    "hold": "Occasional pulses up or down. It has to output the last pulse until the next one arrives.",
+    "echo": "A random pulse at every time step. It has to repeat each one after a delay, so many have to be stored at once.",
+    "wave": "A wave. It has to predict the value some steps ahead." } },
+  "gap": "The distance between an input and its answer. For the pulses it is the usual pause between two, for the wave the forecast distance. Longer distances are harder.",
+  "data_seed": "Seed of the signals. The test uses signals that were not in the training data.",
+  "neurons": "The size of the hidden state, which is all the memory of the network.",
+  "rate": "The learning rate. Recurrent networks are sensitive to it, so the loss can jump if it is high.",
+  "steps": "The number of training steps, each on all 24 signals.",
+  "seed": "Seed of the initial weights."
+}
