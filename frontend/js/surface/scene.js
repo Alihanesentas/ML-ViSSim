@@ -55,7 +55,7 @@ export function rendererOf(canvas) {
 }
 
 export class Scene {
-  constructor(canvas, labels, { onpick = () => {}, names = ["w₀", "w₁", "cost J"], bold = 1, notes = false } = {}) {
+  constructor(canvas, labels, { onpick = () => {}, names = ["w₀", "w₁", "cost J"], bold = 1, notes = false, lowPixelRatio } = {}) {
     // bold: how much thicker the paths and larger the balls are, for a small picture
     // notes: whether a click on a step shows its numbers
     Object.assign(this, { names, bold });
@@ -64,6 +64,9 @@ export class Scene {
     this.canvas = canvas;
     this.labels = labels;
     this.renderer = rendererOf(canvas);
+    this.lowPixelRatio = lowPixelRatio;
+    this.phonePixels = lowPixelRatio?.() ?? false;
+    if (this.phonePixels) this.#setPixelRatio(0);
     this.scene = new THREE.Scene();
     lit(this.scene);
     this.world = new THREE.Group();
@@ -829,6 +832,11 @@ export class Scene {
   #resize() {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     if (!width || !height) return;
+    const phonePixels = this.lowPixelRatio?.() ?? false;
+    if (phonePixels !== this.phonePixels) {
+      this.phonePixels = phonePixels;
+      this.#setPixelRatio(this.rough ?? 0);
+    }
     this.renderer.setSize(width, height, false);
     this.covers = coversOf(this.canvas);
     this.cameras.resize(width, height, parseFloat(getComputedStyle(this.canvas).getPropertyValue("--raised")) || 0, roomOf(this.covers, width, height));
@@ -862,9 +870,13 @@ export class Scene {
     });
   }
 
+  #setPixelRatio(rough) {
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.phonePixels ? 1.25 : 2) * ROUGH[rough]);
+  }
+
   /** A computer that cannot keep up draws fewer points while something moves. At rest the picture gets sharp again. */
   #pace(now) {
-    const passed = now - (this.before ?? -1e9), set = (rough) => { this.rough = rough; this.slow = 0; this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * ROUGH[rough]); };
+    const passed = now - (this.before ?? -1e9), set = (rough) => { this.rough = rough; this.slow = 0; this.#setPixelRatio(rough); };
     this.before = now;
     if (passed < 200) this.slow = passed > SLOW ? (this.slow ?? 0) + 1 : Math.max((this.slow ?? 0) - 1, 0);
     if (this.slow > 10 && (this.rough ?? 0) < ROUGH.length - 1) set((this.rough ?? 0) + 1);

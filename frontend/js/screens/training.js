@@ -4,6 +4,8 @@ import { onTheme } from "../core/theme.js";
 import { Scene } from "../surface/scene.js";
 import { phone } from "./phone.js";
 
+const touch = matchMedia("(pointer: coarse) and (hover: none)");
+
 const AROUND = 72, REST = 160, FEW = 6;
 
 /** The cost surface with the trajectory. */
@@ -13,7 +15,7 @@ export const training = {
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", "aria-label": "The cost surface with the trajectory" }), labels = element("div", { class: "labels", "aria-hidden": "true" });
     host.append(canvas, labels);
-    const scene = new Scene(canvas, labels, { names: ["PC 1", "PC 2", "cost"], bold: 1.7 });
+    const scene = new Scene(canvas, labels, { names: ["PC 1", "PC 2", "cost"], bold: 1.7, lowPixelRatio: () => phone.matches && touch.matches });
     Object.assign(scene, { tidy: true, honest: true });
     // Once somebody has turned the picture, it stays as they have left it.
     let turned = false;
