@@ -85,8 +85,11 @@ def test_every_slide_fits_the_window(open_at, size):
         if part:
             page.locator("#next").click()
         rests(page, part)
-        found = page.locator("#deck > section").nth(part).evaluate(
-            """(one) => {
+        found = (
+            page.locator("#deck > section")
+            .nth(part)
+            .evaluate(
+                """(one) => {
                 const box = (e) => e.getBoundingClientRect().toJSON();
                 return {
                     picture: box(one.querySelector(".picture")),
@@ -96,6 +99,7 @@ def test_every_slide_fits_the_window(open_at, size):
                     wide: document.documentElement.scrollWidth - innerWidth,
                 };
             }"""
+            )
         )
         picture, words = found["picture"], found["words"]
         assert found["wide"] <= 0, part
@@ -233,6 +237,30 @@ def test_a_picture_plays_and_its_bar_has_the_colours_of_the_run(open_at):
     # No slide turns by itself.
     page.wait_for_timeout(1500)
     rests(page, 2)
+
+
+def test_the_first_picture_is_a_map_without_webgl(browser, address):  # noqa: F811
+    page = browser.new_context(viewport={"width": 412, "height": 780}).new_page()
+    page.add_init_script(
+        """const before = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+            return kind.startsWith("webgl") ? null : before.call(this, kind, ...rest);
+        };"""
+    )
+    page.goto(f"{address}intro.html")
+    expect(page.locator("body")).to_have_attribute("data-ready", "")
+    expect(page.locator(".picture canvas").first).to_be_visible()
+    expect(page.locator("#message")).to_be_empty()
+    colours = page.evaluate(
+        """() => {
+            const sheet = document.querySelector(".picture canvas"), { width, height } = sheet;
+            const pen = sheet.getContext("2d"), row = Math.round(height / 4);
+            const { data } = pen.getImageData(0, row, width, 1);
+            return new Set(Array.from({ length: width }, (_, n) => data[4 * n] >> 4)).size;
+        }"""
+    )
+    assert colours > 5
+    page.context.close()
 
 
 @pytest.mark.parametrize("size", ["desk", "phone"])

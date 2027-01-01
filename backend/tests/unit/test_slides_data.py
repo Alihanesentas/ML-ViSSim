@@ -39,9 +39,7 @@ def test_only_density_finds_the_four_groups():
     for one, other in zip(kept["means"], again["means"], strict=True):
         np.testing.assert_allclose(one["centres"], other["centres"], atol=2e-3)
     for name in ("centres", "spreads", "shares"):
-        np.testing.assert_allclose(
-            kept["mixture"][-1][name], again["mixture"][-1][name], atol=5e-3
-        )
+        np.testing.assert_allclose(kept["mixture"][-1][name], again["mixture"][-1][name], atol=5e-3)
     x, made = np.array(kept["points"]), record.cloud().made
 
     def whole(group) -> bool:
