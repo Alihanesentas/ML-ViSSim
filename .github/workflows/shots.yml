@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 12
     strategy:
       fail-fast: false
-      matrix: {part: [desk, light, phone, phone-light, side, tablet, film-desk, film-phone]}
+      matrix: {part: [desk, light, phone, phone-light, small, side, film-desk, film-phone, pace]}
     env: {PART: "${{ matrix.part }}"}
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: {what: ["tests/unit/test_slides_data.py tests/unit/test_intro_example.py tests/unit/test_gallery.py", "tests/browser/test_intro_page.py -n 2", "tests/browser/test_intro_in_lab.py tests/browser/test_first_visit.py tests/browser/test_look.py", "tests/browser/test_site.py tests/browser/test_guide_page.py"]}
+      matrix: {what: ["tests/unit -n 4", "tests/browser/test_intro_page.py tests/browser/test_intro_in_lab.py -n 2", "tests/browser/test_first_visit.py tests/browser/test_look.py", "tests/browser/test_site.py"]}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

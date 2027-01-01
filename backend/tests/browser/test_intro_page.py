@@ -1,4 +1,4 @@
-"""The introduction: slides that a finger, a wheel or a key moves sideways, each with a live picture."""
+"""The introduction: slides that a finger, a wheel or a key moves, each with a live picture."""
 
 import re
 
