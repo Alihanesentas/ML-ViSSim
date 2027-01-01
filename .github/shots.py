@@ -36,15 +36,15 @@ with sync_playwright() as p:
     if what == "live":
         for w, h, touch in ((412, 771, True), (1280, 760, False)):
             c = b.new_context(viewport={"width": w, "height": h}, is_mobile=touch, has_touch=touch, device_scale_factor=2 if touch else 1); g = c.new_page()
-            g.on("pageerror", lambda e: print("CHECK ERROR", e)); g.on("requestfailed", lambda r: print("CHECK LOST", r.url[-80:]))
-            g.goto("https://raw.githack.com/Alihanesentas/ml-vissim/preview/intro/intro.html"); g.wait_for_timeout(4000); print("CHECK", g.title(), g.url)
+            g.on("pageerror", lambda e: print("CHECK ERROR", e)); g.on("requestfailed", lambda r: print("CHECK LOST", r.url[-80:])); g.on("response", lambda r: r.status >= 400 and print("CHECK BAD", r.status, r.url[-80:]))
+            g.goto("https://raw.githack.com/Alihanesentas/ml-vissim/preview/intro-lab/intro.html"); g.wait_for_timeout(4000); print("CHECK", g.title(), g.url)
             if not g.locator("#turn").count(): g.get_by_text("Open the page").first.click(); g.wait_for_timeout(6000)
-            g.wait_for_selector("body[data-ready]"); keep(f"live-{w}-0", g)
+            g.wait_for_timeout(9000); print("CHECK READY", g.evaluate("[document.body.dataset.ready, document.body.dataset.part, document.title]")); keep(f"live-{w}-0", g)
             for k in range(3): swipe(g, 460) if touch else g.mouse.wheel(0, 100); g.wait_for_timeout(1500)
             g.wait_for_timeout(4000); print("CHECK", g.evaluate(LOOK)); keep(f"live-{w}-1", g)
             for k in range(2): g.locator("#next").click(); g.wait_for_timeout(900)
             keep(f"live-{w}-2", g); g.locator("section:last-child").get_by_text("Open the lab").click(); g.wait_for_timeout(15000); print("CHECK", g.title(), g.url); keep(f"live-{w}-3", g)
-            g.goto("https://raw.githack.com/Alihanesentas/ml-vissim/preview/intro/guide.html#steps"); g.wait_for_timeout(2500); g.get_by_text("Gradient descent, step by step").first.click(); g.wait_for_timeout(4000); print("CHECK", g.title(), g.url); keep(f"live-{w}-4", g)
+            g.goto("https://raw.githack.com/Alihanesentas/ml-vissim/preview/intro-lab/guide.html#steps"); g.wait_for_timeout(2500); g.get_by_text("Gradient descent, step by step").first.click(); g.wait_for_timeout(4000); print("CHECK", g.title(), g.url); keep(f"live-{w}-4", g)
     elif what == "record": put("sine.json", (here / "assets/intro/sine.json").read_bytes())
     elif what == "film-desk":
         g = open_(1280, 760, motion="no-preference", record_video_dir="/tmp/v", record_video_size={"width": 1280, "height": 760}); g.mouse.move(700, 400)
