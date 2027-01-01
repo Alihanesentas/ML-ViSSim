@@ -124,8 +124,12 @@ export function curvesOf(entries, width = 720, height = 220) {
   const lines = entries.flatMap((one, n) => one.runs.map(({ curve }, k) => ({ id: one.id, k, n, curve: curve.filter(([, v]) => v > 0) }))).filter(({ curve }) => curve.length > 1);
   if (!lines.length) return "";
   const all = lines.flatMap(({ curve }) => curve), last = Math.max(...all.map(([at]) => at), 1), logs = all.map(([, v]) => Math.log10(v)), low = Math.min(...logs), high = Math.max(...logs), x = (at) => 50 + ((width - 110) * at) / last, y = (v) => 10 + ((height - 40) * (high - Math.log10(v))) / (high - low || 1);
+  // The names stand at the ends, one below the other where the lines end together.
+  const names = lines.map((one) => ({ one, at: y(one.curve.at(-1)[1]) + 4 })).sort((a, b) => a.at - b.at);
+  names.forEach((name, k) => { if (k) name.at = Math.max(name.at, names[k - 1].at + 11); });
+  const over = Math.max(0, (names.at(-1).at ?? 0) - (height - 18)), stands = new Map(names.map(({ one, at }) => [one, at - over]));
   const tone = (n) => `hsl(${(n * 137 + 205) % 360} 60% 48%)`;
-  return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Training cost over the steps"><g font-size="11" fill="currentColor"><text x="46" y="16" text-anchor="end">${safe(short(10 ** high, 2))}</text><text x="46" y="${height - 28}" text-anchor="end">${safe(short(10 ** low, 2))}</text><text x="50" y="${height - 12}">0</text><text x="${width - 60}" y="${height - 12}" text-anchor="end">step ${last}</text></g>${lines.map(({ id, k, n, curve }) => `<path d="M${curve.map(([at, v]) => `${x(at).toFixed(1)} ${y(v).toFixed(1)}`).join("L")}" fill="none" stroke="${tone(n)}" stroke-width="1.6"${k ? ' stroke-dasharray="5 3"' : ""}/><text x="${(x(curve.at(-1)[0]) + 5).toFixed(1)}" y="${(y(curve.at(-1)[1]) + 4).toFixed(1)}" font-size="11" fill="${tone(n)}">${id}</text>`).join("")}</svg>`;
+  return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Training cost over the steps"><g font-size="11" fill="currentColor"><text x="46" y="16" text-anchor="end">${safe(short(10 ** high, 2))}</text><text x="46" y="${height - 28}" text-anchor="end">${safe(short(10 ** low, 2))}</text><text x="50" y="${height - 12}">0</text><text x="${width - 60}" y="${height - 12}" text-anchor="end">step ${last}</text></g>${lines.map((one) => { const { id, k, n, curve } = one; return `<path d="M${curve.map(([at, v]) => `${x(at).toFixed(1)} ${y(v).toFixed(1)}`).join("L")}" fill="none" style="stroke:${tone(n)};stroke-width:1.6"${k ? ' stroke-dasharray="5 3"' : ""}/><text x="${(x(curve.at(-1)[0]) + 5).toFixed(1)}" y="${stands.get(one).toFixed(1)}" font-size="11" fill="${tone(n)}">${id}</text>`; }).join("")}</svg>`;
 }
 
 /** A page of its own that can be read, printed and sent without the lab. */
