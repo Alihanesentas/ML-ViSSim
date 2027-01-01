@@ -1,6 +1,6 @@
 // What belongs together in a run of a lab: its picture, its charts and its equations.
 import { element, short } from "../core/format.js";
-import { onPointed, point } from "../core/linked.js";
+import { point, ringsOver } from "../core/linked.js";
 import { wordsFor } from "./keys.js";
 
 /** A chart may show a number as it is, in percent, or its power of ten. */
@@ -26,7 +26,7 @@ function series({ frames }) {
 function linesOf(run) {
   if (found.has(run)) return found.get(run);
   const rows = new Map(), lines = series(run), links = new Map();
-  run.frames.forEach(({ math }, k) => { for (const { rows: some } of math ?? []) for (const { text, value, words } of some) if (!words && value !== null) (rows.get(text) ?? rows.set(text, []).get(text)).push([k, value]); });
+  run.frames.forEach(({ math }, k) => { for (const { rows: some, total } of math ?? []) for (const { text, value, words } of total ? [...some, total] : some) if (!words && value !== null) (rows.get(text) ?? rows.set(text, []).get(text)).push([k, value]); });
   for (const [text, values] of rows) for (const [key, line] of lines) {
     const both = values.filter(([k]) => line[k] !== null);
     if (both.length > 1 && new Set(both.map(([, v]) => v)).size > 1 && AS.some((as) => both.every(([k, v]) => same(as(v), line[k])))) { links.set(text, key); break; }
@@ -35,14 +35,38 @@ function linesOf(run) {
   return links;
 }
 
-/** The equations of a frame, each with the line of the charts that it is. */
-export function withLines(run, math) {
-  const links = linesOf(run);
-  return math?.map((one) => ({ ...one, rows: one.rows.map((row) => (links.has(row.text) ? { ...row, mark: { ...row.mark, line: links.get(row.text) } } : row)) }));
+/** Places are sent with four digits after the point. A round number may be anything, and says nothing. */
+const digits = (v) => Math.round(v * 1e4), told = (v) => v !== null && Math.abs(v) < 1e6 && digits(v) % 100 !== 0;
+/** So many dots can be meant at once. More of them are a cloud that has the number by chance. */
+const MEANT = 2;
+
+/**
+ * The dots that an equation speaks of: those with both of their coordinates among its numbers. So this is measured too. A line that holds
+ * one of them belongs to that dot.
+ */
+function placesIn({ rows }, dots) {
+  const numbers = rows.map(({ value, given = {} }) => new Set([value, ...Object.values(given)].filter(told).map(digits))), all = new Set(numbers.flatMap((some) => [...some]));
+  if (all.size < 2) return rows.map(() => []);
+  const meant = dots.filter(([a, b]) => told(a) && told(b) && all.has(digits(a)) && all.has(digits(b)));
+  const places = [...new Map(meant.map((dot) => [`${dot}`, dot])).values()];
+  return numbers.map((some) => (places.length > MEANT + rows.length ? [] : places.filter(([a, b]) => some.has(digits(a)) || some.has(digits(b)))));
 }
 
-/** Pointing at a dot of the picture shows its numbers and what it stands for elsewhere, and the picture shows what is pointed at there. */
-export function linkPlane({ canvas, plane, name, now, draw }) {
+const linked = new WeakMap();
+/** The equations of a frame, every line with the line of the charts that it is and the dots that it speaks of. */
+export function withLinks(run, k) {
+  const frame = run.frames[k];
+  if (!frame.math || linked.has(frame)) return linked.get(frame);
+  const links = linesOf(run), dots = frame.layers.flatMap((number) => (run.layers[number].kind === "dots" ? run.layers[number].at : []));
+  linked.set(frame, frame.math.map((one) => {
+    const places = placesIn(one, dots);
+    return { ...one, rows: one.rows.map((row, i) => ({ ...row, mark: { ...(links.has(row.text) ? { line: links.get(row.text) } : {}), ...(places[i].length ? { at: places[i] } : {}), ...row.mark } })), ...(one.total && links.has(one.total.text) ? { total: { ...one.total, mark: { line: links.get(one.total.text) } } } : {}) };
+  }));
+  return linked.get(frame);
+}
+
+/** Pointing at a dot of the picture shows its numbers and what it stands for elsewhere, and the picture rings what is pointed at there. */
+export function linkPlane({ canvas, plane, name, now }) {
   const tip = element("div", { class: "of-dot", hidden: true });
   let held = null;
   canvas.after(tip);
@@ -65,10 +89,5 @@ export function linkPlane({ canvas, plane, name, now, draw }) {
     see(clientX - box.left, clientY - box.top);
   });
   canvas.addEventListener("pointerleave", () => see(-99, -99));
-  onPointed((mark) => {
-    const lit = mark?.at ?? [];
-    if (!lit.length && !plane.lit?.length) return;
-    plane.lit = lit;
-    draw();
-  });
+  return ringsOver(canvas, (place) => plane.at?.(place));
 }

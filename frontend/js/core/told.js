@@ -40,7 +40,7 @@ export function numbered(text, given) {
 
 /** As core/algebra.js gives its terms. A line of a sum has a bar, one that stands for itself has none. */
 function open({ lead, rows, total, choice }) {
-  return { lead, rows: rows.map((row, k) => rowOf(row, k, !total && !choice)), ...(total ? { total: { ...total, numbers: "" } } : {}) };
+  return { lead, rows: rows.map((row, k) => rowOf(row, k, !total && !choice)), ...(total ? { total: { ...total, numbers: "", mark: markOf(`${total.text} = `, `=${total.text}`, total.mark) } } : {}) };
 }
 /** What a line says something about: the letter that stands for its value, and what the page or the backend has marked. */
 function markOf(text, key, mark) {

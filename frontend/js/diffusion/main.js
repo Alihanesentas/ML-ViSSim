@@ -7,6 +7,7 @@ import { Cloud, colours } from "./cloud.js";
 import { EXAMPLES, USUAL } from "./examples.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
+import { chartTime } from "../core/linked.js";
 import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, showPlaying } from "../core/page.js";
 import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
@@ -219,7 +220,7 @@ function drawFacts(k) {
   ];
   showAbout(rows);
   const line = (name, color, part) => ({ name, color, points: noise.kept.map((a, t) => [t, Math.sqrt(part(a))]) });
-  plot($("mix"), { x: { title: "Noise step t", range: [0, noise.most] }, y: { title: "", range: [0, 1] }, lines: [line("shape", "var(--run-1)", (a) => a), line("noise", "var(--run-2)", (a) => 1 - a)], cursor: now.levels[k], tooltip: true });
+  plot($("mix"), { x: { title: "Noise step t", range: [0, noise.most] }, y: { title: "", range: [0, 1] }, lines: [line("shape", "var(--run-1)", (a) => a), line("noise", "var(--run-2)", (a) => 1 - a)], cursor: now.levels[k], tooltip: true, time: time(now.levels) });
   if (!$("panel-distance").hidden) drawCharts();
 }
 
@@ -249,7 +250,7 @@ function drawCharts() {
     plot($("distance"), {
       x: { title: "Sampling step", range: [0, walk.levels.length - 1] }, y: { title: "Distance to real points", log: true },
       lines: [{ name: "generated points", color: "var(--run-1)", points: walk.distance.map((value, k) => [k, value]) }],
-      references: [{ axis: "y", at: walk.floor.mean, name: "real points" }], cursor: state.way === "back" ? state.frame : undefined, tooltip: true,
+      references: [{ axis: "y", at: walk.floor.mean, name: "real points" }], cursor: state.way === "back" ? state.frame : undefined, tooltip: true, time: state.way === "back" ? time(walk.levels.map((_, k) => k)) : undefined,
     });
   }
 }
@@ -308,6 +309,8 @@ function play(on, then) {
   };
   moving = requestAnimationFrame(tick);
 }
+
+const time = chartTime({ state, play, setFrame, run: () => played() });
 
 function goTo(frame) {
   play(false);

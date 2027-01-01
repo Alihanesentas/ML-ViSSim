@@ -68,7 +68,6 @@ export class LabPlane {
     if (!this.small && run.rules) this.#axes(colors);
     else withoutAxes(this.canvas);
     this.#write();
-    if (!this.small) this.#light(colors);
     if (cross) this.#cross(cross, colors);
   }
 
@@ -92,20 +91,6 @@ export class LabPlane {
     return best;
   }
 
-  /** Rings around the places that are pointed at, here or in another view: `lit`. */
-  #light({ ink, stage }) {
-    const { pen } = this;
-    for (const place of this.lit ?? []) {
-      const at = this.at(place);
-      for (const [color, wide] of [[stage, 5], [ink, 2]]) {
-        pen.beginPath();
-        pen.arc(...at, 10, 0, 7);
-        pen.strokeStyle = rgba(color);
-        pen.lineWidth = wide;
-        pen.stroke();
-      }
-    }
-  }
 
   /** The colour of one part: a number of the palette, a name, a shade from 0 to 1, or a tone from -1 to 1. */
   #color(layer, i, colors) {

@@ -5,6 +5,7 @@ import { drawLines, drawMaps, drawTiles, layout, tone } from "./arcs.js";
 import { EXAMPLES, FIRST, TASKS, USUAL } from "./examples.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element, short } from "../core/format.js";
+import { chartTime } from "../core/linked.js";
 import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, showPlaying } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { showCourse } from "../core/course.js";
@@ -334,15 +335,16 @@ function writeHeads(frame) {
 function drawRecord() {
   const { job, loss, reading, frame, run: plan, off } = state, { step } = reading.frames[frame];
   const x = { title: "Training step", range: [0, job.steps] };
+  const more = { cursor: step, tooltip: true, time: time(reading.frames.map((f) => f.step)) };
   const line = (name, color, key, list = job.moments) => ({ name, color, points: list.map((m) => [m.step, (m.exam ?? m)[key]]) });
   if (!$("panel-right").hidden) {
     const text = plan.task === "text", key = text ? "right" : "answers", names = text ? ["characters predicted correctly"] : ["sequences fully correct", "symbols right"];
     const lines = [line(names[0], "var(--run-1)", key), ...(text ? [] : [line(names[1], "var(--run-3)", "right")]), ...(off.size ? [line(`${names[0]}, with ${off.size} head${off.size > 1 ? "s" : ""} off`, "var(--run-2)", key, reading.frames)] : [])];
     $("right-keys").replaceChildren(...lines.map((l) => element("span", { style: `--run:${l.color}` }, element("i"), l.name)));
-    plot($("right"), { x, y: { title: "Accuracy on test sequences", range: [0, 1] }, lines, cursor: step, tooltip: true });
+    plot($("right"), { x, y: { title: "Accuracy on test sequences", range: [0, 1] }, lines, ...more });
   }
   if (!$("panel-loss").hidden) {
-    plot($("loss"), { x, y: { title: "Loss", log: true }, lines: [{ name: "this step", color: "var(--soft)", points: loss.map((value, k) => [k + 1, value]), faded: true }, line("never seen", "var(--run-2)", "loss", reading.frames)], cursor: step, tooltip: true });
+    plot($("loss"), { x, y: { title: "Loss", log: true }, lines: [{ name: "this step", color: "var(--soft)", points: loss.map((value, k) => [k + 1, value]), faded: true }, line("never seen", "var(--run-2)", "loss", reading.frames)], ...more });
   }
   if (!$("panel-weights").hidden) drawWeights();
   if (!$("panel-space").hidden) drawSpace();
@@ -441,6 +443,8 @@ function filmOf() {
   const start = () => play("time", () => play("write", () => { over = true; }));
   return { scene: film, words, play: start, over: () => over || !state.playing, gone: () => state.job.id !== job.id };
 }
+
+const time = chartTime({ state, play: () => play(null), setFrame, run: () => state.reading });
 
 function goTo(set, value) {
   play(null);

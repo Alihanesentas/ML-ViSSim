@@ -163,6 +163,8 @@ main.with-math > #math-beside > summary { margin-top: 0; color: var(--ink); }
 .plot.sorted path[data-line] { opacity: .18; }
 .plot.sorted path[data-line].lit { opacity: 1; stroke-width: 3; }
 .plot .tip .lit { font-weight: 700; }
+.rings { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rings i { position: absolute; width: var(--wide); height: var(--wide); margin: calc(var(--wide) / -2) 0 0 calc(var(--wide) / -2); border: 2px solid var(--ink); border-radius: 50%; box-shadow: 0 0 0 2px var(--stage), inset 0 0 0 2px var(--stage); }
 .of-dot { position: absolute; z-index: 2; max-width: 190px; padding: 5px 9px; background: var(--panel); box-shadow: 0 0 0 1px var(--seam); font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; pointer-events: none; }
 .of-dot :is(b, span) { display: block; }
 .of-dot b { font-weight: 600; }

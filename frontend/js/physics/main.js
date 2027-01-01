@@ -2,6 +2,7 @@
 import { ApiError, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
 import { element, short } from "../core/format.js";
+import { chartTime } from "../core/linked.js";
 import { $, clock, connectKeys, connectSteps, connectTabs, floats, grouped, pause, say } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { amount, fine, whole } from "../core/planform.js";
@@ -243,7 +244,7 @@ const usedBy = ({ name }) => [...state.result.kinds.map((kind) => LEARNS[name].i
 
 function drawCurves(at) {
   const { result, names } = state, method = whose();
-  drawTerms({ names, frames: result.frames, step: result.frames[at], used: usedBy(method), weighted: document.querySelector("[name=counted]:checked").value === "yes", method: { ...method, weights: [...method.weights, method.small] } });
+  drawTerms({ names, time: time(result.frames), frames: result.frames, step: result.frames[at], used: usedBy(method), weighted: document.querySelector("[name=counted]:checked").value === "yes", method: { ...method, weights: [...method.weights, method.small] } });
 }
 
 // ---- Playing
@@ -262,6 +263,7 @@ function play(on) {
   run(on);
 }
 const step = (by) => { play(false); setFrame(Math.floor(state.frame) + by); };
+const time = chartTime({ state, play, setFrame, run: () => state.result });
 
 // ---- The settings
 

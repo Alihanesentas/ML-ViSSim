@@ -2,7 +2,7 @@
 // its results, or beside the picture where a window has room for them. They bring their own style, and nothing of it reaches the page.
 import { maths } from "../screens/maths.js";
 import { element } from "./format.js";
-import { onPointed, point } from "./linked.js";
+import { onPointed, point, pointed } from "./linked.js";
 
 const KEPT = "equations beside", ROOM = matchMedia("(min-width: 1180px) and (min-height: 481px)");
 const keep = (on) => { try { localStorage.setItem(KEPT, on ? "open" : ""); } catch { /* A visitor who keeps nothing. */ } };
@@ -38,8 +38,15 @@ export function mathBeside(host, told) {
     show();
   });
   ROOM.addEventListener("change", lay);
-  addEventListener("told", () => show());
-  onPointed((marked) => show("marked", marked));
+  let held = null;
+  onPointed((marked, from) => { held = from === "equations" ? marked : null; show("marked", marked); });
+  addEventListener("told", () => {
+    show();
+    // The step has changed under the pointer: the line may speak of another place now.
+    const same = held && told()?.equations.flatMap(({ rows }) => rows).find(({ key: one }) => one === held.row);
+    if (held) point(same?.mark ?? null, "equations");
+    else if (pointed()) show("marked", pointed());
+  });
   host.append(fold);
   document.getElementById("player")?.append(key);
   if (wanted()) fold.open = true;

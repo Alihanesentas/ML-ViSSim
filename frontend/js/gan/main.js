@@ -5,6 +5,7 @@ import { onContext } from "../core/context.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { EXAMPLES, USUAL } from "./examples.js";
+import { chartTime } from "../core/linked.js";
 import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, clock } from "../core/page.js";
 import { connectPad } from "../core/pad.js";
 import { showPages } from "../core/pages.js";
@@ -179,7 +180,7 @@ function verdict(run, now, close) {
 function drawCharts() {
   const { run, frame } = state;
   if (!run) return;
-  const cursor = run.frames[frame].step, x = { title: "Step", range: [0, run.steps] };
+  const cursor = run.frames[frame].step, more = { cursor, tooltip: true, time: time(run.frames.map(({ step }) => step)) }, x = { title: "Step", range: [0, run.steps] };
   if (!$("panel-loss").hidden) {
     const lines = [["discriminator", "var(--run-1)", 0], ["generator", "var(--run-2)", 1]].flatMap(([name, color, i]) => {
       const every = run.losses.map((pair) => pair[i]);
@@ -188,13 +189,13 @@ function drawCharts() {
       return [{ name: `${name}, this step`, color, points: every.map((value, k) => [k + 1, value]), faded: true }, { name: `${name}, mean of ${MEAN} steps`, color, points: mean }];
     });
     const same = run.plan.loss === "wgan" ? [] : [{ axis: "y", at: 2 * Math.log(2), name: "discriminator output 0.5" }];
-    plot($("loss"), { x, y: { title: "Loss" }, lines, references: same, cursor, tooltip: true });
+    plot($("loss"), { x, y: { title: "Loss" }, lines, references: same, ...more });
   }
   if (!$("panel-distance").hidden) {
-    plot($("distance"), { x, y: { title: "Sliced Wasserstein distance", log: true }, lines: [{ name: "generated points", color: "var(--run-2)", points: run.frames.map(({ step, distance }) => [step, distance]) }], references: [{ axis: "y", at: run.floor, name: "real points" }], cursor, tooltip: true });
+    plot($("distance"), { x, y: { title: "Sliced Wasserstein distance", log: true }, lines: [{ name: "generated points", color: "var(--run-2)", points: run.frames.map(({ step, distance }) => [step, distance]) }], references: [{ axis: "y", at: run.floor, name: "real points" }], ...more });
   }
   if (!$("panel-shares").hidden) {
-    plot($("covered"), { x, y: { title: run.dots ? "Modes covered" : "Parts covered", range: [0, run.parts] }, lines: [{ name: "covered", color: "var(--run-2)", points: run.frames.map(({ step, covered }) => [step, covered]) }], cursor, tooltip: true });
+    plot($("covered"), { x, y: { title: run.dots ? "Modes covered" : "Parts covered", range: [0, run.parts] }, lines: [{ name: "covered", color: "var(--run-2)", points: run.frames.map(({ step, covered }) => [step, covered]) }], ...more });
     drawShares(run, run.frames[frame]);
   }
 }
@@ -233,6 +234,8 @@ function play(on) {
   due = 0;
   moving(true);
 }
+
+const time = chartTime({ state, play, setFrame });
 
 function goTo(frame) {
   play(false);

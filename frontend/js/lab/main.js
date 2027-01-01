@@ -6,7 +6,7 @@ import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
 import { chartTime } from "../core/linked.js";
 import { keyOf } from "./keys.js";
-import { lineKey, linkPlane, withLines } from "./links.js";
+import { lineKey, linkPlane, withLinks } from "./links.js";
 import { LabPlane } from "./plane.js";
 import { $, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
@@ -88,7 +88,7 @@ function setFrame(frame) {
   showScores(now.scores);
   $("say").textContent = now.say;
   showAbout(now.facts);
-  tell(withLines(run, now.math), now.step);
+  tell(withLinks(run, k), now.step);
   drawCharts(run, k);
 }
 
@@ -352,7 +352,7 @@ function connect() {
   filmButton($("film"), filmOf, say);
   onTheme(redraw);
   readPlaces($("plane"));
-  linkPlane({ canvas: $("plane"), plane, name, now: () => state.shown, draw: () => state.shown && plane.draw(state.shown.run, state.shown.k, state.cross) });
+  linkPlane({ canvas: $("plane"), plane, name, now: () => state.shown });
   connectTabs(() => { redraw(); remember(); });
   if (lab.clicks) connectPlane();
   const watcher = new ResizeObserver(redraw);

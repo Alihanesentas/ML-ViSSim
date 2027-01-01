@@ -5,6 +5,7 @@ import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { EXAMPLES, USUAL } from "./examples.js";
 import { FREE, GOAL, MazeScene, PIT, PRIZE, WALL, WAYS } from "./scene.js";
+import { chartTime } from "../core/linked.js";
 import { $, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, clock } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
@@ -265,7 +266,7 @@ function drawCharts(episode) {
     const mean = line.points.map(([k, value], i) => { sum += value - (i >= MEAN ? line.points[i - MEAN][1] : 0); return [k, sum / Math.min(i + 1, MEAN)]; });
     return [...(agents.length === 1 ? [{ ...line, name: "this episode", faded: 0.13 }] : []), { ...line, name: agents.length === 1 ? `mean of ${MEAN}` : `${line.name}, mean of ${MEAN}`, points: mean }];
   });
-  const draw = (name, spec) => $(`panel-${name}`).hidden || plot($(name), { x, cursor: episode, tooltip: true, ...spec });
+  const draw = (name, spec) => $(`panel-${name}`).hidden || plot($(name), { x, cursor: episode, tooltip: true, time: time(agents[0].frames.map((f) => f.episode)), ...spec });
   draw("reward", { y: { title: `Reward (mean of ${MEAN} episodes)` }, lines: smooth("reward") });
   draw("moves", { y: { title: `Moves (mean of ${MEAN} episodes)` }, lines: smooth("moves"), references: maze.shortest === null ? [] : [{ axis: "y", at: maze.shortest, name: "shortest path" }] });
   draw("error", { y: { title: "RMS error over all cells" }, lines: lines("error") });
@@ -277,6 +278,8 @@ function redraw() {
   state.drawn = null;
   if (state.run) update();
 }
+
+const time = chartTime({ state, play: (on) => play(on), setFrame, now: () => [state.frame, state.step] });
 
 let debt = 0;
 const moving = clock((passed) => {

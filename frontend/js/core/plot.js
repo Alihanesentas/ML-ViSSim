@@ -254,10 +254,12 @@ const MANY = 10;
 
 /** With `time` the chart is a control: the steps are its values. */
 function steer(svg, { time, cursor, lines = [], x }) {
+  if (svg.classList.contains("timed") && !time) for (const name of ["tabindex", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext"]) svg.removeAttribute(name);
+  if (svg.classList.contains("timed") && !time) svg.setAttribute("role", "img");
   svg.classList.toggle("timed", !!time);
   if (!time) return;
   const read = (name, points) => { const at = points.find((p) => p[0] === cursor); return at ? [`${name} ${short(at[1])}`] : []; };
-  const said = { role: "slider", tabindex: 0, "aria-valuemin": time.places[0], "aria-valuemax": time.places.at(-1), "aria-valuenow": cursor, "aria-valuetext": [`${x.title} ${cursor}`, ...lines.slice(0, 6).flatMap(({ name, points }) => read(name, points))].join(", ") };
+  const said = { role: "slider", tabindex: 0, "aria-valuemin": Math.min(time.places[0], time.places.at(-1)), "aria-valuemax": Math.max(time.places[0], time.places.at(-1)), "aria-valuenow": cursor ?? time.places[0], "aria-valuetext": [`${x.title} ${cursor}`, ...lines.slice(0, 6).flatMap(({ name, points }) => read(name, points))].join(", ") };
   for (const [name, value] of Object.entries(said)) svg.setAttribute(name, value);
 }
 
@@ -266,7 +268,7 @@ function readOut(svg) {
   const { spec, x, y, edge, width, height, hover } = drawn.get(svg);
   svg.querySelector(".tip")?.remove();
   if (!spec.tooltip || !x) return;
-  const at = hover ?? (reading && spec.time ? spec.cursor : null);
+  const at = hover ?? (reading && spec.time ? spec.cursor : null) ?? null;
   if (at === null) return;
   const rows = (spec.lines ?? []).map(({ name, key = name, color, points }) => ({ name, key, color, point: points.find((p) => p[0] === at) })).filter((r) => r.point);
   if (!rows.length) return;
@@ -342,8 +344,9 @@ function listen(svg) {
   svg.addEventListener("keydown", (event) => {
     const { spec: { time, cursor } } = drawn.get(svg);
     if (!time || event.target !== svg || event.metaKey || event.ctrlKey || event.altKey) return;
-    const k = nearest(time.places, cursor), last = time.places.length - 1, far = event.shiftKey ? MANY : 1;
-    const to = { ArrowLeft: k - far, ArrowDown: k - far, ArrowRight: k + far, ArrowUp: k + far, PageDown: k - MANY, PageUp: k + MANY, Home: 0, End: last }[event.key];
+    // Time may run from the right to the left.
+    const k = nearest(time.places, cursor ?? time.places[0]), last = time.places.length - 1, way = time.places[last] < time.places[0] ? -1 : 1, far = way * (event.shiftKey ? MANY : 1);
+    const to = { ArrowLeft: k - far, ArrowDown: k - far, ArrowRight: k + far, ArrowUp: k + far, PageDown: k - way * MANY, PageUp: k + way * MANY, Home: way > 0 ? 0 : last, End: way > 0 ? last : 0 }[event.key];
     if (to === undefined) return;
     event.preventDefault();
     event.stopPropagation();

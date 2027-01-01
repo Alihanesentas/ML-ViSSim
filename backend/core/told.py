@@ -19,6 +19,20 @@ def line(text: str, value, **given) -> dict:
     return row | {"given": {name: float(one) for name, one in given.items()}} if given else row
 
 
+def about(told: dict, *places, line: str | None = None, **part) -> dict:
+    """A line, or an equation with all its lines, and what it speaks of: the page lights it up there.
+
+    `places` are places of its picture, `line` is the name of a line in its charts, and `part` is
+    what the page calls a part of the picture, such as `point=3`, counted from 0.
+    """
+    mark = {"at": [[float(v) for v in place] for place in places]} if places else {}
+    mark |= {"line": line} if line else {}
+    mark |= {"part": {name: int(k) for name, k in part.items()}} if part else {}
+    if "rows" in told:
+        return told | {"rows": [row | {"mark": mark | row.get("mark", {})} for row in told["rows"]]}
+    return told | {"mark": mark | told.get("mark", {})}
+
+
 def note(text: str, value) -> dict:
     """A number that is told in words, such as how many were accepted."""
     return {"text": text, "value": float(value), "words": True}

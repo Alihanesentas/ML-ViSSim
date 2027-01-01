@@ -7,6 +7,7 @@ import { BorderPlane } from "./plane.js";
 import { forget, showTrials } from "./trials.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
+import { chartTime, point, ringsOver } from "../core/linked.js";
 import { $, bytes, connectTabs, floats, openTab, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
@@ -198,7 +199,7 @@ function drawCharts(k) {
 function drawProgress(run, k) {
   const frames = run.frames ?? [], line = (key, name, color) => ({ name, color, points: frames.filter((f) => f[key] !== null).map((f) => [f.step, 100 * f[key]]) });
   const lines = [line("train", "training points", "var(--run-5)"), line("test", "test", "var(--run-3)")].filter((l) => l.points.length);
-  plot($("progress"), { x: { title: "Step", range: [0, Math.max(run.steps ?? 1, 1)] }, y: { title: "Accuracy in %" }, lines, dots: frames.length <= 60 ? lines.map(({ points, color }) => ({ points, color, radius: 2.5 })) : [], cursor: frames[k]?.step ?? 0, tooltip: true, legend: true });
+  plot($("progress"), { x: { title: "Step", range: [0, Math.max(run.steps ?? 1, 1)] }, y: { title: "Accuracy in %" }, lines, dots: frames.length <= 60 ? lines.map(({ points, color }) => ({ points, color, radius: 2.5 })) : [], cursor: frames[k]?.step ?? 0, tooltip: true, legend: true, time: time(frames.map((f) => f.step)) });
 }
 
 function redraw() {
@@ -210,6 +211,8 @@ function redraw() {
 
 // A few steps are shown slowly, many of them in about ten seconds.
 const play = player({ state, setFrame, last: lastFrame, pace: () => Math.min(600, 10000 / state.run.count) / Number($("speed").value) });
+
+const time = chartTime({ state, play, setFrame });
 
 const flat = flatScene($("plane"));
 
@@ -293,7 +296,7 @@ function click(x, y) {
 function look(at) {
   state.over = at;
   if (at) showTip(at);
-  else $("tip").hidden = true;
+  else { $("tip").hidden = true; point(null, "picture"); }
   if (state.run?.method === "nearest") draw();
 }
 
@@ -309,6 +312,7 @@ function showTip(at) {
   if (!run.frames) return void (tip.hidden = true);
   const score = i < 0 ? scoreAt(run, k, at) : run.scores[k * run.points.length + i] / 32767;
   tip.hidden = score === null;
+  point(i < 0 ? null : { at: [run.points[i]] }, "picture");
   if (tip.hidden) return;
   const said = CLASSES[score > 0 ? 1 : 0], sure = (1 + Math.abs(score)) / 2;
   rows.push(`Prediction: ${said}${CHANCE.includes(run.method) ? `, probability ${percent(sure)}` : ""}`);
@@ -329,6 +333,7 @@ function connectPlane() {
   const where = (event) => { const box = canvas.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
   canvas.addEventListener("pointerdown", (event) => { if (!event.button && state.run) held = where(event); });
   readPlaces(canvas);
+  ringsOver(canvas, (place) => plane.at?.(place));
   canvas.addEventListener("pointermove", (event) => { if (state.run) look(plane.place(...where(event))); });
   canvas.addEventListener("pointerup", (event) => {
     const from = held, at = where(event);

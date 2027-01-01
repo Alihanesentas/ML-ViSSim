@@ -7,6 +7,8 @@ import { FEATURES, MOST, PLANE, addFeature, bytesOf } from "./features.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { drawAnswer, drawNet, layoutOf, picture, unpack } from "../core/neurons.js";
+import { chartTime } from "../core/linked.js";
+import { linkNeurons } from "./links.js";
 import { $, say, showScores, showAbout, connectTabs } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
@@ -62,11 +64,13 @@ const EXAMPLES = [
 
 const state = { plan: structuredClone(USUAL), view: "net", vary: "split", many: undefined, algorithms: undefined, split: undefined, choices: null, run: null, frame: 0, playing: false };
 const scene = new Scene($("surface"), $("labels"), { names: ["main direction", "second direction", "loss"] });
-const signals = new Signals($("signals"), () => {
+const netNow = () => {
   const { run, frame } = state;
   if (!run || state.view !== "net" || $("net").clientWidth < 200 || $("net").clientHeight < 220) return null;
   return { run, frame: run.frames[Math.floor(frame)], layout: layoutOf($("net"), run.sizes) };
-});
+};
+const signals = new Signals($("signals"), netNow);
+linkNeurons({ canvas: $("net"), now: netNow, names: (k) => FEATURES[state.run.features[k]]?.[0] ?? state.run.features[k] });
 
 /** The neurons and the sheet have no labels, but a video wants to know where they would be. */
 const bare = $("stage").appendChild(element("div"));
@@ -257,7 +261,7 @@ function showSplit(epoch) {
   $("say").textContent = split.ended[i] ? "The weights diverged here. Try a lower learning rate." : meaning(split, i, k);
   const x = { title: "Epoch", range: [0, split.epochs.at(-1)] };
   const lines = (of) => PARTS.map(({ name, label, color }) => ({ name: label.toLowerCase(), color: `var(${color})`, points: of[name].map((row, n) => [split.epochs[n], row[i]]), faded: name === "world" ? 0.45 : undefined }));
-  const more = { cursor: epoch, tooltip: true };
+  const more = { cursor: epoch, tooltip: true, time: epochs() };
   keys(PARTS.map(({ name, label, color }) => [color, name === "world" ? newOnes() : label]));
   if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: lines(loss), references: [{ axis: "x", at: split.epochs[at], name: "early stopping: epoch" }], ...more });
   if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Accuracy" }, lines: lines(right), references: [{ axis: "x", at: split.epochs[at], name: "early stopping: epoch" }], ...more });
@@ -282,15 +286,15 @@ const line = (name, color, list) => ({ name, color, points: list.map((value, k) 
 
 function drawSlopes(epoch) {
   const { history: past, frames } = state.run;
-  if (!$("panel-slopes").hidden) plot($("slopes"), { x: { title: "Epoch", range: [0, frames.at(-1).epoch] }, y: { title: "Gradient norm", log: true }, lines: past.slopes.map((list, k) => line(layerName(k), layerColor(k), list)), cursor: epoch, tooltip: true });
+  if (!$("panel-slopes").hidden) plot($("slopes"), { x: { title: "Epoch", range: [0, frames.at(-1).epoch] }, y: { title: "Gradient norm", log: true }, lines: past.slopes.map((list, k) => line(layerName(k), layerColor(k), list)), cursor: epoch, tooltip: true, time: epochs() });
 }
 
 function drawCharts(epoch) {
   const { history: past, frames } = state.run, x = { title: "Epoch", range: [0, frames.at(-1).epoch] };
   const pair = (name) => [line("training", "var(--run-1)", past[`${name}_seen`]), line("validation", "var(--run-2)", past[`${name}_unseen`])];
   keys([["--run-1", "training points"], ["--run-2", state.plan.points ? `${state.run.new} held-out points` : "1,000 validation points"]]);
-  if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: pair("loss"), references: [{ axis: "x", at: past.best_epoch, name: "lowest validation loss: epoch" }], cursor: epoch, tooltip: true });
-  if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Accuracy" }, lines: pair("right"), cursor: epoch, tooltip: true });
+  if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: pair("loss"), references: [{ axis: "x", at: past.best_epoch, name: "lowest validation loss: epoch" }], cursor: epoch, tooltip: true, time: epochs() });
+  if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Accuracy" }, lines: pair("right"), cursor: epoch, tooltip: true, time: epochs() });
   drawSlopes(epoch);
 }
 
@@ -300,6 +304,7 @@ function redraw() {
 }
 
 const play = player({ state, setFrame, last: () => state.run.frames.length - 1, pace: () => 80 });
+const time = chartTime({ state, play, setFrame }), epochs = () => time(state.run.frames.map((f) => f.epoch));
 
 // The neurons and the lights lie on two canvases, and the wall on one. They draw themselves.
 const wall = { canvas: $("wall"), labels: bare, draw() { this.ondrawn?.(); } };
