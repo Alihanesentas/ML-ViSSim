@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## Not released yet
 
 - **The pictures of the introduction can be held:** dragging turns them, the wheel brings them nearer to the pointer, and with the right button or
   Shift they move. On a phone two fingers do it, and one goes on turning the slides. From the front they look as before. Turned, a third calculated number
