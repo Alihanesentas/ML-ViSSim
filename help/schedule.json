@@ -1,0 +1,18 @@
+{
+  "schedule": {
+    "text": "How the learning rate changes during the run. The learning rate set above is the highest value of the schedule.",
+    "options": {
+      "constant": "The same rate at every step.",
+      "steps": "The rate is halved after each quarter of the schedule.",
+      "linear": "Decreases linearly to 1 % of the rate.",
+      "exponential": "Decreases by the same factor at every step, down to 1 %.",
+      "inverse": "Decreases quickly at first and then more slowly, to 10 % at the end of the schedule.",
+      "cosine": "Stays high at first, falls fastest in the middle and ends at 1 %.",
+      "restarts": "Four cosine cycles in a row. Each jump back to the full rate can move the run out of a poor minimum.",
+      "triangle": "Rises from 10 % to the full rate and falls again, four times.",
+      "warmup": "Rises from almost 0 during the first 10 % of the schedule and then stays constant.",
+      "warmup_cosine": "Rises during the first 10 % and then follows a cosine decay. Common for transformers.",
+      "one_cycle": "One rise during the first 30 % and one long decay after it."
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "use": [
+    "grounds"
+  ],
+  "members": "Population size. More individuals cover more points per iteration, but the budget is shared, so there are fewer iterations.",
+  "inertia": "The inertia weight: the fraction of the velocity that is kept. High values explore longer, low values converge sooner. Near 1 the swarm may never converge.",
+  "own": "How strongly each particle is attracted to its own best point. At 0 it only follows the others.",
+  "others": "How strongly each particle is attracted to the best known point of the swarm. If it is too strong, the swarm converges to the first good point. At 0 every particle searches alone.",
+  "ants": "New points per iteration.",
+  "archive": "The size of the archive of good points. A short one converges quickly, a long one keeps more alternatives.",
+  "greed": "How often ants start from lower ranked points of the archive. Small values almost always use the best ones, 1 almost any.",
+  "spread": "The step size relative to the distances of the points in the archive. It decreases automatically as the archive converges.",
+  "flowers.members": "The number of food sources. Each one is a candidate solution that is being improved.",
+  "patience": "After this many attempts without improvement a food source is replaced by a random point. Low values give up good points too early, high values stay in local minima.",
+  "sites": "How many of the best points are searched in their neighbourhood. The best third of them gets more than twice as many bees.",
+  "scouts": "Scout bees per iteration, which evaluate random points. At 0 no new regions are explored.",
+  "wide": "The initial radius of the neighbourhood search. It decreases by a fifth after every iteration without improvement.",
+  "bacteria.step": "The step length of a bacterium. It stays constant: long steps cross the surface quickly but cannot settle in a narrow minimum.",
+  "washed": "The probability that a bacterium is moved to a random point, every 48 iterations. It helps to leave local minima.",
+  "sight": "The largest sensing range. With many visible neighbours the range decreases, with none it grows up to this value. A small range gives more and smaller groups.",
+  "lights.step": "The step length towards a brighter neighbour. It stays constant, so no glowworm can get closer to the minimum than about this distance.",
+  "school.step": "The initial step size of the fish. It decreases linearly until the budget is used.",
+  "blur": "The step size around a communicated point. At 0 exactly the same point is evaluated, so communication finds nothing new."
+}

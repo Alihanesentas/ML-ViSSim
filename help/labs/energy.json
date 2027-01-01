@@ -1,0 +1,14 @@
+{
+  "land": { "text": "The physical system. The networks only see measured states and their derivatives.", "options": {
+    "pendulum": "A pendulum. At large amplitudes it is slower than a linear oscillator.",
+    "spring": "A mass on a spring, the harmonic oscillator.",
+    "wells": "A particle in a double well. A small difference in energy decides whether it crosses the barrier." } },
+  "start": "The initial amplitude, relative to the largest one in the training data. Larger amplitudes are harder.",
+  "long": "The length of the prediction without any new measurement. Small errors accumulate over time.",
+  "friction": "Friction in the real system. Above 0 its energy decreases. The Hamiltonian network cannot represent that, because it conserves energy by design.",
+  "noise": "The error of the measured derivatives. The states themselves are exact.",
+  "rows": "The number of measured states used for training.",
+  "neurons": "Neurons per network. More neurons do not make the ordinary network conserve energy.",
+  "steps": "The number of training steps. The motion in the picture is computed afterwards.",
+  "seed": "Seed of the measured states, their errors and the initial weights."
+}

@@ -1,0 +1,26 @@
+{
+  "#pattern": {
+    "text": "The true function behind the data. The model only sees noisy points around it.",
+    "options": {
+      "line": "A straight line.",
+      "curve": "A polynomial with a maximum and a minimum.",
+      "wave": "S-shaped, flat at both ends.",
+      "classes": "Binary labels, 0 or 1. With more noise the classes overlap more.",
+      "own": "Any formula of x."
+    }
+  },
+  "#model": {
+    "text": "A model with two weights, w0 and w1. Every point on the surface is one choice of these weights, and its height is the cost.",
+    "options": {
+      "linear_regression": "A straight line. With squared error the surface is a paraboloid.",
+      "curve_regression": "Two powers of x. They are strongly correlated, which makes the valley long and narrow.",
+      "logistic_regression": "The probability of one of two classes. It needs data with two classes.",
+      "neuron": "A single neuron. Its surface has two minima and a saddle point between them.",
+      "network": "A small network with many weights. The surface is a 2D slice through three trained networks.",
+      "rosenbrock": "Test function without data: a curved, narrow valley that is easy to find and slow to follow.",
+      "himmelblau": "Test function without data: four minima of the same value.",
+      "styblinski_tang": "Test function without data: four local minima, one of them global.",
+      "own": "Any function you type."
+    }
+  }
+}
