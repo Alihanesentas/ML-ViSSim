@@ -102,10 +102,7 @@ def clusters() -> dict:
             for one in means["frames"]
         ],
         "mixture": [
-            {
-                name: np.round(one[name], 4).tolist()
-                for name in ("centres", "spreads", "shares")
-            }
+            {name: np.round(one[name], 4).tolist() for name in ("centres", "spreads", "shares")}
             for one in mixture["frames"][:: max(1, len(mixture["frames"]) // 40)]
         ],
         "density": {
