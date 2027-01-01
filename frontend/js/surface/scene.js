@@ -120,7 +120,7 @@ export class Scene {
       this.draw();
     });
     const look = (event) => {
-      this.pointer = event.type === "pointermove" && event.pointerType !== "touch" && !event.buttons ? event : null;
+      this.pointer = (event.type === "pointermove" || event.type === "wheel") && event.pointerType !== "touch" && !event.buttons ? event : null;
       this.#hover();
     };
     for (const kind of ["pointermove", "pointerleave", "pointerdown", "wheel"]) canvas.addEventListener(kind, look, { passive: true });
@@ -973,7 +973,7 @@ export class Scene {
     const { clientWidth: width, clientHeight: height } = canvas;
     const zoom = this.view === "2d" ? this.camera.zoom : FAR / this.camera.position.distanceTo(this.cameras.turning.target);
     const hit = pointer ? this.#stepAt(pointer, NEAR) : null;
-    const next = hit ?? this.#zoomStep(width, height, zoom);
+    const next = hit ?? (pointer ? this.#zoomStep(width, height, zoom) : null);
     const step = hit?.far < 15 ? hit : null;
     canvas.classList.toggle("on-step", !!step);
     note.point(step?.at ?? null);
