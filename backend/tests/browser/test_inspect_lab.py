@@ -2,7 +2,7 @@
 
 from playwright.sync_api import expect
 from test_lab_page import open_lab, page, plan, to_part  # noqa: F401
-from test_page import address, browser  # noqa: F401
+from test_page import address, alone, browser  # noqa: F401
 
 LEADS = "told().equations.map((one) => one.lead)"
 
@@ -78,3 +78,25 @@ def test_on_a_phone_the_key_and_the_chosen_place_fit(page, address):  # noqa: F8
         box = page.locator(name).bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= 412, name
     assert page.evaluate("document.scrollingElement.scrollWidth") <= 412
+
+
+def test_a_question_goes_with_the_data_of_the_desk(page, address):  # noqa: F811
+    """In the lab a page stands in a frame, and gets its rows from there."""
+    rows = [[k / 4 - 2] for k in range(17)]
+    given = {"names": ["x"], "rows": rows, "target": "y", "y": [x * x for [x] in rows]}
+    page.goto(alone(f"{address}guide.html"))
+    page.evaluate(
+        """([src, given]) => { const frame = document.createElement("iframe");
+        Object.assign(frame, { id: "lab", src, given: () => given });
+        frame.style.cssText = "position: fixed; inset: 0; width: 1400px; height: 860px";
+        document.body.append(frame); }""",
+        [alone(f"{address}lab.html?page=curves"), given],
+    )
+    lab = page.frame_locator("#lab")
+    lab.get_by_role("button", name="Inspect").click()
+    with page.expect_response("**/ask_lab/curves") as told:
+        lab.locator("#plane").click(position={"x": 500, "y": 300})
+    assert told.value.request.post_data_json["given"] == given
+    used = len(told.value.json()["math"][0]["rows"])
+    expect(lab.locator("#about")).to_contain_text(f"{used} of {used}")
+    assert 5 < used < 17  # some rows are held back
