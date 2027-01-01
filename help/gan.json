@@ -1,0 +1,32 @@
+{
+  "use": ["common", "shapes"],
+  "#pad-hint": { "name": "Own shape", "text": "Draw a shape on the field. It becomes the real data, and both networks are trained from scratch." },
+  "loss": { "text": "The loss function of the two networks.", "options": {
+    "classic": "The usual loss: the generator maximizes the probability that its points are taken for real. It has a strong gradient where the points are bad.",
+    "saturating": "The original minimax loss. Where the discriminator is certain, its output saturates and the gradient of the generator vanishes.",
+    "wgan": "Wasserstein loss with gradient penalty: the critic outputs an unbounded score. The training is more stable and mode collapse is rarer." } },
+  "penalty": "Weight of the gradient penalty, which keeps the gradient norm of the critic near 1. If it is too small, the critic diverges. If it is too large, it hardly learns.",
+  "steps": "The number of training steps. More is not always better: GAN training can also get worse again.",
+  "batch": "How many real and how many generated points are used per step. Small batches give noisy gradients.",
+  "momentum": "The momentum β₁ of Adam in both networks. High values cause oscillation, so it is lower here than usual.",
+  "seed": "Seed of the initial weights, the noise and the data.",
+  "noise": "The dimension of the noise vector that the generator maps to a point. Two are enough for 2D data.",
+  "g_layers": "Hidden layers of the generator. More layers can fold the noise more often.",
+  "g_neurons": "Neurons per layer of the generator. More neurons can represent finer shapes.",
+  "g_rate": "Learning rate of the generator. If it is much higher than that of the discriminator, the generator tends to collapse to a few modes.",
+  "d_steps": "Discriminator updates per generator update. A well-trained discriminator gives better gradients, but a perfect one gives none.",
+  "d_layers": "Hidden layers of the discriminator.",
+  "d_neurons": "Neurons per layer of the discriminator. If it is too weak, it misses differences between real and generated points.",
+  "d_rate": "Learning rate of the discriminator.",
+  "d_waves": "Adds sine and cosine features of the position with doubling frequencies. The discriminator then sees fine details, but can become too strong.",
+  "#view .switch:has([name=look])": { "name": "Ground", "text": "How the discriminator output is shown in the background.", "options": { "flat": "As colour only.", "hills": "Also as height. The gradient pushes the generated points uphill." } },
+  "#view .toggle:has(#real)": "Shows the real points. The generator never sees them.",
+  "#view .toggle:has(#arrows)": "The gradient of the discriminator at the generated points. It is the only training signal of the generator.",
+  "#view .toggle:has(#sheet)": "A grid in noise space, mapped by the generator. The mapping can stretch and fold the grid but not tear it.",
+  "#view .toggle:has(#trail)": "The path of the mean of all generated points. Circles mean that the training oscillates.",
+  "#places": { "name": "Camera and video", "options": { "whole": "Resets the camera.", "film": "Plays the training once and saves it as a video file on your computer." } },
+  "[role=tablist]": { "name": "Below the picture", "options": {
+    "tab-loss": "The loss of both networks. Unlike in other models, a falling loss does not mean that the points get better.",
+    "tab-distance": "The distance between the distributions of generated and real points. Lower is better.",
+    "tab-shares": "The fraction of the shape covered by generated points." } }
+}

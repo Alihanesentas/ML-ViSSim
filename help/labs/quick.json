@@ -1,0 +1,9 @@
+{
+  "high": "Amplitude of the new sine wave. The training tasks have amplitudes from 0.4 to 2.",
+  "moved": "Phase of the new sine wave.",
+  "pitch": "Frequency of the new sine wave. All training tasks have a frequency of 1, so any other value is outside the training distribution.",
+  "rounds": "Meta-training iterations, each with 16 new sine waves.",
+  "points": "Known points per task, in training and in the test (shots). If you click points, these are used for the new task.",
+  "steps": "Gradient steps on the known points of the new task. A good initialization needs only one or a few.",
+  "seed": "Seed of the initial weights, the training tasks and the known points."
+}

@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML-ViSSim: the guide</title>
+<meta name="description" content="How machines learn, explained next to interactive simulations: from the first step downhill to attention, diffusion and evolution.">
+<meta name="theme-color" content="#1b1b1b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ML-ViSSim: the guide">
+<meta property="og:description" content="How machines learn, explained next to interactive simulations: from the first step downhill to attention, diffusion and evolution.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/guide.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
+<meta property="og:image:alt" content="Two optimizers on a cost surface">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg">
+<script src="js/theme-first.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/guide.css">
+<link rel="stylesheet" href="css/look.css">
+<script type="module" src="js/guide/main.js"></script>
+</head>
+<body>
+<!--
+  Every word of the guide stands here once. js/core/guide.js shows a part of it again beside its simulation.
+  A part is a <section> with an id in an <article>. In its .open list the text of a link is the exact name
+  of an example on that page. <dfn> marks the place where a word is explained: the list at the end is made
+  of these. tests/unit/test_guide.py checks all of this.
+-->
+<header class="top">
+  <p class="home"><a href="simulations.html">All simulations</a></p>
+  <h1>The guide</h1>
+  <p class="lead">The concepts behind the simulations, in an order where each section needs only the earlier ones. Open an example and its section appears next to the simulation.</p>
+</header>
+
+<div id="book">
+<nav id="contents" aria-label="Contents"></nav>
+
+<main>
+<article id="begin">
+  <h2>Before you begin</h2>
+  <p>School mathematics is enough. Formulas are there for reference, the text explains them.</p>
+  <ul>
+    <li>Nothing plays by itself. Press play, use the arrow keys for single steps, or drag the slider.</li>
+    <li>Every picture is computed for the current settings. Change a setting and it is computed again.</li>
+    <li>All randomness comes from a <dfn>seed</dfn>. The same seed gives the same result. Try other seeds to see how much depends on chance.</li>
+    <li>The numbers quoted here belong to the example next to them. Where a median over several seeds is given, a single run can differ.</li>
+  </ul>
+  <p>Most sections end with a question. Try to answer it before opening it.</p>
+  <p>Short on time? <a href="simulations.html#way">The ten steps</a> cover the main ideas in the same order.</p>
+</article>
+
+<article id="downhill">
+  <h2>Optimization</h2>
+  <p>Training a model means minimizing a number, the loss. This chapter covers what that number is and how algorithms reduce it. The rest of the guide builds on it.</p>
+
+  <section id="cost">
+    <h3>The loss surface</h3>
+    <p>A model is a formula with free parameters, its <dfn>weights</dfn>. A straight line has two: intercept and slope. The <dfn>loss</dfn>, also called cost, measures how far the predictions are from the data. <dfn>Training</dfn> is the search for the weights with the lowest loss. A <dfn>neural network</dfn> is the same thing with many more weights.</p>
+    <p class="formula">loss = mean of (prediction − target)² / 2</p>
+    <p>With two weights the loss can be drawn as a surface: the weights are the two horizontal axes, the loss is the height. Each point on it is one line through the data, and the lowest point is the best fit.</p>
+    <ul class="open">
+      <li><a href="index.html">Three learning rates</a> Follow the iterates with learning rate 0.1 and the fitted line under <b>Data and what the models say</b>.</li>
+    </ul>
+    <details>
+      <summary>Why not evaluate the whole surface and pick the minimum?</summary>
+      <p>The number of points grows exponentially with the weights. At 100 values per weight, two weights need 10⁴ evaluations, three need 10⁶ and ten need 10²⁰.</p>
+    </details>
+  </section>
+
+  <section id="steps">
+    <h3>Gradient descent and the learning rate</h3>
+    <p>The <dfn>gradient</dfn> holds the slope of the loss for each weight and points uphill. <dfn>Gradient descent</dfn> moves the weights the opposite way. The step length is the gradient times the <dfn>learning rate</dfn>.</p>
+    <p class="formula">w ← w − η · ∇L(w)</p>
+    <p><a href="gradient-descent.html">Gradient descent, step by step</a> follows one run on thirty data points: the cost, its gradient, every update, and the same start with other learning rates, momentum and Adam.</p>
+    <p>Steps shrink near the minimum because the gradient does. There is an upper limit for the rate: 2 divided by the largest curvature. Above it each step overshoots further than the last and the run diverges.</p>
+    <ul class="open">
+      <li><a href="index.html">Three learning rates</a> Rates 0.1, 1.8 and 2.05 on a surface where the limit is 2.</li>
+      <li><a href="compare-surfaces.html">Two learning rates</a> Rates 0.1 and 1.9 side by side.</li>
+    </ul>
+    <details>
+      <summary>Which converges faster here, 0.1 or 1.9?</summary>
+      <p>Neither. The curvature is 1, so the distance to the minimum is multiplied by |1 − η| = 0.9 in both cases. η = 1 would arrive in one step.</p>
+    </details>
+  </section>
+
+  <section id="narrow">
+    <h3>Ill-conditioned valleys: momentum, Adam, Newton</h3>
+    <p>If the surface is steep in one direction and flat in another, one learning rate cannot suit both. The ratio of the largest to the smallest curvature is the <dfn>condition number</dfn>. In the first example it is 55, and the page shows its square root, 7.43, as the length of the valley over its width.</p>
+    <ul>
+      <li><dfn>Momentum</dfn> adds a fraction of the previous step. Oscillations across the valley cancel, progress along it accumulates.</li>
+      <li><dfn>Adam</dfn> divides each weight's step by a running average of its gradient size, so all weights move at a similar speed.</li>
+      <li><dfn>Newton's method</dfn> uses the second derivatives and jumps to the minimum of the local quadratic approximation.</li>
+    </ul>
+    <p class="formula">momentum: v ← β·v − η·∇L, w ← w + v</p>
+    <ul class="open">
+      <li><a href="index.html">Ill-conditioned valley</a> Gradient descent, momentum and Newton from one start.</li>
+      <li><a href="index.html">Local model of a step</a> The quadratic approximation each step uses, drawn at the current iterate.</li>
+    </ul>
+    <details>
+      <summary>Newton needs one step here. Why is it not used for large networks?</summary>
+      <p>It needs the matrix of all second derivatives. For n weights that is n² numbers: a million for 1,000 weights, 10¹² for a million weights, recomputed at every step.</p>
+    </details>
+  </section>
+
+  <section id="valleys">
+    <h3>Local minima and saddle points</h3>
+    <p>The gradient is local information. A run can stop in a <dfn>local minimum</dfn>, which is lower than its surroundings but not the lowest point overall. At a <dfn>saddle point</dfn> the gradient is zero although the surface still falls in some direction. Near one, plain gradient descent becomes very slow.</p>
+    <ul class="open">
+      <li><a href="index.html">Stuck in a local minimum</a> Gradient descent and Newton stop early, momentum passes through.</li>
+      <li><a href="index.html">256 starts, four minima</a> Colour shows which minimum each start reaches.</li>
+      <li><a href="index.html">Escaping a saddle point</a> RMSProp leaves after 7 steps, gradient descent needs about 50.</li>
+    </ul>
+    <details>
+      <summary>Does momentum reliably find the global minimum?</summary>
+      <p>No. The tab Starts repeats the first example from 144 points. Gradient descent reaches the global minimum from 36 of them, momentum from 49. The starting point matters more than the algorithm.</p>
+    </details>
+  </section>
+
+  <section id="rows">
+    <h3>Stochastic gradient descent</h3>
+    <p>The exact gradient uses every row of the data. <dfn>Stochastic gradient descent</dfn> estimates it from a few random rows, a <dfn>batch</dfn>. One pass through all rows is an <dfn>epoch</dfn>. The estimate is noisy but unbiased, so for the same number of rows read, many rough steps usually get further than one exact step.</p>
+    <ul class="open">
+      <li><a href="index.html">Batch size 1, 16 and 200</a> Batches of 1, 16 and all 200 rows.</li>
+      <li><a href="index.html">The cost of a single batch</a> The surface as the current batch sees it, redrawn at every step.</li>
+    </ul>
+    <details>
+      <summary>With one row per step the run never settles. What fixes that?</summary>
+      <p>A learning rate that decays. Set <b>Rate over time</b> to Cosine for the first run: it ends several times closer to the minimum. Larger batches also reduce the noise, at a higher price per step.</p>
+    </details>
+  </section>
+
+  <section id="race">
+    <h3>Comparing 34 optimizers</h3>
+    <p>The page runs 34 algorithms from one start and groups them into four families: along the gradient, with a rate per weight, with curvature, and without a gradient. The last family only compares loss values. It is slower, but it also works when no gradient exists, for example when the loss is a simulation result or a game score.</p>
+    <p>Steps are not equal work. One step of a swarm needs dozens of loss evaluations, one step of gradient descent a single gradient. <b>Same work</b> ranks by evaluations.</p>
+    <ul class="open">
+      <li><a href="race.html">Learning rate ten times too high</a> All learning rates times ten. Methods that set their own step length still converge.</li>
+      <li><a href="race.html">Many local minima</a> Only differential evolution and Bayesian optimization find the global minimum.</li>
+    </ul>
+    <p>No optimizer is best on every surface. For neural networks Adam is the common default.</p>
+  </section>
+
+  <section id="ground">
+    <h3>Loss functions and regularization</h3>
+    <p>The surface depends on the data, the model and the loss function. A squared error gives a single <dfn>outlier</dfn> a large influence, a robust loss limits it.</p>
+    <p><dfn>Regularization</dfn> adds a term that does not depend on the data. The usual one is an L2 <dfn>penalty</dfn> on the size of the weights. It makes the surface better conditioned and moves the minimum towards zero.</p>
+    <p class="formula">L2: loss + ½ · λ · (w0² + w1²)</p>
+    <ul class="open">
+      <li><a href="compare-surfaces.html">With and without an L2 penalty</a> The penalized run needs half the steps.</li>
+      <li><a href="compare-surfaces.html">Squared and robust loss</a> 10 % outliers.</li>
+      <li><a href="compare-surfaces.html">Activation functions of one neuron</a> Same data, four activation functions, four surfaces.</li>
+    </ul>
+    <details>
+      <summary>The penalty makes the fit to the data worse. Why use it?</summary>
+      <p>The best fit to a small or noisy sample also fits the noise. Smaller weights give a smoother model, which often predicts new data better.</p>
+    </details>
+  </section>
+
+  <section id="chance">
+    <h3>Sampling instead of optimizing</h3>
+    <p>Optimization returns one answer. <dfn>Sampling</dfn> returns many, each as often as its probability, which also shows the uncertainty. <dfn>Markov chain Monte Carlo</dfn> does this with a random walk: moves to more probable points are accepted, moves to less probable ones only sometimes.</p>
+    <p class="formula">Metropolis: accept with probability min(1, p(new) / p(old))</p>
+    <p>On this page high means probable, so the picture is turned upside down compared with a loss surface.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=sampling">Metropolis sampling</a> Visits against the exact density (blue).</li>
+      <li><a href="lab.html?page=sampling">Without noise</a> Without noise the walk becomes plain optimization and ends at the peak.</li>
+      <li><a href="lab.html?page=sampling">A missed mode</a> The chain misses the mode that holds 70 % of the probability.</li>
+    </ul>
+    <details>
+      <summary>How do you detect a missed mode?</summary>
+      <p>Start several chains at different points and compare them. Set the start to Anywhere in the last example.</p>
+    </details>
+  </section>
+</article>
+
+<article id="examples">
+  <h2>Supervised learning</h2>
+  <p>The training data contains the right answers, and the model learns to predict them. The question is no longer how to reach the minimum but whether the result holds for data the model has not seen.</p>
+
+  <section id="borders">
+    <h3>Classification</h3>
+    <p>A <dfn>classifier</dfn> assigns a class to every point of the input space, so it draws a decision boundary. The method limits its shape: linear models give a straight line, trees give axis-parallel boxes, support vector machines with a kernel give smooth curves held by a few points, the <dfn>support vectors</dfn>.</p>
+    <ul class="open">
+      <li><a href="borders.html">Perceptron on non-separable data</a> A perceptron on data no line can separate. It never converges.</li>
+      <li><a href="borders.html">The same data with an RBF kernel</a> An SVM with a radial kernel. The highlighted points are the support vectors.</li>
+      <li><a href="borders.html">All ten on two spirals</a> Ten methods on the same data.</li>
+    </ul>
+    <details>
+      <summary>Naive Bayes treats each input separately. On which data does it fail?</summary>
+      <p>On data where only the combination of inputs carries the class. See the example Too naive for four corners.</p>
+    </details>
+  </section>
+
+  <section id="by-heart">
+    <h3>Overfitting and the test set</h3>
+    <p>A flexible model can fit the noise and the wrong labels in its training data. This is <dfn>overfitting</dfn>: high accuracy on the training data, lower accuracy on new data. To detect it, part of the data is held back as the <dfn>test set</dfn> and used only for the final score.</p>
+    <p>A random forest reduces overfitting by averaging many trees, each trained on a different resample of the data.</p>
+    <ul class="open">
+      <li><a href="borders.html">Overfitting with k = 1</a> 1-nearest-neighbour: 100 % on training data, clearly less on test data.</li>
+      <li><a href="borders.html">A decision tree without a depth limit</a> Training accuracy keeps rising, test accuracy does not.</li>
+      <li><a href="borders.html">The same data, random forest</a> 100 trees voting.</li>
+    </ul>
+    <details>
+      <summary>Can the test set be used to choose between two models?</summary>
+      <p>Not if it should also give the final score. The choice would favour whichever model was lucky on that set. Use a separate validation set for choosing.</p>
+    </details>
+  </section>
+
+  <section id="doubt-in-curves">
+    <h3>Regression with uncertainty</h3>
+    <p>A <dfn>Gaussian process</dfn> is a distribution over functions. Conditioned on the data it gives a mean curve and a confidence band that is narrow near data and wide in gaps.</p>
+    <p>The page also fits <dfn>ridge</dfn> and <dfn>lasso</dfn> regression. Ridge penalizes squared weights and shrinks all of them. Lasso penalizes absolute weights and sets some exactly to zero, which selects features.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=curves">Gaussian process with a gap</a> Click into the gap to add a point.</li>
+      <li><a href="lab.html?page=curves">Length scale too short</a> A length scale that is too short.</li>
+      <li><a href="lab.html?page=curves">The lasso path</a> Weights enter the lasso as the penalty falls.</li>
+    </ul>
+    <details>
+      <summary>Does the true curve always lie inside the band?</summary>
+      <p>Only if the model's assumptions hold, for example its length scale. A wrong assumption can give a narrow band in the wrong place.</p>
+    </details>
+  </section>
+
+  <section id="twice">
+    <h3>Double descent</h3>
+    <p>The classical picture is a U: small models underfit, large ones overfit. The test error does peak where the model has just enough parameters to fit every training point. Beyond that it falls again. This is <dfn>double descent</dfn>.</p>
+    <p>At the peak exactly one solution fits all points, and it is usually extreme. Larger models have many exact solutions, and the one with the smallest weights is smooth. The page counts size in neurons. Each neuron adds one trained weight here.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=twice">Double descent</a> 20 points, up to 1000 neurons, peak at 20.</li>
+      <li><a href="lab.html?page=twice">A small penalty</a> Ridge removes the peak.</li>
+      <li><a href="lab.html?page=twice">Early stopping</a> Early stopping removes it too.</li>
+    </ul>
+    <details>
+      <summary>Why is the peak rarely seen in practice?</summary>
+      <p>Most training keeps the weights small, with a penalty or by stopping early.</p>
+    </details>
+  </section>
+
+  <section id="holes">
+    <h3>Matrix factorization</h3>
+    <p>A rating table of people and films is mostly empty. <dfn>Matrix factorization</dfn> gives each row and each column a short vector and predicts an entry as their dot product. The vectors are fitted to the known entries only.</p>
+    <p class="formula">rating(i, j) ≈ uᵢ · vⱼ</p>
+    <ul class="open">
+      <li><a href="lab.html?page=tables">A table of rank two</a> Rank 2 recovers the hidden entries.</li>
+      <li><a href="lab.html?page=tables">Rank too high</a> Rank 8 without a penalty: known entries exact, hidden ones useless.</li>
+    </ul>
+    <details>
+      <summary>Why does rank 8 predict worse than rank 2?</summary>
+      <p>The known entries do not determine that many parameters. The rest fits noise, which is overfitting again.</p>
+    </details>
+  </section>
+
+  <section id="ask">
+    <h3>Active learning</h3>
+    <p>When labels are expensive, the model can choose which points to have labelled. This is <dfn>active learning</dfn>. The common strategy, uncertainty sampling, picks the point the model is least sure about, usually near the decision boundary. It depends on a good uncertainty estimate: a model that is wrong and confident never asks there.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=asking">Uncertainty sampling</a> 99 % accuracy after 13 labels.</li>
+      <li><a href="lab.html?page=asking">A cluster that is never sampled</a> A small cluster the network is confidently wrong about.</li>
+      <li><a href="lab.html?page=asking">The same with a Gaussian process</a> The same strategy with a model that is unsure far from its data.</li>
+    </ul>
+    <details>
+      <summary>How can the overconfident model still find the cluster?</summary>
+      <p>Mix in random queries. With every fourth query random it misses the cluster with 6 of 20 seeds instead of 15.</p>
+    </details>
+  </section>
+</article>
+
+<article id="networks">
+  <h2>Neural networks</h2>
+  <p>A <dfn>neuron</dfn> computes a weighted sum of its inputs and applies a nonlinear function. A network connects many of them in layers, and one algorithm delivers the gradient for all weights at once.</p>
+
+  <section id="fold">
+    <h3>Layers and activations</h3>
+    <p>One neuron separates the plane with one straight line. A <dfn>layer</dfn> of neurons maps the input to new coordinates, and the next layer works on those. A deep network bends the input space until a straight cut separates the classes. The <dfn>activation</dfn> function makes this possible: without a nonlinearity any stack of layers is equal to a single linear one.</p>
+    <p class="formula">output = f(W · x + b)</p>
+    <ul class="open">
+      <li><a href="network.html">XOR needs hidden neurons</a> XOR data. Add neurons until it is solved.</li>
+      <li><a href="network.html">Two spirals</a> Open <b>Folding</b> to see the space after each layer.</li>
+      <li><a href="network.html">Feature engineering</a> With x₁² and x₂² as inputs one neuron is enough.</li>
+    </ul>
+    <details>
+      <summary>If good features make one neuron enough, why use deep networks?</summary>
+      <p>For images or text nobody can write down the right features. The hidden layers learn them.</p>
+    </details>
+  </section>
+
+  <section id="backwards">
+    <h3>Backpropagation and vanishing gradients</h3>
+    <p><dfn>Backpropagation</dfn> applies the chain rule from the output back to the input. It returns the gradient for all weights at the cost of a few forward passes, however many weights there are.</p>
+    <p>Each layer multiplies the gradient by its own derivative. If those factors are below 1, the gradient shrinks exponentially with depth. This is the <dfn>vanishing gradient</dfn>, and it kept deep networks hard to train for a long time.</p>
+    <ul class="open">
+      <li><a href="network.html">Vanishing gradients</a> Six sigmoid layers. Compare the layers in <b>Slope of every layer</b>.</li>
+      <li><a href="network.html">Learning rate too high</a> Too high a learning rate, now on a network.</li>
+      <li><a href="network.html">Optimizers on two moons</a> 20 optimizers on the same network.</li>
+    </ul>
+    <details>
+      <summary>How is the vanishing gradient avoided?</summary>
+      <p>With activations that do not saturate on both sides, such as ReLU, and an initialization that keeps the signal size constant across layers, such as He. Residual connections help as well.</p>
+    </details>
+  </section>
+
+  <section id="luck">
+    <h3>Random seeds and honest scores</h3>
+    <p>Initial weights and the split into training and test data are random, and both change the score. One run is a sample, not a result.</p>
+    <p>If many models are trained and the best one is chosen by its score on the <dfn>validation set</dfn>, that score is too optimistic. The test set must stay out of the choice.</p>
+    <ul class="open">
+      <li><a href="network.html">16 random initializations</a> One architecture, 16 initializations.</li>
+      <li><a href="network.html">Variance of a small test set</a> 16 similar networks whose scores on 12 test points range from 58 to 100 %.</li>
+      <li><a href="network.html">Selection bias</a> Validation says 95 %, the test 85 %.</li>
+      <li><a href="network.html">Overfitting</a> 50 points, 1,185 weights.</li>
+    </ul>
+    <details>
+      <summary>What makes a score more reliable?</summary>
+      <p>More test data. Set the second example to 1,000 points and the scores move together.</p>
+    </details>
+  </section>
+
+  <section id="digits">
+    <h3>Convolutional networks</h3>
+    <p>A fully connected network has to learn a pattern separately for every position. A <dfn>convolutional network</dfn> slides small filters over the image and uses the same weights everywhere. The eight 3 × 3 filters here have 80 weights together. The other 1,290 of the 1,370 belong to the output layer.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=digits">Training the CNN</a> The filters start as noise and become edge detectors.</li>
+      <li><a href="lab.html?page=digits">Softmax regression</a> A linear classifier, whose weights can be read as images.</li>
+      <li><a href="lab.html?page=digits">Digits shifted by one pixel</a> Test digits shifted by one pixel.</li>
+    </ul>
+    <details>
+      <summary>Is this convolutional network robust to the shift?</summary>
+      <p>No. The filters are, but the output layer still depends on position. Accuracy drops from about 97 % to about 50 %, a little better than the fully connected network. Shifted training images would help.</p>
+    </details>
+  </section>
+
+  <section id="memory">
+    <h3>Recurrent networks</h3>
+    <p>A <dfn>recurrent network</dfn> processes a sequence one step at a time and carries a hidden state along. A plain RNN overwrites its state at every step, so old information and its gradient fade. An <dfn>LSTM</dfn> adds a cell whose gates control what is written, kept and read. A GRU does the same with fewer weights.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=memory">LSTM holds a value</a> An LSTM keeps a signal for about 20 steps.</li>
+      <li><a href="lab.html?page=memory">The same task, plain RNN</a> A plain RNN on the same task. Its output drifts.</li>
+      <li><a href="lab.html?page=memory">Overfitting on the delay task</a> Low training error, useless on new sequences.</li>
+    </ul>
+    <details>
+      <summary>Why do gates also help training?</summary>
+      <p>An open gate passes the state on unchanged, so the gradient flows back through many steps without shrinking.</p>
+    </details>
+  </section>
+
+  <section id="attention">
+    <h3>Attention and transformers</h3>
+    <p><dfn>Attention</dfn> does not compress the past into one state. Every position sends a query, compares it with the keys of all positions up to its own, and takes a weighted average of their values. A <dfn>transformer</dfn> is a stack of such layers. Large language models are built this way.</p>
+    <p class="formula">attention = softmax(Q · Kᵀ / √d) · V</p>
+    <p>Some tasks need two layers. An induction head continues repeated patterns: the first layer stores what preceded each symbol, the second one looks it up.</p>
+    <ul class="open">
+      <li><a href="attention.html">Reversing a sequence</a> One head reverses a sequence. The attention pattern is a mirror.</li>
+      <li><a href="attention.html">Induction head</a> Turn off the heads of layer 2 one at a time.</li>
+      <li><a href="attention.html">One layer is not enough</a> The same task with one layer.</li>
+      <li><a href="attention.html">Without positional encoding</a> Without position information the order is lost.</li>
+    </ul>
+    <details>
+      <summary>How does a language model learn without labelled data?</summary>
+      <p>It predicts the next token, and the text itself supplies the answer. The example Learn a text does this with characters.</p>
+    </details>
+  </section>
+
+  <section id="words-as-places">
+    <h3>Word embeddings</h3>
+    <p>An <dfn>embedding</dfn> represents each word as a vector. word2vec learns the vectors by predicting neighbouring words, so words used in similar contexts get similar vectors. Differences between vectors also carry meaning: king − man + woman lands near queen.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=meaning">king − man + woman = queen</a> All 24 analogies are solved at the end.</li>
+      <li><a href="lab.html?page=meaning">Too little text</a> After 100 sentences the word classes are there, most analogies are not.</li>
+      <li><a href="lab.html?page=meaning">Counting instead of training</a> Co-occurrence counts and an SVD solve most of them too.</li>
+    </ul>
+    <details>
+      <summary>Does the model know what a king is?</summary>
+      <p>It knows how the word is used in its training text, nothing else.</p>
+    </details>
+  </section>
+
+  <section id="pictures-kept">
+    <h3>Associative memory</h3>
+    <p>A <dfn>Hopfield network</dfn> stores patterns as minima of an energy function. Every unit is connected to all others and updated in turn, and no update can raise the energy. Starting from a damaged pattern, the state falls into the nearest stored one.</p>
+    <p class="formula">E = −½ · Σ wᵢⱼ · sᵢ · sⱼ</p>
+    <ul class="open">
+      <li><a href="lab.html?page=patterns">Restoring a pattern</a> A pattern with a fifth of its pixels flipped.</li>
+      <li><a href="lab.html?page=patterns">Over capacity</a> Eight patterns exceed the capacity of 64 units here. It ends in a mixture.</li>
+      <li><a href="lab.html?page=patterns">The same eight, modern Hopfield network</a> A modern Hopfield network, whose update is an attention step.</li>
+    </ul>
+    <details>
+      <summary>In optimization local minima were a problem. Why not here?</summary>
+      <p>The nearest minimum is the wanted answer, not the lowest one.</p>
+    </details>
+  </section>
+
+  <section id="flow">
+    <h3>Residual networks and neural ODEs</h3>
+    <p>A layer of a <dfn>residual network</dfn> adds a small change to its input. In the limit of many small layers this becomes a differential equation, a <dfn>neural ODE</dfn>: one network gives the velocity at every point and time, and a solver integrates it.</p>
+    <p class="formula">residual: x ← x + f(x) · neural ODE: dx/dt = f(x, t)</p>
+    <p>The flow of an ODE is continuous and invertible, so it cannot tear the space. In two dimensions a disc cannot leave the ring around it. With one more dimension it can.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=flow">Neural ODE on two spirals</a> The grid is stretched, never cut.</li>
+      <li><a href="lab.html?page=flow">A limit of flows in 2D</a> A few points are always misclassified.</li>
+      <li><a href="lab.html?page=flow">Augmented neural ODE</a> An augmented neural ODE with a third dimension.</li>
+    </ul>
+    <details>
+      <summary>The example A flow in name only trains with one integration step. What goes wrong?</summary>
+      <p>The network learns that one jump, not a flow. Integrated accurately, the error rises from about 3 % to about 27 %.</p>
+    </details>
+  </section>
+
+  <section id="practice">
+    <h3>Meta-learning</h3>
+    <p><dfn>Meta-learning</dfn> trains on many related tasks so that a new one needs little data. MAML searches for initial weights from which a few gradient steps on a new task are enough.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=quick">MAML with five points</a> Ten steps on five points of a new sine wave.</li>
+      <li><a href="lab.html?page=quick">Joint training is not enough</a> Ordinary training on the same tasks adapts poorly.</li>
+      <li><a href="lab.html?page=quick">Out of distribution</a> A frequency outside the training tasks.</li>
+    </ul>
+    <details>
+      <summary>Why does it fail in the last example?</summary>
+      <p>All training tasks had the same frequency, so the initialization has that assumption built in.</p>
+    </details>
+  </section>
+
+  <section id="teacher">
+    <h3>Knowledge distillation</h3>
+    <p>In <dfn>distillation</dfn> a small network is trained on the output probabilities of a large one instead of the labels. The probabilities contain more information than a label, for example that this 5 also resembles a 3. A temperature softens them so that small probabilities count.</p>
+    <p class="formula">softmax(z / T)</p>
+    <ul class="open">
+      <li><a href="lab.html?page=teacher">Soft targets against labels</a> 60 images: 81 % with labels, 87 % with the teacher (median of 12 students).</li>
+      <li><a href="lab.html?page=teacher">Recognizing a class it never saw</a> No 3 in the training data, and most of them are still recognized.</li>
+      <li><a href="lab.html?page=teacher">Enough labelled data</a> With all 1,300 labelled images the teacher no longer helps.</li>
+    </ul>
+    <details>
+      <summary>How can the student recognize a digit it never saw?</summary>
+      <p>From the teacher's probabilities for 3 on images of 8, 2 and 5.</p>
+    </details>
+  </section>
+</article>
+
+<article id="breaks">
+  <h2>How networks fail</h2>
+  <p>Good test accuracy does not rule out the three problems in this chapter. Each page also tests known remedies.</p>
+
+  <section id="forgetting">
+    <h3>Catastrophic forgetting</h3>
+    <p>A network trained on task A and then on task B loses A, because the loss for B says nothing about A. This is <dfn>catastrophic forgetting</dfn>. Remedies penalize changes to important weights (EWC), keep the old outputs as targets (LwF) or replay stored examples.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=forgetting">Catastrophic forgetting</a> No protection: 83 % error at the end (median of 20 seeds).</li>
+      <li><a href="lab.html?page=forgetting">Elastic weight consolidation</a> EWC: 21 % (median).</li>
+      <li><a href="lab.html?page=forgetting">Replay with five points per task</a> Replay of five examples per task: 10 %.</li>
+    </ul>
+    <details>
+      <summary>Why not hold all weights as strongly as possible?</summary>
+      <p>Then the network cannot learn the new task. The example Held too tightly shows the trade-off.</p>
+    </details>
+  </section>
+
+  <section id="fooled">
+    <h3>Adversarial examples</h3>
+    <p>Training follows the gradient of the loss with respect to the weights. The gradient with respect to the input shows how to change an image so that the loss rises. The result is an <dfn>adversarial example</dfn>: a small change that flips the prediction.</p>
+    <p class="formula">FGSM: x + ε · sign(∇ₓL)</p>
+    <ul class="open">
+      <li><a href="lab.html?page=fooled">A 3 classified as an 8</a> No pixel changes by more than 3.2 of 16 grey levels.</li>
+      <li><a href="lab.html?page=fooled">Random noise of the same size</a> Random changes of the same size: 91 % still correct.</li>
+      <li><a href="lab.html?page=fooled">Adversarial training</a> Adversarial training: 44 % survive the attack, clean accuracy falls from 98 to 95 %.</li>
+      <li><a href="lab.html?page=fooled">Robust against one attack only</a> The same network against another type of attack.</li>
+    </ul>
+    <details>
+      <summary>Does keeping the weights secret prevent this?</summary>
+      <p>No. Attacks computed on another network transfer. See the example It was never asked.</p>
+    </details>
+  </section>
+
+  <section id="pruning">
+    <h3>Pruning</h3>
+    <p><dfn>Pruning</dfn> removes weights from a trained network and trains the rest a little further. The usual criterion is magnitude. A better but more expensive one estimates how much the loss would rise.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=pruning">Iterative magnitude pruning</a> Magnitude pruning: 96 % accuracy with a fifth of the weights. Below that it drops.</li>
+      <li><a href="lab.html?page=pruning">Magnitude is not importance</a> Second-order criterion: 96 % with a tenth of them, magnitude 89 %.</li>
+      <li><a href="lab.html?page=pruning">Random pruning</a> Random pruning as the baseline.</li>
+      <li><a href="lab.html?page=pruning">Lottery ticket, control experiment</a> A test of the lottery ticket hypothesis.</li>
+    </ul>
+    <details>
+      <summary>Is a network with 10 % of its weights ten times faster?</summary>
+      <p>Usually not. Hardware multiplies dense matrices, and zeros still take part. Removing whole neurons does save time, and the page has that method too.</p>
+    </details>
+  </section>
+</article>
+
+<article id="order">
+  <h2>Unsupervised learning</h2>
+  <p>The data has no labels. The methods here look for structure: groups, a lower-dimensional view, outliers. The result depends on what a method counts as similar.</p>
+
+  <section id="groups">
+    <h3>k-means and Gaussian mixtures</h3>
+    <p><dfn>k-means</dfn> alternates two steps: assign every point to the nearest centre, then move every centre to the mean of its points. The within-cluster distance never increases, so it always converges, but often only to a local minimum.</p>
+    <p>A <dfn>Gaussian mixture</dfn> is the probabilistic version. Clusters can be stretched and rotated, and each point gets a probability for every cluster. It is fitted with the EM algorithm.</p>
+    <ul class="open">
+      <li><a href="clusters.html">A local minimum of k-means</a> Two centres in one cluster, one centre for two others.</li>
+      <li><a href="clusters.html">Elongated clusters, k-means</a> Elongated clusters are cut across.</li>
+      <li><a href="clusters.html">Elongated clusters, Gaussian mixture</a> The same data, recovered.</li>
+      <li><a href="clusters.html">Choosing k with the elbow</a> BIC and silhouette are best at four clusters.</li>
+    </ul>
+    <details>
+      <summary>Why not choose the number of clusters with the smallest within-cluster distance?</summary>
+      <p>It always falls with more clusters and is zero when each point is its own cluster. BIC adds a price per parameter.</p>
+    </details>
+  </section>
+
+  <section id="nearness">
+    <h3>Density-based, hierarchical and spectral clustering</h3>
+    <p>Clusters without a useful centre, such as two interlocking moons, need other methods. <dfn>DBSCAN</dfn> connects points with enough close neighbours and marks the rest as noise. <dfn>Hierarchical clustering</dfn> merges the two closest clusters repeatedly. <dfn>Spectral clustering</dfn> uses the eigenvectors of a neighbourhood graph. Mean shift moves points uphill to the nearest density peak.</p>
+    <ul class="open">
+      <li><a href="clusters.html">Two moons, DBSCAN</a> Follows any shape. Some points are noise.</li>
+      <li><a href="lab.html?page=nearness">Two moons, spectral</a> The second eigenvector separates the moons.</li>
+      <li><a href="lab.html?page=nearness">Ward linkage</a> A large merge distance at the end marks separate clusters.</li>
+      <li><a href="lab.html?page=nearness">Mean shift</a> Mean shift finds the number of clusters itself.</li>
+    </ul>
+    <details>
+      <summary>When is DBSCAN the wrong choice?</summary>
+      <p>When clusters differ in density, because one distance threshold has to fit all of them. See Too different for DBSCAN on the clustering page.</p>
+    </details>
+  </section>
+
+  <section id="flat">
+    <h3>Dimensionality reduction</h3>
+    <p><dfn>PCA</dfn> projects the data onto the directions of largest variance. It is linear. <dfn>t-SNE</dfn> and <dfn>UMAP</dfn> preserve neighbourhoods and may distort everything else. In their plots the distance between clusters means little, and bad settings create clusters that are not in the data.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=dimensions">Swiss roll, t-SNE</a> t-SNE keeps the neighbours along a rolled-up sheet.</li>
+      <li><a href="lab.html?page=dimensions">Swiss roll, PCA</a> PCA on the same sheet.</li>
+      <li><a href="lab.html?page=dimensions">Perplexity too low</a> Perplexity 2 splits five clusters into fragments.</li>
+    </ul>
+    <details>
+      <summary>How do you check that a cluster in such a plot is real?</summary>
+      <p>Repeat it with other seeds and other perplexities. Structure that appears only sometimes comes from the method.</p>
+    </details>
+  </section>
+
+  <section id="odd">
+    <h3>Anomaly detection</h3>
+    <p>An <dfn>isolation forest</dfn> splits the data at random and flags points that are isolated after few splits. The local outlier factor compares the density around a point with that around its neighbours. A robust Gaussian flags points far from one central cloud.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=unusual">Isolation forest</a> Average isolation depth over 100 trees.</li>
+      <li><a href="lab.html?page=unusual">Clusters of different density</a> Two clusters of different density.</li>
+      <li><a href="lab.html?page=unusual">Inside the ring</a> Outliers in the centre of a ring, which a single Gaussian misses.</li>
+    </ul>
+    <details>
+      <summary>Why does the Gaussian miss them?</summary>
+      <p>It assumes one cloud whose centre is the most normal place. Here the centre is empty.</p>
+    </details>
+  </section>
+
+  <section id="friends">
+    <h3>Learning on graphs</h3>
+    <p>In a graph the edges carry information too. With a few labelled nodes, label spreading passes the labels along the edges. A <dfn>graph neural network</dfn> does this in layers and learns how to combine a node with its neighbours. <dfn>PageRank</dfn> answers another question: a node is important if important nodes link to it.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=ties">GCN with six labels</a> Two labelled nodes per class.</li>
+      <li><a href="lab.html?page=ties">The same graph, label spreading</a> Label spreading does no worse on this graph.</li>
+      <li><a href="lab.html?page=ties">No community structure</a> Most edges now connect different classes.</li>
+    </ul>
+    <details>
+      <summary>What do both methods assume?</summary>
+      <p>Homophily: connected nodes tend to share a class. In the last example that is false, and both fail.</p>
+    </details>
+  </section>
+
+  <section id="views">
+    <h3>Contrastive learning</h3>
+    <p><dfn>Contrastive learning</dfn> creates its own targets. Two augmented versions of one image should get similar representations, and different images should be pushed apart. No labels are used.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=alike">Contrastive learning</a> Five digit classes separate without labels.</li>
+      <li><a href="lab.html?page=alike">Collapse without negatives</a> Without the repulsion everything collapses to one point.</li>
+      <li><a href="lab.html?page=alike">Augmentations define the invariances</a> Without shifted augmentations the result is not robust to shifts.</li>
+    </ul>
+    <details>
+      <summary>Where does human knowledge enter?</summary>
+      <p>In the choice of augmentations. They define which differences the model should ignore.</p>
+    </details>
+  </section>
+</article>
+
+<article id="acting">
+  <h2>Reinforcement learning</h2>
+  <p>In <dfn>reinforcement learning</dfn> an agent collects its own data. Its actions determine what it sees next, and the reward for an action may come much later.</p>
+
+  <section id="bandits">
+    <h3>Exploration and exploitation</h3>
+    <p>A <dfn>multi-armed bandit</dfn> has several machines with unknown average payouts. Playing the best one so far uses what is known, playing another one gathers information. The loss compared with always playing the best machine is called <dfn>regret</dfn>. <dfn>Thompson sampling</dfn> draws a value from its belief about each machine and plays the highest, so uncertain machines still get tried.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=bandits">Posteriors that narrow</a> Beliefs about bad machines stay wide.</li>
+      <li><a href="lab.html?page=bandits">No exploration</a> Greedy play often locks on to the wrong machine.</li>
+      <li><a href="lab.html?page=bandits">Constant exploration</a> A fixed 10 % of random plays keeps costing.</li>
+    </ul>
+    <details>
+      <summary>Why do the beliefs about bad machines stay wide?</summary>
+      <p>They are no longer played. Measuring them precisely would cost plays and change no decision.</p>
+    </details>
+  </section>
+
+  <section id="maze">
+    <h3>Q-learning</h3>
+    <p>The <dfn>value</dfn> of a state is the total discounted reward that can still be collected from it. <dfn>Q-learning</dfn> estimates it for every pair of state and action and corrects the estimate after each move. The value spreads backwards from the goal.</p>
+    <p class="formula">Q(s, a) ← Q(s, a) + α · (r + γ · max Q(s′, a′) − Q(s, a))</p>
+    <ul class="open">
+      <li><a href="maze.html">Value propagation in a maze</a> Nothing is learned until the goal is found once.</li>
+      <li><a href="maze.html">No exploration gets stuck</a> The agent settles for a small nearby reward.</li>
+      <li><a href="maze.html">Optimistic initial values</a> Optimistic initial values make it explore without random moves.</li>
+      <li><a href="maze.html">Cliff walking: Q-learning and SARSA</a> Off-policy and on-policy learning choose different paths.</li>
+    </ul>
+    <details>
+      <summary>Which path at the cliff is right?</summary>
+      <p>Both, for different objectives. Q-learning finds the best path without random moves. SARSA includes the random moves it makes, and with those the edge is risky.</p>
+    </details>
+  </section>
+
+  <section id="actors">
+    <h3>Policy gradients, actor-critic and planning</h3>
+    <p>Large state spaces need a function instead of a table. A network can estimate the values, as in a deep Q-network, or represent the policy itself. A <dfn>policy gradient</dfn> makes actions that did better than expected more likely. An <dfn>actor-critic</dfn> method learns both: the critic estimates values, and its error trains the actor.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=world">Actor-critic</a> Colour is the critic, arrows are the actor.</li>
+      <li><a href="lab.html?page=world">PPO</a> PPO limits how far one update can change the policy.</li>
+      <li><a href="lab.html?page=world">Dyna-Q</a> Dyna-Q replays 30 stored transitions per real step.</li>
+      <li><a href="lab.html?page=world">Planning instead of learning</a> Monte Carlo tree search plans with a known model.</li>
+    </ul>
+    <details>
+      <summary>When can an agent plan instead of learn?</summary>
+      <p>When it knows what each action leads to, as in a board game. Otherwise it has to learn from experience, or learn a model first and plan with that.</p>
+    </details>
+  </section>
+
+  <section id="balance">
+    <h3>Optimal control</h3>
+    <p>If the equations of motion are known, there is often no need to learn. Near the upright position the pole is almost linear, and the <dfn>linear-quadratic regulator</dfn> (LQR) gives the optimal force directly. Further away learned controllers are useful.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=balance">Balancing after training</a> A network trained by differentiating through the physics.</li>
+      <li><a href="lab.html?page=balance">The limits of LQR</a> LQR holds from 30° and fails from 40°.</li>
+      <li><a href="lab.html?page=balance">Swing-up</a> A controller found by evolution, without gradients.</li>
+      <li><a href="lab.html?page=balance">When the gradient fails</a> Gradient training from a hanging start fails.</li>
+    </ul>
+    <details>
+      <summary>Why does the gradient fail when the pole starts hanging?</summary>
+      <p>Over a long swing a tiny change of the force changes the whole motion, so the gradient becomes useless. Evolution only compares outcomes.</p>
+    </details>
+  </section>
+</article>
+
+<article id="new">
+  <h2>Generative models</h2>
+  <p>A generative model learns the distribution of the training data and draws new samples from it.</p>
+
+  <section id="where-from">
+    <h3>Flows, autoencoders and kernel density</h3>
+    <p>Most generative models learn a map from simple noise to the data. A <dfn>normalizing flow</dfn> is an invertible map, so the density of every point is known exactly. A <dfn>variational autoencoder</dfn> compresses points into a noisy low-dimensional code and decodes samples of that code. Kernel density estimation has no training: it places a small Gaussian on every point.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=making">Normalizing flow on two moons</a> The grid shows the map.</li>
+      <li><a href="lab.html?page=making">A flow cannot tear</a> Bridges remain between separate clusters.</li>
+      <li><a href="lab.html?page=making">Choosing the bandwidth</a> The kernel width that maximizes the held-out likelihood.</li>
+    </ul>
+    <details>
+      <summary>How do you tell learning from memorising?</summary>
+      <p>Compare the likelihood of training points with that of held-out points. A large gap means the model memorised.</p>
+    </details>
+  </section>
+
+  <section id="rivals">
+    <h3>Generative adversarial networks</h3>
+    <p>A <dfn>GAN</dfn> trains two networks against each other. The generator turns noise into samples, the discriminator classifies samples as real or generated. The generator never sees the data, only the gradient of the discriminator.</p>
+    <p>This is a game and not a minimization, because each network changes the loss of the other. It can oscillate, or the generator can cover only part of the data, which is called <dfn>mode collapse</dfn>.</p>
+    <ul class="open">
+      <li><a href="gan.html">Stable training</a> At the end the discriminator outputs about 0.5 everywhere.</li>
+      <li><a href="gan.html">Mode collapse</a> Only some of the eight clusters are generated.</li>
+      <li><a href="gan.html">The same data with WGAN-GP</a> The Wasserstein loss with a gradient penalty covers all eight.</li>
+      <li><a href="gan.html">Oscillation</a> The mean of the samples keeps rotating.</li>
+    </ul>
+    <details>
+      <summary>Is a perfect discriminator the best teacher?</summary>
+      <p>No. Where it is certain its output is flat, and the generator gets no gradient. See Too strong a discriminator.</p>
+    </details>
+  </section>
+
+  <section id="diffusion">
+    <h3>Diffusion models</h3>
+    <p>A <dfn>diffusion model</dfn> is trained on one simple task: predict the noise that was added to a data point. Sampling starts from pure noise and removes the predicted noise in many small steps. Many image generators work this way.</p>
+    <p class="formula">training: xₜ = √aₜ · x₀ + √(1 − aₜ) · ε, minimize (ε − predicted ε)²</p>
+    <ul class="open">
+      <li><a href="diffusion.html">Generating a heart</a> Sampling with DDIM, 100 steps.</li>
+      <li><a href="diffusion.html">DDIM trajectories</a> The same paths with time as the third axis.</li>
+      <li><a href="diffusion.html">DDPM sampling</a> DDPM adds noise at each step and reaches the same distribution.</li>
+      <li><a href="diffusion.html">Memorization</a> Overfitting to 20 training points.</li>
+    </ul>
+    <details>
+      <summary>Why many small steps?</summary>
+      <p>From pure noise the best prediction is close to the mean of the data. It gets more specific as noise is removed. Ten steps instead of a hundred shows the loss of quality.</p>
+    </details>
+  </section>
+</article>
+
+<article id="evolution">
+  <h2>Evolutionary and swarm algorithms</h2>
+  <p>These methods need no gradient, only a score for each candidate. They are slow where a gradient exists and useful where it does not.</p>
+
+  <section id="generations">
+    <h3>Evolutionary algorithms</h3>
+    <p>An <dfn>evolutionary algorithm</dfn> keeps a population, selects good members, creates variations and drops the worst. The 15 variants on the page differ mainly in how they set the size of the mutations. <dfn>CMA-ES</dfn> samples from a Gaussian and adapts its full covariance, so the samples stretch along a narrow valley.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=offspring">Four equal minima</a> The population converges to one of four equal minima.</li>
+      <li><a href="lab.html?page=offspring">CMA-ES in a curved valley</a> CMA-ES in a curved valley.</li>
+      <li><a href="lab.html?page=offspring">Differential evolution on Rastrigin</a> Differential evolution builds steps from differences between members.</li>
+      <li><a href="lab.html?page=offspring">Random search wins</a> A deceptive surface: random search wins.</li>
+    </ul>
+    <details>
+      <summary>Is random search a good method then?</summary>
+      <p>Only on surfaces that mislead the search. In eight dimensions it has no chance. See Eight numbers at once.</p>
+    </details>
+  </section>
+
+  <section id="bits">
+    <h3>Binary genetic algorithms</h3>
+    <p>The original <dfn>genetic algorithm</dfn> works on bit strings. <dfn>Crossover</dfn> cuts two parents at one point and joins the pieces, so it keeps good combinations only if related bits are close together. Estimation-of-distribution algorithms replace crossover: they learn from the best strings which bits belong together and sample new strings from that model.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=genes">A simple problem</a> Every correct bit counts. All methods solve it.</li>
+      <li><a href="lab.html?page=genes">Deceptive blocks</a> Blocks of four bits where single flips lead away from the optimum.</li>
+      <li><a href="lab.html?page=genes">Loose linkage</a> The same problem with related bits far apart.</li>
+      <li><a href="lab.html?page=genes">Linkage learning with ECGA</a> ECGA learns the blocks and solves it with 10 of 10 seeds.</li>
+    </ul>
+    <details>
+      <summary>Is a population always necessary?</summary>
+      <p>No. In the first example a single string with one mutated child is the fastest method.</p>
+    </details>
+  </section>
+
+  <section id="swarms">
+    <h3>Particle swarm optimization</h3>
+    <p>In <dfn>particle swarm optimization</dfn> each particle keeps its velocity and is pulled towards its own best point and the best point it knows of from others. The communication topology matters: if everyone sees the global best, the swarm converges quickly to one minimum. If particles only see two neighbours, it is slower and explores more.</p>
+    <p class="formula">v ← w·v + c₁·r₁·(own best − x) + c₂·r₂·(shared best − x)</p>
+    <ul class="open">
+      <li><a href="lab.html?page=swarms">Global best PSO</a> Global topology: one of four minima.</li>
+      <li><a href="lab.html?page=swarms">Ring topology</a> Ring topology: 2.8 of four on average.</li>
+      <li><a href="lab.html?page=swarms">Glowworms find several minima</a> Glowworm swarm, which splits into groups.</li>
+      <li><a href="lab.html?page=swarms">Stochastic diffusion on the same landscape</a> Stochastic diffusion search on a deceptive surface.</li>
+    </ul>
+    <details>
+      <summary>Is the ring topology always better?</summary>
+      <p>No. In a curved valley with one minimum, the global topology arrives with 16 of 20 seeds, the ring with 8.</p>
+    </details>
+  </section>
+
+  <section id="names">
+    <h3>Metaphor-based metaheuristics</h3>
+    <p>Hundreds of algorithms are named after animals. Most are close variants of particle swarms or evolution strategies. Many also share a flaw: their update rules pull towards the centre of the search space, and in most benchmark functions the minimum lies exactly there. The results in the papers look better than the methods are.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=zoo">Whale optimization, minimum at the centre</a> Minimum in the centre: solved almost immediately.</li>
+      <li><a href="lab.html?page=zoo">The same with a shifted minimum</a> Minimum shifted: 0 of 20 seeds succeed.</li>
+      <li><a href="lab.html?page=zoo">Harmony search</a> Harmony search works in both cases.</li>
+    </ul>
+    <details>
+      <summary>How should a new optimizer be tested?</summary>
+      <p>On shifted and rotated functions, with several seeds, and against random search with the same number of evaluations.</p>
+    </details>
+  </section>
+
+  <section id="nobody">
+    <h3>Self-organization</h3>
+    <p>In <dfn>self-organization</dfn> global order comes from local rules without central control. Ants deposit pheromone, and ants on the shorter path return sooner, so its trail grows faster and attracts more ants. Slime mould and bird flocks work with similar feedback.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=together">Double bridge</a> With 13 of 20 other seeds. The long way wins with 6.</li>
+      <li><a href="lab.html?page=together">The short branch opens late</a> An established trail keeps the ants on the long path.</li>
+      <li><a href="lab.html?page=together">Slime mould in a maze</a> Tubes with more flow grow thicker.</li>
+      <li><a href="lab.html?page=together">Boids</a> Reynolds' boids.</li>
+    </ul>
+    <details>
+      <summary>When does this feedback fail?</summary>
+      <p>When an early lead comes from chance or timing. Positive feedback amplifies any lead, right or wrong.</p>
+    </details>
+  </section>
+
+  <section id="ants">
+    <h3>Travelling salesman and ant colonies</h3>
+    <p>The <dfn>travelling salesman problem</dfn> asks for the shortest round trip through all cities. <dfn>Ant colony optimization</dfn> builds tours at random, preferring short edges and edges with much pheromone, and reinforces the edges of good tours. The baseline is 2-opt: reverse a section of the tour whenever that shortens it.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=ants">Ant system</a> 0.4 % above the best known tour (median of 20 maps).</li>
+      <li><a href="lab.html?page=ants">Early stagnation</a> Too much reinforcement: early convergence to a worse tour.</li>
+      <li><a href="lab.html?page=ants">The 2-opt baseline</a> 2-opt alone ends 2 % above it.</li>
+      <li><a href="lab.html?page=ants">Crossover with 2-opt</a> Evolution with 2-opt finds the best known tour on 18 of 20 maps.</li>
+    </ul>
+    <details>
+      <summary>Why is evolution so much better with 2-opt?</summary>
+      <p>Crossover produces a few bad edges, and local search repairs exactly those.</p>
+    </details>
+  </section>
+
+  <section id="formulas">
+    <h3>Genetic programming</h3>
+    <p><dfn>Genetic programming</dfn> evolves formulas instead of numbers. Here it does symbolic regression: find an expression that fits the data. The page compares five encodings: trees, graphs, linear programs, gene strings and grammars.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=formula">Genetic programming</a> Tree crossover. The transplanted branch is orange.</li>
+      <li><a href="lab.html?page=formula">Neutral drift</a> Cartesian GP: unused nodes mutate freely and can become useful later.</li>
+      <li><a href="lab.html?page=formula">Low locality</a> Grammatical evolution.</li>
+    </ul>
+    <details>
+      <summary>Why does grammatical evolution hardly beat random search here?</summary>
+      <p>One early change alters the meaning of everything after it. Children no longer resemble their parents, so selection has little to work with.</p>
+    </details>
+  </section>
+
+  <section id="growing">
+    <h3>Neuroevolution</h3>
+    <p><dfn>Neuroevolution</dfn> trains networks by selection instead of gradients. <dfn>NEAT</dfn> also evolves the architecture: it starts without hidden neurons, adds connections and nodes, and protects new structures by letting them compete only within their species.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=growing">XOR with NEAT</a> XOR needs a hidden node. This seed just misses, four of five others solve it.</li>
+      <li><a href="lab.html?page=growing">Fixed architecture</a> A genetic algorithm on a fixed network.</li>
+      <li><a href="lab.html?page=growing">When a gradient is available</a> The same network with Adam: 39 evaluations instead of thousands.</li>
+    </ul>
+    <details>
+      <summary>When is neuroevolution worth it?</summary>
+      <p>When there is no useful gradient, for example for the architecture or for a reward at the end of a game.</p>
+    </details>
+  </section>
+
+  <section id="two-goals">
+    <h3>Multi-objective optimization</h3>
+    <p>With two conflicting objectives there is a set of best trade-offs, the <dfn>Pareto front</dfn>: points where neither objective can improve without the other getting worse. Population methods such as NSGA-II approximate the whole front in one run.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=front">NSGA-II</a> NSGA-II on a convex front.</li>
+      <li><a href="lab.html?page=front">The limits of a weighted sum</a> Weighted sums on a concave front find only its two ends.</li>
+      <li><a href="lab.html?page=front">Hypervolume selection</a> SMS-EMOA maximizes the dominated area.</li>
+    </ul>
+    <details>
+      <summary>Which point of the front is the right one?</summary>
+      <p>That is a decision and not a calculation. The front only shows what each choice costs.</p>
+    </details>
+  </section>
+
+  <section id="newness">
+    <h3>Novelty search and quality diversity</h3>
+    <p>An objective can be deceptive: in a maze the robots closest to the goal end up behind a wall. <dfn>Novelty search</dfn> ignores the goal and rewards behaviour that has not been seen before. MAP-Elites keeps the best solution for every type of behaviour.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=newness">A deceptive objective</a> Selection by distance: nobody arrives.</li>
+      <li><a href="lab.html?page=newness">Novelty instead of the objective</a> Novelty search: all 5 other seeds reach the goal.</li>
+      <li><a href="lab.html?page=newness">No deception</a> An open maze, where none of this is needed.</li>
+    </ul>
+    <details>
+      <summary>Which earlier problem is this?</summary>
+      <p>A <a href="#valleys">local minimum</a>. The distance to the goal is the loss, and the wall creates the minimum.</p>
+    </details>
+  </section>
+
+  <section id="arms">
+    <h3>Coevolution</h3>
+    <p>In <dfn>coevolution</dfn> two populations are scored against each other, so the difficulty rises with their skill. The dynamics resemble a <a href="#rivals">GAN</a>: they can cycle, and skills against old opponents get lost. An archive of past opponents, a hall of fame, reduces this.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=arms">Predator and prey</a> The table plays every hunter against every prey.</li>
+      <li><a href="lab.html?page=arms">A hall of fame helps the predator</a> With an archive the last hunter catches 77 % of all earlier prey instead of 54 % (over 24 seeds).</li>
+      <li><a href="lab.html?page=arms">Test cases as parasites</a> Sorting networks against tests that try to break them.</li>
+    </ul>
+    <details>
+      <summary>One side beats its current opponent more and more often. Has it improved?</summary>
+      <p>Not necessarily. It may be specialised on that opponent. Only the full table shows it.</p>
+    </details>
+  </section>
+
+  <section id="rules">
+    <h3>Learning classifier systems</h3>
+    <p>A <dfn>learning classifier system</dfn> evolves a set of if-then rules, each covering a region of the input space. What counts as fitness decides the outcome. ZCS uses the reward, so large, mostly correct rules take over. XCS uses the accuracy of the predicted reward, so exact rules survive.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=rules">Checkerboard with XCS</a> XCS starts with many rules and ends with a few accurate ones.</li>
+      <li><a href="lab.html?page=rules">Where ZCS fails</a> ZCS ends with the same answer everywhere.</li>
+      <li><a href="lab.html?page=rules">Negative selection</a> Negative selection: detectors trained on normal data only.</li>
+    </ul>
+    <details>
+      <summary>What is the advantage over a neural network?</summary>
+      <p>The rules can be read. Each decision comes from a box with visible limits.</p>
+    </details>
+  </section>
+</article>
+
+<article id="time">
+  <h2>Time series</h2>
+  <p>Observations arrive in order. The tasks are to estimate the current state and to predict the next values.</p>
+
+  <section id="tracking">
+    <h3>State estimation: Kalman and particle filters</h3>
+    <p>A <dfn>Kalman filter</dfn> estimates position and speed from noisy measurements. It predicts the next state with a motion model, then corrects it with the measurement, weighted by the uncertainty of both. It is optimal for linear systems with Gaussian noise. A <dfn>particle filter</dfn> represents the belief by many samples and handles any distribution.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=tracking">Noisy measurements</a> The estimate is closer to the truth than the measurements.</li>
+      <li><a href="lab.html?page=tracking">Missing measurements</a> No measurements for 15 steps. The uncertainty grows.</li>
+      <li><a href="lab.html?page=tracking">Outliers</a> A fifth of the measurements are outliers.</li>
+    </ul>
+    <details>
+      <summary>How can the estimate be better than every measurement?</summary>
+      <p>The motion model links the measurements, so many noisy ones contribute to each estimate.</p>
+    </details>
+  </section>
+
+  <section id="forecast">
+    <h3>Forecasting</h3>
+    <p>A forecast assumes that something persists: a trend, a season or a correlation with recent values. <dfn>ARIMA</dfn> models the correlation. <dfn>Exponential smoothing</dfn> gives older values less weight. The prediction interval matters as much as the forecast, and it can be tested: a 95 % interval should contain 95 % of the later values.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=forecast">Seasonal ARIMA</a> Seasonal ARIMA. The interval grows and then levels off.</li>
+      <li><a href="lab.html?page=forecast">Level shift</a> A level shift, which exponential smoothing follows.</li>
+      <li><a href="lab.html?page=forecast">Intervals that are too narrow</a> Linear regression ignores the correlation, and its interval is too narrow.</li>
+    </ul>
+    <details>
+      <summary>When is it better not to discount old data?</summary>
+      <p>When the process never changes. See When the rule is right.</p>
+    </details>
+  </section>
+
+  <section id="chaos">
+    <h3>Chaos and the limit of prediction</h3>
+    <p>In a <dfn>chaotic</dfn> system small errors grow exponentially, even though the equations are exact. In the Lorenz system on this page an error grows tenfold in about 2.5 time units, so each extra correct digit in the initial state adds the same 2.5 units of forecast.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=chaos">Sensitivity to initial conditions</a> 300 nearby starts spread over the whole attractor.</li>
+      <li><a href="lab.html?page=chaos">Nine digits instead of three</a> Six more digits: 24 time units instead of 9 (20 seeds).</li>
+      <li><a href="lab.html?page=chaos">Echo state network</a> An echo state network. The forecast fails, the shape of the attractor stays right.</li>
+      <li><a href="lab.html?page=chaos">Below the chaotic regime</a> Below a critical parameter the errors shrink.</li>
+    </ul>
+    <details>
+      <summary>If weather is unpredictable, how can climate be predicted?</summary>
+      <p>Climate is the statistics of the attractor, not one path on it. Even the network whose forecast fails reproduces it.</p>
+    </details>
+  </section>
+</article>
+
+<article id="laws">
+  <h2>Physics-informed and scientific machine learning</h2>
+  <p>Known equations can be part of the training. The loss then contains the data and the violation of the equations. The reverse is possible too: finding the equations in the data.</p>
+
+  <section id="own-model">
+    <h3>Write your own model</h3>
+    <p>The playground accepts any formula with weights, differentiates it and trains it with the optimizers of the first chapter. A neural network is just a longer formula.</p>
+    <ul class="open">
+      <li><a href="playground.html">A neural network as a formula</a> Three tanh neurons, ten weights, two lines.</li>
+      <li><a href="playground.html">Damped oscillation</a> A model whose loss has several minima.</li>
+      <li><a href="playground.html">Custom model and custom optimizer</a> Type in the optimizer as well.</li>
+    </ul>
+    <details>
+      <summary>How can it differentiate any formula?</summary>
+      <p>With <dfn>automatic differentiation</dfn>: the derivative of every elementary operation is known, and the chain rule combines them.</p>
+    </details>
+  </section>
+
+  <section id="pinn">
+    <h3>Physics-informed neural networks</h3>
+    <p>A <dfn>physics-informed neural network</dfn> (PINN) represents the solution of a <dfn>differential equation</dfn> by a network. The loss is the squared violation of the equation at many points plus that of the initial and boundary conditions, which count ten times here. It needs no example of the solution.</p>
+    <p class="formula">u″ + 0.6u′ + 4u = 0 → loss = mean (u″ + 0.6u′ + 4u)² + 10 (u(0) − 1)² + 10 u′(0)²</p>
+    <ul class="open">
+      <li><a href="playground.html?goal=solve">Damped spring</a> Only the equation and the initial state are given.</li>
+      <li><a href="playground.html?goal=solve">Parameter estimation</a> The inverse problem: estimate the coefficients.</li>
+      <li><a href="playground.html?goal=solve">Heat equation</a> A partial differential equation, compared with a numerical solution.</li>
+    </ul>
+    <details>
+      <summary>Numerical solvers are faster. When is a PINN useful?</summary>
+      <p>For inverse problems and for combining sparse data with a partly known equation. For a known equation on a simple domain, use the solver.</p>
+    </details>
+  </section>
+
+  <section id="physics">
+    <h3>What the equations add</h3>
+    <p>The page trains networks on the same measurements with and without the equations and compares them with the true solution. The equations help most in gaps and after the last measurement. A wrong equation makes the fit worse where there is plenty of data.</p>
+    <ul class="open">
+      <li><a href="physics.html">Damped spring with a gap</a> Compare the gap and the time after 3.5.</li>
+      <li><a href="physics.html">Wrong equation</a> 100 measurements and an equation without friction.</li>
+      <li><a href="physics.html">Lotka–Volterra, only the prey observed</a> The equations recover a variable that was never measured.</li>
+    </ul>
+    <details>
+      <summary>How can you detect a wrong equation?</summary>
+      <p>If the network with the equation fits the measurements worse than the one without, by more than the noise explains, equation and data contradict each other.</p>
+    </details>
+  </section>
+
+  <section id="astray">
+    <h3>Failure modes of PINNs</h3>
+    <p>A PINN can reach a low loss with a wrong solution. The constant solution u = 0 may satisfy the equation too, or an event may fall between the <dfn>collocation points</dfn> where the equation is checked. Two remedies are growing the time range step by step and moving points to where the violation is largest. Neither works for every equation.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=astray">Convergence to the trivial solution</a> Low loss, wrong solution.</li>
+      <li><a href="lab.html?page=astray">Same problem with a curriculum</a> The time range grows during training.</li>
+      <li><a href="lab.html?page=astray">A pulse between the points</a> The loss at the training points is low, the loss everywhere is not.</li>
+      <li><a href="lab.html?page=astray">When a curriculum hurts</a> Growing the range makes an oscillator worse.</li>
+    </ul>
+    <details>
+      <summary>How do you catch a wrong solution without knowing the right one?</summary>
+      <p>Evaluate the loss at new points and train several networks from different seeds. This finds many failures but not all: with u = 0 the loss is low everywhere.</p>
+    </details>
+  </section>
+
+  <section id="family">
+    <h3>Parametric PINNs</h3>
+    <p>If a coefficient of the equation is an input of the network, one training covers a whole range of its values. After that a new value needs no training. Outside the trained range the network extrapolates and fails.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=family">One network for all k</a> One network for friction 0 to 2.</li>
+      <li><a href="lab.html?page=family">Extrapolation in k</a> Friction 2.6. The violation of the equation reveals the error.</li>
+      <li><a href="lab.html?page=family">Supervised, with four solutions</a> Trained on finished solutions instead of the equation.</li>
+    </ul>
+    <details>
+      <summary>When is one network per value better?</summary>
+      <p>When only one value is needed and accuracy matters.</p>
+    </details>
+  </section>
+
+  <section id="operator">
+    <h3>Operator learning</h3>
+    <p>A <dfn>DeepONet</dfn> takes a whole function as input, here a force over time, and returns the solution for it. The training examples come from a numerical solver. After training, each new input costs one forward pass.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=operator">Training a DeepONet</a> Draw your own force at the end.</li>
+      <li><a href="lab.html?page=operator">Out of distribution</a> An input unlike the training data: large error, no warning.</li>
+      <li><a href="lab.html?page=operator">A linear problem</a> For a linear equation a matrix is exact.</li>
+    </ul>
+    <details>
+      <summary>Where did the computing time go?</summary>
+      <p>Into the 1,000 solved examples and the training. It pays off when many solutions are needed afterwards.</p>
+    </details>
+  </section>
+
+  <section id="where-to-measure">
+    <h3>Bayesian PINNs and optimal sensors</h3>
+    <p>A <dfn>Bayesian neural network</dfn> gives a distribution over solutions. Its spread shows where the next measurement is most useful. Knowing the equation reduces the number of measurements: here two are enough for the whole curve.</p>
+    <ul class="open">
+      <li><a href="lab.html?page=doubt">Two measurements are enough</a> The band closes after two measurements.</li>
+      <li><a href="lab.html?page=doubt">The same without the equation</a> Each measurement helps only locally.</li>
+      <li><a href="lab.html?page=doubt">Wrong equation, narrow band</a> An unmodelled force. The band stays narrow and misses the truth.</li>
+      <li><a href="lab.html?page=doubt">Allowing for model error</a> The equation may be off by 20 %.</li>
+    </ul>
+    <details>
+      <summary>If 12 independently trained networks agree, is the result reliable?</summary>
+      <p>Not by itself. They can share the same failure. See All agree, all wrong.</p>
+    </details>
+  </section>
+
+  <section id="finding">
+    <h3>Discovering equations: SINDy</h3>
+    <p><dfn>SINDy</dfn> fits the time derivatives by a sum of candidate terms and removes the weakest term repeatedly until only the needed ones are left. The result is a readable equation. Derivatives of noisy data are inaccurate, so the weak form uses integrals instead.</p>
+    <p class="formula">dx/dt = Σ cᵢ · θᵢ(x), most cᵢ = 0</p>
+    <ul class="open">
+      <li><a href="lab.html?page=law">Damped spring from noisy data</a> 3 of 20 candidate terms remain.</li>
+      <li><a href="lab.html?page=law">Noise and derivatives</a> More noise: wrong terms are selected.</li>
+      <li><a href="lab.html?page=law">The same data in weak form</a> The weak form on the same data.</li>
+      <li><a href="lab.html?page=law">Real data: hare and lynx</a> Real data, 21 yearly values.</li>
+    </ul>
+    <details>
+      <summary>What happens if the right term is not among the candidates?</summary>
+      <p>It returns the best approximation from the terms it has, without a warning. See The right word is missing.</p>
+    </details>
+  </section>
+
+  <section id="energy">
+    <h3>Hamiltonian neural networks</h3>
+    <p>A <dfn>Hamiltonian neural network</dfn> learns one scalar, the energy H, and derives the motion from its gradient. The learned energy is then conserved by construction.</p>
+    <p class="formula">dq/dt = ∂H/∂p, dp/dt = −∂H/∂q</p>
+    <ul class="open">
+      <li><a href="lab.html?page=energy">Energy drift of a plain network</a> An ordinary network: 3 % error in the derivatives, and the energy drifts.</li>
+      <li><a href="lab.html?page=energy">The same data, Hamiltonian</a> The Hamiltonian network on the same data.</li>
+      <li><a href="lab.html?page=energy">With friction</a> With friction the built-in assumption is wrong.</li>
+    </ul>
+    <details>
+      <summary>When does a built-in law hurt?</summary>
+      <p>When it does not hold. The model then cannot fit the data, however much there is.</p>
+    </details>
+  </section>
+</article>
+</main>
+</div>
+</body>
+</html>

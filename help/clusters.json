@@ -1,0 +1,90 @@
+{
+  "use": [
+    "common"
+  ],
+  "#methods": {
+    "name": "Method",
+    "text": "The clustering method. It gets no labels, and it cannot tell whether there are clusters at all.",
+    "options": {
+      "means": "Assigns every point to the nearest centre and moves each centre to the mean of its points, repeatedly. It works best for round clusters of similar size.",
+      "mixture": "Each cluster is a Gaussian with its own covariance. A point can belong partly to several clusters.",
+      "density": "DBSCAN: points with enough neighbours grow into clusters of any shape, the rest is labelled as noise. The number of clusters is not set in advance."
+    }
+  },
+  "groups": "The number of clusters k. The method does not report whether this number fits the data. The tab with the elbow and silhouette scores helps to choose it.",
+  "start": {
+    "text": "The initial centres. Another start can lead to different clusters.",
+    "options": {
+      "random": "Random points of the data. Two centres can start in the same cluster and get stuck.",
+      "spread": "Points of the data, preferably far from the centres already chosen. Usually the better initialization.",
+      "own": "The positions where you drag them in the picture."
+    }
+  },
+  "seed": "Seed of the initial centres. The points stay the same.",
+  "shape": {
+    "text": "The covariance of each Gaussian.",
+    "options": {
+      "full": "Any ellipse. The most flexible, but it needs more points for a reliable estimate.",
+      "diagonal": "Ellipses along the axes, never tilted.",
+      "round": "Circles, each with its own size."
+    }
+  },
+  "narrowest": "A lower limit for the width of a cluster. Without it, a Gaussian could collapse onto a single point, with an infinite likelihood.",
+  "most": "The maximum number of steps. The method usually converges much earlier.",
+  "near": "The radius ε in which points count as neighbours. If it is too small, everything is noise. If it is too large, all clusters merge.",
+  "enough": "The minimum number of points within ε, the point itself included, for a core point. High values treat sparse regions as noise.",
+  "kind": {
+    "text": "The distribution of the points. The method does not know it.",
+    "options": {
+      "blobs": "Gaussian clusters, round or stretched.",
+      "moons": "Two half circles. No centre can represent them.",
+      "circles": "A cluster with a ring around it. Both have the same centre.",
+      "squares": "Four clusters in the corners.",
+      "spirals": "Two interleaving spirals. Only DBSCAN separates them.",
+      "clouds": "Two clusters side by side.",
+      "own": "Only the points you click."
+    }
+  },
+  "rows": "The number of points, including the outliers.",
+  "noise": "How far the points of a shape are moved at random.",
+  "blobs": "The true number of clusters. It can differ from the k you choose.",
+  "spread": "Standard deviation of a cluster. Wide clusters overlap.",
+  "stretch": "The ratio of length to width of a cluster. k-means cuts long clusters into pieces.",
+  "unlike": "How much the clusters differ in width. At 1 the widest is six times as wide as the narrowest.",
+  "uneven": "How much the clusters differ in their number of points. At 1 the smallest has a tenth of the largest.",
+  "strays": "The fraction of points placed anywhere, without a cluster. Only DBSCAN can label them as noise.",
+  "data_seed": "Seed of the data.",
+  "#clear": "Removes only the points you clicked.",
+  "#view .switch:has([name=show])": {
+    "name": "View",
+    "options": {
+      "plane": "The points in the plane, coloured by cluster.",
+      "space": "The quantity the method uses, as a surface: the distance to the nearest centre, the density of the mixture, or the number of neighbours."
+    }
+  },
+  "#clicks": {
+    "name": "Pointer",
+    "options": {
+      "add": "A click adds a point.",
+      "move": "Drag the initial centres. The initialization is then set to your positions."
+    }
+  },
+  "#places": {
+    "name": "Camera",
+    "options": {
+      "whole": "Resets the camera.",
+      "above": "Looks straight down."
+    }
+  },
+  "[role=tablist]": {
+    "name": "Below the picture",
+    "options": {
+      "tab-progress": "The objective of the method after every step.",
+      "tab-starts": "The same method from many random starts, to show how often it ends in a poor solution. A click opens one.",
+      "tab-near": "The sorted distances of all points to their neighbours. A sharp bend is a good value for ε.",
+      "tab-counts": "Two scores for every number of clusters, which help to choose k."
+    },
+    "covers": "#panel-starts button, #panel-counts button"
+  },
+  "#film": "Plays the run once and saves it as a video file on your computer."
+}

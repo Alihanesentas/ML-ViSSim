@@ -1,0 +1,15 @@
+{
+  "push": { "text": "The input function. Drawing one yourself replaces it.", "options": {
+    "smooth": "A smooth random function like those in the training data, but new.",
+    "knock": "A short pulse near the beginning.",
+    "wave": "A sine wave.",
+    "block": "A square wave. Its sharp edges do not occur in the training data.",
+    "shaking": "A high-frequency wave, far outside the training data." } },
+  "strong": "Amplitude of the chosen input. The spring is nonlinear, so twice the input does not give twice the output. It does not affect a drawn input.",
+  "task": { "text": "The system that maps the input to the output.", "options": {
+    "spring": "A mass on a spring that gets stiffer with the displacement. It is nonlinear, so no linear model fits it.",
+    "rod": "A rod heated and cooled along its length. This problem is linear, so a matrix can solve it." } },
+  "rows": "The number of training pairs of input and output. All inputs are smooth random functions.",
+  "seed": "Seed of the training pairs and of the initial weights.",
+  "steps": "Training steps of the DeepONet. After that any input is evaluated without further training."
+}

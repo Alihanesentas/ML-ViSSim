@@ -1,0 +1,13 @@
+{
+  "count": "How many of the eight patterns are stored. With many of them the Hopfield network starts to mix them up, especially similar ones.",
+  "wanted": "Which stored pattern is shown with errors. If the number is larger than that of the stored patterns, the last one is used.",
+  "damage": "The fraction of the 64 pixels that is flipped. At 0.5 no information about the pattern is left.",
+  "data_seed": "Seed of the flipped pixels.",
+  "hopfield.seed": "Seed of the order in which the pixels are updated. Another order can end in another pattern.",
+  "sharp": "The inverse temperature β. Low values give a mixture of several patterns, high values select the most similar one.",
+  "hidden": "The number of hidden units. With too few, not all patterns can be stored.",
+  "rate": "The learning rate of the weights.",
+  "rounds": "Gibbs steps k per update (CD-k). 1 is the usual shortcut, more steps are more accurate and slower.",
+  "steps": "The number of training steps.",
+  "boltzmann.seed": "Seed of the initial weights and of the sampling."
+}

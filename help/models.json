@@ -1,0 +1,34 @@
+{
+  "loss": {
+    "text": "The loss of a single prediction. The cost surface is its mean over all rows, so another loss gives another surface.",
+    "options": {
+      "squared": "Grows with the square of the error. A single outlier can shift the fitted line a lot.",
+      "robust": "Large errors count only linearly, so outliers have less influence."
+    }
+  },
+  "delta": "Up to about this error the loss is quadratic, beyond it nearly linear. A large δ behaves like the squared error.",
+  "penalty": "Adds λ/2 times the squared size of w0 and w1 to the cost and pulls the minimum towards 0. A larger λ gives a simpler model, not a better fit to these points.",
+  "penalty_l1": "Adds λ times the absolute size of w0 and w1 to the cost. The surface gets a kink along the axes, so the minimum can lie exactly at 0 for one weight.",
+  "curve_regression.power": "The second term of the curve is w1 times x to this power. Odd powers give an S-shape, even powers a parabola-like shape.",
+  "logistic_regression.weight": "How much a row of class 1 counts relative to a row of class 0. Above 1, missing class 1 costs more, so a larger region is assigned to it.",
+  "activation": {
+    "text": "The nonlinearity of a neuron. Without it, any number of neurons would still give only a straight line.",
+    "options": {
+      "tanh": "S-shaped from −1 to 1. It saturates at both ends, where the gradient is almost 0.",
+      "sigmoid": "S-shaped from 0 to 1.",
+      "relu": "0 below 0 and x above. It has a kink at 0 and a gradient of 0 on the left.",
+      "softplus": "A smooth version of ReLU without the kink.",
+      "sine": "Periodic. It can fit repeating data, but creates many local minima."
+    }
+  },
+  "neuron.shift": "A constant b that shifts the activation of the neuron sideways. It is set here and not trained.",
+  "neuron.offset": "A constant c that shifts the whole prediction up or down. It is set here and not trained.",
+  "network.neurons": "The number of hidden neurons. Each has three weights, plus one bias for the output. The surface is only a 2D slice through all these weights.",
+  "network.seed": "The network is trained three times, and the slice goes through the three results. Another seed gives other initial weights and so another slice.",
+  "rosenbrock.a": "Moves the minimum to w0 = a and w1 = a². The shape of the valley stays the same.",
+  "rosenbrock.b": "How steep the walls of the valley are. The steeper they are, the smaller the learning rate has to be, and the slower the progress along the valley.",
+  "himmelblau.a": "The first constant in the formula. It moves the minima apart or together, and some of them can disappear.",
+  "himmelblau.b": "The second constant in the formula. It has the same effect as the first, with w0 and w1 swapped.",
+  "styblinski_tang.depth": "How deep the four minima are and how far they lie from the centre.",
+  "styblinski_tang.tilt": "How much deeper one side is than the other. At 0 all four minima have the same value. Above 0 there is a single global minimum."
+}

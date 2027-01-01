@@ -1,0 +1,23 @@
+{
+  "data": { "text": "The two classes to separate.", "options": {
+    "ring": "A cluster with a ring around it.",
+    "four": "XOR with four points. No straight line can separate the classes.",
+    "squares": "Four regions filled with points, with the classes on the diagonals.",
+    "moons": "Two interleaving half circles.",
+    "spiral": "Two interleaving spirals. Very hard for a small network." } },
+  "looks": "The budget: how often a network is evaluated on all points. Gradient steps count too, so evolution and backpropagation can be compared.",
+  "seed": "Random seed of the points and of the method. Try several seeds before you trust a result.",
+  "members": "Population size. Larger populations explore more but get fewer generations.",
+  "jump": "Standard deviation of a weight mutation.",
+  "new_node": "The probability that a new node splits a connection. High values make the networks grow before small ones are optimized.",
+  "new_link": "The probability of a new connection between two nodes.",
+  "apart": "The compatibility threshold for species. Low values give many small species, high values put all networks into one, so new structures are not protected.",
+  "nodes": "Neurons per hidden layer. The architecture stays fixed.",
+  "layers": "The number of hidden layers. The architecture stays fixed.",
+  "noise": "Standard deviation of the weight mutations.",
+  "width": "Standard deviation σ of the perturbations around the centre. Large values see more of the surface, small ones give a more accurate gradient estimate.",
+  "cloud.rate": "The learning rate of the centre.",
+  "slope.rate": "The learning rate of the weights.",
+  "alive": "Population size. With every child the oldest network is removed.",
+  "drawn": "Tournament size: how many networks are sampled, of which the best becomes the parent. 1 is random selection."
+}
