@@ -18,6 +18,8 @@
   calculates nothing again, and a calculation stops as soon as something else is asked for.
 - **Experiments:** every finished run is kept in the browser with its data, model, cost, hyperparameters, seeds and result. Runs are compared
   side by side, opened again with the same result, and saved as a report, CSV or JSON.
+- **Hyperparameter search:** learning rate, penalties, batch size and other settings are tried over ranges of one's choice and scored on
+  validation folds. The test rows take no part, and the number of trials is written down with the result.
 - **The lab on a phone:** one screen at a time fills the window, with the names of the others above it. The time, the settings, the library
   and the log stand at the foot, and the last three come from below and are pulled down again. The line at the top always speaks of
   the screen that is seen: the formula of the model, the data, or the name of a simulation.
