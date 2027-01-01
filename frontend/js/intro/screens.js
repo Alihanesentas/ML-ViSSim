@@ -104,7 +104,7 @@ export function screensOf(data, { again }) {
     const run = { last, pace: 45, show(time) {
       const { data: kind, model, cost } = chosen(), { path, cost: train, valid } = data.bench[`${kind} ${model} ${cost}`];
       const { predict, names, text } = MODELS[model], w = between(path, time), step = Math.floor(time);
-      plot($("features").querySelector("svg"), {
+      plot($("along").querySelector("svg"), {
         x: { title: "x", range: [-REACH, REACH] }, y: { title: "y", range: kind === "clean" ? [-3, 3] : [-3, 6] },
         lines: [{ name: "p", color: color(SWARM), points: curve(predict, w) }],
         dots: [{ points: rowsOf(data, kind, "t"), color: color(TRAIN), radius: 2.4, opacity: 0.8 }],
@@ -114,7 +114,7 @@ export function screensOf(data, { again }) {
         x: { title: "Step", range: [0, last] }, y: { title: "Cost", log: true, range: [Math.min(...all) * 0.8, Math.max(...all) * 1.2] }, cursor: step,
         lines: [{ name: "train", color: color(TRAIN), points: train.map((v, n) => [n, v]) }, { name: "validation", color: color(VALIDATION), points: valid.map((v, n) => [n, v]) }], legend: true,
       });
-      $("features").querySelector("header p").textContent = `training rows, step ${step}`;
+      $("along").querySelector("header p").textContent = `training rows, step ${step}`;
       $("loss").querySelector("header p").textContent = `train ${short(train[step], 3)}, validation ${short(valid[step], 3)}`;
       $("values").querySelector("header p").textContent = `step ${step}`;
       $("values").querySelector(".now").textContent = text(path[step]);
@@ -142,7 +142,7 @@ export function screensOf(data, { again }) {
 
   // ---- Every model on the same folds
   function folds() {
-    const svg = $("folds").querySelector("svg"), { folds: all, test } = data.compared;
+    const svg = $("rivals").querySelector("svg"), { folds: all, test } = data.compared;
     const list = all.map(({ name, label, errors }) => ({ own: name === "own", label: label || "a sin(b x), particle swarm", errors, mean: mean(errors) })).sort((a, b) => a.mean - b.mean);
     $("final").textContent = short(test, 2);
     const draw = () => {

@@ -46,5 +46,5 @@ with sync_playwright() as p:
         for k in range(1, 7):
             print("CHECK", what, g.evaluate(LOOK)); keep(f"{what}-{k}", g)
             if k == 4: g.locator("input[value=outliers] + span").click(); g.locator("input[value=shifted] + span").click(); g.wait_for_timeout(500); keep(f"{what}-4b", g)
-            if k < 6: (swipe(g, h * .5) if touch else g.mouse.wheel(0, 100) or g.keyboard.press("PageDown") if k % 2 else g.keyboard.press("PageDown")); g.wait_for_timeout(1000)
+            if k < 6: (swipe(g, h * .6) if touch else g.mouse.wheel(0, 100) or g.keyboard.press("PageDown") if k % 2 else g.keyboard.press("PageDown")); g.wait_for_timeout(1000)
     b.close()

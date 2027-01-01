@@ -42,10 +42,10 @@ body { --page: var(--panel); display: grid; grid-template: auto minmax(0, 1fr) a
 .desk { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); gap: 2px; min-height: 0; }
 .desk.beside { grid-template: minmax(0, 1fr) auto / minmax(210px, 26%) minmax(0, 1fr); }
 .desk.bench { grid-template: minmax(0, 1.25fr) minmax(0, 1fr) auto / minmax(0, 1.5fr) minmax(0, 1fr); }
-.desk.two { grid-template: minmax(0, 1.2fr) minmax(0, 1fr) auto / minmax(0, 1fr); }
+.desk.stacked { grid-template: minmax(0, 1.2fr) minmax(0, 1fr) auto / minmax(0, 1fr); }
 .desk:has(#formulas) { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
 .desk:has(#training) { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
-#features, #split { grid-column: 1 / -1; }
+#along, #split { grid-column: 1 / -1; }
 .screen { --page: var(--stage); display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--stage); border-radius: var(--round); }
 .screen header { flex: none; display: flex; align-items: center; gap: 12px; min-height: 32px; padding: 0 14px; background: var(--head); }
 .screen h2 { margin: 0; font: 600 15px/1.3 var(--large); white-space: nowrap; }
@@ -98,13 +98,13 @@ body { --page: var(--panel); display: grid; grid-template: auto minmax(0, 1fr) a
 .now { margin: 0 0 8px; font: italic 18px/1.35 var(--large); }
 
 /* The folds of every model */
-#folds text { fill: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
-#folds .own { font-weight: 600; }
-#folds .title { fill: var(--soft); font: italic 14px var(--large); }
-#folds .rule { stroke: var(--grid); }
-#folds .rule + text { fill: var(--soft); font-size: 12px; }
-#folds .mean { stroke: var(--ink); stroke-width: 2; }
-#folds .body { margin: 14px 20px 12px; }
+#rivals text { fill: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
+#rivals .own { font-weight: 600; }
+#rivals .title { fill: var(--soft); font: italic 14px var(--large); }
+#rivals .rule { stroke: var(--grid); }
+#rivals .rule + text { fill: var(--soft); font-size: 12px; }
+#rivals .mean { stroke: var(--ink); stroke-width: 2; }
+#rivals .body { margin: 14px 20px 12px; }
 
 /* ---- From page to page */
 #turn { display: flex; align-items: center; gap: 1px; background: var(--panel); }
@@ -154,7 +154,7 @@ body { --page: var(--panel); display: grid; grid-template: auto minmax(0, 1fr) a
   .actions .first:not(#none) { background: var(--press); color: var(--on-press); }
   .actions:has(:nth-child(3)) .first { grid-column: 1 / -1; }
   .maker { margin: 8px 0 0 !important; }
-  #folds text { font-size: 13px; }
+  #rivals text { font-size: 13px; }
   #turn { padding-bottom: env(safe-area-inset-bottom); }
 }
 /* A phone on its side */
@@ -175,15 +175,15 @@ body { --page: var(--panel); display: grid; grid-template: auto minmax(0, 1fr) a
   .screen header { min-height: 24px; }
   .screen .body { margin: 4px 10px; }
   .desk.bench { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
-  .desk.bench :is(#loss, #values), .desk.two #costs { display: none; }
-  .desk.two { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .desk.bench :is(#loss, #values), .desk.stacked #costs { display: none; }
+  .desk.stacked { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
   #formulas .body { margin: 6px 14px; }
   #formulas dl { gap: 2px 8px; }
   #formulas dd { font-size: 17px; }
   #math .body { margin: 0 14px; font-size: 13px; }
   #math :is(th, td) { padding: 0; }
   .apart > * { padding-top: 2px !important; }
-  #folds text { font-size: 12px; }
+  #rivals text { font-size: 12px; }
   #names { display: none; }
   #count { display: block; margin-right: auto; padding-left: 20px; color: var(--soft); }
   #turn button { height: 42px; }
