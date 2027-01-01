@@ -27,7 +27,7 @@ def model_of(formula, loss=SQUARED, columns=("x",), fixed=None, **more):
         ("a + b*relu(x)", SQUARED, "Linear regression on fixed functions of the columns"),
         ("a*x + b", LOGISTIC, "Logistic regression"),
         ("a*x + b*x^2 + c", LOGISTIC, "Logistic regression, polynomial of degree 2"),
-        ("a*x + b", "abs(p - y)", "Linear in its weights, linear"),
+        ("a*x + b", "abs(p - y)", "Linear model"),
         ("a*sin(b*x)", SQUARED, "Nonlinear in b"),
         ("a + b*x + c*relu(x - d)", SQUARED, "Nonlinear in d"),
         ("a*b*x", SQUARED, "Nonlinear: products of weights"),

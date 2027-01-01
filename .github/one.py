@@ -58,8 +58,17 @@ with sync_playwright() as p:
         rows = "time,x,v\\n" + "\\n".join(f"{t/20:.2f},{__import__('math').exp(-t/60)*__import__('math').cos(t/10):.5f},{-__import__('math').exp(-t/60)*__import__('math').sin(t/10):.5f}" for t in range(200))
         q.evaluate(f"page.takeText('{rows}')"); settle(q); state(q, "own table"); 
         q.select_option("#example", "1"); settle(q); state(q, "sine on two columns"); q.select_option("#example", label="Linear regression with three columns"); settle(q); state(q, "three columns on two"); 
+    def turned():
+        q = fresh(); q.evaluate("addEventListener('error', (e) => console.error('STACK ' + e.error?.stack))"); q.evaluate("addEventListener('unhandledrejection', (e) => console.error('STACK ' + e.reason?.stack))")
+        for i in range(22):
+            q.select_option("#example", str(i)); settle(q); q.wait_for_timeout(600)
+            say("example", i, q.evaluate("JSON.stringify({bar: document.querySelector('#kind').textContent.slice(0, 90), problem: document.querySelector('#problem').textContent, message: document.querySelector('#message')?.textContent, without: desk.open.filter(o => o.host.classList.contains('without')).map(o => o.kind.name + ': ' + o.said.textContent), screens: desk.open.map(o => o.kind.name).join()})"))
+            if i in (1, 7, 14): shot(q, f"e-{i}")
+    def own():
+        for name in ("maze.html", "index.html", "physics.html", "lab.html?page=ants"):
+            q = b.new_page(viewport={"width": 1440, "height": 900}); q.goto(S + name); q.wait_for_timeout(1500); q.wait_for_function("!document.body.hasAttribute('aria-busy')", timeout=60000); q.locator("#math-beside > summary").click(); q.wait_for_timeout(1500); q.locator("#math-beside").scroll_into_view_if_needed(); shot(q, "o-" + name.split(".")[0] + ("-2" if "?" in name else "")); q.close()
     def final():
         q = fresh(); q.evaluate("desk.layout = 'compare'"); q.wait_for_timeout(800); q.click(".begin:visible"); q.wait_for_function("!document.querySelector('.begin.last').hidden", timeout=90000); shot(q, "d-compare"); q.click(".begin.last"); q.wait_for_timeout(5000); say("final", q.evaluate("desk.open[1]?.said.textContent ?? ''"), q.evaluate("desk.open.map(o => o.said.textContent).join(' | ')")); shot(q, "d-final")
         q.evaluate("desk.layout = 'checks'"); q.select_option("#example", label="Linear regression with three columns"); settle(q); q.wait_for_timeout(2500); shot(q, "d-checks")
-    {"1": lambda: run("mixed", mixed), "2": lambda: (run("law", law), run("training", training), run("phone", phone), run("final", final)),
+    {"1": lambda: run("mixed", mixed), "2": lambda: (run("law", law), run("training", training), run("phone", phone), run("final", final), run("turned", turned), run("own", own)),
      "3": lambda: run("plane", lambda: pages(PAGES[:9], "?example=1")), "4": lambda: (run("classes", lambda: pages(PAGES[9:13], "", classes)), run("many", lambda: pages(["dimensions"], "")), run("series", lambda: pages(["forecast", "law", "maze"], "", motion)))}[os.environ["PART"]]()

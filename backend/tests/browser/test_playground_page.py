@@ -398,7 +398,6 @@ def test_any_equation_makes_its_network_and_its_conditions(page):
     # The name y is taken by the data, and the page says so.
     assert "called u" in page.locator("#law-notes").inner_text()
     assert off(page) < 0.1
-    page.click("#made-of")
     assert page.locator(".equation input.as-text").evaluate_all("all => all.map(i => i.value)") == [
         "diff(u, x) = -2 x u",
         "at(u, x, 0) = 3",
@@ -451,7 +450,6 @@ def test_what_was_made_can_be_changed_by_hand(page):
     to_the_end(page)
     k, s = re.findall(r"= ([\d.]+)", page.locator(".sought").inner_text())
     assert float(k) == pytest.approx(0.6, abs=0.1) and float(s) == pytest.approx(4, abs=0.15)
-    page.click("#made-of")
     line = page.locator(".equation .editor").nth(1)
     expect(line).to_have_text(re.compile(r"u\s*=\s*y"))
     line.click()
@@ -464,7 +462,7 @@ def test_what_was_made_can_be_changed_by_hand(page):
     settle(page)
     assert page.locator("#eq1").input_value() == "u = y + 0"
     count = page.locator(".equation").count()
-    page.click("#made-of")
+    page.fill("#new-equation", "u(1) = 2")
     page.click("#add-equation")
     page.wait_for_timeout(700)
     settle(page)

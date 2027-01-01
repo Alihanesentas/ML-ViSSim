@@ -68,7 +68,9 @@ export class Desk {
   /** Puts things on the desk. Whoever takes or follows one of them draws again. */
   put(some) {
     const things = { ...some, ...this.along(some, this.board) };
-    if (things.table && things.table !== this.board.table) this.answers.clear();
+    const others = things.table && things.table !== this.board.table;
+    // What was asked about a model that is gone need not be calculated any more.
+    if (others || things.model) for (const [key, { about, over }] of this.answers) if (others || (about && about !== things.model.sign)) { over(); this.answers.delete(key); }
     Object.assign(this.board, things);
     if (things.table && this.board.marked) things.marked = this.board.marked = null;
     const names = Object.keys(things);
@@ -86,8 +88,11 @@ export class Desk {
       /** The same question is asked only once, whoever asks it. It carries only what the screen has said it takes. */
       ask: (path, more = {}, earlier = false) => {
         const { data, ...model } = this.request(earlier), body = { data, ...(one.kind.takes.includes("model") ? model : {}), ...more }, key = JSON.stringify([path, body]);
-        if (!this.answers.has(key)) this.answers.set(key, post(path, body).catch((error) => { this.answers.delete(key); throw error; }));
-        return this.answers.get(key);
+        if (!this.answers.has(key)) {
+          const way = new AbortController(), about = one.kind.takes.includes("model") && !earlier ? this.board.model?.sign : null;
+          this.answers.set(key, { about, over: () => way.abort(), answer: post(path, body, way.signal).catch((error) => { this.answers.delete(key); throw error; }) });
+        }
+        return this.answers.get(key).answer;
       },
       /** One value for every row: the number of a group, or with a scale how much. It is gone when the screen is closed. */
       give: (values, label, scale = false) => { this.board.given = { ...this.board.given, [one.id]: { label, values, scale, from: one.id } }; this.put({ given: this.board.given }); },

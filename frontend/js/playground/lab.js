@@ -7,6 +7,7 @@ import { cssColor, onTheme } from "../core/theme.js";
 import { Desk } from "../screens/desk.js";
 import { LAYOUTS, LOWEST, SOLVING } from "../screens/index.js";
 import { screenAt } from "../screens/page.js";
+import { exampleFor } from "../screens/uses.js";
 import { phone } from "../screens/phone.js";
 import { summands, written } from "../core/algebra.js";
 import { backCloses } from "./back.js";
@@ -125,10 +126,17 @@ export function layOut(plan) {
   if (told(wanted) !== told(desk.layout)) desk.layout = structuredClone(wanted);
 }
 
-/** A simulation of the site, as large as the window. */
+/** The example that a simulation of the site can begin with. Null if the address is none that the lab can show. */
+export function fitting(address) {
+  const wanted = screenAt(address);
+  return wanted?.uses === "data" ? exampleFor(wanted.name) : null;
+}
+
+/** A simulation of the site, as large as the window, on the data of the desk. One that has no use for them stays its own page. */
 export function visit(address) {
   const wanted = !alone && screenAt(address);
   if (!wanted) return false;
+  if (wanted.uses !== "data") { location.replace(address); return false; }
   desk.dock.enlarge(desk.add(wanted.name, { settings: wanted.settings }).id);
   return true;
 }
@@ -255,7 +263,9 @@ export function showLab() {
   model.classes = !result.solves && seen.y.every((v) => v === 0 || v === 1) && new Set(seen.y).size === 2;
   const run = runs[0], cost = costOf(result), { inside } = result, equation = inside && { ...inside, texts: result.equations.map(({ text }) => text), solution: result.solution };
   const lossParts = summands(cost, cost.length - 1), typed = topTerms(plan.loss);
+  const { data: _, ...asked } = state.asked;
   Object.assign(model, {
+    sign: JSON.stringify(asked),
     // Where the first run ended, by name, for whoever wants to look closer at it.
     run, ended: Object.fromEntries(result.learned.map((name, i) => [name, run.path.at(-1)[i]])), last: run.path.length - 1, curves: runs.map(({ name, color, cost, valid }) => ({ name, color, cost, valid })), weightsAt: (step) => Object.fromEntries(result.learned.map((name, i) => [name, run.path[Math.min(step, run.path.length - 1)][i]])),
     exact: result.exact, kind: result.kind, same: result.same, costs: run.cost, cost: (step) => ({ program: cost, kept: () => result.costs({ ...said({ result }, run, step).weights, ...seen.columns, y: seen.y }, seen.y.length) }),

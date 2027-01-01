@@ -94,7 +94,7 @@ def test_a_view_that_was_turned_by_hand_stays(lab):
     page.mouse.up()
     # What an example brings is another surface. It is drawn from where the person has turned it to.
     page.evaluate(f"Object.assign({TRAINING}, {{ face: () => {{ window.faced = true; }} }})")
-    chosen(page, 1)
+    chosen(page, 2)
     assert page.evaluate("window.faced") is None
 
 
@@ -102,8 +102,8 @@ def test_a_view_that_was_turned_by_hand_stays(lab):
     ("old", "title"),
     [
         ("network.html", "Neural network (MLP)"),
-        ("maze.html", "Q-learning and SARSA"),
-        ("lab.html?page=chaos", "Forecasting chaos (Lorenz)"),
+        ("lab.html?page=curves", "Regression and uncertainty"),
+        ("lab.html?page=law", "Equation discovery (SINDy)"),
     ],
 )
 def test_an_old_address_opens_its_page_in_the_lab(lab, old, title):
@@ -117,6 +117,15 @@ def test_an_old_address_opens_its_page_in_the_lab(lab, old, title):
         "aria-busy", re.compile(".*"), timeout=60_000
     )
     expect(page.locator("#screens .screen.full h2")).to_have_text(title)
+
+
+@pytest.mark.parametrize("old", ["maze.html", "lab.html?page=chaos", "index.html"])
+def test_a_page_without_use_for_a_table_stays_a_page(lab, old):
+    page = lab(old)
+    expect(page.locator("#time")).to_be_visible()
+    assert old in page.url
+    page = lab(f"playground.html?show={old.replace('?', '%3F').replace('=', '%3D')}")
+    page.wait_for_url(re.compile(re.escape(old)))
 
 
 def test_the_bare_address_is_the_lab(lab):
@@ -170,12 +179,12 @@ def test_a_function_without_data_brings_its_surface_and_its_value(lab):
     page = lab()
     ready(page)
     # The Rosenbrock function has no rows. Nothing of the model before it may stay on the desk.
-    chosen(page, 6)
+    chosen(page, 7)
     math = page.locator("[data-screen=maths]").inner_text()
     assert "Function value, step" in math and "Prediction" not in math
     assert page.evaluate("desk.board.table") is None
     assert page.evaluate("desk.board.model.weights.toSorted().join()") == "a,b,c,d"
-    chosen(page, 1)
+    chosen(page, 2)
     assert "Prediction" in page.locator("[data-screen=maths]").inner_text()
     expect(page.locator("[data-screen=features] svg").first).to_be_visible()
 
@@ -194,10 +203,10 @@ def test_the_formula_says_where_it_is_seen_beside_a_simulation(lab):
     ready(page)
     bearer = page.locator("#bearer")
     expect(bearer).to_be_hidden()
-    page.evaluate("desk.add('maze')")
+    page.evaluate("desk.add('curves')")
     expect(bearer).to_have_text("Shown in Features, Math, Training")
     expect(page.locator("#small-formula")).to_be_visible()
-    page.evaluate("desk.close(desk.open.find(({ kind }) => kind.name === 'maze'))")
+    page.evaluate("desk.close(desk.open.find(({ kind }) => kind.name === 'curves'))")
     expect(bearer).to_be_hidden()
 
 

@@ -31,16 +31,16 @@ function series(board) {
 const KINDS = {
   curve: {
     lacks: () => "", words: "one feature and y",
-    options: (board) => ownOf(board).map((name) => [name]), give: (board, names) => rowsOf(board, names, true), says: (names) => `y by ${names[0]}`,
+    options: (board) => ownOf(board).map((name) => [name]), give: (board, names) => rowsOf(board, names, true), says: (names) => `y by ${names[0]}, scaled`,
   },
   plane: {
     lacks: () => "", words: "two columns",
     // With one feature the points are those of the curve: the feature and y.
-    options: (board) => { const own = ownOf(board).slice(0, 8); return own.length < 2 ? [[own[0], "y"]] : [...pairs(own), ...own.map((name) => [name, "y"])]; }, give: (board, names) => rowsOf(board, names), says: (names) => names.join(", "),
+    options: (board) => { const own = ownOf(board).slice(0, 8); return own.length < 2 ? [[own[0], "y"]] : [...pairs(own), ...own.map((name) => [name, "y"])]; }, give: (board, names) => rowsOf(board, names), says: (names) => `${names.join(", ")}, scaled`,
   },
   classes: {
     lacks: (board) => (ownOf(board).length < 2 ? `two features, and there is ${many(ownOf(board).length, "feature")}` : two(board.table.y) ? "" : "a target y of 0 and 1, and y has other values"), words: "two features and two classes",
-    options: (board) => pairs(ownOf(board).slice(0, 8)), give: (board, names) => rowsOf(board, names, true), says: (names) => `classes of y by ${names.join(", ")}`,
+    options: (board) => pairs(ownOf(board).slice(0, 8)), give: (board, names) => rowsOf(board, names, true), says: (names) => `classes of y by ${names.join(", ")}, scaled`,
   },
   many: {
     lacks: (board) => (ownOf(board).length < 3 ? `at least three features, and there ${ownOf(board).length === 1 ? "is 1" : "are 2"}` : ""), words: "three or more features",
@@ -59,6 +59,10 @@ const KINDS = {
 };
 
 const PAGES = { curves: "curve", twice: "curve", formula: "curve", borders: "classes", network: "classes", asking: "classes", flow: "classes", clusters: "plane", nearness: "plane", unusual: "plane", making: "plane", diffusion: "plane", gan: "plane", dimensions: "many", forecast: "series", law: "motion" };
+
+const FITS = { classes: "Logistic regression", many: "Friedman function, ten features", series: "Damped oscillation", motion: "Damped oscillation" };
+/** The example with data for a page, for whoever opens the page before there are any. */
+export const exampleFor = (name) => FITS[PAGES[name]] ?? "Sine model, Adam and particle swarm";
 
 /** What a page needs, or nothing if no table could help it. */
 export const useOf = (name) => KINDS[PAGES[name]] ?? null;

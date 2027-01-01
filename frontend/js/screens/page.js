@@ -28,7 +28,7 @@ export function screenAt(address) {
   const url = new URL(address, document.baseURI), one = pages.find((other) => { const own = new URL(other.address, document.baseURI); return fileOf(own) === fileOf(url) && own.searchParams.get("page") === (url.searchParams.get("page") ?? (fileOf(url) === "lab.html" ? "curves" : null)); });
   if (!one) return null;
   const at = `${url.search}${url.hash}`;
-  return { name: one.name, settings: at === new URL(one.address, document.baseURI).search ? {} : { at } };
+  return { name: one.name, uses: one.uses, settings: at === new URL(one.address, document.baseURI).search ? {} : { at } };
 }
 
 /** Any page of the site as a screen. It takes the data from the desk if it can use some: uses.js. Model and cost stay those of its method. `at` among its settings is the rest of its address, with what somebody has set there. */
@@ -81,7 +81,7 @@ export const page = (name, title, address, group = "With their own example", abo
         if (now() === usual) delete desk.settings.at; else desk.settings.at = now();
         desk.keep();
       };
-      inside.addEventListener("click", ({ target }) => { const link = target.closest?.("a[href]"); if (link && !link.target && !link.download && link.origin === location.origin && !screenAt(link.href)) link.target = "_top"; }, true);
+      inside.addEventListener("click", ({ target }) => { const link = target.closest?.("a[href]"); if (link && !link.target && !link.download && link.origin === location.origin && fileOf(link) + link.search !== fileOf(view.location) + view.location.search) link.target = "_top"; }, true);
     };
     const lay = () => {
       const { clientWidth: width, clientHeight: height } = host, beside = !!desk.settings.beside;

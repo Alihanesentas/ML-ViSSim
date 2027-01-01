@@ -23,7 +23,7 @@ export const FIRST = ["Model", "Validation", "Data"];
 /** All screens by what they are for: [[the job, its screens], ...] */
 export function byJob(screens) {
   const jobOf = new Map(Object.entries(JOBS).flatMap(([job, names]) => names.map((name) => [name, job]))), found = new Map(Object.keys(JOBS).map((job) => [job, []]));
-  for (const kind of screens.filter(({ uses }) => uses !== "nothing")) { const job = jobOf.get(kind.name) ?? kind.group; found.set(job, [...(found.get(job) ?? []), kind]); }
+  for (const kind of screens) { const job = jobOf.get(kind.name) ?? kind.group; found.set(job, [...(found.get(job) ?? []), kind]); }
   for (const [job, kinds] of found) kinds.sort((a, b) => (JOBS[job]?.indexOf(a.name) ?? 0) - (JOBS[job]?.indexOf(b.name) ?? 0));
   return [...found].filter(([, kinds]) => kinds.length);
 }

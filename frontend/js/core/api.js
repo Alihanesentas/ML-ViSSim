@@ -13,22 +13,26 @@ export async function get(path, query = {}) {
   return answer(send(`${path}?${new URLSearchParams(query)}`));
 }
 
-export async function post(path, body) {
+/** With a `signal` the question can be taken back: its answer then never comes, and nobody has to deal with it. */
+export async function post(path, body, signal) {
   return answer(send(path, {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(withContext(path, body)),
-  }));
+  }), signal);
 }
 
-async function answer(request) {
+async function answer(request, signal) {
   let response;
   try {
     response = await request;
   } catch {
+    if (signal?.aborted) return new Promise(() => {});
     throw new ApiError(SILENT);
   }
   const content = await response.json().catch(() => null);
+  if (signal?.aborted) return new Promise(() => {});
   if (!response.ok || !content) {
     throw new ApiError(content?.error ?? `The backend answered with error ${response.status}`, response.status);
   }
