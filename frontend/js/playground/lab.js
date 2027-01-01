@@ -192,6 +192,12 @@ function note() {
 }
 
 let settling;
+/** How the settings were found, for the first experiment with them. */
+function takeSearched(state) {
+  const { searched } = state.searched ?? {};
+  state.searched = null;
+  return searched ?? null;
+}
 /** Puts a training down among the experiments, once nobody changes anything any more. */
 function record() {
   clearTimeout(settling);
@@ -202,6 +208,7 @@ function record() {
     page.acts.journal.add({
       plan: state.plan, runs: result.runs, kind: result.kind?.name, exact: result.exact?.cost, table: own ? state.table : null,
       data: { mark: markOf(own ? state.table.content : JSON.stringify(made)), name: own ? state.table.sheet?.title || "Own table" : result.task === false || !table ? "no data" : data.formula ? `y = ${data.formula}, noise ${data.noise}` : "points for the equation", train: table?.y.length ?? 0, valid: valid?.y.length ?? 0, test: desk.board.target && own ? table.fresh?.y.length ?? 0 : 0 },
+      searched: takeSearched(state),
       // Only the validation rows speak for a model here. The test rows are left alone.
       scores: result.runs.map((run) => { if (!valid || !desk.board.target) return {}; const { share: score } = goodness(valid.y, Array.from(said({ result }, run, run.path.length - 1).predict(valid.columns, valid.y.length), model.chance), model.classes); return { score: Number.isFinite(score) ? score : null, classes: model.classes }; }),
     });

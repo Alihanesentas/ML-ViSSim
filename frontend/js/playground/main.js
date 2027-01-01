@@ -262,6 +262,12 @@ function restore({ full, table }) {
   changed();
 }
 
+/** What a search has found becomes the settings. The experiments say of it how many trials it took. */
+function useSearch({ label, searched, ...change }) {
+  state.searched = { searched };
+  another(label, (plan) => Object.assign(plan, { ...change, walkers: [...change.walkers, ...plan.walkers.slice(1)] }));
+}
+
 /** An experiment from before, with its data. `sheet` is the table it used, if that has been kept. */
 async function reopen({ plan, data: { mark, name } }, sheet) {
   if (plan.data.kind === "table" && !(state.table && markOf(state.table.content) === mark)) {
@@ -1477,7 +1483,7 @@ const called = new URLSearchParams(location.search).get("show"), whole = called 
 if (called) history.replaceState(null, "", location.pathname);
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
-begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, addAlgorithm, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, asked: (earlier) => (earlier ? asked(state.earlier.plan) : state.asked ?? asked(state.plan)), remember, stepIn, takeBack, acts: { journal: new Journal(), reopen, addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet, goTo: (step) => { play(false); setTime(step); } }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
+begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, addAlgorithm, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, asked: (earlier) => (earlier ? asked(state.earlier.plan) : state.asked ?? asked(state.plan)), remember, stepIn, takeBack, acts: { journal: new Journal(), reopen, plan: () => state.plan, algorithm: (name) => state.catalog.algorithms.find((one) => one.name === name), search: useSearch, addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet, goTo: (step) => { play(false); setTime(step); } }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
 connect();
 // The page list leads here twice: to the models, and to the equations.
 const picked = new URLSearchParams(location.search).get("example"), fits = called && fitting(whole), first = fits ? EXAMPLES.findIndex(([name]) => name === fits) : picked && EXAMPLES[picked] ? Number(picked) : new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;
