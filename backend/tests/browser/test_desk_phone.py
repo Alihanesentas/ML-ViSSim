@@ -301,12 +301,21 @@ def test_training_canvas_pixel_ratio(browser, address, width, height, mobile, ro
             page.get_by_role("tab", name="Training", exact=True).click()
         canvas = page.locator("[data-screen=training] canvas").first
         expect(canvas).to_be_visible()
+        quality = page.get_by_role("combobox", name="Rendering quality")
+        if mobile:
+            expect(quality).to_have_value("1.25")
+        else:
+            expect(quality).to_be_hidden()
         ratio = 1.25 if mobile else 2
         sized = """([canvas, ratio]) =>
             canvas.clientWidth > 0 && canvas.clientHeight > 0
             && canvas.width === Math.floor(canvas.clientWidth * ratio)
             && canvas.height === Math.floor(canvas.clientHeight * ratio)"""
         page.wait_for_function(sized, arg=[canvas.element_handle(), ratio])
+        if mobile:
+            for name, limit in [("Performance", 1), ("Quality", 2), ("Balanced", 1.25)]:
+                quality.select_option(label=f"{name} · {limit}×")
+                page.wait_for_function(sized, arg=[canvas.element_handle(), limit])
         if rotate:
             portrait_width = canvas.evaluate("canvas => canvas.clientWidth")
             page.set_viewport_size({"width": 920, "height": 430})

@@ -55,7 +55,7 @@ export function rendererOf(canvas) {
 }
 
 export class Scene {
-  constructor(canvas, labels, { onpick = () => {}, names = ["w₀", "w₁", "cost J"], bold = 1, notes = false, lowPixelRatio } = {}) {
+  constructor(canvas, labels, { onpick = () => {}, names = ["w₀", "w₁", "cost J"], bold = 1, notes = false, pixelRatioLimit } = {}) {
     // bold: how much thicker the paths and larger the balls are, for a small picture
     // notes: whether a click on a step shows its numbers
     Object.assign(this, { names, bold });
@@ -64,9 +64,9 @@ export class Scene {
     this.canvas = canvas;
     this.labels = labels;
     this.renderer = rendererOf(canvas);
-    this.lowPixelRatio = lowPixelRatio;
-    this.phonePixels = lowPixelRatio?.() ?? false;
-    if (this.phonePixels) this.#setPixelRatio(0);
+    this.pixelRatioLimit = pixelRatioLimit;
+    this.pixelRatioCap = 2;
+    this.updatePixelRatio();
     this.scene = new THREE.Scene();
     lit(this.scene);
     this.world = new THREE.Group();
@@ -832,11 +832,7 @@ export class Scene {
   #resize() {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     if (!width || !height) return;
-    const phonePixels = this.lowPixelRatio?.() ?? false;
-    if (phonePixels !== this.phonePixels) {
-      this.phonePixels = phonePixels;
-      this.#setPixelRatio(this.rough ?? 0);
-    }
+    this.updatePixelRatio();
     this.renderer.setSize(width, height, false);
     this.covers = coversOf(this.canvas);
     this.cameras.resize(width, height, parseFloat(getComputedStyle(this.canvas).getPropertyValue("--raised")) || 0, roomOf(this.covers, width, height));
@@ -870,8 +866,16 @@ export class Scene {
     });
   }
 
+  /** Apply a screen's chosen limit while keeping the current adaptive quality level. */
+  updatePixelRatio() {
+    const cap = this.pixelRatioLimit?.() ?? 2;
+    if (cap === this.pixelRatioCap) return;
+    this.pixelRatioCap = cap;
+    this.#setPixelRatio(this.rough ?? 0);
+  }
+
   #setPixelRatio(rough) {
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.phonePixels ? 1.25 : 2) * ROUGH[rough]);
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.pixelRatioCap) * ROUGH[rough]);
   }
 
   /** A computer that cannot keep up draws fewer points while something moves. At rest the picture gets sharp again. */
