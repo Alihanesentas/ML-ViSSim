@@ -82,6 +82,9 @@ export function plot(svg, spec) {
   svg.append(drawing("clipPath", { id }, drawing("rect", {
     x: edge.left - 6, y: edge.top - 6, width: width - edge.left - edge.right + 12, height: height - edge.top - edge.bottom + 12,
   })));
+  // A dot at the edge is seen as a whole, a line ends at the frame.
+  const frame = { x: edge.left, y: edge.top, height: height - edge.top - edge.bottom };
+  svg.append(drawing("clipPath", { id: `${id}-frame` }, drawing("rect", { ...frame, width: width - edge.left - edge.right })));
   const inside = drawing("g", { "clip-path": `url(#${id})` });
   svg.append(inside);
   for (const { axis, at, name, top } of references) {
@@ -89,8 +92,8 @@ export function plot(svg, spec) {
     inside.append(drawing("line", { class: "reference", ...place }));
     const left = axis === "x" && x(at) > width * 0.6;
     svg.append(drawing("text", axis === "x"
-      ? { x: x(at) + (left ? -6 : 6), y: top ? edge.top + 8 : height - edge.bottom - 8, "text-anchor": left ? "end" : "start" }
-      : { x: width - edge.right - 10, y: y(at) - 6, "text-anchor": "end" }, `${name} ${short(at, 3)}`));
+      ? { x: x(at) + (left ? -6 : 6), y: top ? edge.top + 20 : height - edge.bottom - 8, "text-anchor": left ? "end" : "start" }
+      : { x: width - edge.right - 10, y: y(at) - 6 < edge.top + 12 ? y(at) + 16 : y(at) - 6, "text-anchor": "end" }, `${name} ${short(at, 3)}`));
   }
   const dotGroups = dots.map(({ points, color, radius = 2, opacity = 1, onpick }) => drawing("g", { opacity }, ...points.map(([px, py, note, hollow]) => {
     const dot = drawing("circle", {
@@ -105,11 +108,12 @@ export function plot(svg, spec) {
   if (!above) inside.append(...dotGroups);
   // What is still to come is faint. The present step has a dot on every line.
   const now = spec.cursor === undefined ? null : x(spec.cursor), past = `${id}-past`;
-  if (now !== null) svg.append(drawing("clipPath", { id: past }, drawing("rect", { x: 0, y: 0, width: Math.max(now, 0), height })));
+  if (now !== null) svg.append(drawing("clipPath", { id: past }, drawing("rect", { ...frame, width: Math.max(now - edge.left, 0) })));
   for (const { points, color, faded, dashed } of lines) {
     const line = { d: path(points, x, y), style: `stroke:${color}${dashed ? ";stroke-dasharray:5 4" : ""}` }, much = faded === true ? 0.3 : faded ?? 1;
-    if (now === null) inside.append(drawing("path", { ...line, opacity: much }));
-    else inside.append(drawing("path", { ...line, opacity: 0.25 * much }), drawing("g", { "clip-path": `url(#${past})` }, drawing("path", { ...line, opacity: much })));
+    const whole = (opacity) => drawing("g", { "clip-path": `url(#${id}-frame)` }, drawing("path", { ...line, opacity }));
+    if (now === null) inside.append(whole(much));
+    else inside.append(whole(0.25 * much), drawing("g", { "clip-path": `url(#${past})` }, drawing("path", { ...line, opacity: much })));
   }
   // Points to click lie on top of the lines, a cloud of data below them.
   if (above) inside.append(...dotGroups);
@@ -174,8 +178,9 @@ function scale({ log, range }, values, from, to, room = 0) {
   place.back = (pixel) => a + ((pixel - from) / (to - from)) * (b - a);
   place.ticks = (count) => {
     if (log && b - a >= 1.5) {
-      const every = Math.ceil((b - a) / count);
-      const found = [];
+      let every = Math.ceil((b - a) / count);
+      const found = [], many = (each) => Math.floor(b / each + 1e-9) - Math.ceil(a / each) + 1;
+      while (every > 1 && many(every) < 2) every--;
       for (let power = Math.ceil(a / every) * every; power <= b + 1e-9; power += every) found.push(10 ** power);
       return found;
     }
@@ -185,10 +190,15 @@ function scale({ log, range }, values, from, to, room = 0) {
       return found.filter((tick) => tick >= low && tick <= high);
     }
     const rough = (high - low) / count, unit = 10 ** Math.floor(Math.log10(rough));
-    const step = [1, 2, 5, 10].map((n) => n * unit).find((n) => n >= rough);
-    const found = [];
-    for (let i = Math.ceil(low / step - 1e-9); i * step <= high + step * 1e-9; i++) found.push(i * step);
-    return found;
+    const steps = [0.2, 0.5, 1, 2, 5, 10].map((n) => n * unit), at = (step) => {
+      const found = [];
+      for (let i = Math.ceil(low / step - 1e-9); i * step <= high + step * 1e-9; i++) found.push(i * step);
+      return found;
+    };
+    // One number alone says nothing about the distances.
+    let k = steps.findIndex((n) => n >= rough);
+    while (k > 0 && at(steps[k]).length < 2) k--;
+    return at(steps[k]);
   };
   return place;
 }
