@@ -6,6 +6,7 @@ from api import requests as read
 from core.errors import InvalidInput
 from services.borders.border_service import KINDS, Classes, Mix, judge, learn, make_classes
 from services.borders.border_steps import KERNELS, METHODS, Learner
+from services.data.given import given_in
 
 MOST_ADDED = 200
 FAR = 5.0  # added points lie between -FAR and FAR
@@ -52,6 +53,7 @@ def _classes(body: dict) -> Classes:
             seed=read.whole_number(body, "data_seed", 0, 0, 2**31 - 1),
             apart=read.number(body, "apart", 0.3, 0, 0.8),
             added=_added(body),
+            given=given_in(body),
         )
     )
 

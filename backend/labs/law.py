@@ -109,6 +109,9 @@ class Data:
 
     def __init__(self, s):
         self.true = self.terms = None
+        if s.own:
+            self._own([(name, s.own.x[:, k]) for k, name in enumerate(s.own.names)])
+            return
         if s.table or s.law == "furs":
             years = ("Year", np.arange(1900.0, 1921))
             furs = [years, *((name, np.array(one, float)) for name, one in FURS.items())]
@@ -584,4 +587,5 @@ LAW = Lab(
     ),
     equal=False,
     table="A time column and up to three measured columns. Where the time jumps back, a new trajectory begins. The table stays on your computer.",
+    own=True,
 )  # fmt: skip

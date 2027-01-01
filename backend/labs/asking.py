@@ -137,7 +137,13 @@ def wish(way, model, x, asked, rng, tell=None):
     return in_doubt(model.says(x))
 
 
-def world(name, seed):
+def world(name, seed, own=None):
+    if own:
+        (x, y), held = own.classes(), own.held(seed)
+        rng = np.random.default_rng([seed, 52])
+        some = rng.permutation(np.flatnonzero(~held))[:POINTS]
+        first = [int(rng.choice(np.flatnonzero(y[some] == k))) for k in (0, 1)]
+        return x[some], y[some], x[held], y[held], first
     rng = np.random.default_rng([seed, 52])
     x, y = GROUNDS[name](rng, POINTS)
     x = np.clip(x, -SQUARE, SQUARE)
@@ -220,21 +226,22 @@ def _score(model, point):
 
 
 @lru_cache(maxsize=64)
-def answers(way, name, kind, count, seed, own=()):
+def answers(way, name, kind, count, seed, own=(), table=None):
     """After every answer: (the asked points, the learner, how much is right, how much it wants each)."""
-    x, y, new_x, new_y, asked = world(name, seed)
+    x, y, new_x, new_y, asked = world(name, seed, table)
+    count = min(count, len(x) - 3)
     rng, out = np.random.default_rng([seed, 53]), []
     while True:
         model = LEARNERS[kind](x[asked], y[asked], seed)
         good = float(((model.says(new_x) > 0.5) == new_y).mean())
-        free = np.ones(POINTS, bool)
+        free = np.ones(len(x), bool)
         free[asked] = False
         tell = []
         if own:
             k = len(asked) - 2
             want = -((x - np.array(own[min(k, len(own) - 1)])) ** 2).sum(axis=1)
         else:
-            want = wish(way, model, x, asked, rng, tell) + 1e-9 * rng.random(POINTS)
+            want = wish(way, model, x, asked, rng, tell) + 1e-9 * rng.random(len(x))
         want = np.where(free, want, -np.inf)
         after = int(want.argmax())
         model.told = _told(way, model, x, y, asked, after, want[after], tell, own, good, len(new_y))
@@ -245,9 +252,9 @@ def answers(way, name, kind, count, seed, own=()):
 
 
 @lru_cache(maxsize=16)
-def by_chance(name, kind, count, seed):
+def by_chance(name, kind, count, seed, table=None):
     """The middle of nine learners that ask by lot."""
-    runs = [answers("chance", name, kind, count, seed + 100 + k) for k in range(9)]
+    runs = [answers("chance", name, kind, count, seed + 100 + k, (), table) for k in range(9)]
     return [float(np.median([run[k][2] for run in runs])) for k in range(count + 1)]
 
 
@@ -258,13 +265,14 @@ MAP = np.stack(np.meshgrid(NET, NET[::-1]), axis=-1).reshape(-1, 2)
 def _frames(way):
     def run(s):
         own = tuple((round(float(a), 3), round(float(b), 3)) for a, b in s.added)
-        steps = answers(way, s.ground, s.kind, s.count, s.seed, own)
-        usual = by_chance(s.ground, s.kind, len(steps) - 1, s.seed)
-        x, y, *_ = world(s.ground, s.seed)
+        ground = "table" if s.own else s.ground
+        steps = answers(way, ground, s.kind, s.count, s.seed, own, s.own)
+        usual = by_chance(ground, s.kind, len(steps) - 1, s.seed, s.own)
+        x, y, *_ = world(ground, s.seed, s.own)
         at_home = np.linalg.norm(x - ISLAND, axis=1) < 0.8
         for k, (asked, model, good, after) in enumerate(steps):
             said = 2 * model.says(MAP) - 1
-            free = np.ones(POINTS, bool)
+            free = np.ones(len(x), bool)
             free[asked] = False
             over = k == len(steps) - 1
             known = np.array(asked)
@@ -280,11 +288,11 @@ def _frames(way):
                 ]
             facts = {
                 "Random sampling, median of 9 runs": f"{percent(usual[k])} accuracy",
-                "Labels": f"{k + 2} of {POINTS}",
+                "Labels": f"{k + 2} of {len(x)}",
             }
-            if s.ground == "island":
+            if ground == "island":
                 facts["Labels from the small cluster"] = str(int(at_home[known].sum()))
-            if s.ground == "fog":
+            if ground == "fog":
                 facts["Labels from the noisy region"] = percent(
                     float((x[known][2:, 0] > 0.6).mean()) if k else 0.0
                 )
@@ -293,7 +301,7 @@ def _frames(way):
                 _say(way, s, k, over, good, usual[k], int(at_home[known].sum())),
                 layers,
                 [
-                    (percent(good), "test accuracy" if s.ground != "fog" else "test accuracy outside the noisy region"),
+                    (percent(good), "accuracy on held-out rows" if s.own else "test accuracy" if ground != "fog" else "test accuracy outside the noisy region"),
                     (str(k), "labels requested"),
                 ],
                 {"test accuracy, in %": {"this strategy": 100 * good, "random sampling": 100 * usual[k]}},
@@ -316,7 +324,7 @@ def _say(way, s, k, over, good, usual, home):
         )
     if not over:
         return "The ring marks the next point to be labelled."
-    if s.ground == "island" and home == 0:
+    if not s.own and s.ground == "island" and home == 0:
         return "It has never requested a label in the upper left. It is confident there, and wrong."
     if good > usual + 0.015:
         return "With the same number of labels it is ahead of random sampling."
@@ -393,4 +401,5 @@ ASKING = Lab(
         ),
     ),
     clicks="Click a point to request its label",
+    own=True,
 )  # fmt: skip

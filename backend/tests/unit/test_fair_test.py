@@ -12,7 +12,7 @@ from sklearn.preprocessing import StandardScaler
 from algorithms import ALGORITHMS
 from app import create_app
 from core.errors import InvalidInput
-from services.playground import fair_test
+from services.playground import fair_test, own_data
 from services.playground.fair_test import Test, judge, splits
 from services.playground.own_data import Rows, make
 from services.playground.own_model import Formulas, OwnModel
@@ -337,7 +337,7 @@ def test_a_whole_test_over_http(client):
     assert others[0]["against"]["low"] > 0
 
 
-def test_a_table_is_tested_with_all_its_rows(client):
+def test_the_choice_of_a_model_never_sees_the_test_rows(client):
     rng = np.random.default_rng(0)
     x = rng.normal(50, 10, 60)
     lines = [f"{a:.4f},{3 * a + rng.normal():.4f}" for a in x]
@@ -350,9 +350,27 @@ def test_a_table_is_tested_with_all_its_rows(client):
         "rivals": ["linear"],
     }
     plan = client.post("/begin_test", json=body).get_json()
-    assert (plan["rows"], plan["splits"], plan["twice"]) == (61, 20, 1)
+    held, rest = own_data.held_back(61, 0.2, 0)
+    assert (plan["rows"], plan["splits"], held.size) == (rest.size, 20, 12)
     mine, line = client.post("/test_split", json=body).get_json()["models"]
     assert mine["error"] == pytest.approx(line["error"], rel=1e-4)
+
+    # Whatever stands in the test rows, nothing of the choice changes.
+    cells = content.split("\n")
+    for row in held:
+        cells[row + 1] = "1e6,-1e9"
+    other = body | {"data": body["data"] | {"content": "\n".join(cells)}}
+    again = [client.post(path, json=other).get_json() for path in ("/begin_test", "/test_split")]
+    first = [client.post(path, json=body).get_json() for path in ("/begin_test", "/test_split")]
+    assert first[0] == again[0]
+    for one, two in zip(first[1]["models"], again[1]["models"], strict=True):
+        assert (one["error"], one["off"]) == (two["error"], two["off"])
+
+    # They are asked at the end, by models that have learned all the others.
+    end, poor = (client.post("/final_test", json=b).get_json() for b in (body, other))
+    assert (end["seen"], end["unseen"]) == (rest.size, held.size)
+    assert end["models"][0]["error"] == pytest.approx(end["models"][1]["error"], rel=1e-4)
+    assert end["models"][0]["error"] < 3 and poor["models"][0]["error"] > 1e6
 
 
 @pytest.mark.parametrize(

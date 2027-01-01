@@ -79,9 +79,9 @@ def spelled(text: str, unknowns, variables) -> str:
         if match[1] not in unknowns:
             return match[0]
         if len(variables) != 1:
-            raise InvalidInput(
-                f"{match[0]} does not say in which direction. Write {match[1]}_{variables[-1]}"
-            )
+            last = variables[-1]
+            along = f"{match[1]}_{last}" if len(last) == 1 else f"diff({match[1]}, {last})"
+            raise InvalidInput(f"{match[0]} does not say in which direction. Write {along}")
         return slope(match[1], [variables[0]] * match[2].count("'"))
 
     def by_letters(match):

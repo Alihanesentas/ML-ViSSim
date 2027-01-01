@@ -7,8 +7,9 @@ from api import requests as read
 from core.errors import InvalidInput
 from models.activations import ACTIVATIONS
 from models.own_activation import activation_of, read_activation
+from services.data.given import given_in
 from services.data.own_points import own_points, part, read_points
-from services.data.plane_data import SHAPES, make_points
+from services.data.plane_data import SHAPES, Points, make_points
 from services.networks.features import FEATURES, MOST, PLANE, check_points, own_feature
 from services.networks.many_networks import train_algorithms, train_many
 from services.networks.optimizers import OPTIMIZERS
@@ -59,7 +60,13 @@ def create_network_api() -> Blueprint:
         kind = read.optional_text(body, "shape") or "moons"
         noise = read.number(body, "noise", 0.15, 0, 1)
         wrong = read.number(body, "wrong", 0, 0, 0.5)
-        if kind == "own":
+        own = given_in(body)
+        if own:
+            x, y = own.classes()
+            held = own.held(seed)
+            seen = Points(x[~held], y[~held].astype(float))
+            unseen = Points(x[held], y[held].astype(float))
+        elif kind == "own":
             # Nobody knows the rule behind them, so some are kept aside to stand for new ones.
             seen, unseen = part(own_points(body.get("points")), seed)
         else:

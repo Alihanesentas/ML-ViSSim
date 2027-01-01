@@ -45,6 +45,9 @@ def shape(name: str, rows: int, rng) -> np.ndarray:
 
 def _data(s):
     rng = np.random.default_rng(s.data_seed)
+    if s.own:
+        x, held = s.own.plane(), s.own.held(s.data_seed)
+        return x[~held][:LEARNED], x[held][:400]
     return shape(s.shape, LEARNED, rng), shape(s.shape, 400, rng)
 
 
@@ -421,4 +424,5 @@ MAKING = Lab(
             "kernels",
         ),
     ),
+    own=True,
 )

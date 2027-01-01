@@ -1,6 +1,7 @@
 // The page on which ten methods learn a border between two classes of points.
 import { get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
+import { onContext } from "../core/context.js";
 import { EXAMPLES, FIRST, USUAL } from "./examples.js";
 import { BorderPlane } from "./plane.js";
 import { forget, showTrials } from "./trials.js";
@@ -403,6 +404,7 @@ state.choices = await get("border_choices").catch((error) => { say(error.message
 connect();
 if (shared) recall();
 showControls();
+onContext(() => learn());
 learn(() => {
   setFrame(lastFrame());
   offerTour("drawing-borders", TOUR, !shared);

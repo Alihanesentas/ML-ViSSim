@@ -228,6 +228,12 @@ def from_table(
     return seen, new
 
 
+def held_back(count: int, share: float, seed: int) -> tuple[np.ndarray, np.ndarray]:
+    """The test rows of a table, and all others. Nothing that chooses a model may see the first."""
+    order, held = np.random.default_rng(seed).permutation(count), max(1, round(share * count))
+    return order[:held], order[held:]
+
+
 def parts_of_table(
     content: str, target: str, scaled: bool, share: float, validation: float, seed: int
 ) -> tuple[Rows, Rows | None, Rows]:
@@ -239,10 +245,9 @@ def parts_of_table(
     if target not in columns:
         raise InvalidInput(f"There is no column {target!r}. There is: {', '.join(columns)}")
     y = columns.pop(target)
-    order = np.random.default_rng(seed).permutation(y.size)
-    held = max(1, round(share * y.size))
-    more = _validation(y.size, validation, held)
-    new, valid, seen = order[:held], order[held : held + more], order[held + more :]
+    new, rest = held_back(y.size, share, seed)
+    more = _validation(y.size, validation, new.size)
+    valid, seen = rest[:more], rest[more:]
     if scaled:
         # The scale comes from the rows to learn from alone, or the others would not be new.
         for name, values in columns.items():

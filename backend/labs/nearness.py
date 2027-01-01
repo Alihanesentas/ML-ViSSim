@@ -6,8 +6,11 @@ from core.told import equation, inside, largest, line
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, number, shown
 from services.data.cluster_data import KINDS, Recipe, make_cloud
 
+MOST_GIVEN = 300  # rows of a table, or a merge of all would take too many steps
+
 
 def _cloud(s) -> tuple[np.ndarray, tuple]:
+    given = tuple(map(tuple, s.own.plane()[:MOST_GIVEN].tolist())) if s.own else ()
     kind = s.kind if s.rows else "own"
     added = tuple(tuple(map(float, one)) for one in s.added)
     cloud = make_cloud(
@@ -18,6 +21,7 @@ def _cloud(s) -> tuple[np.ndarray, tuple]:
             seed=s.data_seed,
             groups=s.blobs,
             added=added,
+            given=given,
         )
     )
     r = cloud.reach * 1.05
@@ -431,4 +435,5 @@ NEARNESS = Lab(
         ),
     ),
     clicks="Click to add a point",
+    own=True,
 )

@@ -126,6 +126,11 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 .screen header { display: flex; align-items: center; justify-content: flex-start; margin: 0; gap: 10px; padding: 0 6px 0 14px; min-height: 32px; background: var(--head); }
 .screen h2 { margin: 0; font-size: 15px; white-space: nowrap; }
 .screen header p { flex: 1; min-width: 0; margin: 0; color: var(--soft); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.screen header .uses { flex: none; color: var(--soft); font-size: 12px; opacity: .8; }
+.screen header .uses::before { content: "from "; }
+.screen header .uses:empty, .screen.without header .uses { display: none; }
+.screen { container-type: inline-size; }
+@container (max-width: 430px) { .screen header .uses { display: none; } }
 .screen header button { flex: none; width: 26px; height: 26px; padding: 0; border: 0; background: none; color: var(--soft); }
 .screen header button:hover { color: var(--ink); }
 .screen header svg { width: 14px; display: block; margin: auto; }

@@ -8,7 +8,16 @@ from core.errors import InvalidInput
 from core.packing import packed
 from services.equations.reference import NoReference, solve
 from services.equations.set_up import set_up
-from services.playground import checks, fair_test, own_data, ready_models, trust, views, walks
+from services.playground import (
+    checks,
+    fair_test,
+    kinds,
+    own_data,
+    ready_models,
+    trust,
+    views,
+    walks,
+)
 from services.playground.own_model import Formulas, OwnModel
 
 MOST_WALKERS = 4
@@ -195,11 +204,22 @@ def _axes(body: dict, learned: tuple[str, ...]) -> tuple[int, int] | None:
 
 
 def _all_rows(body: dict) -> own_data.Rows:
-    """The rows of a test. Of a table all of them, also those that are held back while building."""
+    """The rows to choose a model with: those for training and validation, never the test rows."""
+    return _chosen_and_held(body)[0]
+
+
+def _chosen_and_held(body: dict) -> tuple[own_data.Rows, own_data.Rows]:
+    """The rows to choose a model with, and those for the test at the end. None has a scale yet."""
     given = read.table(body, "data")
-    if given.get("kind") == "table":
-        return fair_test.whole_table(read.text(given, "content"), read.text(given, "target"))
-    return _data(body | {"data": given | {"validation": 0}})[0]
+    if given.get("kind") != "table":
+        seen, new = _data(body | {"data": given | {"validation": 0}})
+        return seen, new
+    rows = fair_test.whole_table(read.text(given, "content"), read.text(given, "target"))
+    share = read.number(given, "share", 0.2, 0.05, 0.5)
+    seed = read.whole_number(given, "seed", 0, 0, 2**31 - 2)
+    held, rest = own_data.held_back(rows.size, share, seed)
+    # In the order of the table, for a split that goes on in time.
+    return rows.take(np.sort(rest)), rows.take(np.sort(held))
 
 
 def _test(body: dict) -> fair_test.Test:
@@ -434,6 +454,24 @@ def create_playground_api() -> Blueprint:
         ]
         return jsonify({"models": told, "seen": len(cut[0]), "unseen": cut[1].tolist()})
 
+    @api.post("/final_test")
+    def final_test():
+        """The chosen models on the test rows, learned from all others. To be asked once, at the
+        end: whoever goes on choosing by these errors has no test rows any more."""
+        body = read.json_body()
+        rows, test, _cuts, model, learning = _learning(body)
+        _rows, held = _chosen_and_held(body)
+        names = body.get("rivals")
+        if not isinstance(names, list) or not all(n in ready_models.READY for n in names):
+            raise InvalidInput(f"rivals must be a list of {', '.join(ready_models.READY)}")
+        whole = fair_test.beside(rows, held)
+        cut = np.arange(rows.size), np.arange(rows.size, whole.size)
+        told = [
+            fair_test.timed(fair_test.own, model, *learning, whole, cut, 0, test),
+            *(fair_test.timed(fair_test.ready, name, whole, cut, 0, test) for name in names),
+        ]
+        return jsonify({"models": told, "seen": rows.size, "unseen": held.size})
+
     @api.post("/watch_model")
     def watch_model():
         """How one model of the test learns the first split: its curve over a column, step by step.
@@ -567,21 +605,36 @@ def create_playground_api() -> Blueprint:
             ]
         else:
             surface = walks.cut(model, seen, through, axes, near) if axes else None
+        if surface and "directions" in surface:
+            ways, home = np.array(surface["directions"]).T, paths[calm][-1]
+
+            def onto(w):
+                return (w - home) @ ways
+        elif surface:
+
+            def onto(w):
+                return w[:, list(axes)]
+        else:
+            onto = None
         ends = [walks.goodness(model, new, path[-1]) for path in paths]
         solves = bool(model.formulas.equations)
         signs = [trust.signs(model, seen, new, path[-1]) if solves else None for path in paths]
         explained = model.formulas.explain()
+        kind = kinds.kind_of(model, read.optional_text(body, "loss"))
         return jsonify(
             {
                 "learned": list(model.learned),
                 "fixed": model.fixed,
                 "reading": explained,
+                "kind": kind,
+                "exact": kinds.exact(model, seen),
+                "same": ["linear"] * kinds.same_as_linear(model, kind, tuple(seen.columns)),
                 "inside": model.formulas.inside(),
                 "begins": begins,
                 "grown": growing.ends(steps) if growing else None,
                 "runs": [
                     one | {"good": g, "trust": s}
-                    for one, g, s in zip(walks.told(found), ends, signs, strict=True)
+                    for one, g, s in zip(walks.told(found, onto), ends, signs, strict=True)
                 ],
                 "before": [{"path": packed(one["path"]), "cost": one["cost"]} for one in before],
                 "rows": seen.size,

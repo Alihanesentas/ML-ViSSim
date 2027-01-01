@@ -26,8 +26,8 @@ function planOf(layout) {
 
 export class Shelf {
   /** desk: where things go. example(i): opens one of the examples */
-  constructor(host, desk, { data, example, fold, taken = () => {} }) {
-    Object.assign(this, { host, desk, data, example, taken });
+  constructor(host, desk, { data, example, algorithms = [], fold, taken = () => {} }) {
+    Object.assign(this, { host, desk, data, example, algorithms, taken });
     this.search = element("input", { type: "search", placeholder: "Search", "aria-label": "Search the shelf" });
     this.none = element("p", { class: "empty", hidden: true }, "No match.");
     this.list = element("div", { class: "goods" });
@@ -88,6 +88,7 @@ export class Shelf {
     this.list.replaceChildren(
       this.#part("data", "New data", this.data.map((one) => this.#good(one)), true),
       ...byJob(SCREENS).map(([job, kinds], k) => this.#part(k ? `screens ${k}` : "screens", job, kinds.map((kind) => this.#screen(kind, job)), FIRST.includes(job))),
+      this.#part("algorithms", "Algorithms for your model", this.algorithms.map((one) => this.#good(one)), false),
       this.mine,
       this.#part("examples", "Examples", EXAMPLES.map(([title, about], i) => this.#good({ title, about: about.split(/(?<=\.) /)[0], drop: () => this.example(i) })), false),
     );

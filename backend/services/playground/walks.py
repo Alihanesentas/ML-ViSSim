@@ -16,6 +16,8 @@ MOST_WORK = 8e8
 EXTRA = 500
 FAR = 1e12
 LARGEST = 1e30
+# So many particles of a swarm are drawn.
+MOST_COMPANY = 60
 # At how many steps the page learns which equation pulls how much.
 PULLS = 40
 # The slope at which the last digits of the cost no longer change.
@@ -109,8 +111,8 @@ def walk(
     """
     best, since = np.inf, 0
     path, costs, checked, fresh, slopes, parts = [], [], [], [], [], []
-    stopped = "steps"
-    for w, whole in moves(model, seen, algorithm, start, steps, batch, growing, turn):
+    stopped, company = "steps", []
+    for w, whole in moves(model, seen, algorithm, start, steps, batch, growing, turn, company):
         if model.formulas.equations:
             cost, each = model.calculate_parts(seen, w)
         else:
@@ -145,6 +147,9 @@ def walk(
     found = {"path": np.array(path), "cost": costs, "new": fresh, "slope": slopes, "stop": stopped}
     if checked:
         found["valid"] = checked
+    shape = (turn.algorithm if turn else algorithm).company_shape
+    if shape and any(others is not None for others in company):
+        found["company"] = {"shape": shape, "places": company[: len(path)]}
     return found | _by_equation(model, seen, path, parts)
 
 
@@ -157,8 +162,12 @@ def moves(
     batch: int,
     growing: Growing | None,
     turn: Turn | None = None,
+    company: list | None = None,
 ):
-    """The weights before every step and after the last one, and whether all rows are asked."""
+    """The weights before every step and after the last one, and whether all rows are asked.
+
+    `company` gets the other places an algorithm has in mind then, such as its particles.
+    """
     w, memory, asked = start, {}, seen
     ends = dict(growing.ends(steps)) if growing else {}
     for step in range(steps + 1):
@@ -173,6 +182,9 @@ def moves(
                 memory = {}
             algorithm, batch = turn.algorithm, turn.batch
         seer = Clipped(model, model.clip) if model.clip and with_rate(type(algorithm)) else model
+        if company is not None:
+            others = algorithm.company(memory)
+            company.append(None if others is None else np.array(others, float)[:MOST_COMPANY])
         yield w, asked is seen
         if step < steps:
             with np.errstate(all="ignore"):
@@ -301,8 +313,29 @@ def _range(paths: list[np.ndarray], middle: float) -> tuple[float, float]:
     return low - more, high + more
 
 
-def told(walks: list[dict]) -> list[dict]:
-    return [one | {"path": packed(one["path"])} for one in walks]
+def told(walks: list[dict], onto=None) -> list[dict]:
+    """`onto` gives two numbers for weights: where they lie in the picture of the surface."""
+    found = []
+    for one in walks:
+        one = one | {"path": packed(one["path"])}
+        company = one.pop("company", None)
+        if company and onto:
+            one["company"] = _company(company, onto)
+        found.append(one)
+    return found
+
+
+def _company(company: dict, onto) -> dict:
+    """The places of every step as 32-bit numbers. Where there are fewer, the rest are none."""
+    places = company["places"]
+    count = max(len(some) for some in places if some is not None)
+    flat = np.full((len(places), count, 2), np.nan)
+    for k, some in enumerate(places):
+        if some is not None:
+            flat[k, : len(some)] = onto(some)
+    with np.errstate(over="ignore"):
+        content = np.asarray(flat, "<f4")
+    return {"shape": company["shape"], "count": count, "places": packed(content)}
 
 
 def goodness(model: OwnModel, data: Rows, w: np.ndarray) -> dict | None:

@@ -6,12 +6,15 @@ from core.errors import InvalidInput
 from core.told import equation, line, terms
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, band, curve, dots, number, percent
 
-SEASON = 12
+SEASON = 12  # moments. Also in a table: then it is a season of twelve rows
+MOST_GIVEN = 240  # the newest rows of a table
 SURE = 1.959963984540054  # 95 of 100 lie within so many spreads of a Gaussian
 
 
 def make(s):
     """The whole series: a trend, a season, and chance that echoes from one moment to the next."""
+    if s.own:
+        return s.own.x[-MOST_GIVEN:, 0]
     rng, time = np.random.default_rng(s.data_seed), np.arange(s.moments)
     turn = 2 * np.pi * time / SEASON
     season = np.sin(turn) + 0.45 * np.cos(2 * turn)
@@ -25,13 +28,14 @@ def make(s):
 def _frames(s, method):
     """method(past, ahead) gives what comes next, how unsure it is, a sentence and facts."""
     y, ahead = make(s), s.ahead
-    first = max(3 * SEASON, round(0.6 * s.moments))
-    if first + ahead > s.moments:
-        raise InvalidInput("The series is too short for this horizon")
-    room = 0.12 * np.ptp(y) + 0.5
-    box = (0, float(y.min() - room), s.moments - 1, float(y.max() + room))
+    moments = len(y)
+    first = max(3 * SEASON, round(0.6 * moments))
+    if first + ahead > moments:
+        raise InvalidInput(f"A series needs at least {first + ahead} rows, and this has {moments}")
+    room = 0.12 * np.ptp(y) + (0 if s.own else 0.5)
+    box = (0, float(y.min() - room), moments - 1, float(y.max() + room))
     errors, plain, inside = [], [], []
-    for step, now in enumerate(range(first, s.moments - ahead + 1)):
+    for step, now in enumerate(range(first, moments - ahead + 1)):
         past, truth, when = y[:now], y[now : now + ahead], np.arange(now, now + ahead)
         guess, unsure, say, facts, math = method(past, ahead)
         again = past[now - SEASON + np.arange(ahead) % SEASON]
@@ -45,7 +49,7 @@ def _frames(s, method):
             [
                 band(from_now, np.append(past[-1], guess - SURE * unsure),
                      np.append(past[-1], guess + SURE * unsure)),
-                curve(np.arange(now - 1, s.moments), y[now - 1 :], "soft", dash=True),
+                curve(np.arange(now - 1, moments), y[now - 1 :], "soft", dash=True),
                 curve(np.arange(now), past, "ink", width=1.8),
                 curve(from_now, np.append(past[-1], guess), 0, width=2.6),
                 dots(np.column_stack([when, truth]), 1, size=0.8),
@@ -413,4 +417,5 @@ FORECAST = Lab(
         ),
     ),
     equal=False,
+    own=True,
 )  # fmt: skip
