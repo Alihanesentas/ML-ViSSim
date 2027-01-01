@@ -1,0 +1,17 @@
+{
+  "hill": { "text": "The target distribution.", "options": {
+    "banana": "A curved distribution (banana shape). Moving along the curve is easy, but steps across it are often rejected.",
+    "ridge": "Strongly correlated: narrow in one direction, long in the other. No single step size fits both.",
+    "two": "Two separate modes. Chains can stay in one and never reach the other. The right one has 70 % of the probability." } },
+  "begin": { "text": "The initial positions of the chains.", "options": {
+    "together": "All close to one point. It shows how long the chains take to spread (burn-in).",
+    "spread": "Spread over the whole picture." } },
+  "walkers": "The number of independent chains. Together their samples cover the distribution sooner.",
+  "looks": "Evaluations of the density or its gradient per chain. This is the main cost, so methods are compared by it. Methods with several evaluations per move make fewer moves.",
+  "seed": "Random seed.",
+  "size": "The step size. With small steps the chain hardly moves, large steps are mostly rejected.",
+  "langevin.size": "The step size. There is no accept or reject step here, so large steps give a biased distribution or diverge.",
+  "rolling.size": "The step size of the leapfrog integrator. If it is too large, the trajectory is inaccurate and gets rejected.",
+  "downhill.size": "The learning rate. With any value all points end at a mode, which is not a sample of the distribution.",
+  "ride": "Leapfrog steps per trajectory. Long trajectories move further, but every step costs an evaluation."
+}

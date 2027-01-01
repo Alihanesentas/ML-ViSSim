@@ -1,0 +1,8 @@
+{
+  "points": "The number of training points. The peak in the test error moves with it: it lies where the number of weights is close to the number of points.",
+  "noise": "Standard deviation of the noise. More noise makes the peak higher, because a network that just interpolates has to fit every error.",
+  "seed": "Seed of the data and of the networks.",
+  "much": "The L2 penalty as a power of ten: -2 means 0.01. A suitable value removes the peak, a large one makes every network underfit.",
+  "long": "The number of training steps as a power of ten: 3 means 1000. Early stopping keeps the weights small, similar to a penalty.",
+  "steps": "Training steps per network. Here all weights are trained, not only the last layer."
+}

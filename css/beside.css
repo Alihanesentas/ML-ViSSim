@@ -1,0 +1,21 @@
+/* A part of the guide beside its simulation. It shares the frame of the way (.way in style.css). */
+.beside p, .beside li { font-size: 14px; line-height: 1.5; }
+.beside dfn { font-style: normal; font-weight: 600; }
+.beside .formula { padding: 6px 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+.beside .open { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 10px; }
+.beside .open li { color: var(--soft); }
+.beside .open a { display: block; margin-bottom: 4px; padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--round); color: var(--ink); text-decoration: none; font-weight: 500; }
+.beside .open a:hover { border-color: var(--soft); }
+.beside .open a[aria-current] { border-color: var(--ink); background: var(--field); }
+.beside > ul:not(.open) { margin: 0 0 10px; padding-left: 18px; }
+.beside > ul:not(.open) li { margin-bottom: 6px; }
+.beside details { margin: 0 0 10px; padding: 0; }
+.beside summary { cursor: pointer; margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.beside details p { margin: 6px 0 0; }
+.beside > p a:not(.steps a), .beside details a { color: var(--ink); text-underline-offset: 3px; }
+/* On a phone the picture comes first and the words right after it. */
+@media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
+  .beside { order: 2; }
+  .beside .open a { padding: 11px 10px; }
+  .beside summary { padding: 10px 0; }
+}

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML-ViSSim: all simulations</title>
+<meta name="description" content="Interactive machine learning simulations: optimizers, neural networks, clustering, reinforcement learning, generative models and PINNs, in the browser.">
+<meta name="theme-color" content="#1b1b1b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ML-ViSSim: all simulations">
+<meta property="og:description" content="Interactive machine learning simulations: optimizers, neural networks, clustering, reinforcement learning, generative models and PINNs, in the browser.">
+<meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/simulations.html">
+<meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
+<meta property="og:image:alt" content="Two optimizers on a cost surface">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg">
+<script src="js/theme-first.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/simulations.css">
+<link rel="stylesheet" href="css/look.css">
+<script type="module" src="js/gallery/main.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>Machine learning simulations</h1>
+  <p class="lead">Machine learning algorithms, computed in the browser. Change any parameter, step through the computation, and export the results.</p>
+  <p class="actions">
+    <a class="first" id="go-on" href="index.html?way=1">Introduction in ten steps</a>
+    <a href="intro.html">What the lab does</a>
+    <a href="guide.html">Guide</a>
+    <a href="https://github.com/Alihanesentas/ML-ViSSim">Source code</a>
+  </p>
+</header>
+<a id="shown" href="index.html" tabindex="-1" aria-hidden="true"></a>
+
+<nav id="categories" aria-label="Categories"></nav>
+
+<nav id="index" aria-label="All simulations by category"></nav>
+
+<section id="way" aria-labelledby="way-title">
+  <h2 id="way-title">Introduction in ten steps</h2>
+  <p>Ten concepts, from the cost function to generative models, each with one example to run. The other pages cover them in more detail.</p>
+  <ol></ol>
+</section>
+
+<h2 id="all">All simulations</h2>
+<div id="simulations"></div>
+
+<footer>
+  <span>made by <a href="https://github.com/Alihanesentas">relatone</a></span>
+  <span>Version 0.4.0</span>
+  <a href="https://github.com/Alihanesentas/ML-ViSSim/blob/main/CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/Alihanesentas/ML-ViSSim/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
+</footer>
+
+<section class="open" aria-labelledby="open-title">
+  <h2 id="open-title">Checking the results</h2>
+  <p>All results are computed while you watch. This is one line of the third step of Adam, as shown in the tab Formula. You can check it with a calculator:</p>
+  <p class="sample"><span id="sample-formula">m = β₁ · m + (1 − β₁) · g</span><span id="sample-numbers">0.9 · 4.8056 + (1 − 0.9) · 28.61</span><b id="sample-value">= 7.186</b></p>
+  <ul>
+    <li><b>Formula</b> Every line of a step with the numbers used.</li>
+    <li><b>Notebook</b> Export of the data, the surface and the algorithm as plain NumPy for Jupyter or Google Colab.</li>
+    <li><b>PyTorch</b> The notebook repeats the run with PyTorch and prints the difference, for the twelve algorithms that both have.</li>
+    <li><b>Two implementations</b> Each of the 36 algorithms is implemented twice, and a test compares their paths.</li>
+  </ul>
+  <p class="limits">This is not a tool for training large models. The networks are small, so that all of their values can be shown. The code is available under the MIT license.</p>
+</section>
+</body>
+</html>

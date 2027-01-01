@@ -1,0 +1,415 @@
+/* The look of a tool: solid panels with seams between them, and the picture as the darkest place. Loaded after all others.
+   Two typefaces. STIX Two, made for scientific journals, sets what a paper would set: titles, formulas, axes and captions.
+   Barlow sets the controls and the numbers. The dark panels are neutral greys, so that the colours of a surface keep their own tone, and every colour is calculated. */
+@font-face { font-family: "STIX Two Text"; src: url(../vendor/stix-two.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "STIX Two Text"; src: url(../vendor/stix-two-italic.woff2) format("woff2"); font-weight: 400 700; font-style: italic; font-display: swap; }
+:root {
+  --page: #1b1b1b;
+  --stage: #181818;
+  --panel: #272727;
+  --field: #333333;
+  --part-of: #484848;
+  --strip: #a4a4a4;
+  --band: #1f1f1f;
+  --ink: #ededed;
+  --soft: #aeaeae;
+  --line: #494949;
+  --grid: #343434;
+  --press: #ededed;
+  --on-press: #151515;
+  --rim: #181818;
+  --none: #2b2b2b;
+  --low: #333333;
+  --round: 0px;
+  --large: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+}
+:root[data-theme=light] {
+  --page: #c4cdce;
+  --stage: #ffffff;
+  --panel: #edf1f1;
+  --field: #dbe2e3;
+  --part-of: #b3c0c3;
+  --strip: #66797e;
+  --band: #d3dbdc;
+  --ink: #10191c;
+  --soft: #475a60;
+  --line: #a3b1b4;
+  --grid: #d8dfe0;
+  --press: #1f2d32;
+  --on-press: #ffffff;
+  --rim: #ffffff;
+  --none: #edf1f1;
+}
+
+/* ---- Panels: they touch, and the page shows only as the seam between them */
+main { gap: 2px; padding: 0; }
+:is(#setup, #facts, #record, #head) { --page: var(--panel); background: var(--panel); }
+#setup { margin: 0; padding: 0 14px 20px; scrollbar-gutter: auto; }
+#facts { padding: 14px 16px; }
+#record { padding: 0 16px 10px; }
+#head { padding: 14px 16px 12px; }
+#say { font-size: 19px; line-height: 1.3; }
+
+/* ---- Words: titles as in a paper, everything else small */
+h1, header h1 { font-size: 15px; }
+#setup > header { margin: 0 -14px; padding: 8px 8px 0 14px; }
+#setup > header button { height: 28px; }
+#theme { width: 32px; margin-right: 2px; }
+.pages { margin: 0 -14px; padding: 14px 14px 12px; }
+.pages > details > summary { font: 500 27px/1.08 var(--large); padding: 0; align-items: flex-start; }
+.pages > details > summary span { text-wrap: balance; }
+.pages > details > summary small { font: 400 13px/1 Barlow, sans-serif; margin-top: 3px; padding: 5px 7px; border: 0; background: var(--field); color: var(--ink); }
+.pages summary:hover small { background: var(--part-of); }
+.pages > details > div { margin: 14px -14px 0; border-top: 2px solid var(--seam); }
+.pages > details > div > a { padding: 6px 14px; }
+.pages .gallery + a + a { margin-bottom: 0; }
+.pages details details { border: 0; margin-top: 1px; }
+.pages details details summary { padding: 7px 14px; background: var(--field); color: var(--ink); }
+.pages details details[open] { padding: 0; }
+.pages details details[open] summary { background: var(--part-of); color: var(--ink); }
+.pages details details a { padding: 5px 14px; }
+.pages details details a:hover { background: var(--field); text-decoration: none; }
+fieldset { margin: 0 -14px; padding: 0 14px 16px; }
+legend { width: calc(100% + 28px); margin: 0 -14px 10px; padding: 8px 14px 0; border-top: 2px solid var(--seam); font: 600 17px/1.3 var(--large); }
+:root { --seam: #393939; }
+:root[data-theme=light] { --seam: #c4cdce; }
+:is(h2, figcaption) { font-size: 14px; }
+.hint { font-size: 13px; line-height: 1.4; }
+
+/* ---- Settings: the name, the number and the slider are one bar, and the filled part is the value */
+input[type=range] { height: 16px; background: linear-gradient(90deg, var(--accent, var(--part-of)) var(--fill), var(--field) var(--fill)); }
+input[type=range]::-webkit-slider-runnable-track { height: 100%; }
+input[type=range]::-moz-range-track { height: 100%; }
+input[type=range]::-webkit-slider-thumb { width: 3px; height: 100%; margin: 0; border-radius: 0; box-shadow: none; }
+input[type=range]::-moz-range-thumb { width: 3px; height: 100%; border-radius: 0; box-shadow: none; }
+.setting { position: relative; display: flex; align-items: center; min-height: 32px; margin-top: 3px; padding: 2px 9px 6px; line-height: 1.15; }
+.setting > input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The filled part is a strip along the lower edge, so that its end never crosses the name or the number. */
+.setting > input[type=range] { background: linear-gradient(90deg, var(--accent, var(--strip)) var(--fill), transparent var(--fill)) 0 100% / 100% 4px no-repeat var(--field); }
+.setting > input[type=range]::-webkit-slider-thumb { background: linear-gradient(0deg, var(--ink) 9px, transparent 9px); }
+.setting > input[type=range]::-moz-range-thumb { background: linear-gradient(0deg, var(--ink) 9px, transparent 9px); }
+.setting > :not([type=range]) { z-index: 1; }
+.setting > span { position: relative; flex: 0 1 auto; pointer-events: none; }
+.setting > input[type=number], .setting:has(> .info) input[type=number] { position: relative; order: 3; flex: none; width: 62px; height: 26px; margin: 0 0 0 auto; }
+.setting input[type=number]:is(:hover, :focus) { background: var(--panel); }
+.setting:has(> .info) > .info { position: relative; order: 2; right: auto; top: auto; translate: none; margin-left: 7px; }
+#setup .row { display: flex; align-items: center; gap: 0; min-height: 32px; margin-top: 3px; padding: 0 9px; background: var(--field); }
+#setup .row > .info { position: relative; order: 1; right: auto; top: auto; translate: none; margin-left: 7px; }
+#setup .row > :is(input, select) { order: 2; flex: 1 1 0; width: 0; min-width: 0; height: 32px; margin-left: auto; border-color: transparent; background-color: transparent; font-weight: 400; }
+#setup .row > input { flex: 0 1 84px; }
+.row select { padding: 0 16px 0 8px; text-align: right; text-align-last: right; background-position: right 0 center; }
+.row input { padding-right: 0; }
+.wide :is(input, textarea), .own-feature input, .range input { padding: 0 8px; background: var(--field); border-color: transparent; }
+:is(#setup, fieldset, .controls, [role=tabpanel]) > select, .walker select { height: 34px; padding: 0 24px 0 9px; background-color: var(--field); background-position: right 9px center; border-color: transparent; font-weight: 500; }
+#setup > select, #setup #method, #setup > select:has(+ .info), #setup fieldset > select:has(+ .info):not(label *) { display: inline-block; width: 100%; }
+:is(#setup, fieldset) > select + .info { z-index: 1; margin-left: -46px; background: var(--field); }
+#setup button:has(+ .info):not(.own-feature *, .buttons *, .pair *, .switch *) { width: 100%; }
+#setup button + .info:not(.own-feature *, .buttons *, .pair *, .switch *) { margin-left: -24px; }
+button { border-color: transparent; background: var(--field); }
+button:hover:not(:disabled) { border-color: transparent; background: var(--part-of); }
+.remove, .leave { background: none; }
+.file { border: 0; background: var(--field); }
+.toggle i { border-radius: 0; }
+
+/* ---- One of a few: the chosen one is raised and underlined, as an open tab in an editor. Only Play is a solid key. */
+.switch { gap: 1px; }
+.switch span { padding: 5px 10px; border: 0; background: var(--field); color: var(--ink); }
+.switch span:hover { background: var(--part-of); }
+.switch span { color: var(--soft); }
+.switch span:hover { color: var(--ink); }
+.switch :checked + span, .switch [aria-current] span { background: var(--part-of); color: var(--ink); }
+.switch > .info { margin-left: 7px; }
+#view > * { flex: none; }
+#view { left: 12px; top: 12px; right: 12px; gap: 6px 10px; }
+#view > .switch + .switch { padding-left: 0; border: 0; }
+#view > .switch + .toggle { padding-left: 8px; border: 0; }
+.toggle { padding: 5px 10px 5px 8px; background: var(--field); }
+#places, #stages { left: 12px; bottom: 56px; gap: 4px 1px; }
+:is(#places, #stages) button, #view > button { height: 28px; padding: 0 10px; border: 0; background: var(--field); color: var(--ink); text-shadow: none; }
+:is(#places, #stages) button:hover:not(:disabled), #view > button:hover { background: var(--part-of); }
+:is(#places, #stages, #view) > [aria-pressed=true], #places .group [aria-pressed=true] { background: var(--part-of) !important; color: var(--ink) !important; }
+/* The open tab is a piece of its panel. */
+.tabs { gap: 1px; margin: 0 -16px; border: 0; background: var(--band); }
+.tabs button { height: 34px; padding: 0 13px; border: 0; background: var(--band); color: var(--soft); }
+.tabs button:hover:not(:disabled) { background: var(--field); }
+.tabs [aria-selected=true] { background: var(--panel); color: var(--ink); font-weight: 600; }
+.tabs > .info { margin-right: 12px; }
+#record #checked { order: 9; margin: 6px 0 0; }
+
+/* ---- The player: one bar over the whole width, with the run as its filled part */
+#player { left: 0; right: 0; bottom: 0; gap: 1px; background: var(--panel); border-top: 2px solid var(--seam); }
+#player button, #player button:has(+ :not(button)), #player #reset { width: 42px; height: 40px; margin: 0; border: 0; border-radius: 0; background: var(--field); }
+#player button:hover:not(:disabled) { background: var(--part-of); }
+#player #play, #player #play:hover:not(:disabled) { width: 56px; background: var(--press); }
+#player #film { width: auto; margin: 0; padding: 0 14px; color: var(--ink); }
+#time { height: 40px; margin: 0; background: repeating-linear-gradient(90deg, var(--panel) 0 1px, transparent 1px 10%), linear-gradient(90deg, var(--part-of) var(--fill), var(--band) var(--fill)); }
+#now { min-width: 104px; margin: 0; padding: 0 12px; }
+#player select { height: 40px; padding: 0 24px 0 10px; background-position: right 9px center; }
+#player > .info { margin: 0 12px 0 4px; }
+#labels { background: linear-gradient(var(--stage) 40%, transparent) top / 100% var(--shade, 58px) no-repeat; }
+
+/* ---- Numbers and lists */
+.pairs strong { font-weight: 500; }
+.run { border-color: var(--line); }
+#ends button { background: none; }
+#ends [aria-pressed=true] { border-color: transparent; background: var(--field); }
+#info, #card { background: var(--field); border: 0; box-shadow: 0 0 0 2px var(--seam); }
+#company .keys-of .plus { border-radius: 0; }
+
+/* ---- Narrow windows */
+@media (max-width: 1100px) { #setup { padding: 0 14px 20px; } main { padding: 0; } }
+@media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
+  main { gap: 0; padding: 0; }
+  #setup > * { margin: 0; background-color: var(--panel); }
+  #setup > header { margin: 0; padding: 6px 6px 0 14px; }
+  #setup > header button { height: 40px; }
+  .pages { margin: 0; }
+  .pages > details > summary { font-size: 30px; }
+  .pages > details > summary small { padding: 10px; margin-top: 0; }
+  .pages details details summary, .pages > details > div > a, .pages details details a { padding: 12px 14px; }
+  #setup > select { flex: none; height: 48px; padding: 0 64px 0 14px; background-color: var(--field); background-position: right 16px center; }
+  #setup > select + .info { width: 22px; height: 48px; margin: -48px 34px 0 0; background: none; }
+  #example-text:not(:empty) { padding: 10px 14px; }
+  #setup > fieldset { margin: 0; padding: 0 14px 18px; border-top: 0; }
+  #stage { margin: 0; }
+  #head { padding: 12px 14px; }
+  #record { padding: 0 14px 14px; border-top: 2px solid var(--seam); }
+  #facts { padding: 14px; border-top: 2px solid var(--seam); }
+  .tabs { margin: 0 -14px; }
+  .tabs button { height: 44px; }
+  .setting { min-height: 46px; margin-top: 4px; font-size: 16px; }
+  .setting > input[type=number], .setting:has(> .info) input[type=number] { width: 76px; height: 40px; }
+  .setting:has(> .info) > .info { margin: 0 0 0 4px; }
+  .row { min-height: 46px; margin-top: 4px; }
+  #setup .row { min-height: 46px; }
+  #setup .row > :is(input, select) { height: 46px; }
+  .switch span { padding: 11px 14px; }
+  #view { left: 0; right: 0; top: 0; padding: 8px; gap: 8px; }
+  .toggle { min-height: 40px; }
+  #player { gap: 1px; }
+  #time { order: -2; flex: 1 0 100%; width: 100%; height: 40px; }
+  #player:has(> .info) #time { flex: 1 0 calc(100% - 44px) !important; width: calc(100% - 44px); }
+  #player button, #player button:has(+ :not(button)), #player #reset { width: 44px; height: 46px; }
+  #player #play { width: 58px; }
+  #speed { order: 0; flex: 1 1 84px !important; width: 84px; margin: 0; }
+  #player select { height: 46px; }
+  #player > .info { order: -1; margin: 0 11px; }
+  #now { margin: 0 auto; padding: 0 4px; min-width: 0; font-size: 14px; }
+  #places, #stages { left: 8px; right: 8px; bottom: 98px; }
+  #places button, #stages button { height: 40px; }
+  #places > .info { margin-left: 4px; }
+  #player #film { flex: 1 0 100px; }
+  main { overflow-x: clip; padding-bottom: 64px !important; }
+  #theme { width: 40px; }
+  body:has(#plan) #places { bottom: 144px; }
+}
+
+/* ---- The list of all simulations */
+body:has(> #index) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 740px); align-content: start; padding: 0 0 40px; }
+body:has(> #index) > * { grid-column: 1 / -1; margin-inline: 0; padding-inline: 28px; }
+body:has(> #index) > .top { grid-column: 1; display: flex; flex-direction: column; align-items: flex-start; margin: 0; padding-block: 20px 26px; background: var(--panel); }
+body:has(> #index) > .top:not(:has(+ [hidden])) { min-height: 372px; }
+.in-pictures > .top { grid-column: 1 / -1 !important; }
+.top h1 { max-width: 8em; margin: 0 0 auto; font: 500 clamp(44px, 5vw, 72px)/1 var(--large); letter-spacing: -.018em; }
+.in-pictures .top h1 { max-width: none; font-size: clamp(40px, 4.4vw, 60px); margin-bottom: 16px; }
+.top .lead { max-width: 27em; margin: 22px 0 14px; color: var(--ink); font-size: 18px; line-height: 1.35; }
+.actions { gap: 1px; }
+.actions a, .actions .first { padding: 8px 14px; border-radius: 0; background: var(--field); color: var(--ink); font-weight: 500; text-decoration: none; }
+.actions .first { background: var(--press); color: var(--on-press); }
+.actions a:hover { background: var(--part-of); }
+.actions .first:hover { background: var(--strong); }
+.top #theme { top: 20px; right: 20px; background: var(--field); }
+#shown { grid-column: 2 !important; position: relative; display: block; min-height: 372px; padding: 0 !important; border-left: 2px solid var(--seam); background: var(--stage); color: var(--ink); text-decoration: none; overflow: hidden; }
+#shown[hidden] { display: none; }
+#shown img { position: absolute; inset: 0; width: 100%; height: calc(100% - 62px); object-fit: cover; }
+#shown span { position: absolute; inset: auto 0 0; display: block; height: 62px; padding: 9px 16px; background: var(--panel); border-top: 2px solid var(--seam); color: var(--soft); font-size: 14px; line-height: 1.3; overflow: hidden; }
+#shown b { display: block; color: var(--ink); font-weight: 600; white-space: nowrap; }
+#categories { align-items: center; gap: 0 18px; margin: 0; padding-block: 8px; border: 0; background: var(--panel); }
+#categories > a { padding: 4px 0; font-size: 15px; }
+#categories a[aria-current] { font-weight: 600; text-underline-offset: 5px; }
+#categories .view { display: flex; gap: 1px; margin-left: auto; }
+#categories .view a { padding: 4px 10px; background: var(--field); color: var(--ink); font-size: 14px; }
+#categories .view [data-on] { background: var(--part-of); }
+#index { columns: 5 210px; column-gap: 16px; padding-block: 6px 10px; background: var(--panel); }
+#index section { break-inside: avoid; margin: 0 0 14px; }
+#index h3 { margin: 0 0 3px; font: 600 15.5px/1.25 var(--large); letter-spacing: -.015em; }
+#index h3 a { font: inherit; }
+/* Its headings are the categories already. */
+@media (min-width: 861px) { body:not(.in-pictures) #categories > a:not([data-category=""]) { display: none; } }
+#index a { display: block; margin: 0 -8px; padding: 2px 8px; color: var(--ink); font-size: 15px; line-height: 1.35; text-decoration: none; }
+#index a:is(:hover, :focus-visible) { background: var(--part-of); color: var(--ink); outline: 0; }
+#index a:focus-visible { box-shadow: inset 2px 0 var(--ink); }
+#way, .open { padding-block: 30px 0; }
+#way { margin-top: 0; }
+:is(#way, .open) h2, #all { font: 500 30px/1.1 var(--large); margin: 0 0 8px; }
+#way ol { column-gap: 2px; margin: 0; }
+#way a { margin: 0 0 2px; padding: 9px 12px; border: 0; background: var(--panel); }
+#way a:hover { background: var(--field); }
+#way a:hover b { text-decoration: none; }
+#all { padding-top: 30px; }
+.topic { padding: 24px 0 8px; }
+.topic header { padding: 0; border: 0; margin-bottom: 10px; }
+.topic h3 { font: 600 22px/1.15 var(--large); }
+.topic div { gap: 2px; }
+.card { background: var(--panel); padding-bottom: 14px; }
+.card img { margin-bottom: 9px; }
+.card :is(h2, p) { padding: 0 14px; }
+.card:hover { background: var(--field); }
+.card:hover h2 { text-decoration: none; }
+body:has(> #index) > footer { margin-top: 40px; border-top: 2px solid var(--seam); }
+.sample { border: 0; padding: 14px 16px; background: var(--panel); }
+@media (max-width: 860px) {
+  body:has(> #index) { grid-template-columns: minmax(0, 1fr); }
+  body:has(> #index) > * { padding-inline: 16px; }
+  body:has(> #index) > .top, body:has(> #index) > .top:not(:has(+ [hidden])) { min-height: auto; padding-block: 16px 18px; }
+  .top h1 { max-width: 7em; font-size: 44px; }
+  .top .lead { font-size: 17px; }
+  .top #theme { top: 16px; right: 16px; width: 44px; height: 44px; }
+  .actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
+  .actions a { padding: 12px 14px; }
+  .actions :is(.first, .first + a) { grid-column: 1 / -1; }
+  #shown { grid-column: 1 !important; min-height: 0; aspect-ratio: 1.35; border: 0; border-top: 2px solid var(--seam); }
+  #categories { gap: 0 20px; padding-block: 0; background: var(--band); }
+  #categories > a { padding: 13px 0; font-size: 16px; }
+  #categories .view { order: -1; flex: none; margin: 0; }
+  #categories .view a { padding: 10px; }
+  #index { columns: 1; padding-block: 16px; }
+  #index h3 { white-space: normal; font-size: 21px; margin-bottom: 4px; }
+  #index a { margin: 0 -16px; padding: 10px 16px; font-size: 17px; }
+  #index a + a { box-shadow: inset 0 1px 0 var(--field); }
+  .topic div { gap: 2px; }
+}
+
+/* ---- Gradient descent, step by step: the words are a panel, the picture is the rest of the window */
+#picture { inset: 0 0 0 40%; background: var(--stage); border-left: 2px solid var(--seam); }
+body:has(> #ruler) { background: var(--panel); --page: var(--panel); }
+body:has(> #ruler) > .top { right: 60%; padding: 12px 20px 12px 28px; background: none; min-height: 0; border: 0; }
+body:has(> #ruler) article { width: 40%; padding: 0 28px 0 72px; }
+article :is(h1, h2) { text-wrap: balance; }
+article h1 { font: 500 clamp(44px, 5.2vw, 82px)/1 var(--large); letter-spacing: -.02em; }
+article h2 { font: 500 clamp(32px, 3.3vw, 52px)/1.04 var(--large); letter-spacing: -.012em; }
+article p { color: var(--ink); }
+body:has(> #ruler) .number { padding: 10px 14px; background: var(--field); }
+.topic b { font: 600 24px/1.15 var(--large); }
+#ruler { left: 0; }
+#ruler button { width: 40px; background: none; }
+#ruler i { height: 3px; width: 14px; }
+#ruler [aria-current=true] i { width: 34px; }
+
+/* ---- The playground: its bench is a panel too, and what is written stands in the dark */
+#bench { --page: var(--panel); background: var(--panel); }
+#bench .editor, #setup .editor, #small-formula { border-color: transparent; background: var(--stage); }
+.sheet .top #fold { background: none; }
+#bench select { background-color: var(--field); padding-left: 9px; }
+#view select { height: 31px; padding: 0 22px 0 9px; border: 0; background-color: var(--field); background-position: right 8px center; }
+#weights .weight { margin-top: 6px; }
+
+/* ---- The slides */
+body:has(> #slides) > footer .count { padding: 0 16px; }
+body:has(> #slides) { --page: var(--panel); background: var(--seam); }
+body:has(> #slides) > .top { min-height: 0; margin: 0; padding: 8px 10px 8px 20px; border: 0; border-bottom: 2px solid var(--seam); background: var(--band); }
+.slide { gap: 2px; padding: 0; grid-template-columns: minmax(300px, 34%) minmax(0, 1fr); }
+.slide .telling { display: flex; flex-direction: column; align-self: stretch; align-items: flex-start; padding: 22px 24px 24px; background: var(--panel); }
+.slide .telling h2 { margin: 0 0 18px; font: 500 clamp(32px, 3.4vw, 52px)/1.04 var(--large); letter-spacing: -.012em; }
+.slide .telling > p { font-size: 17px; line-height: 1.4; }
+.slide .readout { width: 100%; margin-top: auto; border: 0; gap: 2px 0; }
+.slide :is(.readout dt, .readout dd) { padding: 7px 10px; border: 0; background: var(--field); }
+.slide .readout .unit { padding: 0 10px 2px; background: none; }
+.slide .stage .player { left: 0; right: 0; bottom: 0; gap: 0; background: var(--panel); border-top: 2px solid var(--seam); }
+.slide .player .play { width: 56px; height: 40px; border-radius: 0; }
+.slide .player input[type=range] { flex: 1; height: 40px; background: repeating-linear-gradient(90deg, var(--panel) 0 1px, transparent 1px 10%), linear-gradient(90deg, var(--part-of) var(--fill), var(--band) var(--fill)); }
+.slide .player output { padding: 0 14px; }
+body:has(> #slides) > footer { align-items: center; gap: 1px; margin: 0; padding: 0; border: 0; background: var(--panel); }
+body:has(> #slides) > footer nav { gap: 1px; margin: 0 auto 0 0; }
+body:has(> #slides) > footer nav button { height: 46px; padding: 0 16px; border: 0; background: var(--band); color: var(--soft); }
+body:has(> #slides) > footer nav button:hover { background: var(--field); }
+body:has(> #slides) > footer nav [aria-current] { background: var(--panel); color: var(--ink); font-weight: 600; }
+body:has(> #slides) > footer > button { margin: 0; height: 46px; min-width: 92px; }
+.slide.all { padding: 20px 24px; background: var(--panel); }
+.slide.all h2 { font: 500 clamp(32px, 3.4vw, 52px)/1.04 var(--large); }
+.categories { columns: 5 210px; column-gap: 24px; }
+.categories h3 { font: 600 18px/1.2 var(--large); }
+.categories a { color: var(--ink) !important; font-size: 15px; }
+@media (max-width: 640px), (max-width: 1000px) and (orientation: portrait) {
+  .slide .telling { align-self: stretch; padding: 14px 16px 16px; border-top: 2px solid var(--seam); }
+  .slide .telling h2 { margin-bottom: 8px; font-size: 31px; }
+  .slide .telling > p { font-size: 16px; margin-bottom: 12px; }
+}
+#palette-tabs { gap: 1px; }
+#palette-tabs button { padding: 0 9px; border: 0; background: var(--field); font-size: 14px; }
+#palette-tabs [aria-pressed=true] { background: var(--part-of); color: var(--ink); }
+.palette { border-left: 2px solid var(--seam); }
+
+/* ---- Fields that stand alone, and the guide */
+#setup fieldset :is(select, input[type=text], textarea):not(.row *, .editor *), [role=tabpanel] select { border-color: transparent; background-color: var(--field); padding-left: 9px; }
+body:has(#strip) #places { bottom: 84px; }
+body:has(> #contents), body:has(> #book), body:has(#contents) { background: var(--panel); }
+#book { border-top: 2px solid var(--seam); }
+article + article { border-top: 2px solid var(--seam); }
+@media (max-width: 640px) { body:has(#strip) #places { bottom: 150px; } }
+
+/* ---- What a paper would set in its own type: formulas, the names of axes, captions */
+.formula, :is(#labels, .labels) :is(.axis, .mark), .plot .title, .walker .rule, #worked { font-family: var(--large); }
+.formula { font-size: 16px; line-height: 1.5; color: var(--ink); }
+#labels .axis { font-size: 17px; font-style: italic; font-weight: 500; }
+#labels .mark { font-size: 14px; font-style: italic; background: none; text-shadow: 0 0 3px var(--stage), 0 0 3px var(--stage), 0 0 6px var(--stage); }
+.plot .title { font-size: 14px; font-style: italic; }
+:is(h2, figcaption) { font: 600 16px/1.3 var(--large); }
+#card h2 { font-size: 19px; }
+.run .value { font-weight: 400; }
+
+/* ---- The run as its own spectrum: every step in the player has the colour of its cost on the surface. */
+#time.course { background: linear-gradient(90deg, transparent var(--fill), color-mix(in srgb, var(--panel) 72%, transparent) var(--fill)), var(--course); }
+#time.course::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--stage); }
+#time.course::-moz-range-thumb { box-shadow: 0 0 0 2px var(--stage); }
+
+/* ---- The tools below the picture, by what they do */
+#places .group { display: flex; gap: 1px; margin-right: 10px; }
+#places .group [aria-pressed=true]:hover { background: var(--part-of); }
+/* The scale at the right says the same with colours. */
+@media (min-width: 641px) { #stage:has(#depth:checked):has(#depth-scale) > #view #scale { display: none; } #stage:has(#depth:checked):has(#depth-scale) { --shade: 58px !important; } }
+@media (max-width: 640px) { #places .group { display: contents; } }
+
+/* ---- Its captions */
+#caption { position: absolute; left: 28px; right: 28px; bottom: 22px; max-width: 46em; margin: 0; color: var(--soft); font: 16px/1.4 var(--large); }
+#caption b { color: var(--ink); font-weight: 600; }
+.on-shelf #caption { display: none; }
+#picture #who { left: 28px; bottom: 84px; }
+#picture #fit { bottom: 84px; }
+#picture.on-data #fit { bottom: calc(50vh - min(28.5%, 44vh)); }
+article p i, article p var { font-family: var(--large); font-style: italic; }
+
+/* ---- The dark look: settings stand on a line instead of in a box, and no key is brighter than the picture */
+:root:not([data-theme=light]) {
+  & main:not(:has(> article)) { background: var(--seam); }
+  & main > #stage { background-color: var(--stage); }
+  & #setup .row, & .setting { background: none; border-bottom: 1px solid var(--line); margin-top: 0; padding-inline: 2px; }
+  & .setting { border-bottom: 0; }
+  & .setting > input[type=range] { background: linear-gradient(90deg, var(--accent, var(--strip)) var(--fill), var(--line) var(--fill)) 0 100% / 100% 2px no-repeat; }
+  & #setup input[type=range]:not(.setting > *) { background: linear-gradient(90deg, var(--accent, var(--strip)) var(--fill), var(--line) var(--fill)) 0 50% / 100% 2px no-repeat; }
+  & #setup .row > :is(input, select):hover, & .setting > input[type=number]:is(:hover, :focus) { background-color: var(--field); }
+  & :is(#setup, #setup fieldset) > select, & .walker select, & #setup fieldset :is(select, input[type=text], textarea):not(.row *, .editor *) { background-color: transparent; border-bottom: 1px solid var(--line); padding-left: 2px; }
+  & :is(#setup, #setup fieldset) > select:hover, & .walker select:hover { background-color: var(--field); }
+  & :is(#setup, fieldset) > select + .info { background: none; }
+  & #player #play, & .slide .player .play { background: var(--part-of); color: var(--ink); }
+  & #player #play:hover:not(:disabled) { background: var(--strip); color: var(--on-press); }
+  & #company .plus { background: var(--field); color: var(--ink); }
+  & #company .plus:hover { background: var(--part-of); }
+}
+
+/* The gradient sign stands upright: slanted, it runs into the letter after it. */
+i .upright { font-style: normal; margin-right: .04em; }
+
+/* ---- The note of a first visit: it says that there is a tour, and covers nothing */
+#tour-note { position: relative; display: flex; align-items: center; gap: 8px; margin: 0 -14px; padding: 9px 8px 9px 14px; background: var(--field); font-size: 14px; line-height: 1.35; }
+#tour-note::before { content: ""; position: absolute; right: 26px; top: -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: var(--field); }
+#tour-note p { flex: 1; margin: 0; }
+#tour-note button { height: 28px; background: var(--part-of); flex: none; }
+#tour-note button:last-child { background: none; width: 28px; padding: 0; }
+
+/* Beside each other the surfaces have the same signs as alone */
+.pane .labels .axis { font-size: 15px; font-style: italic; font-weight: 500; }
+.pane .labels .mark { font-size: 13px; font-style: italic; background: none; text-shadow: 0 0 3px var(--stage), 0 0 3px var(--stage), 0 0 6px var(--stage); }
+
+/* The last line of the introduction */
+.motto { font: italic 400 19px/1.4 var(--large); margin: 34px 0 4px; }

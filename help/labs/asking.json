@@ -1,0 +1,11 @@
+{
+  "ground": { "text": "The distribution of the points.", "options": {
+    "moons": "Two half circles. Only labels near the boundary are informative.",
+    "island": "A small cluster of one class lies far away behind the other class. A model that never asks there is confident and wrong.",
+    "fog": "On the right the labels are random. Queries there are wasted, although the model is always uncertain." } },
+  "kind": { "text": "The classifier that is trained on the labels.", "options": {
+    "hills": "A Gaussian process. Far from every label it reports high uncertainty.",
+    "net": "A linear model. It is also confident where it has no data, which misleads methods that rely on its uncertainty." } },
+  "count": "The number of labels it may query. Two are given at the start. The points you click are queried first.",
+  "seed": "Random seed of the points and of the method."
+}

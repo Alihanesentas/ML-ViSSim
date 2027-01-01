@@ -1,0 +1,171 @@
+{
+  "use": [
+    "common",
+    "schedule"
+  ],
+  "shape": {
+    "text": "The distribution of the two classes. The network has to learn the decision boundary between them.",
+    "options": {
+      "moons": "Two interleaving half circles. The boundary has to be curved.",
+      "circles": "A cluster with a ring around it. The boundary has to be closed.",
+      "squares": "XOR: opposite corners belong to the same class. No single line separates them.",
+      "spirals": "Two interleaving spirals. The hardest of these data sets.",
+      "clouds": "Two Gaussian clusters. One line is enough, so even a tiny network can do it.",
+      "own": "Points you draw or read from a table. It starts with the current ones."
+    }
+  },
+  "rows": "The number of training points. The validation points are generated in addition.",
+  "noise": "How far the points are moved at random. With much noise the classes overlap, and no model can classify every point correctly.",
+  "wrong": "The fraction of training points with the wrong label. A large network may memorize them.",
+  "data_seed": "Seed of the data. The same seed gives the same points again.",
+  "validation": "The fraction held out to choose the best epoch or the best network. Nothing is trained on it, but choosing by it makes its score slightly too good.",
+  "test": "The fraction held out until the end. Its score is unbiased as long as nothing was chosen by it. A small test set gives a noisy score.",
+  "split_seed": "Decides which points are in which set. The sixteen splits use the seeds around this number.",
+  ".own-feature:has(#own-feature)": {
+    "name": "Custom feature",
+    "text": "A formula of x1 and x2. Its value is an additional input of the network.",
+    "covers": "#own-feature, #add-feature"
+  },
+  "#add": "Adds a hidden layer, up to eight. Deeper networks can represent more complex functions but are harder to train.",
+  "activation": {
+    "text": "The nonlinearity of the neurons. Without it, a network with many layers could only learn a straight boundary.",
+    "options": {
+      "tanh": "S-shaped from −1 to 1. Smooth, and saturated at both ends.",
+      "sigmoid": "S-shaped from 0 to 1. Its derivative is small, so deep networks learn slowly with it.",
+      "relu": "0 below 0, x above. Trains quickly and gives boundaries with corners, but a neuron can get stuck at 0 (dead ReLU).",
+      "softplus": "A smooth version of ReLU.",
+      "sine": "Periodic. It can create stripes, also where the data has none."
+    }
+  },
+  ".own-feature:has(#own-activation)": {
+    "name": "Custom activation",
+    "text": "A formula of z, the weighted input of a neuron. All hidden neurons use it, and it is added to the list above.",
+    "covers": "#own-activation, #add-activation"
+  },
+  "beginning": {
+    "text": "The size of the initial weights. They are always random, because otherwise all neurons of a layer would learn the same.",
+    "options": {
+      "xavier": "Scaled by the size of both layers, so that the variance of the signals stays the same. Designed for tanh.",
+      "he": "Slightly larger, because ReLU sets half of the signal to 0.",
+      "small": "So small that hardly any signal gets through. The loss does not improve for a long time.",
+      "large": "So large that the neurons saturate or the training becomes unstable."
+    }
+  },
+  "seed": "Seed of the initial weights and of the order of the points. It alone can decide between a good and a poor result.",
+  "optimizer": {
+    "text": "The update rule of the weights. Choosing one also sets its usual learning rate.",
+    "options": {
+      "sgd": "Steps along the negative gradient, with the same rate for every weight.",
+      "momentum": "Adds a fraction of the previous steps to the current one.",
+      "nesterov": "Momentum with the gradient evaluated at the predicted next position.",
+      "sam": "Evaluates the gradient after a small ascent step and so prefers wide minima. It needs two gradients per step.",
+      "adagrad": "Smaller steps for weights that had large gradients. The steps can only shrink.",
+      "rmsprop": "Divides by a running root mean square of the gradient, so all weights move at a similar speed.",
+      "adadelta": "Derives the step size from the earlier steps.",
+      "rprop": "Uses only the sign of the gradient. It needs full batches.",
+      "adam": "Momentum combined with RMSProp. The usual choice.",
+      "adamw": "Adam with decoupled weight decay. It differs from Adam only with an L2 penalty.",
+      "nadam": "Adam with Nesterov momentum.",
+      "amsgrad": "Adam whose step size cannot grow again after a large gradient.",
+      "adamax": "Adam that divides by the largest recent gradient.",
+      "radam": "Adam with a correction for the first steps, when its estimates are still unreliable.",
+      "adabelief": "Large steps where the gradient is as predicted, small ones where it differs.",
+      "lion": "Every weight moves by exactly the learning rate. Only the sign is computed.",
+      "lamb": "Adam with steps scaled to the weight norm of each layer.",
+      "adafactor": "Similar to RMSProp, but stores far less. Made for very large networks.",
+      "muon": "Momentum with an orthogonalized update for each weight matrix. Recent, and fast for hidden layers.",
+      "ftrl": "Uses the sum of all past gradients. Known from click prediction."
+    }
+  },
+  "rate": "The step size. If it is too small, the network hardly learns. If it is too large, training oscillates or diverges. The best value depends on the optimizer. With a schedule it is the highest rate.",
+  "batch": "Points per step. Small batches give many cheap, noisy steps per epoch, large ones few accurate steps.",
+  "penalty": "L2 penalty on the weights. It gives a smoother boundary and reduces overfitting. If it is too large, the network underfits.",
+  "epochs": "How many times all points are used. More epochs fit the training points better, but from some epoch on often not the validation points.",
+  "#own-points .switch": {
+    "name": "Own points",
+    "text": "Click into the field to add a point, or drag to add many. The network is trained on exactly these.",
+    "options": {
+      "0": "Adds blue points.",
+      "1": "Adds orange points.",
+      "erase": "Removes points."
+    },
+    "covers": "#board-empty"
+  },
+  "#own-points .file": "A CSV table with two numeric columns and one with two classes. It is only read on your computer, and each column is scaled to the plot.",
+  "x1": {
+    "text": "The column on the x axis.",
+    "plain": true
+  },
+  "x2": {
+    "text": "The column on the y axis.",
+    "plain": true
+  },
+  "label": {
+    "text": "The column with the two classes.",
+    "plain": true
+  },
+  "#view .switch:has([name=show])": {
+    "name": "View",
+    "text": "All views show the same training run.",
+    "options": {
+      "net": "Every neuron with its output over the whole plane.",
+      "fold": "The input plane as transformed by each layer, until a straight line separates the classes.",
+      "space": "The loss surface around the training path, along the two directions with the most movement.",
+      "many": "The same training with 16 other initializations. It shows how much of the result was chance.",
+      "algorithms": "The same network with every optimizer, each with its usual learning rate.",
+      "split": "The training, validation and test sets, and how reliable the three scores are."
+    },
+    "covers": "#stages button"
+  },
+  "#view .toggle:has(#lights)": "Sends points through the network one at a time and shows the output of each neuron. A click on a point in the output sends that one. Nothing is trained.",
+  "#view .switch:has([name=look])": {
+    "name": "Look",
+    "text": "Changes only the drawing of the surface.",
+    "options": {
+      "clear": "Transparent, so the path is not hidden.",
+      "solid": "Opaque. It shows the shape better."
+    }
+  },
+  "#view .toggle:has(#depth)": "Colours the surface by the loss. The training stays the same.",
+  "#next": "Shows another one of the sixteen splits.",
+  "#view .switch:has([name=vary])": {
+    "name": "What varies",
+    "options": {
+      "split": "The same points split in 16 ways. The spread of the scores shows how misleading a single split can be.",
+      "start": "One split and 16 networks with different initial weights. The best one on the validation set is chosen, and its score there is usually too good."
+    }
+  },
+  "#places": {
+    "name": "Camera",
+    "options": {
+      "whole": "Resets the camera.",
+      "follow": "Keeps the current iterate in the centre."
+    }
+  },
+  "#player": {
+    "name": "Playback",
+    "text": "Moves through the epochs, which are already computed. Space plays, ← and → move one step, R returns to the start.",
+    "options": {
+      "best": "Goes to the epoch with the lowest validation loss. Stopping there is called early stopping."
+    },
+    "covers": "#speed"
+  },
+  "[role=tablist]": {
+    "name": "Below the picture",
+    "options": {
+      "tab-loss": "The cross-entropy, which also accounts for the confidence of the predictions. The two curves separate when overfitting starts.",
+      "tab-right": "The fraction of points classified correctly. It can stay constant while the loss still changes.",
+      "tab-slopes": "The gradient norm of each layer. If it is tiny in the first layers (vanishing gradient), they hardly learn."
+    }
+  },
+  "fieldset:has(> #features)": {
+    "text": "The inputs of the network. A suitable feature, such as x₁x₂ for XOR, can replace a whole layer. At least one always remains.",
+    "covers": "#features button",
+    "plain": true
+  },
+  "fieldset:has(> #layers)": {
+    "text": "Hidden layers and their neurons. More neurons allow a more complex boundary, but also more overfitting. The × removes a layer.",
+    "covers": "#layers input, #layers button"
+  },
+  "#film": "Plays the run once and saves it as a video file on your computer."
+}

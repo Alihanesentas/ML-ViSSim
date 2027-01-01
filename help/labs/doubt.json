@@ -1,0 +1,15 @@
+{
+  "world": { "text": "The system and its known equation.", "options": {
+    "swing": "A damped oscillation.",
+    "row": "The temperature along a greenhouse with two heating pipes." } },
+  "how": { "text": "The rule that chooses the position of the next measurement. Your own clicks replace it.", "options": {
+    "whole": "The position that reduces the total uncertainty of the curve the most.",
+    "unsure": "The position with the widest band. It is often at the edge and says little about the rest.",
+    "even": "Evenly spaced, independent of the earlier measurements.",
+    "chance": "A random position." } },
+  "count": "The number of measurements. Each position is chosen after the previous result. If you clicked positions, one measurement is made for each click.",
+  "noise": "Standard deviation of the measurement error. The model knows this value.",
+  "hidden": "Adds an effect that the equation does not contain: an external force on the oscillator, an open door in the greenhouse. At 0 the equation is complete.",
+  "seed": "Seed of the measurement errors.",
+  "trust": "The tolerance of the equation. A small value enforces it almost exactly. If the equation is incomplete, the band then becomes too narrow around a wrong solution."
+}
