@@ -24,9 +24,11 @@ LAYOUT = "(name) => { desk.layout = { row: [name, 'maths'], sizes: [3, 2] }; }"
 # The steps of a simulation: how many there are, and the same bar moved to a part of them.
 # A law with few terms has one.
 COUNT = """(name) => {
-    const inside = document.querySelector(`[data-screen=${name}] iframe`)?.contentDocument;
+    const frame = document.querySelector(`[data-screen=${name}] iframe`);
+    const inside = frame?.contentDocument;
     return !!inside?.body && !inside.body.hasAttribute("aria-busy")
-        && Number(inside.getElementById("time")?.max) > (name === "law" ? 0 : 1);
+        && (Number(inside.getElementById("time")?.max) > 1
+            || (name === "law" && !!frame.contentWindow.told?.()?.equations.length));
 }"""
 MOVE = """([name, part]) => {
     const bar = document.querySelector(`[data-screen=${name}] .own-bar input`);
