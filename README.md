@@ -30,14 +30,15 @@ The results are tested against PyTorch, scikit-learn, SciPy, NIST and exact solu
 ## The lab
 
 - **Models:** a formula of your own, a neural network, or a differential equation that is solved by a physics-informed network (PINN).
+  One cost adds up the data, equations and penalties.
 - **Data:** a CSV or Excel file, pasted cells, points you draw, or a rule with noise. One bar shares the rows out into training,
   validation and test.
 - **Screens:** features, predictions, loss, trajectory, math, residual of an equation, basins of attraction, clusters, outliers,
   PCA, UMAP and t-SNE. They are linked: what you point at in one is marked in the others.
 - **Checks:** gradient check, convergence, generalization, other initializations, cross-validation, and for equations the error
   against a numerical solver.
-- **Simulations:** optimizers, networks, reinforcement learning, generative models, evolution and time series open in the lab too, each with
-  the equations of its current step.
+- **One context:** every screen is calculated from your data, your model, its cost and its hyperparameters. Simulations of clustering,
+  decision boundaries, time series, diffusion and GANs run on your data too, each with the equations of its current step.
 
 | ![The lab in the light look](docs/images/lab-light.png) | ![A network that solves an equation wrongly, and the checks that say so](docs/images/lab-equation.png) | ![The lab on a phone](docs/images/lab-phone.png) |
 |---|---|---|
