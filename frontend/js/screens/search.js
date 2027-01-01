@@ -134,7 +134,7 @@ export const search = {
     return { show(now) {
       // Another model or other data make the trials of before useless. Other hyperparameters do not.
       const plan = desk.does.plan(), { walkers: [{ algorithm }], formula, loss, equations } = plan, next = JSON.stringify([algorithm, formula, loss, equations]);
-      if (next !== sign || now.table !== board?.table) { if (run) run.over = true; run = null; chosen = null; sign = next; ranges = rangesOf(); for (const one of ranges) one.on = ["learning_rate", "l2"].includes(one.name) || (!ranges.some(({ name }) => name === "learning_rate") && one === ranges[0]); } else for (const one of ranges) one.now = rangesOf().find(({ name }) => name === one.name)?.now;
+      if (next !== sign || now.table !== board?.table) { if (run) run.over = true; run = null; chosen = null; sign = next; ranges = rangesOf(); for (const one of ranges) one.on = ["learning_rate", "l2"].includes(one.name) || (!ranges.some(({ name }) => name === "learning_rate") && one === ranges[0] && one.name !== "memory"); } else for (const one of ranges) one.now = rangesOf().find(({ name }) => name === one.name)?.now;
       // What is changed meanwhile ends a search, and what it has found so far stays.
       if (run && !run.over && now.model !== board?.model) run.over = true;
       board = now;
