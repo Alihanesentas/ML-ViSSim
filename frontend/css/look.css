@@ -375,6 +375,11 @@ article + article { border-top: 2px solid var(--seam); }
 #stage .plot { --page: var(--stage); }
 #record:has(> figure) { padding-top: 12px; }
 
+/* The place under the pointer, in the corner of the axes */
+.place { position: absolute; pointer-events: none; padding: 1px 6px; background: color-mix(in srgb, var(--stage) 78%, transparent); color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.place span + span { margin-left: 12px; }
+.place i { font-family: var(--large); font-size: 14px; }
+
 /* The colour scale as beside a figure: framed, with a tick at every number */
 #depth-scale b { box-sizing: border-box; border: 1px solid var(--soft); }
 #depth-scale span { position: relative; padding-right: 3px; }
