@@ -382,6 +382,28 @@ body:has(#strip) #places { bottom: 84px; }
 #time.course::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--stage); }
 #time.course::-moz-range-thumb { box-shadow: 0 0 0 2px var(--stage); }
 
+/* ---- More about time: the moments above the bar, and what stands behind the key with three dots */
+#marks { position: absolute; z-index: 1; pointer-events: none; }
+#player #marks .moment { position: absolute; top: -8px; width: 11px; height: 8px; margin-left: -5px; padding: 0; background: var(--soft); clip-path: polygon(0 0, 100% 0, 50% 100%); pointer-events: auto; cursor: pointer; }
+#player #marks .moment:is(:hover, :focus-visible) { background: var(--ink); }
+/* A finger needs more room than the drawing has, but the picture above the bar needs it as well. */
+#marks .part { position: absolute; top: 0; bottom: 0; border: solid var(--ink); border-width: 0 2px; box-shadow: inset 0 3px var(--ink); }
+#marks .part[hidden] { display: none; }
+#time-panel { position: fixed; inset: auto; box-sizing: border-box; width: 380px; max-width: 100vw; margin: 0; padding: 0 16px 16px; border: 0; background: var(--panel); color: var(--ink); box-shadow: 0 0 0 2px var(--seam); overflow: auto; }
+#time-panel h2 { margin: 14px 0 8px; font: 600 16px/1.3 var(--large); }
+#time-panel .row-of { display: flex; flex-wrap: wrap; align-items: center; gap: 1px; }
+#time-panel .row-of button { height: 32px; padding: 0 12px; border: 0; background: var(--field); color: var(--ink); font-size: 14px; }
+#time-panel .row-of button:hover:not(:disabled), #time-panel .row-of [aria-pressed=true] { background: var(--part-of); }
+#time-panel .row-of button:disabled { color: var(--soft); opacity: .55; }
+#time-panel output { margin-left: 10px; color: var(--soft); font-variant-numeric: tabular-nums; }
+#time-panel ol { margin: 6px 0 0; padding: 0; list-style: none; }
+#time-panel li button { display: flex; align-items: baseline; gap: 12px; width: 100%; min-height: 32px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--grid); background: none; color: var(--ink); font-size: 14px; line-height: 1.3; text-align: left; }
+#time-panel li button:hover { background: var(--field); }
+#time-panel li b { flex: none; min-width: 78px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--soft); }
+#time-panel #earlier b { flex: 1; color: var(--ink); overflow-wrap: anywhere; }
+#time-panel #earlier span { flex: none; max-width: 45%; color: var(--soft); font-variant-numeric: tabular-nums; text-align: right; }
+#time-panel [aria-current=true] { background: var(--field); box-shadow: -8px 0 var(--field), 8px 0 var(--field); }
+
 /* ---- The tools below the picture, by what they do */
 #places .group { display: flex; gap: 1px; margin-right: 10px; }
 #places .group [aria-pressed=true]:hover { background: var(--part-of); }

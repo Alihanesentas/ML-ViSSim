@@ -1,8 +1,9 @@
 // A run that is a row of frames: asking for it, going through it, and taking a video of it.
 import { ApiError } from "./api.js";
 import { element } from "./format.js";
-import { $, clock, connectKeys, connectSteps, say } from "./page.js";
+import { $, clock, connectKeys, say } from "./page.js";
 import { fill } from "./slider.js";
+import { connectTime } from "./travel.js";
 
 /**
  * Asks for a run with the newest settings, one request at a time. What arrives while the settings have
@@ -61,7 +62,7 @@ export function player({ state, setFrame, last, pace }) {
     if (state.frame >= last()) setFrame(0);
     moving(true);
   }
-  return play;
+  return Object.assign(play, { rate: () => (state.run ? 1000 / pace() : 0) });
 }
 
 /** Puts the bar at a frame and says which step that is. While it plays, the bar moves without jumps. */
@@ -78,7 +79,7 @@ export function connectPlayer({ state, play, setFrame, fly }) {
   const goTo = (frame) => { play(false); setFrame(frame); }, turn = () => play(!state.playing);
   $("play").addEventListener("click", turn);
   $("reset").addEventListener("click", () => goTo(0));
-  connectSteps((by) => goTo(state.frame + by));
+  connectTime((by) => goTo(state.frame + by), { rate: play.rate });
   $("time").addEventListener("input", (event) => goTo(Math.round(event.target.valueAsNumber)));
   connectKeys({ " ": turn, ArrowRight: () => goTo(state.frame + 1), ArrowLeft: () => goTo(state.frame - 1), r: () => goTo(0) }, () => state.run, fly);
 }
