@@ -1,4 +1,4 @@
-"""The bar of the player shows the run as a spectrum: red is its highest value, violet its lowest."""
+"""The bar of the player shows the run as a spectrum: red is the highest value, violet the lowest."""
 
 import re
 
