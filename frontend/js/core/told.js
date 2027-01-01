@@ -42,11 +42,17 @@ export function numbered(text, given) {
 function open({ lead, rows, total, choice }) {
   return { lead, rows: rows.map((row, k) => rowOf(row, k, !total && !choice)), ...(total ? { total: { ...total, numbers: "" } } : {}) };
 }
-function rowOf({ text, value, given, numbers = "", words, best, below }, k, bare) {
+/** What a line says something about: the letter that stands for its value, and what the page or the backend has marked. */
+function markOf(text, key, mark) {
+  const [symbol] = text.match(/^[\p{L}_][\p{L}\p{Nd}_]*(?= = )/u) ?? [];
+  return { row: key, ...(symbol ? { symbol } : {}), ...mark };
+}
+function rowOf({ text, value, given, numbers = "", words, best, below, mark }, k, bare) {
   // The numbers stand in a line of their own if both together are too long for one. The formula is written larger. This
   // is asked with numbers of a usual length, so that a row stays as it is from step to
   // step, and all terms of a sum look alike.
   const usual = given && numbered(text, Object.fromEntries(Object.keys(given).map((name) => [name, 0.123])));
   const long = !!numbers || (!!given && 6.5 * text.replace(/_\d+/g, "i").replace(/[_ ]/g, "").length + 5 * usual.length > 155);
-  return { long, key: `${k} ${text}`, text, value: value ?? NaN, words, best, bare, given, numbers: given ? numbered(text, given) : numbers, ...(below ? { below: () => below.map(({ rows, total }) => ({ rows: rows.map((one, i) => rowOf(one, i, false)), total: total && { ...total, numbers: "" } })) } : {}) };
+  const key = `${k} ${text}`;
+  return { long, key, text, value: value ?? NaN, words, best, bare, given, ...(words ? {} : { mark: markOf(text, key, mark), uses: new Set(Object.keys(given ?? {})) }), numbers: given ? numbered(text, given) : numbers, ...(below ? { below: () => below.map(({ rows, total }) => ({ rows: rows.map((one, i) => rowOf(one, i, false)), total: total && { ...total, numbers: "" } })) } : {}) };
 }

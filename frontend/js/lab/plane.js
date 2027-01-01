@@ -16,6 +16,8 @@ const WIDE = 620, LEAST = 9;
 const LEVELS = 9;
 /** How many frames a trail goes back. */
 const TRAIL = 9;
+/** From so many pixels on, no dot is meant. */
+const REACH = 10;
 
 function ramp(part) {
   const RAMP = RAMPS[isLight() ? "light" : "dark"], at = Math.min(Math.max(part, 0), 1) * (RAMP.length - 1), low = Math.min(Math.floor(at), RAMP.length - 2);
@@ -66,7 +68,43 @@ export class LabPlane {
     if (!this.small && run.rules) this.#axes(colors);
     else withoutAxes(this.canvas);
     this.#write();
+    if (!this.small) this.#light(colors);
     if (cross) this.#cross(cross, colors);
+  }
+
+  /**
+   * The dot that is nearest to a place of the canvas, if it is near enough: { layer, i, at }. Of dots that are the same ones in every
+   * frame it also says how far this one has moved since the frame before.
+   */
+  near(run, k, x, y) {
+    let best = null, least = REACH;
+    run.frames[k].layers.forEach((number, l) => {
+      const layer = run.layers[number];
+      if (layer.kind !== "dots") return;
+      layer.at.forEach((place, i) => {
+        const [a, b] = this.at(place), away = Math.hypot(a - x, b - y);
+        if (away > least) return;
+        least = away;
+        const before = layer.trail && k ? run.layers[run.frames[k - 1].layers[l]] : null;
+        best = { layer, i, at: place, ...(before?.at?.length === layer.at.length ? { moved: Math.hypot(...before.at[i].map((v, n) => v - place[n])) } : {}) };
+      });
+    });
+    return best;
+  }
+
+  /** Rings around the places that are pointed at, here or in another view: `lit`. */
+  #light({ ink, stage }) {
+    const { pen } = this;
+    for (const place of this.lit ?? []) {
+      const at = this.at(place);
+      for (const [color, wide] of [[stage, 5], [ink, 2]]) {
+        pen.beginPath();
+        pen.arc(...at, 10, 0, 7);
+        pen.strokeStyle = rgba(color);
+        pen.lineWidth = wide;
+        pen.stroke();
+      }
+    }
   }
 
   /** The colour of one part: a number of the palette, a name, a shade from 0 to 1, or a tone from -1 to 1. */

@@ -142,11 +142,31 @@ button:hover:not(:disabled) { border-color: transparent; background: var(--part-
 #player button:hover:not(:disabled) { background: var(--part-of); }
 #player #play, #player #play:hover:not(:disabled) { width: 56px; background: var(--press); }
 #player #film { width: auto; margin: 0; padding: 0 14px; color: var(--ink); }
+#player #math-key { width: auto; margin: 0; padding: 0 14px; color: var(--ink); }
+#player #math-key[aria-pressed=true] { background: var(--part-of); }
 #time { height: 40px; margin: 0; background: repeating-linear-gradient(90deg, var(--panel) 0 1px, transparent 1px 10%), linear-gradient(90deg, var(--part-of) var(--fill), var(--band) var(--fill)); }
 #now { min-width: 104px; margin: 0; padding: 0 12px; }
 #player select { height: 40px; padding: 0 24px 0 10px; background-position: right 9px center; }
 #player > .info { margin: 0 12px 0 4px; }
 #labels { background: linear-gradient(var(--stage) 40%, transparent) top / 100% var(--shade, 58px) no-repeat; }
+
+/* ---- The equations of a step: a fold below the results, or a panel beside the picture. The page keeps its own columns and gets one more. */
+main.with-math { grid-auto-columns: 360px; }
+main.with-math > #math-beside { grid-column: -1 / span 1; grid-row: 1 / -1; position: sticky; top: 0; max-height: 100vh; margin: 0; padding: 14px 16px; border: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; background: var(--panel); }
+main.with-math > #math-beside > summary { margin-top: 0; color: var(--ink); }
+#math-beside > summary { font: 600 17px/1.3 var(--large); }
+#math-beside > summary span { margin-left: 8px; color: var(--soft); font: 400 13px Barlow, sans-serif; }
+
+/* ---- What belongs together lights up in every view */
+.plot.timed { cursor: ew-resize; touch-action: pan-y; }
+.plot.timed:focus-visible { outline-offset: -2px; }
+.plot.sorted path[data-line] { opacity: .18; }
+.plot.sorted path[data-line].lit { opacity: 1; stroke-width: 3; }
+.plot .tip .lit { font-weight: 700; }
+.of-dot { position: absolute; z-index: 2; max-width: 190px; padding: 5px 9px; background: var(--panel); box-shadow: 0 0 0 1px var(--seam); font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; pointer-events: none; }
+.of-dot :is(b, span) { display: block; }
+.of-dot b { font-weight: 600; }
+.of-dot i { color: var(--soft); font-family: var(--large); font-size: 14px; }
 
 /* ---- Numbers and lists */
 .pairs strong { font-weight: 500; }

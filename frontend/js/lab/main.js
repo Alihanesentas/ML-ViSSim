@@ -4,7 +4,9 @@ import { showChecked } from "../core/checked.js";
 import { onContext } from "../core/context.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
+import { chartTime } from "../core/linked.js";
 import { keyOf } from "./keys.js";
+import { lineKey, linkPlane, withLines } from "./links.js";
 import { LabPlane } from "./plane.js";
 import { $, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
@@ -86,7 +88,7 @@ function setFrame(frame) {
   showScores(now.scores);
   $("say").textContent = now.say;
   showAbout(now.facts);
-  tell(now.math, now.step);
+  tell(withLines(run, now.math), now.step);
   drawCharts(run, k);
 }
 
@@ -108,11 +110,11 @@ function drawCharts(run, k) {
     const kept = run.frames.filter((f) => f.marks[title] !== null && f.marks[title] !== undefined);
     const several = typeof kept[0]?.marks[title] === "object";
     const lines = (several ? Object.keys(kept[0].marks[title]) : [title]).map((one, i) => ({
-      name: one, color: COLORS[(several ? i : c) % COLORS.length],
+      name: one, key: lineKey(title, several ? one : undefined), color: COLORS[(several ? i : c) % COLORS.length],
       points: kept.map((f) => [f.step, several ? f.marks[title][one] : f.marks[title]]).filter(([, v]) => v !== null),
     }));
     host.children[c].setAttribute("aria-label", `${title} after every step`);
-    plot(host.children[c], { x: { title: "Step", range: [0, Math.max(run.frames.at(-1).step, 1)] }, y: { title: title[0].toUpperCase() + title.slice(1) }, lines, cursor: run.frames[k].step, tooltip: true, legend: several && lines.length < 4 });
+    plot(host.children[c], { x: { title: "Step", range: [0, Math.max(run.frames.at(-1).step, 1)] }, y: { title: title[0].toUpperCase() + title.slice(1) }, lines, cursor: run.frames[k].step, tooltip: true, legend: several && lines.length < 4, time: time(run.frames.map((f) => f.step)) });
   });
 }
 
@@ -153,6 +155,8 @@ async function showAll(run) {
 
 // A few frames are shown slowly, many of them in about twelve seconds.
 const play = player({ state, setFrame, last: lastFrame, pace: () => Math.min(900, 12000 / state.run.frames.length) / Number($("speed").value) });
+
+const time = chartTime({ state, play, setFrame });
 
 const flat = flatScene($("plane"));
 
@@ -348,6 +352,7 @@ function connect() {
   filmButton($("film"), filmOf, say);
   onTheme(redraw);
   readPlaces($("plane"));
+  linkPlane({ canvas: $("plane"), plane, name, now: () => state.shown, draw: () => state.shown && plane.draw(state.shown.run, state.shown.k, state.cross) });
   connectTabs(() => { redraw(); remember(); });
   if (lab.clicks) connectPlane();
   const watcher = new ResizeObserver(redraw);
