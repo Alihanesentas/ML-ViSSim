@@ -31,7 +31,7 @@ NETWORKS = {
     "squares": (0.06, (8, 8), 0.01, 120),
 }
 ROWS, FRAMES = 300, 60
-DIGITS, NEIGHBOURS, MAP_STEPS = 500, 12, 240
+DIGITS, NEIGHBOURS, MAP_STEPS, VOTES = 500, 12, 240, 15
 
 
 def small(values, most: float) -> str:
@@ -121,6 +121,20 @@ def apart(places, digit) -> float:
     return float((digit[near] != digit[:, None]).mean())
 
 
+def misnamed(x, digit, most: int) -> list[float]:
+    """For 1 to `most` neighbours: the share of digits that the vote of the nearest others misses."""
+    far = dimensions.squares(x)
+    np.fill_diagonal(far, np.inf)
+    near = digit[np.argsort(far, axis=1, kind="stable")[:, :most]]
+    found = []
+    for k in range(1, most + 1):
+        votes = (near[:, :k, None] == np.arange(10)).sum(axis=1)
+        # Of two with as many votes the one wins that has the nearest digit.
+        first = [next(one for one in row if many[one] == many.max()) for row, many in zip(near[:, :k], votes, strict=True)]
+        found.append(round(float((np.array(first) != digit).mean()), 4))
+    return found
+
+
 def digits() -> dict:
     """Handwritten digits of 64 pixels: the two main directions, and then UMAP from there."""
     kept = np.load(BACKEND / "services" / "data" / "digits.npz")
@@ -146,6 +160,7 @@ def digits() -> dict:
         "mean": packed(mean),
         "ways": packed(ways.T),
         "scale": round(float(2 / places.std(axis=0).max()), 6),
+        "wrong": misnamed(pixels / 16.0, digit, VOTES),
         "steps": sorted(shown),
         "path": packed(np.array(frames)),
         "apart": [round(apart(one, digit), 4) for one in frames],

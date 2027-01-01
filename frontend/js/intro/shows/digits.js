@@ -5,7 +5,7 @@ import { along, between as amid, drawn, FULL, nearest, ties, vote } from "../liv
 import { between, cage, flat, gentle, GROUPS, ink, inside, rgb, spaceOf, unpacked } from "../picture.js";
 import { Pad } from "./digits-pad.js";
 
-const SIDE = 8, PIXELS = SIDE * SIDE, ROW = 25, NEAR = 5, MOST = 15, TERMS = 3;
+const SIDE = 8, PIXELS = SIDE * SIDE, ROW = 25, NEAR = 5, MOST = 15, TERMS = 2;
 const BEGINS = 0.38, LASTS = 0.58; // the part of the time in which UMAP moves the digits
 const SETTLES = 0.06; // and the part of this way after which a new digit lies between its neighbours
 const LARGE = 64, REACH = 16;
@@ -203,8 +203,8 @@ export default async function digits({ frame, data, chosen, redraw, renew, view 
         const { terms, sum } = run.z[0], order = Array.from(terms.keys()).sort((a, b) => Math.abs(terms[b]) - Math.abs(terms[a])).slice(0, TERMS), rest = sum - order.reduce((all, j) => all + terms[j], 0);
         return [
           ...order.map((j) => ({ key: `pixel-${j}`, text: `p${small(1)},${small(j + 1)} (x${small(j + 1)} − x̄${small(j + 1)})`, numbers: `${fixed(ways[0][j], 3)} · (${fixed(row[j] / FULL, 3)} − ${fixed(mean[j], 3)})`, value: fixed(terms[j], 3) })),
-          { key: "rest", text: `The other ${PIXELS - TERMS} pixels`, value: fixed(rest, 3), words: true },
-          { key: "z1", text: "z₁ = Σⱼ p₁ⱼ (xⱼ − x̄ⱼ)", value: fixed(sum, 3) }, { key: "z2", text: "z₂ = Σⱼ p₂ⱼ (xⱼ − x̄ⱼ)", value: fixed(run.z[1].sum, 3) }, nearby,
+          { key: "z1", text: "z₁ = Σⱼ p₁ⱼ (xⱼ − x̄ⱼ)", numbers: `${order.map((j) => fixed(terms[j], 3)).join(" + ")} + ${fixed(rest, 3)} of the other ${PIXELS - TERMS}`, value: fixed(sum, 3) },
+          { key: "z2", text: "z₂ = Σⱼ p₂ⱼ (xⱼ − x̄ⱼ)", value: fixed(run.z[1].sum, 3) }, nearby,
         ];
       }
       const now = places(step);
