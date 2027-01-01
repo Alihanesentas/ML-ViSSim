@@ -2,6 +2,20 @@
 
 ## 0.4.0
 
+- **One context in the lab:** data, model, cost and hyperparameters are set once, and every screen is calculated from them. Each screen says
+  at its top what it uses. 16 simulations, among them clustering, decision boundaries, a diffusion model and a GAN, run on the data of the lab
+  and say what is missing if these do not fit. The others, such as a maze, stay pages of their own, with the equations of their steps.
+- **One cost:** a term for the data, differential equations and conditions with their weights, and penalties are added up. An equation is added
+  to any model, and the data term can be switched off. The line at the top always shows the model and its cost.
+- **What kind of model it is** is proven from its formula: linear or polynomial regression, logistic regression, or the weights in which it is
+  nonlinear. If the cost is quadratic in the weights, its exact minimum from the normal equations stands beside the training.
+- **Algorithms from the library** train the same model on the same cost. Particles and simplices are drawn on the cost surface.
+- **Gradient clipping, early stopping, and uniform, Gaussian, Xavier and He initial weights.**
+- **Model selection never sees the test rows.** Cross-validation used all rows before. Now it uses training and validation rows only, and a
+  button evaluates the chosen models on the test rows and counts how often that was done.
+- **Examples keep your table:** an example brings its model and cost to the table that is open, says which columns are missing, and can be undone.
+- **Faster:** a training asks for no cost or gradient twice, the cost surface is calculated only if a screen shows it, going back to a model
+  calculates nothing again, and a calculation stops as soon as something else is asked for.
 - **The lab on a phone:** one screen at a time fills the window, with the names of the others above it. The time, the settings, the library
   and the log stand at the foot, and the last three come from below and are pulled down again. The line at the top always speaks of
   the screen that is seen: the formula of the model, the data, or the name of a simulation.
