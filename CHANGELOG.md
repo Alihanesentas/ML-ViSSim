@@ -1,5 +1,13 @@
 # Changes
 
+## Unreleased
+
+- **The pictures of the introduction can be held:** dragging turns them, the wheel brings them nearer to the pointer, and with the right button or
+  Shift they move. On a phone two fingers do it, and one goes on turning the slides. From the front they look as before. Turned, a third calculated number
+  stands up: the probability of a class, the distance to a centre or the density that a clustering method goes by, the pheromone on a way, the steps of a fit
+  or of a diffusion behind each other. **Front view**, a double click or the key 0 brings the first view back.
+- **Comparison of models in the introduction:** pointing at a dot tells its model, its fold and its error.
+
 ## 0.5.0
 
 All pages have one look, the introduction is a slider with live pictures, and every screen can be dragged into the lab.
