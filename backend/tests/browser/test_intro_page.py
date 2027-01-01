@@ -66,7 +66,8 @@ def test_every_part_fits_the_window(open_at, size):
         if part:
             page.locator("#next").click()
         rests(page, part)
-        found = page.locator("#pages > section").nth(part).evaluate(
+        section = page.locator("#pages > section").nth(part)
+        found = section.evaluate(
             """(one) => {
                 const tall = [...one.querySelectorAll(".words, .screen .body:not(#table *)")];
                 const boxes = [".desk", ".words"].map((name) => one.querySelector(name));
