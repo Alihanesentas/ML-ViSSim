@@ -14,9 +14,10 @@ function save(text, type, name) {
 }
 
 /** One row for every point: which line it belongs to, and both of its numbers in full. */
-export function tableOf({ x, y, lines = [], dots = [] }) {
+export function tableOf({ x, y, lines = [], dots = [], table }) {
   const named = lines.map(({ name, points }) => [name, points]), clouds = named.length ? [] : dots.map(({ points }, k) => [dots.length > 1 ? `points ${k + 1}` : "points", points]);
-  const rows = [...named, ...clouds].flatMap(([name, points]) => points.map(([a, b]) => [quoted(name ?? ""), a, b ?? ""].join(",")));
+  // What lies beyond the frame is drawn at its edge, so such a chart brings its own numbers.
+  const rows = (table ? [["points", table]] : [...named, ...clouds]).flatMap(([name, points]) => points.map(([a, b]) => [quoted(name ?? ""), a, b ?? ""].join(",")));
   return `${["series", quoted(x.title || "x"), quoted(y.title || "y")].join(",")}\n${rows.join("\n")}\n`;
 }
 
