@@ -57,7 +57,6 @@ WATCHED = {
     "memory": Watched("error", "training", "the training error"),
     "making/flow": Watched("log-likelihood", "training points", "the log-likelihood", low=False),
     "making/vae": Watched("loss per point (ELBO)", "together", LOSS),
-    "patterns/hopfield": Watched("energy", None, "the energy"),
     "patterns/boltzmann": Watched("reconstruction error", None, "the reconstruction error"),
     "tables": Watched("error", "known entries (training)", "the training error"),
     "genes": Watched(
