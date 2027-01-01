@@ -97,7 +97,9 @@ export default async function rivals({ frame, data, chosen, redraw, renew, view 
       const y = top + tall * (k + 0.5), chosenOne = k === at.model, tone = toneOf(k), size = Math.min(tall * 0.3, 11), radius = narrow ? 3.6 : 4.6;
       if (chosenOne) { pen.fillStyle = ink("--ink", 0.07); pen.fillRect(box.from, y - tall / 2, box.to - box.from, tall); }
       pen.font = `${chosenOne ? 600 : 400} ${narrow ? 13 : 15}px Barlow, sans-serif`; pen.textAlign = "left"; pen.fillStyle = ink("--ink");
-      pen.fillText(labelOf(k), box.from + (narrow ? 15 : 20), y, left - box.from - 22);
+      const says = k > 0 && tall > 37 && time >= folds - 1e-6, side = box.from + (narrow ? 15 : 20);
+      pen.fillText(labelOf(k), side, says ? y - 7 : y, left - box.from - 22);
+      if (says) { pen.font = "400 13px Barlow, sans-serif"; pen.fillStyle = ink("--soft"); pen.fillText(verdict(against[k]), side, y + 10); }
       pen.fillStyle = ink(tone); pen.fillRect(box.from + 2, y - 1.5, narrow ? 9 : 12, 3);
       const shown = errors.slice(0, Math.ceil(time - 1e-6)), middle = mean(shown.length ? shown : errors.slice(0, 1));
       if (k && time >= folds - 1e-6) {
@@ -113,8 +115,7 @@ export default async function rivals({ frame, data, chosen, redraw, renew, view 
         dots.push({ x, y, model: k, fold: n });
       });
       pen.fillStyle = ink("--ink"); pen.fillRect(across(middle) - (strong === "mean" && chosenOne ? 2 : 1.25), y - size, strong === "mean" && chosenOne ? 4 : 2.5, 2 * size);
-      pen.font = `500 ${narrow ? 13 : 15}px Barlow, sans-serif`; pen.textAlign = "right"; pen.fillText(short(middle, 3), right + 50, y);
-      if (k && box.says) { pen.font = "400 13px Barlow, sans-serif"; pen.textAlign = "left"; pen.fillStyle = ink("--soft"); if (time >= folds - 1e-6) pen.fillText(verdict(against[k]), right + 62, y); }
+      pen.font = `500 ${narrow ? 13 : 15}px Barlow, sans-serif`; pen.textAlign = "right"; pen.fillText(middle < 100 ? middle.toFixed(3) : short(middle, 3), right + 50, y);
     });
     pen.textBaseline = "alphabetic";
     return { ...box, tall, dots };
@@ -138,7 +139,7 @@ export default async function rivals({ frame, data, chosen, redraw, renew, view 
   const modelAt = (x, y) => { const { from, to, top, bottom, tall } = boxes.errors; return x >= from && x <= to && y >= top && y < bottom ? Math.floor((y - top) / tall) : -1; };
   const inDegrees = (x, y) => { const box = boxes?.degrees; return box && x >= box.left - 4 && x <= box.right + 4 && y >= box.top && y <= box.bottom; };
   function rowAt(x, y, near) {
-    if (!room || y > room.bottom + near) return -1;
+    if (!room || x < room.left || x > room.right || y < room.top || y > room.bottom) return -1;
     const [xs, ys] = placesOf(given.noise);
     return xs.reduce((best, v, n) => { const far = Math.hypot(room.px(v) - x, room.py(ys[n]) - y); return far < best[1] ? [n, far] : best; }, [-1, near])[0];
   }
@@ -173,8 +174,7 @@ export default async function rivals({ frame, data, chosen, redraw, renew, view 
       room = axes({ ...sheet, high: edge }, { x: [-REACH, REACH], y: [-Math.max(tallest, 3.1), Math.max(tallest, 3.1)], names: ["x", "y"] });
       drawRows(at, strong);
       room.frame();
-      const from = narrow ? 10 : 20, says = until - from - names > 420;
-      const errors = { from, to: until - (narrow ? 8 : 14), left: from + names, top: edge + (narrow ? 4 : 10), right: until - (says ? 200 : narrow ? 62 : 72), bottom: high - (narrow ? 24 : 32), says };
+      const from = narrow ? 10 : 20, errors = { from, to: until - (narrow ? 8 : 14), left: from + names, top: edge + (narrow ? 4 : 10), right: until - (narrow ? 62 : 72), bottom: high - (narrow ? 24 : 32) };
       boxes = { errors: drawErrors(errors, passed, at, strong, narrow) };
       if (both) boxes.degrees = drawDegrees({ left: until + 42, top: edge + 10, right: wide - 28, bottom: high - 32 });
       if (!narrow) {
@@ -186,19 +186,17 @@ export default async function rivals({ frame, data, chosen, redraw, renew, view 
       }
     },
     course: () => ({ what: `the error of ${labelOf(model)} on every fold`, rows: [(time) => found[model].errors[clamp(Math.ceil(time * folds - 1e-6) - 1, 0, folds - 1)]] }),
-    look() {},
     told() { const at = now(); return `Fold ${at.fold + 1} of ${folds}, ${cuts[at.fold].newX.length} of ${count} rows held back`; },
 
     // ---- The calculation: one miss, the error of its fold, and whether the difference to the formula is more than luck
     sum() {
-      const { model: k, fold: f } = now(), { errors } = found[k], miss = told(k, f), n = (v) => (v < 0 ? `(${short(v, 3)})` : short(v, 3)), other = k || found.reduce((best, one, m) => (m && one.mean < found[best].mean ? m : best), 1), is = against[other];
+      const { model: k, fold: f } = now(), { errors } = found[k], miss = told(k, f), n = (v) => (v < 0 ? `(${short(v, 4)})` : short(v, 4)), other = k || found.reduce((best, one, m) => (m && one.mean < found[best].mean ? m : best), 1), is = against[other];
       return [
-        { key: "r", text: "r = p − y", numbers: `${short(miss.p, 3)} − ${n(miss.y)}, ${labelOf(k)} at x = ${short(miss.x, 3)}`, value: miss.off },
+        { key: "r", text: "r = p − y", numbers: `${short(miss.p, 4)} − ${n(miss.y)}, ${labelOf(k)} at x = ${short(miss.x, 3)}`, value: miss.off },
         { key: "rmse", text: "e = √mean(r²)", numbers: `√(${short(miss.sum, 4)} / ${miss.held}), the rows of fold ${f + 1}`, value: errors[f] },
-        { key: "mean", text: "ē = mean(e)", numbers: `(${errors.map((v) => short(v, 3)).join(" + ")}) / ${folds}`, value: found[k].mean },
-        { key: "interval", text: "d = ē − ē of a sin(b x)", numbers: `${short(found[other].mean, 4)} − ${short(found[0].mean, 4)}, ${labelOf(other)}`, value: is.mean },
-        { key: "interval", text: "± t · s · √(1/K + n₂/n₁)", numbers: `${short(is.likely, 3)} · ${short(Math.sqrt(is.spread), 3)} · √(1/${folds} + 1/${folds - 1})`, value: is.wide },
-        { key: "interval", words: true, text: verdict(is)[0].toUpperCase() + verdict(is).slice(1), numbers: is.low <= 0 && is.high >= 0 ? "The interval of d holds 0" : "The interval of d does not hold 0", value: `${short(is.low, 3)} … ${short(is.high, 3)}` },
+        { key: "mean", text: "ē = mean(e)", numbers: `(${errors.map((v) => short(v, 4)).join(" + ")}) / ${folds}`, value: found[k].mean },
+        { key: "mean", text: "d = ē − ē of a sin(b x)", numbers: `${short(found[other].mean, 4)} − ${short(found[0].mean, 4)}, ${labelOf(other)}`, value: is.mean },
+        { key: "interval", text: "d ± t · s · √(1/K + n₂/n₁)", numbers: `${n(is.mean)} ± ${short(is.likely, 4)} · ${short(Math.sqrt(is.spread), 4)} · √(1/${folds} + 1/${folds - 1}): ${verdict(is)}`, value: `${short(is.low, 3)} … ${short(is.high, 3)}` },
       ];
     },
     lit(key) { lit = key; redraw(); },

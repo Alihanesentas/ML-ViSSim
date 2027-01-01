@@ -258,7 +258,7 @@ def order_of(count: int) -> list[int]:
 
 
 def said_by(name: str, given: dict, rows: Rows, cut, split: int = 0) -> np.ndarray:
-    """What a ready model with these settings says at every row, after it has learned from one part."""
+    """What a ready model with these settings says at every row, after it has learned from some."""
     seen, _new = cut
     x = fair_test.scaled(rows, seen).columns["x"][:, None]
     shift, size = rows.y[seen].mean(), rows.y[seen].std() or 1
@@ -274,7 +274,7 @@ def error_with(name: str, given: dict, rows: Rows, cut, split: int = 0) -> tuple
 
 
 def rivals() -> dict:
-    """What the comparison needs to go on in the page: the shuffled rows, and the errors it starts with."""
+    """What the comparison needs in the page: the shuffled rows, and the errors it starts with."""
     rows, test = known_rows(), fair_test.Test(folds=5, rounds=1, scaled=False)
     cuts = fair_test.splits(rows.y, test)
     found = {
