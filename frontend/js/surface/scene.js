@@ -120,7 +120,7 @@ export class Scene {
       this.draw();
     });
     const look = (event) => {
-      this.pointer = event.type === "pointermove" && event.pointerType !== "touch" && !event.buttons ? event : null;
+      this.pointer = (event.type === "pointermove" || event.type === "wheel") && event.pointerType !== "touch" && !event.buttons ? event : null;
       this.#hover();
     };
     for (const kind of ["pointermove", "pointerleave", "pointerdown", "wheel"]) canvas.addEventListener(kind, look, { passive: true });
@@ -887,7 +887,7 @@ export class Scene {
     this.#dispose();
     this.#drawLabels();
     const writing = this.#writeNote(ms);
-    if (this.pointer) this.#hover();
+    if (this.near) this.#hover();
     this.ondrawn?.(ms);
     return morphing || moving || rolling || swinging || writing;
   }
@@ -949,11 +949,38 @@ export class Scene {
   }
 
   /** The step next to the mouse: its numbers appear over it, unless a click has opened them. Right on it, its dot can be clicked. */
+  // At close range, prefer the visible active ball closest to the centre.
+  #zoomStep(width, height, zoom) {
+    if (zoom <= 1.5 || !this.grid || this.swarm || this.note.shown || this.morphing) return null;
+    let best = null, distance = Infinity;
+    for (const [i, walker] of (this.walkers ?? []).entries()) {
+      if (!walker.ball.visible || !walker.places.length) continue;
+      const k = Math.min(Math.floor(this.time), walker.steps, walker.places.length - 1);
+      if (k < 0 || !this.runs[i]) continue;
+      const at = this.#stepOnScreen(walker, k);
+      if (!at || at[0] < 0 || at[0] > width || at[1] < 0 || at[1] > height) continue;
+      const d = Math.hypot(at[0] - width / 2, at[1] - height / 2);
+      if (d < distance) {
+        distance = d;
+        best = { i, k, at, far: 0, strength: Math.min(1, (zoom - 1.5) / 0.8) };
+      }
+    }
+    return best;
+  }
+
   #hover() {
-    const { note, near, canvas, pointer } = this, next = pointer ? this.#stepAt(pointer, NEAR) : null, step = next?.far < 15 ? next : null, open = next && note.shown?.i === next.i && note.shown.k === next.k;
+    const { note, near, canvas, pointer } = this;
+    const { clientWidth: width, clientHeight: height } = canvas;
+    const zoom = this.view === "2d" ? this.camera.zoom : FAR / this.camera.position.distanceTo(this.cameras.turning.target);
+    const hit = pointer ? this.#stepAt(pointer, NEAR) : null;
+    const next = hit ?? (pointer ? this.#zoomStep(width, height, zoom) : null);
+    const step = hit?.far < 15 ? hit : null;
     canvas.classList.toggle("on-step", !!step);
     note.point(step?.at ?? null);
-    near.show(next && !open ? { ...next, run: this.runs[next.i] } : null, { width: canvas.clientWidth, covers: [...(this.covers ?? []), ...(this.said ?? [])] });
+    const open = next && note.shown?.i === next.i && note.shown.k === next.k;
+    near.show(next && !open ? { ...next, run: this.runs[next.i] } : null, {
+      width, height, zoom, covers: [...(this.covers ?? []), ...(this.said ?? [])],
+    });
   }
 
   /** Whether the surface stands between a place on it and the viewer. */
