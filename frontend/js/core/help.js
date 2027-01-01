@@ -7,7 +7,7 @@ import { drawing, element } from "./format.js";
 const ROOT = new URL("../../help/", import.meta.url);
 const CONTROLS = "input, select, textarea, button, [role=textbox]";
 /** What says itself what it does, or says it already in its title. */
-const PLAIN = "#tour, #theme, #no-table, .words *, .pages *, .way *, #company *, .remove, .leave, #time, #play, #reset, #back, #step, #cancel, .info, #ends *, #log *, #maps *, #plan *, #strip *, #tiles *";
+const PLAIN = ".run-actions *, .saved-tabs *, .desk *, .desk-launch, .exit-view, .restore-tools, #tour, #theme, #no-table, .words *, .pages *, .way *, #company *, .remove, .leave, #time, #play, #reset, #back, #step, #cancel, .info, #ends *, #log *, #maps *, #plan *, #strip *, #tiles *";
 const MARGIN = 10, GAP = 8, SOON = 140, MANY = 8, TALLEST = 460;
 
 const box = element("div", { id: "info", role: "tooltip", hidden: true });

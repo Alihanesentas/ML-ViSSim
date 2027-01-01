@@ -63,7 +63,8 @@ def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F81
     page.goto(f"{address}simulations.html")
     expect(page.locator("#way li")).to_have_count(10)
     page.wait_for_load_state("networkidle")  # the server does not like half a picture
-    page.get_by_role("link", name="Introduction in ten steps").click()
+    page.locator(".learn-menu summary").click()
+    page.get_by_role("link", name="Start learning path").click()
     way, wide = page.locator(".way"), page.viewport_size["width"]
     # Every example is opened once by somebody with a large window, the first three also on a phone.
     last = 10 if wide > 640 else 3
@@ -140,6 +141,7 @@ def test_the_tour_comes_once_and_can_be_asked_for(visitor, address):  # noqa: F8
     page.goto(f"{address}index.html")
     finished(page)
     expect(page.get_by_role("dialog")).to_have_count(0)
+    page.locator(".learn-menu summary").click()
     page.get_by_role("button", name="Tour").click()
     expect(page.get_by_role("dialog")).to_contain_text("1 of 6")
     page.keyboard.press("Escape")

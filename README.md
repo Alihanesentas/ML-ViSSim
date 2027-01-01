@@ -21,11 +21,34 @@
 Every page computes its results while you watch, from the parameters you set. You can step through the computation, read all
 values, and export the data and the algorithms as a notebook.
 
+## Try the workspace
+
+On macOS, open `Start-Lab.command` or run `python3 start.py --library` from the repository.
+Use Python 3.12 or newer. The first launch installs dependencies inside `backend/.venv`.
+The launcher opens the library in your browser. Keep its terminal open until you finish.
+
+- Press Cmd+K or Ctrl+K to look up a simulation or tool. Learn opens the intro, the learning path, the guide and the page tour.
+- On a lab page, click a chart to pause at its nearest recorded step. Choose **Save run**, name the experiment, then change a numeric control. Choose **Compare** to inspect the readings and changed controls. Match the step numbers before interpreting changes.
+- Saved tabs hold URL settings and a snapshot of displayed readings for this session. They do not include uploaded tables or model checkpoints. Opening a saved tab recomputes the run.
+- Drag a number sideways to adjust it. Hold Shift for precision. Double-click to type. Undo and redo cover the shared numeric sliders. Keyboard shortcuts are suspended while typing.
+- In Tools, choose a visible chart to pin a copy. On desktop the settings remain available. Escape exits split, presentation and full-screen views.
+
+### Standalone workspace example
+
+With Node 22.12+ and esbuild on PATH, run `python3 preview/build.py`. Open
+`ML-ViSSim-Lab.html` in a modern browser. The demo reuses the lab interface with
+a small local linear regression engine. It works offline. Other simulations linked
+from this example open the published site, which may be an earlier version.
+
+Use `node --test tests/lab.test.mjs` for regression checks and
+`node preview/benchmark.mjs` for timings. The benchmark checks chart data equivalence
+before measuring initial preparation and reuse. Timings exclude DOM layout and painting.
+
 ## Pages
 
-| [![Optimizers on a cost surface](frontend/assets/gallery/index.webp)](https://alihanesentas.github.io/ML-ViSSim/) | [![Neural network (MLP)](frontend/assets/gallery/network.webp)](https://alihanesentas.github.io/ML-ViSSim/network.html) | [![PINN equation solver](frontend/assets/gallery/equations.webp)](https://alihanesentas.github.io/ML-ViSSim/playground.html?goal=solve) |
+| [![Optimization lab](frontend/assets/gallery/index.webp)](https://alihanesentas.github.io/ML-ViSSim/) | [![Neural network (MLP)](frontend/assets/gallery/network.webp)](https://alihanesentas.github.io/ML-ViSSim/network.html) | [![PINN equation solver](frontend/assets/gallery/equations.webp)](https://alihanesentas.github.io/ML-ViSSim/playground.html?goal=solve) |
 |---|---|---|
-| **[Optimizers on a cost surface](https://alihanesentas.github.io/ML-ViSSim/)**<br>36 optimizers on a 3D cost surface, from gradient descent to CMA-ES, or an update rule you type in. | **[Neural network (MLP)](https://alihanesentas.github.io/ML-ViSSim/network.html)**<br>The output of every neuron at every epoch, and how the layers transform the input plane. | **[PINN equation solver](https://alihanesentas.github.io/ML-ViSSim/playground.html?goal=solve)**<br>Type a differential equation. A physics-informed network solves it and is compared with a numerical solver. |
+| **[Optimization lab](https://alihanesentas.github.io/ML-ViSSim/)**<br>36 optimizers on a 3D cost surface, from gradient descent to CMA-ES, or an update rule you type in. | **[Neural network (MLP)](https://alihanesentas.github.io/ML-ViSSim/network.html)**<br>The output of every neuron at every epoch, and how the layers transform the input plane. | **[PINN equation solver](https://alihanesentas.github.io/ML-ViSSim/playground.html?goal=solve)**<br>Type a differential equation. A physics-informed network solves it and is compared with a numerical solver. |
 | [![Diffusion model](frontend/assets/gallery/diffusion.webp)](https://alihanesentas.github.io/ML-ViSSim/diffusion.html) | [![Transformer attention](frontend/assets/gallery/attention.webp)](https://alihanesentas.github.io/ML-ViSSim/attention.html) | [![Q-learning and SARSA](frontend/assets/gallery/maze.webp)](https://alihanesentas.github.io/ML-ViSSim/maze.html) |
 | **[Diffusion model](https://alihanesentas.github.io/ML-ViSSim/diffusion.html)**<br>A denoising network generates a shape, a word or your own drawing from noise. | **[Transformer attention](https://alihanesentas.github.io/ML-ViSSim/attention.html)**<br>A small transformer trained in the browser, with the attention weights of every head. | **[Q-learning and SARSA](https://alihanesentas.github.io/ML-ViSSim/maze.html)**<br>Agents learn a maze. Click to place walls and see the values change. |
 

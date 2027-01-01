@@ -1,3 +1,4 @@
+import { samples } from "./samples.js";
 // One small line and scatter chart, drawn as SVG at the size of its element.
 import { drawing, short } from "./format.js";
 
@@ -34,6 +35,7 @@ function folded(text, width) {
  *   references: [{ axis: "x" | "y", at, name, top? }],
  *   legend: whether the names of the lines stand above them
  *   cursor, tooltip: whether hovering reads the lines out
+ *   seek: optional callback for clicks at the nearest recorded x value
  * }
  */
 export function plot(svg, spec) {
@@ -188,10 +190,23 @@ function addTooltip(svg, spec, lines, x, y, width, height, edge) {
   const layer = drawing("g", { class: "tip", visibility: "hidden" });
   const hit = drawing("rect", { x: edge.left, y: edge.top, width: width - edge.left - edge.right, height: height - edge.top - edge.bottom, fill: "transparent" });
   svg.append(layer, hit);
+  let lookup;
   hit.addEventListener("pointerleave", () => layer.setAttribute("visibility", "hidden"));
+  function atPointer(event) {
+    lookup ??= samples(lines);
+    const bounds = svg.getBoundingClientRect();
+    return lookup(x.back((event.clientX - bounds.left) * width / bounds.width));
+  }
+  if (spec.seek) {
+    hit.style.cursor = "crosshair";
+    hit.append(drawing("title", {}, "Jump to a recorded step"));
+    hit.addEventListener("click", event => {
+      const {at} = atPointer(event);
+      if (Number.isFinite(at)) spec.seek(at);
+    });
+  }
   hit.addEventListener("pointermove", (event) => {
-    const at = Math.round(x.back(event.clientX - svg.getBoundingClientRect().left));
-    const rows = lines.map(({ name, color, points }) => ({ name, color, point: points.find((p) => p[0] === at) })).filter((r) => r.point);
+    const {at, rows} = atPointer(event);
     if (!rows.length) return;
     const texts = [`${spec.x.title} ${at}`, ...rows.map((r) => `${r.name}: ${r.point[1] > 0 || !spec.y.log ? short(r.point[1]) : "0"}`)];
     const boxWidth = Math.max(...texts.map((t) => t.length)) * 6.6 + 34, boxHeight = texts.length * 18 + 10;

@@ -1,3 +1,5 @@
+import { seriesFor } from "./series.js";
+import { bendCurve } from "./curve.js";
 // The page of all labs. What there is to set, to see and to say comes from the backend: backend/labs.
 import { ApiError, get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
@@ -14,7 +16,7 @@ import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 
 const name = new URLSearchParams(location.search).get("page") ?? "curves";
-const MOST_ADDED = 60, DRAWN = 40;  // a drawn curve is kept at 41 places
+const MOST_ADDED = 60;
 const plane = new LabPlane($("plane"));
 const state = { lab: null, plan: null, table: null, run: null, frame: 0, playing: false, cross: null };
 
@@ -86,18 +88,20 @@ const COLORS = ["var(--run-1)", "var(--run-2)", "var(--run-3)", "var(--run-4)", 
 
 function drawCharts(run, k) {
   if (!$("panel-all").hidden) return showAll(run);
-  const names = [...new Set(run.frames.flatMap((f) => Object.keys(f.marks)))], host = $("charts");
-  while (host.children.length > names.length) host.lastChild.remove();
-  while (host.children.length < names.length) host.append(drawing("svg", { id: `chart-${host.children.length}`, role: "img" }));
-  names.forEach((title, c) => {
-    const kept = run.frames.filter((f) => f.marks[title] !== null && f.marks[title] !== undefined);
-    const several = typeof kept[0]?.marks[title] === "object";
-    const lines = (several ? Object.keys(kept[0].marks[title]) : [title]).map((one, i) => ({
-      name: one, color: COLORS[(several ? i : c) % COLORS.length],
-      points: kept.map((f) => [f.step, several ? f.marks[title][one] : f.marks[title]]).filter(([, v]) => v !== null),
-    }));
+  const charts = seriesFor(run.frames), host = $("charts");
+  const seek = step => {
+    if (run !== state.run) return;
+    const index = run.frames.findIndex(frame => frame.step === step);
+    if (index < 0) return;
+    play(false);
+    setFrame(index);
+  };
+  while (host.children.length > charts.length) host.lastChild.remove();
+  while (host.children.length < charts.length) host.append(drawing("svg", { id: `chart-${host.children.length}`, role: "img" }));
+  charts.forEach(({ title, several, lines: data }, c) => {
+    const lines = data.map((line, i) => ({ ...line, color: COLORS[(several ? i : c) % COLORS.length] }));
     host.children[c].setAttribute("aria-label", `${title} after every step`);
-    plot(host.children[c], { x: { title: "Step", range: [0, Math.max(run.frames.at(-1).step, 1)] }, y: { title: title[0].toUpperCase() + title.slice(1) }, lines, cursor: run.frames[k].step, tooltip: true, legend: several && lines.length < 4 });
+    plot(host.children[c], { x: { title: "Step", range: [0, Math.max(run.frames.at(-1).step, 1)] }, y: { title: title[0].toUpperCase() + title.slice(1) }, lines, cursor: run.frames[k].step, tooltip: true, seek, legend: several && lines.length < 4 });
   });
 }
 
@@ -210,7 +214,8 @@ async function readFile() {
 // ---- Points of a person
 
 function click(at) {
-  const { plan } = state, [x, y] = plane.at(at);
+  const plan = { ...state.plan, added: [...state.plan.added] };
+  const [x, y] = plane.at(at);
   const near = plan.added.findIndex((one) => { const [a, b] = plane.at(one); return Math.hypot(a - x, b - y) < 9; });
   if (near >= 0) plan.added.splice(near, 1);
   else {
@@ -221,22 +226,11 @@ function click(at) {
   adopt(plan, undefined);
 }
 
-/** A curve drawn by hand replaces what was there before, at the places it goes over. */
 function bend(path) {
-  const { plan } = state, [left, , right] = state.run.frames.at(-1).box, [low, high] = state.lab.draws;
-  const wide = (right - left) / DRAWN, spot = ([x]) => Math.min(Math.max(Math.round((x - left) / wide), 0), DRAWN);
-  const kept = new Map(plan.added.map((one) => [spot(one), one[1]]));
-  let before = null;
-  for (const one of path) {
-    const now = spot(one), y = Math.min(Math.max(one[1], low), high);
-    // A quick hand leaves gaps, which are filled with a straight line.
-    const [from, height] = before ?? [now, y];
-    for (let k = 0; k <= Math.abs(now - from); k++) kept.set(from + Math.sign(now - from) * k, height + ((y - height) * k) / Math.max(Math.abs(now - from), 1));
-    before = [now, y];
-  }
-  plan.added = [...kept].sort(([a], [b]) => a - b).map(([k, y]) => [left + k * wide, y].map((v) => Number(v.toFixed(3))));
-  adopt(plan, undefined);
+  const added = bendCurve(state.plan.added, path, state.run.frames.at(-1).box, state.lab.draws);
+  adopt({ ...state.plan, added }, undefined);
 }
+
 
 function connectDrawing(canvas, here) {
   let path = null;

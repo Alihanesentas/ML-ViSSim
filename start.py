@@ -65,7 +65,8 @@ def free_port() -> int:
 def main() -> None:
     if sys.version_info < (3, 12):  # noqa: UP036, older ones do start this file
         raise SystemExit(f"ML-ViSSim needs Python 3.12 or newer. This is {sys.version.split()[0]}.")
-    if is_ready(USUAL_PORT):
+    library = "--library" in sys.argv
+    if not library and is_ready(USUAL_PORT):
         print("ML-ViSSim is running already.")
         webbrowser.open(f"http://127.0.0.1:{USUAL_PORT}")
         return
@@ -82,7 +83,7 @@ def main() -> None:
             time.sleep(0.2)
         address = f"http://127.0.0.1:{port}"
         print(f"ML-ViSSim runs at {address}\nPress Ctrl+C here to stop it.")
-        webbrowser.open(address)
+        webbrowser.open(address + ("/simulations.html" if library else ""))
         backend.wait()
     except KeyboardInterrupt:
         pass

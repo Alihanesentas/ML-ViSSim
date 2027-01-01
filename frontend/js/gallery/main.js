@@ -1,3 +1,5 @@
+import { learn } from "../core/learn.js";
+import { matchesExperiment } from "../core/search.js";
 // All simulations in pictures. It needs no backend, so it is there at once.
 import { isLight, onTheme } from "../core/theme.js";
 import { element } from "../core/format.js";
@@ -69,3 +71,40 @@ if (seen > 0 && seen < WAY.length) {
 }
 // The cards came after the page, so a link to a part of it has to look again.
 if (location.hash === "#simulations") document.querySelector("#simulations").scrollIntoView();
+
+
+document.querySelector(".actions").prepend(learn("guide.html", null, on));
+const search = document.querySelector("#find-lab"), results = document.querySelector("#matches");
+function searchLibrary() {
+  const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  results.hidden = !terms.length;
+  results.replaceChildren();
+  if (!terms.length) { show(groups[0][1][0]); return; }
+  const found = groups.flatMap(([topic, pages]) => pages.filter(page => matchesExperiment(search.value,page,topic))
+    .map(page => [topic,page]));
+  results.append(element("p",{role:"status"},found.length ? `${found.length} results` : "No matches. Try a broader topic or clear the search."));
+  for (const [topic,page] of found) {
+    const preview = () => show(page);
+    results.append(element("a",{href:page[0],onfocus:preview,onpointerenter:preview},page[1],element("small",{},topic)));
+  }
+  if (found.length) show(found[0][1]);
+}
+search.oninput = searchLibrary;
+search.onkeydown = e => {
+  if (e.key === "Enter") results.querySelector("a")?.click();
+  if (e.key === "ArrowDown" && results.querySelector("a")) {
+    e.preventDefault();
+    results.querySelector("a").focus();
+  }
+};
+results.onkeydown = e => {
+  if (e.key === "Escape") { search.focus(); search.select(); }
+  if (!["ArrowDown","ArrowUp"].includes(e.key)) return;
+  e.preventDefault();
+  const next = e.key === "ArrowDown" ? e.target.nextElementSibling : e.target.previousElementSibling;
+  if (next?.matches("a")) next.focus();
+  else search.focus();
+};
+document.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); search.select(); search.focus(); }
+});
