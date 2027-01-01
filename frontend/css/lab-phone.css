@@ -189,3 +189,18 @@
   :where([data-lab]) .screen:not(.full) > .body:not(:has(> .whole, > .cells), .page) { margin-right: 104px; }
   :where([data-lab]) .goods .tiles { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 }
+
+.screen[data-screen=training] .render-quality { display: none; }
+
+@media (pointer: coarse) and (hover: none) {
+  @media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
+    .screen[data-screen=training] .render-quality {
+      display: block;
+      position: absolute;
+      z-index: 1;
+      inset: 8px auto auto 8px;
+      min-height: 44px;
+      font-size: 14px;
+    }
+  }
+}
