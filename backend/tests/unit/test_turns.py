@@ -33,7 +33,8 @@ def test_whoever_gives_no_number_is_never_stopped(text):
 
 
 def test_a_training_stops_when_the_page_asks_again(client):
-    body = {"formula": "a + b*x", "data": {"formula": "x", "rows": 30}, "steps": 20}
+    body = {"formula": "a + b*x", "loss": "(p - y)^2", "steps": 20}
+    body["data"] = {"formula": "x", "rows": 30}
     body["walkers"] = [{"algorithm": "Adam", "settings": {}}]
     send = lambda n: client.post("/run_playground", json=body, headers={"X-Turn": f"p:{n}"})  # noqa: E731
     assert send(2).status_code == 200
