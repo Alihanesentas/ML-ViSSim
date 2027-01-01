@@ -425,7 +425,7 @@ MEANING = Lab(
         ),
         Example(
             "Learning rate fifty times larger",
-            "The loss ends far above that of the usual rate, and less than half of the analogies are solved. With the usual rate it is all 24.",
+            "After 15 epochs the loss is 2.6 instead of 1.5, and 9 of the 24 analogies are solved instead of all.",
             "skip",
             {"rate": 5},
         ),
