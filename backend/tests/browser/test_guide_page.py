@@ -2,7 +2,7 @@
 
 import pytest
 from playwright.sync_api import expect
-from test_page import SEEN, address, alone, browser, inside  # noqa: F401
+from test_page import SEEN, address, alone, browser  # noqa: F401
 
 PHONE = {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}
 DESK = {"viewport": {"width": 1440, "height": 900}}
@@ -41,8 +41,6 @@ def test_the_guide_has_contents_and_a_list_of_words_and_fits(visit, settings):
 def test_an_example_opens_with_its_part_beside_it(visit):
     page = visit("guide.html")
     page.locator("#holes .open a").nth(1).click()
-    # The lab opens it, and the part stands beside it there as well.
-    page = inside(page)
     page.wait_for_function(IDLE)
     beside = page.locator(".beside")
     expect(beside.locator("h2")).to_have_text("Matrix factorization")
