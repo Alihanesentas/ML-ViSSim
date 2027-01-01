@@ -223,7 +223,7 @@ def test_the_list_leads_to_every_page(page, address):  # noqa: F811
     page.locator(".pages details summary", has_text="Reinforcement learning").click()
     links.get_by_text("Multi-armed bandits").click()
     page.wait_for_url("**/lab.html?page=bandits")
-    expect(page.locator("h1")).to_have_text("Multi-armed bandits")
+    expect(page).to_have_title(re.compile("Multi-armed bandits"))
 
 
 def test_a_lab_is_saved_as_a_video(page, address):  # noqa: F811
