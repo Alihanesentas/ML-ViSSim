@@ -37,13 +37,18 @@ export function glowing(color, base) {
 
 /** Numbers as far apart as they can be read, for a distance that is `wide` from one end to the other: 1, 2 or 5 times a power of ten. */
 const gapOf = (wide, most) => { const power = 10 ** Math.floor(Math.log10(wide / most)); return power * [1, 2, 5, 10].find((n) => n * power * most >= wide); };
+/** The next smaller one. */
+const finer = (gap) => gap / (Math.round(gap / 10 ** Math.floor(Math.log10(gap) + 1e-9)) === 5 ? 2.5 : 2);
 /** How many short ticks lie between two long ones: every one of them stands at a round number too. */
 const partsOf = (gap) => (Math.round(gap / 10 ** Math.floor(Math.log10(gap) + 1e-9)) === 2 ? 4 : 5);
 
 /** The round numbers between two ends, at most so many gaps of them, and the places of the short ticks between them. */
 export function marksOf(from, to, most) {
   if (!(to > from)) return [];
-  const gap = gapOf(to - from, most), parts = partsOf(gap), found = [];
+  let gap = gapOf(to - from, most);
+  // One number alone says nothing about the distances.
+  while (Math.floor(to / gap + 1e-9) - Math.ceil(from / gap - 1e-9) < 1) gap = finer(gap);
+  const parts = partsOf(gap), found = [];
   for (let k = Math.ceil((from * parts) / gap - 1e-6); (k * gap) / parts <= to + 1e-9 * gap; k++) found.push({ value: (k * gap) / parts, long: k % parts === 0 });
   return found;
 }
