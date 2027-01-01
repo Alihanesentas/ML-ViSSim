@@ -278,7 +278,7 @@ export function showLab() {
   if (alone) return;
   if (!page.state.result.seen) return showFunction();
   const { state } = page, { result, plan } = state, { seen, runs, surface, before: old } = result, things = {}, { added = [], ...data } = plan.data;
-  const sign = JSON.stringify([data, seen.y.length, seen.y[0]]), columns = Object.keys(seen.columns);
+  const sign = JSON.stringify([data, state.asked.data.scaled, seen.y.length, seen.y[0]]), columns = Object.keys(seen.columns);
   // Other rows have nothing to compare with. A column more is not another table: whoever has chosen a row keeps it.
   if (sign !== before && !(state.earlier?.replaced && !state.earlier.shown)) state.earlier = null;
   if (state.earlier?.replaced) state.earlier.shown = true;
