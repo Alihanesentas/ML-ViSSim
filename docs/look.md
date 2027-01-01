@@ -99,5 +99,4 @@ A framed strip with a tick at every number. It is shown wherever a picture uses 
 | --- | --- |
 | The cost surface, race, comparison of surfaces, maze, network, attention, GAN, diffusion, clusters, decision boundaries, physics, all labs | done |
 | The lab (`playground.html`, `js/playground/`, `js/screens/`) | done. The test of models that only `?alone` shows (`js/playground/test.js`) still draws its rows by hand |
-| Guide, list of simulations | done |
-| Introduction | the shared colours and typefaces |
+| Guide, list of simulations, introduction | done |

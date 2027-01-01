@@ -7,6 +7,10 @@ This version also brings everything listed under 0.4.0, which had no release of 
 
 - **One look for all pages:** the lab, the guide, the list of simulations and the simulations share their greys, typefaces and parts. Panels
   touch, numbers stand in tables, and colour belongs to the data. The rules are written down in [docs/look.md](docs/look.md).
+- **The introduction is a slider about the lab:** full-screen slides that a finger, the mouse, a wheel or the arrow keys move sideways. Each
+  has a live picture: a cost surface with Adam and a particle swarm, a formula on its way to the data, the boundary a network learns, three
+  clustering methods, PCA and UMAP of handwritten digits, a PINN, a cross-validation, diffusion, and an ant colony. All of them come from the
+  lab's own calculations. The bar below has the colours of the run and moves the picture, and **Open the lab** is there on every slide.
 - **Every screen can be dragged in:** a screen that the data do not fit opens all the same, says what is missing and offers an example that
   has it. The data change only when that button is pressed, and **Undo** brings them back.
 - **The time as a spectrum:** the bar of the lab and of every simulation shows its run in the colours of the cost surface, red where the cost, the error
@@ -52,13 +56,8 @@ This version also brings everything listed under 0.4.0, which had no release of 
   numbers of that step. They come from the calculation itself, and a test puts them into every formula again.
 - **A wrong solution is seen:** the screen **Features** of the lab also shows a network that ended outside the heights of the solution.
 - **The library of the lab** is ordered by what one wants to do, from regression and clustering to time series.
-- **The introduction shows the lab:** six pages with one example, a noisy sine, from the table to the comparison with other models. Model and
-  cost stand there as formulas, every screen follows when one of them is changed, and all numbers come from the lab's own calculation. A
-  swipe, a turn of the wheel, a key or **Next** brings the next page, with its screens and its words.
 - **Gradient descent, step by step:** the former introduction has a page of its own, `gradient-descent.html`, linked from the guide. On a
   phone every part of it is a page with its own picture.
-- **The introduction on a phone:** every part is a page with its own picture. A swipe, or **Next**, brings the next one, and a run
-  plays when its page arrives.
 - **No count of the simulations:** the pages and the README say what the simulations cover, not how many there are.
 - **Bees Algorithm without scouts:** it ended with an error as soon as a patch was given up.
 - **Symbolic regression:** the error under the plot is called what it is, the mean absolute error.

@@ -46,7 +46,7 @@ def sine(lab, tmp_path):  # noqa: F811
 def test_the_button_opens_the_example(lab):  # noqa: F811
     page = lab("intro.html")
     page.wait_for_selector("body[data-ready]")
-    page.locator("#pages .actions .first").first.click()
+    page.locator("#deck .actions .first").first.click()
     expect(page).to_have_url(re.compile(r"/playground\.html"))
     ready(page)
     assert page.evaluate("page.state.plan.formula") == "a * sin(b * x)"

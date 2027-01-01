@@ -206,7 +206,7 @@ one coordinate. The gradient does not help there, because it leads back to the m
 ### Playground
 
 The Playground is the lab of the project. Data, model, cost and hyperparameters are set once, and every screen is calculated from them.
-The [introduction](https://alihanesentas.github.io/ML-ViSSim/intro.html) shows it in one example.
+The [introduction](https://alihanesentas.github.io/ML-ViSSim/intro.html) shows what it does in slides with live pictures.
 
 - The first three screens are **Features** (the prediction along each column), **Math** (the terms of the selected screen with their
   values) and **Training** (the trajectory on the cost surface). The plus opens the library with all others.

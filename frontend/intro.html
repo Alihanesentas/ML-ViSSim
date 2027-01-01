@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What the lab does – ML-ViSSim</title>
-<meta name="description" content="The lab in one example: a table, a model and a cost written as formulas, two algorithms, and a comparison with other models on the same rows.">
+<meta name="description" content="The lab in pictures that run: your own formulas, networks, clustering, projections, differential equations, and a comparison of models on the same rows.">
 <meta name="theme-color" content="#1b1b1b">
 <meta property="og:type" content="website">
 <meta property="og:title" content="What the lab does – ML-ViSSim">
-<meta property="og:description" content="The lab in one example: a table, a model and a cost written as formulas, two algorithms, and a comparison with other models on the same rows.">
+<meta property="og:description" content="The lab in pictures that run: your own formulas, networks, clustering, projections, differential equations, and a comparison of models on the same rows.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/intro.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
 <meta property="og:image:alt" content="Trajectories of two optimizers on a cost surface">
@@ -22,94 +22,95 @@
 <script type="module" src="js/intro/main.js"></script>
 </head>
 <body>
-<header class="top"><a href="playground.html">ML-ViSSim</a><a class="open" href="playground.html?example=1">Open the lab</a></header>
-<div id="pages" role="main">
-
-  <section data-name="Overview">
-    <div class="desk">
-      <div class="screen" id="training"><header><h2>Training</h2><p><i class="adam">Adam</i><i class="swarm">Particle swarm</i></p></header><div class="body"><canvas aria-label="Cost surface of a and b with the paths of both algorithms" role="img"></canvas><div class="labels"></div></div></div>
-    </div>
+<header class="top"><a class="home" href="playground.html">ML-ViSSim</a><a class="open" href="playground.html?example=1">Open the lab</a></header>
+<main id="deck" tabindex="-1">
+  <section class="slide" data-show="surface" data-name="Overview" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
     <div class="words">
       <h1>A lab for fitting and comparing models</h1>
-      <p>You bring a table and write the model and its cost as formulas. The lab fits the model in the browser, shows the run on linked screens, and compares the result with other models.</p>
-      <p class="spare">The next pages follow one example: 120 noisy measurements of a sine.</p>
-      <p class="actions"><a class="first" href="playground.html?example=1">Open the lab</a><a href="guide.html">Guide</a></p>
+      <p>Bring a table, write the model and its cost as formulas, and follow the fit on linked screens. All of it runs in the browser.</p>
+      <p class="actions"><a class="first" href="playground.html?example=1">Open the lab</a></p>
     </div>
   </section>
-
-  <section data-name="Data">
-    <div class="desk beside">
-      <div class="screen" id="table"><header><h2>Table</h2><p>120 rows</p></header><div class="body"><table><thead><tr><th scope="col"></th><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody></tbody></table></div></div>
-      <div class="screen" id="rows"><header><h2>Data</h2></header><div class="body"><svg id="rows-plot" role="img" aria-label="The 120 rows, coloured by training, validation and test"></svg></div></div>
-      <div class="screen" id="split"><div class="body"><div class="bar"><i class="train"></i><i class="validation"></i><i class="test"></i></div><ul><li>Train<b>72</b></li><li>Validation<b>24</b></li><li>Test<b>24</b></li></ul></div></div>
-    </div>
+  <section class="slide" data-show="formula" data-name="Your formula" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
     <div class="words">
-      <h2>Your data</h2>
-      <p>Drop a CSV or Excel file, paste cells, or draw points. The file stays on your computer.</p>
-      <p>One bar shares the rows out. The training rows fit the model, the validation rows help to choose it, and the test rows are kept until the end.</p>
+      <h2>Your formula, fitted to your data</h2>
+      <p>Names that are not columns become weights. The gradient comes from the formula itself.</p>
+      <fieldset class="chips"><legend>Model</legend><label><input type="radio" name="formula" value="sine" checked><span><i>a</i> sin(<i>b x</i>)</span></label><label><input type="radio" name="formula" value="shifted"><span><i>a</i> sin(<i>b x</i>) + <i>c</i></span></label><label><input type="radio" name="formula" value="line"><span><i>a x</i> + <i>b</i></span></label></fieldset>
     </div>
   </section>
-
-  <section data-name="Model and cost">
-    <div class="desk">
-      <div class="screen" id="formulas"><header><h2>Model and cost</h2></header><div class="body"><dl>
-        <dt>Model</dt><dd><i>p</i> = <i>a</i> sin(<i>b</i> <i>x</i>)</dd>
-        <dt>Cost</dt><dd>mean of (<i>p</i> − <i>y</i>)² / 2<span class="law"> + 0.2 (<i>p″</i> + 2.89 <i>p</i>)²</span></dd>
-        <dt class="law once">Equation</dt><dd class="law once"><i>p″</i> + 2.89 <i>p</i> = 0, weight 0.2</dd>
-      </dl></div></div>
-      <div class="screen" id="math"><header><h2>Math</h2><p>72 training rows</p></header><div class="body"><table></table></div></div>
-    </div>
+  <section class="slide" data-show="network" data-name="Classification" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
     <div class="words">
-      <h2>Model and cost as formulas</h2>
-      <p>Write both as you would on paper. Names that are not columns become weights, here <i>a</i> and <i>b</i>. The gradient is derived from the formula and checked against finite differences.</p>
-      <p class="spare">A differential equation can be a further term of the same cost.</p>
-      <label class="tick"><input type="checkbox" id="law" checked> Add <span><i>p″</i> + 2.89 <i>p</i> = 0</span> to the cost</label>
+      <h2>The boundary a network learns</h2>
+      <p>Set its layers, activation and optimizer. The colours show its answer at every place.</p>
+      <fieldset class="chips"><legend>Data</legend><label><input type="radio" name="network" value="spirals" checked><span>Spirals</span></label><label><input type="radio" name="network" value="circles"><span>Circles</span></label><label><input type="radio" name="network" value="squares"><span>XOR</span></label></fieldset>
     </div>
   </section>
-
-  <section data-name="Screens">
-    <div class="desk bench">
-      <div class="screen" id="along"><header><h2>Features</h2><p></p></header><div class="body"><svg id="along-plot" role="img" aria-label="The training rows and the prediction along x"></svg></div></div>
-      <div class="screen" id="loss"><header><h2>Loss</h2><p></p></header><div class="body"><svg id="loss-plot" role="img" aria-label="The cost of the training and validation rows by step"></svg></div></div>
-      <div class="screen" id="values"><header><h2>Math</h2><p></p></header><div class="body"><p class="now"></p><table></table></div></div>
-    </div>
+  <section class="slide" data-show="clusters" data-name="Clustering" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
     <div class="words">
-      <h2>All screens read the same model</h2>
-      <p>Change the data, the model or the cost, and every screen is calculated again.</p>
-      <form id="choices">
-        <fieldset class="choice"><legend>Data</legend><label><input type="radio" name="data" value="clean" checked><span>Sine</span></label><label><input type="radio" name="data" value="outliers"><span>With 12 outliers</span></label></fieldset>
-        <fieldset class="choice"><legend>Model</legend><label><input type="radio" name="model" value="sine" checked><span><i>a</i> sin(<i>b x</i>)</span></label><label><input type="radio" name="model" value="shifted"><span><i>a</i> sin(<i>b x</i>) + <i>c</i></span></label><label><input type="radio" name="model" value="line"><span><i>a x</i> + <i>b</i></span></label></fieldset>
-        <fieldset class="choice"><legend>Cost</legend><label><input type="radio" name="cost" value="squared" checked><span>(<i>p</i> − <i>y</i>)² / 2</span></label><label><input type="radio" name="cost" value="absolute"><span>|<i>p</i> − <i>y</i>|</span></label></fieldset>
-      </form>
+      <h2>Groups without labels</h2>
+      <p>Three methods on the same points. Only DBSCAN keeps both arcs whole here.</p>
+      <fieldset class="chips"><legend>Method</legend><label><input type="radio" name="clusters" value="means"><span>k-means</span></label><label><input type="radio" name="clusters" value="mixture"><span>Gaussian mixture</span></label><label><input type="radio" name="clusters" value="density" checked><span>DBSCAN</span></label></fieldset>
     </div>
   </section>
-
-  <section data-name="Algorithms">
-    <div class="desk stacked">
-      <div class="screen" id="both"><header><h2>Features</h2><p><i class="adam">Adam</i><i class="swarm">Particle swarm</i></p></header><div class="body"><svg id="both-plot" role="img" aria-label="The prediction of both algorithms along x"></svg></div></div>
-      <div class="screen" id="costs"><header><h2>Loss</h2><p></p></header><div class="body"><svg id="costs-plot" role="img" aria-label="The cost of both algorithms by step"></svg></div></div>
-    </div>
+  <section class="slide" data-show="digits" data-name="Projection" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
     <div class="words">
-      <h2>Several algorithms on one cost</h2>
-      <p>Both start at <i>a</i> = 1, <i>b</i> = 0.5. Adam follows the gradient into a local minimum with a cost of 1.19. The particle swarm tries twelve places per step and finds the sine, with a cost of 0.03.</p>
-      <p class="spare">The lab has gradient methods, second-order methods, swarms and evolution, and takes an update rule of your own.</p>
+      <h2>64 columns on one plane</h2>
+      <p>Every handwritten digit is a row of 64 pixels. PCA turns them to their widest directions, UMAP keeps neighbours together.</p>
+      <fieldset class="chips"><legend>Method</legend><label><input type="radio" name="digits" value="pca"><span>PCA</span></label><label><input type="radio" name="digits" value="umap" checked><span>UMAP</span></label></fieldset>
     </div>
   </section>
-
-  <section data-name="Comparison">
-    <div class="desk">
-      <div class="screen" id="rivals"><header><h2>Cross-validation</h2><p>RMSE of five folds, mean marked</p></header><div class="body"><svg id="rivals-plot" role="img" aria-label="The error of every model in five folds"></svg></div></div>
-    </div>
+  <section class="slide" data-show="spring" data-name="Equations" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
     <div class="words">
-      <h2>Comparison with other models</h2>
-      <p>Every model learns from the same four fifths of the 96 training and validation rows and is scored on the rest, five times.</p>
-      <p>The 24 test rows take no part in the choice. They score the chosen model once: RMSE <b id="final"></b>, with a noise of 0.25 in the data.</p>
+      <h2>A differential equation as part of the cost</h2>
+      <p>Two equal networks, twelve measurements. One also has to satisfy <i class="nowrap">u″ + 0.6 u′ + 4 u = 0</i>.</p>
+    </div>
+  </section>
+  <section class="slide" data-show="rivals" data-name="Comparison" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>Compared on rows no model has seen</h2>
+      <p>Your formula and ready models, on the same five folds. The test rows stay out of the choice.</p>
+    </div>
+  </section>
+  <section class="slide" data-show="noise" data-name="Diffusion" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>From noise to a shape</h2>
+      <p>At every step a network predicts the noise in each point, and part of it is removed.</p>
+    </div>
+  </section>
+  <section class="slide" data-show="ants" data-name="Ant colony" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>A short round trip through Berlin</h2>
+      <p>52 places. Short tours leave more pheromone, and later ants follow it.</p>
+    </div>
+  </section>
+  <section class="slide" data-show="wall" data-name="Start" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>Start with your own data</h2>
+      <p>Or begin with a ready example. The simulations have pages of their own.</p>
       <p class="actions"><a class="first" href="playground.html?example=1">Open the lab</a><a href="simulations.html">All simulations</a><a href="guide.html">Guide</a></p>
-      <p class="maker spare">made by <a href="https://github.com/Alihanesentas">relatone</a></p>
+      <p class="maker">made by <a href="https://github.com/Alihanesentas">relatone</a></p>
     </div>
   </section>
-</div>
-<nav id="turn" aria-label="Parts"><div id="names"></div><span id="count"></span><button type="button" id="back">Back</button><button type="button" id="next">Next</button></nav>
+</main>
+<nav id="turn" aria-label="Slides">
+  <div id="marks" role="group" aria-label="All slides"></div>
+  <button id="play" type="button"></button>
+  <output id="told"></output>
+  <input id="time" type="range" min="0" max="1000" value="0" step="1" aria-label="Time of the picture">
+  <span id="count"></span>
+  <button id="back" type="button" aria-label="Previous slide"></button>
+  <button id="next" type="button" aria-label="Next slide"></button>
+</nav>
 <p id="message" role="status"></p>
 </body>
 </html>
