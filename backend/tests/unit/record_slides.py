@@ -126,8 +126,10 @@ def digits() -> dict:
     kept = np.load(BACKEND / "services" / "data" / "digits.npz")
     pixels, digit = kept["dots"][:DIGITS], kept["digit"][:DIGITS]
     x = pixels / 16.0
-    x = x - x.mean(axis=0)
-    places = x @ dimensions.main_directions(x)
+    mean = x.mean(axis=0)
+    x = x - mean
+    ways = dimensions.main_directions(x)
+    places = x @ ways
     a, b = dimensions.fall(0.1)
     tied = dimensions.ties(x, NEIGHBOURS)
     shown, frames = set(frames_of(MAP_STEPS, 48)), []
@@ -139,6 +141,11 @@ def digits() -> dict:
         "digit": "".join(map(str, digit)),
         # Two pixels in a byte: of their 17 heights the highest counts as the one below.
         "pixels": b64encode(_pairs(np.minimum(pixels, 15).ravel())).decode(),
+        "full": b64encode(np.packbits(pixels == 16).tobytes()).decode(),
+        # With these a row that is drawn on the slide finds its place: scale * (x - mean) @ ways.
+        "mean": packed(mean),
+        "ways": packed(ways.T),
+        "scale": round(float(2 / places.std(axis=0).max()), 6),
         "steps": sorted(shown),
         "path": packed(np.array(frames)),
         "apart": [round(apart(one, digit), 4) for one in frames],
