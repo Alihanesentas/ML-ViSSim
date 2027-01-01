@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 12
     strategy:
       fail-fast: false
-      matrix: {part: [film-desk, film-phone]}
+      matrix: {part: [map, desk, phone]}
     env: {PART: "${{ matrix.part }}"}
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: {what: ["tests/browser/test_intro_page.py -n 2", "tests/unit -n 4", "tests/browser/test_site.py"]}
+      matrix: {what: ["tests/browser/test_intro_page.py tests/browser/test_intro_in_lab.py -n 2", "tests/unit -n 4", "tests/browser/test_site.py"]}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

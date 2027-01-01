@@ -42,6 +42,10 @@ with sync_playwright() as p:
             g.wait_for_timeout([0, 7000, 5000, 6500, 6500, 8000, 6500, 5500, 7500, 6500][k])
             swipe(g, 250, 14); g.wait_for_timeout(500)
         g.wait_for_timeout(3500); done("phone.mp4", g)
+    elif what == "map":
+        for light in (False, True):
+            g = open_(412, 780, light, touch=True, sharp=2); g.context.add_init_script("const q = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...r) { return k.startsWith('webgl') ? null : q.call(this, k, ...r); };")
+            g.reload(); g.wait_for_timeout(1500); keep(f"map-{int(light)}", g)
     elif what == "probe":
         for (w, h) in ((412, 780), (820, 1100), (844, 390), (700, 1000)):
             g = open_(w, h, touch=True); c = g.context.new_cdp_session(g)
