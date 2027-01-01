@@ -28,6 +28,6 @@ export default async function spring({ frame, data, redraw }) {
       close();
     },
     course: () => ({ what: "the error after the last measurement, with the equation above and without it below", rows: [off.physics, off.plain].map((list) => (part) => list[Math.round(part * (steps.length - 1))]) }),
-    told: () => `Grey part, error ${short(off.physics[step], 2)}, without the equation ${short(off.plain[step], 2)}`,
+    told: () => `${innerWidth > 760 ? "In the grey part: error" : "Error"} ${short(off.physics[step], 2)}, without it ${short(off.plain[step], 2)}`,
   };
 }

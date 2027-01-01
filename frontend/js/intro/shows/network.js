@@ -55,6 +55,6 @@ export default async function network({ frame, data, chosen, redraw }) {
       close();
     },
     course: () => ({ what: "the share of new points on the wrong side", rows: [(part) => 1 - all[name].right[Math.round(part * (all[name].epochs.length - 1))]] }),
-    told: () => `Epoch ${all[name].epochs[seen]}, ${(100 * all[name].right[seen]).toFixed(1)} % right on new points`,
+    told: () => `Epoch ${all[name].epochs[seen]}, ${(100 * all[name].right[seen]).toFixed(1)} % right`,
   };
 }

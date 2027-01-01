@@ -17,7 +17,7 @@ export default async function rivals({ frame, data, redraw }) {
       const { pen, wide, high, top } = sheet, narrow = wide < 620, left = narrow ? 158 : 250, right = wide - (narrow ? 50 : 84), begin = top + 6, foot = high - (narrow ? 28 : 36), tall = (foot - begin) / all.length, x = (v) => left + ((right - left) * v) / most;
       // The axis that goes up counts the models, and their names stand there instead of numbers.
       const style = getComputedStyle(sheet.canvas), line = (v) => foot - (foot - begin) * v;
-      drawAxes(pen, { left, top: begin, right, bottom: foot, width: wide, height: high, soft: rgb("--soft"), names: ["RMSE", ""], font: style.fontFamily, serif: style.getPropertyValue("--large"), at: ([a, b]) => [x(a), line(b)], place: (a, b) => [((a - left) * most) / (right - left), (foot - b) / (foot - begin)] });
+      drawAxes(pen, { left, top: begin, right, bottom: foot, width: wide, height: high, soft: rgb("--soft"), names: ["RMSE", ""], ticks: [true, false], font: style.fontFamily, serif: style.getPropertyValue("--large"), at: ([a, b]) => [x(a), line(b)], place: (a, b) => [((a - left) * most) / (right - left), (foot - b) / (foot - begin)] });
       withoutAxes(sheet.canvas);
       pen.save();
       pen.clearRect(0, 0, left, foot + 2);
