@@ -13,7 +13,7 @@ from test_page import address, browser  # noqa: F401
 from labs import dimensions
 from tests.unit import record_slides as record
 
-SLIDE, ROWS, NEW, K = 4, record.DIGITS, 40, 5
+SLIDE, ROWS, K = 4, record.DIGITS, 5
 KEPT = json.loads((record.FOLDER / "digits.json").read_text("utf-8"))
 # One way to write every digit, as strokes in a square from 0 to 1.
 STROKES = {
@@ -119,7 +119,7 @@ def test_the_page_places_new_rows_as_the_backend_does(bare, data):
             });
         }""",
         {
-            "rows": dots[ROWS : ROWS + NEW].tolist(),
+            "rows": dots[ROWS:].tolist(),
             "known": dots[:ROWS].ravel().tolist(),
             "mean": mean.tolist(),
             "ways": ways.reshape(2, 64).tolist(),
@@ -128,7 +128,7 @@ def test_the_page_places_new_rows_as_the_backend_does(bare, data):
             "k": K,
         },
     )
-    x, new = dots[:ROWS] / 16.0, dots[ROWS : ROWS + NEW] / 16.0
+    x, new = dots[:ROWS] / 16.0, dots[ROWS:] / 16.0
     ways = dimensions.main_directions(x - x.mean(axis=0))
     flat = (x - x.mean(axis=0)) @ ways
     np.testing.assert_allclose(
@@ -151,8 +151,13 @@ def test_the_page_places_new_rows_as_the_backend_does(bare, data):
     np.testing.assert_allclose(wide, np.broadcast_to(wide[:, :1], wide.shape), rtol=1e-4)
     between = (tied[..., None] * places[order]).sum(axis=1) / tied.sum(axis=1)[:, None]
     np.testing.assert_allclose([one["place"] for one in found], between, atol=1e-6)
-    right = [one["vote"]["what"] == str(n) for one, n in zip(found, digit[ROWS:], strict=False)]
-    assert np.mean(right) > 0.85
+    # What most of them are. Of two with as many votes the one that is nearer.
+    votes = (digit[order][..., None] == np.arange(10)).sum(axis=1)
+    near = [
+        next(n for n in digit[row] if v[n] == v.max()) for row, v in zip(order, votes, strict=True)
+    ]
+    assert [one["vote"]["what"] for one in found] == [str(n) for n in near]
+    assert np.mean(near == digit[ROWS:]) > 0.9
 
 
 def test_what_the_colours_of_k_say_is_true(bare, data):
