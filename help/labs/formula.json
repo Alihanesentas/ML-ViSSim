@@ -1,0 +1,18 @@
+{
+  "data": { "text": "The true formula behind the points. The method only sees the points.", "options": {
+    "three": "A polynomial of degree 3, a common first benchmark.",
+    "four": "One power more, and clearly harder.",
+    "waves": "It requires a sine inside a sum.",
+    "corner": "A function with a corner. There is no operator for it, so it can only be built from others or approximated.",
+    "own": "No data is given. Click into the picture to add points." } },
+  "tries": "The budget: the total number of evaluated formulas. It is the same for every method.",
+  "seed": "Random seed. Results vary a lot here, so try several.",
+  "members": "Population size. Larger populations start with more variety but get fewer generations.",
+  "crossed": "The fraction of children created by crossover. The others are created by mutation.",
+  "deepest": "The maximum depth of a formula. Deeper ones are more expressive, but can grow without getting better (bloat).",
+  "nodes": "The number of nodes in the graph. Most of them are inactive, which is intended.",
+  "wires.change": "The fraction of the graph that mutates in each child. If it is too low, the search gets stuck. If it is too high, good solutions are destroyed.",
+  "together": "Evaluations per frame of the animation. It does not affect the search.",
+  "rows.flips": "The mean number of mutated symbols per child.",
+  "grammar.flips": "The mean number of mutated codons per child. A change near the start can alter the whole formula."
+}

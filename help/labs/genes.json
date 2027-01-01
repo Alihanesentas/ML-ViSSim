@@ -1,0 +1,28 @@
+{
+  "task": { "text": "The fitness function.", "options": {
+    "trap": "Deceptive blocks of four bits (trap function). All ones are best, but otherwise every zero counts, so single bit flips lead away from the optimum.",
+    "picture": "OneMax on a 64-bit image: every correct bit counts independently. The easiest case.",
+    "ridge": "LeadingOnes: only the correct bits before the first wrong one count. So only one bit can improve the fitness at any time.",
+    "bag": "The knapsack problem: every bit is an item with a weight and a value. The selected items must not exceed the capacity." } },
+  "order": { "text": "Where the bits of a block are in the string. It matters for the blocks and for LeadingOnes, not for the image and the knapsack.", "options": {
+    "near": "Next to each other, so crossover rarely separates them.",
+    "scattered": "Spread over the whole string. Only methods that learn the dependencies between bits can deal with this." } },
+  "blocks": "The length of the string: four bits per block. The image always has 64 bits.",
+  "tries": "The budget: the total number of evaluations. It is the same for every method, so they can be compared.",
+  "seed": "Random seed, also of the knapsack items. Try several seeds before you trust a result.",
+  "members": "Population size. Large populations contain more good building blocks but get fewer generations.",
+  "linkage.members": "Population size. Many samples are needed to tell real dependencies between bits from random ones.",
+  "arrows.members": "Population size. Many samples are needed to tell real dependencies between bits from random ones.",
+  "compact.members": "The simulated population size. There is no actual population: the larger this value, the smaller the update steps of the probabilities.",
+  "cut": { "text": "How the strings of two parents are combined.", "options": {
+    "one": "One-point crossover: the first part from one parent, the rest from the other. Neighbouring bits mostly stay together.",
+    "even": "Uniform crossover: every bit from a random parent. It separates blocks wherever they are.",
+    "none": "No crossover. Children differ from the parent only by mutation." } },
+  "change": "The mean number of flipped bits per child. At 0 there is no mutation, high values destroy good strings.",
+  "looks": "The number of bit flips a child tries before it is evaluated. Improvements are kept. Every try uses one evaluation.",
+  "together": "Evaluations per frame of the animation. It does not affect the search.",
+  "compact.together": "Evaluations per frame of the animation. It does not affect the search.",
+  "warm": "The initial temperature: how easily a worse string is accepted. It decreases until the budget is used. If it is too low, the search gets stuck, if it is too high, it wanders.",
+  "rest": "The tabu tenure: for how many steps a changed bit must not change again. At 0 the search alternates between two strings.",
+  "rate": "The learning rate of the probabilities towards the best string of each generation. High values converge quickly and can fix wrong bits permanently."
+}

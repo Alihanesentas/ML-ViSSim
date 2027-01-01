@@ -1,0 +1,11 @@
+{
+  "begin": { "text": "The initial state of the test. The training is set separately.", "options": {
+    "up": "The pole starts at about 17 degrees and only has to be balanced.",
+    "down": "The pole hangs down and has to be swung up first. This requires training with large initial angles." } },
+  "push": "The tip is pushed twice during the test, once from each side. 0 means no push. Pushes do not occur in the training.",
+  "tip": "The mass of the pole tip in the test. The training used 0.1 kg, so other values test the robustness.",
+  "late": "The age of the state that the controller receives. With a delay it reacts too late, and the system starts to oscillate.",
+  "rounds": "The number of training steps. The four carts use the same network before the training, after a quarter, after half, and after all of it.",
+  "far": "The largest initial angle in the training. It starts with small angles and increases to this value. The controller is only reliable within the trained range.",
+  "seed": "Seed of the initial weights and of the training episodes."
+}

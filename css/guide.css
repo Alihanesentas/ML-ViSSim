@@ -1,0 +1,68 @@
+/* The guide: contents on the left, one column to read, and small pictures beside it */
+body { height: auto; padding: 0 max(20px, calc(50vw - 600px)) 40vh; font-size: 16px; line-height: 1.6; }
+html { height: auto; scroll-padding-top: 20px; }
+main { display: block; height: auto; padding: 0; }
+.top { position: relative; display: block; margin: 0; padding: 40px 0 36px; }
+.top #theme { position: absolute; right: 0; top: 36px; margin: 0; }
+.home { margin: 0 0 24px; font-size: 14px; }
+.top h1 { margin: 0; font-size: clamp(32px, 5vw, 48px); line-height: 1.08; }
+.lead { max-width: 38em; margin: 14px 0 0; color: var(--soft); font-size: 18px; line-height: 1.5; }
+.kept { margin: 16px 0 0; }
+a { color: var(--ink); text-underline-offset: 3px; text-decoration-color: var(--soft); }
+a:hover { text-decoration-color: currentColor; }
+:is(a, summary):focus-visible { outline: 2px solid var(--run-1); outline-offset: 2px; }
+
+#book { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 0 64px; border-top: 1px solid var(--line); }
+#contents { padding-top: 28px; font-size: 14px; line-height: 1.35; }
+#contents details { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#contents summary { display: none; }
+#contents ol { margin: 0; padding: 0; list-style: none; }
+#contents a { display: block; padding: 5px 0; text-decoration: none; }
+#contents a:hover { text-decoration: underline; }
+#contents li ol { display: none; margin: 0 0 8px; padding-left: 14px; border-left: 1px solid var(--line); }
+#contents .now ol { display: block; }
+#contents li ol a { color: var(--soft); padding: 4px 0; }
+#contents [aria-current] { color: var(--ink) !important; font-weight: 600; }
+
+article { padding: 24px 0 40px; }
+article + article { border-top: 1px solid var(--line); }
+article h2 { margin: 0 0 14px; font-size: 30px; line-height: 1.15; }
+article > p, article > ul { max-width: 40em; }
+article section { display: grid; grid-template-columns: minmax(0, 40em) minmax(140px, 1fr); gap: 0 40px; padding: 28px 0 12px; scroll-margin-top: 0; }
+article section > * { grid-column: 1; }
+article h3 { margin: 0 0 10px; font-size: 20px; font-weight: 600; line-height: 1.25; }
+article p, article li { margin: 0 0 14px; }
+article ul { margin: 0 0 14px; padding-left: 20px; }
+article li { margin-bottom: 8px; }
+dfn { font-style: normal; font-weight: 600; }
+article section > figure { grid-column: 2; grid-row: 1 / span 6; margin: 4px 0 0; }
+figure img { display: block; width: 100%; height: auto; aspect-ratio: 640 / 400; object-fit: cover; background: var(--stage); }
+.formula { padding: 10px 0; border: solid var(--line); border-width: 1px 0; font-size: 17px; font-variant-numeric: tabular-nums; }
+
+article .open { display: grid; gap: 12px; margin: 4px 0 18px; padding: 0; list-style: none; }
+.open li { margin: 0; color: var(--soft); }
+.open small { display: block; color: var(--soft); font-size: 13px; line-height: 1.4; }
+.open a { color: var(--ink); font-weight: 600; margin-right: 6px; }
+.open a::after { content: " →"; font-weight: 400; }
+details summary { margin: 0; color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.4; }
+section details { margin: 0 0 14px; }
+section details p { margin: 8px 0 0; }
+article .words { columns: 3; column-gap: 32px; padding: 0; list-style: none; max-width: none; }
+.words a { text-decoration: none; }
+.words a:hover { text-decoration: underline; }
+
+@media (max-width: 1100px) { article section { grid-template-columns: minmax(0, 40em); } article section > figure { display: none; } }
+@media (max-width: 900px) {
+  body { padding: 0 20px 30vh; }
+  #book { display: block; }
+  #contents { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  #contents details { position: static; max-height: none; }
+  #contents summary { display: block; padding: 10px 0; font-size: 16px; }
+  #contents a { padding: 10px 0; }
+  #contents li ol a { padding: 8px 0; }
+  .top { padding: 28px 0; }
+  .top #theme { top: 20px; }
+  article .words { columns: 2; }
+  .open a { display: inline-block; padding: 6px 0; }
+  section details summary { padding: 6px 0; }
+}

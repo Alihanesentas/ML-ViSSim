@@ -1,0 +1,24 @@
+{
+  "map": { "text": "The positions of the cities.", "options": {
+    "random": "Uniformly random.",
+    "towns": "Four clusters. The few long edges between them decide the length.",
+    "ring": "On a circle. The shortest tour goes around it.",
+    "berlin": "berlin52, a standard benchmark from TSPLIB. The length of its shortest tour is known." } },
+  "rows": "The number of cities. The number of possible tours grows factorially. The Berlin map always has 52.",
+  "seed": "Random seed of the cities and of the method.",
+  "ants": "Ants per iteration before the pheromone is updated. More ants mean fewer iterations, because the budget counts tours.",
+  "near": "The exponent β: how much an ant prefers short edges to pheromone. At 0 only pheromone counts, at 8 it almost always goes to the nearest city.",
+  "fade": "The evaporation rate ρ. High values forget quickly and explore more, low values keep old tours longer.",
+  "colony.fade": "How far the pheromone moves towards its new value, on the best tour (global update) and on every edge an ant uses (local update).",
+  "elite": "How many extra pheromone deposits the best tour so far receives. With many, all ants soon follow it, even if it is not optimal.",
+  "tours": "The budget: the total number of tours.",
+  "memetic.tours": "The budget: the total number of tours. Each one is improved to a local optimum, so few are enough.",
+  "sure": "The probability q₀ that an ant takes the best edge directly. High values converge quickly, low values explore more.",
+  "members": "The number of tours per generation.",
+  "change": "The probability that a segment of a child tour is reversed.",
+  "changes": "The number of proposed changes, in thousands. With more of them the cooling is slower.",
+  "heat": "The initial temperature, relative to the mean distance of two cities. If it is too low, the search is stuck at once. If it is too high, steps are wasted.",
+  "begin": { "text": "The tour from which the 2-opt improvement starts.", "options": {
+    "nearest": "Always goes to the nearest unvisited city. Already a good tour, with a few long edges at the end.",
+    "random": "Cities in random order. It needs many more improvements and may end in another local optimum." } }
+}

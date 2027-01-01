@@ -1,0 +1,11 @@
+{
+  "digit": "The test digit to show, out of 497. None of them were used for training.",
+  "rows": "The number of training digits. With few of them the convolutional network has the larger advantage.",
+  "push": "Shifts the test digits by this many pixels. The training has no shifted digits, so it tests whether patterns are recognized at other positions.",
+  "convolution.windows": "The number of convolution filters.",
+  "full.windows": "The number of hidden neurons. Each one is connected to all 64 pixels.",
+  "wide": "The filter size in pixels. Small filters detect edges, large ones whole strokes.",
+  "rate": "The learning rate. If it is too high, training oscillates. If it is too low, it does not converge in time.",
+  "steps": "The number of training steps, each with a batch of 48 digits.",
+  "seed": "Seed of the initial weights."
+}
