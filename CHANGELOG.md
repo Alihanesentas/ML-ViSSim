@@ -1,9 +1,28 @@
 # Changes
 
+## 0.5.0
+
+All pages have one look, the introduction is a slider with live pictures, and every screen can be dragged into the lab.
+This version also brings everything listed under 0.4.0, which had no release of its own.
+
+- **One look for all pages:** the lab, the guide, the list of simulations and the simulations share their greys, typefaces and parts. Panels
+  touch, numbers stand in tables, and colour belongs to the data. The rules are written down in [docs/look.md](docs/look.md).
+- **Every screen can be dragged in:** a screen that the data do not fit opens all the same, says what is missing and offers an example that
+  has it. The data change only when that button is pressed, and **Undo** brings them back.
+- **The time as a spectrum:** the bar of the lab and of every simulation shows its run in the colours of the cost surface, red where the cost, the error
+  or the measure of that method is highest and violet where it is lowest. Several optimizers, or training and validation, stand one above the other. Pointing at
+  the bar says what its colours stand for. Below them is a ruler with the steps.
+- **Charts as in a paper:** they have a closed frame with long and short ticks on all sides, and so have the flat pictures of the
+  clusters, the decision boundaries, the lab simulations and the screens of the lab. There the corner also says which place the pointer is at.
+- **Colours of values in the lab:** the projection of the rows by *y* and the outlier scores have the spectrum and its scale beside the picture.
+- **Saving a chart:** pointing at it brings **CSV** for its numbers in full and **SVG** for the picture.
+- **Equations in the lab on a phone:** the formula and the whole bar of the time are seen again. Another rule for the rows of the page had won.
+
 ## 0.4.0
 
 - **One context in the lab:** data, model, cost and hyperparameters are set once, and every screen is calculated from them. Each screen says
-  at its top what it uses. 16 simulations, among them clustering, decision boundaries, a diffusion model and a GAN, run on the data of the lab. The others, such as a maze, stay pages of their own, with the equations of their steps.
+  at its top what it uses. Simulations of clustering, decision boundaries, diffusion, GANs and more run on the data of the lab. The others,
+  such as a maze, stay pages of their own, with the equations of their steps.
 - **One cost:** a term for the data, differential equations and conditions with their weights, and penalties are added up. An equation is added
   to any model, and the data term can be switched off. The line at the top always shows the model and its cost. A table is not
   standardized as long as an equation is in the cost, because the derivatives are in the units of the table.
@@ -40,18 +59,7 @@
   phone every part of it is a page with its own picture.
 - **The introduction on a phone:** every part is a page with its own picture. A swipe, or **Next**, brings the next one, and a run
   plays when its page arrives.
-- **The time as a spectrum:** the bar of the lab and of every simulation shows its run in the colours of the cost surface, red where the cost, the error
-  or the measure of that method is highest and violet where it is lowest. Several optimizers, or training and validation, stand one above the other. Pointing at
-  the bar says what its colours stand for. Below them is a ruler with the steps.
-- **Charts as in a paper:** they have a closed frame with long and short ticks on all sides, and so have the flat pictures of the
-  clusters, the decision boundaries, the lab simulations and the screens of the lab. There the corner also says which place the pointer is at.
-- **Colours of values in the lab:** the projection of the rows by *y* and the outlier scores have the spectrum and its scale beside the picture.
-- **Saving a chart:** pointing at it brings **CSV** for its numbers in full and **SVG** for the picture.
-- **One look:** the guide, the list of simulations and the simulations have the same greys as the lab, their numbers stand in tables, and the colour scale has a frame and ticks.
 - **No count of the simulations:** the pages and the README say what the simulations cover, not how many there are.
-- **Every screen can be dragged in:** a screen that the data do not fit opens all the same, says what is missing and offers an example that
-  has it. The data change only when that button is pressed, and **Undo** brings them back.
-- **Equations in the lab on a phone:** the formula and the whole bar of the time are seen again. Another rule for the rows of the page had won.
 - **Bees Algorithm without scouts:** it ended with an error as soon as a patch was given up.
 - **Symbolic regression:** the error under the plot is called what it is, the mean absolute error.
 

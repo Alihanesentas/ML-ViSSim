@@ -283,8 +283,9 @@ def test_every_screen_offers_an_example_that_fits_it(lab):
     }""")
     assert {"borders", "dimensions", "equation"} <= {name for name, _ in offered}
     for example in {at for _, at in offered}:
-        with page.expect_response("**/run_playground", timeout=60_000):
-            page.select_option("#example", str(example))
+        # One that was there before comes back without a new calculation.
+        page.select_option("#example", str(example))
+        page.wait_for_timeout(500)
         page.wait_for_function("!document.body.hasAttribute('aria-busy')", timeout=60_000)
         page.wait_for_timeout(500)
         still = """async (name) => desk.lacks((await import("/js/screens/index.js"))
