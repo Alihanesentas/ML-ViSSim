@@ -39,7 +39,7 @@ export default async function surface({ frame, data, chosen, redraw, renew, view
   const names = element("p", { class: "names" }, ...[0, 1].map((k) => element("span", { style: `--run:var(${COLORS[k]})` }, k ? SWARM : METHODS[method].label)));
   frame.append(names);
   const fit = inset(frame, rows);
-  const same = (a, b) => a.cost.length === b.cost.length && a.cost.at(-1) === b.cost.at(-1) && a.path[0] === b.path[0];
+  const same = (a, b) => a === b || (a.cost.length === b.cost.length && a.cost.at(-1) === b.cost.at(-1) && String(a.path[0]) === String(b.path[0]));
   const touched = () => method !== "adam" || Object.keys(FIRST).some((name) => String(set[name]) !== String(FIRST[name]));
   const older = () => (before ?? []).map((run, k) => (same(run, runs()[k]) ? null : run));
   const placeOf = (run, k = step) => run.path[Math.min(k, run.path.length - 1)], costOf = (run, k = step) => run.cost[Math.min(k, run.cost.length - 1)];
@@ -130,7 +130,11 @@ export default async function surface({ frame, data, chosen, redraw, renew, view
       show();
     },
     state: () => ({ ...set }),
-    restore(kept) { change({}); Object.assign(set, structuredClone(kept)); names.firstChild.textContent = METHODS[method].label; },
+    restore(kept) {
+      // With another chip, `choose` has just kept the runs from before.
+      if (performance.now() - changing[1] > 50) change({}); else ran = null;
+      Object.assign(set, structuredClone(kept));
+    },
   };
 }
 

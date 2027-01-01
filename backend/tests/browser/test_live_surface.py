@@ -1,4 +1,4 @@
-"""The overview of the introduction calculates its two runs in the page. The backend calculates them as well."""
+"""The overview of the introduction calculates its two runs in the page, as the backend does."""
 
 import json
 import re
