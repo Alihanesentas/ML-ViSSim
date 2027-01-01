@@ -84,7 +84,7 @@ export class Logs {
   /** go(step), point(id): shows a screen, restore(entry): the model as it was */
   constructor(host, { go, point, restore, fold }) {
     Object.assign(this, { host, point, restore, entries: [], at: -1 });
-    this.panels = Object.fromEntries(["Log", "Checks", "Problems", "History"].map((name) => [name, element("div", { id: `pane-${name.toLowerCase()}`, role: "tabpanel", "aria-label": name, class: "pane", hidden: true })]));
+    this.panels = Object.fromEntries(["Log", "Checks", "Problems", "History", "Experiments"].map((name) => [name, element("div", { id: `pane-${name.toLowerCase()}`, role: "tabpanel", "aria-label": name, class: "pane", hidden: true })]));
     this.count = element("em", { hidden: true });
     this.tabs = Object.fromEntries(Object.keys(this.panels).map((name) => [name, element("button", { type: "button", role: "tab", "aria-controls": `pane-${name.toLowerCase()}`, onclick: () => { this.open(name); this.onopen?.(); } }, name, ...(name === "Problems" ? [this.count] : []))]));
     const list = element("div", { role: "tablist", "aria-label": "Below the desk" }, ...Object.values(this.tabs));
