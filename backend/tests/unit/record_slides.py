@@ -20,6 +20,10 @@ from services.clusters.cluster_service import ClusterService, Search
 from services.data.cluster_data import Cloud
 from services.data.plane_data import make_points
 from services.networks.training_service import Net, Plan, walk
+from services.playground import fair_test
+from services.playground.own_data import Rows
+from services.playground.ready_models import predicted
+from tests.unit import record_intro
 
 BACKEND = Path(__file__).parents[2]
 FOLDER = BACKEND.parent / "frontend" / "assets" / "intro"
@@ -229,12 +233,66 @@ def ants() -> dict:
     return {"cities": cities, "box": run["frames"][0]["box"], "frames": frames}
 
 
+# The comparison: which models the page calculates itself, and with which settings it begins.
+SETTINGS = {
+    "polynomial": {"degree": 8},
+    "neighbours": {"n_neighbors": 5},
+    "tree": {"max_depth": None},
+    "linear": {},
+    "guess": {},
+}
+COUNTS = (96, 48, 24)
+
+
+def known_rows() -> Rows:
+    """The rows of the sine that are not held back for the test at the very end."""
+    x, y = record_intro.tables()["clean"]
+    _held, rest = record_intro.held_back(record_intro.ROWS, record_intro.TEST, 0)
+    return Rows({"x": x}, y).take(np.sort(rest))
+
+
+def order_of(count: int) -> list[int]:
+    """How `fair_test.splits` shuffles so many rows before it deals them out to the folds."""
+    test = fair_test.Test(folds=count, rounds=1)
+    return [int(new[0]) for _seen, new in fair_test.splits(np.linspace(0, 2, count), test)]
+
+
+def said_by(name: str, given: dict, rows: Rows, cut, split: int = 0) -> np.ndarray:
+    """What a ready model with these settings says at every row, after it has learned from one part."""
+    seen, _new = cut
+    x = fair_test.scaled(rows, seen).columns["x"][:, None]
+    shift, size = rows.y[seen].mean(), rows.y[seen].std() or 1
+    y = (rows.y - shift) / size
+    return predicted(name, given, False, split, x[seen], y[seen], x) * size + shift
+
+
+def error_with(name: str, given: dict, rows: Rows, cut, split: int = 0) -> tuple[float, float]:
+    """The error of such a model on the rows it has learned from, and on the others."""
+    seen, new = cut
+    p = said_by(name, given, rows, cut, split)
+    return tuple(fair_test.error_of(p[some], rows.y[some], False) for some in (seen, new))
+
+
+def rivals() -> dict:
+    """What the comparison needs to go on in the page: the shuffled rows, and the errors it starts with."""
+    rows, test = known_rows(), fair_test.Test(folds=5, rounds=1, scaled=False)
+    cuts = fair_test.splits(rows.y, test)
+    found = {
+        name: [error_with(name, given, rows, cut, k) for k, cut in enumerate(cuts)]
+        for name, given in SETTINGS.items()
+    }
+    return {
+        "orders": {str(count): order_of(count) for count in COUNTS},
+        "errors": {name: [round(new, 6) for _seen, new in one] for name, one in found.items()},
+    }
+
+
 def _pairs(values: np.ndarray) -> bytes:
     return (values[::2] * 16 + values[1::2]).astype(np.uint8).tobytes()
 
 
 HERE = {"network": network, "clusters": clusters, "digits": digits}
-PARTS = HERE | {"spring": spring, "noise": noise, "ants": ants}
+PARTS = HERE | {"spring": spring, "noise": noise, "ants": ants, "rivals": rivals}
 
 
 def main(names):
