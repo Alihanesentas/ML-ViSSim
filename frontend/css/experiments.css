@@ -1,5 +1,9 @@
 /* The experiments of the lab: a table of all runs, and beside it those that are held against each other. */
 .experiments { position: absolute; inset: 0; display: flex; flex-direction: column; container-type: inline-size; font-size: 13px; }
+#pane-experiments { overflow: hidden; }
+#pane-experiments > .screen { position: absolute; inset: 0; background: none; }
+#pane-experiments > .screen > header { display: none; }
+#pane-experiments > .screen .body { margin: 0; }
 .experiments .run-acts { flex: none; display: flex; gap: 1px; padding: 4px 8px; }
 .experiments .run-acts button { height: 28px; min-height: 0; padding: 0 12px; font-size: 13px; }
 .experiments .run-acts button:last-child { margin-left: auto; }
