@@ -72,7 +72,8 @@ main#deck:not(#none) { position: absolute; inset: 0 0 var(--foot); display: flex
 @media (max-height: 830px) {
   .words:has(.bench) { padding-bottom: 14px; }
   .words:has(.bench) > p:not(.actions) { order: 1; margin-top: 14px; font-size: 16px; }
-  .words:has(.bench) .chips { margin-top: 4px; }
+  .words:has(.bench) :is(h1, h2) { order: -2; }
+  .words:has(.bench) .chips:not(#none) { order: -1; margin-top: 4px; }
   .words:has(.bench) .chips span { min-height: 36px; }
 }
 .sum { display: grid; margin-top: 12px; border-top: 1px solid var(--line); }
@@ -204,7 +205,7 @@ body > .top:not(#none) { pointer-events: none; position: absolute; z-index: 2; i
   .slide { grid-template: minmax(0, 1fr) / 43% minmax(0, 1fr); }
   .picture, .hold { grid-area: 1 / 2; }
   .picture[data-live] { --over: 38px; }
-  .hold { margin: 0 130px 0 0; padding-left: 8px; flex-direction: row; justify-content: flex-start; height: var(--over); }
+  .hold { margin: 0 160px 0 0; padding-left: 8px; flex-direction: row; justify-content: flex-start; height: var(--over); }
   .words { grid-area: 1 / 1; min-height: 0; max-height: none; padding: var(--over) 16px 14px 24px; border: 0; border-right: 2px solid var(--seam); }
   .words:has(.bench) > p { font-size: 15px; }
   .words:has(.bench) :is(h1, h2) { font-size: 24px; }
