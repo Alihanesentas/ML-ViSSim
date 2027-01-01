@@ -17,6 +17,7 @@ from labs.lab import (
     percent,
     shown,
 )
+from services.data.given import spread
 
 R = 2.0
 BOX = (-R, -R, R, R)
@@ -30,7 +31,7 @@ MOST_GIVEN = 500  # rows of a table
 def make(s):
     """The points, and which of them were thrown in from anywhere. Of a table nobody knows."""
     if of_desk(s):
-        x = of_desk(s).plane(1.7)[:MOST_GIVEN]
+        x = of_desk(s).plane(1.7)[spread(len(of_desk(s).rows), MOST_GIVEN)]
         return x, np.zeros(len(x), bool)
     rng, count = np.random.default_rng(s.data_seed), s.rows
     side = np.arange(count) % 2

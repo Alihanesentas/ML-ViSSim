@@ -17,6 +17,7 @@ from labs.lab import (
     percent,
     shown,
 )
+from services.data.given import spread
 
 BOX = (-1.15, -1.15, 1.15, 1.15)
 KEPT = 10  # neighbours for the measure
@@ -32,11 +33,12 @@ KINDS = {
 def make(s):
     """The points and their colours: a group for each, or a place along the sheet."""
     if of_desk(s):
-        x = of_desk(s).x[:MOST_GIVEN]
+        some = spread(len(of_desk(s).rows), MOST_GIVEN)
+        x = of_desk(s).x[some]
         x = (x - x.mean(axis=0)) / np.where(x.std(axis=0) > 0, x.std(axis=0), 1)
-        y = of_desk(s).answer[:MOST_GIVEN]
-        if not y.size:
+        if not of_desk(s).y:
             return x, {"color": np.zeros(len(x), int)}
+        y = of_desk(s).answer[some]
         if len(set(y.tolist())) <= 6:
             return x, {"color": np.unique(y, return_inverse=True)[1]}
         return x, {"shade": (y - y.min()) / np.ptp(y)}

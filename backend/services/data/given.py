@@ -84,6 +84,13 @@ class Given:
         return kept
 
 
+def spread(count: int, most: int) -> np.ndarray:
+    """At most so many of `count` rows, evenly over all of them.
+
+    The first rows of a table are often of one kind: it may be sorted."""
+    return np.linspace(0, count - 1, min(count, most)).round().astype(int)
+
+
 def scale_of(x: np.ndarray, names) -> Scale:
     low, high = x.min(axis=0), x.max(axis=0)
     for name, a, b in zip(names, low, high, strict=True):

@@ -20,6 +20,7 @@ from labs.lab import (
     words,
 )
 from labs.slopes import Adam, Layers, Value, joined, value
+from services.data.given import spread
 
 FRAMES, FRESH, RATE = 60, 4000, 0.03
 MOST_GIVEN = 300  # rows of a table that are learned from
@@ -47,7 +48,8 @@ def places(shape, count, rng):
 def of_table(own, seed):
     """Rows to learn from with their classes, and those kept back."""
     (x, kind), held = own.classes(1.4), own.held(seed)
-    return x[~held][:MOST_GIVEN], kind[~held][:MOST_GIVEN], x[held], kind[held]
+    learned = np.flatnonzero(~held)[spread((~held).sum(), MOST_GIVEN)]
+    return x[learned], kind[learned], x[held], kind[held]
 
 
 def carried(field, x, count, begin=0.0, end=1.0):

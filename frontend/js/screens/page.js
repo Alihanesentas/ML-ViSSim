@@ -2,7 +2,7 @@ import { element } from "../core/format.js";
 import { PAGES } from "../core/pages.js";
 import { isLight, onTheme } from "../core/theme.js";
 import { phone } from "./phone.js";
-import { ABOUT, columnsOf, exampleFor, useOf } from "./uses.js";
+import { ABOUT, columnsOf, exampleFor, shareOf, useOf } from "./uses.js";
 
 // Large, a simulation is shown with everything it has. Small, only its picture is, and beside it the settings if somebody wants them:
 // its own bar of steps stays there unseen, and the desk moves it.
@@ -43,7 +43,7 @@ export const page = (name, title, address, group = "With their own example", abo
       const choices = columnsOf(use, board), chosen = choices[desk.settings.columns] ? desk.settings.columns : Object.keys(choices)[0], names = chosen.split(" "), next = use.give(board, names), now = JSON.stringify(next);
       if (now === sign) return false;
       Object.assign(desk.settings, { columns: chosen });
-      [own, sign, said] = [next, now, `your data: ${use.says(names)}`];
+            [own, sign, said] = [next, now, `your data: ${use.says(names)}${shareOf(name, next.rows.length, board.table.y.length)}`];
       return true;
     };
     const full = () => host.closest(".screen").classList.contains("full"), { at } = desk.settings;

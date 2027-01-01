@@ -5,12 +5,15 @@ import numpy as np
 from core.told import equation, inside, largest, line
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, number, of_desk, shown
 from services.data.cluster_data import KINDS, Recipe, make_cloud
+from services.data.given import spread
 
 MOST_GIVEN = 300  # rows of a table, or a merge of all would take too many steps
 
 
 def _cloud(s) -> tuple[np.ndarray, tuple]:
-    given = tuple(map(tuple, of_desk(s).plane()[:MOST_GIVEN].tolist())) if of_desk(s) else ()
+    own = of_desk(s)
+    some = own.plane()[spread(len(own.rows), MOST_GIVEN)] if own else np.empty((0, 2))
+    given = tuple(map(tuple, some.tolist()))
     kind = s.kind if s.rows else "own"
     added = tuple(tuple(map(float, one)) for one in s.added)
     cloud = make_cloud(
@@ -20,6 +23,7 @@ def _cloud(s) -> tuple[np.ndarray, tuple]:
             noise=s.noise,
             seed=s.data_seed,
             groups=s.blobs,
+            spread=2.5 * s.noise,  # 0.2 with the usual noise
             added=added,
             given=given,
         )
