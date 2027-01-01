@@ -65,7 +65,8 @@ const DEEP = 1.7; // how much deeper the time is than a height is high
 /**
  * The axes of a figure, as on every page of the lab. x, y: from where to where they go. Without y, both have the same scale, and x says how
  * far it is from the middle to the nearer edge. tall: { name, marks: [[height, word], ...] } for the third axis, which shows when the picture is turned.
- * Gives back where a pair of numbers lies, at(x, y, height) for a turned one, and frame(), which comes last: it clears what reaches too far.
+ * Gives back where a pair of numbers lies, at(x, y, height) for a turned one, place(x, y) for the way back from pixels (null if it is turned), and
+ * frame(), which comes last: it clears what reaches too far.
  */
 export function axes(sheet, { x, y, names, tall }) {
   const { pen, wide, high, top, canvas, view } = sheet, roomy = wide > 620;
@@ -91,7 +92,7 @@ export function axes(sheet, { x, y, names, tall }) {
       at: ([a, b]) => [px(a), py(b)], place,
     });
   };
-  return { ...space, middle: [px(0), py(0)], px, py, at, range, left, right, top: above, bottom, scale: scale * size, frame };
+  return { ...space, middle: [px(0), py(0)], px, py, at, place: (a, b) => (space.flat ? place(a, b) : null), range, left, right, top: above, bottom, scale: scale * size, frame };
 }
 
 /** The axes of a turned picture: the plane it stands on with its numbers at the nearer edges, and the upright one at the left. */
