@@ -157,10 +157,10 @@ const AFTER = 3; // epochs from one score to the next, after something was chang
 export class Run {
   /**
    * plan: { sizes, rate, penalty, batch }. points, fresh: those it learns and new ones, as { x: two numbers for every row, y: 0 or 1 }
-   * goal: the epoch at which it ends. recorded: { epochs, path, loss, valid, right } of the same run, until the page has calculated it again
+   * goal: the epoch at which it ends, and planned: without a change on the way. recorded: { epochs, path, loss, valid, right } of the same run, until the page has calculated it again
    */
-  constructor({ plan, points, fresh, states, goal, scores, recorded = null, cut = null }) {
-    Object.assign(this, { plan, points, fresh, states, goal, recorded, cut, net: new Net(plan.sizes), gone: false });
+  constructor({ plan, points, fresh, states, goal, scores, planned = goal, recorded = null, cut = null }) {
+    Object.assign(this, { plan, points, fresh, states, goal, planned, recorded, cut, net: new Net(plan.sizes), gone: false });
     this.slope = new Float64Array(this.net.count);
     this.due = scored(goal);
     /** epochs: which ones have a score. loss, valid: the cross-entropy of its own and of new points. right: the share of new points on the right side */
@@ -190,7 +190,7 @@ export class Run {
   /** Another run with the same beginning up to an epoch. From there it learns other points. */
   branch(at, points, more) {
     const cut = Math.min(Math.round(at), this.last), { epochs } = this.scores, count = epochs.findLastIndex((one) => one <= cut) + 1;
-    return new Run({ plan: this.plan, points, fresh: this.fresh, states: this.states.slice(0, cut + 1), goal: Math.max(this.goal, cut + more), cut, scores: Object.fromEntries(Object.entries(this.scores).map(([name, all]) => [name, all.slice(0, count)])) });
+    return new Run({ plan: this.plan, points, fresh: this.fresh, states: this.states.slice(0, cut + 1), goal: Math.max(this.planned, cut + more), planned: this.planned, cut, scores: Object.fromEntries(Object.entries(this.scores).map(([name, all]) => [name, all.slice(0, count)])) });
   }
 
   /** The weights at a moment, also between two epochs. */
