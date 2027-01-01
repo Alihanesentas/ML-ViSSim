@@ -22,6 +22,7 @@ export default async function ants({ frame, data, redraw }) {
       pen.fillStyle = ink("--ink");
       for (const [x, y] of places) sheet.dot(x, y, 4);
     },
+    course: () => ({ what: "how much longer the best tour is than the shortest", rows: [(part) => parseFloat(frames[Math.round(part * (frames.length - 1))].longer)] }),
     told: () => `${now.tours} tours, ${now.longer} above the shortest`,
   };
 }

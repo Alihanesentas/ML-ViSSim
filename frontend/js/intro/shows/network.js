@@ -1,5 +1,5 @@
 // What a network says at every place while it learns to tell two classes apart.
-import { between, field, flat, ink, rgb, unpacked } from "../picture.js";
+import { axes, between, field, flat, ink, rgb, unpacked } from "../picture.js";
 
 const REACH = 1.45;
 
@@ -40,10 +40,9 @@ export default async function network({ frame, data, chosen, redraw }) {
       const time = part * (epochs.length - 1), k = Math.min(Math.floor(time), epochs.length - 2), rest = time - k;
       for (let n = 0; n < size; n++) now[n] = between(path[k * size + n], path[(k + 1) * size + n], rest);
       seen = Math.round(time);
-      const says = networkOf(sizes, now), one = rgb("--run-1"), two = rgb("--run-2"), { pen, wide, high, top } = sheet;
+      const says = networkOf(sizes, now), one = rgb("--run-1"), two = rgb("--run-2"), { pen, wide, high } = sheet, { px, py, middle, scale, frame: close } = axes(sheet, { x: REACH, names: ["x₁", "x₂"] });
       sheet.clear();
-      const scale = (Math.min(wide, high - top) * 0.5) / REACH, step = wide * high > 4e5 ? 10 : 8;
-      const [cx, cy] = field(sheet, { scale, step, soft: true }, (a, b, to, at) => {
+      field(sheet, { middle, scale, step: wide * high > 4e5 ? 10 : 8, soft: true }, (a, b, to, at) => {
         const sure = Math.tanh(says(a, b) / 2), [r, g, blue] = sure > 0 ? two : one;
         to[at] = r; to[at + 1] = g; to[at + 2] = blue; to[at + 3] = 150 * Math.abs(sure) ** 0.8;
       });
@@ -51,9 +50,11 @@ export default async function network({ frame, data, chosen, redraw }) {
       pen.strokeStyle = ink("--stage");
       x.forEach(([a, b], n) => {
         pen.fillStyle = ink(y[n] ? "--run-2" : "--run-1");
-        pen.beginPath(); pen.arc(cx + a * scale, cy - b * scale, 4, 0, 7); pen.fill(); pen.stroke();
+        pen.beginPath(); pen.arc(px(a), py(b), 4, 0, 7); pen.fill(); pen.stroke();
       });
+      close();
     },
+    course: () => ({ what: "the share of new points on the wrong side", rows: [(part) => 1 - all[name].right[Math.round(part * (all[name].epochs.length - 1))]] }),
     told: () => `Epoch ${all[name].epochs[seen]}, ${(100 * all[name].right[seen]).toFixed(1)} % right on new points`,
   };
 }

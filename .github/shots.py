@@ -32,14 +32,14 @@ with sync_playwright() as p:
     N = 10
     if what == "film-desk":
         g = open_(1280, 760, motion="no-preference", record_video_dir="/tmp/v", record_video_size={"width": 1280, "height": 760})
-        for k in range(400):
-            if g.evaluate("document.body.dataset.part") == str(N): break
-            g.wait_for_timeout(300)
+        for k in range(1, N):
+            g.wait_for_timeout([0, 7000, 5000, 6500, 6500, 8000, 6500, 5500, 7500, 6500][k])
+            g.keyboard.press("ArrowRight"); g.wait_for_timeout(500)
         g.wait_for_timeout(3000); done("desk.mp4", g)
     elif what == "film-phone":
         g = open_(412, 780, motion="no-preference", touch=True, sharp=2, record_video_dir="/tmp/v", record_video_size={"width": 412, "height": 780})
         for k in range(1, N):
-            g.wait_for_timeout([0, 5000, 5000, 5500, 14500, 8500, 6500, 6000, 7500, 6500][k])
+            g.wait_for_timeout([0, 7000, 5000, 6500, 6500, 8000, 6500, 5500, 7500, 6500][k])
             swipe(g, 250, 14); g.wait_for_timeout(500)
         g.wait_for_timeout(3500); done("phone.mp4", g)
     elif what == "probe":
@@ -75,7 +75,7 @@ with sync_playwright() as p:
             if k < N: swipe(g, 250)
             g.wait_for_timeout(700); print("CHECK swipe", k, g.evaluate(STOP), g.evaluate("document.body.dataset.part"))
     else:
-        w, h, light, touch, sharp = {"desk": (1440, 860, False, False, 1), "light": (1280, 720, True, False, 1), "tablet": (820, 1100, False, True, 1), "phone": (412, 780, False, True, 2), "small": (360, 640, True, True, 2), "side": (844, 390, False, True, 1), "phone-light": (412, 780, True, True, 2)}[what]
+        w, h, light, touch, sharp = {"desk": (1440, 900, False, False, 1), "light": (1440, 900, True, False, 1), "tablet": (820, 1100, False, True, 1), "phone": (412, 780, False, True, 2), "small": (360, 640, True, True, 2), "side": (844, 390, False, True, 1), "phone-light": (390, 844, True, True, 2)}[what]
         g = open_(w, h, light, touch=touch, sharp=sharp)
         for k in range(1, N + 1):
             g.wait_for_timeout(500); print("CHECK", what, g.evaluate(LOOK)); keep(f"{what}-{k:02d}", g)

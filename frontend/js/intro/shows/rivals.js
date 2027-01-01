@@ -1,5 +1,6 @@
 // The error of every model on five folds, one fold after the other.
-import { flat, gentle, ink, inside } from "../picture.js";
+import { drawAxes, withoutAxes } from "../../core/paper.js";
+import { flat, gentle, ink, inside, rgb } from "../picture.js";
 
 export default async function rivals({ frame, data, redraw }) {
   const { folds, known } = (await data("sine")).compared, sheet = flat(frame, redraw), count = folds[0].errors.length;
@@ -13,23 +14,25 @@ export default async function rivals({ frame, data, redraw }) {
       const time = part * count;
       fold = Math.min(Math.ceil(time), count);
       sheet.clear();
-      const { pen, wide, high, top } = sheet, narrow = wide < 620, left = narrow ? 158 : 250, right = wide - (narrow ? 52 : 96), begin = top + 14, foot = high - 34, tall = (foot - begin) / all.length, x = (v) => left + ((right - left) * v) / most;
-      pen.textBaseline = "middle"; pen.lineWidth = 1; pen.font = "12px Barlow, sans-serif"; pen.textAlign = "center";
-      for (const v of [0, 0.5, 1, 1.5]) {
-        pen.strokeStyle = ink("--grid"); pen.beginPath(); pen.moveTo(x(v), begin); pen.lineTo(x(v), foot); pen.stroke();
-        pen.fillStyle = ink("--soft"); pen.fillText(String(v), x(v), foot + 14);
-      }
-      pen.textAlign = "right"; pen.fillText("RMSE", wide - 16, foot + 14);
+      const { pen, wide, high, top } = sheet, narrow = wide < 620, left = narrow ? 158 : 250, right = wide - (narrow ? 50 : 84), begin = top + 6, foot = high - (narrow ? 28 : 36), tall = (foot - begin) / all.length, x = (v) => left + ((right - left) * v) / most;
+      // The axis that goes up counts the models, and their names stand there instead of numbers.
+      const style = getComputedStyle(sheet.canvas), line = (v) => foot - (foot - begin) * v;
+      drawAxes(pen, { left, top: begin, right, bottom: foot, width: wide, height: high, soft: rgb("--soft"), names: ["RMSE", ""], font: style.fontFamily, serif: style.getPropertyValue("--large"), at: ([a, b]) => [x(a), line(b)], place: (a, b) => [((a - left) * most) / (right - left), (foot - b) / (foot - begin)] });
+      withoutAxes(sheet.canvas);
+      pen.save();
+      pen.clearRect(0, 0, left, foot + 2);
+      pen.textBaseline = "middle";
       all.forEach(({ own, label, errors }, k) => {
         const y = begin + tall * (k + 0.5), tone = own ? "--way-2" : "--soft", shown = errors.slice(0, fold), size = Math.min(tall * 0.34, 14);
         pen.font = `${own ? 600 : 400} ${narrow ? 14 : 17}px Barlow, sans-serif`;
-        pen.textAlign = "left"; pen.fillStyle = ink(own ? "--way-2" : "--ink"); pen.fillText(label, narrow ? 20 : 48, y, left - 34);
+        pen.textAlign = "left"; pen.fillStyle = ink(own ? "--way-2" : "--ink"); pen.fillText(label, narrow ? 20 : 28, y, left - 34);
         shown.forEach((v, n) => { const near = n < fold - 1 ? 1 : gentle(inside((time - n) * 2)); pen.fillStyle = ink(tone, 0.75 * near); sheet.dot(x(v * near), y, narrow ? 4 : 6); });
         if (!shown.length) return;
         const middle = mean(shown);
         pen.fillStyle = ink("--ink"); pen.fillRect(x(middle) - 1.5, y - size, 3, 2 * size);
-        pen.textAlign = "right"; pen.fillText(middle.toFixed(2), wide - (narrow ? 14 : 40), y);
+        pen.textAlign = "right"; pen.fillText(middle.toFixed(2), wide - (narrow ? 12 : 30), y);
       });
+      pen.restore();
     },
     told: () => (fold ? `Fold ${fold} of ${count}, ${known} rows` : ""),
   };

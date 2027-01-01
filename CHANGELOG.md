@@ -37,9 +37,16 @@
 - **The introduction is a slider about the lab:** full-screen slides that a finger, the mouse, a wheel or the arrow keys move sideways. Each
   has a live picture: a cost surface with Adam and a particle swarm, a formula on its way to the data, the boundary a network learns, three
   clustering methods, PCA and UMAP of handwritten digits, a PINN, a cross-validation, diffusion, and an ant colony. All of them come from the
-  lab's own calculations. The slides turn by themselves until somebody takes over, and **Open the lab** is there on every one of them.
+  lab's own calculations. The bar below has the colours of the run and moves the picture, and **Open the lab** is there on every slide.
 - **Gradient descent, step by step:** the former introduction has a page of its own, `gradient-descent.html`, linked from the guide. On a
   phone every part of it is a page with its own picture.
+- **The time as a spectrum:** the bar of every simulation shows its run in the colours of the cost surface, red where the cost, the error
+  or the measure of that method is highest and violet where it is lowest. Several optimizers, or training and validation, stand one above the other. Pointing at
+  the bar says what its colours stand for. Below them is a ruler with the steps.
+- **Charts as in a paper:** they have a closed frame with long and short ticks on all sides, and so have the flat pictures of the
+  clusters, the decision boundaries and the lab simulations. There the corner also says which place the pointer is at.
+- **Saving a chart:** pointing at it brings **CSV** for its numbers in full and **SVG** for the picture.
+- **One look:** the simulations have the same greys as the lab, their numbers stand in tables, and the colour scale has a frame and ticks.
 - **No count of the simulations:** the pages and the README say what the simulations cover, not how many there are.
 - **Bees Algorithm without scouts:** it ended with an error as soon as a patch was given up.
 - **Symbolic regression:** the error under the plot is called what it is, the mean absolute error.

@@ -7,6 +7,7 @@ import { drawMaps, groundOf, layOut, placeAt } from "./maps.js";
 import { $, clock, connectKeys, connectSteps, connectTabs, floats, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { amount, fine, fits, pick, showForm, whole } from "../core/planform.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { fill } from "../core/slider.js";
 import { tellStep } from "../core/worked.js";
@@ -109,6 +110,7 @@ function show(race) {
   for (const id of ["stage", "facts", "record"]) $(id).inert = false;
   history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify(state.plan))}`);
   setTime(end());
+  showRun();
 }
 
 // ---- Time: either the same steps for all, or the same work
@@ -222,7 +224,14 @@ function drawRecord(steps) {
 
 function choose(name) {
   state.chosen = name;
+  showRun();
   draw();
+}
+
+/** The bar has the colours of the run that is chosen. */
+function showRun() {
+  const run = state.race.runs.find((one) => one.algorithm.name === state.chosen), count = 200;
+  showCourse($("time"), [Array.from({ length: count + 1 }, (_, i) => run.excess_cost[stepOf(run, (i / count) * end())])], { what: `the gap to the minimum of ${run.algorithm.label}`, ruler: state.by === "steps" });
 }
 
 // ---- Settings
@@ -303,7 +312,7 @@ function connect() {
     radio.addEventListener("change", () => {
       play(false);
       state.by = radio.value;
-      if (state.race) setTime(end());
+      if (state.race) { setTime(end()); showRun(); }
     });
   }
   $("play").addEventListener("click", () => play(!state.playing));

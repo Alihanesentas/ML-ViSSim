@@ -116,10 +116,6 @@ def test_a_finger_moves_one_slide_sideways(open_at, size):
         rests(page, part)
     swipe(page, -wide * 0.55)
     rests(page, LAST - 1)
-    # After a finger nothing turns by itself any more.
-    go(page, 9)
-    page.wait_for_timeout(1200)
-    rests(page, 9)
 
 
 def test_the_wheel_the_keys_and_the_mouse_turn_one_slide(open_at):
@@ -142,11 +138,11 @@ def test_the_wheel_the_keys_and_the_mouse_turn_one_slide(open_at):
     rests(page, 3)
     # Inside a choice the arrow keys choose, unless the mouse has made it.
     page.keyboard.press("Tab")
-    page.locator("input[value=means]").focus()
-    page.keyboard.press("ArrowRight")
+    page.locator("input[value=density]").focus()
+    page.keyboard.press("ArrowLeft")
     expect(page.locator("input[value=mixture]")).to_be_checked()
     rests(page, 3)
-    page.locator("input[value=density] + span").click()
+    page.locator("input[value=means] + span").click()
     page.keyboard.press("ArrowRight")
     rests(page, 4)
     page.locator("#marks").get_by_role("button", name="Overview").click()
@@ -157,7 +153,7 @@ def test_the_wheel_the_keys_and_the_mouse_turn_one_slide(open_at):
 CHOICES = {
     1: ("shifted", "line"),
     2: ("circles", "squares"),
-    3: ("mixture", "means"),
+    3: ("means", "mixture"),
     4: ("pca", "umap"),
 }
 
@@ -216,20 +212,27 @@ def test_the_page_calculates_as_the_lab_does(open_at):
     assert far < 2e-3
 
 
-def test_the_slides_turn_by_themselves_until_somebody_takes_over(open_at):
+def test_a_picture_plays_and_its_bar_has_the_colours_of_the_run(open_at):
     page = open_at("phone", "no-preference")
-    expect(page.locator("body")).to_have_attribute("data-part", "2", timeout=40_000)
-    rests(page, 1)
-    page.wait_for_timeout(300)
-    page.locator("#play").tap()
-    expect(page.locator("#play")).to_have_attribute("aria-label", "Play")
+    go(page, 2)
+    bar, play = page.locator("#time"), page.locator("#play")
+    expect(bar).to_have_class("course")
+    assert bar.get_attribute("title").startswith("Colour of the bar: ")
+    page.wait_for_function("document.getElementById('time').value > 40")
+    play.tap()
+    expect(play).to_have_attribute("aria-label", "Play")
     told = page.locator("#told").inner_text()
-    page.wait_for_timeout(700)
+    page.wait_for_timeout(500)
     assert page.locator("#told").inner_text() == told
-    page.locator("#play").tap()
-    # The picture plays to its end, and the slide stays.
-    expect(page.locator("#play")).to_have_attribute("aria-label", "Play", timeout=30_000)
-    rests(page, 1)
+    # The bar moves the picture, and nothing plays then.
+    bar.evaluate("(one) => { one.value = 1000; one.dispatchEvent(new Event('input')); }")
+    expect(page.locator("#told")).to_contain_text("Epoch 300")
+    bar.evaluate("(one) => { one.value = 800; one.dispatchEvent(new Event('input')); }")
+    play.tap()
+    expect(page.locator("#told")).to_contain_text("Epoch 300", timeout=20_000)
+    # No slide turns by itself.
+    page.wait_for_timeout(1500)
+    rests(page, 2)
 
 
 @pytest.mark.parametrize("size", ["desk", "phone"])

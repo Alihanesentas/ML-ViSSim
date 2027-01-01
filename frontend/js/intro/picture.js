@@ -1,5 +1,6 @@
 // What all pictures of the introduction are drawn with: a canvas as large as its frame, the colours of the page, and axes.
 import { bytes } from "../core/page.js";
+import { drawAxes, readPlaces } from "../core/paper.js";
 import { cssColor, onTheme } from "../core/theme.js";
 
 const MOST = 2; // pixels of the canvas for one of the page. More is not seen, and a phone has to draw them all.
@@ -18,18 +19,19 @@ export const GROUPS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "-
 
 /** A canvas that fills a frame. `draw` is called again whenever the frame has another size. */
 export function flat(frame, draw) {
-  const canvas = document.createElement("canvas"), pen = canvas.getContext("2d"), sheet = { canvas, pen, wide: 0, high: 0, top: 0, tall: 0 };
+  const canvas = document.createElement("canvas"), pen = canvas.getContext("2d"), sheet = { canvas, pen, wide: 0, high: 0, top: 0 };
   frame.append(canvas);
+  readPlaces(canvas);
   sheet.fit = () => {
     const { clientWidth: wide, clientHeight: high } = frame, sharp = Math.min(devicePixelRatio || 1, MOST);
-    if (wide === sheet.wide && high === sheet.tall) return;
+    if (wide === sheet.wide && high === sheet.high) return;
     const style = getComputedStyle(frame), room = (name) => parseFloat(style.getPropertyValue(name)) || 0;
-    // What lies over the picture at its upper and lower edge leaves the middle free: from top to high. tall is the whole of it.
-    Object.assign(sheet, { wide, tall: high, top: room("--over"), high: high - room("--under") });
+    // What lies over the picture at its upper edge leaves the rest free.
+    Object.assign(sheet, { wide, high, top: room("--over") });
     Object.assign(canvas, { width: Math.round(wide * sharp), height: Math.round(high * sharp) });
     pen.setTransform(sharp, 0, 0, sharp, 0, 0);
   };
-  sheet.clear = () => pen.clearRect(0, 0, sheet.wide, sheet.tall);
+  sheet.clear = () => pen.clearRect(0, 0, sheet.wide, sheet.high);
   sheet.dot = (x, y, radius) => { pen.beginPath(); pen.arc(x, y, radius, 0, 7); pen.fill(); };
   new ResizeObserver(() => { sheet.fit(); draw(); }).observe(frame);
   sheet.fit();
@@ -46,27 +48,23 @@ export const inside = (v, low = 0, high = 1) => Math.min(Math.max(v, low), high)
 /** From 0 to 1, slow at both ends. */
 export const gentle = (v) => { const t = inside(v); return t * t * (3 - 2 * t); };
 
-/** Axes as quiet lines over the whole picture. Gives back where a pair of numbers lies. */
-export function axes(sheet, { x: [x0, x1], y: [y0, y1], across, up, names: [nameX, nameY] }) {
-  const { pen, wide, high, top } = sheet, edge = { left: wide > 620 ? 64 : 34, right: wide > 620 ? 48 : 16, top: top + 22, bottom: 34 };
-  const px = (x) => edge.left + ((wide - edge.left - edge.right) * (x - x0)) / (x1 - x0), py = (y) => high - edge.bottom - ((high - edge.top - edge.bottom) * (y - y0)) / (y1 - y0);
-  pen.lineWidth = 1;
-  pen.font = "12px Barlow, sans-serif";
-  pen.textBaseline = "middle";
-  const text = (v) => String(+v.toFixed(2)).replace("-", "−");
-  for (const y of up) {
-    pen.strokeStyle = ink("--grid", y === 0 ? 1 : 0.7);
-    pen.beginPath(); pen.moveTo(edge.left, py(y)); pen.lineTo(wide - edge.right, py(y)); pen.stroke();
-    pen.fillStyle = ink("--soft"); pen.textAlign = "right"; pen.fillText(text(y), edge.left - 8, py(y));
-  }
-  pen.textAlign = "center";
-  for (const x of across) pen.fillText(text(x), px(x), high - edge.bottom + 16);
-  pen.font = 'italic 16px "STIX Two Text", serif';
-  pen.fillStyle = ink("--ink");
-  pen.fillText(nameX, wide - edge.right, high - edge.bottom - 12);
-  pen.textAlign = "left";
-  pen.fillText(nameY, edge.left + 2, edge.top - 12);
-  return { px, py, edge };
+/**
+ * The axes of a figure, as on every page of the lab. x, y: from where to where they go. Without y, both have the same scale, and x says how
+ * far it is from the middle to the nearer edge. Gives back where a pair of numbers lies, and frame(), which comes last: it clears what reaches too far.
+ */
+export function axes(sheet, { x, y, names }) {
+  const { pen, wide, high, top, canvas } = sheet, roomy = wide > 620;
+  const left = roomy ? 52 : 38, right = wide - (roomy ? 28 : 16), bottom = high - (roomy ? 36 : 28), above = top + 6, middle = [(left + right) / 2, (above + bottom) / 2];
+  const scale = Math.min(right - left, bottom - above) / 2 / (y ? 1 : x), [x0, x1] = y ? x : [-1, 1].map((way) => (way * (right - left)) / 2 / scale), [y0, y1] = y ?? [-1, 1].map((way) => (way * (bottom - above)) / 2 / scale);
+  const px = (v) => left + ((right - left) * (v - x0)) / (x1 - x0), py = (v) => bottom - ((bottom - above) * (v - y0)) / (y1 - y0);
+  const frame = () => {
+    const style = getComputedStyle(canvas);
+    drawAxes(pen, {
+      left, top: above, right, bottom, width: wide, height: high, soft: rgb("--soft"), names, font: style.fontFamily, serif: style.getPropertyValue("--large"),
+      at: ([a, b]) => [px(a), py(b)], place: (a, b) => [x0 + ((a - left) * (x1 - x0)) / (right - left), y0 + ((bottom - b) * (y1 - y0)) / (bottom - above)],
+    });
+  };
+  return { px, py, left, right, top: above, bottom, middle, scale, frame };
 }
 export function line(pen, points, color, width = 2, dash = []) {
   pen.strokeStyle = color; pen.lineWidth = width; pen.lineJoin = "round"; pen.setLineDash(dash);
@@ -77,16 +75,15 @@ export function line(pen, points, color, width = 2, dash = []) {
 }
 
 /** A field of colours behind the points: `color(x, y)` gives red, green, blue and how strong, for every few pixels. */
-export function field(sheet, { scale, step, soft }, color) {
-  const { pen, wide, high, top, tall } = sheet, columns = Math.ceil(wide / step), rows = Math.ceil(tall / step);
+export function field(sheet, { middle, scale, step, soft }, color) {
+  const { pen, wide, high } = sheet, columns = Math.ceil(wide / step), rows = Math.ceil(high / step);
   const small = (sheet.small ??= document.createElement("canvas")), draft = small.getContext("2d");
   if (small.width !== columns || small.height !== rows) Object.assign(small, { width: columns, height: rows });
-  const image = draft.createImageData(columns, rows), middle = [wide / 2, top + (high - top) / 2];
+  const image = draft.createImageData(columns, rows);
   for (let j = 0, at = 0; j < rows; j++) for (let i = 0; i < columns; i++, at += 4) color(((i + 0.5) * step - middle[0]) / scale, (middle[1] - (j + 0.5) * step) / scale, image.data, at);
   draft.putImageData(image, 0, 0);
   pen.imageSmoothingEnabled = soft;
   pen.imageSmoothingQuality = "high";
   pen.drawImage(small, 0, 0, columns * step, rows * step);
   pen.imageSmoothingEnabled = true;
-  return middle;
 }

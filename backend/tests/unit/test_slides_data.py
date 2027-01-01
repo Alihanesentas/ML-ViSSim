@@ -72,14 +72,9 @@ def test_umap_keeps_digits_of_a_kind_together():
     path = unpacked(kept["path"]).reshape(len(kept["steps"]), -1, 2)
     np.testing.assert_allclose(path[0], unpacked(again["path"]).reshape(path.shape)[0], atol=1e-3)
     digit = np.array(list(kept["digit"]))
-
-    def alike(places) -> float:
-        """How many of the five nearest neighbours show the same digit."""
-        far = np.linalg.norm(places[:, None] - places[None], axis=2)
-        near = np.argsort(far, axis=1)[:, 1:6]
-        return float((digit[near] == digit[:, None]).mean())
-
-    assert alike(path[-1]) > 0.85 > 0.65 > alike(path[0])
+    assert kept["apart"][-1] < 0.15 < 0.35 < kept["apart"][0]
+    for k in (0, -1):
+        assert kept["apart"][k] == pytest.approx(record.apart(path[k], digit), abs=0.01)
 
 
 def test_the_equation_helps_where_nothing_was_measured():

@@ -7,6 +7,7 @@ import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { say, connectKeys, connectSteps, clock } from "../core/page.js";
 import { showPages } from "../core/pages.js";
+import { paintCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { Scene } from "../surface/scene.js";
 import { choice, controlsOf, fits as fitting, menuOf, readSettings, wanted as shownOnes } from "../surface/settings.js";
@@ -214,6 +215,8 @@ function show(result) {
   showScale();
   showResults();
   $("time").max = Math.max(result.last, 1);
+  paintCourse($("time"), result.panes.map(({ run }, i) => { const { scene } = panes[i]; return (part) => scene.toneOf(run.cost[Math.min(Math.round(part * result.last), run.steps)]); }),
+    { what: "Colour of the bar: the cost at every step, one strip for each surface." });
   remember();
   state.moment = null;
   setTime(result.last);

@@ -138,7 +138,8 @@ frontend/             plain HTML, CSS and JavaScript, no build step
   *.html              one file for each page
   css/                style.css for all pages, and one file for a page that needs more
   js/core/            what the pages share: requests, playback (`player.js`), settings (`planform.js`), sliders,
-                      the field to draw in (`pad.js`), charts, camera, tour, video
+                      the field to draw in (`pad.js`), charts (`plot.js`) and saving them (`figure.js`), the axes of flat pictures
+                      (`paper.js`), the colours of a run in the bar of the player (`course.js`), camera, tour, video
   js/surface/         the first page: the surface, the balls, own functions and rules
   js/screens/         the lab: `desk.js` lays screens side by side and hands each what it takes, `dock.js` splits and stacks them,
                       and every screen is one file
@@ -153,6 +154,10 @@ standalone/           what it takes to run both without a server
   python/             hands the requests of the page to the backend
   web/                files that take the place of those with the same name in frontend/
 ```
+
+## The look
+
+Colours, typefaces, axes and the bar of the player are described in [look.md](look.md), with the steps that bring a page to them.
 
 ## Adding something
 

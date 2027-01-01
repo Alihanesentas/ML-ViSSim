@@ -117,6 +117,13 @@ def clusters() -> dict:
     }
 
 
+def apart(places, digit) -> float:
+    """How many of the five nearest neighbours show another digit."""
+    far = np.linalg.norm(places[:, None] - places[None], axis=2)
+    near = np.argsort(far, axis=1)[:, 1:6]
+    return float((digit[near] != digit[:, None]).mean())
+
+
 def digits() -> dict:
     """Handwritten digits of 64 pixels: the two main directions, and then UMAP from there."""
     kept = np.load(BACKEND / "services" / "data" / "digits.npz")
@@ -137,6 +144,7 @@ def digits() -> dict:
         "pixels": b64encode(_pairs(np.minimum(pixels, 15).ravel())).decode(),
         "steps": sorted(shown),
         "path": packed(np.array(frames)),
+        "apart": [round(apart(one, digit), 4) for one in frames],
     }
 
 

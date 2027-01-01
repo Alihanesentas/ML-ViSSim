@@ -31,6 +31,7 @@ export default async function surface({ frame, data }) {
   new ResizeObserver(draw).observe(canvas);
   return {
     seconds: 8, at(to) { part = to; draw(); }, look: () => scene.recolour(),
+    course: () => ({ what: "the cost of Adam above, and of the particle swarm below it", rows: runs.map(({ cost }) => (at) => cost[Math.round(at * last)]) }),
     told: () => `Cost: Adam ${short(runs[0].cost[step], 3)}, swarm ${short(runs[1].cost[step], 3)}`,
   };
 }

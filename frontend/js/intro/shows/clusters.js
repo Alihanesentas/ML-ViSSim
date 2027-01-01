@@ -1,33 +1,36 @@
 // The same points for three methods that look for groups, step by step.
-import { between, field, flat, ink, inside, rgb } from "../picture.js";
+import { axes, between, field, flat, ink, inside, rgb } from "../picture.js";
 
 const REACH = 1.72, COLORS = ["--run-1", "--run-2", "--run-3", "--run-4"];
 const nearest = (centres, x, y) => { let best = 0, least = Infinity; centres.forEach(([a, b], k) => { const far = (x - a) ** 2 + (y - b) ** 2; if (far < least) [best, least] = [k, far]; }); return best; };
 const mixed = (a, b, rest) => (Array.isArray(a) ? a.map((one, k) => mixed(one, b[k], rest)) : between(a, b, rest));
 
-/** The logarithm of share times density of every group at a place. */
+/** Says to which group a place belongs, and how much speaks for it: the logarithm of share times density. */
 function likely({ centres, spreads, shares }) {
   const told = centres.map(([cx, cy], k) => {
     const [[a, b], [, c]] = spreads[k], det = a * c - b * b;
     return { cx, cy, a: a / det, b: b / det, c: c / det, lead: Math.log(shares[k]) - 0.5 * Math.log(det) };
   });
-  return (x, y) => { let best = 0, most = -Infinity; told.forEach(({ cx, cy, a, b, c, lead }, k) => { const u = x - cx, v = y - cy, much = lead - 0.5 * (c * u * u - 2 * b * u * v + a * v * v); if (much > most) [best, most] = [k, much]; }); return best; };
+  return (x, y) => { let best = 0, most = -Infinity, sum = 0; told.forEach(({ cx, cy, a, b, c, lead }, k) => { const u = x - cx, v = y - cy, much = lead - 0.5 * (c * u * u - 2 * b * u * v + a * v * v); sum += Math.exp(much); if (much > most) [best, most] = [k, much]; }); return [best, Math.log(sum)]; };
 }
 
-export default async function clusters({ frame, data, mark, redraw }) {
+export default async function clusters({ frame, data, chosen, redraw }) {
   const all = await data("clusters"), { points } = all, sheet = flat(frame, redraw);
-  const ORDER = ["means", "mixture", "density"];
-  let method = null, told = "";
-  const spread = (scale, owner) => {
+  let method = chosen(), told = "";
+  const frameAt = (part) => { const frames = all[method], time = part * (frames.length - 1), k = Math.min(Math.floor(time), frames.length - 2); return [frames[k], frames[k + 1], time - k, time]; };
+  const centresAt = (part) => { const [a, b, rest] = frameAt(part); return mixed(a.centres, b.centres, rest); };
+  const gaussiansAt = (part) => { const [a, b, rest] = frameAt(part); return Object.fromEntries(["centres", "spreads", "shares"].map((name) => [name, mixed(a[name], b[name], rest)])); };
+  const groupsAt = (part) => { const groups = points.map(() => -1); for (const [point, group] of all.density.events.slice(0, Math.round(part * all.density.events.length))) groups[point] = group; return groups; };
+  const spread = ({ middle, scale }, owner) => {
     const tones = COLORS.map(rgb);
-    return field(sheet, { scale, step: 4, soft: true }, (x, y, to, at) => { const [r, g, b] = tones[owner(x, y)]; to[at] = r; to[at + 1] = g; to[at + 2] = b; to[at + 3] = 42; });
+    field(sheet, { middle, scale, step: 4, soft: true }, (x, y, to, at) => { const [r, g, b] = tones[owner(x, y)]; to[at] = r; to[at + 1] = g; to[at + 2] = b; to[at + 3] = 42; });
   };
   const draw = {
-    means(part, scale) {
-      const frames = all.means, time = part * (frames.length - 1), k = Math.min(Math.floor(time), frames.length - 2), centres = mixed(frames[k].centres, frames[k + 1].centres, time - k);
-      const [cx, cy] = spread(scale, (x, y) => nearest(centres, x, y));
-      told = `${frames.filter(({ did }, n) => did === "move" && n <= Math.round(time)).length} moves of the four centres`;
-      return { cx, cy, groups: points.map(([x, y]) => nearest(centres, x, y)), more(pen, px, py) {
+    means(part, room) {
+      const centres = centresAt(part), time = frameAt(part)[3];
+      spread(room, (x, y) => nearest(centres, x, y));
+      told = `${all.means.filter(({ did }, n) => did === "move" && n <= Math.round(time)).length} moves of the four centres`;
+      return { groups: points.map(([x, y]) => nearest(centres, x, y)), more(pen, px, py) {
         for (const [n, [x, y]] of centres.entries()) {
           pen.lineWidth = 3; pen.strokeStyle = ink("--stage"); pen.fillStyle = ink(COLORS[n]);
           pen.beginPath(); pen.arc(px(x), py(y), 10, 0, 7); pen.fill(); pen.stroke();
@@ -35,12 +38,11 @@ export default async function clusters({ frame, data, mark, redraw }) {
         }
       } };
     },
-    mixture(part, scale) {
-      const frames = all.mixture, time = part * (frames.length - 1), k = Math.min(Math.floor(time), frames.length - 2);
-      const now = Object.fromEntries(["centres", "spreads", "shares"].map((name) => [name, mixed(frames[k][name], frames[k + 1][name], time - k)])), owner = likely(now);
-      const { wide, high, top } = sheet;
+    mixture(part, room) {
+      const now = gaussiansAt(part), owner = likely(now);
       told = `Four Gaussians, ${Math.round(part * 100)} % of the steps`;
-      return { cx: wide / 2, cy: top + (high - top) / 2, groups: points.map(([x, y]) => owner(x, y)), more(pen, px, py) {
+      return { groups: points.map(([x, y]) => owner(x, y)[0]), more(pen, px, py) {
+        const { scale } = room;
         now.centres.forEach(([x, y], n) => {
           const [[a, b], [, c]] = now.spreads[n], middle = (a + c) / 2, far = Math.hypot((a - c) / 2, b), angle = Math.atan2(2 * b, a - c) / 2;
           for (const much of [1, 2]) {
@@ -51,32 +53,34 @@ export default async function clusters({ frame, data, mark, redraw }) {
         });
       } };
     },
-    density(part, scale) {
-      const { events, near, groups: count } = all.density, { wide, high, top } = sheet, done = Math.round(part * events.length), groups = points.map(() => -1);
-      for (const [point, group] of events.slice(0, done)) groups[point] = group;
+    density(part, room) {
+      const { events, near, groups: count } = all.density, done = Math.round(part * events.length), groups = groupsAt(part);
       told = part === 1 ? `${count} groups found, ${groups.filter((one) => one < 0).length} points left out` : `${done} of ${points.length} points reached`;
-      return { cx: wide / 2, cy: top + (high - top) / 2, groups, more(pen, px, py) {
+      return { groups, more(pen, px, py) {
         // The circle in which a point looks for its neighbours, for those reached last.
         events.slice(Math.max(done - 14, 0), part === 1 ? 0 : done).forEach(([point, group], n, list) => {
           pen.strokeStyle = ink(COLORS[Math.max(group, 0)], inside((n + 1) / list.length)); pen.lineWidth = 1.5;
-          pen.beginPath(); pen.arc(px(points[point][0]), py(points[point][1]), near * scale, 0, 7); pen.stroke();
+          pen.beginPath(); pen.arc(px(points[point][0]), py(points[point][1]), near * room.scale, 0, 7); pen.stroke();
         });
       } };
     },
   };
+  const COURSES = {
+    means: ["the sum of squared distances to the centres", (part) => { const centres = centresAt(part); return points.reduce((sum, [x, y]) => { const [a, b] = centres[nearest(centres, x, y)]; return sum + (x - a) ** 2 + (y - b) ** 2; }, 0); }],
+    mixture: ["the negative log-likelihood", (part) => { const owner = likely(gaussiansAt(part)); return -points.reduce((sum, [x, y]) => sum + owner(x, y)[1], 0); }],
+    density: ["the number of points without a group", (part) => groupsAt(part).filter((one) => one < 0).length],
+  };
   return {
-    // Nobody has chosen a method yet: all three play, one after the other.
-    get seconds() { return method ? 6 : 14; }, choose(one) { method = one; },
-    at(whole) {
-      const turn = Math.min(Math.floor(whole * 3), 2), now = method ?? ORDER[turn], part = method ? whole : inside((whole * 3 - turn) * 1.25);
-      if (!method) mark(now);
+    seconds: 7, choose(one) { method = one; },
+    at(part) {
       sheet.clear();
-      const { pen, wide, high, top } = sheet, scale = (Math.min(wide, high - top) * 0.5) / REACH, { cx, cy, groups, more } = draw[now](part, scale);
-      const px = (x) => cx + x * scale, py = (y) => cy - y * scale;
-      if (now === "mixture") more(pen, px, py);
+      const { pen } = sheet, room = axes(sheet, { x: REACH, names: ["x₁", "x₂"] }), { px, py } = room, { groups, more } = draw[method](part, room);
+      if (method === "mixture") more(pen, px, py);
       points.forEach(([x, y], n) => { pen.fillStyle = groups[n] < 0 ? ink("--soft", 0.55) : ink(COLORS[groups[n]]); sheet.dot(px(x), py(y), 3.6); });
-      if (now !== "mixture") more(pen, px, py);
+      if (method !== "mixture") more(pen, px, py);
+      room.frame();
     },
+    course: () => ({ what: COURSES[method][0], rows: [COURSES[method][1]] }),
     told: () => told,
   };
 }

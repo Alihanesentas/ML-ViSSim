@@ -7,6 +7,7 @@ const SIDE = 8, ROW = 25;
 export default async function digits({ frame, data, chosen, redraw }) {
   const kept = await data("digits"), { digit, steps } = kept, path = unpacked(kept.path), count = digit.length, pixels = bytes(kept.pixels), sheet = flat(frame, redraw);
   const places = (k) => path.subarray(2 * count * k, 2 * count * (k + 1)), reach = steps.map((_, k) => places(k).reduce((most, v) => Math.max(most, Math.abs(v)), 0));
+  const movedAt = (part) => inside((part - 0.38) / 0.58);
   let method = "umap", sprites = null, told = "";
   if (chosen() === "pca") method = "pca";
   /** All digits side by side on one small canvas, each in the colour of its number. */
@@ -25,7 +26,7 @@ export default async function digits({ frame, data, chosen, redraw }) {
     at(part) {
       const { pen, wide, high, top } = sheet, room = [wide / 2 - 16, (high - top) / 2 - 16], middle = [wide / 2, top + (high - top) / 2];
       // The sheet opens in the first part of the time, and UMAP has the rest.
-      const open = gentle(part / (method === "pca" ? 0.6 : 0.3)), moved = method === "pca" ? 0 : inside((part - 0.38) / 0.58), time = moved * (steps.length - 1), k = Math.min(Math.floor(time), steps.length - 2), rest = time - k;
+      const open = gentle(part / (method === "pca" ? 0.6 : 0.3)), moved = method === "pca" ? 0 : movedAt(part), time = moved * (steps.length - 1), k = Math.min(Math.floor(time), steps.length - 2), rest = time - k;
       const from = places(k), to = places(k + 1), most = between(reach[k], reach[k + 1], rest), rows = Math.ceil(count / ROW), cell = Math.min((2 * room[0]) / ROW, (2 * room[1]) / rows), size = between(cell * 0.86, Math.max(Math.min(wide, high - top) / 27, 13), open);
       sheet.clear();
       pen.imageSmoothingEnabled = true;
@@ -36,6 +37,7 @@ export default async function digits({ frame, data, chosen, redraw }) {
       }
       told = open < 0.5 ? `${count} digits, 64 pixels each` : moved ? `UMAP, step ${steps[Math.round(time)]}` : "PCA, the two main directions";
     },
+    course: () => (method === "pca" ? {} : { what: "how often a near neighbour is another digit", rows: [(part) => kept.apart[Math.round(movedAt(part) * (steps.length - 1))]] }),
     told: () => told,
   };
 }

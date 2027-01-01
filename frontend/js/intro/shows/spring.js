@@ -12,20 +12,22 @@ export default async function spring({ frame, data, redraw }) {
       const time = part * (steps.length - 1), k = Math.min(Math.floor(time), steps.length - 2), rest = time - k;
       step = Math.round(time);
       sheet.clear();
-      const { pen, high } = sheet, { px, py, edge } = axes(sheet, { x: [0, 6], y: [-1.15, 1.35], across: [0, 1, 2, 3, 4, 5, 6], up: [-1, -0.5, 0, 0.5, 1], names: ["t", "u"] });
+      const { pen } = sheet, { px, py, top, bottom, frame: close } = axes(sheet, { x: [0, 6], y: [-1.15, 1.35], names: ["t", "u"] });
       // Behind the last measurement nobody has looked.
       pen.fillStyle = ink("--soft", 0.07);
-      pen.fillRect(px(until), edge.top, px(6) - px(until), high - edge.bottom - edge.top);
+      pen.fillRect(px(until), top, px(6) - px(until), bottom - top);
       pen.fillStyle = ink("--soft"); pen.font = "13px Barlow, sans-serif"; pen.textAlign = "left";
-      pen.fillText("no measurements", px(until) + 8, edge.top + 12);
+      pen.fillText("no measurements", px(until) + 12, top + 24);
       const points = (values) => t.map((x, n) => [px(x), py(values(n))]);
       line(pen, points((n) => truth[n]), ink("--soft", 0.8), 1.6, [5, 5]);
       for (const [name, color] of [["plain", "--run-2"], ["physics", "--run-1"]]) line(pen, points((n) => between(answers[name][k * long + n], answers[name][(k + 1) * long + n], rest)), ink(color), 3.2);
       pen.fillStyle = ink("--ink");
       seen[0].forEach((x, n) => sheet.dot(px(x), py(seen[1][n]), 4.5));
       pen.font = "600 13px Barlow, sans-serif";
-      [["With the equation", "--run-1"], ["Without it", "--run-2"], ["Exact solution", "--soft"]].forEach(([name, color], n) => { pen.fillStyle = ink(color); pen.fillText(name, px(until) + 8, edge.top + 34 + 18 * n); });
+      [["With the equation", "--run-1"], ["Without it", "--run-2"], ["Exact solution", "--soft"]].forEach(([name, color], n) => { pen.fillStyle = ink(color); pen.fillText(name, px(until) + 12, top + 46 + 18 * n); });
+      close();
     },
+    course: () => ({ what: "the error after the last measurement, with the equation above and without it below", rows: [off.physics, off.plain].map((list) => (part) => list[Math.round(part * (steps.length - 1))]) }),
     told: () => `Grey part, error ${short(off.physics[step], 2)}, without the equation ${short(off.plain[step], 2)}`,
   };
 }
