@@ -363,6 +363,16 @@ th .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
 .plot .cursor { stroke: var(--soft); stroke-width: 1; }
 .plot .tip rect { fill: var(--panel); stroke: var(--line); }
 .plot .tip text { fill: var(--ink); }
+.plot .tip { pointer-events: none; }
+/* Saving a chart: two words in its corner, for whoever points at it */
+.plot .tools { opacity: 0; }
+.plot:hover .tools, .plot .tools:focus-within { opacity: 1; }
+.plot .tools a { cursor: pointer; outline: 0; }
+.plot .tools rect { fill: var(--field); stroke: none; }
+.plot .tools a:is(:hover, :focus-visible) rect { fill: var(--part-of); }
+.plot .tools a:focus-visible rect { stroke: var(--ink); }
+.plot .tools text { fill: var(--ink); }
+@media (hover: none) { .plot .tools { display: none; } }
 
 #message {
   position: fixed; left: 50%; bottom: 20px; translate: -50% 0; margin: 0; max-width: min(520px, 92vw);
