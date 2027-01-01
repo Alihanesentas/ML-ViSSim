@@ -1,4 +1,4 @@
-// The introduction in a wide window: the picture stands still, and how far the page is scrolled decides what it shows, so it also goes backwards.
+// Gradient descent, step by step, in a wide window: the picture stands still, and how far the page is scrolled decides what it shows, so it also goes backwards.
 import { element, short } from "../core/format.js";
 import { calm } from "../core/page.js";
 import { onTheme } from "../core/theme.js";

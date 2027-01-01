@@ -1,4 +1,4 @@
-// The introduction on a phone. Every part is a page with its own picture above its words, and one swipe brings the next: both move together.
+// Gradient descent, step by step, on a phone. Every part is a page with its own picture above its words, and one swipe brings the next: both move together.
 //
 // One scene behind the pages draws all surfaces, and each picture keeps a copy. So the next page is there before a finger pulls it in,
 // and the phone has to hold only one scene. A walk plays when its page has arrived, and has a bar to go through it by hand.

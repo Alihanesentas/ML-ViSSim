@@ -67,7 +67,6 @@ h1, header h1 { font-size: 15px; }
 .pages details details summary { padding: 7px 14px; background: var(--field); color: var(--ink); }
 .pages details details[open] { padding: 0; }
 .pages details details[open] summary { background: var(--part-of); color: var(--ink); }
-.pages details details[open] summary small { color: inherit; }
 .pages details details a { padding: 5px 14px; }
 .pages details details a:hover { background: var(--field); text-decoration: none; }
 fieldset { margin: 0 -14px; padding: 0 14px 16px; }
@@ -235,8 +234,6 @@ body:has(> #index) > .top:not(:has(+ [hidden])) { min-height: 372px; }
 #index section { break-inside: avoid; margin: 0 0 14px; }
 #index h3 { margin: 0 0 3px; font: 600 15.5px/1.25 var(--large); letter-spacing: -.015em; }
 #index h3 a { font: inherit; }
-#index h3 small { white-space: nowrap; color: var(--soft); font: 400 13px/1 Barlow, sans-serif; }
-#index h3 a:is(:hover, :focus-visible) small { color: inherit; }
 /* Its headings are the categories already. */
 @media (min-width: 861px) { body:not(.in-pictures) #categories > a:not([data-category=""]) { display: none; } }
 #index a { display: block; margin: 0 -8px; padding: 2px 8px; color: var(--ink); font-size: 15px; line-height: 1.35; text-decoration: none; }
@@ -283,7 +280,7 @@ body:has(> #index) > footer { margin-top: 40px; border-top: 2px solid var(--seam
   .topic div { gap: 2px; }
 }
 
-/* ---- The introduction: the words are a panel, the picture is the rest of the window */
+/* ---- Gradient descent, step by step: the words are a panel, the picture is the rest of the window */
 #picture { inset: 0 0 0 40%; background: var(--stage); border-left: 2px solid var(--seam); }
 body:has(> #ruler) { background: var(--panel); --page: var(--panel); }
 body:has(> #ruler) > .top { right: 60%; padding: 12px 20px 12px 28px; background: none; min-height: 0; border: 0; }
@@ -373,7 +370,7 @@ article + article { border-top: 2px solid var(--seam); }
 @media (min-width: 641px) { #stage:has(#depth:checked):has(#depth-scale) > #view #scale { display: none; } #stage:has(#depth:checked):has(#depth-scale) { --shade: 58px !important; } }
 @media (max-width: 640px) { #places .group { display: contents; } }
 
-/* ---- Captions of the introduction */
+/* ---- Its captions */
 #caption { position: absolute; left: 28px; right: 28px; bottom: 22px; max-width: 46em; margin: 0; color: var(--soft); font: 16px/1.4 var(--large); }
 #caption b { color: var(--ink); font-weight: 600; }
 .on-shelf #caption { display: none; }
