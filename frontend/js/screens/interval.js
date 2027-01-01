@@ -12,7 +12,7 @@ export const interval = {
   name: "interval", title: "Prediction interval", group: "Validation", about: "The range in which new values of y lie with a chosen probability, and how many rows it really holds. For two classes, how often the predicted probabilities come true.", takes: ["table", "model", "target", "held"], follows: ["marked"],
   settings: [{ name: "level", label: "Probability of the interval", usual: "0.9", options: () => LEVELS }, { name: "way", label: "How the interval is calculated", usual: "cross", options: () => WAYS }],
   open(host, desk) {
-    const plots = element("div", { class: "whole" }), canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Predicted probability against the observed share", hidden: true });
+    const plots = element("div", { class: "whole", style: "position: absolute; inset: 0; overflow: hidden auto; scrollbar-width: none" }), canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Predicted probability against the observed share", hidden: true });
     host.append(plots, canvas);
     const charts = new Profiles(plots, { onmove: (name, value) => desk.put({ held: { ...now.held, [name]: value }, moved: true }), onpoint: (name) => desk.put({ marked: name && { name } }) });
     let now, found, asked, turn = 0, waiting;
@@ -68,7 +68,8 @@ export const interval = {
         }
         if (mine !== turn) return;
         found = answer;
-        draw();
+        // Shown again, and the equations with it.
+        desk.again();
       },
       math() {
         if (!found) return null;
