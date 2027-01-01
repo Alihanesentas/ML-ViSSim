@@ -333,6 +333,8 @@ function listen(svg) {
   svg.addEventListener("pointercancel", leave);
   svg.addEventListener("pointerdown", (event) => {
     if (event.button || !inside(event) || !find(event)) return;
+    // Who uses the mouse needs no frame around what the keys would move.
+    svg.classList.add("by-hand");
     if (drawn.get(svg).spec.time) { pressed = true; svg.setPointerCapture(event.pointerId); }
     show(event);
   });
@@ -343,6 +345,7 @@ function listen(svg) {
   });
   svg.addEventListener("keydown", (event) => {
     const { spec: { time, cursor } } = drawn.get(svg);
+    svg.classList.remove("by-hand");
     if (!time || event.target !== svg || event.metaKey || event.ctrlKey || event.altKey) return;
     // Time may run from the right to the left.
     const k = nearest(time.places, cursor ?? time.places[0]), last = time.places.length - 1, way = time.places[last] < time.places[0] ? -1 : 1, far = way * (event.shiftKey ? MANY : 1);
@@ -353,5 +356,5 @@ function listen(svg) {
     reading = true;
     time.go(Math.min(Math.max(to, 0), last), true);
   });
-  svg.addEventListener("blur", () => { if (reading) { all(false); readOut(svg); } });
+  svg.addEventListener("blur", () => { svg.classList.remove("by-hand"); if (reading) { all(false); readOut(svg); } });
 }

@@ -146,9 +146,8 @@ def term(page, text):
 
 
 def test_a_line_of_the_equations_shows_its_chart_and_its_place(page, address):  # noqa: F811
-    rows = with_equations(
-        page, address, "lab.html?page=unusual&alone=1#%7B%22method%22%3A%22gauss%22%7D"
-    )
+    settings = quote(json.dumps({"method": "gaussian"}))
+    rows = with_equations(page, address, f"lab.html?page=unusual#{settings}")
     line = next(row for row in rows if row.get("line"))
     term(page, line["text"]).hover()
     expect(page.locator("#chart-0.sorted path.lit").first).to_be_attached()
@@ -169,6 +168,8 @@ def test_a_dot_of_the_picture_shows_its_line_in_the_equations(page, address):  #
     expect(page.locator("#math-beside .term.lit")).to_have_count(0)
     page.mouse.move(ring["x"] + ring["width"] / 2, ring["y"] + ring["height"] / 2)
     expect(page.locator("#math-beside .term.lit").first).to_be_visible()
+    # Where the results stand beside the picture, their column has room for the equations.
+    assert page.locator("#math-beside").bounding_box()["width"] > 350
 
 
 def test_a_neuron_and_its_term_belong_together(page, address):  # noqa: F811

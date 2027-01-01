@@ -4,6 +4,8 @@ import { maths } from "../screens/maths.js";
 import { element } from "./format.js";
 import { onPointed, point, pointed } from "./linked.js";
 
+/** What a line with its numbers and its value needs. */
+const WIDE = 400;
 const KEPT = "equations beside", ROOM = matchMedia("(min-width: 1180px) and (min-height: 481px)");
 const keep = (on) => { try { localStorage.setItem(KEPT, on ? "open" : ""); } catch { /* A visitor who keeps nothing. */ } };
 const wanted = () => { try { return localStorage.getItem(KEPT) === "open"; } catch { return false; } };
@@ -24,9 +26,10 @@ export function mathBeside(host, told) {
   /** Results that stand beside the picture already get a wider column, and others one more column of the page. */
   const lay = () => {
     const large = fold.open && ROOM.matches, stage = document.getElementById("stage");
-    main?.classList.remove("with-math", "wide-facts");
+    main?.classList.remove("with-math");
+    main?.style.removeProperty("grid-template-columns");
     const beside = large && stage && host.getBoundingClientRect().top < stage.getBoundingClientRect().top + 40;
-    main?.classList.toggle("wide-facts", !!beside);
+    if (beside) main.style.gridTemplateColumns = `${getComputedStyle(main).gridTemplateColumns.split(" ")[0]} minmax(0, 1fr) ${WIDE}px`;
     main?.classList.toggle("with-math", large && !beside);
     const place = large && !beside ? main : host;
     if (place && fold.parentElement !== place) place.append(fold);

@@ -94,9 +94,12 @@ export const maths = {
       }
     }
 
-    /** What is pointed at elsewhere, by the key of a row, by a name that a row needs, or as the same line of a chart or place of a picture. */
+    /**
+     * What is pointed at elsewhere, by the key of a row or by a name that a row needs. A chart and a picture point at a line or a place. From
+     * one row to others only the letter leads, as many of them are about the same place.
+     */
     function light(marked) {
-      const lit = (row) => (marked.key && row.key === marked.key) || (!row.below && row.uses?.has(marked.name ?? marked.symbol)) || belongs(row.mark, marked);
+      const lit = (row) => (marked.key && row.key === marked.key) || (!row.below && row.uses?.has(marked.name ?? marked.symbol)) || (!marked.row && belongs(row.mark, marked));
       for (const { node, row } of nodes.values()) if (row) node.classList.toggle("lit", !!marked && !!lit(row));
     }
 

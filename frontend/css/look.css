@@ -160,6 +160,7 @@ main.with-math > #math-beside > summary { margin-top: 0; color: var(--ink); }
 /* ---- What belongs together lights up in every view */
 .plot.timed { cursor: ew-resize; touch-action: pan-y; }
 .plot.timed:focus-visible { outline-offset: -2px; }
+.plot.by-hand:focus-visible { outline: 0; }
 .plot.sorted path[data-line] { opacity: .18; }
 .plot.sorted path[data-line].lit { opacity: 1; stroke-width: 3; }
 .plot .tip .lit { font-weight: 700; }
