@@ -1,0 +1,15 @@
+{
+  "moments": "The number of time steps.",
+  "noise": "Standard deviation of the actual measurement error. The value assumed by the filter is set below.",
+  "hidden": "The probability that a measurement is missing. The filter then only predicts, and its uncertainty grows.",
+  "wild": "The probability that a measurement is an outlier, anywhere in the plane.",
+  "gap": "The number of consecutive steps without measurements, starting in the middle.",
+  "turns": "How sharply the target turns. 0 is almost straight.",
+  "data_seed": "Seed of the path and of the measurements.",
+  "believed": "The measurement noise assumed by the filter. If it is too small, the filter follows every error. If it is too large, it hardly uses the measurements. The actual noise is the best value.",
+  "nimble": "The process noise: how much the velocity can change per step. Small values give a smooth path that misses turns, large ones a noisy path.",
+  "particles": "The number of particles. With few of them all can be in the wrong place, many only take longer.",
+  "doubt": "The assumed fraction of outliers. At 0 a single outlier pulls the estimate away.",
+  "seed": "Seed of the particles.",
+  "stride": "The assumed movement per step. If it is too small, the filter cannot follow the target."
+}

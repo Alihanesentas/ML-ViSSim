@@ -1,0 +1,15 @@
+{
+  "ground": {
+    "text": "The test function to be minimized. The methods only get the function values at the points they evaluate. They do not see the picture.",
+    "options": {
+      "valley": "Rosenbrock function: a curved, narrow valley. The valley is found quickly, but it falls very slowly towards the minimum.",
+      "ditch": "A straight, narrow valley, not aligned with the axes. Changing one coordinate at a time helps little here.",
+      "bowls": "Rastrigin function: a convex trend with many local minima. A search easily gets stuck in one of them.",
+      "four": "Himmelblau function: four minima of equal value. A search may find one or all of them.",
+      "trap": "A wide basin attracts the search, but the global minimum is a small, deep hole elsewhere."
+    }
+  },
+  "pairs": "Two dimensions for each pair. The picture shows only the first pair, and the value is the mean over all pairs. Every additional pair makes the search much harder.",
+  "tries": "The budget of function evaluations, for the whole population together. It makes methods comparable: a larger population needs fewer iterations.",
+  "seed": "Random seed. The same seed gives the same run again. Try several seeds before you trust a result."
+}

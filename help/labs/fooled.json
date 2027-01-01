@@ -1,0 +1,13 @@
+{
+  "digit": { "text": "The digit to change. The image is from the test set.", "plain": true },
+  "which": "Which image of this digit is used. Only images that the network classifies correctly are offered.",
+  "want": { "text": "The class the attack aims for. It does not affect random noise.", "options": {
+    "any": "Any wrong class (untargeted). This needs the smallest change." }, "plain": true },
+  "net": { "text": "The network to attack.", "options": {
+    "usual": "Standard training.",
+    "hard": "Adversarial training: trained only on perturbed images. Larger perturbations are needed, but it can still be fooled.",
+    "straight": "A linear classifier. It is easy to fool as well, so depth is not the cause." } },
+  "seed": "Seed of the initial weights.",
+  "most": "The largest change ε of a single pixel. 16 would be from black to white. Large changes fool any network, but they are visible.",
+  "dots": "The maximum number of changed pixels. Each one can become completely black or white."
+}

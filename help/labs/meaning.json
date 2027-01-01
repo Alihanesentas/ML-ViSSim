@@ -1,0 +1,14 @@
+{
+  "look": { "text": "The words to draw. All words are trained in any case.", "options": {
+    "people": "Male and female pairs, such as king and queen.",
+    "lands": "Countries and their capitals.",
+    "all": "All groups together, and four animals." } },
+  "sentences": "The number of sentences in the corpus. They are generated from a few templates. With few sentences, rare words have random positions.",
+  "window": "The window size: how many words to the left and right count as context. Small windows group words with the same function, large ones words of the same topic.",
+  "data_seed": "Seed of the corpus.",
+  "epochs": "The number of passes over the corpus.",
+  "rate": "The learning rate. It decreases towards the end.",
+  "others": "Negative samples: random words per true context word that the model learns to reject.",
+  "size": "The embedding dimension. If it is small, different meanings overlap. The picture always shows two dimensions.",
+  "seed": "Seed of the initial embeddings and of the negative samples."
+}

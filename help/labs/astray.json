@@ -1,0 +1,18 @@
+{
+  "law": { "text": "The differential equation for the ten networks. Its solution is known here for comparison, but the networks never see it.", "options": {
+    "growth": "Growth from 0.1 towards 1. The function u = 0 also satisfies the equation almost everywhere, and many networks get stuck there.",
+    "push": "A slow decay with one short, strong pulse in the middle. Few collocation points fall into the pulse, so it is easily missed.",
+    "spring": "A damped oscillation. The longer the time range, the more periods have to be fitted." } },
+  "far": "The length of the time range. A longer range is harder, because the correct solution has to propagate further from the initial condition.",
+  "points": "Collocation points: the times at which the residual is evaluated. Between them nothing is checked, so with few points a wrong network can have a low loss.",
+  "neurons": "Neurons per network. More neurons can represent more complex curves, but they do not help a network that is stuck.",
+  "steps": "The total number of training steps, split into ten rounds.",
+  "algorithm": { "text": "The optimizer. The equation and the collocation points stay the same.", "options": {
+    "Gauss-Newton": "Uses the derivative of every single residual. Few but expensive steps, and very accurate.",
+    "L-BFGS": "Estimates the curvature from its last steps. The usual second stage in PINN training.",
+    "Adam": "Many cheap steps that use only the gradient. It needs far more of them." } },
+  "start": "The network drawn in bold and described in the text. All ten are trained in any case.",
+  "seed": "Seed of the initial weights of the ten networks.",
+  "pieces": "The number of rounds in which the time range grows to its full length. At 1 the whole range is used from the start, as in a standard PINN.",
+  "moved": "The fraction of collocation points placed where the residual is largest. The rest stays evenly spread. If it is too high, other regions are neglected."
+}
