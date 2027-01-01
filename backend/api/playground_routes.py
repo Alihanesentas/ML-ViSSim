@@ -93,8 +93,9 @@ def _given(body: dict, known=None) -> tuple[own_data.Rows, own_data.Rows]:
 
 def _given_parts(body: dict, known=None):
     given = read.table(body, "data")
-    # An equation is asked at places, not learned from rows, so there is nothing to validate.
-    share = 0 if body.get("equations") else read.number(given, "validation", 0, 0, 0.5)
+    # Without a loss an equation is asked at places, not learned from rows, so nothing validates it.
+    alone = body.get("equations") and not read.optional_text(body, "loss")
+    share = 0 if alone else read.number(given, "validation", 0, 0, 0.5)
     seed = read.whole_number(given, "seed", 0, 0, 2**31 - 2)
     if read.one_of(given, "kind", "made", ("made", "table")) == "table":
         return own_data.parts_of_table(
@@ -152,7 +153,7 @@ def _formulas(body: dict, columns: tuple[str, ...]) -> Formulas:
         (read.text(one, "text"), read.number(one, "weight", 1, 0, 1e6))
         for one in _objects(body, "equations", MOST_EQUATIONS)
     )
-    loss = "" if equations else read.optional_text(body, "loss")
+    loss = read.optional_text(body, "loss")
     return Formulas(read.text(body, "formula"), loss, columns, *penalties, equations)
 
 
@@ -168,7 +169,8 @@ def _model(body: dict, columns: tuple[str, ...]) -> tuple[OwnModel, np.ndarray]:
     if not learned:
         raise InvalidInput("At least one weight has to be trained")
     fixed = {name: value for name, value in first.items() if name not in learned}
-    return OwnModel(formulas, learned, fixed), np.array([first[name] for name in learned])
+    clip = read.number(body, "clip", 0, 0, 1e6)
+    return OwnModel(formulas, learned, fixed, clip), np.array([first[name] for name in learned])
 
 
 def _growing(body: dict, model: OwnModel) -> tuple[str | None, walks.Growing | None]:
@@ -394,7 +396,7 @@ def create_playground_api() -> Blueprint:
         body = read.json_body()
         rows, test = _all_rows(body), _test(body)
         model, _start = _model(body, tuple(rows.columns))
-        if not model.formulas.uses_y or model.formulas.equations:
+        if not model.formulas.uses_y or not model.formulas.fits:
             raise InvalidInput("Only a model that learns y from data can be tested")
         classes, columns = fair_test.two_classes(rows.y), len(rows.columns)
         cuts = fair_test.splits(rows.y, test)
@@ -509,7 +511,10 @@ def create_playground_api() -> Blueprint:
         steps = read.whole_number(body, "steps", 300, 1, MOST_STEPS)
         batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS)
         begins, growing = _growing(body, model)
-        found = walks.run(model, seen, new, chosen, start, steps, batch, growing, valid=valid)
+        patience = read.whole_number(body, "patience", 0, 0, MOST_STEPS)
+        found = walks.run(
+            model, seen, new, chosen, start, steps, batch, growing, valid=valid, patience=patience
+        )
         before, turn = [], read.table(body, "turn")
         if turn:
             # The walks as they would have gone on stay in the answer, to compare with.
@@ -539,6 +544,7 @@ def create_playground_api() -> Blueprint:
                         if name in values
                     },
                     valid,
+                    patience,
                 ),
             )
         axes, paths = _axes(body, model.learned), [one["path"] for one in found]

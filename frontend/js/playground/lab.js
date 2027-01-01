@@ -246,7 +246,7 @@ export function showLab() {
     at: (step) => runs.map((run) => said({ result }, run, step)), before: (step) => earlier ? earlier.result.runs.map((run) => said(earlier, run, step)) : (plan.turn && step >= plan.turn.step ? old.map((run) => said({ result }, run, step)) : []) };
   // With y of only 0 and 1 the model says a chance, or a number that a cost with its own bend makes one of.
   model.classes = !result.solves && seen.y.every((v) => v === 0 || v === 1) && new Set(seen.y).size === 2;
-  const run = runs[0], cost = costOf(result), { inside } = result, equation = result.solves && inside && { ...inside, texts: result.equations.map(({ text }) => text), solution: result.solution };
+  const run = runs[0], cost = costOf(result), { inside } = result, equation = inside && { ...inside, texts: result.equations.map(({ text }) => text), solution: result.solution };
   const lossParts = summands(cost, cost.length - 1), typed = topTerms(plan.loss);
   Object.assign(model, {
     // Where the first run ended, by name, for whoever wants to look closer at it.
@@ -260,14 +260,16 @@ export function showLab() {
       const { sign, much, rest } = factorOf(typed[n]);
       return { value: much, change: (v) => ({ loss: typed.map((one, k) => (k === n ? `${sign}${k ? " " : ""}${v} * ${rest}` : one)).join(" ").replace(/^\+\s*/, "") }) }; },
     chance: model.classes && isScore(cost) ? (v) => 1 / (1 + Math.exp(-v)) : (v) => v,
-    equation: equation && { run, names: inside.names, texts: equation.texts, weights: result.equations.map(({ weight }) => weight) },
+    equation: equation && { run, names: inside.names, texts: equation.texts, weights: result.equations.map(({ weight }) => weight),
+      // The term of the data and the penalties stand beside the equations. Only a model with a loss of its own can have the first.
+      data: plan.law || !plan.loss ? null : { text: plan.loss, on: result.both }, l1: plan.l1, l2: plan.l2 },
   });
   if (equation) {
     const laws = equation.kinds.flatMap((kind, k) => (kind === "law" ? [k] : [])), start = said({ result }, run, 0).weights, off = laws.flatMap((k) => [...equation.sides[k]({ ...start, ...seen.columns }, seen.y.length)]).filter(Number.isFinite), most = off.reduce((top, v) => Math.max(top, Math.abs(v)), 1e-9);
     equation.heights = [-1.1 * most, 1.1 * most];
     // There is no y. What the network says at the end tells how high the pictures have to be.
     const table = things.table ?? desk.board.table;
-    if (!result.each.some((_, k) => equation.kinds[k] === "measured")) { const end = said({ result }, run, run.path.length - 1).predict(seen.columns, seen.y.length); things.table = { ...table, y: Array.from(result.truth ? result.truth(seen.columns, seen.y.length) : end) }; }
+    if (result.solves && !result.each.some((_, k) => equation.kinds[k] === "measured")) { const end = said({ result }, run, run.path.length - 1).predict(seen.columns, seen.y.length); things.table = { ...table, y: Array.from(result.truth ? result.truth(seen.columns, seen.y.length) : end) }; }
   }
   desk.put({ ...things, equation: equation || null, target: !result.solves || null, rows: !result.solves || null, model, training: wayOf(result), sheet: plan.data.kind === "table" && state.table?.sheet ? state.table : null, ...now() });
   desk.looked();

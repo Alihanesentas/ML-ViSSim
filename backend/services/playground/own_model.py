@@ -1,15 +1,16 @@
 """A model that somebody built from symbols, with any number of weights."""
 
 import re
+from collections import Counter
 
 import numpy as np
 
 from core.errors import InvalidInput
-from core.expressions import near_miss
+from core.expressions import FUNCTIONS, OTHER_NAMES, PAIRS, near_miss
 from core.graph import Program
-from core.script import Script
+from core.script import WORDS, Script
 from services.equations.flat import Flat
-from services.equations.notation import sides_of, slope, spelled, understood
+from services.equations.notation import meet, renamed, sides_of, slope, spelled, understood
 
 MOST_WEIGHTS = 120
 CHUNK = 400_000
@@ -20,8 +21,8 @@ FEATURE = re.compile(r"x\d*")
 class Formulas:
     """The model, and the cost of one row. `columns` are the names of the data.
 
-    `equations` take the place of the loss: each is a text such as "diff(p, x) = -p" and how much
-    it counts. Its cost is the squared difference of its two sides.
+    `equations` stand beside the loss, or alone: each is a text such as "diff(p, x) = -p" and how
+    much it counts. Its squared difference of both sides is added to the cost.
     `l1` and `l2` add a penalty on the size of every weight to the cost.
     Every name that nothing explains is a weight. Without a loss the model is the cost itself.
     """
@@ -35,7 +36,7 @@ class Formulas:
         l2: float = 0,
         equations: tuple[tuple[str, float], ...] = (),
     ):
-        self.learns = bool(loss.strip() or equations)
+        self.learns, self.fits = bool(loss.strip() or equations), bool(loss.strip())
         script = Script(formula, columns if self.learns else ())
         graph, model = script.graph, script.end
         self.unknowns, self.shown = script.plain, script.shown
@@ -52,11 +53,14 @@ class Formulas:
             there = ", ".join(columns) or "none"
             raise InvalidInput(f"There is no column {missing[0]} in the data. There is: {there}")
         end, self.equations, self.counts, squares, self._inside = model, (), (), [], None
+        # What the loss alone adds, if equations stand beside it.
+        self.data = None
         self._promises = None
         if self.learns:
             given = {name: model for name in ("p", "ŷ", "pred", "prediction")}
             given |= {name: graph.name("y") for name in ("target", "truth")}
             if equations:
+                equations = _in_own_words(equations, (*script.plain, "p"), script.columns)
                 sides = [
                     _two_sides(script, text, k, given) for k, (text, _) in enumerate(equations)
                 ]
@@ -64,8 +68,10 @@ class Formulas:
                 self.counts = tuple(much for _text, much in equations)
                 squares = [graph.operate("^", one, graph.number(2)) for one in sides]
                 self.equations = tuple(Program(graph, one) for one in squares)
-                end = graph.number(0)
-                for one, (_text, much) in zip(squares, equations, strict=True):
+                end = script.also(loss, "cost", given) if self.fits else graph.number(0)
+                if self.fits:
+                    self.data, squares = Program(graph, end), [*squares, end]
+                for one, (_text, much) in zip(squares[: len(sides)], equations, strict=True):
                     end = graph.operate("+", end, graph.times(graph.number(much), one))
             else:
                 end = script.also(loss, "cost", given)
@@ -114,8 +120,18 @@ class Formulas:
             "program": self.model.steps,
             "cost": self.cost.steps,
             "equations": [one.steps for one in self.equations],
+            "texts": self.texts(),
+            "fits": self.fits,
             "doubts": doubts,
+            "fans": fans(self.model.steps, self.weights),
         }
+
+    def texts(self) -> list[str]:
+        """Every equation with diff(…) and at(…), whichever way somebody has written it."""
+        if not self._inside:
+            return []
+        script, equations, *_ = self._inside
+        return [spelled(text, (*script.plain, "p"), script.columns) for text, _much in equations]
 
     def promises(self) -> list[tuple[str, Program, list[Program]]]:
         """What an answer has to keep: its kind, left minus right side, and the terms of both.
@@ -190,6 +206,72 @@ class Formulas:
         }
 
 
+AT_A_PLACE = re.compile(r"^\s*([A-Za-z]\w*)\s*\((?=[^()]*\)\s*=)|\bat\(\s*([A-Za-z]\w*)\s*,")
+
+
+def _in_own_words(equations, unknowns, columns) -> tuple[tuple[str, float], ...]:
+    """An equation from a book is about u. If the model is no u, its prediction p is meant."""
+    found, by = [], []
+    for text, _much in equations:
+        names, letters = meet(text)
+        # A value at one place, such as u(0) = 1 or at(u, t, 0) = 1, has no slope to tell it by.
+        names = [*names, *(n for pair in AT_A_PLACE.findall(text) for n in pair if n)]
+        found += [
+            n
+            for n in names
+            if n not in {*unknowns, *columns, *FUNCTIONS, *PAIRS, *OTHER_NAMES, *WORDS}
+        ]
+        # Without a letter below it, a slope goes along the only column there is.
+        by += [n for n in letters if n not in columns and re.search(rf"_[a-z]*{n}|d{n}\b", text)]
+    if by:
+        there = ", ".join(columns) or "none"
+        raise InvalidInput(f"The equation has a slope along {by[0]}. The columns are: {there}")
+    strange = [*dict.fromkeys(found)]
+    if "y" in strange:
+        raise InvalidInput("y stands for the measured values. Write p for the prediction: p' = -p")
+    if len(strange) > 1:
+        raise InvalidInput(
+            f"The model is one function, p, and the equations have {' and '.join(strange)}"
+        )
+    new = dict.fromkeys(strange, "p")
+    return tuple((renamed(text, new), much) for text, much in equations)
+
+
+def fans(steps, weights) -> dict[str, tuple[int, int]]:
+    """For every weight how many of them meet in its sum, and how many its input goes to.
+
+    This is what the usual first weights of a network ask for. One that is added alone has 0, 0.
+    """
+    inside = {k for kind, *parts in steps if kind in ("+", "-") for k in parts}
+    sums = [k for k, (kind, *_) in enumerate(steps) if kind in ("+", "-") and k not in inside]
+    edges, alone, added = [], set(), set()
+
+    def spread(at: int, split: tuple[str, ...]) -> list[int]:
+        kind, *parts = steps[at]
+        return [one for k in parts for one in spread(k, split)] if kind in split else [at]
+
+    def edge(at: int, goal: int):
+        added.add(at)
+        factors = spread(at, ("*",))
+        own = [k for k in factors if steps[k][0] == "name" and steps[k][1] in weights]
+        rest = tuple(sorted(k for k in factors if k not in own and steps[k][0] != "number"))
+        if own and not rest and len(own) == 1:
+            alone.add(steps[own[0]][1])
+        elif len(own) == 1:
+            edges.append((steps[own[0]][1], goal, rest))
+
+    for goal in sums:
+        for at in spread(goal, ("+", "-")):
+            edge(at, goal)
+    used = {k for kind, *parts in steps if kind == "*" for k in parts}
+    for k, (kind, *_) in enumerate(steps):
+        if kind == "*" and k not in added and k not in used:
+            edge(k, k)
+    into, out = Counter(goal for _, goal, _ in edges), Counter(rest for *_, rest in edges)
+    found = {name: (0, 0) if name in alone else (1, 1) for name in weights}
+    return found | {name: (into[goal], out[rest]) for name, goal, rest in reversed(edges)}
+
+
 def _told(text: str, unknowns):
     try:
         return understood(text, unknowns)
@@ -231,8 +313,12 @@ class OwnModel:
 
     label = "Own model"
 
-    def __init__(self, formulas: Formulas, learned: tuple[str, ...], fixed: dict[str, float]):
+    def __init__(
+        self, formulas: Formulas, learned: tuple[str, ...], fixed: dict[str, float], clip: float = 0
+    ):
         self.formulas, self.learned, self.fixed = formulas, learned, fixed
+        # The longest gradient an algorithm with a learning rate gets to see. 0 is no limit.
+        self.clip = clip
         self.task = "any" if formulas.learns else None
 
     def _values(self, data, w) -> dict:
@@ -259,10 +345,13 @@ class OwnModel:
         return float(self.costs_at(data, np.asarray(w)[None])[0])
 
     def calculate_parts(self, data, w) -> tuple[float, list]:
-        """The cost, and what every equation adds to it. One that does not count has None."""
+        """The cost, and what every equation adds to it. One that does not count has None.
+
+        If a loss stands beside them, what it adds comes last.
+        """
         with np.errstate(all="ignore"):
             cost, found = self.formulas.cost.with_marks(self._values(data, w))
-        parts = zip(self.formulas.counts, found, strict=True)
+        parts = zip(self._counts(), found, strict=True)
         return float(np.mean(cost)), [
             None if one is None else float(much * np.mean(one)) for much, one in parts
         ]
@@ -278,9 +367,13 @@ class OwnModel:
         return found
 
     def pulls(self, data, w) -> list[float]:
-        """For every equation the length of the slope that it alone has in all weights."""
-        equations = zip(self.formulas.counts, self.formulas.equations, strict=True)
-        return self.slopes_of(equations, data, w)
+        """For every equation the length of the slope that it alone has, and last that of a loss."""
+        beside = (self.formulas.data,) if self.formulas.data else ()
+        counted = zip(self._counts(), (*self.formulas.equations, *beside), strict=True)
+        return self.slopes_of(counted, data, w)
+
+    def _counts(self) -> tuple[float, ...]:
+        return (*self.formulas.counts, 1.0) if self.formulas.data else self.formulas.counts
 
     def slopes_of(self, counted, data, w) -> list[float]:
         """The length of the slope that each of some programs has, times how much it counts."""

@@ -45,6 +45,24 @@ class Growing:
         return [*found, (round(steps / 2), self.high)]
 
 
+class Clipped:
+    """The model as an algorithm sees it if its gradient must not be longer than a limit.
+
+    The gradient keeps its direction. What the page shows is always the one before that.
+    """
+
+    def __init__(self, model: OwnModel, limit: float):
+        self._model, self._limit = model, limit
+
+    def __getattr__(self, name):
+        return getattr(self._model, name)
+
+    def calculate_gradient_at_point(self, data, w) -> np.ndarray:
+        slope = self._model.calculate_gradient_at_point(data, w)
+        size = float(np.linalg.norm(slope))
+        return slope * (self._limit / size) if size > self._limit else slope
+
+
 @dataclass(frozen=True)
 class Turn:
     """Somebody steps in before a step: some weights go elsewhere, or another algorithm goes on.
@@ -80,13 +98,16 @@ def walk(
     growing: Growing | None = None,
     turn: Turn | None = None,
     valid: Rows | None = None,
+    patience: int = 0,
 ) -> dict:
     """All weights after every step, and what they cost on the rows and on new ones.
 
     `valid` are the validation rows. No step looks at them, and nothing here looks at `new`.
     With `batch` every step sees only that many rows, the same ones for every algorithm. The costs
-    are always those of all rows, also while the range still grows.
+    are always those of all rows, also while the range still grows. With `patience` the walk ends
+    after so many steps without a lower cost on the validation rows.
     """
+    best, since = np.inf, 0
     path, costs, checked, fresh, slopes, parts = [], [], [], [], [], []
     stopped = "steps"
     for w, whole in moves(model, seen, algorithm, start, steps, batch, growing, turn):
@@ -115,6 +136,12 @@ def walk(
         if slope <= FLAT * max(1.0, abs(cost)) and whole:
             stopped = "flat"
             break
+        if patience and checked:
+            lower = checked[-1] is not None and checked[-1] < best
+            best, since = (checked[-1], 0) if lower else (best, since + 1)
+            if since >= patience and len(path) <= steps:
+                stopped = "early"
+                break
     found = {"path": np.array(path), "cost": costs, "new": fresh, "slope": slopes, "stop": stopped}
     if checked:
         found["valid"] = checked
@@ -145,11 +172,12 @@ def moves(
             if type(turn.algorithm) is not type(algorithm):
                 memory = {}
             algorithm, batch = turn.algorithm, turn.batch
+        seer = Clipped(model, model.clip) if model.clip and with_rate(type(algorithm)) else model
         yield w, asked is seen
         if step < steps:
             with np.errstate(all="ignore"):
                 w = np.asarray(
-                    algorithm.step(model, _some(asked, batch, step), w, step, memory), dtype=float
+                    algorithm.step(seer, _some(asked, batch, step), w, step, memory), dtype=float
                 )
 
 
@@ -190,6 +218,11 @@ def _some(rows: Rows, batch: int, step: int) -> Rows:
     return rows.take(np.random.default_rng([step, batch]).choice(rows.size, batch, replace=False))
 
 
+def with_rate(algorithm: type[BaseAlgorithm]) -> bool:
+    """Those that step along the gradient itself. A search along a line needs the true one."""
+    return any(setting.name == "learning_rate" for setting in algorithm.hyperparameters)
+
+
 def in_batches(algorithm: type[BaseAlgorithm]) -> bool:
     """Those with a learning rate can live with a slope that is only roughly right."""
     names = {setting.name for setting in algorithm.hyperparameters}
@@ -209,6 +242,7 @@ def run(
     step: int = 0,
     weights: dict[int, float] | None = None,
     valid: Rows | None = None,
+    patience: int = 0,
 ):
     """`later` are the algorithms from `step` on, where `weights` are put to other values."""
     work = steps * len(walkers) * (seen.size + EXTRA) * model.formulas.work
@@ -223,7 +257,9 @@ def run(
             turn = Turn(step, weights or {}, other(others), batch * in_batches(other))
         rows = batch * in_batches(kind)
         walks.append(
-            walk(model, seen, new, kind(settings), start, steps, rows, growing, turn, valid)
+            walk(
+                model, seen, new, kind(settings), start, steps, rows, growing, turn, valid, patience
+            )
         )
     return walks
 
@@ -279,7 +315,7 @@ def goodness(model: OwnModel, data: Rows, w: np.ndarray) -> dict | None:
     p, y = model.predict(data, w), data.y
     if not np.isfinite(p).all():
         return None
-    if model.formulas.equations and data.clean is not None:
+    if not model.formulas.fits and data.clean is not None:
         size = np.linalg.norm(data.clean)
         part = float(np.linalg.norm(p - data.clean) / size) if size else None
         return {"kind": "off", "value": float(np.abs(p - data.clean).max()), "part": part}
