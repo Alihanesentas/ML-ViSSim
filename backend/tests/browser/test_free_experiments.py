@@ -35,7 +35,7 @@ def test_a_refused_value_says_the_limit_and_why(page, address):  # noqa: F811
     open_lab(page, address, "tables", method="one_by_one")
     field = typed(page, "rate", 9)
     told = field.evaluate("(one) => one.validationMessage")
-    assert told == "At most 3: beyond it the factors overflow in the first epoch."
+    assert told == "At most 2: beyond it the factors overflow in the first epochs."
     assert plan(page)["rate"] == 0.1
     typed(page, "rate", 0.3)
     expect(page.locator("#scores strong").first).to_be_visible()

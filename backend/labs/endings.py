@@ -7,7 +7,6 @@ Nothing is said about the end of such a run, unless the method itself says it wi
 import json
 from collections.abc import Callable, Iterator
 from dataclasses import replace
-from functools import lru_cache
 from types import SimpleNamespace
 
 import numpy as np
@@ -58,7 +57,7 @@ WATCHED = {
     "memory": Watched("error", "training", "the training error"),
     "making/flow": Watched("log-likelihood", "training points", "the log-likelihood", low=False),
     "making/vae": Watched("loss per point (ELBO)", "together", LOSS),
-    "patterns/hopfield": Watched("energy", None, "the energy", low=False),
+    "patterns/hopfield": Watched("energy", None, "the energy"),
     "patterns/boltzmann": Watched("reconstruction error", None, "the reconstruction error"),
     "tables": Watched("error", "known entries (training)", "the training error"),
     "genes": Watched(
@@ -187,49 +186,30 @@ def _boosting(s):
     )
 
 
-@lru_cache(maxsize=4)
-def _bend(name) -> float:
-    """The largest curvature of −log π in the region that holds 99 % of the probability."""
+def _ridge(s, most, why):
+    """Only the ridge is a Gaussian, where the largest stable step is the same everywhere."""
     from labs.sampling import (
         HILLS,
     )  # only when it is asked for: every page without a server starts anew
 
-    hill, small = HILLS[name], 1e-4
-    at = np.stack(np.meshgrid(np.linspace(-4, 4, 161), np.linspace(-4, 10, 281)), axis=-1).reshape(
-        -1, 2
-    )
-    share = np.exp(hill.height(at))
-    order = np.argsort(-share)
-    held = order[: int(np.searchsorted(np.cumsum(share[order]) / share.sum(), 0.99)) + 1]
-    at = at[held]
-    bend = [
-        (hill.slope(at - small * e) - hill.slope(at + small * e)) / (2 * small) for e in np.eye(2)
-    ]
-    return float(np.linalg.eigvalsh(np.stack(bend, axis=-1))[:, -1].max())
+    if s.hill != "ridge":
+        return None
+    bend = HILLS["ridge"].bend
+    top = f"λ_max = {np.linalg.eigvalsh(bend)[-1]:.3g} is the largest curvature of −log π. {why}"
+    return limit("ε < 2/√λ_max", most(bend), "ε", s.size, top)
 
 
 def _langevin(s):
-    top = _bend(s.hill)
     # One step is gradient ascent with the rate ε²/2.
-    most = np.sqrt(2 * stable_rate([[top]]))
-    return limit(
-        "ε < 2/√λ_max",
-        most,
-        "ε",
-        s.size,
-        f"λ_max = {top:.3g} is the largest curvature of −log π where 99 % of the probability lies.",
+    return _ridge(
+        s,
+        lambda bend: np.sqrt(2 * stable_rate(bend)),
+        "A step is gradient ascent with the rate ε²/2.",
     )
 
 
 def _leapfrog(s):
-    top = _bend(s.hill)
-    return limit(
-        "ε < 2/√λ_max",
-        stable_leapfrog([[top]]),
-        "ε",
-        s.size,
-        f"λ_max = {top:.3g} is the largest curvature of −log π where 99 % of the probability lies.",
-    )
+    return _ridge(s, stable_leapfrog, "Above it the leapfrog method does not keep the energy.")
 
 
 def moments(inertia, own, others) -> np.ndarray:
