@@ -10,13 +10,14 @@ GO="""([all,mark,box]) => new Promise((done)=>{ const t=document.getElementById(
  const next=()=>{ t.value=all[k++]; t.dispatchEvent(new Event('change',{bubbles:true})); t0=performance.now(); if (k<all.length) setTimeout(next, box); else look(); }; next(); })"""
 with sync_playwright() as p:
     b=p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
-    for scene,(example,few,last) in list(SC.items())[:1]:
-        q=b.new_page(viewport={"width":1440,"height":900}); q.add_init_script("localStorage.setItem('tour','1')"); q.add_init_script("""window.log=[]; const real=fetch; window.fetch=async(...a)=>{ const one={path:String(a[0]).split('/').pop(),from:performance.now()}; if(a[1]?.method==='POST') log.push(one); try { const r=await real(...a); one.status=r.status; return r; } catch(e) { one.status='gone'; throw e; } finally { one.to=performance.now(); } };"""); q.on("pageerror",lambda e:print("ERROR",name,str(e)[:200]))
+    for scene,(example,few,last) in SC.items():
+        q=b.new_page(viewport={"width":1440,"height":900}); q.add_init_script("localStorage.setItem('tour','1')"); q.on("pageerror",lambda e:print("ERROR",name,str(e)[:200]))
         q.goto(base+"playground.html"); q.wait_for_function("window.desk?.board.model && !document.body.hasAttribute('aria-busy')",timeout=120000)
         if example: q.select_option("#example",label=example); q.wait_for_function("desk.board.model.weights.includes('w3') && !document.body.hasAttribute('aria-busy')",timeout=120000)
         q.evaluate("(l)=>{desk.layout=l}",SIX); q.wait_for_timeout(4000)
-        for n in range(3):
-            q.evaluate("log.length=0"); t=q.evaluate("performance.now()"); ms=q.evaluate(GO,[[*few,last%(n+1)],"q%d"%(n+1),120])
-            print("ROW",name,scene,"after the last",round(ms),q.evaluate("(t)=>log.map(o=>`${o.path} ${Math.round(o.from-t)}-${Math.round(o.to-t)} ${o.status}`).join(', ')",t)); q.wait_for_timeout(1500)
+        for gap in (120,900):
+            got=[]
+            for n in range(5): got.append(q.evaluate(GO,[[*few,last%(n+1+(gap>500)*10)],"q%d"%(n+1+(gap>500)*10),gap])); q.wait_for_timeout(1200)
+            print("ROW",name,scene,f"four changes, {gap} ms apart: after the last",round(statistics.median(got)),[round(v) for v in got])
         q.close()
     b.close()

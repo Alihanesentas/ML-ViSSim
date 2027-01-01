@@ -5,7 +5,7 @@ jobs:
   speed:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: {fail-fast: false, matrix: {way: [server], turn: [1]}}
+    strategy: {fail-fast: false, matrix: {way: [server, site], turn: [1]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -20,7 +20,7 @@ jobs:
           start tree 5011; start . 5012
           for p in 5011 5012; do for k in $(seq 60); do curl -sf http://127.0.0.1:$p/playground.html > /dev/null && break; sleep 0.5; done; done
           # One after the other on the same machine, so both are measured alike.
-          for k in 1; do
-            NAME="old ${{ matrix.way }}" BASE=http://127.0.0.1:5011/ timeout 200 python .github/speed4.py
-            NAME="new ${{ matrix.way }}" BASE=http://127.0.0.1:5012/ timeout 200 python .github/speed4.py
+          for k in 1 2; do
+            NAME="old ${{ matrix.way }}" BASE=http://127.0.0.1:5011/ timeout 200 python .github/speed3.py
+            NAME="new ${{ matrix.way }}" BASE=http://127.0.0.1:5012/ timeout 200 python .github/speed3.py
           done

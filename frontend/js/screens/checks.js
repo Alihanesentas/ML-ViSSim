@@ -4,13 +4,15 @@ import { goodness, goodnessOf } from "./shared.js";
 
 const TEST = { folds: 5, rounds: 1, hold: "random", starts: 1, tuned: false };
 const part = (v) => `${short(100 * v, 2)} %`;
+// A check that has to calculate waits until nobody changes the model any more.
+const QUIET = 300;
 const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
 
 
 // Every check says what it asks, when it can be asked, and gives its answer in words: { says, odd }. odd marks what somebody should look at.
 // Those that are done at once run by themselves, the others wait for a press.
 const CHECKS = [
-  { name: "slope", asks: "Gradient check", when: () => true, async run({ model }, ask) {
+  { name: "slope", asks: "Gradient check", waits: true, when: () => true, async run({ model }, ask) {
     const { weights, size, off, worst, exact, measured, without } = await ask("check_slope", { at: model.ended });
     if (off === null) return { odd: true, says: "The cost is not finite next to the final weights, so finite differences are not possible." };
     if (off > 1e-4 * Math.max(1, size)) return { odd: true, says: `Largest difference at ${worst}: ${short(exact)} analytic, ${short(measured)} finite differences. At a kink, as in abs or max, both can be correct.` };
@@ -54,7 +56,7 @@ const CHECKS = [
   { name: "splits", asks: "Cross-validation", press: true, when: ({ target }) => target, async run({ model: { classes } }, ask) {
     const { splits } = await ask("begin_test", { test: TEST }), own = [], usual = [];
     for (let split = 0; split < splits; split++) { const { models } = await ask("test_split", { test: TEST, split, rivals: ["guess"] }); own.push(models[0].error); usual.push(models[1].error); }
-    return { odd: Math.max(...own) > mean(usual), says: classes ? `${splits} folds: ${part(Math.min(...own))} to ${part(Math.max(...own))} misclassified. Majority class: ${part(mean(usual))}.` : `${splits} folds: test error ${short(Math.min(...own), 3)} to ${short(Math.max(...own), 3)}. Mean baseline: ${short(mean(usual), 3)}.` };
+    return { odd: Math.max(...own) > mean(usual), says: classes ? `${splits} folds: ${part(Math.min(...own))} to ${part(Math.max(...own))} misclassified. Majority class: ${part(mean(usual))}.` : `${splits} folds: validation error ${short(Math.min(...own), 3)} to ${short(Math.max(...own), 3)}. Mean baseline: ${short(mean(usual), 3)}.` };
   } },
 ];
 
@@ -68,8 +70,10 @@ export const checks = {
     async function run(one, board) {
       one.button.hidden = true;
       one.out.textContent = "…";
-      const begun = performance.now();
       let told;
+      if (one.waits) await new Promise((done) => { setTimeout(done, QUIET); });
+      if (board.model !== model) return;
+      const begun = performance.now();
       try { told = await one.run(board, desk.ask); } catch (error) { if (!(error instanceof ApiError)) throw error; told = { odd: true, says: error.message }; }
       if (board.model !== model) return;
       one.out.textContent = told.says;
