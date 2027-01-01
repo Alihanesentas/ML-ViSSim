@@ -187,3 +187,66 @@ def test_the_sign_of_the_training_says_where_the_ball_stands(lab):
     title.hover()
     title.locator(".info").hover()
     expect(page.locator("#info")).to_contain_text("at the cost of its own step")
+
+
+def test_the_formula_says_where_it_is_seen_beside_a_simulation(lab):
+    page = lab()
+    ready(page)
+    bearer = page.locator("#bearer")
+    expect(bearer).to_be_hidden()
+    page.evaluate("desk.add('maze')")
+    expect(bearer).to_have_text("Shown in Features, Math, Training")
+    expect(page.locator("#small-formula")).to_be_visible()
+    page.evaluate("desk.close(desk.open.find(({ kind }) => kind.name === 'maze'))")
+    expect(bearer).to_be_hidden()
+
+
+def test_the_shelf_is_ordered_by_what_somebody_wants_to_do(lab):
+    page = lab()
+    ready(page)
+    page.locator("#plus").click()
+    shelf = page.locator("#shelf")
+    names = shelf.locator("summary").all_text_contents()
+    assert names[:4] == ["New data", "Model", "Validation", "Data"]
+    assert {"Regression", "Clustering", "Time series"} < set(names)
+    assert not any("imulation" in name or re.search(r"\d", name) for name in names)
+    shelf.locator("summary", has_text="Clustering").click()
+    group = shelf.locator("details", has=page.locator("summary", has_text="Clustering"))
+    words = group.locator(".good").all_text_contents()
+    assert words == ["Clusters", "Clustering", "Hierarchical and spectral clustering"]
+    everything = page.evaluate(
+        """async () => (await import("/js/screens/index.js")).SCREENS.length"""
+    )
+    assert (
+        page.evaluate(
+            "[...document.querySelectorAll('#shelf .good')].filter((one) => one.kind).length"
+        )
+        == everything
+    )
+
+
+def test_a_network_that_solved_an_equation_wrongly_is_seen(lab):
+    """Up to t = 5 this network stays at zero, which is below all heights of the solution."""
+    page = lab()
+    ready(page)
+    page.select_option("#example", label="Logistic growth")
+    page.wait_for_function("desk.board.model.used.join() === 't'", timeout=60_000)
+    end = page.locator("#spans input").nth(2)
+    with page.expect_response("**/run_playground", timeout=60_000):
+        end.fill("5")
+        end.press("Enter")
+    page.wait_for_function("desk.board.table.spans.t[1] > 4", timeout=60_000)
+    page.wait_for_timeout(500)
+    # The line of the network is white, and this part of the picture holds nothing else as bright.
+    bright = page.evaluate(
+        """() => {
+            const canvas = document.querySelector("[data-screen=features] canvas");
+            const wide = canvas.width, high = canvas.height;
+            const [x, y, w, h] = [0.7 * wide, 0.75 * high, 0.25 * wide, 0.2 * high].map(Math.round);
+            const { data } = canvas.getContext("2d").getImageData(x, y, w, h);
+            let count = 0;
+            for (let at = 0; at < data.length; at += 4) count += data[at] > 220;
+            return count / w;
+        }"""
+    )
+    assert bright > 0.8

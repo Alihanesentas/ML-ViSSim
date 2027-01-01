@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from core.told import equation, largest, line
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, cells, dots, lines, number, shown
 from labs.slopes import Adam, Layers, Value, joined
 
@@ -68,10 +69,13 @@ class Flow:
     def to_noise(self, x):
         """Where every point comes from, and how much the plane is stretched there."""
         halves, stretch = [Value(x[:, :1]), Value(x[:, 1:])], Value(np.zeros(len(x)))
+        self.way = []  # what every layer did: how it went in, how much larger, how far, how it came out
         for k, part in enumerate(self.parts):
             told = part(halves[k % 2])
             size, move = told[:, :1].tanh() * 1.5, told[:, 1:]
-            halves[1 - k % 2] = halves[1 - k % 2] * size.exp() + move
+            before = halves[1 - k % 2]
+            halves[1 - k % 2] = before * size.exp() + move
+            self.way.append([one.data[:, 0] for one in (before, size, move, halves[1 - k % 2])])
             stretch = stretch + size.sum(axis=1)
         return joined(halves), stretch
 
@@ -90,6 +94,25 @@ class Flow:
         z, stretch = self.to_noise(x)
         return normal(z.data) + stretch.data
 
+    def told(self, x, chance):
+        """The first of these points on its way to the noise, and its log-likelihood."""
+        z, layers, sizes = self.to_noise(x[:1])[0].data[0], [], []
+        for k, (before, size, move, after) in enumerate(self.way, 1):
+            names = {f"u_{k}": before[0], f"s_{k}": size[0], f"t_{k}": move[0]}
+            layers.append(line(f"v_{k} = u_{k}*exp(s_{k}) + t_{k}", after[0], **names))
+            sizes.append(line(f"s_{k}", size[0]))
+        whole = [line(f"-z_{i}^2/2", -(v**2) / 2, **{f"z_{i}": v}) for i, v in enumerate(z, 1)]
+        return [
+            equation(f"Test point 1 through the {len(layers)} layers", layers),
+            equation(
+                "Its log-likelihood",
+                whole,
+                line("-log(2*pi)", -np.log(2 * np.pi)),
+                sizes,
+                total=("log p(x)", chance),
+            ),
+        ]
+
 
 def flow(s):
     x, new = _data(s)
@@ -100,17 +123,18 @@ def flow(s):
         shown(s.steps, 45),
         dots(x, "soft", alpha=0.5, size=0.7),
     )
-    line, fine = np.linspace(-2.5, 2.5, 11), np.linspace(-2.5, 2.5, 60)
+    over, fine = np.linspace(-2.5, 2.5, 11), np.linspace(-2.5, 2.5, 60)
     net_lines = np.concatenate(
         [
-            [np.column_stack([np.full(60, v), fine]) for v in line],
-            [np.column_stack([fine, np.full(60, v)]) for v in line],
+            [np.column_stack([np.full(60, v), fine]) for v in over],
+            [np.column_stack([fine, np.full(60, v)]) for v in over],
         ]
     )
     for k in range(s.steps + 1):
         if k in seen:
             density = net.likely(grid).reshape(SIDE, SIDE)
-            good, learned = float(net.likely(new).mean()), float(net.likely(x).mean())
+            chances = net.likely(new)
+            good, learned = float(chances.mean()), float(net.likely(x).mean())
             bent = net.from_noise(net_lines.reshape(-1, 2)).reshape(net_lines.shape)
             yield Frame(
                 k,
@@ -132,6 +156,13 @@ def flow(s):
                     "Samples": "250",
                 },
                 BOX,
+                [
+                    *net.told(new, chances[0]),
+                    equation(
+                        "Mean over the test points",
+                        line("L = S/N", good, S=chances.sum(), N=len(new)),
+                    ),
+                ],
             )
         if k < s.steps:
             z, stretch = net.to_noise(x)
@@ -153,11 +184,53 @@ class Coder:
         """What is lost when a point is drawn again, and how far its code is from pure noise."""
         told = self.into(x)
         middle, wide = told[:, : self.codes], told[:, self.codes :].tanh() * 4
-        again = self.out(middle + (wide * 0.5).exp() * noise)
+        code = middle + (wide * 0.5).exp() * noise
+        again = self.out(code)
+        self.seen = [one.data[0] for one in (middle, wide, code, again)] + [noise[0], x[0]]
         missed = again - x
         drawn = (missed * missed).sum() * (0.5 / exact**2 / len(x))
         apart = (middle * middle + wide.exp() - wide - 1).sum() * (0.5 / len(x))
         return drawn, apart, middle.data
+
+
+def _of_code(net, exact, drawn, apart):
+    """The first point: its code, how it is drawn again, and what both cost."""
+    middle, wide, code, again, noise, x = net.seen
+    codes, far = [], []
+    for i, (m, v, z, e) in enumerate(zip(middle, wide, code, noise, strict=True), 1):
+        codes.append(
+            line(
+                f"z_{i} = m_{i} + exp(v_{i}/2)*ε_{i}", z, **{f"m_{i}": m, f"v_{i}": v, f"ε_{i}": e}
+            )
+        )
+        far.append(
+            line(
+                f"(m_{i}^2 + exp(v_{i}) - v_{i} - 1)/2",
+                (m * m + np.exp(v) - v - 1) / 2,
+                **{f"m_{i}": m, f"v_{i}": v},
+            )
+        )
+    missed = [
+        line(
+            f"(y_{i} - x_{i})^2/(2*σ^2)",
+            (y - w) ** 2 / (2 * exact**2),
+            **{f"y_{i}": y, f"x_{i}": w, "σ": exact},
+        )
+        for i, (y, w) in enumerate(zip(again, x, strict=True), 1)
+    ]
+    return [
+        equation("Code of point 1", codes),
+        equation("KL divergence of its code", far, total=("K_1", sum(one["value"] for one in far))),
+        equation(
+            "Its reconstruction error", missed, total=("R_1", sum(one["value"] for one in missed))
+        ),
+        equation(
+            "Loss, mean over all points",
+            line("R", drawn),
+            line("K", apart),
+            total=("L", drawn + apart),
+        ),
+    ]
 
 
 def vae(s):
@@ -173,6 +246,7 @@ def vae(s):
     for k in range(s.steps + 1):
         if k in seen:
             drawn, apart, codes = net.loss(x, rng.normal(size=still.shape), s.exact)
+            math = _of_code(net, s.exact, float(drawn.data), float(apart.data))
             again = net.out(codes).data
             layers = [cloud, lines(np.stack([x, again], axis=1), "soft", alpha=0.3, width=0.8)]
             if s.codes == 1:
@@ -199,10 +273,38 @@ def vae(s):
                     "Weights": str(sum(w.data.size for w in net.weights)),
                 },
                 BOX,
+                math,
             )
         if k < s.steps:
             drawn, apart, _ = net.loss(x, rng.normal(size=still.shape), s.exact)
             adam.step(drawn + apart, longest=20.0)
+
+
+def _on_points(place, x, wide, chances, good):
+    """The density at the first test point: what every known point adds to it."""
+    rows, n, density = [], len(x), np.exp(chances[0])
+    far = np.sqrt(((x - place) ** 2).sum(axis=1))
+    for i, (d, part) in enumerate(
+        zip(far, np.exp(-(far**2) / (2 * wide**2)) / (n * 2 * np.pi * wide**2), strict=True), 1
+    ):
+        rows.append(
+            line(
+                f"exp(-d_{i}^2/(2*h^2))/(2*pi*n*h^2)",
+                part,
+                **{
+                    f"d_{i}": d,
+                    "h": wide,
+                    "n": n,
+                },
+            )
+        )
+    return [
+        equation("Density at test point 1", largest(rows, 6, density), total=("p(x)", density)),
+        equation(
+            "Mean log-likelihood of the test points",
+            line("L = S/N", good, S=chances.sum(), N=len(chances)),
+        ),
+    ]
 
 
 def kernels(s):
@@ -227,7 +329,8 @@ def kernels(s):
 
     for k, wide in enumerate(np.geomspace(s.narrowest, 1.0, 40)):
         density = likely(grid, wide).reshape(SIDE, SIDE)
-        good, left_out = float(likely(new, wide).mean()), float(likely(x, wide, own=True).mean())
+        chances = likely(new, wide)
+        good, left_out = float(chances.mean()), float(likely(x, wide, own=True).mean())
         yield Frame(
             k,
             f"A Gaussian with width {number(wide)} on every point. Samples are drawn from the sum.",
@@ -243,6 +346,7 @@ def kernels(s):
             {"log-likelihood": {"test points": good, "leave-one-out": left_out}},
             {"Bandwidth": number(wide)},
             BOX,
+            _on_points(new[0], x, wide, chances, good),
         )
 
 

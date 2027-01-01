@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: {part: [live, before]}
+      matrix: {part: [desk, light, tablet, phone, small, side]}
     env: {PART: "${{ matrix.part }}"}
     steps:
       - uses: actions/checkout@v4
@@ -15,4 +15,5 @@ jobs:
         with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
       - run: pip install -r backend/requirements-browser.txt pillow
       - run: playwright install --with-deps chromium && (command -v ffmpeg || sudo apt-get install -y ffmpeg) > /dev/null
+      - run: cd backend && python -m tests.unit.record_intro
       - run: python .github/shots.py

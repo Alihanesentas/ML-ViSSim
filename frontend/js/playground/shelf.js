@@ -2,6 +2,7 @@
 import { element } from "../core/format.js";
 import { isLight, onTheme } from "../core/theme.js";
 import { LAYOUTS, SCREENS } from "../screens/index.js";
+import { FIRST, byJob } from "../screens/jobs.js";
 import { EXAMPLES } from "./examples.js";
 import { icon } from "./panels.js";
 
@@ -67,10 +68,10 @@ export class Shelf {
     return node;
   }
 
-  #screen(kind) {
+  #screen(kind, job) {
     const folder = kind.whole ? "assets/gallery" : "assets/lab", dark = `${folder}/${kind.name}.webp`, light = `${folder}/${kind.name}-light.webp`;
     const picture = element("img", { src: isLight() ? light : dark, "data-dark": dark, "data-light": light, alt: "", loading: "lazy", draggable: "false", onerror: ({ target }) => target.classList.add("gone") });
-    const node = this.#good({ title: kind.title, about: kind.about, words: kind.group, picture, drop: (place) => { const one = this.desk.add(kind.name, { place }); this.desk.point(one.id); }, take: () => this.desk.point(this.desk.add(kind.name).id) });
+    const node = this.#good({ title: kind.title, about: kind.about, words: `${job} ${kind.group}`, picture, drop: (place) => { const one = this.desk.add(kind.name, { place }); this.desk.point(one.id); }, take: () => this.desk.point(this.desk.add(kind.name).id) });
     node.kind = kind;
     return node;
   }
@@ -82,16 +83,13 @@ export class Shelf {
   }
 
   #fill() {
-    const near = new Map(), far = new Map();
-    for (const kind of SCREENS) { const all = kind.whole ? far : near; all.set(kind.group, [...(all.get(kind.group) ?? []), this.#screen(kind)]); }
     this.mine = element("details", { "data-part": "layouts", open: "" }, element("summary", {}, "Layouts"), element("div", { class: "lines" }));
     this.#layouts();
     this.list.replaceChildren(
       this.#part("data", "New data", this.data.map((one) => this.#good(one)), true),
-      ...[...near].map(([title, goods], k) => this.#part(k ? `screens ${k}` : "screens", title, goods, true)),
+      ...byJob(SCREENS).map(([job, kinds], k) => this.#part(k ? `screens ${k}` : "screens", job, kinds.map((kind) => this.#screen(kind, job)), FIRST.includes(job))),
       this.mine,
       this.#part("examples", "Examples", EXAMPLES.map(([title, about], i) => this.#good({ title, about: about.split(/(?<=\.) /)[0], drop: () => this.example(i) })), false),
-      ...[...far].map(([title, goods], k) => this.#part(k ? `simulations ${k}` : "simulations", title, goods, false)),
     );
     for (const part of this.list.querySelectorAll("details")) part.addEventListener("toggle", () => { if (!this.search.value) part.usual = part.open; });
   }

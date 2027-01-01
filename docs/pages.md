@@ -2,11 +2,11 @@
 
 [README](../README.md) · [List with pictures](https://alihanesentas.github.io/ML-ViSSim/simulations.html) · [Guide](https://alihanesentas.github.io/ML-ViSSim/guide.html)
 
-## All 58 pages
+## All pages
 
 ### Optimization
 
-- [Optimizers on a cost surface](https://alihanesentas.github.io/ML-ViSSim/): 36 optimizers on a 3D cost surface with two parameters, or an update rule you type in.
+- [Optimizers on a cost surface](https://alihanesentas.github.io/ML-ViSSim/index.html): 36 optimizers on a 3D cost surface with two parameters, or an update rule you type in.
 - [Optimizer comparison](https://alihanesentas.github.io/ML-ViSSim/race.html): All optimizers on the same surface at once, ranked by steps or by function evaluations.
 - [Cost surface comparison](https://alihanesentas.github.io/ML-ViSSim/compare-surfaces.html): Up to four surfaces with different data, model or loss, rotated and played together.
 - [MCMC sampling](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=sampling): Metropolis, Langevin, HMC and Gibbs samplers on a 2D density.
@@ -212,6 +212,7 @@ The Playground is the lab of the project. It shows one model on several screens,
 - Drag a screen by its title: to an edge to split, to the middle for a tab. Arrangements can be saved. The keys 1, 2 and 3 fold the panels.
 - All screens follow one time bar. The chain icon unlinks a screen, so that it plays by itself. **Change from here** continues the
   training from a step with other settings.
+- **Math** also shows the equations of any other simulation beside it, with the numbers of the step it stands at. Click the simulation first.
 - In **Math** a term can be opened down to its factors and switched off. The weight of a loss term can be changed there.
 - Bring data by dropping a CSV or Excel file, pasting cells, drawing points or choosing a pattern. In your own table every cell can be edited.
 - **Checks**, below the screens, tests the model: gradient, convergence, generalization, other initializations and cross-validation.
@@ -500,7 +501,7 @@ A network with up to 8 layers of 32 neurons, trained with backpropagation.
 
 ![Sixteen initializations, four of which solve the task](images/wall.png)
 
-![A sheet with two spirals is folded until a flat cut separates them](images/folding.gif)
+![A sheet with two spirals, folded by three layers until a flat cut separates them](images/folding.png)
 
 ### Digit recognition (CNN)
 
@@ -655,7 +656,7 @@ Agents learn to cross a maze. The height of a cell is its learned value.
 - The learned values, the true ones from value iteration, and the error between them.
 - The expected return of the learned policy is computed exactly, not estimated from episodes.
 
-![Lights cross a maze, some to the goal and some in circles](images/maze.png)
+![The learned value of every cell of a maze as its height, and the way to the goal](images/maze.png)
 
 ### Cart-pole control
 
@@ -888,7 +889,7 @@ Every forecast fails eventually, but the networks continue to produce the correc
 
 ## Methods of the labs
 
-These 45 pages share one layout: a picture for every step, charts below it, and **All methods**, which runs every method on the same data. In *Regression and uncertainty*,
+These pages share one layout: a picture for every step, charts below it, and **All methods**, which runs every method on the same data. In *Regression and uncertainty*,
 *Hierarchical and spectral clustering* and several others a click adds data points.
 
 | Page | Methods |

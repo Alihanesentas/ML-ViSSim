@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from core.told import equation, largest, line, note
 from labs.lab import Dial, Example, Frame, Lab, Method, cells, dots, lines, number, shown, words
 from labs.slopes import Adam, Layers, Value
 
@@ -114,12 +115,63 @@ def _ground(values, policy=None, path=()):
     return layers
 
 
+def _moved(old, new, rate, goal, error, name="Q"):
+    """The step of one value towards its goal."""
+    return [
+        line(f"δ = G - {name}_old", error, G=goal, **{f"{name}_old": old}),
+        line(f"{name} = {name}_old + α*δ", new, **{f"{name}_old": old, "α": rate, "δ": error}),
+    ]
+
+
+def _field(place):
+    """How a cell is called: its row from above and its column."""
+    row, column = divmod(int(place), COLUMNS)
+    return f"row {row + 1}, column {column + 1}"
+
+
+WAY = ("up", "right", "down", "left")
+
+
+def _expected(world, policy, worth):
+    """The Bellman equation of the start for the policy that is shown."""
+    values, rows = world.worth(policy), []
+    for move, chance in enumerate(policy[START]):
+        if chance > 0:
+            later = world.chances[START, move] @ values
+            names = {
+                f"π_{move + 1}": chance,
+                f"R_{move + 1}": world.reward[START, move],
+                f"v_{move + 1}": later,
+                "γ": LATER,
+            }
+            rows.append(
+                line(
+                    f"π_{move + 1}*(R_{move + 1} + γ*v_{move + 1})",
+                    chance * (world.reward[START, move] + LATER * later),
+                    **names,
+                )
+            )
+    lead = "Expected return from the start: 1 up, 2 right, 3 down, 4 left"
+    return equation(lead, rows, total=("V", worth))
+
+
+def _says(done, text):
+    return "the episode ends here" if done else text
+
+
+def _goal(gain, later, done):
+    """What a step brought, and what the next cell is worth. After the end nothing comes."""
+    if done:
+        return line("G = r", gain, r=gain)
+    return line("G = r + γ*m", gain + LATER * later, r=gain, γ=LATER, m=later)
+
+
 def _teach(s, learner):
     """Runs a learner. After every episode it yields its policy, its values and the way it went."""
     world, rng = World(s), np.random.default_rng(s.seed)
     top, seen = float(world.best()[0][START]), shown(s.episodes, 70)
     lazy = float(world.worth(np.full((CELLS, 4), 0.25))[START])
-    for episode, (policy, values, path, facts) in enumerate(learner(s, world, rng)):
+    for episode, (policy, values, path, facts, *math) in enumerate(learner(s, world, rng)):
         if episode in seen:
             worth = float(world.worth(policy)[START])
             end = (
@@ -140,6 +192,7 @@ def _teach(s, learner):
                 {"expected return": {"now": worth, "optimal": top, "random policy": lazy}},
                 {"Steps in this episode": str(len(path) - 1), **facts},
                 BOX,
+                [*(math[0] if math else []), _expected(world, policy, worth)],
             )
 
 
@@ -171,8 +224,21 @@ def monte_carlo(s, world, rng):
         for place, move, gain in zip(path[-2::-1], moves[::-1], gains[::-1], strict=True):
             after = gain + LATER * after
             count[place, move] += 1
+            old, rate = q[place, move], max(1 / count[place, move], s.rate)
             q[place, move] += max(1 / count[place, move], s.rate) * (after - q[place, move])
-        yield greedy(q), q.max(axis=1), path, {"Learns from": "complete episodes"}
+        rows = [
+            line(f"γ^{k}*r_{k}", LATER**k * gain, **{"γ": LATER, f"r_{k}": gain})
+            for k, gain in enumerate(gains)
+        ]
+        lead = f"Return of the episode from its first cell ({_field(path[0])}), step by step"
+        told = [
+            equation(lead, largest(rows, 5, after), total=("G", after)),
+            equation(
+                f"Update of that cell for the move {WAY[move]}",
+                _moved(old, q[place, move], rate, after, after - old),
+            ),
+        ]
+        yield greedy(q), q.max(axis=1), path, {"Learns from": "complete episodes"}, told
 
 
 def double_q(s, world, rng):
@@ -187,6 +253,7 @@ def double_q(s, world, rng):
             one = int(rng.integers(2))
             # One table chooses the best move, the other one says what it is worth.
             later = 0 if done else tables[1 - one, new, tables[one, new].argmax()]
+            last = place, move, tables[one, place, move], gain, later, done, one
             tables[one, place, move] += s.rate * (gain + LATER * later - tables[one, place, move])
             place = new
             path.append(place)
@@ -200,7 +267,21 @@ def double_q(s, world, rng):
                     float(np.abs(tables[0] - tables[1]).max())
                 )
             },
+            _stepped(
+                last,
+                s.rate,
+                tables[last[-1], last[0], last[1]],
+                "one table picks the best next move, the other one gives its value m",
+            ),
         )
+
+
+def _stepped(last, rate, new, says):
+    """The last update of a table."""
+    place, move, old, gain, later, done, *_ = last
+    goal = gain + LATER * later
+    lead = f"Last update, {_field(place)}, move {WAY[move]}: {_says(done, says)}"
+    return [equation(lead, _goal(gain, later, done), *_moved(old, new, rate, goal, goal - old))]
 
 
 def dyna(s, world, rng):
@@ -209,8 +290,10 @@ def dyna(s, world, rng):
 
     def learn(place, move, new, gain, done):
         later = 0 if done else q[new].max()
+        last[:] = [(place, move, q[place, move], gain, later, done)]
         q[place, move] += s.rate * (gain + LATER * later - q[place, move])
 
+    last = []
     dreamed = 0
     for _ in range(s.episodes):
         place = _begin(rng)
@@ -228,7 +311,9 @@ def dyna(s, world, rng):
                 dreamed += 1
             place = new
             path.append(place)
-        yield greedy(q), q.max(axis=1), path, {"Planning steps so far": str(dreamed)}
+        says = "a planning step from the model" if s.dreams else "m is the best next value"
+        told = _stepped(last[0], s.rate, q[last[0][:2]], says)
+        yield greedy(q), q.max(axis=1), path, {"Planning steps so far": str(dreamed)}, told
 
 
 def _softmax(likes):
@@ -252,9 +337,34 @@ def reinforce(s, world, rng):
         for place, move, gain in zip(path[-2::-1], moves[::-1], gains[::-1], strict=True):
             after = gain + LATER * after
             better = after - usual[place]
+            last = place, move, usual[place], likes[place, move], _softmax(likes[place])[move]
             usual[place] += s.critic * better
             likes[place] += s.rate * better * ((np.arange(4) == move) - _softmax(likes[place]))
-        yield _softmax(likes), usual.copy(), path, {"Learns from": "complete episodes"}
+        rows = [
+            line(f"γ^{k}*r_{k}", LATER**k * gain, **{"γ": LATER, f"r_{k}": gain})
+            for k, gain in enumerate(gains)
+        ]
+        lead = f"Return of the episode from its first cell ({_field(path[0])}), step by step"
+        first = equation(lead, largest(rows, 5, after), total=("G", after))
+        told = [first, *_leaned(last, after, better, s, usual, likes)]
+        yield _softmax(likes), usual.copy(), path, {"Learns from": "complete episodes"}, told
+
+
+def _leaned(last, goal, better, s, values, likes):
+    """The update of the value of a cell, and of the preference for the move that was made there."""
+    place, move, old, liked, chance = last
+    lean = line(
+        "h = h_old + β*δ*(1 - π)", likes[place, move], h_old=liked, β=s.rate, δ=better, π=chance
+    )
+    return [
+        equation(
+            "Update of the value of the cell",
+            *_moved(old, values[place], s.critic, goal, better, "V"),
+        ),
+        equation(
+            f"Update of the preference for the move {WAY[move]}, chosen with probability π", lean
+        ),
+    ]
 
 
 def actor_critic(s, world, rng):
@@ -268,6 +378,11 @@ def actor_critic(s, world, rng):
             move = int(min((chances.cumsum() < rng.random()).sum(), 3))
             new, gain, done = world.step(place, move, rng)
             error = gain + LATER * values[new] * (not done) - values[place]
+            last = (
+                (place, move, values[place], likes[place, move], chances[move]),
+                (gain, values[new], done),
+                error,
+            )
             values[place] += s.critic * error
             likes[place] += s.rate * error * ((np.arange(4) == move) - chances)
             place, surprise = new, surprise + abs(error)
@@ -277,7 +392,16 @@ def actor_critic(s, world, rng):
             values.copy(),
             path,
             {"TD error of the critic": number(surprise / (len(path) - 1))},
+            _criticized(*last, s, values, likes),
         )
+
+
+def _criticized(last, step, error, s, values, likes):
+    gain, later, done = step
+    goal = _goal(gain, later, done)
+    says = _says(done, "m is the value of the next cell")
+    lead = f"Goal of the last step, {_field(last[0])}: {says}"
+    return [equation(lead, goal), *_leaned(last, goal["value"], error, s, values, likes)]
 
 
 def eyes():
@@ -304,7 +428,7 @@ def ppo(s, world, rng):
     critic = Layers((see.shape[1], s.neurons, s.neurons, 1), rng, last=0.1)
     adam = Adam(actor.weights + critic.weights, s.rate)
     chances, values = np.exp(actor(see).log_chances().data), critic(see).data[:, 0]
-    kept, facts = [], {}
+    kept, facts, told_ = [], {}, []
     yield chances, values, [START], {}
     for episode in range(1, s.episodes + 1):
         place = _begin(rng)
@@ -313,6 +437,9 @@ def ppo(s, world, rng):
             move = int(min((chances[place].cumsum() < rng.random()).sum(), 3))
             new, gain, done = world.step(place, move, rng)
             steps.append((place, move, gain + LATER * values[new] * (not done) - values[place]))
+            surprise = steps[-1][2]
+            says = _says(done, "m is the value of the next cell")
+            last = place, _goal(gain, values[new], done), values[place], surprise, says
             place = new
             path.append(place)
         # Every move answers for the surprises after it, the later the less.
@@ -337,8 +464,25 @@ def ppo(s, world, rng):
                 "Steps in the last batch": str(len(was)),
                 "Clipped samples": f"{100 * (np.abs(ratio - 1) > s.clip).mean():.0f} %",
             }
+            told_ = _clip_told(ratio, better, s, was, moves, old, chances)
             kept = []
-        yield chances, values, path, facts
+        place, goal_, value_, surprise, says = last
+        lead = f"TD error of the last step, {_field(place)}: {says}"
+        step = line("δ = G - V", surprise, G=goal_["value"], V=value_)
+        yield chances, values, path, facts, [equation(lead, goal_, step), *told_]
+
+
+def _clip_told(ratio, better, s, was, moves, old, chances):
+    """The sample of the last batch whose move got a new chance the most, and the clipped objective."""
+    k = int(np.abs(ratio - 1).argmax())
+    low, high = 1 - s.clip, 1 + s.clip
+    gains = np.minimum(ratio * better, np.clip(ratio, low, high) * better)
+    q = line("q = π/π_old", ratio[k], π=chances[was[k], moves[k]], π_old=np.exp(old[k]))
+    text = "J = min(q*A, min(max(q, 1 - ε), 1 + ε)*A)"
+    won = line(text, gains[k], q=ratio[k], A=better[k], ε=s.clip)
+    lead = f"Largest change in the last batch: {_field(was[k])}, move {WAY[moves[k]]}, advantage A"
+    mean = line("J_mean = S/n", gains.mean(), S=gains.sum(), n=len(gains))
+    return [equation(lead, q, won), equation("Clipped objective, mean of the batch", mean)]
 
 
 def deep_q(s, world, rng):
@@ -347,7 +491,7 @@ def deep_q(s, world, rng):
     net = Layers((see.shape[1], s.neurons, s.neurons, 4), rng, last=0.1)
     adam, memory, steps = Adam(net.weights, s.rate), [], 0
     q = net(see).data
-    old = q
+    old, last = q, []
     yield greedy(q), q.max(axis=1), [START], {}
     for _ in range(s.episodes):
         place = _begin(rng)
@@ -365,6 +509,7 @@ def deep_q(s, world, rng):
                 was, moves, gains, after, ended = (np.array(one) for one in zip(*some, strict=True))
                 goal = gains + LATER * old[after].max(axis=1) * ~ended
                 missed = net(see[was])[np.arange(32), moves] - Value(goal)
+                last = [_replayed(was, moves, gains, after, ended, old, goal, missed.data)]
                 adam.step((missed * missed).mean(), longest=5.0)
                 q = net(see).data
             if steps % 200 == 0:
@@ -377,14 +522,32 @@ def deep_q(s, world, rng):
                 "Weights": str(sum(w.data.size for w in net.weights)),
                 "Replay buffer": str(min(len(memory), 3000)),
             },
+            last,
         )
+
+
+def _replayed(was, moves, gains, after, ended, old, goal, missed):
+    """The largest errors of the last batch. m comes from the older copy of the network."""
+    later, rows = old[after].max(axis=1), []
+    for i in np.argsort(-np.abs(missed), kind="stable")[:4]:
+        names = {f"Q_{i + 1}": goal[i] + missed[i], f"r_{i + 1}": gains[i]}
+        text = f"(Q_{i + 1} - r_{i + 1})^2/32"
+        if not ended[i]:
+            text = f"(Q_{i + 1} - r_{i + 1} - γ*m_{i + 1})^2/32"
+            names |= {"γ": LATER, f"m_{i + 1}": later[i]}
+        rows.append(line(text, missed[i] ** 2 / 32, **names))
+    total = (missed**2).mean()
+    rows += [note("28 more samples", total - sum(one["value"] for one in rows))]
+    return equation(
+        "Loss of the last batch, 32 samples from the replay buffer", rows, total=("L", total)
+    )
 
 
 def tree_search(s):
     """MCTS: thinks before every move by playing on in its head. It learns nothing for later."""
     world, rng = World(s), np.random.default_rng(s.seed)
     truth, best_q = world.best()
-    place, path, step = START, [START], 0
+    place, path, step, won = START, [START], 0, []
     for turn in range(LONGEST):
         count, total = np.zeros((CELLS, 4)), np.zeros((CELLS, 4))
         keep = {1, s.thoughts // 4, s.thoughts // 2, s.thoughts} if turn < 3 else {s.thoughts}
@@ -446,8 +609,10 @@ def tree_search(s):
                         ),
                     },
                     BOX,
+                    _thought(count[place], total[place], s.bold, said, place),
                 )
-        place, _, done = world.step(place, int(count[place].argmax()), rng)
+        place, gain, done = world.step(place, int(count[place].argmax()), rng)
+        won.append(gain)
         path.append(place)
         if done:
             break
@@ -458,6 +623,11 @@ def tree_search(s):
         if done
         else "Step limit reached."
     )
+    rows = [
+        line(f"γ^{k}*r_{k}", LATER**k * gain, **{"γ": LATER, f"r_{k}": gain})
+        for k, gain in enumerate(won)
+    ]
+    back = sum(LATER**k * gain for k, gain in enumerate(won))
     yield Frame(
         step + 1,
         end,
@@ -466,7 +636,35 @@ def tree_search(s):
         {},
         {},
         BOX,
+        [
+            equation(
+                "Return of the whole path, step by step", largest(rows, 6, back), total=("G", back)
+            )
+        ],
     )
+
+
+def _thought(count, total, bold, said, place):
+    """What the next simulation would choose, and what all of them say about the cell."""
+    tries = count.sum()
+    found = [
+        equation(
+            f"Expected return from {_field(place)}: mean of all simulations",
+            line("V = S/N", said, S=total.sum(), N=tries),
+        )
+    ]
+    if count.min() == 0:
+        return found
+    points = total / count + bold * np.sqrt(np.log(tries) / count)
+    rows = [
+        line(
+            f"s_{k}/n_{k} + c*sqrt(log(N)/n_{k})", one,
+            **{f"s_{k}": total[k - 1], f"n_{k}": count[k - 1], "c": bold, "N": tries},
+        )
+        for k, one in enumerate(points, 1)
+    ]  # fmt: skip
+    lead = "UCB of the moves 1 up, 2 right, 3 down, 4 left. The largest one is simulated next"
+    return [equation(lead, rows, best="max"), *found]
 
 
 def _with(learner):

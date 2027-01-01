@@ -15,6 +15,7 @@
 //   math(board): its equations with the numbers of this step, or nothing: [{ lead, rows, total }], as in core/algebra.js.
 //             A row can say what it means in the picture as `mark`. While somebody points at it, that is board.marked, and the
 //             other way round: a screen that puts { marked } on the desk lights up the rows with that key or that name
+//   step():   the step these equations belong to, if it is not the one on the board
 // and nothing else about it is known here. The list of all screens is index.js.
 import { ApiError, post } from "../core/api.js";
 import { drawing, element } from "../core/format.js";
@@ -46,11 +47,12 @@ export class Desk {
   /**
    * changed(): the layout is another one, so the page can remember it. along(things, board): what else changes with them
    * troubled(): something has failed on a screen, or works again
+   * looked(): other screens are seen, or what is seen on them comes from elsewhere
    */
-  constructor(host, { changed, along = () => ({}), troubled = () => {} }) {
-    Object.assign(this, { host, changed, along, troubled, open: [], board: { given: {} }, answers: new Map(), troubles: new Map(), latest: 0 });
+  constructor(host, { changed, along = () => ({}), troubled = () => {}, looked = () => {} }) {
+    Object.assign(this, { host, changed, along, troubled, looked, open: [], board: { given: {} }, answers: new Map(), troubles: new Map(), latest: 0 });
     const by = (id) => this.open.find((one) => one.id === id);
-    this.dock = new Dock(host, { elementOf: (id) => by(id)?.host, titleOf: (id) => by(id)?.kind.title, onclose: (id) => this.close(by(id)), onfront: (id) => this.#choose(by(id)), changed });
+    this.dock = new Dock(host, { elementOf: (id) => by(id)?.host, titleOf: (id) => by(id)?.kind.title, onclose: (id) => this.close(by(id)), onfront: (id) => this.#choose(by(id)), changed, laid: () => this.looked() });
     this.watcher = new ResizeObserver((all) => this.#of(all, (one) => this.#show(one, ["size"])));
     // What nobody sees is not drawn: on a phone that is most of it.
     this.sight = new IntersectionObserver((all) => this.#of(all, (one, { isIntersecting }) => { one.seen = isIntersecting; if (isIntersecting && one.missed.size) this.#show(one, []); }));
@@ -100,11 +102,16 @@ export class Desk {
         const all = [...(chosen ? [chosen] : []), ...able.filter((one) => one !== chosen).sort((a, b) => b.kind.takes.includes("model") - a.kind.takes.includes("model"))];
         for (const other of all) {
           const board = this.#seenBy(other), equations = other.kind.takes.some((name) => !this.board[name]) ? null : other.screen.math(board);
-          if (equations?.length) return { title: other.kind.title, id: other.id, step: other.kind.time && !other.kind.counts ? board.step : null, equations };
+          if (equations?.length) return { title: other.kind.title, id: other.id, step: other.screen.step ? other.screen.step() : other.kind.time && !other.kind.counts ? board.step : null, equations };
         }
         return all.length ? { title: all[0].kind.title, id: all[0].id, step: null, equations: null } : null;
       },
     };
+  }
+
+  /** The screens that are seen now, each as the one that what it shows comes from: a screen that reads another one stands for that one. */
+  get seen() {
+    return this.open.filter(({ host, aside }) => !aside && !host.hidden).map((one) => ({ ...one, source: (one.kind.reads && this.open.find(({ id }) => id === one.from)) || one }));
   }
 
   #show(one, changed) {
@@ -172,6 +179,7 @@ export class Desk {
     one.link.setAttribute("aria-pressed", !on);
     one.link.title = on ? "Unlinked. Click to follow the timeline" : "Linked to the timeline. Click to unlink";
     one.bar.hidden = !on;
+    this.looked();
     if (on) this.#bar(one);
     this.#show(one, ["step"]);
     this.changed();
@@ -245,6 +253,10 @@ export class Desk {
     const head = element("header", { tabindex: 0, title: "Drag to move. Keyboard: Alt and an arrow" }, element("h2", {}, kind.title), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Linked to the timeline. Click to unlink", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), ...(kind.whole ? [element("button", { type: "button", class: "text to-lab", onclick: () => this.dock.enlarge(id) }, "Back to the lab")] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.dock.enlarge(id)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
     one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, ...(kind.acts ? [one.strip = element("div", { class: "deeds" }, one.said)] : []), one.body, ...(kind.time ? [one.bar = this.#barOf(one)] : []));
     head.addEventListener("pointerdown", (event) => { if (!event.target.closest("button, select")) this.dock.drag(event, { id, title: kind.title }); });
+    // On a phone a finger that is drawn along the head goes to the next screen.
+    let from = null;
+    head.addEventListener("pointerdown", ({ pointerType, clientX, clientY }) => { from = pointerType === "touch" ? [clientX, clientY] : null; });
+    head.addEventListener("pointerup", ({ clientX, clientY }) => { if (!from || !this.dock.narrow.matches || this.dock.full) return; const [x, y] = [clientX - from[0], clientY - from[1]]; from = null; if (Math.abs(x) > 50 && Math.abs(x) > 2 * Math.abs(y)) this.dock.turn(x < 0 ? 1 : -1); });
     head.addEventListener("dblclick", (event) => { if (!event.target.closest("button, select") && (kind.whole || !this.dock.narrow.matches)) this.dock.enlarge(id); });
     head.addEventListener("keydown", (event) => { const side = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "top", ArrowDown: "bottom" }[event.key]; if (!side || !event.altKey) return; event.preventDefault(); this.dock.shift(id, side); head.focus(); });
     return one;
@@ -254,6 +266,9 @@ export class Desk {
     if (!one.host.parentElement) this.host.append(one.host);
     this.open.push(one);
     one.reach = this.#reach(one);
+    // Whom it reads is known as soon as it has read.
+    const { told } = one.reach;
+    one.reach.told = () => { const found = told(); if (one.from !== found?.id) { one.from = found?.id; this.looked(); } return found; };
     one.screen = one.kind.open(one.body, one.reach);
     for (const what of ["pointerdown", "focusin"]) one.host.addEventListener(what, () => this.#choose(one));
     this.watcher.observe(one.host);

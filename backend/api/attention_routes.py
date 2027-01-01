@@ -57,6 +57,18 @@ def create_attention_api() -> Blueprint:
             )
         return jsonify(result)
 
+    @api.post("/told_attention")
+    def told_attention():
+        """The equations of one moment at the last of these symbols, given as their numbers."""
+        body = read.json_body()
+        job, tokens = named(body), body.get("tokens")
+        most, symbols = job.course.task.places, len(job.course.task.alphabet)
+        good = isinstance(tokens, list) and 0 < len(tokens) <= most
+        if not good or not all(type(k) is int and 0 <= k < symbols for k in tokens):
+            raise InvalidInput(f"tokens must be a list of up to {most} symbols, as their numbers")
+        moment = read.whole_number(body, "moment", 0, 0, 1000)
+        return jsonify({"math": job.told(moment, tokens, _heads(body, job))})
+
     @api.post("/heads_attention")
     def heads_attention():
         """Where every head looks at one moment, and what would be left without it."""

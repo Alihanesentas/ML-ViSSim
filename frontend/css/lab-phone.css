@@ -1,0 +1,191 @@
+/* The lab on a phone, and nothing of the page without it (?alone). The window does not scroll: a line with the formula, one screen with
+   the names of the others above it, and a foot with the time and three buttons. The settings, the library and the log are sheets that
+   come from below. */
+@media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
+  body[data-lab] { --foot: 99px; position: fixed; inset: 0; height: 100dvh; overflow: hidden; overscroll-behavior: none; touch-action: pan-x pan-y; }
+  html:has(> body[data-lab]) { overscroll-behavior: none; }
+  [data-lab] main, [data-lab][data-left=away] main { display: grid; width: 100%; height: 100dvh; min-height: 0; padding: 0 !important; gap: 1px; grid-template: "bench" 50px "screens" minmax(0, 1fr) "timeline" var(--foot) / minmax(0, 1fr); }
+
+  /* The formula: one line that is pushed sideways, and a tap opens it as large as the window. */
+  [data-lab] #bench { order: 0; min-width: 0; max-height: none; overflow: hidden; display: block; }
+  [data-lab] #bench.folded .sheet { height: 100%; padding: 0; }
+  :where([data-lab]) #bench.folded .top { height: 100%; flex-wrap: nowrap; gap: 0; }
+  :where([data-lab]) #bench.folded .top > .info, :where([data-lab]) #bench.folded h2 .info, [data-lab] #bench .top > #plus, :where([data-lab]) .docktabs .info, [data-lab] #setup > select + .info { display: none !important; }
+  [data-lab] main > :not(#bench, #screens, #timeline, #setup, #shelf, #below, #behind) { display: none !important; }
+  :where([data-lab]) #message { bottom: calc(var(--foot) + 12px); z-index: 22; }
+  :where([data-lab]) #ring { z-index: 20; }
+  :where([data-lab]) #card { z-index: 21; }
+  :where([data-lab]) #bench.folded h2 { order: 1; }
+  :where([data-lab]) #bench.folded .top #fold { width: 44px; height: 50px; margin: 0; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+  :where([data-lab]) #bench.folded #fold svg { width: 20px; rotate: 0deg; }
+  :where([data-lab]) #bench.folded #small-formula { flex: 1 1 0; min-width: 0; min-height: 0; height: 100%; padding: 0 0 0 14px; font-size: 15px; background: none; border: 0; mask-image: linear-gradient(to left, transparent, #000 20px); }
+  :where([data-lab]) #bench:not(.folded) { position: fixed; inset: 0 0 var(--foot); z-index: 14; overflow-y: auto !important; background: var(--panel); }
+  :where([data-lab]) #bench:not(.folded) .top { position: sticky; top: 0; z-index: 2; margin: -12px -12px 8px; padding: 6px 12px; background: var(--panel); }
+  :where([data-lab]) #bench:not(.folded) #fold { height: 44px; font-size: 18px; white-space: nowrap; }
+  [data-lab] #bench:not(.folded) .top { flex-wrap: nowrap; }
+  [data-lab] #bench:not(.folded) .top > button { flex: none; width: 40px; height: 44px; }
+  :where([data-lab]) #bench:not(.folded) #writing { flex: none; margin-left: auto; }
+  :where([data-lab]) #bench:not(.folded) #writing span { padding: 11px 14px; }
+  :where([data-lab]) #bench .top > .switch > .info, :where([data-lab]) #bench .goal > select + .info { display: none; }
+  /* A screen that shows something else than this model has its own words there. */
+  [data-lab][data-bearer] #bench.folded :is(#small-formula, h2) { display: none; }
+  [data-lab] .folded .top > #bearer:not([hidden]) { flex: 1; height: 100%; padding: 0 15px; font-size: 15px; }
+
+  /* One screen, with the names of all in a line above it */
+  :where([data-lab]) .docktabs { background: var(--band); user-select: none; }
+  :where([data-lab]) .docktabs span { padding: 0; }
+  :where([data-lab]) .docktabs [role=tab] { height: 44px; padding: 0 15px; font-size: 16px; }
+  :where([data-lab]) .docktabs [aria-selected=true] { font-size: 16px; }
+  :where([data-lab]) .docktabs span:has([aria-selected=true]) { box-shadow: inset 0 2px var(--ink); }
+  :where([data-lab]) .docktabs .off { display: none; }
+  :where([data-lab]) .screen, :where([data-lab]) .screen.tabbed { border-radius: 0; }
+  :where([data-lab]) .screen header { min-height: 44px; padding: 0 2px 0 15px; gap: 0; cursor: default; touch-action: pan-y; }
+  :where([data-lab]) .screen header .info, :where([data-lab]) .screen:not(.full) header [aria-label^=Enlarge]:not(.screen:has(> .page) *), :where([data-lab]) .screen header [aria-label=Settings] { display: none; }
+  :where([data-lab]) .screen header p { font-size: 14px; }
+  :where([data-lab]) .screen header button, :where([data-lab]) .screen header .to-lab { width: 44px; height: 44px; font-size: 14px; }
+  :where([data-lab]) .screen header .to-lab, :where([data-lab]) .screen .more .text { width: auto; }
+  :where([data-lab]) .screen header svg { width: 17px; }
+  :where([data-lab]) .screen .more { gap: 0; }
+  :where([data-lab]) .screen .more select { height: 44px; font-size: 16px; }
+  :where([data-lab]) .deeds { min-height: 44px; gap: 14px; padding: 0 15px; overflow-x: auto; scrollbar-width: none; }
+  :where([data-lab]) .deeds p { min-width: 70px; }
+  :where([data-lab]) .deeds:has(.text:nth-of-type(3)) p { display: none; }
+  :where([data-lab]) .deeds .text { height: 44px; font-size: 14px; }
+  :where([data-lab]) .labels { font-size: 13px; }
+  /* Where a line of deeds follows, the cross stands at its end. */
+  :where([data-lab]) .screen:has(> .deeds):not(.full) > header:not(:has(.more > *)) { position: absolute; top: 0; right: 0; z-index: 1; background: none; }
+  :where([data-lab]) .screen:has(> header:not(:has(.more > *))) > .deeds { padding-right: 48px; }
+  :where([data-lab]) .own-bar { padding: 0 8px 0 4px; }
+  :where([data-lab]) .own-bar button { width: 44px; height: 44px; }
+  /* Then it is the only one that plays, and looks like it. */
+  :where([data-lab][data-own-time]) .own-bar button, :where([data-lab][data-own-time]) .own-bar button:hover:not(:disabled) { background: var(--press); color: var(--on-press); }
+  :where([data-lab]) .own-bar select { height: 44px; font-size: 16px; }
+  :where([data-lab]) .body.profiles { overflow-y: auto; scrollbar-width: none; margin: 6px 12px 4px; }
+  :where([data-lab]) .begin, :where([data-lab]) .checks button { height: 44px; font-size: 15px; }
+  /* The crosses of the table appear with a pointer. A finger has none, so they are there for the columns and for the chosen row, and for no other. */
+  :where([data-lab]) .cells-head select { height: 40px; font-size: 15px; }
+  :where([data-lab]) .cells-head .off { opacity: .8; width: 34px; height: 34px; right: 0; top: 0; }
+  :where([data-lab]) .cells-row:not(.now) .off { display: none; }
+  :where([data-lab]) .cells-row.now .off { opacity: 1; width: 24px; }
+  :where([data-lab]) .checks small, :where([data-lab]) .cells-head small { font-size: 13px; }
+  :where([data-lab]) .patterns button { height: 44px; font-size: 14px; }
+  :where([data-lab]) .drawing { height: calc(100% - 100px) !important; }
+  :where([data-lab]) .draw-bar { height: 100px; }
+  :where([data-lab]) .maths .term { min-height: 34px; font-size: 14px; padding-right: 2px; }
+  :where([data-lab]) .maths button.of { min-height: 34px; }
+  :where([data-lab]) .maths .switch { position: relative; width: 18px; height: 18px; }
+  :where([data-lab]) .maths .switch::after { content: ""; position: absolute; inset: -13px; }
+  :where([data-lab]) .maths .factor { height: 44px; font-size: 16px; }
+
+  /* The foot */
+  :where([data-lab]) #timeline { position: static; z-index: 13; display: block; border-radius: 0; background: var(--panel); }
+  :where([data-lab]) #timeline { position: relative; }
+  :where([data-lab]) #way { inset: 0 auto auto 0; height: 46px; background: var(--stage); }
+  :where([data-lab]) #timeline #player { position: absolute; inset: 0; display: flex; flex-wrap: wrap; gap: 0; align-content: flex-start; padding: 0; }
+  :where([data-lab]) #timeline #player > .info, :where([data-lab]) #timeline #player #reset { display: none; }
+  :where([data-lab]) #timeline #player #time { order: -2; flex: 1 1 calc(100% - 122px) !important; width: calc(100% - 122px); min-width: 0; height: 46px; margin: 0; touch-action: pan-y; }
+  :where([data-lab]) #timeline #player #now { order: -1; flex: 0 0 122px; margin: 0; padding: 0 12px 0 0; line-height: 46px; text-align: right; font-size: 14px; }
+  :where([data-lab]) #timeline #player button { height: 52px; width: 44px; margin: 0; background: none; }
+  :where([data-lab]) #timeline #player #play { width: 52px; }
+  :where([data-lab]) #timeline #player #foot { display: flex; flex: 1; min-width: 0; height: 53px; }
+  :where([data-lab]) #timeline #player #foot button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex: 1; width: 0; padding: 0; border: 0; border-radius: 0; color: var(--soft); font-size: 13px; line-height: 1.2; }
+  :where([data-lab]) #timeline #player #foot svg { width: 20px; height: 20px; margin: 0; }
+  :where([data-lab]) #timeline #player #foot button[aria-expanded=true] { color: var(--ink); background: var(--field); box-shadow: inset 0 2px var(--ink); }
+  /* What has a clock of its own is played on its own bar. The foot is then the buttons alone. */
+  [data-lab][data-own-time] { --foot: 53px; }
+  [data-lab][data-own-time] :is(#way, #time, #now, #back, #play, #step) { display: none !important; }
+
+  /* The sheets */
+  [data-lab] main > :is(#setup, #shelf, #below) { position: fixed; inset: auto 0 var(--foot); z-index: 12; width: auto; max-width: none; max-height: none; margin: 0; box-sizing: border-box; background: var(--panel); border-radius: 12px 12px 0 0; box-shadow: 0 -1px 0 var(--line); overscroll-behavior: contain; transition: transform .24s var(--ease), visibility .24s; transform: translateY(calc(100% + var(--foot))); visibility: hidden; }
+  [data-lab] main > #setup { display: block !important; height: 72dvh; padding: 0 0 24px; overflow-x: clip; overflow-y: auto; }
+  [data-lab] main > #shelf { display: flex !important; height: 78dvh; padding: 0 12px; }
+  [data-lab] main > #below { display: flex !important; height: 56dvh; }
+  [data-left=open] main > #setup, [data-right=open] main > #shelf, [data-bottom=open] main > #below { transform: none; visibility: visible; }
+  :where([data-lab]) #behind { position: fixed; inset: 0 0 var(--foot); z-index: 11; background: rgb(0 0 0 / .45); }
+  [data-lab]:is([data-left=open], [data-right=open], [data-bottom=open]) #behind { display: block; }
+  :where([data-lab]) .grip { flex: none; display: block; height: 20px; touch-action: none; cursor: grab; }
+  :where([data-lab]) .grip::before { content: ""; display: block; width: 40px; height: 4px; margin: auto; border-radius: 2px; background: var(--strip); translate: 0 9px; }
+  :where([data-lab]) #setup > .grip { position: sticky; top: 0; z-index: 3; background: var(--panel); }
+  :where([data-lab]) .rail, :where([data-lab]) .edge, :where([data-lab]) #bring-back { display: none !important; }
+
+  /* The settings */
+  [data-lab] #setup > header { position: static; margin: 0; padding: 0 4px 4px 16px; border: 0; touch-action: none; }
+  [data-lab] #setup > header h1 { font-size: 17px; }
+  [data-lab] #setup > header a { padding: 12px 9px; font-size: 15px; }
+  [data-lab] #setup > header #theme { width: 44px; height: 44px; margin: 0; background: none; }
+  [data-lab] #setup > header #tour { height: 44px; padding: 0 9px; font-size: 15px; background: none; color: var(--soft); }
+  [data-lab] #setup header .fold { display: block !important; width: 44px; height: 44px; margin: 0; }
+  :where([data-lab]) #tour-note { margin: 0; padding: 4px 4px 4px 16px; }
+  :where([data-lab]) #tour-note::before { display: none; }
+  :where([data-lab]) #tour-note button, :where([data-lab]) #tour-note button:last-child { height: 44px; min-width: 44px; }
+  [data-lab] #setup > select { height: 50px; margin: 0; padding: 0 44px 0 16px !important; background-color: transparent; border: 0; border-top: 1px solid var(--line); }
+  [data-lab] #set-note:not([hidden]) { display: block; width: 100%; height: auto; min-height: 44px; margin: 0; padding: 10px 16px; border: 0; border-top: 1px solid var(--line); background: none; font-size: 14px; line-height: 1.4; text-align: left; white-space: normal; }
+  :where([data-lab]) #set-note u { text-underline-offset: 3px; }
+  :where([data-lab]) #run-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
+  :where([data-lab]) #run-acts button { flex: 1 1 auto; height: 44px; font-size: 15px; }
+  [data-lab] #setup > #example-text:not(:empty) { margin: 0; border: 0; padding: 2px 16px; font-size: 14px; }
+  [data-lab] #setup > fieldset { margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); }
+  [data-lab] #setup > fieldset:not(.shut) { padding-bottom: 18px; }
+  [data-lab] #setup legend { float: left; width: 100%; padding: 0; margin: 0; border: 0; }
+  [data-lab] #setup legend:has(> .info) button:not(.info) { width: calc(100% - 44px); }
+  [data-lab] #setup legend + * { clear: both; }
+  [data-lab] #setup legend button { min-height: 50px; }
+  [data-lab] #setup legend > .info { position: absolute; right: -12px; top: 0; translate: none; display: grid; place-items: center; width: 44px; height: 50px; margin: 0; }
+  [data-lab] #setup legend > .info svg { transform: none; width: 20px; margin: 0; }
+  [data-lab] #weights { padding: 0; }
+
+  /* The library and the log */
+  :where([data-lab]) .find { padding: 0 0 8px; }
+  :where([data-lab]) .find input { height: 44px; font-size: 16px; }
+  :where([data-lab]) .find .fold, :where([data-lab]) .pane-head .fold { width: 44px; height: 44px; }
+  :where([data-lab]) .goods { padding: 0 0 20px; }
+  :where([data-lab]) .goods summary { padding: 12px 0; }
+  /* Whoever taps Screens looks for a screen first. */
+  :where([data-lab]) .goods { display: flex; flex-direction: column; }
+  :where([data-lab]) .goods > * { flex: none; }
+  :where([data-lab]) .goods [data-part^=screens] { order: -1; }
+  :where([data-lab]) .goods .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :where([data-lab]) .good { font-size: 14px; }
+  :where([data-lab]) .good.bar { min-height: 44px; font-size: 15px; }
+  :where([data-lab]) .save input, :where([data-lab]) .save button { height: 44px; font-size: 16px; }
+  :where([data-lab]) .pane-head { height: 44px; background: var(--panel); touch-action: none; }
+  :where([data-lab]) .pane-head [role=tab], [data-bottom=open] .pane-head [aria-selected=true] { flex: 1 1 auto; height: 44px; padding: 0 6px; font-size: 15px; background: var(--panel); }
+  [data-bottom=open] .pane-head [aria-selected=true] { box-shadow: inset 0 -2px var(--ink); }
+  :where([data-lab]) .steps-table { font-size: 14px; }
+  :where([data-lab]) .entry-row { min-height: 44px; grid-template-columns: 84px minmax(0, 1fr); }
+  :where([data-lab]) .entry-row b:last-child { display: none; }
+
+  /* An empty desk */
+  :where([data-lab]) #start { justify-content: flex-start; padding: 24px 16px; }
+  :where([data-lab]) #start h2 { font-size: 26px; }
+  :where([data-lab]) .ways { width: 100%; }
+  :where([data-lab]) .more-ways button { height: 44px; }
+
+  /* A simulation as large as the window */
+  body[data-lab]:has(.screen.full > .page) main { grid-template: "screens" minmax(0, 1fr) / minmax(0, 1fr); }
+  :where([data-lab]) .screen.full header { gap: 12px; }
+  :where([data-lab]) .screen.full header h2 { position: static; opacity: 1; }
+}
+/* On its side a phone has little height: the names stand beside the formula, and the foot is one line. */
+@media (max-width: 950px) and (max-height: 480px) {
+  body[data-lab] { --foot: 49px; }
+  [data-lab] main, [data-lab][data-left=away] main { grid-template: "screens" minmax(0, 1fr) "timeline" var(--foot) / minmax(0, 1fr); }
+  [data-lab] #bench.folded { position: fixed; z-index: 3; top: 0; left: 0; width: 42vw; height: 44px; background: var(--panel); }
+  :where([data-lab]) #bench.folded .top #fold { height: 44px; }
+  :where([data-lab]) #screens .docktabs { left: 42vw !important; width: 58vw !important; }
+  [data-lab][data-own-time] { --foot: 49px; }
+  :where([data-lab]) #way { left: 140px; width: calc(100% - 490px); height: 48px; }
+  :where([data-lab]) #timeline #player { flex-wrap: nowrap; }
+  :where([data-lab]) #timeline #player #time { order: 0; flex: 1 1 0 !important; width: 0; height: 48px; }
+  :where([data-lab]) #timeline #player #now { order: 0; line-height: 48px; }
+  :where([data-lab]) #timeline #player button { height: 48px; }
+  :where([data-lab]) #timeline #player #foot { flex: 0 0 228px; height: 48px; }
+  :where([data-lab]) #timeline #player #foot span { font-size: 13px; }
+  :where([data-lab]) #timeline #player #foot svg { width: 16px; height: 16px; }
+  [data-lab] main > :is(#setup, #shelf, #below) { height: calc(100dvh - var(--foot) - 12px); }
+  /* The buttons of a screen lie over its upper corner, so that the picture has the whole height. */
+  :where([data-lab]) .screen:not(.full) > header { position: absolute; top: 0; right: 0; z-index: 1; background: none; padding: 0; }
+  :where([data-lab]) .screen:not(.full) > header p { display: none; }
+  :where([data-lab]) .screen:not(.full) > .body:not(:has(> .whole, > .cells), .page) { margin-right: 104px; }
+  :where([data-lab]) .goods .tiles { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+}

@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.told import equation, line
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, cells, dots, lines, percent, words
 from services.physics.loss import Equations, Loss, Term, alike
 from services.physics.network import Network, Scales
@@ -94,8 +95,10 @@ def _learned(keeps, name, friction, *settings) -> Learned:
     return Learned(keeps, Land(name, friction), *settings)
 
 
-def walk(moves, state, count):
-    """Runge–Kutta of the fourth order, with steps so short that it wins and loses nothing itself."""
+def walk(moves, state, count, stages=None):
+    """Runge–Kutta of the fourth order, with steps so short that it wins and loses nothing itself.
+
+    `stages` is a list that gets the four slopes of every step, for the equations."""
     state, found = np.array(state, float), []
     with np.errstate(all="ignore"):
         for _ in range(count + 1):
@@ -103,7 +106,10 @@ def walk(moves, state, count):
             a = moves(state)
             b = moves(state + STRIDE / 2 * a)
             c = moves(state + STRIDE / 2 * b)
-            state = state + STRIDE / 6 * (a + 2 * b + 2 * c + moves(state + STRIDE * c))
+            d = moves(state + STRIDE * c)
+            state = state + STRIDE / 6 * (a + 2 * b + 2 * c + d)
+            if stages is not None:
+                stages.append((a, b, c, d))
     return np.array(found)
 
 
@@ -111,7 +117,8 @@ def _frames(s, keeps):
     one = _learned(keeps, s.land, s.friction, s.noise, s.rows, s.neurons, s.steps, s.seed)
     land, count = one.land, round(s.long / STRIDE)
     begin = [s.start * land.far, 0]
-    truth, found = walk(land.moves, begin, count), walk(one.moves, begin, count)
+    stages = []
+    truth, found = walk(land.moves, begin, count), walk(one.moves, begin, count, stages)
     with np.errstate(all="ignore"):
         inside = (np.abs(found) < 1.15 * np.array([land.far, land.fast])).all(axis=1)
     left = count + 1 if inside.all() else int(inside.argmin())
@@ -145,7 +152,63 @@ def _frames(s, keeps):
             },
             facts,
             sheet.box,
+            _told(keeps, land, found, stages, now, energy, own),
         )  # fmt: skip
+
+
+def _told(keeps, land, found, stages, now, energy, own):
+    """The last step of the way: the slopes the network gives, the step along them, and the energy."""
+    q, p = found[now]
+    math = []
+    if now:
+        a, b, c, d = stages[now - 1]
+        old = found[now - 1]
+        slopes = (
+            [line("q_dot = dH/dp", a[0]), line("p_dot = -dH/dq", a[1])]
+            if keeps
+            else [line("q_dot = f(q, p)", a[0]), line("p_dot = g(q, p)", a[1])]
+        )
+        math = [
+            equation(
+                "Hamilton's equations, H from the network"
+                if keeps
+                else "Derivatives from the network",
+                slopes,
+            ),
+            equation(
+                "Runge–Kutta step (RK4)",
+                *(
+                    row
+                    for name, k, slope in (("q", 0, "k"), ("p", 1, "l"))
+                    for mean in [(a[k] + 2 * b[k] + 2 * c[k] + d[k]) / 6]
+                    for row in (
+                        line(
+                            f"{slope} = ({slope}_1 + 2*{slope}_2 + 2*{slope}_3 + {slope}_4)/6",
+                            mean,
+                            **{f"{slope}_{i + 1}": one[k] for i, one in enumerate((a, b, c, d))},
+                        ),
+                        line(
+                            f"{name} = {name}_old + h*{slope}",
+                            found[now][k],
+                            **{f"{name}_old": old[k], "h": STRIDE, slope: mean},
+                        ),
+                    )
+                ),
+            ),
+        ]
+    if keeps:
+        math.append(
+            equation("Learned energy", line("H(q, p)", own[now]), line("H at the start", own[0]))
+        )
+    math.append(
+        equation(
+            "True energy at this point",
+            line("p^2/2", p**2 / 2, p=p),
+            line("V(q)", land.height(q)),
+            total=("E", energy[now]),
+        )
+    )
+    return math
 
 
 def _say(keeps, gone, change, friction):

@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from core.losses import cross_entropy, softmax
+from core.told import equation, line, terms
 from labs.lab import Dial, Example, Frame, Lab, Method, dots, lines, number, percent, shown, words
 from labs.slopes import Adam, Value
 
@@ -60,7 +62,7 @@ class Net:
         return ties * share[:, None] * share
 
 
-def _answer(net, step, say, chances, marks, facts):
+def _answer(net, step, say, chances, marks, facts, math):
     guess, sure = chances.argmax(axis=1), chances.max(axis=1)
     rest = ~net.told
     good = float((guess == net.circle)[rest].mean()) if rest.any() else 1.0
@@ -87,6 +89,7 @@ def _answer(net, step, say, chances, marks, facts):
             **facts,
         },
         BOX,
+        math,
     )
 
 
@@ -102,7 +105,9 @@ def convolution(s):
     rows = np.flatnonzero(net.told)
     for step in range(s.steps + 1):
         # Nobody has any property but a name, so the first table has a row for everyone.
-        chances = (smooth @ ((smooth @ first).tanh() @ second)).log_chances()
+        sent = (smooth @ first).tanh() @ second
+        raw = smooth @ sent
+        chances = raw.log_chances()
         loss = -chances[rows, net.circle[rows]].mean()
         if step in seen:
             yield _answer(
@@ -112,9 +117,25 @@ def convolution(s):
                 np.exp(chances.data),
                 {"loss": float(loss.data)},
                 {"Weights": str(first.data.size + second.data.size)},
+                _mixed(net, smooth.data, sent.data, raw.data, np.exp(chances.data), rows),
             )
         if step < s.steps:
             adam.step(loss + ((first * first).sum() + (second * second).sum()) * s.price)
+
+
+def _mixed(net, smooth, sent, raw, chances, rows):
+    """How the first node without a label gets its class, and the loss of those with one."""
+    i = int(np.argmin(net.told))
+    k = int(raw[i].argmax())
+    near = np.flatnonzero(smooth[i])
+    pairs = [(j + 1, smooth[i, j], sent[j, k]) for j in near]
+    lead = f"Output of node {i + 1} for class {k}: it sums over itself and its neighbours"
+    right = chances[rows, net.circle[rows]]
+    return [
+        terms(lead, "s_{}*u_{}", pairs, (f"z_{k}", raw[i, k])),
+        *softmax(raw[i], k, f"Softmax for node {i + 1}"),
+        cross_entropy(right, "Loss of the labelled nodes (cross-entropy)"),
+    ]
 
 
 def spreading(s):
@@ -122,7 +143,7 @@ def spreading(s):
     net = Net(s)
     ties = net.ties / np.sqrt(np.outer(net.ties.sum(axis=1), net.ties.sum(axis=1)))
     known = np.where(net.told[:, None], np.eye(s.circles)[net.circle], 0)
-    flow = known.copy()
+    flow, before = known.copy(), None
     for step in range(101):
         whole = flow.sum(axis=1, keepdims=True)
         chances = np.where(whole > 0, flow / np.maximum(whole, 1e-300), 1 / s.circles)
@@ -138,10 +159,36 @@ def spreading(s):
             chances,
             {"largest change": moved},
             {},
+            [] if before is None else _spread(net, ties, before, known, flow, s.far),
         )
         if done:
             return
-        flow = new
+        flow, before = new, flow
+
+
+def _spread(net, ties, before, known, flow, far):
+    """The last step for the first node without a label that some label has reached."""
+    reached = np.flatnonzero(~net.told & (flow.sum(axis=1) > 0))
+    i = int(reached[0]) if len(reached) else int(np.argmax(net.told))
+    k = int(flow[i].argmax())
+    rows = [
+        line(f"α*s_{j + 1}*F_{j + 1}", far * ties[i, j] * before[j, k], **{"α": far, f"s_{j + 1}": ties[i, j], f"F_{j + 1}": before[j, k]})
+        for j in np.flatnonzero(ties[i])
+    ]  # fmt: skip
+    own = line("(1 - α)*y", (1 - far) * known[i, k], α=far, y=known[i, k])
+    whole = flow[i].sum()
+    return [
+        equation(
+            f"Node {i + 1}, class {k}: a share of its neighbours and its own label y",
+            rows,
+            own,
+            total=("F", flow[i, k]),
+        ),
+        equation(
+            "Its probability for this class",
+            line("p = F/S", flow[i, k] / whole, F=flow[i, k], S=whole),
+        ),
+    ]
 
 
 def importance(s):
@@ -149,7 +196,7 @@ def importance(s):
     net = Net(s)
     n, step_to = len(net.ties), net.ties / net.ties.sum(axis=1, keepdims=True)
     rank = np.zeros(n)
-    rank[0] = 1.0
+    rank[0], before = 1.0, None
     friends = net.ties.sum(axis=1)
     for step in range(201):
         new = s.follow * rank @ step_to + (1 - s.follow) / n
@@ -179,10 +226,25 @@ def importance(s):
                     "Third": f"{int(friends[top[2]])} edges",
                 },
                 BOX,
+                []
+                if before is None
+                else _ranked(net, before, rank, friends, int(top[0]), s.follow),
             )
         if done:
             return
-        rank = new
+        rank, before = new, rank
+
+
+def _ranked(net, before, rank, friends, i, follow):
+    """The rank of the first node, from the ranks of those that link to it one step before."""
+    n = len(rank)
+    rows = [
+        line(f"d*r_{j + 1}/k_{j + 1}", follow * before[j] / friends[j], **{"d": follow, f"r_{j + 1}": before[j], f"k_{j + 1}": friends[j]})
+        for j in np.flatnonzero(net.ties[i])
+    ]  # fmt: skip
+    jump = line("(1 - d)/n", (1 - follow) / n, d=follow, n=n)
+    lead = f"PageRank of node {i + 1}: every neighbour passes its rank r on over its k edges"
+    return [equation(lead, rows, jump, total=("r", rank[i]))]
 
 
 TIES = Lab(

@@ -12,6 +12,7 @@ import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { plot } from "../core/plot.js";
+import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 
@@ -128,6 +129,7 @@ const place = (at) => at.map((v) => short(Number(v.toFixed(3)))).join(", ");
 
 function showFacts(run, k) {
   const frame = run.frames?.[k], { method } = run, agree = frame ? frame.agreement : run.agreements?.[k];
+  tell(frame?.math ?? run.math?.[k - 1], k);
   const main = { means: () => box(short(frame.score, 5), "inertia"), mixture: () => box(short(frame.score, 5), "log-likelihood per point"), density: () => box(String(groupsAt(run, k)), k === run.count - 1 ? "groups" : "clusters so far"), none: () => box("–", "") }[method]();
   $("scores").replaceChildren(main, box(agree === null || agree === undefined ? "–" : agree.toFixed(3), "agreement with the true labels"));
   $("say").textContent = verdict(run, k);

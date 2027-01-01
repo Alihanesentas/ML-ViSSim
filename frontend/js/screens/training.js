@@ -2,6 +2,7 @@ import { terms } from "../core/algebra.js";
 import { element, short } from "../core/format.js";
 import { onTheme } from "../core/theme.js";
 import { Scene } from "../surface/scene.js";
+import { phone } from "./phone.js";
 
 const AROUND = 72, REST = 160, FEW = 6;
 
@@ -41,7 +42,7 @@ export const training = {
 
     return {
       scene,
-      show(board) {
+      show(board, { changed }) {
         const { training: now, time, playing } = board;
         if (now !== last) {
           last = now;
@@ -49,8 +50,11 @@ export const training = {
           scene.names = [...(now.names ?? ["PC 1", "PC 2"]), "cost"];
           scene.setSurface(ground, { places: [], cost: Math.min(...ground.cost.flat()) }, null, true);
           scene.setRuns(ground.ways.map((way, k) => { const { color, cost } = walks[k], none = cost.map(() => 0); return { ...way, color, cost, slope0: none, slope1: none, bare: true }; }));
+          scene.fills = phone.matches;
           if (!turned) scene.face();
         }
+        // On a phone the surface takes all the room there is, also after the phone has been turned.
+        else if (phone.matches && !turned && changed.includes("size")) scene.face();
         scene.setTime(time, !playing);
         bend(board);
         const { values } = bent ?? {}, down = values?.filter((v) => v < 0).length;
