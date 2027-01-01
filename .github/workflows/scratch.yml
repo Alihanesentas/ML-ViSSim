@@ -1,16 +1,35 @@
 name: Scratch
 on: {push: {branches: ["scratch/lab-views"]}}
-permissions: {contents: read}
+permissions: {contents: write}
 jobs:
-  site:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults: {run: {working-directory: backend}}
+    outputs: {sha: "${{ steps.put.outputs.sha }}"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
-      - run: pip install -q -r requirements-browser.txt pytest-timeout
+      - run: pip install -q -r backend/requirements.txt
+      - run: python standalone/build.py /tmp/site
+      - id: put
+        run: |
+          git clone -q --depth 1 -b preview/0.4.0 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" /tmp/there
+          cd /tmp/there && git rm -rqf . && cp -a /tmp/site/. . && touch .nojekyll && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git diff --cached --stat | tail -15 && git commit -qm "Preview of 0.4.0. Not for main"
+          git push -q origin HEAD:refs/heads/preview/0.4.0
+          echo "sha=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT; echo "NOTE preview $(git rev-parse HEAD)"
+  see:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: {fail-fast: false, matrix: {where: [raw]}}
+    env: {BASE: "${{ matrix.where == 'raw' && 'https://raw.githack.com/Alihanesentas/ML-ViSSim/preview/0.4.0/' || format('https://rawcdn.githack.com/Alihanesentas/ML-ViSSim/{0}/', needs.build.outputs.sha) }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install -q playwright pillow
       - run: playwright install --with-deps chromium --only-shell > /dev/null 2>&1
-
-      - run: pytest -q --timeout 200 --tb=short tests/browser/test_experiments.py
+      - run: sleep 400
+      - run: python .github/prev6.py
