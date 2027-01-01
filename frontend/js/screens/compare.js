@@ -12,7 +12,7 @@ export const compare = {
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Test error of every model" }), button = element("button", { type: "button", class: "begin" }, "Run 5-fold cross-validation"), final = element("button", { type: "button", class: "begin last", hidden: true });
     host.append(canvas, button, final);
-    let run, model, rows, asked = 0;
+    let run, model, given, asked = 0;
     button.addEventListener("click", async () => {
       const about = await desk.ask("begin_test", { test: TEST }), mine = run = { done: 0, splits: about.splits, models: [{ name: "own", label: "Your model" }, ...(model.earlier ? [{ name: "earlier", label: "Previous model" }] : []), ...about.ready].map((one) => ({ ...one, errors: [] })) };
       for (let split = 0; split < about.splits && run === mine; split++) {
@@ -33,7 +33,7 @@ export const compare = {
     });
     const bestOf = ({ models }) => models.filter(({ name }) => name !== "own" && name !== "earlier").reduce((best, one) => (one.mean < best.mean ? one : best));
     return { show(board) {
-      if (board.table !== rows) { rows = board.table; asked = 0; }
+      if (board.table !== given) { given = board.table; asked = 0; }
       // Another model does not have the result of the one before.
       if (board.model !== model) { model = board.model; run = null; }
       button.hidden = !!run;

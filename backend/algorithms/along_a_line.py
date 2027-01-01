@@ -246,7 +246,8 @@ class TrustRegion(BaseAlgorithm):
         return current_w + step if good > 0.05 else current_w
 
     def company(self, memory):
-        if "middle" not in memory:
+        # With more than two weights the region is no circle that could be drawn.
+        if "middle" not in memory or memory["middle"].size != 2:
             return None
         return memory["middle"] + memory["shown"][0] * CIRCLE
 

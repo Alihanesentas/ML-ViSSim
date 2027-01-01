@@ -1,4 +1,5 @@
-// All screens of the lab. A new one is one file and one line here.
+// All screens of the lab. A new one is one file and one line here. A page that has no use for the data of the desk, such as a maze,
+// stays a page of its own.
 import { basins } from "./basins.js";
 import { checks } from "./checks.js";
 import { compare } from "./compare.js";
@@ -17,7 +18,7 @@ import { ready } from "./ready.js";
 import { table } from "./table.js";
 import { training } from "./training.js";
 
-export const SCREENS = [features, training, basins, loss, equation, maths, predictions, data, table, drawing, groups, compare, checks, ready, finder, odd, ...pages];
+export const SCREENS = [features, training, basins, loss, equation, maths, predictions, data, table, drawing, groups, compare, checks, ready, finder, odd, ...pages.filter(({ uses }) => uses !== "nothing")];
 
 /** What an equation begins with. It has no rows to look at. */
 export const SOLVING = { row: ["features", { column: ["equation", "maths"] }], sizes: [3, 2] };

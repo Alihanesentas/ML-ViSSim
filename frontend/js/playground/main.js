@@ -27,7 +27,7 @@ import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
 import { LEAST, changes, plain, sheetFrom, sheetOf } from "./sheet.js";
 import { textOfExcel } from "./xlsx.js";
-import { alone, begin, forTable, layOut, showLab, showSheet, stepLab, unfolded, visit } from "./lab.js";
+import { alone, begin, fitting, forTable, layOut, showLab, showSheet, stepLab, unfolded, visit } from "./lab.js";
 import { phone } from "../screens/phone.js";
 import { connectTest, leaveTest, showTest, testOf } from "./test.js";
 
@@ -98,8 +98,26 @@ function asked(plan) {
 }
 
 let working = false, again = false;
+// The last answers, so that going back and forth calculates nothing twice.
+const answers = new Map(), KEEPS = 8;
+
+/** The answer for a plan, or null if another one is wanted before it is there. */
+async function trained(body) {
+  const key = JSON.stringify(body), way = new AbortController();
+  let answer = answers.get(key);
+  if (!answer) answer = await Promise.race([post("run_playground", body, way.signal), new Promise((done) => { update.over = () => { way.abort(); done(null); }; })]);
+  update.over = null;
+  if (!answer) return null;
+  answers.delete(key);
+  answers.set(key, answer);
+  if (answers.size > KEEPS) answers.delete(answers.keys().next().value);
+  // The page opens it up where it lies.
+  return structuredClone(answer);
+}
+
 async function update(then) {
   again = true;
+  update.over?.();
   if (then) update.then = then;
   if (working) return;
   working = true;
@@ -109,8 +127,8 @@ async function update(then) {
     try {
       if (!(await understand())) break;
       const { plan } = state, body = { ...asked(plan), through: state.through, ground: alone ? "weights" : "way" };
-      const result = await post("run_playground", body);
-      if (again) continue;
+      const result = await trained(body);
+      if (again || !result) continue;
       // The screens ask about the model they show, also while another one is on its way.
       const { through: _, ground, ...sent } = body;
       state.asked = structuredClone(sent);
@@ -1019,7 +1037,7 @@ function costTerms(plan) {
   const loss = lossOf(plan), sum = /[^(,^*/\s]\s*[+-](?![^(]*\))/;
   const squared = ({ text, weight }) => {
     const [left, right = "0"] = text.split("=").map((one) => one.trim()), none = Number(right) === 0;
-    return `${weight === 1 ? "" : `${weight}*`}(${left}${none ? "" : ` - ${sum.test(right) || /^[+-]/.test(right) ? `(${right})` : right}`})^2`;
+    return `${weight === 1 ? "" : `${weight}*`}(${left}${none ? "" : /^-/.test(right) && !sum.test(right.slice(1)) ? ` + ${right.slice(1).trim()}` : ` - ${sum.test(right) || /^[+-]/.test(right) ? `(${right})` : right}`})^2`;
   };
   return [...(loss ? [loss] : []), ...plan.equations.filter(({ weight }) => weight).map(squared), ...(plan.l1 ? [`${plan.l1}*abs(w)`] : []), ...(plan.l2 ? [`${plan.l2}*abs(w)^2`] : [])];
 }
@@ -1444,7 +1462,7 @@ state.catalog = shared.catalog = await get("catalog").catch((error) => { say(err
 begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, addAlgorithm, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, asked: (earlier) => (earlier ? asked(state.earlier.plan) : state.asked ?? asked(state.plan)), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet, goTo: (step) => { play(false); setTime(step); } }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
 connect();
 // The page list leads here twice: to the models, and to the equations.
-const picked = new URLSearchParams(location.search).get("example"), first = picked && EXAMPLES[picked] ? Number(picked) : new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;
+const picked = new URLSearchParams(location.search).get("example"), fits = called && fitting(whole), first = fits ? EXAMPLES.findIndex(([name]) => name === fits) : picked && EXAMPLES[picked] ? Number(picked) : new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;
 const kept = linked ? null : keptTable();
 if (kept) {
   const { columns: found } = await post("read_table", { content: kept.table.content }).catch(() => ({}));

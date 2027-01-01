@@ -104,7 +104,7 @@ def kind_of(model: OwnModel, loss: str) -> dict | None:
             else "Linear regression on fixed functions of the columns"
         )  # fmt: skip
     else:
-        name = f"Linear in its weights, {form}"
+        name = "Linear model" if grade == 1 else f"Linear in its weights, {form}"
     return told | {"name": name, "why": f"Linear in its weights, {form}"}
 
 
