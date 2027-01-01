@@ -174,6 +174,3 @@
 - `GET /get_cost_surface?resolution=20&bound=10` also returns `accuracy`: how far the flat triangles
   lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
   of the default data; with 100 points it is 0.01.
-- The prediction intervals of the lab are counted out on rows they have not seen. With a nominal 90 % the cross-validated one holds between 87.5 and
-  95 % over 40 tables, also with heavy tails and with a model of the wrong form. The least squares formula holds 90 % for a right
-  model with normal noise, and fewer where the noise is uneven.

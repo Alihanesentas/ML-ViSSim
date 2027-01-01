@@ -2,7 +2,7 @@
 // A screen that is missing here stands under the group it names itself.
 export const JOBS = {
   "Model": ["features", "maths", "training", "loss", "basins"],
-  "Validation": ["predictions", "checks", "compare", "ready", "interval", "search", "experiments", "twice"],
+  "Validation": ["predictions", "checks", "compare", "ready", "twice"],
   "Data": ["table", "data", "draw"],
   "Regression": ["finder", "curves", "formula"],
   "Classification": ["borders", "digits", "asking", "ties"],

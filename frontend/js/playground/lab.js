@@ -6,8 +6,6 @@ import { $ } from "../core/page.js";
 import { cssColor, onTheme } from "../core/theme.js";
 import { Desk } from "../screens/desk.js";
 import { LAYOUTS, LOWEST, SOLVING } from "../screens/index.js";
-import { goodness } from "../screens/shared.js";
-import { markOf } from "./journal.js";
 import { screenAt } from "../screens/page.js";
 import { exampleFor } from "../screens/uses.js";
 import { phone } from "../screens/phone.js";
@@ -63,11 +61,10 @@ export function begin(given) {
   desk.acts = page.acts;
   ways = bringing(desk, page, { open: (id) => settings(id)(), taken: (name) => offer(name)() });
   shelf = new Shelf(goods, desk, { data: ways.goods, example: page.example, algorithms: algorithms(), fold: panels.fold("right"), taken: () => { if (matchMedia("(max-width: 1100px)").matches) panels.set("right", false); } });
-  logs = new Logs(below, { go: page.go, point: (id) => { const one = desk.open.find((other) => other.id === id); if (one?.aside) { logs.open(one.kind.title); return; } desk.point(id); }, restore: page.restore, fold: panels.fold("bottom") });
+  logs = new Logs(below, { go: page.go, point: (id) => { const one = desk.open.find((other) => other.id === id); if (one?.aside) { logs.open("Checks"); return; } desk.point(id); }, restore: page.restore, fold: panels.fold("bottom") });
   $("player").append(panels.foot({ left: [$("setup"), document.querySelector("#setup header")], right: [goods, goods.querySelector(".find")], bottom: [below, below.querySelector(".pane-head")] }));
   logs.onopen = () => { if (!panels.open("bottom")) panels.set("bottom", true); };
   desk.mount("checks", logs.panels.Checks);
-  desk.mount("experiments", logs.panels.Experiments);
   const bench = $("bench"), writing = () => !bench.classList.contains("folded");
   opened = backCloses([{ open: writing, close: () => $("fold").click() }, { open: () => ["left", "right", "bottom"].some((name) => panels.open(name)), close: () => panels.show("none") }, { open: () => !!desk.dock.full, close: () => desk.dock.enlarge(desk.dock.full) }], () => page.remember());
   $("small-formula").addEventListener("click", () => setTimeout(opened));
@@ -185,37 +182,12 @@ export function showSheet() { if (!alone) desk.put({ sheet: page.state.plan.data
 
 /** The model as it stands goes into the history. What only belongs to the view does not count as a change. */
 function note() {
-  record();
   const { state } = page, { screens, show, sides, axes, mode, test, learns, spread, ...plan } = state.plan, [run] = state.result.runs;
   if (plan.data.kind === "table") plan.table = state.table?.mark ?? 0;
   const words = state.title ?? (state.earlier && pictured !== state.earlier ? state.earlier.label : undefined);
   state.title = null;
   pictured = state.earlier;
   logs.note({ sign: JSON.stringify(plan), plan: structuredClone(plan), full: structuredClone(state.plan), table: state.table, words, score: `cost ${short(run.cost.at(-1), 3)}` });
-}
-
-let settling;
-/** How the settings were found, for the first experiment with them. */
-function takeSearched(state) {
-  const { searched } = state.searched ?? {};
-  state.searched = null;
-  return searched ?? null;
-}
-/** Puts a training down among the experiments, once nobody changes anything any more. */
-function record() {
-  clearTimeout(settling);
-  const { state } = page, { result } = state;
-  settling = setTimeout(() => {
-    if (state.result !== result || document.body.hasAttribute("aria-busy")) return;
-    const { data } = state.plan, own = data.kind === "table", { validation, share, added, ...made } = data, { table, model } = desk.board, valid = table?.valid;
-    page.acts.journal.add({
-      plan: state.plan, runs: result.runs, kind: result.kind?.name, exact: result.exact?.cost, table: own ? state.table : null,
-      data: { mark: markOf(own ? state.table.content : JSON.stringify(made)), name: own ? state.table.sheet?.title || "Own table" : result.task === false || !table ? "no data" : data.formula ? `y = ${data.formula}, noise ${data.noise}` : "points for the equation", train: table?.y.length ?? 0, valid: valid?.y.length ?? 0, test: desk.board.target && own ? table.fresh?.y.length ?? 0 : 0 },
-      searched: takeSearched(state),
-      // Only the validation rows speak for a model here. The test rows are left alone.
-      scores: result.runs.map((run) => { if (!valid || !desk.board.target) return {}; const { share: score } = goodness(valid.y, Array.from(said({ result }, run, run.path.length - 1).predict(valid.columns, valid.y.length), model.chance), model.classes); return { score: Number.isFinite(score) ? score : null, classes: model.classes }; }),
-    });
-  }, 1200);
 }
 
 /** What somebody has typed as a sum, term by term with its sign. */

@@ -31,7 +31,7 @@ export class Profiles {
 
   /**
    * columns: [{ name, low, high }], at: the value of every column that the others are held at
-   * lines: [{ color, predict(values, count), dashed, faint, band }], heights: [lowest, highest] of the charts
+   * lines: [{ color, predict(values, count), dashed, faint }], heights: [lowest, highest] of the charts
    */
   show(now) {
     // marked: the column that is spoken of elsewhere
@@ -94,17 +94,6 @@ export class Profiles {
         pen.setLineDash(dashed ? [4, 4] : []);
         pen.stroke();
       };
-      // A band around a line: { places, low, high } for every column.
-      for (const { band, color } of lines) {
-        const { places: at, low: below, high: above } = band?.[name] ?? {};
-        if (!at) continue;
-        pen.beginPath();
-        at.forEach((v, i) => pen.lineTo(x(v), y(above[i])));
-        for (let i = at.length - 1; i >= 0; i--) pen.lineTo(x(at[i]), y(below[i]));
-        pen.closePath();
-        Object.assign(pen, { fillStyle: color, globalAlpha: 0.2 });
-        pen.fill();
-      }
       // While one column is dragged, the others keep a trace of where they were.
       if (this.before && name !== this.held) for (const one of lines) if (!one.dashed && !one.faint) line(one, this.before, 0.32);
       for (const one of lines) line(one, at, one.dashed ? 0.9 : one.faint ? 0.4 : 1);

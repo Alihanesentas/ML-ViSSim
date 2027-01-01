@@ -37,7 +37,6 @@ The results are tested against PyTorch, scikit-learn, SciPy, NIST and exact solu
   PCA, UMAP and t-SNE. They are linked: what you point at in one is marked in the others.
 - **Checks:** gradient check, convergence, generalization, other initializations, cross-validation, and for equations the error
   against a numerical solver.
-- **Experiments:** every run is kept with all it takes to repeat it, compared with others and saved as a report.
 - **One context:** every screen is calculated from your data, your model, its cost and its hyperparameters. Simulations of clustering,
   decision boundaries, time series, diffusion and GANs run on your data too, each with the equations of its current step.
 
