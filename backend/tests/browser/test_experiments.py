@@ -132,3 +132,35 @@ def test_the_same_seed_gives_the_same_trials_within_the_ranges(lab):
     assert all(
         8 <= sum(low <= v < 10 * low for v in rates) <= 12 for low in (1e-4, 1e-3, 1e-2, 0.1)
     )
+
+
+def test_the_interval_says_how_many_rows_it_holds(lab):
+    page = lab
+    page.evaluate("desk.layout = { row: ['interval', 'maths'] }")
+    said = page.locator("[data-screen=interval] .said")
+    expect(said).to_contain_text("of 500 new rows", timeout=30_000)
+    # Its charts fill the screen.
+    size = "(e) => [e.clientWidth, e.parentElement.parentElement.clientWidth]"
+    assert len(set(page.locator("[data-screen=interval] .around > canvas").evaluate(size))) == 1
+    share = float(re.search(r"holds ([\d.]+) %", said.inner_text())[1])
+    assert 85 < share < 97
+    page.locator("[data-screen=interval] select").nth(1).select_option("exact")
+    way = "desk.open.find(({ kind }) => kind.name === 'interval').settings.way"
+    page.wait_for_function(f"{way} === 'exact'")
+    expect(said).to_contain_text("of 500 new rows")
+    expect(page.locator("[data-screen=maths]")).to_contain_text("width")
+    # For a model that is bent in its weights there is no formula, and the other way takes over.
+    page.evaluate("page.acts.dropLoss({ formula: 'w0*tanh(w1*x1) + w2*x2 + w3*x3' })")
+    page.wait_for_function(f"{way} === 'cross'", timeout=30_000)
+    page.get_by_role("tab", name="Problems").click()
+    expect(page.locator("#pane-problems")).to_contain_text("Cross-validation is used instead")
+    expect(said).to_contain_text("of 500 new rows")
+
+
+def test_chances_are_held_against_what_came_true(lab):
+    page = lab
+    page.select_option("#example", label="Logistic regression")
+    page.wait_for_function("desk.board.model?.classes", timeout=30_000)
+    page.evaluate("desk.layout = 'interval'")
+    expect(page.locator("[data-screen=interval] .said")).to_contain_text("Brier", timeout=30_000)
+    expect(page.locator("[data-screen=interval] canvas.whole")).to_be_visible()

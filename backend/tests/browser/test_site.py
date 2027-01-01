@@ -282,6 +282,8 @@ OWN = {
         ("run_simulation", WALK | {"start": "here"}),
         ("search_hyperparameter", {"model": "decision_tree", "data_id": "default_data"}),
         ("search_trial", OWN | {"test": {"folds": 5, "rounds": 1, "starts": 1}}),
+        ("interval", OWN | {"level": 0.9, "held": {}}),
+        ("interval", OWN | {"level": 0.9, "held": {}, "way": "exact"}),
     ],
 )
 def test_the_answers_are_those_of_the_server(page, site, path, body):

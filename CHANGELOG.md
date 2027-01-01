@@ -21,6 +21,9 @@
   side by side, opened again with the same result, and saved as a report, CSV or JSON.
 - **Hyperparameter search:** learning rate, penalties, batch size and other settings are tried over ranges of one's choice and scored on
   validation folds. The test rows take no part, and the number of trials is written down with the result.
+- **Prediction intervals:** the range in which new values lie with a chosen probability, cross-validated (CV+) for any model or from the least
+  squares formula. The screen counts how many unseen rows it really holds. For two classes it compares predicted probabilities with
+  observed shares.
 - **The lab on a phone:** one screen at a time fills the window, with the names of the others above it. The time, the settings, the library
   and the log stand at the foot, and the last three come from below and are pulled down again. The line at the top always speaks of
   the screen that is seen: the formula of the model, the data, or the name of a simulation.

@@ -11,6 +11,7 @@ from services.equations.set_up import set_up
 from services.playground import (
     checks,
     fair_test,
+    intervals,
     kinds,
     own_data,
     ready_models,
@@ -237,9 +238,9 @@ def _test(body: dict) -> fair_test.Test:
     )
 
 
-def _learning(body: dict) -> tuple:
+def _learning(body: dict, rows: own_data.Rows | None = None) -> tuple:
     """Rows, test, splits and model, and how the model learns: algorithm, start, steps, batch."""
-    rows, test = _all_rows(body), _test(body)
+    rows, test = rows or _all_rows(body), _test(body)
     model, start = _model(body, tuple(rows.columns))
     first = _objects(body, "walkers", MOST_WALKERS)[:1]
     if not first:
@@ -465,6 +466,55 @@ def create_playground_api() -> Blueprint:
                 "moving": sum(one.get("moving", False) for one in ends),
                 "rows": rows.size,
                 "classes": fair_test.two_classes(rows.y),
+            }
+        )
+
+    @api.post("/interval")
+    def interval():
+        """How sure the model is: an interval around it, or how often its chances come true.
+
+        It learns from the training rows alone. The validation rows say whether it keeps its word.
+        """
+        body = read.json_body()
+        seen, valid, new = _given_parts(body)
+        _rows, _test, _cuts, model, learning = _learning(body | {"test": {}}, seen)
+        level = read.number(body, "level", 0.9, 0.5, 0.99)
+        loss = read.text(body, "loss")
+        if fair_test.two_classes(seen.y):
+            chance = (
+                (lambda p: 1 / (1 + np.exp(-p)))
+                if (kinds.loss_kind(model.formulas, loss) == "logistic")
+                else (lambda p: p)
+            )
+            return jsonify({"chances": intervals.calibration(model, learning, seen, chance)})
+        kind = kinds.kind_of(model, loss)
+        plain = not (model.formulas.l1 or model.formulas.l2 or model.formulas.equations)
+        squared = kinds.loss_kind(model.formulas, loss) == "squared"
+        able = bool(kind and kind["linear"] and plain and squared)
+        ways = ["cross", "exact"] if able else ["cross"]
+        way = read.one_of(body, "way", "cross", ("cross", "exact"))
+        if way not in ways:
+            raise InvalidInput(
+                "The formula needs a model that is linear in its weights, with the squared error "
+                "alone as its cost"
+            )
+        band = (
+            intervals.exact(model, seen, level)
+            if way == "exact"
+            else intervals.cross(model, learning, seen, level)
+        )
+        at = read.table(body, "held")
+        held = {name: read.number(at, name, 0, -1e13, 1e13) for name in seen.columns}
+        # New rows from a formula cost nothing. Those of a table are kept for the end.
+        made = read.table(body, "data").get("kind") != "table"
+        check = valid or (new if made else None)
+        return jsonify(
+            {
+                "along": intervals.along(band, seen, held),
+                "ways": ways,
+                "holds_for": band.sure,
+                "check": intervals.covered(band, check) if check else None,
+                "rows": seen.size,
             }
         )
 
