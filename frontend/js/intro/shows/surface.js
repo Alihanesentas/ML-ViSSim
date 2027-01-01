@@ -188,25 +188,25 @@ function marks({ pen, dot }, spot, { runs, time, step, lit, probe, before, start
   const k = Math.min(step, runs[0].path.length - 1), w = runs[0].path[k], here = within(w) && spot(w);
   if (lit && here) {
     const { m, s, way } = runs[0].moved[k], g = runs[0].slope[k];
-    const arrow = (size, name) => {
+    const arrow = (size, name, away) => {
       const long = Math.hypot(size[0] / REACH[0], size[1] / REACH[1]);
       if (!(long > 0)) return;
       const points = Array.from({ length: 13 }, (_, n) => spot([0, 1].map((i) => w[i] + (size[i] / long) * ARROW * (n / 12)))).filter(Boolean);
-      if (points.length > 2) tipped(points, name);
+      if (points.length > 2) tipped(points, name, away);
     };
-    const tipped = (points, name) => {
+    const tipped = (points, name, away = 15) => {
       const [x, y] = points.at(-1), [u, v] = points.at(-3) ?? points[0], angle = Math.atan2(y - v, x - u), wing = (turn) => [x - 11 * Math.cos(angle + turn), y - 11 * Math.sin(angle + turn)];
       halo(points, "--ink", 3);
       halo([wing(0.45), [x, y], wing(-0.45)], "--ink", 3);
       if (!name) return;
       pen.font = `italic 19px ${getComputedStyle(pen.canvas).getPropertyValue("--large")}`; pen.textAlign = "center"; pen.textBaseline = "middle";
       pen.lineWidth = 4; pen.strokeStyle = ink("--stage"); pen.fillStyle = ink("--ink");
-      const at = [x + 15 * Math.cos(angle), y + 15 * Math.sin(angle)];
+      const at = [x + away * Math.cos(angle), y + away * Math.sin(angle)];
       pen.strokeText(name, ...at); pen.fillText(name, ...at);
     };
     const next = [w[0] + way[0], w[1] + way[1]], to = within(next) ? next : edgeOf(w, next);
     if (lit === "slope") arrow(g, "g");
-    if (lit === "mean") { arrow(g, "∇C"); arrow(m, "m"); }
+    if (lit === "mean") { arrow(g, "∇C", 40); arrow(m, "m"); }
     if (lit === "size") {
       // How large the gradient has been along each weight: two bars, the longer one as long as the arrows.
       const sizes = s.map(Math.sqrt), most = Math.max(sizes[0] / REACH[0], sizes[1] / REACH[1]) || 1;
@@ -297,7 +297,7 @@ function solid(frame, sine, rows, redraw, view) {
     const { space, turning } = scene.cameras, shape = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
     // The picture turns a little while it plays, until somebody takes hold of it. A narrow one is seen from further away.
     if (!view.touched) angle = between(0.18, 0.78, now.time / STEPS);
-    const held = view.now, back = 3.35 * (shape < 1.1 ? 1.38 : shape < 1.35 || canvas.clientHeight < 320 ? 1.27 : 1);
+    const held = view.now, back = 3.35 * (shape < 1.1 ? 1.38 : shape < 1.5 || canvas.clientHeight < 320 ? 1.27 : 1);
     const around = angle + 0.1, steep = Math.atan(0.78) + held.tilt, far = Math.hypot(1, 0.78) * back * held.far;
     // So much of the space is one pixel, as long as it is not brought nearer.
     const unit = (2 * Math.hypot(1, 0.78) * back * Math.tan((space.fov * Math.PI) / 360)) / Math.max(canvas.clientHeight, 1), [x, y, z] = [held.x, held.y, held.z].map((v) => v * unit);
@@ -384,7 +384,8 @@ function inset(frame, rows) {
     const { weights, probe, lit } = given, roomy = frame.clientWidth > 620, wide = roomy ? 250 : 148, high = roomy ? 172 : 104, sharp = Math.min(devicePixelRatio || 1, 2), head = roomy ? 24 : 18;
     if (canvas.width !== wide * sharp || canvas.height !== high * sharp) {
       Object.assign(canvas, { width: wide * sharp, height: high * sharp });
-      canvas.style.cssText = `inset:${roomy ? "var(--over) 14px auto" : "auto 10px 8px"} auto;width:${wide}px;height:${high}px`;
+      // On the map it stands in the corner without a minimum.
+      canvas.style.cssText = `inset:${drawn3d ? (roomy ? "var(--over) 14px auto" : "auto 10px 8px") : roomy ? "auto 34px 42px" : "auto 20px 32px"} auto;width:${wide}px;height:${high}px`;
     }
     pen.setTransform(sharp, 0, 0, sharp, 0, 0);
     pen.clearRect(0, 0, wide, high);
