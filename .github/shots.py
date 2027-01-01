@@ -1,4 +1,4 @@
-"""Scratch: the introduction in pictures."""
+"""Scratch: the slides of the introduction in pictures, and how smoothly they run."""
 import base64, io, os, subprocess, sys, time
 from pathlib import Path
 from PIL import Image
@@ -9,54 +9,63 @@ def put(name, raw):
     for k in range(0, len(text), 20000): print("PART", name, text[k:k + 20000])
 here = root / "frontend"
 subprocess.Popen([sys.executable, "-m", "http.server", "5000", "--bind", "127.0.0.1"], cwd=here, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-def swipe(page, far, ms=16):
-    w, h = page.viewport_size["width"], page.viewport_size["height"]; c = page.context.new_cdp_session(page); x, y = w * .5, h * (.75 if far > 0 else .3)
-    f = lambda kind, *ys: c.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": q} for q in ys]})
-    f("touchStart", y)
-    for k in range(1, 13): f("touchMove", y - far * k / 12); page.wait_for_timeout(ms)
+def swipe(page, far, ms=12, hold=False, steps=12):
+    w, h = page.viewport_size["width"], page.viewport_size["height"]; c = page.context.new_cdp_session(page); y, x = h * .45, w * (.85 if far > 0 else .15)
+    f = lambda kind, *xs: c.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": q, "y": y} for q in xs]})
+    f("touchStart", x)
+    for k in range(1, steps + 1): f("touchMove", x - far * k / steps); page.wait_for_timeout(ms)
+    if hold: return lambda: f("touchEnd")
     f("touchEnd"); c.detach()
-def keep(name, page):
-    im = Image.open(io.BytesIO(page.screenshot())).convert("RGB"); out = io.BytesIO(); im.save(out, "WEBP", quality=82); put(name + ".webp", out.getvalue())
-LOOK = """() => { const s = document.querySelectorAll('#pages > section')[document.body.dataset.part - 1], w = s.querySelector('.words');
- return `part ${document.body.dataset.part} words ${w.scrollHeight} of ${w.clientHeight} wide ${document.documentElement.scrollWidth} ` + [...s.querySelectorAll('.screen')].map((e) => `${e.id} ${e.offsetWidth}x${e.offsetHeight} body ${e.querySelector('.body').scrollHeight}/${e.querySelector('.body').clientHeight}`).join(', '); }"""
+def keep(name, page, q=82):
+    im = Image.open(io.BytesIO(page.screenshot())).convert("RGB"); out = io.BytesIO(); im.save(out, "WEBP", quality=q); put(name + ".webp", out.getvalue())
+LOOK = """() => { const s = document.querySelectorAll('.slide')[document.body.dataset.part - 1], w = s.querySelector('.words'), p = s.querySelector('.picture');
+ return `part ${document.body.dataset.part} words ${w.scrollHeight}/${w.clientHeight} top ${Math.round(w.getBoundingClientRect().top)} picture ${p.clientWidth}x${p.clientHeight} wide ${document.documentElement.scrollWidth} told "${document.getElementById('told').textContent}"`; }"""
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
-    def open_(w, h, light=False, motion="reduce", touch=False, sharp=1, **more):
+    def open_(w, h, light=False, motion="reduce", touch=False, sharp=1, url="http://127.0.0.1:5000/intro.html", **more):
         c = b.new_context(viewport={"width": w, "height": h}, is_mobile=touch, has_touch=touch, device_scale_factor=sharp, reduced_motion=motion, **more); g = c.new_page()
-        g.on("pageerror", lambda e: print("CHECK ERROR", what, e)); g.on("console", lambda m: print("CHECK CONSOLE", m.text[:200]) if m.type == "error" else None)
+        g.on("pageerror", lambda e: print("CHECK ERROR", what, e)); g.on("console", lambda m: print("CHECK CONSOLE", m.text[:300]) if m.type == "error" else None)
         if light: g.add_init_script("localStorage.setItem('theme','light')")
-        g.goto("http://127.0.0.1:5000/intro.html"); g.wait_for_selector("body[data-ready]", timeout=20000); g.wait_for_timeout(1200); return g
-    def film(name, g, w, h, move):
-        for k in range(6):
-            g.wait_for_timeout([7600, 3200, 3800, 3600, 7800, 3000][k])
-            if k == 3:
-                for value in ("outliers", "shifted", "absolute"): g.locator(f"input[value={value}] + span").click(); g.wait_for_timeout(3600)
-            if k < 5: move()
-        g.context.close(); subprocess.run(f"ffmpeg -loglevel error -i /tmp/v/*.webm -c:v libx264 -crf 23 -pix_fmt yuv420p -movflags +faststart /tmp/v.mp4", shell=True, check=True); put(name, Path("/tmp/v.mp4").read_bytes())
-    if what == "live":
-        for w, h, touch in ((412, 771, True), (1280, 760, False)):
-            c = b.new_context(viewport={"width": w, "height": h}, is_mobile=touch, has_touch=touch, device_scale_factor=2 if touch else 1); g = c.new_page()
-            g.on("pageerror", lambda e: print("CHECK ERROR", e)); g.on("requestfailed", lambda r: print("CHECK LOST", r.url[-80:])); g.on("response", lambda r: r.status >= 400 and print("CHECK BAD", r.status, r.url[-80:]))
-            g.goto("https://raw.githack.com/Alihanesentas/ml-vissim/preview/intro-lab/intro.html"); g.wait_for_timeout(4000); print("CHECK", g.title(), g.url)
-            if not g.locator("#turn").count(): g.get_by_text("Open the page").first.click(); g.wait_for_timeout(6000)
-            g.wait_for_timeout(9000); print("CHECK READY", g.evaluate("[document.body.dataset.ready, document.body.dataset.part, document.title]")); keep(f"live-{w}-0", g)
-            for k in range(3): swipe(g, 460) if touch else g.mouse.wheel(0, 100); g.wait_for_timeout(1500)
-            g.wait_for_timeout(4000); print("CHECK", g.evaluate(LOOK)); keep(f"live-{w}-1", g)
-            for k in range(2): g.locator("#next").click(); g.wait_for_timeout(900)
-            keep(f"live-{w}-2", g); g.locator("section:last-child").get_by_text("Open the lab").click(); g.wait_for_timeout(15000); print("CHECK", g.title(), g.url); keep(f"live-{w}-3", g)
-            g.goto("https://raw.githack.com/Alihanesentas/ml-vissim/preview/intro-lab/guide.html#steps"); g.wait_for_timeout(2500); g.get_by_text("Gradient descent, step by step").first.click(); g.wait_for_timeout(4000); print("CHECK", g.title(), g.url); keep(f"live-{w}-4", g)
-    elif what == "record": put("sine.json", (here / "assets/intro/sine.json").read_bytes())
-    elif what == "film-desk":
-        g = open_(1280, 760, motion="no-preference", record_video_dir="/tmp/v", record_video_size={"width": 1280, "height": 760}); g.mouse.move(700, 400)
-        film("desk.mp4", g, 1280, 760, lambda: g.mouse.wheel(0, 100))
+        g.goto(url); g.wait_for_selector("body[data-ready]", timeout=30000); g.wait_for_timeout(900); return g
+    def done(name, g):
+        g.context.close(); subprocess.run("ffmpeg -loglevel error -i $(ls -t /tmp/v/*.webm | head -1) -c:v libx264 -crf 23 -pix_fmt yuv420p -movflags +faststart -y /tmp/v.mp4", shell=True, check=True); put(name, Path("/tmp/v.mp4").read_bytes())
+    N = 10
+    if what == "film-desk":
+        g = open_(1280, 760, motion="no-preference", record_video_dir="/tmp/v", record_video_size={"width": 1280, "height": 760})
+        for k in range(400):
+            if g.evaluate("document.body.dataset.part") == str(N): break
+            g.wait_for_timeout(300)
+        g.wait_for_timeout(3000); done("desk.mp4", g)
     elif what == "film-phone":
-        g = open_(390, 760, motion="no-preference", touch=True, record_video_dir="/tmp/v", record_video_size={"width": 390, "height": 760}); film("phone.mp4", g, 390, 760, lambda: swipe(g, 400, 25))
+        g = open_(412, 780, motion="no-preference", touch=True, sharp=2, record_video_dir="/tmp/v", record_video_size={"width": 412, "height": 780})
+        for k in range(1, N):
+            g.wait_for_timeout([0, 5000, 4600, 4600, 2600, 7500, 5200, 4600, 5400, 5000][k])
+            if k == 4:
+                for v in ("mixture", "density"): g.locator(f"input[value={v}] + span").tap(); g.wait_for_timeout(5200)
+            swipe(g, 250, 14); g.wait_for_timeout(500)
+        g.wait_for_timeout(3500); done("phone.mp4", g)
+    elif what == "pace":
+        g = open_(412, 780, motion="no-preference", touch=True, sharp=2.6); c = g.context.new_cdp_session(g); c.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+        START = "() => { window.gaps = []; let last = performance.now(); window.on = true; const t = (ms) => { gaps.push(ms - last); last = ms; if (on) requestAnimationFrame(t); }; requestAnimationFrame(t); }"
+        STOP = "() => { on = false; const s = gaps.slice(1).sort((a, b) => a - b); return `frames ${s.length} middle ${s[s.length >> 1].toFixed(1)} ms, slowest tenth ${s[Math.floor(s.length * .9)].toFixed(1)} ms, worst ${s.at(-1).toFixed(0)} ms`; }"
+        for k in range(1, N + 1):
+            g.wait_for_timeout(600); g.evaluate(START); g.wait_for_timeout(3000); print("CHECK plays", k, g.evaluate(STOP))
+            g.evaluate(START); 
+            if k < N: swipe(g, 250)
+            g.wait_for_timeout(700); print("CHECK swipe", k, g.evaluate(STOP), g.evaluate("document.body.dataset.part"))
     else:
-        w, h, light, touch, sharp = {"desk": (1440, 860, False, False, 1), "light": (1280, 760, True, False, 1), "tablet": (820, 1100, False, True, 1), "phone": (390, 760, False, True, 2), "small": (360, 640, True, True, 2), "side": (844, 390, False, True, 1)}[what]
-        if what == "desk": put("sine.json", (here / "assets/intro/sine.json").read_bytes())
+        w, h, light, touch, sharp = {"desk": (1440, 860, False, False, 1), "light": (1280, 720, True, False, 1), "tablet": (820, 1100, False, True, 1), "phone": (412, 780, False, True, 2), "small": (360, 640, True, True, 2), "side": (844, 390, False, True, 1), "phone-light": (412, 780, True, True, 2)}[what]
         g = open_(w, h, light, touch=touch, sharp=sharp)
-        for k in range(1, 7):
-            print("CHECK", what, g.evaluate(LOOK)); keep(f"{what}-{k}", g)
-            if k == 4: g.locator("input[value=outliers] + span").click(); g.locator("input[value=shifted] + span").click(); g.wait_for_timeout(500); keep(f"{what}-4b", g)
-            if k < 6: (swipe(g, h * .6) if touch else g.mouse.wheel(0, 100) or g.keyboard.press("PageDown") if k % 2 else g.keyboard.press("PageDown")); g.wait_for_timeout(1000)
+        for k in range(1, N + 1):
+            g.wait_for_timeout(500); print("CHECK", what, g.evaluate(LOOK)); keep(f"{what}-{k:02d}", g)
+            if what == "desk" and k == 4:
+                for v in ("mixture", "density"): g.locator(f"input[value={v}] + span").click(); g.wait_for_timeout(300); keep(f"desk-04-{v}", g)
+            if k < N: swipe(g, w * .62) if touch else g.keyboard.press("ArrowRight"); g.wait_for_timeout(700)
+        if what in ("phone", "desk"):
+            g.context.close(); g = open_(w, h, light, touch=touch, sharp=sharp, motion="no-preference")
+            g.wait_for_timeout(2500); keep(f"{what}-m1", g)
+            for k in range(4):
+                if touch: swipe(g, 260); g.wait_for_timeout(3200); keep(f"{what}-m{k + 2}", g)
+                else: g.keyboard.press("ArrowRight"); g.wait_for_timeout(3200); keep(f"{what}-m{k + 2}", g)
+            if touch: end = swipe(g, 190, hold=True); g.wait_for_timeout(100); keep(f"{what}-mid", g); end()
     b.close()
