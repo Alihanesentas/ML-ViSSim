@@ -42,6 +42,7 @@ const run = newest({
   ask: async (plan) => {
     const answer = await post(`run_lab/${name}`, { ...plan, ...given() });
     return () => {
+      if (state.run && state.run.plan.method !== plan.method) inspect.forget();
       state.run = { ...answer, plan };
       $("time").max = Math.max(answer.frames.length - 1, 1);
       const [left, bottom, right, top] = answer.frames.at(-1).box;

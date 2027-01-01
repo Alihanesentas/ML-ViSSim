@@ -24,7 +24,7 @@ main { grid-template: "setup head head" auto "setup stage stage" minmax(0, 1fr) 
 #asked button { display: none; padding: 0 5px; border: 0; background: none; color: var(--soft); font-size: 17px; line-height: 1; pointer-events: auto; }
 #asked.open button { display: block; }
 #asked button:hover { color: var(--ink); }
-#player #inspect { width: auto; margin-left: 20px; border: 0; border-radius: 0; color: var(--soft); }
+#player #inspect { width: auto; margin-left: 20px; padding: 0 10px; border: 0; border-radius: 0; color: var(--soft); }
 #player #inspect:hover { color: var(--ink); background: none; }
 #player #inspect[aria-pressed="true"] { background: var(--part-of); color: var(--ink); }
 #player #inspect[hidden] { display: none; }

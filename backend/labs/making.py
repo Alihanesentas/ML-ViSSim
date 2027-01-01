@@ -4,6 +4,7 @@ from functools import partial
 
 import numpy as np
 
+from core.through import Through, pairs
 from core.told import equation, inside, largest, line
 from labs.lab import (
     Asked,
@@ -134,62 +135,12 @@ class Flow:
         ]
 
 
-class Fixed:
-    """The weights of some layers as they are now, for a question that comes later."""
-
-    def __init__(self, layers):
-        self.parts = [
-            (w.data.copy(), b.data.copy()) for w, b in zip(*[iter(layers.weights)] * 2, strict=True)
-        ]
-
-    def through(self, x):
-        """What every layer gets and gives for one row."""
-        seen = [np.asarray(x, float)]
-        for k, (w, b) in enumerate(self.parts):
-            z = seen[-1] @ w + b
-            seen.append(z if k == len(self.parts) - 1 else np.tanh(z))
-        return seen
-
-    def told(self, seen, out, name, lead, tag=""):
-        """One output down to what goes in: neuron by neuron, layer by layer."""
-
-        def neuron(k, j, name, lead):
-            """Equations for neuron j behind layer k."""
-            (w, b), before, last = self.parts[k], seen[k], k == len(self.parts) - 1
-            rows, total = [], float(before @ w[:, j] + b[j])
-            for i, v in enumerate(before):
-                sign = f"h{tag}{k}_{i + 1}" if k else f"i{tag}_{i + 1}"
-                weight = f"w{tag}{k + 1}_{i + 1}_{j + 1}"
-                row = line(f"{weight}*{sign}", w[i, j] * v, **{weight: w[i, j], sign: v})
-                rows.append((row, i, sign))
-            # Every neuron before it can be opened as well, as long as this stays readable.
-            strong = sorted(range(len(rows)), key=lambda i: -abs(rows[i][0]["value"]))[:OPEN]
-            told = [
-                inside(row, *neuron(k - 1, i, sign, f"Neuron {i + 1} of layer {k}"))
-                if k and i in strong else row
-                for row, i, sign in rows
-            ]  # fmt: skip
-            sum_ = name if last else f"z{tag}{k + 1}_{j + 1}"
-            bias = line(f"b{tag}{k + 1}_{j + 1}", b[j])
-            found = [equation(lead, told, bias, total=(sum_, total))]
-            if not last:
-                found.append(
-                    equation("", line(f"{name} = tanh({sum_})", np.tanh(total), **{sum_: total}))
-                )
-            return found
-
-        return neuron(len(self.parts) - 1, out, name, lead)
-
-
-OPEN = 6  # so many neurons before another one can be opened
-
-
-def _flowed(parts, x, u, v):
+def _flowed(parts, u, v):
     """The density of a flow at a place: through every layer to the noise, and how each one stretches."""
     halves, stretch, rows, whole = [u, v], 0.0, [], []
     for k, part in enumerate(parts, 1):
-        seen = part.through([halves[(k - 1) % 2]])
-        first, move = seen[-1]
+        net = Through(part, [halves[(k - 1) % 2]], ("tanh", ""), f"{k}n", lambda _, k=k: f"c_{k}")
+        first, move = net.out
         size, before = 1.5 * np.tanh(first), halves[k % 2]
         after = before * np.exp(size) + move
         names = {f"u_{k}": before, f"s_{k}": size, f"t_{k}": move}
@@ -197,8 +148,8 @@ def _flowed(parts, x, u, v):
             inside(
                 line(f"v_{k} = u_{k}*exp(s_{k}) + t_{k}", after, **names),
                 equation("", line(f"s_{k} = 1.5*tanh(a_{k})", size, **{f"a_{k}": first})),
-                *part.told(seen, 0, f"a_{k}", f"Network of layer {k}, output 1", f"{k}n"),
-                *part.told(seen, 1, f"t_{k}", f"Network of layer {k}, output 2", f"{k}n"),
+                *net.told(0, f"a_{k}", f"Network of layer {k}, output 1"),
+                *net.told(1, f"t_{k}", f"Network of layer {k}, output 2"),
             )
         )
         whole.append(line(f"s_{k}", size))
@@ -272,7 +223,7 @@ def flow(s):
                         line("L = S/N", good, S=chances.sum(), N=len(new)),
                     ),
                 ],
-                partial(_flowed, [Fixed(part) for part in net.parts], x),
+                partial(_flowed, [pairs(part.weights) for part in net.parts]),
             )
         if k < s.steps:
             z, stretch = net.to_noise(x)
@@ -346,17 +297,18 @@ def _of_code(net, exact, drawn, apart):
 def _decoded(into, out, x, again, u, v):
     """The training point next to a place: its code without noise, and how it is decoded."""
     i = nearest(x, u, v)
-    seen = into.through(x[i])
-    codes = len(seen[-1]) // 2
-    back = out.through(seen[-1][:codes])
+    bends = ("tanh", "tanh", "")
+    code = Through(into, x[i], bends, "e", lambda j: f"X_{j + 1}")
+    codes = len(code.out) // 2
+    back = Through(out, code.out[:codes], bends, "d", lambda j: f"m_{j + 1}")
     math = []
     for c in range(codes):
         lead = f"Point {i + 1}: coordinate {c + 1} of the mean of its code"
-        math += into.told(seen, c, f"m_{c + 1}", lead, "e")
+        math += code.told(c, f"m_{c + 1}", lead)
     for c in range(2):
-        math += out.told(back, c, f"y_{c + 1}", f"Decoded again, coordinate {c + 1}", "d")
-    off = float(((back[-1] - x[i]) ** 2).sum())
-    names = {"y_1": back[-1][0], "X_1": x[i, 0], "y_2": back[-1][1], "X_2": x[i, 1]}
+        math += back.told(c, f"y_{c + 1}", f"Decoded again, coordinate {c + 1}")
+    off = float(((back.out - x[i]) ** 2).sum())
+    names = {"y_1": back.out[0], "X_1": x[i, 0], "y_2": back.out[1], "X_2": x[i, 1]}
     math.append(
         equation(
             "Squared distance to the point",
@@ -408,7 +360,7 @@ def vae(s):
                 },
                 BOX,
                 math,
-                partial(_decoded, Fixed(net.into), Fixed(net.out), x, again),
+                partial(_decoded, pairs(net.into.weights), pairs(net.out.weights), x, again),
             )
         if k < s.steps:
             drawn, apart, _ = net.loss(x, rng.normal(size=still.shape), s.exact)

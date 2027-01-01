@@ -1,11 +1,25 @@
 """The shortest way through all cities: ants that leave a scent, evolution, cooling, and simply untying."""
 
-from functools import lru_cache
+from functools import lru_cache, partial
 
 import numpy as np
 
-from core.told import equation, largest, line
-from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, number, percent, shown
+from core.told import equation, inside, largest, line
+from labs.lab import (
+    Asked,
+    Choice,
+    Dial,
+    Example,
+    Frame,
+    Lab,
+    Method,
+    dots,
+    lines,
+    number,
+    percent,
+    shown,
+)
+from labs.lab import nearest as pointed
 
 BERLIN = np.array("""565 575 25 185 345 750 945 685 845 655 880 660 25 230 525 1000 580 1175 650 1130 1605 620
 1220 580 1465 200 1530 5 845 680 725 370 145 665 415 635 510 875 560 365 300 465 520 585 480 415 835 625 975 580
@@ -276,7 +290,7 @@ class Map:
             equation("In percent above the best known tour L_0", off),
         ]
 
-    def frame(self, step, say, layers, tall, other, marks, facts, math=()):
+    def frame(self, step, say, layers, tall, other, marks, facts, math=(), ask=None):
         off = self.longer(tall) if np.isfinite(tall) else None
         return Frame(
             step, say, [*layers, self.dots],
@@ -285,7 +299,49 @@ class Map:
             {"Best known tour length": number(self.short * self.unit) if self.unit == 1 else f"{self.short * self.unit:.0f}", **facts},
             self.box,
             [*math],
+            ask,
         )  # fmt: skip
+
+
+def _ways_out(plan, scent, near, u, v):
+    """Where an ant goes that begins in a city: pheromone and distance of every other one."""
+    i = pointed(plan.cities, u, v)
+    far, others = plan.table[i], [j for j in range(plan.n) if j != i]
+    wish = np.array([scent[i, j] * (1 / (far[j] + 1e-9)) ** near for j in others])
+    whole, (a, b) = wish.sum(), plan.cities[i]
+    rows = []
+    for j, w in zip(others, wish, strict=True):
+        k, (c, d) = j + 1, plan.cities[j]
+        names = {f"τ_{k}": scent[i, j], f"d_{k}": far[j] + 1e-9, "β": near, "W": whole}
+        gap = {"x": a, "y": b, f"x_{k}": c, f"y_{k}": d}
+        rows.append(
+            inside(
+                line(f"τ_{k}*(1/d_{k})^β/W", w / whole, **names),
+                equation(
+                    f"Distance to city {k}",
+                    line(
+                        f"d_{k} = sqrt((x - x_{k})^2 + (y - y_{k})^2) + 1e-9", far[j] + 1e-9, **gap
+                    ),
+                ),
+            )
+        )
+    lead = f"Ant in city {i + 1}, all others unvisited: chance of every next city"
+    top = np.argsort(-wish, kind="stable")[:6]
+    paths = [[plan.cities[i], plan.cities[others[k]]] for k in top]
+    wide = (1 + 7 * wish[top] / whole).round(2)
+    layers = [lines(paths, 0, width=wide, alpha=0.9), dots([(a, b)], "ink", ring=True, size=1.4)]
+    math = [
+        equation(
+            "Sum of pheromone times closeness over all other cities",
+            [
+                line(f"τ_{j + 1}*(1/d_{j + 1})^β", w, **{f"τ_{j + 1}": scent[i, j], f"d_{j + 1}": far[j] + 1e-9, "β": near})
+                for j, w in zip(others, wish, strict=True)
+            ],
+            total=("W", whole),
+        ),
+        equation(lead, rows, total=("p", 1)),
+    ]  # fmt: skip
+    return Asked(f"City {i + 1}", (a, b), math, layers)
 
 
 def _scent(plan, colony):
@@ -327,6 +383,7 @@ def _ants(kind):
                         colony.tall, (str(k * s.ants), "tours constructed"),
                         {"above the best known, in %": {"best ant so far": None, "mean of all ants": None}, "branching factor": None}, {},
                         [colony.chose(int(j))],
+                        partial(_ways_out, plan, colony.scent.copy(), s.near),
                     )  # fmt: skip
                 told = "Second iteration. The pheromone (yellow) of the first one attracts the ants to edges of short tours."
             talls = colony.learn(tours)
@@ -343,6 +400,7 @@ def _ants(kind):
                 },
                 {"Mean of all ants": f"{percent(plan.longer(float(talls.mean())))} longer", "Branching factor": f"{open_:.1f}"},
                 [*colony.told(), *plan.long(colony.best)],
+                partial(_ways_out, plan, colony.scent.copy(), s.near),
             )  # fmt: skip
 
     return run
@@ -630,20 +688,17 @@ ANTS = Lab(
             "Ant system",
             "The original version (Dorigo 1992). All ants deposit pheromone, in proportion to the quality of their tour. Elite ants reinforce the best tour once more.",
             _ants("system"),
-            (ANTS_, Dial("near", "Weight of the distance β", 5, 0, 8), Dial("fade", "Evaporation rate", 0.5, 0.01, 0.99), Dial("elite", "Elite ants", 8, 0, 30, whole=True), TOURS),
-        ),
+            (ANTS_, Dial("near", "Weight of the distance β", 5, 0, 8), Dial("fade", "Evaporation rate", 0.5, 0.01, 0.99), Dial("elite", "Elite ants", 8, 0, 30, whole=True), TOURS), asks="a city: the chance of every next one"),
         "colony": Method(
             "Ant colony system",
             "Ants usually take the best edge directly (exploitation). Only the best tour receives pheromone, and every ant removes some from the edges it uses.",
             _ants("colony"),
-            (Dial("ants", "Ants", 10, 2, 60, whole=True), NEAR, Dial("fade", "Evaporation rate", 0.1, 0.01, 0.99), Dial("sure", "Exploitation probability q₀", 0.9, 0, 1), TOURS),
-        ),
+            (Dial("ants", "Ants", 10, 2, 60, whole=True), NEAR, Dial("fade", "Evaporation rate", 0.1, 0.01, 0.99), Dial("sure", "Exploitation probability q₀", 0.9, 0, 1), TOURS), asks="a city: the chance of every next one"),
         "limits": Method(
             "Max-min ant system",
             "Only the best ant deposits pheromone, and the pheromone of every edge stays between two limits. This prevents early stagnation.",
             _ants("limits"),
-            (ANTS_, NEAR, Dial("fade", "Evaporation rate", 0.1, 0.01, 0.99), TOURS),
-        ),
+            (ANTS_, NEAR, Dial("fade", "Evaporation rate", 0.1, 0.01, 0.99), TOURS), asks="a city: the chance of every next one"),
         "genetic": Method(
             "Genetic algorithm",
             "Order crossover: a child takes a segment from one parent and the remaining cities in the order of the other.",

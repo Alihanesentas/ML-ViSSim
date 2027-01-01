@@ -1,10 +1,26 @@
 """Things that are tied to each other: what a net of ties tells about them."""
 
+from functools import partial
+
 import numpy as np
 
 from core.losses import cross_entropy, softmax
-from core.told import equation, line, terms
-from labs.lab import Dial, Example, Frame, Lab, Method, dots, lines, number, percent, shown, words
+from core.told import equation, line, note, terms
+from labs.lab import (
+    Asked,
+    Dial,
+    Example,
+    Frame,
+    Lab,
+    Method,
+    dots,
+    lines,
+    nearest,
+    number,
+    percent,
+    shown,
+    words,
+)
 from labs.slopes import Adam, Value
 
 BOX = (-1.12, -1.12, 1.12, 1.12)
@@ -62,7 +78,100 @@ class Net:
         return ties * share[:, None] * share
 
 
-def _answer(net, step, say, chances, marks, facts, math):
+def _node(net, i, math):
+    """A node that was asked for, with its edges."""
+    friends = np.flatnonzero(net.ties[i])
+    ways = lines([[net.places[i], net.places[j]] for j in friends], 0, width=2, alpha=0.9)
+    mark = dots([net.places[i]], "ink", ring=True, size=2)
+    return Asked(f"Node {i + 1}", tuple(net.places[i]), math, [ways, mark])
+
+
+def _mixed_at(net, smooth, first, second, raw, u, v):
+    """All scores of one node: from its neighbours, and those from their neighbours."""
+    i = nearest(net.places, u, v)
+    inner = np.tanh(smooth @ first)
+    sent, top = inner @ second, int(raw[i].argmax())
+
+    def neuron(j, h):
+        near = np.flatnonzero(smooth[j])
+        z = float(smooth[j] @ first[:, h])
+        pairs = [(m + 1, smooth[j, m], first[m, h]) for m in near]
+        name = f"z_{j + 1}_{h + 1}"
+        return [
+            terms(
+                f"Neuron {h + 1} of node {j + 1}, over this node and its neighbours",
+                f"s_{j + 1}_{{}}*e_{{}}_{h + 1}", pairs, (name, z),
+            ),
+            equation("", line(f"h_{h + 1} = tanh({name})", inner[j, h], **{name: z})),
+        ]  # fmt: skip
+
+    def signal(j, k):
+        return [
+            terms(
+                f"What node {j + 1} sends for class {k}, over its neurons",
+                f"h_{{}}*w_{{}}_{k}",
+                ((h + 1, inner[j, h], second[h, k]) for h in range(len(second))),
+                (f"u_{j + 1}", sent[j, k]),
+                below=(lambda h: neuron(j, h - 1)) if k == top else None,
+            )
+        ]
+
+    math = []
+    for k in sorted(range(raw.shape[1]), key=lambda k: k != top):
+        pairs = [(j + 1, smooth[i, j], sent[j, k]) for j in np.flatnonzero(smooth[i])]
+        lead = f"Score of node {i + 1} for class {k}, over itself and its neighbours"
+        sums = terms(
+            lead, "s_{}*u_{}", pairs, (f"z_{k}", raw[i, k]), below=lambda j, k=k: signal(j - 1, k)
+        )
+        math.append({**sums, "rows": [_renamed(row, k) for row in sums["rows"]]})
+    math += softmax(raw[i], top, f"Softmax for node {i + 1}")
+    return _node(net, i, math)
+
+
+def _renamed(row, k):
+    """What a node sends differs from class to class, so the letter gets the class as well."""
+    turn = lambda name: f"{name}_{k}" if name.startswith("u_") else name  # noqa: E731
+    given = {turn(name): number for name, number in row["given"].items()}
+    below = [
+        {**one, "total": {**one["total"], "text": turn(one["total"]["text"])}}
+        if one["total"]
+        else one
+        for one in row.get("below", [])
+    ]
+    text = "*".join(turn(part) for part in row["text"].split("*"))
+    return {**row, "text": text, "given": given, **({"below": below} if below else {})}
+
+
+def _spread_at(net, ties, before, known, flow, far, u, v):
+    """All classes of one node: a share of its neighbours, and its own label."""
+    i, math = nearest(net.places, u, v), []
+    for k in range(flow.shape[1]):
+        rows = [
+            line(f"α*s_{j + 1}*F_{j + 1}_{k}", far * ties[i, j] * before[j, k],
+                 **{"α": far, f"s_{j + 1}": ties[i, j], f"F_{j + 1}_{k}": before[j, k]})
+            for j in np.flatnonzero(ties[i])
+        ]  # fmt: skip
+        own = line(f"(1 - α)*y_{k}", (1 - far) * known[i, k], **{"α": far, f"y_{k}": known[i, k]})
+        lead = f"Node {i + 1}, class {k}: a share of its neighbours and its own label"
+        math.append(equation(lead, rows, own, total=(f"F_{k}", flow[i, k])))
+    whole = flow[i].sum()
+    if whole > 0:
+        shares = [
+            line(f"p_{k} = F_{k}/S", f / whole, **{f"F_{k}": f, "S": whole})
+            for k, f in enumerate(flow[i])
+        ]
+        math.append(equation("Its probability for every class", shares, best="max"))
+    return _node(net, i, math)
+
+
+def _ranked_at(net, before, rank, friends, follow, u, v):
+    """The rank of one node, from those of its neighbours one step before."""
+    i = nearest(net.places, u, v)
+    [whole] = _ranked(net, before, rank, friends, i, follow)
+    return _node(net, i, [whole, equation("Its degree", note("edges", friends[i]))])
+
+
+def _answer(net, step, say, chances, marks, facts, math, ask=None):
     guess, sure = chances.argmax(axis=1), chances.max(axis=1)
     rest = ~net.told
     good = float((guess == net.circle)[rest].mean()) if rest.any() else 1.0
@@ -90,6 +199,7 @@ def _answer(net, step, say, chances, marks, facts, math):
         },
         BOX,
         math,
+        ask,
     )
 
 
@@ -118,6 +228,7 @@ def convolution(s):
                 {"loss": float(loss.data)},
                 {"Weights": str(first.data.size + second.data.size)},
                 _mixed(net, smooth.data, sent.data, raw.data, np.exp(chances.data), rows),
+                partial(_mixed_at, net, smooth.data, first.data, second.data, raw.data),
             )
         if step < s.steps:
             adam.step(loss + ((first * first).sum() + (second * second).sum()) * s.price)
@@ -160,6 +271,7 @@ def spreading(s):
             {"largest change": moved},
             {},
             [] if before is None else _spread(net, ties, before, known, flow, s.far),
+            None if before is None else partial(_spread_at, net, ties, before, known, flow, s.far),
         )
         if done:
             return
@@ -229,6 +341,9 @@ def importance(s):
                 []
                 if before is None
                 else _ranked(net, before, rank, friends, int(top[0]), s.follow),
+                None
+                if before is None
+                else partial(_ranked_at, net, before, rank, friends, s.follow),
             )
         if done:
             return
@@ -262,18 +377,21 @@ TIES = Lab(
                 Dial("steps", "Steps", 150, 10, 400, whole=True),
                 Dial("seed", "Seed of the weights", 0, 0, 99, whole=True),
             ),
+            asks="a node: how it gets its class from its neighbours",
         ),
         "spreading": Method(
             "Label spreading",
             "No trained weights. The known labels are passed along the edges repeatedly and get weaker with distance.",
             spreading,
             (Dial("far", "Spreading factor α", 0.9, 0.05, 0.99),),
+            asks="a node: what its neighbours pass on",
         ),
         "importance": Method(
             "PageRank",
             "A different question: which nodes are important? A node is important if important nodes link to it.",
             importance,
             (Dial("follow", "Damping factor", 0.85, 0, 0.99),),
+            asks="a node: where its rank comes from",
         ),
     },
     (
