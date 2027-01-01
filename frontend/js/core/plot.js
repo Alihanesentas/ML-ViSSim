@@ -1,4 +1,5 @@
 // One small line and scatter chart, drawn as SVG at the size of its element.
+import { saveTools } from "./figure.js";
 import { drawing, short } from "./format.js";
 
 const EDGE = { top: 26, right: 14, bottom: 34, left: 58 };
@@ -89,7 +90,7 @@ export function plot(svg, spec) {
     const left = axis === "x" && x(at) > width * 0.6;
     svg.append(drawing("text", axis === "x"
       ? { x: x(at) + (left ? -6 : 6), y: top ? edge.top + 8 : height - edge.bottom - 8, "text-anchor": left ? "end" : "start" }
-      : { x: width - edge.right, y: y(at) - 6, "text-anchor": "end" }, `${name} ${short(at, 3)}`));
+      : { x: width - edge.right - 10, y: y(at) - 6, "text-anchor": "end" }, `${name} ${short(at, 3)}`));
   }
   const dotGroups = dots.map(({ points, color, radius = 2, opacity = 1, onpick }) => drawing("g", { opacity }, ...points.map(([px, py, note, hollow]) => {
     const dot = drawing("circle", {
@@ -120,6 +121,7 @@ export function plot(svg, spec) {
     }
   }
   if (spec.tooltip) addTooltip(svg, spec, lines, x, y, width, height, edge);
+  if (all.length > 1 && width > 220) svg.append(saveTools(svg, spec, width - edge.right - 8, edge.top + 8));
 }
 
 /** The axes of a figure in a journal: a closed frame, with ticks that point inwards on all four sides and shorter ones between them. */
