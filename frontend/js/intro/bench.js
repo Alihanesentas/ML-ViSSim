@@ -10,6 +10,7 @@ const VALUES = 41; // of a slider, for its colours
 const PATIENCE = 6; // ms of calculating at once. Then the picture has its turn.
 const SETTLED = 300; // ms without another change until it counts as one
 const WIDE = 50; // from this ratio on the colours follow the powers of ten, as in the bar of the player
+const NARROW = matchMedia("(max-width: 760px), (max-width: 1000px) and (orientation: portrait), (max-height: 480px) and (orientation: landscape)");
 const idle = () => new Promise((go) => (globalThis.requestIdleCallback ? requestIdleCallback(go, { timeout: 120 }) : setTimeout(go, 24)));
 
 /** A formula as it is printed: single letters lean, and the names of functions stand upright. */
@@ -24,10 +25,10 @@ function depthsOf(found) {
 
 export class Bench {
   /**
-   * words: the panel of the slide. show: the slide itself. chip(value?): reads or sets the chosen chip
+   * words: the panel of the slide. show: the slide itself. chip(value?): reads or sets the chosen chip. bar: the keys above its picture
    * renew(): everything has to be drawn again. goTo(part): somebody points at another moment
    */
-  constructor(words, show, { chip, renew, goTo }) {
+  constructor(words, show, { chip, bar, renew, goTo }) {
     Object.assign(this, { show, chip, renewAll: renew, goTo, part: 0, past: [], future: [], asked: 0, sliders: new Map() });
     this.knobs = element("div", { class: "knobs" });
     this.undo = element("button", { type: "button", title: "Undo (Ctrl+Z)", disabled: true, onclick: () => this.back() }, "Undo");
@@ -36,8 +37,14 @@ export class Bench {
     this.trace = drawing("svg", { id: `trace-${words.parentElement.dataset.show}`, role: "img" });
     this.mark = element("i", { class: "at", "aria-hidden": "true" });
     this.chart = element("div", { class: "trace", hidden: true }, this.trace, this.mark);
-    this.root = element("div", { class: "bench" }, this.knobs, ...(show.state ? [element("div", { class: "past", role: "group", "aria-label": "Changes" }, this.undo, this.over)] : []), this.sum, this.chart);
+    this.root = element("div", { class: "bench" }, this.knobs, this.sum, this.chart);
     words.append(this.root);
+    if (show.state) {
+      // Beside the other keys of the picture, and on a phone, where these have no room, below the sliders.
+      const past = element("div", { class: "past", role: "group", "aria-label": "Changes" }, this.undo, this.over), put = () => { if (bar && !NARROW.matches) bar.lastElementChild.before(past); else this.knobs.after(past); };
+      NARROW.addEventListener("change", put);
+      put();
+    }
     this.kept = this.first = this.#now();
     this.#listen();
     this.#build();
