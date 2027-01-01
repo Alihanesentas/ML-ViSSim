@@ -1,3 +1,4 @@
+import { failureLab } from "./failures.js";
 // The playground: a model somebody builds from symbols, with many weights, learned by up to four algorithms.
 import { ApiError, get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
@@ -500,6 +501,7 @@ function setTime(time) {
   if (!result) return;
   state.time = Math.min(Math.max(time, 0), result.last);
   const k = Math.floor(state.time);
+  readFailure?.(result, k);
   $("time").step = state.playing ? "any" : 1;
   $("time").value = state.playing ? state.time : k;
   $("time").setAttribute("aria-valuetext", `Step ${k}`);
@@ -1514,6 +1516,7 @@ begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); },
 connect();
 // The page list leads here twice: to the models, and to the equations.
 const picked = new URLSearchParams(location.search).get("example"), fits = called && fitting(whole), first = fits ? EXAMPLES.findIndex(([name]) => name === fits) : picked && EXAMPLES[picked] ? Number(picked) : new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;
+const readFailure = alone ? null : failureLab($("example-text"), (name, plan, goal) => replaced(name, planOf(plan), goal));
 const kept = linked ? null : keptTable();
 if (kept) {
   const { columns: found } = await post("read_table", { content: kept.table.content }).catch(() => ({}));
