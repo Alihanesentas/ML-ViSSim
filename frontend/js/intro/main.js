@@ -1,11 +1,12 @@
 // The introduction: a row of slides, each with a picture that plays. The browser itself does the swiping, so a finger always has hold of it.
-// No slide turns by itself. What the pictures show was calculated before, by the backend of the lab: backend/tests/unit/record_intro.py and
-// record_slides.py.
+// No slide turns by itself. What the pictures show first was calculated by the backend of the lab: backend/tests/unit/record_intro.py and
+// record_slides.py. What somebody changes is calculated here, in live/*.js, and the tests compare both.
 import { showCourse } from "../core/course.js";
 import { drawing, element } from "../core/format.js";
 import { calm } from "../core/page.js";
 import { fill } from "../core/slider.js";
 import { onTheme } from "../core/theme.js";
+import { Bench } from "./bench.js";
 import { View } from "./view.js";
 
 const $ = (id) => document.getElementById(id);
@@ -14,20 +15,47 @@ const deck = $("deck"), bar = $("time"), slides = [...deck.children], last = sli
 try { localStorage.setItem("intro", "seen"); } catch { /* Then it comes again next time. */ }
 
 const icon = (d) => drawing("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, drawing("path", { d }));
-const PLAY = "M8 5l11 7l-11 7z", PAUSE = "M8 5v14M16 5v14", LEFT = "M15 5l-7 7l7 7", RIGHT = "M9 5l7 7l-7 7";
+const PLAY = "M8 5l11 7l-11 7z", PAUSE = "M8 5v14M16 5v14", LEFT = "M15 5l-7 7l7 7", RIGHT = "M9 5l7 7l-7 7", LESS = "M7 6v12M17 6l-7 6l7 6", MORE = "M17 6v12M7 6l7 6l-7 6";
 $("back").append(icon(LEFT));
 $("next").append(icon(RIGHT));
+$("less").append(icon(LESS));
+$("more").append(icon(MORE));
 
 // ---- The pictures. Each is a module with { seconds, at(part from 0 to 1), told(): what stands below,
 // choose(value), course(): { what, rows } for the colours of the bar, each row a function of the part that is low when it is good }.
+// One that calculates in the page has more, see bench.js for what stands below the words, and view.js for the hand in the picture:
+// { knobs, set(name, value), effect(name, value), effects, sum(part), lit(key), chart(part), state(), restore(state) } and { hint, grab, click, over }.
+// steps, stepOf(part) and partOf(step) tell where its steps are.
 
-const shows = slides.map(() => null), views = slides.map(() => null), asked = slides.map(() => null);
+const shows = slides.map(() => null), views = slides.map(() => null), benches = slides.map(() => null), asked = slides.map(() => null);
 const data = {};
 const host = (k) => ({
-  frame: slides[k].querySelector(".picture"), view: views[k], chosen: () => slides[k].querySelector(":checked")?.value,
+  frame: slides[k].querySelector(".picture"), view: views[k], chosen: () => chip(k),
   data: (name) => (data[name] ??= fetch(`assets/intro/${name}.json`).then((answer) => answer.json())),
   redraw: () => shows[k]?.at(parts[k]),
+  renew: (how) => renew(k, how),
 });
+/** The run of a slide is another one. However often that is said, everything is drawn once for every picture of the screen. */
+const fresh = new Map();
+function renew(k, { from } = {}) {
+  const waits = fresh.has(k);
+  fresh.set(k, from ?? fresh.get(k));
+  if (waits || !shows[k]) return;
+  requestAnimationFrame(() => {
+    const start = fresh.get(k);
+    fresh.delete(k);
+    if (k !== now) return;
+    paint();
+    benches[k]?.renew();
+    put(k, start !== undefined && !calm() ? start : parts[k]);
+    if (start !== undefined && !calm()) { paused = -1; run(true); }
+  });
+}
+/** Chooses a chip for a slide, or tells which one is chosen. */
+function chip(k, value) {
+  if (value !== undefined) for (const one of slides[k].querySelectorAll(".chips input")) one.checked = one.value === value;
+  return slides[k].querySelector(".chips :checked")?.value;
+}
 const parts = slides.map(() => 0);
 function prepare(k) {
   if (!slides[k]) return null;
@@ -35,6 +63,10 @@ function prepare(k) {
     // A picture that can be held is drawn again when it is turned. While it plays, the next moment does that.
     if (hold) views[k] = new View(slides[k].querySelector(".picture"), hold, () => { if (!running || k !== now) shows[k]?.at(parts[k]); });
     shows[k] = await make(host(k));
+    const show = shows[k], call = (name) => show[name] && ((...given) => show[name](...given));
+    if (show.knobs || show.sum || show.chart) benches[k] = new Bench(slides[k].querySelector(".words"), show, { chip: (value) => chip(k, value), renew: () => renew(k), goTo: stand });
+    if (views[k] && (show.grab || show.click || show.over)) views[k].hand = { grab: call("grab"), click: call("click"), over: call("over"), done: () => benches[k]?.settle() };
+    if (show.hint) views[k]?.invite(show.hint);
     put(k, calm() ? 1 : 0);
     slides[k].dataset.drawn = "";
   }).catch((error) => { console.error(error); asked[k] = null; }));
@@ -42,6 +74,7 @@ function prepare(k) {
 function put(k, part) {
   parts[k] = part;
   shows[k].at(part);
+  benches[k]?.at(part);
   if (k !== now) return;
   $("told").textContent = shows[k].told?.() ?? "";
   bar.value = part * bar.max;
@@ -78,6 +111,7 @@ function look() {
   $("next").disabled = k === last;
   $("told").textContent = "";
   $("turn").toggleAttribute("data-still", slides[k].dataset.show === "wall");
+  for (const id of ["less", "more"]) $(id).disabled = !shows[k]?.steps;
 }
 
 // ---- Playing
@@ -110,6 +144,8 @@ async function arrive() {
   await prepare(k);
   if (k !== now || !still) return;
   paint();
+  benches[k]?.renew();
+  for (const id of ["less", "more"]) $(id).disabled = !shows[k].steps;
   put(k, calm() ? 1 : 0);
   if (!calm() && paused !== k) run(true);
   setTimeout(() => { if (k === now) prepare(k + 1)?.then(() => k === now && prepare(k - 1)); }, 250);
@@ -120,20 +156,32 @@ $("play").addEventListener("click", () => {
   if (parts[now] >= 1) put(now, 0);
   run(true);
 });
+/** Stops at a moment. */
+function stand(part) {
+  paused = now;
+  run(false);
+  put(now, Math.min(Math.max(part, 0), 1));
+}
+for (const [id, by] of [["less", -1], ["more", 1]]) $(id).addEventListener("click", () => {
+  const show = shows[now];
+  if (!show?.steps) return;
+  const at = show.stepOf?.(parts[now]) ?? parts[now] * show.steps, step = Math.min(Math.max(by < 0 ? Math.ceil(at - 1e-6) - 1 : Math.floor(at + 1e-6) + 1, 0), show.steps);
+  stand(show.partOf?.(step) ?? step / show.steps);
+});
 let pressed = false;
 deck.addEventListener("pointerdown", () => { pressed = true; });
 addEventListener("keydown", () => { pressed = false; }, true);
 bar.addEventListener("input", () => {
-  if (!shows[now]) return;
-  paused = now;
-  run(false);
-  put(now, bar.value / bar.max);
+  if (shows[now]) stand(bar.value / bar.max);
 });
 deck.addEventListener("change", async ({ target }) => {
+  if (!target.closest(".chips")) return;
   // After a finger or the mouse, the arrow keys go on turning the slides. Whoever came here with the Tab key goes on choosing with them.
   if (pressed) target.blur();
   await prepare(now);
   shows[now].choose?.(target.value);
+  benches[now]?.renew({ sliders: true });
+  benches[now]?.settle();
   paint();
   put(now, calm() ? 1 : 0);
   if (!calm()) run(true);
@@ -151,7 +199,7 @@ deck.addEventListener("scroll", () => {
 
 let pull = null;
 deck.addEventListener("pointerdown", (event) => {
-  if (event.pointerType !== "mouse" || event.button || event.target.closest("a, button, label, input, [data-live]")) return;
+  if (event.pointerType !== "mouse" || event.button || event.target.closest("a, button, label, input, [data-live], .bench")) return;
   pull = { x: event.clientX, left: deck.scrollLeft, from: now, moved: 0 };
 });
 addEventListener("pointermove", (event) => {
@@ -192,6 +240,10 @@ $("next").onclick = () => { go(goal + 1); };
 const KEYS = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 };
 document.addEventListener("keydown", (event) => {
   const { key, target } = event;
+  if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === "z" && !target.matches?.("[type=number]") && benches[now]) {
+    event.preventDefault();
+    return benches[now][event.shiftKey ? "forth" : "back"]();
+  }
   if (event.altKey || event.ctrlKey || event.metaKey || target.matches?.("input")) return;
   const view = views[now], turns = event.shiftKey && { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[key];
   if (view && (turns || "+=-0".includes(key))) {
