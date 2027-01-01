@@ -198,7 +198,7 @@ def slide(browser, address):  # noqa: F811
 
 
 def value(page, line: int) -> float:
-    """What a line of the calculation gives, once the last change is drawn: that is on the next frame."""
+    """What a line of the calculation gives. A change is drawn on the next frame."""
     page.evaluate(
         "() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go)))"
     )
