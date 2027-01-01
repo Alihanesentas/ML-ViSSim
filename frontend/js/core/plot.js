@@ -53,15 +53,17 @@ export function plot(svg, spec) {
   const bars = spec.bars ?? [];
   const extra = (axis) => [...references.filter((r) => r.axis === axis).map((r) => r.at), ...(axis === "y" ? bars.flatMap((b) => [b[1], b[2]]) : [])];
   const x = scale(spec.x, [...all.map((p) => p[0]), ...extra("x")], edge.left, width - edge.right);
-  const y = scale(spec.y, [...all.map((p) => p[1]), ...extra("y")], height - edge.bottom, edge.top);
+  const y = scale(spec.y, [...all.map((p) => p[1]), ...extra("y")], height - edge.bottom, edge.top, ROOM);
 
-  for (const tick of y.ticks(Math.max(2, Math.floor(height / 45)))) {
+  const ups = y.ticks(Math.max(2, Math.floor(height / 45))), acrosses = x.ticks(Math.max(4, Math.floor(width / 90)));
+  for (const tick of ups) {
     svg.append(
       drawing("line", { class: "rule", x1: edge.left, x2: width - edge.right, y1: y(tick), y2: y(tick) }),
       drawing("text", { x: edge.left - 8, y: y(tick) + 4, "text-anchor": "end" }, short(tick, 3)),
     );
   }
-  for (const tick of x.ticks(Math.max(4, Math.floor(width / 90)))) {
+  svg.append(frameOf(x, y, acrosses, ups, edge.left, edge.top, width - edge.right, height - edge.bottom));
+  for (const tick of acrosses) {
     // The last number would reach over the edge.
     const text = short(tick, 3), most = width - (text.length * LETTER) / 2 - 1;
     svg.append(drawing("text", { x: Math.min(x(tick), most), y: height - edge.bottom + 16, "text-anchor": "middle" }, text));
@@ -120,15 +122,51 @@ export function plot(svg, spec) {
   if (spec.tooltip) addTooltip(svg, spec, lines, x, y, width, height, edge);
 }
 
-function scale({ log, range }, values, from, to) {
+/** The axes of a figure in a journal: a closed frame, with ticks that point inwards on all four sides and shorter ones between them. */
+function frameOf(x, y, acrosses, ups, left, top, right, bottom) {
+  const marks = [], on = (at, low, high) => at > low + 1 && at < high - 1;
+  const mark = (ticks, place, low, high, draw) => { for (const tick of ticks) if (on(place(tick), low, high)) marks.push(draw(place(tick).toFixed(1))); };
+  const across = (long) => (at) => `M${at} ${bottom}v${-long}M${at} ${top}v${long}`, up = (long) => (at) => `M${left} ${at}h${long}M${right} ${at}h${-long}`;
+  mark(acrosses, x, left, right, across(6));
+  mark(between(acrosses, x), x, left, right, across(3));
+  mark(ups, y, top, bottom, up(6));
+  mark(between(ups, y), y, top, bottom, up(3));
+  return drawing("path", { class: "frame", d: `M${left} ${top}H${right}V${bottom}H${left}Z${marks.join("")}` });
+}
+
+/** The places of the short ticks: 2 to 9 in every power of ten, or a round part of the distance between two long ones. */
+function between(ticks, { log, low, high }) {
+  if (ticks.length < 2) return [];
+  const inside = (v) => v >= low && v <= high;
+  if (log) {
+    if (ticks[1] / ticks[0] > 10.5) return Array.from({ length: Math.round(Math.log10(ticks.at(-1) / ticks[0])) + 1 }, (_, k) => ticks[0] * 10 ** k).filter(inside);
+    const found = [];
+    for (let power = Math.floor(Math.log10(low)); power <= Math.log10(high); power++) for (let n = 2; n < 10; n++) found.push(n * 10 ** power);
+    return found.filter(inside);
+  }
+  const step = ticks[1] - ticks[0], first = Math.round(step / 10 ** Math.floor(Math.log10(step) + 1e-9)), parts = first === 2 ? 4 : 5, found = [];
+  for (let k = -parts; k < parts * ticks.length; k++) if (k % parts) found.push(ticks[0] + (k * step) / parts);
+  return found.filter(inside);
+}
+
+/** How much room is left between the outermost value and the frame. */
+const ROOM = 0.05;
+
+function scale({ log, range }, values, from, to, room = 0) {
   const usable = values.filter((v) => Number.isFinite(v) && (!log || v > 0));
   let low = range?.[0] ?? usable.reduce((a, b) => Math.min(a, b), Infinity);
   let high = range?.[1] ?? usable.reduce((a, b) => Math.max(a, b), -Infinity);
   if (!usable.length && !range) [low, high] = log ? [1, 10] : [0, 1];
   if (low === high) [low, high] = log ? [low / 2, high * 2] : [low - 0.5, high + 0.5];
   const f = log ? Math.log10 : (v) => v;
-  const [a, b] = [f(low), f(high)];
+  let [a, b] = [f(low), f(high)];
+  // A curve does not touch its frame. Where nothing is below zero, the axis still begins there.
+  const spare = room * (b - a);
+  if (range?.[1] === undefined) b += spare;
+  if (range?.[0] === undefined && (log || low !== 0)) a -= spare;
+  [low, high] = log ? [10 ** a, 10 ** b] : [a, b];
   const place = (v) => from + ((f(v) - a) / (b - a)) * (to - from);
+  place.log = log;
   place.low = low;
   place.high = high;
   place.back = (pixel) => a + ((pixel - from) / (to - from)) * (b - a);
