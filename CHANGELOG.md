@@ -34,13 +34,12 @@
   numbers of that step. They come from the calculation itself, and a test puts them into every formula again.
 - **A wrong solution is seen:** the screen **Features** of the lab also shows a network that ended outside the heights of the solution.
 - **The library of the lab** is ordered by what one wants to do, from regression and clustering to time series.
-- **The introduction shows the lab:** six pages with one example, a noisy sine, from the table to the comparison with other models. Model and
-  cost stand there as formulas, every screen follows when one of them is changed, and all numbers come from the lab's own calculation. A
-  swipe, a turn of the wheel, a key or **Next** brings the next page, with its screens and its words.
+- **The introduction is a slider about the lab:** full-screen slides that a finger, the mouse, a wheel or the arrow keys move sideways. Each
+  has a live picture: a cost surface with Adam and a particle swarm, a formula on its way to the data, the boundary a network learns, three
+  clustering methods, PCA and UMAP of handwritten digits, a PINN, a cross-validation, diffusion, and an ant colony. All of them come from the
+  lab's own calculations. The bar below has the colours of the run and moves the picture, and **Open the lab** is there on every slide.
 - **Gradient descent, step by step:** the former introduction has a page of its own, `gradient-descent.html`, linked from the guide. On a
   phone every part of it is a page with its own picture.
-- **The introduction on a phone:** every part is a page with its own picture. A swipe, or **Next**, brings the next one, and a run
-  plays when its page arrives.
 - **The time as a spectrum:** the bar of every simulation shows its run in the colours of the cost surface, red where the cost, the error
   or the measure of that method is highest and violet where it is lowest. Several optimizers, or training and validation, stand one above the other. Pointing at
   the bar says what its colours stand for. Below them is a ruler with the steps.

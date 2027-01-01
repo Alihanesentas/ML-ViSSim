@@ -1,16 +1,13 @@
 """The introduction shows numbers from a file. Here the backend calculates all of them again."""
 
 import json
-import re
 
 import numpy as np
 import pytest
 
-from app import WEB_CLIENT
 from tests.unit import record_intro
 
 KEPT = json.loads(record_intro.FILE.read_text())
-PAGE = re.sub(r"<[^>]+>", "", (WEB_CLIENT / "intro.html").read_text("utf-8"))
 
 
 @pytest.fixture(scope="module")
@@ -60,11 +57,3 @@ def test_the_comparison_never_sees_the_test_rows(again):
         np.testing.assert_allclose(one["errors"], other["errors"], atol=0.05)
     order = np.random.default_rng(0).permutation(120)[:24]
     assert sorted(order) == [k for k, part in enumerate(KEPT["parts"]) if part == "h"]
-
-
-def test_the_words_quote_these_numbers():
-    adam, swarm = (run["cost"][-1] for run in KEPT["surface"]["runs"])
-    assert f"a local minimum with a cost of {adam:.2f}" in PAGE
-    assert f"finds the sine, with a cost of {swarm:.2f}" in PAGE
-    assert f"weight {KEPT['terms'][1]['weight']}" in PAGE
-    assert f"a noise of {record_intro.NOISE} in the data" in PAGE
