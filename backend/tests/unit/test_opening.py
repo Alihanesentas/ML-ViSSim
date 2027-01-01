@@ -19,8 +19,9 @@ import opening  # noqa: E402
 def test_every_page_brings_its_first_answers():
     source = (ROOT / "frontend" / "js" / "core" / "pages.js").read_text("utf-8")
     listed = set(re.findall(r'\["([a-z-]+\.html[^"]*)"', source))
-    assert listed == set(opening.pages())
-    names = [opening.name_of(page) for page in listed]
+    pages = opening.pages()
+    assert listed | {opening.EXAMPLE} == set(pages)
+    names = [opening.name_of(page) for page in pages]
     assert len(set(names)) == len(names)
 
 
