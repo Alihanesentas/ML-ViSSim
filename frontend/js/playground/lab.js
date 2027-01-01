@@ -58,7 +58,7 @@ export function begin(given) {
   const acts = element("div", { id: "run-acts" }), seat = () => { if (phone.matches) { $("example-text").after(acts); acts.append(undo, stepIn); } else { acts.remove(); $("now").after(undo, stepIn); } };
   seat();
   phone.addEventListener("change", seat);
-  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { state.plan.screens = desk.layout; ways?.empty(!desk.dock.tree); page.remember(); }, troubled: () => troubled(), looked: () => { showBearer(settings("data-part")); opened(); } });
+  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { page.refresh(); state.plan.screens = desk.layout; ways?.empty(!desk.dock.tree); page.remember(); }, troubled: () => troubled(), looked: () => { showBearer(settings("data-part")); opened(); } });
   desk.request = page.asked;
   desk.acts = page.acts;
   ways = bringing(desk, page, { open: (id) => settings(id)(), taken: (name) => offer(name)() });
@@ -128,6 +128,9 @@ export function layOut(plan) {
   const told = (node) => JSON.stringify(node, (_, part) => { const parts = part?.row ?? part?.column; return parts ? { ...part, sizes: parts.map((_, k) => part.sizes?.[k] ?? 1) } : part; });
   if (told(wanted) !== told(desk.layout)) desk.layout = structuredClone(wanted);
 }
+
+/** Whether a screen shows the ground of the cost. It takes longer than the training itself, so nobody calculates it for nothing. */
+export const grounded = () => !desk || desk.open.some(({ kind }) => kind.takes.includes("training"));
 
 /** The example that a simulation of the site can begin with. Null if the address is none that the lab can show. */
 export function fitting(address) {

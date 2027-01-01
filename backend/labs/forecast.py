@@ -4,7 +4,20 @@ import numpy as np
 
 from core.errors import InvalidInput
 from core.told import equation, line, terms
-from labs.lab import Choice, Dial, Example, Frame, Lab, Method, band, curve, dots, number, percent
+from labs.lab import (
+    Choice,
+    Dial,
+    Example,
+    Frame,
+    Lab,
+    Method,
+    band,
+    curve,
+    dots,
+    number,
+    of_desk,
+    percent,
+)
 
 SEASON = 12  # moments. Also in a table: then it is a season of twelve rows
 MOST_GIVEN = 240  # the newest rows of a table
@@ -13,8 +26,8 @@ SURE = 1.959963984540054  # 95 of 100 lie within so many spreads of a Gaussian
 
 def make(s):
     """The whole series: a trend, a season, and chance that echoes from one moment to the next."""
-    if s.own:
-        return s.own.x[-MOST_GIVEN:, 0]
+    if of_desk(s):
+        return of_desk(s).x[-MOST_GIVEN:, 0]
     rng, time = np.random.default_rng(s.data_seed), np.arange(s.moments)
     turn = 2 * np.pi * time / SEASON
     season = np.sin(turn) + 0.45 * np.cos(2 * turn)
@@ -32,7 +45,7 @@ def _frames(s, method):
     first = max(3 * SEASON, round(0.6 * moments))
     if first + ahead > moments:
         raise InvalidInput(f"A series needs at least {first + ahead} rows, and this has {moments}")
-    room = 0.12 * np.ptp(y) + (0 if s.own else 0.5)
+    room = 0.12 * np.ptp(y) + (0 if of_desk(s) else 0.5)
     box = (0, float(y.min() - room), moments - 1, float(y.max() + room))
     errors, plain, inside = [], [], []
     for step, now in enumerate(range(first, moments - ahead + 1)):

@@ -3,7 +3,20 @@
 import numpy as np
 
 from core.told import equation, inside, largest, line, note, terms
-from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, number, percent, shown
+from labs.lab import (
+    Choice,
+    Dial,
+    Example,
+    Frame,
+    Lab,
+    Method,
+    dots,
+    lines,
+    number,
+    of_desk,
+    percent,
+    shown,
+)
 
 BOX = (-1.15, -1.15, 1.15, 1.15)
 KEPT = 10  # neighbours for the measure
@@ -18,10 +31,10 @@ KINDS = {
 
 def make(s):
     """The points and their colours: a group for each, or a place along the sheet."""
-    if s.own:
-        x = s.own.x[:MOST_GIVEN]
+    if of_desk(s):
+        x = of_desk(s).x[:MOST_GIVEN]
         x = (x - x.mean(axis=0)) / np.where(x.std(axis=0) > 0, x.std(axis=0), 1)
-        y = s.own.answer[:MOST_GIVEN]
+        y = of_desk(s).answer[:MOST_GIVEN]
         if not y.size:
             return x, {"color": np.zeros(len(x), int)}
         if len(set(y.tolist())) <= 6:

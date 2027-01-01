@@ -81,7 +81,7 @@ def test_clusters_are_found_in_the_rows(post):
     """The two clouds are far apart, so the two groups are the two clouds."""
     answer = post("/find_groups", given=DATA["plane"], method="means", groups=2)
     points = np.array(answer["points"])
-    assert len(points) == N and (np.argsort(points[:, 0]) == np.argsort(CLOUD[:, 0])).all()
+    assert len(points) == N and np.corrcoef(points[:, 0], CLOUD[:, 0])[0, 1] > 0.999999
     labels = np.frombuffer(b64decode(answer["labels"]), np.uint8).reshape(-1, N)[-1]
     assert len(set(labels[:60].tolist())) == 1 and len(set(labels[60:].tolist())) == 1
     assert labels[0] != labels[-1]
@@ -90,7 +90,7 @@ def test_clusters_are_found_in_the_rows(post):
 def test_a_border_is_learned_from_the_classes(post):
     answer = post("/learn_border", given=DATA["classes"])
     points = np.array(answer["points"])
-    assert len(points) == N and (np.argsort(points[:, 0]) == np.argsort(CLOUD[:, 0])).all()
+    assert len(points) == N and np.corrcoef(points[:, 0], CLOUD[:, 0])[0, 1] > 0.999999
 
 
 @pytest.mark.parametrize(

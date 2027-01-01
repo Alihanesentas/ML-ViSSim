@@ -657,8 +657,10 @@ def create_playground_api() -> Blueprint:
         # If all of them ran away, the first step alone says how wide the picture is.
         near = [one["path"] for one in found if one["stop"] != "diverged"] or [paths[0][:2]]
         # Two weights are a plane already. More of them have one in which most of the way lies.
-        whole = read.one_of(body, "ground", "weights", ("weights", "way")) == "way"
-        if whole and len(model.learned) > 2 and calm is not None:
+        whole = read.one_of(body, "ground", "weights", ("weights", "way", "none"))
+        if whole == "none":
+            surface = axes = None
+        elif whole == "way" and len(model.learned) > 2 and calm is not None:
             old = [one["path"] for one in before if one["stop"] != "diverged"]
             surface, axes = views.along_the_way(model, seen, near + old, paths[calm][-1]), None
             surface["whose"] = [
