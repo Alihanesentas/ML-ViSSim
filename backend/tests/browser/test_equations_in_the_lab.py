@@ -21,7 +21,8 @@ ON_DATA = re.findall(r"(\w+): \"", re.search(r"const PAGES = \{(.+)\}", USES)[1]
 # The surfaces have a panel of their own for the numbers of a step: test_worked_panel.py
 ALONE = [name for name in ALL if name not in {*ON_DATA, "index", "race", "side"}]
 LAYOUT = "(name) => { desk.layout = { row: [name, 'maths'], sizes: [3, 2] }; }"
-# The steps of a simulation: how many there are, and the same bar moved to a part of them. A law with few terms has one.
+# The steps of a simulation: how many there are, and the same bar moved to a part of them.
+# A law with few terms has one.
 COUNT = """(name) => {
     const inside = document.querySelector(`[data-screen=${name}] iframe`)?.contentDocument;
     return !!inside?.body && !inside.body.hasAttribute("aria-busy")
