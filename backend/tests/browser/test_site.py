@@ -218,6 +218,15 @@ WALK = {
 }
 
 
+OWN = {
+    "formula": "a + b*x",
+    "loss": "(p - y)^2",
+    "walkers": [{"algorithm": "LBFGS", "settings": {}}],
+    "data": {"formula": "1 + 2*x", "rows": 60, "validation": 0.2},
+    "steps": 20,
+}
+
+
 @pytest.mark.parametrize(
     ("path", "body"),
     [
@@ -259,6 +268,7 @@ WALK = {
         ("train_agent", {"rules": ["q", "sarsa", "expected"], "slip": 0.1, "episodes": 100}),
         ("run_simulation", WALK | {"start": "here"}),
         ("search_hyperparameter", {"model": "decision_tree", "data_id": "default_data"}),
+        ("search_trial", OWN | {"test": {"folds": 5, "rounds": 1, "starts": 1}}),
     ],
 )
 def test_the_answers_are_those_of_the_server(page, site, path, body):
