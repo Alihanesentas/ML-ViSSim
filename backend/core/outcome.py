@@ -40,6 +40,7 @@ class Watched:
     goal: float | None = None  # the best value there is, if it is known
     near: float = 0.0  # so close to the goal counts as arrived
     best: str = ""  # what the best value is, in words, if a number does not say it
+    best_line: str | None = None  # the line of the chart that holds the best value, if one does
 
 
 def held(numbers, step: int | None, what: str, most: float = FAR):
@@ -128,14 +129,16 @@ def _gained(first, last, watched) -> float:
     return better / max(abs(first), 1e-12)
 
 
-def diverged(step, says: str) -> dict:
-    return _told(DIVERGED, says, None) | {"step": None if step is None else int(step)}
+def diverged(step, says: str, by="at") -> dict:
+    return _told(DIVERGED, says, None) | {"step": int(step), "title": f"Diverged {by} step {step}"}
 
 
 def stopped(why: Diverged, last: int) -> dict:
     """The outcome of a run that could not go on. `last` is the last step that is shown."""
     size = f"is {short(why.value)}" if np.isfinite(why.value) else "is too large to be calculated"
-    return diverged(last if why.step is None else why.step, f"{why.what} {size}")
+    if why.step is None:
+        return diverged(last, f"{why.what} {size}", "after")
+    return diverged(why.step, f"{why.what} {size}")
 
 
 def spread(points) -> float:
@@ -192,13 +195,20 @@ def radius(matrix) -> float:
 # ---- Words
 
 
+TITLES = {
+    CONVERGED: "Converged",
+    MOVING: "Still moving",
+    OSCILLATING: "Oscillating",
+    PLATEAU: "Stuck",
+    COLLAPSED: "Collapsed",
+}
+
+
 def _told(kind: str, says: str, value) -> dict:
-    return {
-        "kind": kind,
-        "says": says,
-        "value": None if value is None else float(value),
-        "step": None,
-    }
+    """`title` and `says` are for the page, `value` is the number that shows it."""
+    title = TITLES.get(kind, "")
+    value = None if value is None else float(value)
+    return {"kind": kind, "title": title, "says": says, "value": value, "step": None}
 
 
 def percent(part: float) -> str:

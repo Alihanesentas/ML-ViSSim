@@ -457,7 +457,16 @@ def boosting(s):
         ]
 
 
-DEGREE = Dial("degree", "Polynomial degree", 9, 1, 12, whole=True, most=25, why="beyond it the powers of x cannot be told apart in 16 digits")
+DEGREE = Dial(
+    "degree",
+    "Polynomial degree",
+    9,
+    1,
+    12,
+    whole=True,
+    most=25,
+    why="beyond it the powers of x cannot be told apart in 16 digits",
+)
 BELIEVED = Dial("believed", "Assumed noise", 0.2, 0.01, 1, fine=True, least=0.0001, most=10)
 MOST = Dial("most", "Initial penalty λ", 300, 1, 1000, fine=True, most=100000)
 DRAWS = Dial("seed", "Seed of the five samples", 0, 0, 99, whole=True)
@@ -571,6 +580,12 @@ CURVES = Lab(
             "The red lines are the residuals. Trees fit a step well and approximate everything else with stairs.",
             "boosting",
             {"truth": "step", "gap": 0, "rows": 60},
+        ),
+        Example(
+            "Learning rate above two",
+            "Every tree leaves (1 − ν) times the residual it explains. With ν = 2.1 that part grows by a tenth with every tree instead of shrinking, and the fit leaves the picture.",
+            "boosting",
+            {"rate": 2.1},
         ),
     ),
     clicks="Click to add a point",

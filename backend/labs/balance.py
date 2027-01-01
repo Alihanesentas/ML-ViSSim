@@ -516,6 +516,12 @@ BALANCE = Lab(
             "slopes",
             {"far": 180},
         ),
+        Example(
+            "LQR with a delay of 0.12 seconds",
+            "The regulator was computed without a delay. With three steps of delay the spectral radius of the closed loop is above 1, so the upright position is unstable and the smallest tilt grows.",
+            "formula",
+            {"late": 3},
+        ),
     ),
     rules=False,
 )  # fmt: skip

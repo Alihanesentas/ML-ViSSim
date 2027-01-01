@@ -330,6 +330,12 @@ MEMORY = Lab(
             "lstm",
             {"task": "echo", "gap": 18, "steps": 400},
         ),
+        Example(
+            "Learning rate fifty times larger",
+            "The training error ends above that of always answering 0. An LSTM learns the same task even with this rate.",
+            "rnn",
+            {"rate": 1},
+        ),
     ),
     equal=False,
 )

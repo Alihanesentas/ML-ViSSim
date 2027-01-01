@@ -6,6 +6,7 @@ Nothing is said about the end of such a run, unless the method itself says it wi
 
 import json
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from functools import lru_cache
 from types import SimpleNamespace
 
@@ -13,12 +14,12 @@ import numpy as np
 
 from core.errors import InvalidInput
 from core.outcome import (
-    DIVERGED,
     Diverged,
     Watched,
     judged,
     limit,
     radius,
+    short,
     stable_leapfrog,
     stable_rate,
     stopped,
@@ -38,7 +39,9 @@ SEARCH = Watched(
 ACCURACY = Watched("accuracy, in %", "training", "the training accuracy", low=False)
 TESTED = Watched("test accuracy, in %", "this method", "the test accuracy", low=False)
 FAILS = Watched("test cases the best network fails", None, "the number of failed tests", goal=0)
-RETURN = Watched("expected return", "now", "the expected return", low=False)
+RETURN = Watched(
+    "expected return", "now", "the expected return", low=False, near=0.02, best_line="optimal"
+)
 TUBES = Watched("tubes left", None, "the number of tubes")
 
 # The number that is judged, by the name of the lab, or of the lab and one of its methods.
@@ -140,15 +143,6 @@ def _sound(frame: Frame) -> bool:
     return "NaN" not in text and "Infinity" not in text
 
 
-WORDS = {
-    "converged": "Converged",
-    "moving": "Still moving",
-    "oscillating": "Oscillating",
-    "plateau": "Stuck",
-    "collapsed": "Collapsed",
-}
-
-
 def ending(
     lab: str, method: str, settings, frames: list[Frame], broke: Diverged | None
 ) -> dict | None:
@@ -162,8 +156,7 @@ def ending(
     if not end and not edge:
         return None
     if end:
-        title = f"Diverged at step {end['step']}" if end["kind"] == DIVERGED else WORDS[end["kind"]]
-        end = end | {"title": title, "says": f"{end['says'][0].upper()}{end['says'][1:]}."}
+        end = end | {"says": f"{end['says'][0].upper()}{end['says'][1:]}."}
     return (end or {"kind": None}) | {"limit": edge}
 
 
@@ -172,6 +165,9 @@ def _judged(lab, method, frames) -> dict | None:
     if not watched:
         return None
     marks = [one.marks.get(watched.chart) for one in frames]
+    if watched.best_line and marks[-1]:
+        goal = marks[-1][watched.best_line]
+        watched = replace(watched, goal=goal, best=f"{short(goal)} is optimal")
     if watched.line is not None:
         marks = [one.get(watched.line) if isinstance(one, dict) else None for one in marks]
     marks = [None if isinstance(one, dict) else one for one in marks]

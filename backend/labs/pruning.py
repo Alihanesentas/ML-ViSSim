@@ -400,6 +400,12 @@ PRUNING = Lab(
             "size",
             {"again": 0, "left": 5, "rounds": 8},
         ),
+        Example(
+            "One weight in a thousand",
+            "So few weights are left that hardly any path leads from the image to an output. The accuracy falls to that of guessing.",
+            "size",
+            {"left": 0.1},
+        ),
     ),
     rules=False,
 )  # fmt: skip

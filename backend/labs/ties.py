@@ -306,6 +306,12 @@ TIES = Lab(
             "Many edges help. Edges to nodes that have many edges themselves help more.",
             "importance",
         ),
+        Example(
+            "Weight decay too strong",
+            "The penalty outweighs the loss and keeps the weights near zero. The loss ends at ln 3 = 1.1, the value of guessing among three communities.",
+            "convolution",
+            {"price": 1},
+        ),
     ),
     rules=False,
 )

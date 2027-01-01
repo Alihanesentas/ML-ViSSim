@@ -16,7 +16,7 @@ main { grid-template: "setup head head" auto "setup stage stage" minmax(0, 1fr) 
 #outcome { max-width: 92ch; margin: 6px 0 0; }
 #outcome b { color: var(--ink); font-weight: 500; }
 #outcome:is([data-kind=diverged], [data-kind=collapsed]) b, #outcome .over { color: var(--bad); }
-.setting.beyond input[type=number] { text-decoration: underline dotted; text-underline-offset: 4px; }
+.setting.beyond input[type=number] { border-bottom: 1px dotted var(--ink); }
 #scores { display: flex; gap: 32px; margin: 0; flex: none; }
 #scores div { max-width: 172px; }
 #scores span { min-height: 2.7em; }

@@ -322,6 +322,12 @@ BANDITS = Lab(
             "greedy",
             {"rounds": 2000},
         ),
+        Example(
+            "Learning rate too high",
+            "A few early rewards decide, and the softmax policy hardly tries another arm afterwards. At the end less than a third of the runs play the best arm, with the usual rate more than three quarters.",
+            "gradient",
+            {"rate": 20},
+        ),
     ),
     equal=False,
     rules=False,

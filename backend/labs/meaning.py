@@ -423,6 +423,12 @@ MEANING = Lab(
             "PMI and SVD alone solve most of the analogies. word2vec implicitly factorizes the same co-occurrence table.",
             "counting",
         ),
+        Example(
+            "Learning rate fifty times larger",
+            "The loss ends far above that of the usual rate, and less than half of the analogies are solved. With the usual rate it is all 24.",
+            "skip",
+            {"rate": 5},
+        ),
     ),
     rules=False,
 )  # fmt: skip

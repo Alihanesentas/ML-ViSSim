@@ -298,6 +298,12 @@ DIGITS = Lab(
             "convolution",
             {"rows": 30},
         ),
+        Example(
+            "Learning rate a hundred times larger",
+            "Adam moves every weight by about the learning rate. With steps of 1 the accuracy falls back to about 10 %, which is guessing. Softmax regression still learns with the same rate.",
+            "full",
+            {"rate": 1},
+        ),
     ),
     rules=False,
 )

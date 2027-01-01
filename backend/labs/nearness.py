@@ -433,6 +433,12 @@ NEARNESS = Lab(
             "The number of clusters follows from the bandwidth. A smaller bandwidth gives more modes.",
             "uphill",
         ),
+        Example(
+            "Bandwidth too large",
+            "Every point sees almost all others, so all of them move to the same mode and one cluster is left.",
+            "uphill",
+            {"width": 3},
+        ),
     ),
     clicks="Click to add a point",
     own=True,

@@ -3,6 +3,7 @@
 import numpy as np
 
 from core.errors import InvalidInput
+from core.outcome import held
 from core.told import equation, line, terms
 from labs.lab import Dial, Example, Frame, Lab, Method, cells, number, shown, words
 
@@ -144,6 +145,7 @@ def one_by_one(s):
         in_row, in_column = known.sum(axis=1), known.sum(axis=0)
         keep, how = shown(s.epochs, 60), []
         for epoch in range(s.epochs + 1):
+            held(np.concatenate([rows, columns]), epoch, "the largest factor", 1e6)
             if epoch in keep:
                 yield (
                     epoch,
@@ -197,7 +199,16 @@ TABLES = Lab(
             (
                 NUMBERS,
                 PRICE,
-                Dial("rate", "Learning rate", 0.1, 0.005, 0.5, fine=True, most=3, why="beyond it the factors overflow in the first epoch"),
+                Dial(
+                    "rate",
+                    "Learning rate",
+                    0.1,
+                    0.005,
+                    0.5,
+                    fine=True,
+                    most=3,
+                    why="beyond it the factors overflow in the first epoch",
+                ),
                 Dial("epochs", "Epochs", 80, 1, 200, whole=True),
                 SEED,
             ),
@@ -231,6 +242,12 @@ TABLES = Lab(
             "Stochastic gradient descent",
             "The same objective in many small steps. No linear systems have to be solved, so it also scales to tables with millions of rows.",
             "one_by_one",
+        ),
+        Example(
+            "Learning rate too large",
+            "For 23 epochs the training error still looks usable. Then the updates overshoot, each one more than the one before, and the factors overflow within one epoch.",
+            "one_by_one",
+            {"rate": 1.8},
         ),
     ),
     equal=False,

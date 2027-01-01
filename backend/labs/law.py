@@ -585,6 +585,12 @@ LAW = Lab(
             "weak",
             {"law": "furs", "power": 2, "window": 7, "keep": 0.2, "view": "time"},
         ),
+        Example(
+            "Threshold above every coefficient",
+            "All 20 terms are removed, the correct ones too. What is left says that nothing ever changes.",
+            "slopes",
+            {"keep": 1},
+        ),
     ),
     equal=False,
     table="A time column and up to three measured columns. Where the time jumps back, a new trajectory begins. The table stays on your computer.",

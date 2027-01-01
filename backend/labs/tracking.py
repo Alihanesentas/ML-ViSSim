@@ -341,8 +341,12 @@ def _back(best, history, line):
     return line[np.array(path[::-1])]
 
 
-BELIEVED = Dial("believed", "Assumed measurement noise", 0.15, 0.02, 1, fine=True, least=0.0001, most=100)
-NIMBLE = Dial("nimble", "Assumed process noise", 0.05, 0.005, 0.3, fine=True, least=0.000001, most=10)
+BELIEVED = Dial(
+    "believed", "Assumed measurement noise", 0.15, 0.02, 1, fine=True, least=0.0001, most=100
+)
+NIMBLE = Dial(
+    "nimble", "Assumed process noise", 0.05, 0.005, 0.3, fine=True, least=0.000001, most=10
+)
 DOUBT = Dial("doubt", "Assumed share of outliers", 0.05, 0, 0.5)
 
 TRACKING = Lab(
@@ -407,6 +411,12 @@ TRACKING = Lab(
             "Every cell has its own probability. In the last step the yellow path is computed from all measurements at once.",
             "hidden",
             {"wild": 0.1, "doubt": 0.1},
+        ),
+        Example(
+            "An overconfident filter",
+            "The process noise is assumed to be almost zero, so the filter trusts its motion model and ignores new measurements. Its error is more than twice that of the last measurement alone. This is called filter divergence.",
+            "kalman",
+            {"nimble": 1e-05},
         ),
     ),
 )

@@ -436,6 +436,12 @@ MAKING = Lab(
             "The best bandwidth is where the log-likelihood of the test points is highest.",
             "kernels",
         ),
+        Example(
+            "Learning rate too high",
+            "The log-likelihood ends below its value before the first step. The flow would describe the points better without any training.",
+            "flow",
+            {"rate": 0.5},
+        ),
     ),
     own=True,
 )

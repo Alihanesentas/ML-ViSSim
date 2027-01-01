@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from core.outcome import held
 from core.told import equation, largest, line, note
 from labs.lab import Dial, Example, Frame, Lab, Method, cells, dots, lines, number, shown, words
 from labs.slopes import Adam, Layers, Value
@@ -172,6 +173,7 @@ def _teach(s, learner):
     top, seen = float(world.best()[0][START]), shown(s.episodes, 70)
     lazy = float(world.worth(np.full((CELLS, 4), 0.25))[START])
     for episode, (policy, values, path, facts, *math) in enumerate(learner(s, world, rng)):
+        held(values, episode, "the largest value of a cell")
         if episode in seen:
             worth = float(world.worth(policy)[START])
             end = (
@@ -204,7 +206,7 @@ def _begin(rng) -> int:
 def _curious(q, place, rng, s):
     if rng.random() < s.curious:
         return int(rng.integers(4))
-    top = np.flatnonzero(q[place] >= q[place].max() - 1e-12)
+    top = np.flatnonzero(held(q[place], None, "the largest action value") >= q[place].max() - 1e-12)
     return int(top[rng.integers(len(top))])
 
 
@@ -738,7 +740,16 @@ WORLD = Lab(
             (
                 _episodes(100, 400),
                 Dial("dreams", "Planning steps per real step", 10, 0, 50, whole=True),
-                Dial("rate", "Learning rate", 0.05, 0.01, 1, fine=True, most=3),
+                Dial(
+                    "rate",
+                    "Learning rate",
+                    0.05,
+                    0.01,
+                    1,
+                    fine=True,
+                    most=2,
+                    why="beyond it the values overflow in the first episode",
+                ),
                 CURIOUS,
                 SEED,
             ),
@@ -749,7 +760,16 @@ WORLD = Lab(
             _with(double_q),
             (
                 _episodes(400, 1000),
-                Dial("rate", "Learning rate", 0.2, 0.01, 1, fine=True, most=3),
+                Dial(
+                    "rate",
+                    "Learning rate",
+                    0.2,
+                    0.01,
+                    1,
+                    fine=True,
+                    most=2,
+                    why="beyond it the values overflow in the first episodes",
+                ),
                 CURIOUS,
                 SEED,
             ),
@@ -807,6 +827,12 @@ WORLD = Lab(
             "Planning instead of learning",
             "MCTS has no experience in this world, but it knows the rules. Watch which cells it simulates before each move.",
             "tree_search",
+        ),
+        Example(
+            "Learning rate above one",
+            "Above 2/(1 + γ) an update can enlarge the largest error. The values never settle, and the final policy is worse than random moves.",
+            "double_q",
+            {"rate": 1.5},
         ),
     ),
     rules=False,

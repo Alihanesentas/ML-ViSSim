@@ -404,6 +404,12 @@ PATTERNS = Lab(
             "Before training the reconstruction is random. The better the RBM models the patterns, the better it restores the corrupted one.",
             "boltzmann",
         ),
+        Example(
+            "Three quarters of the pixels flipped",
+            "A pattern and its negative have the same energy. With more than half of the pixels flipped the negative is closer, so the network converges to it and not one pixel is correct.",
+            "hopfield",
+            {"damage": 0.75},
+        ),
     ),
     rules=False,
 )
