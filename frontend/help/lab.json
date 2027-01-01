@@ -7,7 +7,14 @@
     "name": "Below the picture",
     "options": {
       "tab-progress": "One chart for every quantity that changes with the steps. The line marks the current step.",
-      "tab-all": "The final result of every method on the same data, each with its default settings. A click opens one."
+      "tab-all": "The final result of every method on the same data, each with its default settings. A click opens one.",
+      "tab-sense": "How the result depends on one setting over its whole range, and on every setting around the present values. Every point is a run."
     }
-  }
+  },
+  "#sense-setting": { "text": "The setting that is varied over its whole range. All others keep their present values. A click on a point of the curve sets it.", "plain": true },
+  "#sense-outcome": { "text": "The number of a run that is compared: every quantity that the charts under “Every step” follow.", "plain": true },
+  "#sense-when": { "text": "Where the number is read in a run. “At the step shown” follows the player.", "plain": true },
+  "#sense-seeds": { "text": "Repeats every run with so many seeds. The bars go from the lowest to the highest result, so an effect can be told from chance.", "plain": true },
+  "#sense-all": "Moves every setting by a tenth of its slider, one at a time, and sorts them by their effect on the outcome.",
+  "#sense-stop": "Stops the runs that are still to come. What is there already stays."
 }

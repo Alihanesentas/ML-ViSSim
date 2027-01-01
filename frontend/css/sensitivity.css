@@ -1,0 +1,47 @@
+/* How a result depends on the settings: a curve over one of them, and a bar for each of them */
+@media (min-width: 1101px) { main:has(#panel-sense:not([hidden])) { grid-template-rows: auto minmax(0, 1fr) min(400px, 48vh); } }
+.sense-asks { flex: none; display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+.sense-asks label { display: grid; gap: 3px; min-width: 0; color: var(--soft); font-size: 12px; }
+.sense-asks select { height: 30px; max-width: 232px; color: var(--ink); text-overflow: ellipsis; }
+.sense-asks button { height: 30px; padding: 0 11px; }
+.sense-asks [aria-pressed=true] { background: var(--part-of); }
+#sense-progress { align-self: center; margin-top: 15px; color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+.sense-views { flex: 1; min-height: 0; display: flex; gap: 24px; }
+.sense-one { flex: 5 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+#sense-curve { flex: 1; min-height: 0; width: 100%; display: block; }
+#sense-curve[hidden] { display: none; }
+#sense-curve circle[role=button] { outline: 0; }
+#sense-curve circle[role=button]:is(:hover, :focus-visible) { stroke: var(--ink); stroke-width: 1.5; r: 9; }
+#sense-curve .bar { opacity: .7; }
+#sense-words { flex: none; margin: 4px 0 0; }
+#sense-options { flex: 1; min-height: 0; overflow-y: auto; }
+#sense-rows { flex: 6 1 0; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#sense-rows .hint { margin: 0 0 6px; }
+.tries { display: grid; }
+.tries button { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 0 10px; width: 100%; height: auto; padding: 4px 6px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); border-radius: 0; background: none; text-align: left; font-size: 13px; line-height: 1.25; }
+.tries button:has(b) { grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); }
+.tries button:hover:not(:disabled) { background: var(--field); }
+.tries [aria-pressed=true] { background: var(--field); }
+.tries b { grid-row: 1 / span 9; font-weight: 500; }
+.try { grid-column: -2; display: grid; grid-template-columns: minmax(48px, 2fr) minmax(40px, 5fr) 62px; align-items: center; gap: 8px; min-height: 18px; color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.try .value { text-align: right; }
+.try .result { color: var(--ink); }
+.try .bar { position: relative; height: 10px; background: linear-gradient(90deg, transparent calc(var(--from) - .5px), var(--soft) calc(var(--from) - .5px) calc(var(--from) + .5px), transparent calc(var(--from) + .5px)); }
+.try .bar i { position: absolute; top: 1px; bottom: 1px; min-width: 1px; }
+.try .bar .gone { inset: 1px 0; background: repeating-linear-gradient(115deg, var(--soft) 0 1px, transparent 1px 6px); }
+/* The colours of a curve on the slider of its setting */
+#setup .setting > input[type=range].known { background: var(--known) 0 100% / 100% 5px no-repeat; }
+
+@media (max-width: 1100px) {
+  main:has(#panel-sense:not([hidden])) { grid-template-rows: auto min(62vh, 560px) 420px auto; }
+}
+@media (max-width: 640px), (max-width: 950px) and (max-height: 480px) {
+  .sense-views { flex: none; flex-direction: column; gap: 14px; }
+  .sense-one, #sense-rows { flex: none; }
+  #sense-curve { flex: none; height: 260px; }
+  #sense-options, #sense-rows { overflow: visible; }
+  .sense-asks label { flex: 1 1 140px; }
+  .sense-asks :is(select, button) { height: 40px; max-width: none; width: 100%; }
+  .sense-asks button { width: auto; }
+  .tries button { padding: 8px 2px; }
+}

@@ -1,11 +1,12 @@
 // The page of all labs. What there is to set, to see and to say comes from the backend: backend/labs.
 import { ApiError, get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
-import { onContext } from "../core/context.js";
+import { onContext, stamp } from "../core/context.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
 import { keyOf } from "./keys.js";
 import { LabPlane } from "./plane.js";
+import { sensitivity } from "./sweep.js";
 import { $, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
@@ -54,8 +55,8 @@ const run = newest({
 const lastFrame = () => state.run.frames.length - 1;
 
 function remember() {
-  const tab = $("panel-all").hidden ? undefined : "all";
-  history.replaceState(null, "", state.table ? location.pathname + location.search : `#${encodeURIComponent(JSON.stringify({ ...state.plan, tab }))}`);
+  const tab = ["all", "sense"].find((one) => !$(`panel-${one}`).hidden), asks = tab === "sense" ? sense.asked() : undefined;
+  history.replaceState(null, "", state.table ? location.pathname + location.search : `#${encodeURIComponent(JSON.stringify({ ...state.plan, tab, sense: asks }))}`);
 }
 
 /** What the colours of this run say. */
@@ -101,6 +102,7 @@ const COLORS = ["var(--run-1)", "var(--run-2)", "var(--run-3)", "var(--run-4)", 
 
 function drawCharts(run, k) {
   if (!$("panel-all").hidden) return showAll(run);
+  if (!$("panel-sense").hidden) return sense.show(run, k);
   const names = [...new Set(run.frames.flatMap((f) => Object.keys(f.marks)))], host = $("charts");
   while (host.children.length > names.length) host.lastChild.remove();
   while (host.children.length < names.length) host.append(drawing("svg", { id: `chart-${host.children.length}`, role: "img" }));
@@ -148,6 +150,16 @@ async function showAll(run) {
     all.working = false;
   }
 }
+
+// ---- What every setting does to the result
+
+const sense = sensitivity({
+  host: $("panel-sense"), state,
+  settings: () => [["Method", method().settings], ["Data", state.lab.settings]],
+  ask: (plan, signal) => post(`lab_numbers/${name}`, { ...plan, ...given() }, signal),
+  about: () => `${state.table?.at ?? ""} ${stamp()}`,
+  set: (one, value) => { adopt({ ...state.plan, [one]: value }); remember(); },
+});
 
 // ---- Playback
 
@@ -199,6 +211,7 @@ function showControls() {
   showChecked({ subject: `lab ${name} ${plan.method}` });
   $("method-controls").replaceChildren(...method().settings.map(control));
   $("data-controls").replaceChildren(...lab.settings.map(control));
+  sense.colour();
   $("clear").hidden = !plan.added.length;
   $("clear").textContent = lab.draws ? "Remove my drawing" : `Remove my ${plan.added.length === 1 ? "point" : `${plan.added.length} points`}`;
 }
@@ -313,6 +326,10 @@ function recall() {
     if (lab.clicks && Array.isArray(kept.added) && kept.added.length <= MOST_ADDED && kept.added.every(good)) plan.added = kept.added;
     state.plan = plan;
     if (kept.tab === "all") openTab($("tab-all"));
+    if (kept.tab === "sense") {
+      if (Array.isArray(kept.sense)) sense.recall(kept.sense);
+      openTab($("tab-sense"));
+    }
   } catch {
     // An address from elsewhere, or none.
   }
@@ -348,7 +365,7 @@ function connect() {
   filmButton($("film"), filmOf, say);
   onTheme(redraw);
   readPlaces($("plane"));
-  connectTabs(() => { redraw(); remember(); });
+  connectTabs(() => { if (!$("panel-sense").hidden) sense.opened(); redraw(); remember(); });
   if (lab.clicks) connectPlane();
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record"]) watcher.observe($(id));

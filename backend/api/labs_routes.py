@@ -9,18 +9,20 @@ from api import requests as read
 from core.errors import InvalidInput
 from core.kept import Kept
 from labs import LABS
-from labs.lab import Choice, Lab, pack
+from labs.lab import Choice, Lab, numbers_of, pack
 from services.data.given import given_in
 from services.data.table import number_columns
 
 MOST_ADDED = 60
 MOST_ROWS = 3000
 KEPT_RUNS = 24  # the largest ones have 2 MB
+KEPT_NUMBERS = 800  # of a few KB each: a sweep over one setting asks for about twenty runs
 
 
 def create_labs_api() -> Blueprint:
     api = Blueprint("labs", __name__)
     runs: Kept[Run] = Kept(KEPT_RUNS, "run")
+    numbers: Kept[bytes] = Kept(KEPT_NUMBERS, "run")
 
     @api.get("/lab_choices/<name>")
     def lab_choices(name: str):
@@ -53,24 +55,23 @@ def create_labs_api() -> Blueprint:
 
         The same settings always give the same frames. So whoever goes back to a method, or looks at
         all of them side by side, does not wait for it again."""
-        lab, body = _lab(name), read.json_body()
-        method = read.one_of(body, "method", next(iter(lab.methods)), lab.methods)
-        chosen = {
-            one.name: _value(body, one) for one in (*lab.settings, *lab.methods[method].settings)
-        }
-        own = given_in(body)
-        if own and not lab.own:
-            raise InvalidInput(f"{lab.title} has no use for a table")
-        last, added, table = read.flag(body, "last", False), _added(body, lab), _table(body, lab)
+        body = read.json_body()
+        lab, plan, run = _asked(name, body)
+        last = read.flag(body, "last", False)
 
         def make(_plan) -> Run:
-            settings = SimpleNamespace(added=added, table=table, given=own, **chosen)
-            frames = list(lab.methods[method].run(settings))
+            frames = list(run())
             return Run(*(jsonify(pack(some, lab)).data for some in (frames, frames[-1:])))
 
-        content = body["table"] if table else None
-        run = runs.begin((name, method, chosen, added, content, own), make)
-        return Response(run.end if last else run.whole, mimetype="application/json")
+        found = runs.begin(plan, make)
+        return Response(found.end if last else found.whole, mimetype="application/json")
+
+    @api.post("/lab_numbers/<name>")
+    def lab_numbers(name: str):
+        """What the charts of a run draw, without its pictures: for whoever compares many runs."""
+        _, plan, run = _asked(name, read.json_body())
+        found = numbers.begin(plan, lambda _plan: jsonify(numbers_of(list(run()))).data)
+        return Response(found, mimetype="application/json")
 
     return api
 
@@ -81,6 +82,20 @@ class Run:
 
     whole: bytes
     end: bytes
+
+
+def _asked(name: str, body: dict) -> tuple:
+    """The lab, everything that the run depends on, and a function that gives its frames."""
+    lab = _lab(name)
+    method = read.one_of(body, "method", next(iter(lab.methods)), lab.methods)
+    chosen = {one.name: _value(body, one) for one in (*lab.settings, *lab.methods[method].settings)}
+    own = given_in(body)
+    if own and not lab.own:
+        raise InvalidInput(f"{lab.title} has no use for a table")
+    added, table = _added(body, lab), _table(body, lab)
+    settings = SimpleNamespace(added=added, table=table, given=own, **chosen)
+    plan = (name, method, chosen, added, body["table"] if table else None, own)
+    return lab, plan, lambda: lab.methods[method].run(settings)
 
 
 def _lab(name: str) -> Lab:

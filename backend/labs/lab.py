@@ -171,6 +171,16 @@ def pack(frames: list[Frame], lab: Lab) -> dict:
     return {"frames": told, "layers": layers, "equal": lab.equal, "rules": lab.rules}
 
 
+def numbers_of(frames: list[Frame]) -> dict:
+    """The numbers that the charts of a run draw, as `pack` has them, and nothing else."""
+    return {
+        "frames": [
+            {"step": one.step, "marks": {name: _marks(value) for name, value in one.marks.items()}}
+            for one in frames
+        ]
+    }
+
+
 def _marks(value):
     if isinstance(value, dict):
         return {name: _marks(one) for name, one in value.items()}
