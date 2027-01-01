@@ -454,6 +454,20 @@ def create_playground_api() -> Blueprint:
         ]
         return jsonify({"models": told, "seen": len(cut[0]), "unseen": cut[1].tolist()})
 
+    @api.post("/search_trial")
+    def search_trial():
+        """One set of hyperparameters, measured on every fold. The test rows take no part."""
+        rows, test, cuts, model, learning = _learning(read.json_body())
+        ends = [fair_test.own(model, *learning, rows, cut, k, test) for k, cut in enumerate(cuts)]
+        return jsonify(
+            {
+                "errors": [one["error"] for one in ends],
+                "moving": sum(one.get("moving", False) for one in ends),
+                "rows": rows.size,
+                "classes": fair_test.two_classes(rows.y),
+            }
+        )
+
     @api.post("/final_test")
     def final_test():
         """The chosen models on the test rows, learned from all others. To be asked once, at the

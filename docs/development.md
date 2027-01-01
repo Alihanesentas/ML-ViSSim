@@ -58,6 +58,7 @@ files can serve it.
 | `POST /begin_test` | the request of `/run_playground` with a `test` (`folds`, `rounds`, `hold`, `starts`, `tuned`): how many splits it has, the rows, and which ready models fit |
 | `POST /test_split` | one `split` of that test: the error of the model and of each of the `rivals`, and how far off they are on every row held back |
 | `POST /judge_test` | from the `errors` of all models in all splits: means, and the interval of each difference to the first one |
+| `POST /search_trial` | one set of hyperparameters in the request of `/begin_test`: the errors on the validation folds |
 | `POST /final_test` | the chosen models on the `test` rows, trained on all others. To be asked once, at the end |
 | `POST /watch_model` | how one model (`watch`) learns the first split: its curve over a `column` and its errors, at up to 40 steps |
 | `POST /check_equation` | the same request, with the weights that were `found`. Trains four more networks for the equations and says which of them speak `against` the answer, and at which `place` a law is `broken` most |

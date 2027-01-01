@@ -40,7 +40,7 @@ export class Journal {
   }
 
   /** Puts down a training. The same one again is not another experiment: it says whether the result was the same. */
-  add({ plan, runs, data, kind, exact, table, scores }) {
+  add({ plan, runs, data, kind, exact, table, scores, searched }) {
     const own = planOfExperiment(plan), sign = markOf(JSON.stringify([own, data.mark])), before = this.entries.find((one) => one.sign === sign), ends = runs.map(({ cost }) => cost.at(-1));
     if (before) {
       const off = Math.max(...ends.map((v, k) => Math.abs(v - before.runs[k]?.cost) / Math.max(Math.abs(v), 1e-12)));
@@ -51,7 +51,7 @@ export class Journal {
       return before;
     }
     const entry = {
-      id: 1 + this.entries.reduce((most, { id }) => Math.max(most, id), 0), sign, at: Date.now(), plan: structuredClone(own), data, kind: kind ?? "", exact: exact ?? null,
+      id: 1 + this.entries.reduce((most, { id }) => Math.max(most, id), 0), sign, at: Date.now(), plan: structuredClone(own), data, kind: kind ?? "", exact: exact ?? null, ...(searched ? { searched } : {}),
       runs: runs.map(({ name, cost, valid, stop, path }, k) => ({ name, steps: cost.length - 1, stop, start: cost[0], cost: cost.at(-1), valid: valid?.at(-1) ?? null, lowest: valid ? Math.min(...valid.filter((v) => v !== null)) : null, ...scores[k], curve: thinned(cost), weights: path.at(-1).length <= WEIGHTS ? Array.from(path.at(-1), (w) => Number(w.toPrecision(7))) : null })),
     };
     if (table && !this.tables[data.mark] && JSON.stringify(this.tables).length + table.content.length < ROOM) this.tables[data.mark] = { name: data.name, sheet: table.sheet };
@@ -88,6 +88,7 @@ export const FIELDS = [
   ["Penalties", (one) => [["L1", one.plan.l1], ["L2", one.plan.l2]].filter(([, v]) => v).map(([name, v]) => `${name} ${v}`).join(", ")],
   ["Algorithm", (one) => one.plan.walkers.map((walker, k) => algorithmOf(walker, k, one)).join("\n")],
   ["Hyperparameters", (one) => one.plan.walkers.map((walker) => settingsOf(walker).join(", ")).join("\n")],
+  ["Found by", (one) => (one.searched ? `search, best of ${one.searched.trials} trials, ${one.searched.unit} ${number(one.searched.error)} ± ${number(one.searched.off, 2)} on ${one.searched.folds} folds` : "")],
   ["Steps", (one) => [`${one.plan.steps}`, one.plan.batch ? `batch ${one.plan.batch}` : "", one.plan.clip ? `clipping ${one.plan.clip}` : "", one.plan.patience ? `early stopping ${one.plan.patience}` : "", one.plan.pieces > 1 ? `${one.plan.pieces} time segments` : ""].filter(Boolean).join(", ")],
   ["Initial weights", (one) => { const all = Object.entries(one.plan.weights); return `${all.slice(0, 6).map(([name, w]) => `${name} = ${number(w)}`).join(", ")}${all.length > 6 ? `, and ${all.length - 6} more` : ""}`; }],
   ["Final weights", (one) => { const [{ weights }] = one.runs, names = Object.keys(one.plan.weights).filter((name) => !one.plan.fixed?.includes(name)); return weights && weights.length === names.length ? `${weights.slice(0, 6).map((w, k) => `${names[k]} = ${number(w)}`).join(", ")}${weights.length > 6 ? `, and ${weights.length - 6} more` : ""}` : ""; }],
