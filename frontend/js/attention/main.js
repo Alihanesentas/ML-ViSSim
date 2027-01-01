@@ -7,6 +7,7 @@ import { filmButton } from "../core/film.js";
 import { drawing, element, short } from "../core/format.js";
 import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, showPlaying } from "../core/page.js";
 import { showPages } from "../core/pages.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { fill, slider } from "../core/slider.js";
 import { tell } from "../core/told.js";
@@ -118,6 +119,7 @@ async function readOut(mine, anew = false) {
   remember();
   if (first || state.place > places() - 1) state.place = begin();
   setFrame(anew ? state.frame : reading.frames.length - 1);
+  showCourse($("time"), [reading.frames.map((frame) => (frame.exam ?? frame).loss)], { what: "the loss on the test sequences" });
 }
 
 const begin = () => state.reading.given.length - 1; // the first place that has to write

@@ -10,6 +10,7 @@ import { $, say, showScores, showAbout, connectTabs } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
 import { connectPlayer, player } from "../core/player.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { Scene } from "../surface/scene.js";
 import { Board, chooseColumns } from "./own.js";
@@ -193,6 +194,8 @@ function show(run, key) {
   const none = surface.path0.map(() => 0);
   scene.setRuns([{ color: "--way-1", w0: surface.path0, w1: surface.path1, cost: surface.path_cost, slope0: none, slope1: none }]);
   $("slope-keys").replaceChildren(...run.history.slopes.map((_, k) => element("span", { style: `--run:${layerColor(k)}` }, element("i"), layerName(k))));
+  const { loss_seen: seen, loss_unseen: unseen } = run.history;
+  showCourse($("time"), [seen, unseen].map((list) => frames.map(({ epoch }) => list[epoch])), { what: "the training loss above, and the validation loss below it" });
   setFrame(frames.length - 1);
 }
 

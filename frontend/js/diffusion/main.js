@@ -7,6 +7,7 @@ import { EXAMPLES, USUAL } from "./examples.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, showPlaying } from "../core/page.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { connectPad } from "../core/pad.js";
 import { showPages } from "../core/pages.js";
@@ -188,6 +189,10 @@ function setFrame(frame) {
   const last = walk.levels.length - 1, k = Math.min(Math.max(Math.round(frame), 0), last), t = walk.levels[k];
   state.frame = k;
   $("time").max = last;
+  if (state.painted !== walk) {
+    state.painted = walk;
+    showCourse($("time"), [walk.distance ?? walk.kept.map((kept) => 1 - kept)], { what: walk.distance ? "the distance between the generated and the real points" : "how much of the points is noise" });
+  }
   $("time").value = k;
   $("time").setAttribute("aria-valuetext", `Step ${k} of ${last}`);
   fill($("time"));

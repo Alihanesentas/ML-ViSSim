@@ -11,6 +11,7 @@ import { $, bytes, floats, say, box, showAbout, openTab, connectTabs } from "../
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
@@ -83,6 +84,18 @@ function take(answer, plan) {
   state.run = run;
   $("time").max = Math.max(run.count - 1, 1);
   if (before !== run.method) $("groups").replaceChildren();
+  const score = run.frames?.map((frame) => frame.score);
+  if (run.method === "means") showCourse($("time"), [score], { what: "the inertia" });
+  else if (run.method === "mixture") showCourse($("time"), [score.map((value) => -value)], { what: "the negative log-likelihood" });
+  else if (run.method === "density") showCourse($("time"), [[run.points.length, ...assigned(run).map((count) => run.points.length - count)]], { what: "the number of points without a cluster" });
+  else showCourse($("time"), []);
+}
+
+/** How many points DBSCAN has put into a cluster after every step. */
+function assigned(run) {
+  const labels = run.points.map(() => -1);
+  let inside = 0;
+  return run.events.map(([point, , group]) => { inside += group >= 0 && labels[point] < 0; labels[point] = group; return inside; });
 }
 
 const partsOf = (run, k, i) => {
@@ -221,12 +234,7 @@ function drawProgress(run, k) {
   const spec = {
     means: () => ({ y: { title: "Inertia: sum of squared distances to the centroids" }, lines: [line("inertia", run.frames.map((f) => f.score))] }),
     mixture: () => ({ y: { title: "Log-likelihood per point" }, lines: [line("log-likelihood", run.frames.map((f) => f.score))] }),
-    density: () => {
-      const labels = run.points.map(() => -1);
-      let inside = 0;
-      const list = run.events.map(([point, , group]) => { inside += group >= 0 && labels[point] < 0; labels[point] = group; return inside; });
-      return { y: { title: "Points assigned to a cluster" }, lines: [line("points", [0, ...list])] };
-    },
+    density: () => ({ y: { title: "Points assigned to a cluster" }, lines: [line("points", [0, ...assigned(run)])] }),
     none: () => ({ y: { title: "" }, lines: [] }),
   }[run.method]();
   // Few steps are shown one by one.

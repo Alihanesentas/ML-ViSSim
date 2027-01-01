@@ -8,6 +8,7 @@ import { LabPlane } from "./plane.js";
 import { $, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
@@ -60,6 +61,13 @@ function showKey(run) {
   $("key").replaceChildren(...keyOf(name, run).map(({ sign, color, words }) => element("li", {}, element("i", { class: sign, style: `--run:var(${typeof color === "number" ? `--run-${color + 1}` : `--${color}`})` }), words)));
 }
 
+/** The bar has the colours of the first number that the charts below follow. */
+function showRun(run) {
+  const title = run.frames.flatMap((f) => Object.keys(f.marks))[0], marks = run.frames.map((f) => f.marks[title]), several = marks.find((mark) => mark && typeof mark === "object");
+  const names = several ? Object.keys(several) : [title], values = (name) => marks.map((mark) => (several ? mark?.[name] : mark) ?? NaN);
+  showCourse($("time"), title ? names.slice(0, 3).map(values) : [], { what: several ? `${title}: ${names.slice(0, 3).join(", below it ")}` : title });
+}
+
 function setFrame(frame) {
   const { run } = state;
   if (!run) return;
@@ -67,7 +75,10 @@ function setFrame(frame) {
   const k = Math.floor(state.frame), now = run.frames[k];
   showTime(state, k, now.step, run.frames.at(-1).step);
   if (state.shown?.run === run && state.shown.k === k) return;
-  if (state.shown?.run !== run) showKey(run);
+  if (state.shown?.run !== run) {
+    showKey(run);
+    showRun(run);
+  }
   state.shown = { run, k };
   plane.draw(run, k, state.cross);
   showScores(now.scores);
