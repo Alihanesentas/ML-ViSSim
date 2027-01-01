@@ -43,7 +43,8 @@ def tables() -> dict[str, tuple[np.ndarray, np.ndarray]]:
 
 def split(x, y) -> tuple:
     """Training, validation and test rows, as the lab shares out a table."""
-    content = "x,target\n" + "\n".join(f"{a},{b}" for a, b in zip(x.tolist(), y.tolist()))
+    lines = [f"{a},{b}" for a, b in zip(x.tolist(), y.tolist(), strict=True)]
+    content = "\n".join(["x,target", *lines])
     return own_data.parts_of_table(content, "target", False, TEST, VALIDATION, 0)
 
 

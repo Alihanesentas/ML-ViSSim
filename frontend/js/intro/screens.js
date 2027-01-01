@@ -61,7 +61,7 @@ export function screensOf(data, { again }) {
     scene.drawNow(1e4);
     new ResizeObserver(() => { turn(); scene.drawNow(0); }).observe(canvas);
     onTheme(() => { scene.recolour(); scene.drawNow(0); });
-    return { last, pace: 90, show(time) { scene.setTime(time); scene.drawNow(0); } };
+    return { last, pace: 60, show(time) { scene.setTime(time); scene.drawNow(0); } };
   }
 
   // ---- The table and its rows

@@ -1,4 +1,4 @@
-"""Gradient descent, step by step: whoever scrolls sees a line learn, and all of it is worked out on the page."""
+"""Gradient descent, step by step: whoever scrolls sees a line learn, all worked out on the page."""
 
 import pytest
 from playwright.sync_api import expect

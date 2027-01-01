@@ -117,6 +117,15 @@ body { --page: var(--panel); display: grid; grid-template: auto minmax(0, 1fr) a
 #turn #back { color: var(--ink); min-width: 92px; }
 #turn #next { min-width: 92px; background: var(--press); color: var(--on-press); }
 
+/* ---- A low window */
+@media (max-height: 760px) and (min-width: 761px) {
+  #formulas .body { margin: 14px 28px 16px; }
+  #formulas dl { gap: 8px 12px; }
+  #math .body { margin-block: 6px; }
+  #math :is(th, td) { padding: 3px 0; }
+  .apart > * { padding-top: 10px !important; }
+}
+
 /* ---- A phone, or a tall window: the screens above, the words below */
 @media (max-width: 760px), (max-width: 1000px) and (orientation: portrait) {
   body { font-size: clamp(16px, 2.3vw, 19px); line-height: 1.4; }

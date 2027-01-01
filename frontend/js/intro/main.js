@@ -40,7 +40,7 @@ track.addEventListener("scroll", () => {
 }, { passive: true });
 
 // A wheel turns one page for every time it is moved, however far. What rolls on afterwards belongs to the same turn.
-let rolled = 0, strength = 0, turned = 0;
+let rolled = -Infinity, strength = 0, turned = -Infinity;
 track.addEventListener("wheel", (event) => {
   if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
   event.preventDefault();

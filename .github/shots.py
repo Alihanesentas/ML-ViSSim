@@ -28,9 +28,9 @@ with sync_playwright() as p:
         g.goto("http://127.0.0.1:5000/intro.html"); g.wait_for_selector("body[data-ready]", timeout=20000); g.wait_for_timeout(1200); return g
     def film(name, g, w, h, move):
         for k in range(6):
-            g.wait_for_timeout([12500, 2600, 3200, 1500, 7000, 2500][k] if not (k == 0 and w < 500) else 12500)
+            g.wait_for_timeout([7600, 3200, 3800, 3600, 7800, 3000][k])
             if k == 3:
-                for value in ("outliers", "shifted", "absolute"): g.locator(f"input[value={value}] + span").click(); g.wait_for_timeout(4200)
+                for value in ("outliers", "shifted", "absolute"): g.locator(f"input[value={value}] + span").click(); g.wait_for_timeout(3600)
             if k < 5: move()
         g.context.close(); subprocess.run(f"ffmpeg -loglevel error -i /tmp/v/*.webm -c:v libx264 -crf 23 -pix_fmt yuv420p -movflags +faststart /tmp/v.mp4", shell=True, check=True); put(name, Path("/tmp/v.mp4").read_bytes())
     if what == "record": put("sine.json", (here / "assets/intro/sine.json").read_bytes())

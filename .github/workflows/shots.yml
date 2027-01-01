@@ -29,4 +29,4 @@ jobs:
       - run: pip install -r backend/requirements-dev.txt -r backend/requirements-browser.txt ruff
       - run: playwright install --with-deps chromium --only-shell
       - run: cd backend && (ruff check . ; ruff format --diff .) 2>&1 | sed "s/^/FMT:/"
-      - run: cd backend && set -o pipefail && python -m pytest -q ${{ matrix.what }} 2>&1 | sed "s/^/CHECK T /"
+      - run: cd backend && set -o pipefail && python -m pytest -q --show-capture=no --tb=line ${{ matrix.what }} 2>&1 | sed "s/^/CHECK T /"
