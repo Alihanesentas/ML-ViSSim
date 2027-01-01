@@ -19,6 +19,7 @@ import { showScreen } from "./lab.js";
 import { splitOf } from "./split.js";
 import { boxOf, isWord, own, read, readModel, signs } from "./boxes.js";
 import { draw } from "./draw.js";
+import { instructor } from "./instructor.js";
 import { Editor } from "./editor.js";
 import { EXAMPLES } from "./examples.js";
 import { colorOfEquation, drawFound, drawInside, drawShares, prepareInside } from "./inside.js";
@@ -1520,6 +1521,9 @@ if (kept) {
   if (found) { state.table = { ...kept.table, columns: found }; noteTable(); }
 }
 open((linked && recall()) || (state.table && planOf(kept.plan)) || planOf(EXAMPLES[first][2]));
+if (!alone) instructor($("example-text"), state, ({ example, seed, steps, task }, preset) => {
+  replaced(example, planOf({ ...preset, steps, data: { ...preset.data, seed } }), task);
+}, asked);
 if (called) visit(whole);
 if (!linked && !state.table) { $("example").value = first; $("example-text").textContent = EXAMPLES[first][1]; }
 update(() => {
