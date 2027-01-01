@@ -1,4 +1,5 @@
 // The tabs that try many things on the same points: all methods, and many values of one setting.
+import { stamp } from "../core/context.js";
 import { ApiError, post } from "../core/api.js";
 import { drawEnd } from "./plane.js";
 import { element, short } from "../core/format.js";
@@ -44,7 +45,7 @@ export function showTrials(run, on) {
 
 /** Asks for one after the other, so that each answer is there at once, also without a server. */
 async function load(what, depends, plans, run, on, show) {
-  const mine = kept[what], key = JSON.stringify(depends);
+  const mine = kept[what], key = JSON.stringify([stamp(), depends]);
   mine.now = { run, on };
   if (mine.key === key) return show(mine, run, on);
   Object.assign(mine, { key, plans, answers: [], drawn: null });

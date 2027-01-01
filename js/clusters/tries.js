@@ -1,4 +1,5 @@
 // The tabs that try many things at once: many starts, and every number of groups.
+import { stamp } from "../core/context.js";
 import { post } from "../core/api.js";
 import { drawSmall, palette } from "./plane.js";
 import { element, short } from "../core/format.js";
@@ -15,7 +16,7 @@ const DEPENDS = {
   counts: ["shape", "narrowest"],
 };
 const MOST = 8;
-const keyOf = (what, plan) => JSON.stringify([...DEPENDS.data, ...DEPENDS[what]].map((name) => plan[name]));
+const keyOf = (what, plan) => JSON.stringify([stamp(), ...[...DEPENDS.data, ...DEPENDS[what]].map((name) => plan[name])]);
 
 /** Fill the tab that is open. `run` is the search on the page, to mark where it stands. */
 export function showTries(run, on) {

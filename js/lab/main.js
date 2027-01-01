@@ -1,6 +1,7 @@
 // The page of all labs. What there is to set, to see and to say comes from the backend: backend/labs.
 import { ApiError, get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
+import { onContext } from "../core/context.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
 import { keyOf } from "./keys.js";
@@ -343,6 +344,7 @@ function connect() {
 showPages();
 // A link to certain settings is there to show them, not the tour.
 const shared = location.hash.length > 1;
+onContext(() => { all.key = null; run(); });
 state.lab = await get(`lab_choices/${name}`).catch((error) => { say(error.message); throw error; });
 state.plan = planOf(state.lab.methods[0].name);
 connect();

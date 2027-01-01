@@ -8,6 +8,9 @@ const PLACES = 60, PULLS = 21;
 export const lowest = (valid) => valid.reduce((best, v, step) => (v !== null && (best === null || v < valid[best]) ? step : best), null);
 const mean = (found) => (typeof found === "number" ? found : found.reduce((a, b) => a + b, 0) / found.length);
 
+/** What the cost has beside all its other terms. */
+const penalty = ({ run }, step) => Math.max(run.cost[step] - run.parts.reduce((sum, part) => sum + (part?.[step] ?? 0), 0), 0);
+
 const checked = (model) => !!model?.curves?.some(({ valid }) => valid);
 
 /** The cost as it was written, taken apart into what is added up in it. */
@@ -31,6 +34,8 @@ export const loss = {
       if (equation) {
         const { run, names } = equation;
         all = equation.weights.map((weight, n) => ({ name: names[n], color: colorOfEquation(n), value: weight ? run.parts[n].map((v, step) => [step, v]) : [], pull: weight ? run.pulls.steps.map((step, i) => [step, run.pulls.each[n][i]]) : [] }));
+        if (equation.data?.on) { const n = all.length; all.push({ name: "data term", color: colorOfEquation(n), value: run.parts[n].map((v, step) => [step, v]), pull: run.pulls.steps.map((step, i) => [step, run.pulls.each[n][i]]) }); }
+        if (equation.l1 || equation.l2) all.push({ name: "penalty", color: colorOfEquation(all.length), value: run.cost.map((v, step) => [step, penalty(equation, step)]), pull: [] });
         return;
       }
       const last = board.last, steps = [...new Set(Array.from({ length: PLACES + 1 }, (_, i) => Math.round((last * i) / PLACES)))];
@@ -85,10 +90,15 @@ export const loss = {
     math(board) {
       const { equation, costs, lossSwitch } = board.model, k = Math.min(board.step, costs.length - 1), rows = board.table.y.length;
       if (equation) {
-        return [{ lead: "Mean squared residual × weight", rows: equation.weights.map((weight, n) => ({
+        const { data, l1, l2 } = equation, row = { bare: false };
+        const beside = [
+          ...(data ? [{ ...row, key: "data", text: data.text, numbers: data.on ? `mean of ${rows} rows` : "off", value: data.on ? equation.run.parts.at(-1)[k] : 0, switch: { on: data.on, turn: () => desk.does.dropLoss({ with_data: !data.on }) } }] : []),
+        ];
+        const held = l1 || l2 ? [{ ...row, key: "penalty", text: [l1 && "lambda_1*abs(w)", l2 && "lambda_2*abs(w)^2"].filter(Boolean).join(" + "), numbers: "", value: penalty(equation, k), switch: { on: true, turn: () => desk.does.dropLoss({ l1: 0, l2: 0 }) } }] : [];
+        return [{ lead: data ? `Cost, step ${k}: data term + mean squared residual × weight` : "Mean squared residual × weight", rows: [...beside, ...equation.weights.map((weight, n) => ({
           key: `equation ${n}`, text: equation.texts[n], numbers: weight ? `${short(weight, 3)} × ${short(equation.run.parts[n][k] / weight, 3)}` : "off", value: weight ? equation.run.parts[n][k] : 0,
           switch: { on: !!weight, turn: () => desk.does.switchEquation(n) }, factor: weight ? { value: weight, set: (v) => desk.does.weighEquation(n, v) } : undefined,
-        })), total: { text: "C", value: costs[k] } }];
+        })), ...held], total: { text: "C", value: costs[k] } }];
       }
       if (desk.settings.look === "split" && checked(board.model)) return splitTerms(board);
       const { program, found } = at(board, k), names = board.model.lossNames();
