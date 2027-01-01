@@ -23,7 +23,7 @@ def test_sixteen_networks_are_shown_and_one_can_be_chosen(page, address):  # noq
     page.wait_for_function("document.getElementById('wall').width > 400")
     settled(page)
     assert colours(page, "wall") > 100
-    assert asked == ["train_many"]
+    assert [one for one in asked if not one.startswith(("js/", "css/"))] == ["train_many"]
     # The first one is the network of the page itself. The last one stands at the lower right.
     assert plan(page)["seed"] == 0
     place = page.evaluate(

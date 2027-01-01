@@ -39,8 +39,8 @@ def lab(browser, address):  # noqa: F811
 def settle(page):
     page.wait_for_timeout(700)
     page.wait_for_function(QUIET, timeout=90_000)
-    page.wait_for_load_state("networkidle")
-    page.wait_for_timeout(700)
+    page.wait_for_timeout(1000)
+    page.wait_for_function(QUIET, timeout=90_000)
 
 
 def change(page, what):

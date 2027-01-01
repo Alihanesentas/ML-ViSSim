@@ -142,12 +142,13 @@ def test_the_interval_says_how_many_rows_it_holds(lab):
     share = float(re.search(r"held ([\d.]+) %", said.inner_text())[1])
     assert 85 < share < 97
     page.locator("[data-screen=interval] select").nth(1).select_option("exact")
-    page.wait_for_function("desk.open[0].settings.way === 'exact'")
+    way = "desk.open.find(({ kind }) => kind.name === 'interval').settings.way"
+    page.wait_for_function(f"{way} === 'exact'")
     expect(said).to_contain_text("of 500 new rows")
     expect(page.locator("[data-screen=maths]")).to_contain_text("width")
     # For a model that is bent in its weights there is no formula, and the other way takes over.
     page.evaluate("page.acts.dropLoss({ formula: 'w0*tanh(w1*x1) + w2*x2 + w3*x3' })")
-    page.wait_for_function("desk.open[0].settings.way === 'cross'", timeout=30_000)
+    page.wait_for_function(f"{way} === 'cross'", timeout=30_000)
     expect(said).to_contain_text("of 500 new rows")
 
 

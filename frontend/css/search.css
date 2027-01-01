@@ -13,3 +13,8 @@
 .search .found { flex: none; }
 .search .found p { margin: 0 0 4px; }
 .search .found button { height: 30px; min-height: 0; padding: 0 14px; }
+@container (max-width: 560px) {
+  .search { overflow-y: auto; }
+  .search .asked { max-height: none; overflow: visible; }
+  .search .drawn { flex: none; height: 220px; }
+}

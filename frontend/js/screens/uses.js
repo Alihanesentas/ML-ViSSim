@@ -60,6 +60,14 @@ const KINDS = {
 
 const PAGES = { curves: "curve", twice: "curve", formula: "curve", borders: "classes", network: "classes", asking: "classes", flow: "classes", clusters: "plane", nearness: "plane", unusual: "plane", making: "plane", diffusion: "plane", gan: "plane", dimensions: "many", forecast: "series", law: "motion" };
 
+/** What each of them measures, in a line for the library. */
+export const ABOUT = {
+  curves: "Gaussian process, Bayesian regression, ridge, lasso, SVR or boosting, with the error on held-out rows.", twice: "Training and held-out error against the number of neurons.", formula: "Genetic programming: the formula with the lowest error.",
+  borders: "Decision boundary, margin and held-out accuracy of ten classifiers.", network: "An MLP on your classes: activations, gradients and loss per epoch.", asking: "Accuracy against the number of labels, by query strategy.", flow: "Trajectories of your rows through a neural ODE or a residual network.",
+  clusters: "k-means, Gaussian mixture or DBSCAN step by step, with inertia and silhouette.", nearness: "Agglomerative, mean-shift and spectral clustering.", unusual: "Outlier scores: isolation forest, local outlier factor, robust Gaussian.",
+  making: "Density of your rows: normalizing flow, VAE or kernels, with the log-likelihood.", diffusion: "A diffusion model trained on your rows, and samples from it.", gan: "A GAN trained on your rows, and samples from it.",
+  dimensions: "t-SNE, UMAP, PCA, a self-organizing map or an autoencoder, with the share of neighbours kept.", forecast: "ARIMA, exponential smoothing or regression, with the error of every forecast.", law: "Sparse regression on derivatives: the differential equation behind a series.",
+};
 const FITS = { classes: "Logistic regression", many: "Friedman function, ten features", series: "Damped oscillation", motion: "Damped oscillation" };
 /** The example with data for a page, for whoever opens the page before there are any. */
 export const exampleFor = (name) => FITS[PAGES[name]] ?? "Sine model, Adam and particle swarm";
