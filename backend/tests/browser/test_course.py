@@ -77,5 +77,6 @@ def test_the_bar_of_the_lab_is_the_cost_of_its_runs(page, address):  # noqa: F81
     # A run that is changed in its middle cuts the bar, and the one without the change is below.
     page.evaluate("page.go(80)")
     page.locator("#step-in").click()
-    page.wait_for_function(f"({STRIPS})().length === 4", timeout=60_000)
     assert bar.evaluate("(bar) => bar.style.getPropertyValue('--cut')") == "40%"
+    page.locator("#weights input[type=range]").first.press("ArrowRight")
+    page.wait_for_function(f"({STRIPS})().length === 4", timeout=60_000)

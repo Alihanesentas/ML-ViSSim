@@ -27,6 +27,8 @@ a:hover { text-decoration-color: currentColor; }
 
 /* A section is the text and its picture. Both end at the same seam. */
 article { padding: 26px 40px 34px; background: var(--panel); }
+/* One chapter has the name of the bar of the players. */
+main > #time { order: 0; width: auto; height: auto; margin: 0; flex: none; background: var(--panel); }
 article h2 { margin: 0 0 14px; font: 500 clamp(32px, 3.3vw, 46px)/1.06 var(--large); letter-spacing: -.012em; }
 article > p, article > ul { max-width: 40em; }
 article section { display: grid; grid-template-columns: minmax(0, 40em) minmax(200px, 400px); justify-content: space-between; gap: 0 40px; margin: 0 -40px; padding: 26px 40px 14px; border-top: 1px solid var(--line); scroll-margin-top: 0; }

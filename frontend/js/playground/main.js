@@ -233,6 +233,7 @@ function showTurn() {
   showWeights();
   showWalkers();
   stepLab();
+  if (state.result) showWay(state);
 }
 
 // ---- One model against the one before: a column that another screen has found, or a term that is switched off
