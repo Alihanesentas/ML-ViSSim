@@ -24,8 +24,11 @@ const files = () => {
   return name === "lab" ? ["common", "lab", `labs/${lab ?? "curves"}`] : [name];
 };
 const file = async (name) => {
-  const answer = await fetch(new URL(`${name}.json`, ROOT));
-  return answer.ok ? answer.json() : {};
+  // Without these words a page still works, for example when the connection is lost.
+  try {
+    const answer = await fetch(new URL(`${name}.json`, ROOT));
+    return answer.ok ? await answer.json() : {};
+  } catch { return {}; }
 };
 async function read(name) {
   const { use = [], ...own } = await file(name);
