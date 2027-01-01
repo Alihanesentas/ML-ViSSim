@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: {part: [desk, light, tablet, phone, small, side]}
+      matrix: {part: [desk, light, tablet, phone, small, side, film-desk, film-phone]}
     env: {PART: "${{ matrix.part }}"}
     steps:
       - uses: actions/checkout@v4
@@ -16,3 +16,17 @@ jobs:
       - run: pip install -r backend/requirements-browser.txt pillow
       - run: playwright install --with-deps chromium && (command -v ffmpeg || sudo apt-get install -y ffmpeg) > /dev/null
       - run: python .github/shots.py
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: {what: ["tests/browser/test_intro_page.py", "tests/browser/test_descent_page.py tests/browser/test_descent_phone.py", "tests/browser/test_guide_page.py tests/browser/test_first_visit.py tests/browser/test_look.py", "tests/unit/test_intro_example.py tests/unit/test_gallery.py tests/unit/test_guide.py tests/unit/test_web_client.py tests/unit/test_preview.py"]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
+      - run: pip install -r backend/requirements-dev.txt -r backend/requirements-browser.txt ruff
+      - run: playwright install --with-deps chromium --only-shell
+      - run: cd backend && (ruff check . ; ruff format --diff .) 2>&1 | sed "s/^/FMT:/"
+      - run: cd backend && set -o pipefail && python -m pytest -q ${{ matrix.what }} 2>&1 | sed "s/^/CHECK T /"

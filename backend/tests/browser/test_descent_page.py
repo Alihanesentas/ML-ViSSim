@@ -1,7 +1,5 @@
 """Gradient descent, step by step: whoever scrolls sees a line learn, and all of it is worked out on the page."""
 
-import re
-
 import pytest
 from playwright.sync_api import expect
 from test_page import address, browser  # noqa: F401
@@ -92,14 +90,3 @@ def test_it_goes_through_every_topic_and_names_all_simulations(story):
     words = [story.locator("section").nth(k).inner_text() for k in (8, 9)]
     assert words[0].startswith("The other simulations") and words[1].startswith("Labs")
     assert not any(str(count) in "".join(words) for count in (len(seen), labs, len(seen) - labs))
-
-
-def test_the_bare_address_leads_there_once(browser, address):  # noqa: F811
-    page = browser.new_context().new_page()
-    page.goto(address)
-    expect(page).to_have_url(re.compile("gradient-descent.html$"))
-    expect(page.locator("body")).to_have_attribute("data-part", "1")
-    page.goto(address)
-    expect(page).to_have_url(re.compile(r"/playground\.html(#.*)?$"))
-    page.wait_for_function("!document.body.hasAttribute('aria-busy')")
-    page.context.close()

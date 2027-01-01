@@ -88,8 +88,8 @@ export function screensOf(data, { again }) {
         line(["Squared error"], says(start.data), says(end.data)),
         ...(box.checked ? [line(["Equation"], says(start.equation), says(end.equation))] : []),
         Object.assign(line(["Cost"], says(start.cost), says(end.cost)), { className: "sum" }),
-        element("tr", { class: "apart check" }, element("td"), ...cells("th", ["Derived", "Differences"])),
-        ...["a", "b"].map((name, k) => Object.assign(line(["∂cost/∂", i(name), " at the start"], says(gradient[k]), says(differences[k])), { className: "check" })),
+        element("tr", { class: "apart exact" }, element("td"), ...cells("th", ["Derived", "Differences"])),
+        ...["a", "b"].map((name, k) => Object.assign(line(["∂cost/∂", i(name), " at the start"], says(gradient[k]), says(differences[k])), { className: "exact" })),
       );
     };
     box.addEventListener("change", draw);
