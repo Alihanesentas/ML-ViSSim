@@ -130,6 +130,16 @@ def test_two_tabs_write_into_the_same_experiments(lab):
     run(other, {"l2": 0.2})
     page.wait_for_function(f"{RUNS}.length === 3")
     assert page.evaluate(f"{RUNS}.map(({{ id }}) => id)") == [1, 2, 3]
+    # Also what the other tab has written a moment ago, before this one was told.
+    told = page.evaluate(
+        """() => {
+            const key = "lab-experiments", all = JSON.parse(localStorage.getItem(key));
+            localStorage.setItem(key, JSON.stringify([...all, { ...all[0], id: 4, sign: "new" }]));
+            page.acts.journal.note(1, "first");
+            return page.acts.journal.entries.map(({ id }) => id);
+        }"""
+    )
+    assert told == [1, 2, 3, 4]
     other.close()
 
 

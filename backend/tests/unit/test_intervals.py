@@ -161,6 +161,15 @@ def test_a_long_table_is_judged_by_rows_from_all_of_it():
     assert told["inside"] / told["rows"] == pytest.approx(LEVEL, abs=0.02)
 
 
+def test_a_rare_class_is_not_lost_in_a_long_table():
+    count = 3 * intervals.MOST
+    y = np.zeros(count)
+    y[[7, count // 2]] = 1
+    some = intervals._some(Rows({"x": np.arange(count, dtype=float)}, y))
+    assert some.size == intervals.MOST and some.y.sum() >= 1
+    assert some.columns["x"].max() > 0.99 * count
+
+
 def test_the_page_says_what_an_interval_cannot_be_made_of(client):
     data = {"kind": "table", "content": "", "target": "price", "share": 0.1, "scaled": False}
     body = {

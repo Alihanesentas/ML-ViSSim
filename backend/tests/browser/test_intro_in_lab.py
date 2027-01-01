@@ -71,6 +71,10 @@ def test_an_equation_is_one_more_term_of_the_same_cost(sine):
     expect(page.locator("#scaled")).not_to_be_checked()
     expect(page.locator("#scaled")).to_be_disabled()
     assert costs(page, 0) == pytest.approx([with_law["start"]["cost"]] * 2)
+    # Every screen has the columns as they are in the table, too.
+    ends = [min(SHOWN["x"]), max(SHOWN["x"])]
+    assert abs(page.evaluate("desk.board.table.spans.x[0]") - ends[0]) < 0.1
+    assert abs(page.evaluate("desk.board.table.spans.x[1]") - ends[1]) < 0.1
     assert page.evaluate("page.state.plan.formula") == "a * sin(b * x)"
     page.click("#fold")
     line = page.locator("#small-formula .of-cost")
