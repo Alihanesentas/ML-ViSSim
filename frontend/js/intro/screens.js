@@ -88,9 +88,8 @@ export function screensOf(data, { again }) {
         line(["Squared error"], says(start.data), says(end.data)),
         ...(box.checked ? [line(["Equation"], says(start.equation), says(end.equation))] : []),
         Object.assign(line(["Cost"], says(start.cost), says(end.cost)), { className: "sum" }),
-        element("tr", { class: "apart" }, element("td"), ...cells("th", ["Derived", "Differences"])),
-        line(["∂cost/∂", i("a"), " at the start"], says(gradient[0]), says(differences[0])),
-        line(["∂cost/∂", i("b"), " at the start"], says(gradient[1]), says(differences[1])),
+        element("tr", { class: "apart check" }, element("td"), ...cells("th", ["Derived", "Differences"])),
+        ...["a", "b"].map((name, k) => Object.assign(line(["∂cost/∂", i(name), " at the start"], says(gradient[k]), says(differences[k])), { className: "check" })),
       );
     };
     box.addEventListener("change", draw);
@@ -127,8 +126,8 @@ export function screensOf(data, { again }) {
 
   // ---- Two algorithms
   function algorithms() {
-    const last = 60, lines = runs.map(({ cost }, k) => ({ name: ["Adam", "Particle swarm"][k], color: color([ADAM, SWARM][k]), points: cost.slice(0, last + 1).map((v, n) => [n, v]) }));
-    return { last, pace: 90, show(time) {
+    const last = runs[0].cost.length - 1, lines = runs.map(({ cost }, k) => ({ name: ["Adam", "Particle swarm"][k], color: color([ADAM, SWARM][k]), points: cost.slice(0, last + 1).map((v, n) => [n, v]) }));
+    return { last, pace: 60, show(time) {
       const step = Math.floor(time);
       plot($("both").querySelector("svg"), {
         x: { title: "x", range: [-REACH, REACH] }, y: { title: "y", range: [-3, 3] },
@@ -143,23 +142,23 @@ export function screensOf(data, { again }) {
   // ---- Every model on the same folds
   function folds() {
     const svg = $("rivals").querySelector("svg"), { folds: all, test } = data.compared;
-    const list = all.map(({ name, label, errors }) => ({ own: name === "own", label: label || "a sin(b x), particle swarm", errors, mean: mean(errors) })).sort((a, b) => a.mean - b.mean);
+    const list = all.map(({ name, label, errors }) => ({ own: name === "own", label: label || "Own model", errors, mean: mean(errors) })).sort((a, b) => a.mean - b.mean);
     $("final").textContent = short(test, 2);
     const draw = () => {
       const wide = svg.clientWidth, high = svg.clientHeight;
       if (wide < 80 || high < 60) return;
-      const narrow = wide < 560, left = narrow ? 8 : Math.min(230, wide * 0.3), right = wide - 52, foot = high - 34, most = Math.max(...list.flatMap(({ errors }) => errors)) * 1.04;
+      const left = Math.min(230, Math.max(wide * 0.3, 156)), right = wide - 46, foot = high - 30, most = Math.max(...list.flatMap(({ errors }) => errors)) * 1.04;
       const x = (v) => left + ((right - left) * v) / most, tall = foot / list.length;
       svg.setAttribute("viewBox", `0 0 ${wide} ${high}`);
       svg.replaceChildren(
         ...[0, 0.5, 1, 1.5].filter((v) => v < most).flatMap((v) => [drawing("line", { class: "rule", x1: x(v), x2: x(v), y1: 0, y2: foot }), drawing("text", { x: x(v), y: foot + 15, "text-anchor": v ? "middle" : "start" }, String(v))]),
         drawing("text", { class: "title", x: right, y: high - 3, "text-anchor": "end" }, "RMSE"),
         ...list.flatMap(({ own, label, errors, mean: middle }, k) => {
-          const y = tall * (k + (narrow ? 0.72 : 0.5)), tone = color(own ? SWARM : "--soft");
+          const y = tall * (k + 0.5), tone = color(own ? SWARM : "--soft");
           return [
-            drawing("text", { class: own ? "own" : "", x: narrow ? left : 0, y: narrow ? tall * (k + 0.38) : y + 4 }, label),
+            drawing("text", { class: own ? "own" : "", x: 0, y: y + 4 }, label),
             ...errors.map((v) => drawing("circle", { cx: x(v), cy: y, r: 3.4, style: `fill:${tone}`, opacity: 0.55 })),
-            drawing("line", { class: "mean", x1: x(middle), x2: x(middle), y1: y - 7, y2: y + 7 }),
+            drawing("line", { class: "mean", x1: x(middle), x2: x(middle), y1: y - Math.min(7, tall * 0.4), y2: y + Math.min(7, tall * 0.4) }),
             drawing("text", { class: own ? "own" : "", x: wide, y: y + 4, "text-anchor": "end" }, middle.toFixed(2)),
           ];
         }),

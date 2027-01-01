@@ -40,8 +40,8 @@
   <section data-name="Data">
     <div class="desk beside">
       <div class="screen" id="table"><header><h2>Table</h2><p>120 rows</p></header><div class="body"><table><thead><tr><th scope="col"></th><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody></tbody></table></div></div>
-      <div class="screen" id="rows"><header><h2>Data</h2></header><div class="body"><svg role="img" aria-label="The 120 rows, coloured by training, validation and test"></svg></div></div>
-      <div class="screen" id="split"><div class="body"><div class="bar"><i class="train"></i><i class="validation"></i><i class="test"></i></div><ul><li class="train">Train 60 %, 72 rows</li><li class="validation">Validation 20 %, 24 rows</li><li class="test">Test 20 %, 24 rows</li></ul></div></div>
+      <div class="screen" id="rows"><header><h2>Data</h2></header><div class="body"><svg id="rows-plot" role="img" aria-label="The 120 rows, coloured by training, validation and test"></svg></div></div>
+      <div class="screen" id="split"><div class="body"><div class="bar"><i class="train"></i><i class="validation"></i><i class="test"></i></div><ul><li>Train<b>72</b></li><li>Validation<b>24</b></li><li>Test<b>24</b></li></ul></div></div>
     </div>
     <div class="words">
       <h2>Your data</h2>
@@ -54,23 +54,23 @@
     <div class="desk">
       <div class="screen" id="formulas"><header><h2>Model and cost</h2></header><div class="body"><dl>
         <dt>Model</dt><dd><i>p</i> = <i>a</i> sin(<i>b</i> <i>x</i>)</dd>
-        <dt>Cost</dt><dd>mean of (<i>p</i> − <i>y</i>)² / 2<span class="law"> + 0.1 (<i>p″</i> + 2.89 <i>p</i>)²</span></dd>
-        <dt class="law">Equation</dt><dd class="law"><i>p″</i> + 2.89 <i>p</i> = 0, weight 0.1</dd>
+        <dt>Cost</dt><dd>mean of (<i>p</i> − <i>y</i>)² / 2<span class="law"> + 0.2 (<i>p″</i> + 2.89 <i>p</i>)²</span></dd>
+        <dt class="law once">Equation</dt><dd class="law once"><i>p″</i> + 2.89 <i>p</i> = 0, weight 0.2</dd>
       </dl></div></div>
       <div class="screen" id="math"><header><h2>Math</h2><p>72 training rows</p></header><div class="body"><table></table></div></div>
     </div>
     <div class="words">
       <h2>Model and cost as formulas</h2>
       <p>Write both as you would on paper. Names that are not columns become weights, here <i>a</i> and <i>b</i>. The gradient is derived from the formula and checked against finite differences.</p>
-      <p>A differential equation can be a further term of the same cost.</p>
+      <p class="spare">A differential equation can be a further term of the same cost.</p>
       <label class="tick"><input type="checkbox" id="law" checked> Add <span><i>p″</i> + 2.89 <i>p</i> = 0</span> to the cost</label>
     </div>
   </section>
 
   <section data-name="Screens">
     <div class="desk bench">
-      <div class="screen" id="along"><header><h2>Features</h2><p></p></header><div class="body"><svg role="img" aria-label="The training rows and the prediction along x"></svg></div></div>
-      <div class="screen" id="loss"><header><h2>Loss</h2><p></p></header><div class="body"><svg role="img" aria-label="The cost of the training and validation rows by step"></svg></div></div>
+      <div class="screen" id="along"><header><h2>Features</h2><p></p></header><div class="body"><svg id="along-plot" role="img" aria-label="The training rows and the prediction along x"></svg></div></div>
+      <div class="screen" id="loss"><header><h2>Loss</h2><p></p></header><div class="body"><svg id="loss-plot" role="img" aria-label="The cost of the training and validation rows by step"></svg></div></div>
       <div class="screen" id="values"><header><h2>Math</h2><p></p></header><div class="body"><p class="now"></p><table></table></div></div>
     </div>
     <div class="words">
@@ -86,26 +86,26 @@
 
   <section data-name="Algorithms">
     <div class="desk stacked">
-      <div class="screen" id="both"><header><h2>Features</h2><p><i class="adam">Adam</i><i class="swarm">Particle swarm</i></p></header><div class="body"><svg role="img" aria-label="The prediction of both algorithms along x"></svg></div></div>
-      <div class="screen" id="costs"><header><h2>Loss</h2><p></p></header><div class="body"><svg role="img" aria-label="The cost of both algorithms by step"></svg></div></div>
+      <div class="screen" id="both"><header><h2>Features</h2><p><i class="adam">Adam</i><i class="swarm">Particle swarm</i></p></header><div class="body"><svg id="both-plot" role="img" aria-label="The prediction of both algorithms along x"></svg></div></div>
+      <div class="screen" id="costs"><header><h2>Loss</h2><p></p></header><div class="body"><svg id="costs-plot" role="img" aria-label="The cost of both algorithms by step"></svg></div></div>
     </div>
     <div class="words">
       <h2>Several algorithms on one cost</h2>
       <p>Both start at <i>a</i> = 1, <i>b</i> = 0.5. Adam follows the gradient into a local minimum with a cost of 1.19. The particle swarm tries twelve places per step and finds the sine, with a cost of 0.03.</p>
-      <p>The lab has gradient methods, second-order methods, swarms and evolution, and takes an update rule of your own.</p>
+      <p class="spare">The lab has gradient methods, second-order methods, swarms and evolution, and takes an update rule of your own.</p>
     </div>
   </section>
 
   <section data-name="Comparison">
     <div class="desk">
-      <div class="screen" id="rivals"><header><h2>Cross-validation</h2><p>RMSE of five folds, mean marked</p></header><div class="body"><svg role="img" aria-label="The error of every model in five folds"></svg></div></div>
+      <div class="screen" id="rivals"><header><h2>Cross-validation</h2><p>RMSE of five folds, mean marked</p></header><div class="body"><svg id="rivals-plot" role="img" aria-label="The error of every model in five folds"></svg></div></div>
     </div>
     <div class="words">
       <h2>Comparison with other models</h2>
       <p>Every model learns from the same four fifths of the 96 training and validation rows and is scored on the rest, five times.</p>
       <p>The 24 test rows take no part in the choice. They score the chosen model once: RMSE <b id="final"></b>, with a noise of 0.25 in the data.</p>
       <p class="actions"><a class="first" href="playground.html">Open the lab</a><a href="simulations.html">All simulations</a><a href="guide.html">Guide</a></p>
-      <p class="maker">made by <a href="https://github.com/Alihanesentas">relatone</a></p>
+      <p class="maker spare">made by <a href="https://github.com/Alihanesentas">relatone</a></p>
     </div>
   </section>
 </div>

@@ -29,7 +29,7 @@ body { --page: var(--panel); display: grid; grid-template: auto minmax(0, 1fr) a
 .maker { color: var(--soft); font-size: 15px; }
 .tick { display: flex; align-items: center; gap: 10px; margin-top: 22px; min-height: 44px; cursor: pointer; }
 .tick input { width: 18px; height: 18px; margin: 0; }
-.choice { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0 0 12px; padding: 0; border: 0; }
+.choice { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0 0 12px; padding: 0; border: 0 !important; }
 .choice legend { float: left; width: 100%; margin: 0 0 4px; padding: 0; color: var(--soft); font-size: 14px; font-weight: 400; }
 .choice label { cursor: pointer; }
 .choice input { position: absolute; width: 1px; opacity: 0; }
@@ -79,13 +79,14 @@ body { --page: var(--panel); display: grid; grid-template: auto minmax(0, 1fr) a
 .test { --part: var(--run-1); }
 #split .bar { display: grid; grid-template-columns: 60fr 20fr 20fr; height: 8px; }
 #split .bar i { background: var(--part); }
+#split li b { margin-left: 8px; font-weight: 600; }
 #split ul { display: grid; grid-template-columns: 60fr 20fr 20fr; margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
 
 /* Formulas and their numbers */
 #formulas .body { margin: 22px 28px 24px; }
 #formulas dl { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: baseline; gap: 14px 12px; margin: 0; }
 #formulas dt { color: var(--soft); font-size: 14px; }
-#formulas dd { margin: 0; font: clamp(20px, 2vw, 30px)/1.25 var(--large); }
+#formulas dd { margin: 0; text-align: left; font: clamp(20px, 2vw, 30px)/1.25 var(--large); }
 #formulas [hidden] { display: none; }
 :is(#math, #values) .body { margin: 12px 28px; font-variant-numeric: tabular-nums; }
 :is(#math, #values) :is(th, td) { padding: 5px 0; border-bottom: 1px solid var(--grid); text-align: right; font-weight: 400; }
@@ -134,14 +135,16 @@ body { --page: var(--panel); display: grid; grid-template: auto minmax(0, 1fr) a
 @media (max-width: 760px) {
   .desk.beside { grid-template-columns: 148px minmax(0, 1fr); }
   .desk.bench { grid-template: minmax(0, 1.2fr) minmax(0, 1fr) auto / minmax(0, 1fr); }
-  #values, #split li::first-line { display: none; }
+  #values, .once { display: none; }
+  #split ul { grid-template-columns: 1fr 104px 62px; }
+  #split li:nth-child(2) { text-align: center; }
   .screen header { min-height: 28px; padding: 0 12px; }
   .screen .body { margin: 6px 10px 8px; }
   #table table, #split ul { font-size: 13px; }
   #table :is(th, td) { padding: 1px 2px; }
   #formulas .body { margin: 10px 16px 12px; }
-  #formulas dl { grid-template-columns: 66px minmax(0, 1fr); gap: 6px 8px; }
-  #formulas dd { font-size: 18px; }
+  #formulas dl { grid-template-columns: 46px minmax(0, 1fr); gap: 4px 6px; }
+  #formulas dd { font-size: clamp(15px, 4.3vw, 18px); white-space: nowrap; }
   #math .body { margin: 2px 16px; font-size: 14px; }
   #math :is(th, td) { padding: 2px 0; }
   .apart > * { padding-top: 6px !important; }
@@ -151,11 +154,18 @@ body { --page: var(--panel); display: grid; grid-template: auto minmax(0, 1fr) a
   .choice span { min-height: 42px; justify-content: center; padding: 0 8px; font-size: 15px; }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .actions a:not(#none) { width: auto; height: auto; margin: 0; padding: 10px 14px; background: var(--field); text-align: center; text-decoration: none; }
+  .actions a:not(#none, .first) { grid-column: auto; }
   .actions .first:not(#none) { background: var(--press); color: var(--on-press); }
   .actions:has(:nth-child(3)) .first { grid-column: 1 / -1; }
   .maker { margin: 8px 0 0 !important; }
   #rivals text { font-size: 13px; }
   #turn { padding-bottom: env(safe-area-inset-bottom); }
+}
+/* A short one has no room for everything. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .check, .spare { display: none; }
+  .words { padding-top: 10px; }
+  #rivals text { font-size: 12px; }
 }
 /* A phone on its side */
 @media (max-height: 480px) and (orientation: landscape) {
@@ -177,6 +187,7 @@ body { --page: var(--panel); display: grid; grid-template: auto minmax(0, 1fr) a
   .desk.bench { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
   .desk.bench :is(#loss, #values), .desk.stacked #costs { display: none; }
   .desk.stacked { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .spare, .once { display: none; }
   #formulas .body { margin: 6px 14px; }
   #formulas dl { gap: 2px 8px; }
   #formulas dd { font-size: 17px; }

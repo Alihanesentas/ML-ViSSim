@@ -28,7 +28,7 @@ COSTS = {"squared": "(p - y)^2 / 2", "absolute": "abs(p - y)"}
 START = {"a": 1.0, "b": 0.5, "c": 0.0}
 ADAM, SWARM = ("Adam", {"learning_rate": 0.05}), ("ParticleSwarm", {})
 # 2.89 is 1.7 squared, as in the rule the rows are made with.
-EQUATION, WEIGHT = "p'' + 2.89 p = 0", 0.1
+EQUATION, WEIGHT = "p'' + 2.89 p = 0", 0.2
 RIVALS = ["vectors", "forest", "neighbours", "network", "tree", "polynomial", "linear", "guess"]
 
 
