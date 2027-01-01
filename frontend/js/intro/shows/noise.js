@@ -1,4 +1,4 @@
-// Points on their way from noise to a butterfly, one place for every step of a trained network.
+// Points on their way from noise to a heart, one place for every step of a trained network.
 import { between, flat, ink, inside, unpacked } from "../picture.js";
 
 const REACH = 1.4, TRAIL = 2.6;

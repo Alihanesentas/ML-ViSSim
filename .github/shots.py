@@ -39,9 +39,7 @@ with sync_playwright() as p:
     elif what == "film-phone":
         g = open_(412, 780, motion="no-preference", touch=True, sharp=2, record_video_dir="/tmp/v", record_video_size={"width": 412, "height": 780})
         for k in range(1, N):
-            g.wait_for_timeout([0, 5000, 4600, 4600, 2600, 7500, 5200, 4600, 5400, 5000][k])
-            if k == 4:
-                for v in ("mixture", "density"): g.locator(f"input[value={v}] + span").tap(); g.wait_for_timeout(5200)
+            g.wait_for_timeout([0, 5000, 5000, 5500, 14500, 8500, 6500, 6000, 7500, 6500][k])
             swipe(g, 250, 14); g.wait_for_timeout(500)
         g.wait_for_timeout(3500); done("phone.mp4", g)
     elif what == "probe":
@@ -54,6 +52,19 @@ with sync_playwright() as p:
                 f("touchStart", w * .85)
                 for k in range(1, 13): f("touchMove", w * .85 - w * .62 * k / 12); g.wait_for_timeout(16)
                 f("touchEnd"); g.wait_for_timeout(900); print("CHECK", w, yy, g.evaluate("log.splice(0).join(' ')"))
+    elif what.startswith("shape-"):
+        sys.path.insert(0, str(root / "backend")); os.chdir(root / "backend"); import json
+        from tests.unit import record_slides as r
+        r.HEART = {"shape": what[6:]}; d = r.noise(); print("CHECK", what, d["trained"]); put(what + ".json", json.dumps(d).encode())
+    elif what == "why":
+        g = open_(412, 780, motion="no-preference", touch=True, sharp=2.6); c = g.context.new_cdp_session(g); c.send("Emulation.setCPUThrottlingRate", {"rate": 4}); c.send("Profiler.enable")
+        for k in range(1, 5): swipe(g, 250); g.wait_for_timeout(900)
+        for k in range(5, 8):
+            c.send("Profiler.start"); g.wait_for_timeout(4000); r = c.send("Profiler.stop")["profile"]; names = {n["id"]: n for n in r["nodes"]}; took = {}
+            for i, d in zip(r["samples"], r["timeDeltas"]):
+                f = names[i]["callFrame"]; key = f["functionName"] + " " + f["url"].split("/")[-1] + ":" + str(f["lineNumber"]); took[key] = took.get(key, 0) + d / 1000
+            print("CHECK why", k, [(a, round(b)) for a, b in sorted(took.items(), key=lambda x: -x[1])[:9]], "worst", max(r["timeDeltas"]) / 1000)
+            swipe(g, 250); g.wait_for_timeout(500)
     elif what == "pace":
         g = open_(412, 780, motion="no-preference", touch=True, sharp=2.6); c = g.context.new_cdp_session(g); c.send("Emulation.setCPUThrottlingRate", {"rate": 4})
         START = "() => { window.gaps = []; let last = performance.now(); window.on = true; const t = (ms) => { gaps.push(ms - last); last = ms; if (on) requestAnimationFrame(t); }; requestAnimationFrame(t); }"

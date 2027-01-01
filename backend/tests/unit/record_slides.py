@@ -141,7 +141,7 @@ def digits() -> dict:
 
 
 # The other three go through the interface of the backend, as the pages of these simulations do.
-BUTTERFLY, WALK = {"shape": "butterfly"}, {"kind": "ddim", "walk_steps": 40, "points": 800}
+HEART, WALK = {"shape": "heart"}, {"kind": "ddim", "walk_steps": 40, "points": 800}
 BERLIN = {"method": "system", "map": "berlin"}
 SPRING = {
     "text": "u'' + 0.6u' + 4u = 0\nu(0) = 1\nu'(0) = 0",
@@ -185,7 +185,7 @@ def spring() -> dict:
 
 def noise() -> dict:
     """Points on their way from noise to a shape, one frame for every step of the network."""
-    job = post("/begin_diffusion", **BUTTERFLY)
+    job = post("/begin_diffusion", **HEART)
     while job["state"] == "learning":
         job = post("/train_diffusion", id=job["id"])
     walk = post("/walk_diffusion", id=job["id"], moment=len(job["moments"]) - 1, **WALK)

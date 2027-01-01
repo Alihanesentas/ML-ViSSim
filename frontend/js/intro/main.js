@@ -24,6 +24,8 @@ const host = (k) => ({
   frame: slides[k].querySelector(".picture"), chosen: () => slides[k].querySelector(":checked")?.value,
   data: (name) => (data[name] ??= fetch(`assets/intro/${name}.json`).then((answer) => answer.json())),
   redraw: () => shows[k]?.at(parts[k]),
+  /** Marks another choice as the one that is shown, without choosing it. */
+  mark: (value) => { const box = slides[k].querySelector(`input[value=${value}]`); if (!box.checked) box.checked = true; },
 });
 const parts = slides.map(() => 0);
 function prepare(k) {
@@ -45,7 +47,7 @@ function put(k, part) {
 // ---- Where one is
 
 const marks = slides.map(({ dataset }, k) => element("button", { type: "button", "aria-label": `Slide ${k + 1}: ${dataset.name}`, onclick: () => { take(); go(k); } }, element("i"), element("span", {}, dataset.name)));
-$("parts").append(...marks);
+$("marks").append(...marks);
 let now = -1, goal = 0, still = true, auto = !calm(), running = false;
 
 function go(k, smooth = !calm()) {

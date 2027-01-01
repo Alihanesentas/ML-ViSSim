@@ -42,7 +42,7 @@ export default async function network({ frame, data, chosen, redraw }) {
       seen = Math.round(time);
       const says = networkOf(sizes, now), one = rgb("--run-1"), two = rgb("--run-2"), { pen, wide, high, top } = sheet;
       sheet.clear();
-      const scale = (Math.min(wide, high - top) * 0.5) / REACH, step = wide * high > 4e5 ? 9 : 6;
+      const scale = (Math.min(wide, high - top) * 0.5) / REACH, step = wide * high > 4e5 ? 10 : 8;
       const [cx, cy] = field(sheet, { scale, step, soft: true }, (a, b, to, at) => {
         const sure = Math.tanh(says(a, b) / 2), [r, g, blue] = sure > 0 ? two : one;
         to[at] = r; to[at + 1] = g; to[at + 2] = blue; to[at + 3] = 150 * Math.abs(sure) ** 0.8;

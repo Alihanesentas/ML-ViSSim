@@ -14,9 +14,10 @@ function likely({ centres, spreads, shares }) {
   return (x, y) => { let best = 0, most = -Infinity; told.forEach(({ cx, cy, a, b, c, lead }, k) => { const u = x - cx, v = y - cy, much = lead - 0.5 * (c * u * u - 2 * b * u * v + a * v * v); if (much > most) [best, most] = [k, much]; }); return best; };
 }
 
-export default async function clusters({ frame, data, chosen, redraw }) {
+export default async function clusters({ frame, data, mark, redraw }) {
   const all = await data("clusters"), { points } = all, sheet = flat(frame, redraw);
-  let method = chosen(), told = "";
+  const ORDER = ["means", "mixture", "density"];
+  let method = null, told = "";
   const spread = (scale, owner) => {
     const tones = COLORS.map(rgb);
     return field(sheet, { scale, step: 4, soft: true }, (x, y, to, at) => { const [r, g, b] = tones[owner(x, y)]; to[at] = r; to[at + 1] = g; to[at + 2] = b; to[at + 3] = 42; });
@@ -64,14 +65,17 @@ export default async function clusters({ frame, data, chosen, redraw }) {
     },
   };
   return {
-    seconds: 6.5, choose(one) { method = one; },
-    at(part) {
+    // Nobody has chosen a method yet: all three play, one after the other.
+    get seconds() { return method ? 6 : 14; }, choose(one) { method = one; },
+    at(whole) {
+      const turn = Math.min(Math.floor(whole * 3), 2), now = method ?? ORDER[turn], part = method ? whole : inside((whole * 3 - turn) * 1.25);
+      if (!method) mark(now);
       sheet.clear();
-      const { pen, wide, high, top } = sheet, scale = (Math.min(wide, high - top) * 0.5) / REACH, { cx, cy, groups, more } = draw[method](part, scale);
+      const { pen, wide, high, top } = sheet, scale = (Math.min(wide, high - top) * 0.5) / REACH, { cx, cy, groups, more } = draw[now](part, scale);
       const px = (x) => cx + x * scale, py = (y) => cy - y * scale;
-      if (method === "mixture") more(pen, px, py);
+      if (now === "mixture") more(pen, px, py);
       points.forEach(([x, y], n) => { pen.fillStyle = groups[n] < 0 ? ink("--soft", 0.55) : ink(COLORS[groups[n]]); sheet.dot(px(x), py(y), 3.6); });
-      if (method !== "mixture") more(pen, px, py);
+      if (now !== "mixture") more(pen, px, py);
     },
     told: () => told,
   };
