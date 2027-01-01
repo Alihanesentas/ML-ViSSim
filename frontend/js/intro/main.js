@@ -64,7 +64,7 @@ function prepare(k) {
     if (hold) views[k] = new View(slides[k].querySelector(".picture"), hold, () => { if (!running || k !== now) shows[k]?.at(parts[k]); });
     shows[k] = await make(host(k));
     const show = shows[k], call = (name) => show[name] && ((...given) => show[name](...given));
-    if (show.knobs || show.sum || show.chart) benches[k] = new Bench(slides[k].querySelector(".words"), show, { chip: (value) => chip(k, value), renew: () => renew(k), goTo: stand });
+    if (show.knobs || show.sum || show.chart) benches[k] = new Bench(slides[k].querySelector(".words"), show, { chip: (value) => chip(k, value), bar: views[k]?.bar, renew: () => renew(k), goTo: stand });
     if (views[k] && (show.grab || show.click || show.over)) views[k].hand = { grab: call("grab"), click: call("click"), over: call("over"), done: () => benches[k]?.settle() };
     if (show.hint) views[k]?.invite(show.hint);
     put(k, calm() ? 1 : 0);
