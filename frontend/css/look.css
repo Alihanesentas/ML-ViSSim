@@ -359,6 +359,8 @@ article + article { border-top: 2px solid var(--seam); }
 .run .value { font-weight: 400; }
 
 /* ---- The run as its own spectrum: every step in the player has the colour of its cost on the surface. */
+/* Before there is a run, nothing of it has passed. */
+#time { --fill: 0%; }
 #time.course {
   --mark: rgb(0 0 0 / .62);
   background: repeating-linear-gradient(90deg, var(--mark) 0 1px, transparent 1px var(--long)) 0 100% / 100% 10px no-repeat,
