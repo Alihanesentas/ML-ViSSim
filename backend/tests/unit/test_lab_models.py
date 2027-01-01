@@ -302,7 +302,8 @@ def test_what_the_examples_of_the_other_labs_say():
         mark = frames("tracking", method, **other)[1][-1].scores
         return [float(value.replace("−", "-")) for value, _ in mark]
 
-    for example in LABS["tracking"].examples:
+    # The last example fails on purpose: test_failing_examples.py.
+    for example in LABS["tracking"].examples[:-1]:
         mine, plain = away(example.method, **example.settings)
         assert mine < plain
     wild = {"wild": 0.2, "believed": 0.15}

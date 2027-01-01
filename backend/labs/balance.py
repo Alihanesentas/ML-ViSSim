@@ -483,9 +483,9 @@ BALANCE = Lab(
     },
     (
         Choice("begin", "Starting position", {"up": "Nearly upright", "down": "Hanging down"}),
-        Dial("push", "Push at the tip, in m/s", 1, 0, 5),
-        Dial("tip", "Mass at the tip, in kg", 0.1, 0.05, 2),
-        Dial("late", "Sensor delay, in 1/25 s", 0, 0, 8, whole=True),
+        Dial("push", "Push at the tip, in m/s", 1, 0, 5, most=20),
+        Dial("tip", "Mass at the tip, in kg", 0.1, 0.05, 2, least=0.001, most=20),
+        Dial("late", "Sensor delay, in 1/25 s", 0, 0, 8, whole=True, most=25, why="25 is a whole second"),
     ),
     (
         Example(
@@ -515,6 +515,12 @@ BALANCE = Lab(
             "Now it trains from every angle, including hanging, again with gradients through the simulator. It learns nothing with any of 8 seeds. When a pole goes over the top, tiny changes lead to very different trajectories, and the gradient is no longer useful.",
             "slopes",
             {"far": 180},
+        ),
+        Example(
+            "LQR with a delay of 0.12 seconds",
+            "The regulator was computed without a delay. With three steps of delay the spectral radius of the closed loop is above 1, so the upright position is unstable and the smallest tilt grows.",
+            "formula",
+            {"late": 3},
         ),
     ),
     rules=False,

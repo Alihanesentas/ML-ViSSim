@@ -72,8 +72,8 @@ def flock(search, s, ring):
             better = inside[heights < lowest[inside]]
             best[better], lowest[better] = here[better], heights[heights < lowest[inside]]
         else:
-            # All are outside. That is a round without a try, but it must end some day.
-            search.tries += 1
+            # All are outside. It counts as a round of tries, or a swarm that flies apart would never end.
+            search.tries += count
         top = np.argmin(lowest)
         news = np.linalg.norm(best[told] - best[top], axis=1) < 1e-9
         known = best.copy()
@@ -683,9 +683,9 @@ def _members(value, low=6, high=60):
 
 
 PULLS = (
-    Dial("inertia", "Inertia weight", 0.7298, 0, 1),
-    Dial("own", "Cognitive weight (own best)", 1.4962, 0, 3),
-    Dial("others", "Social weight (best of the others)", 1.4962, 0, 3),
+    Dial("inertia", "Inertia weight", 0.7298, 0, 1, most=1.5),
+    Dial("own", "Cognitive weight (own best)", 1.4962, 0, 3, most=5),
+    Dial("others", "Social weight (best of the others)", 1.4962, 0, 3, most=5),
 )
 
 SWARMS = Lab(
@@ -797,6 +797,12 @@ SWARMS = Lab(
             "Fish that improve gain weight. The cross is the weighted centre of the school. All steps get shorter as the budget runs out.",
             "school",
             {"ground": "ditch"},
+        ),
+        Example(
+            "Inertia without damping",
+            "With an inertia of 1 the second moments of the particles grow from step to step. The velocities get larger and larger, and the swarm scatters instead of converging.",
+            "flock",
+            {"inertia": 1},
         ),
     ),
     rules=False,

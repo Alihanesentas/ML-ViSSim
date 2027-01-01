@@ -225,7 +225,7 @@ def test_what_the_examples_of_the_curves_say():
     def count(example):
         return frames("curves", example.method, **example.settings)[1]
 
-    sure, short, single, tube, _ = (count(one) for one in LABS["curves"].examples)
+    sure, short, single, tube, _ = (count(one) for one in LABS["curves"].examples[:5])
     band = "width of the band"
     assert sure[-1].marks[band] < sure[0].marks[band] / 3
     assert short[-1].marks[band] > 2 * sure[-1].marks[band]

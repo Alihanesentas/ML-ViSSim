@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from core.errors import InvalidInput
+from core.outcome import held
 from core.told import equation, line, terms
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, percent, shown, words
 
@@ -286,8 +286,7 @@ def _learn(s, bag):
                 into -= _held(rate * (company_of[part].T @ d_center))
             else:
                 into -= _held(rate * (which[near].T @ d_center))
-        if not np.abs(np.concatenate([into, out])).max() < 1e3:
-            raise InvalidInput("Training diverged. Try a smaller learning rate.")
+        held(np.concatenate([into, out]), epoch, "the largest coordinate of a word", 1e3)
         if epoch in seen:
             one, right_, wrong_ = last[3]
             own = "" if bag else names[both[one][0]]
@@ -365,7 +364,7 @@ def counting(s):
 
 COMMON = (
     Dial("epochs", "Epochs", 15, 2, 30, whole=True),
-    Dial("rate", "Learning rate", 0.1, 0.005, 0.2, fine=True),
+    Dial("rate", "Learning rate", 0.1, 0.005, 0.2, fine=True, most=20),
     Dial("others", "Negative samples per positive one", 5, 1, 10, whole=True),
     Dial("size", "Embedding dimensions", 16, 2, 32, whole=True),
     Dial("seed", "Seed of the method", 0, 0, 99, whole=True),
@@ -422,6 +421,12 @@ MEANING = Lab(
             "Counting instead of training",
             "PMI and SVD alone solve most of the analogies. word2vec implicitly factorizes the same co-occurrence table.",
             "counting",
+        ),
+        Example(
+            "Learning rate fifty times larger",
+            "After 15 epochs the loss is 2.6 instead of 1.5, and 9 of the 24 analogies are solved instead of all.",
+            "skip",
+            {"rate": 5},
         ),
     ),
     rules=False,

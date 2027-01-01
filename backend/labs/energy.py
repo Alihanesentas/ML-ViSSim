@@ -324,7 +324,7 @@ ENERGY = Lab(
         Dial("start", "Starting amplitude, relative", 0.7, 0.2, 0.95),
         Dial("long", "Integration time", 60, 10, 120),
         Dial("friction", "Friction", 0, 0, 0.3),
-        Dial("noise", "Noise of the derivatives", 0.05, 0, 0.3),
+        Dial("noise", "Noise of the derivatives", 0.05, 0, 0.3, most=5),
         Dial("rows", "Training points", 100, 30, 300, whole=True),
         Dial("neurons", "Neurons", 16, 6, 32, whole=True),
         Dial("steps", "Training steps", 60, 10, 150, whole=True),

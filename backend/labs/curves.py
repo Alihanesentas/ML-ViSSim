@@ -457,9 +457,18 @@ def boosting(s):
         ]
 
 
-DEGREE = Dial("degree", "Polynomial degree", 9, 1, 12, whole=True)
-BELIEVED = Dial("believed", "Assumed noise", 0.2, 0.01, 1, fine=True)
-MOST = Dial("most", "Initial penalty λ", 300, 1, 1000, fine=True)
+DEGREE = Dial(
+    "degree",
+    "Polynomial degree",
+    9,
+    1,
+    12,
+    whole=True,
+    most=25,
+    why="beyond it the powers of x cannot be told apart in 16 digits",
+)
+BELIEVED = Dial("believed", "Assumed noise", 0.2, 0.01, 1, fine=True, least=0.0001, most=10)
+MOST = Dial("most", "Initial penalty λ", 300, 1, 1000, fine=True, most=100000)
 DRAWS = Dial("seed", "Seed of the five samples", 0, 0, 99, whole=True)
 
 CURVES = Lab(
@@ -480,7 +489,7 @@ CURVES = Lab(
                         "again": "Periodic",
                     },
                 ),
-                Dial("length", "Length scale", 0.4, 0.05, 3, fine=True),
+                Dial("length", "Length scale", 0.4, 0.05, 3, fine=True, least=0.005, most=100),
                 Dial("period", "Period", 2.1, 0.2, 4),
                 Dial("height", "Signal amplitude", 1, 0.1, 3),
                 BELIEVED,
@@ -516,8 +525,8 @@ CURVES = Lab(
             tube,
             (
                 Dial("tube", "Tube half-width ε", 0.2, 0, 1),
-                Dial("cost", "Penalty C", 10, 0.1, 100, fine=True),
-                Dial("narrow", "Kernel width γ", 3, 0.1, 50, fine=True),
+                Dial("cost", "Penalty C", 10, 0.1, 100, fine=True, least=0.001, most=100000),
+                Dial("narrow", "Kernel width γ", 3, 0.1, 50, fine=True, least=0.0001, most=5000),
             ),
         ),
         "boosting": Method(
@@ -527,7 +536,7 @@ CURVES = Lab(
             (
                 Dial("trees", "Trees", 60, 1, 200, whole=True),
                 Dial("depth", "Tree depth", 2, 1, 6, whole=True),
-                Dial("rate", "Learning rate", 0.2, 0.01, 1, fine=True),
+                Dial("rate", "Learning rate", 0.2, 0.01, 1, fine=True, most=3),
             ),
         ),
     },
@@ -538,7 +547,7 @@ CURVES = Lab(
             {"wave": "Sine", "line": "Line", "bump": "Bump", "step": "Step"},
         ),
         Dial("rows", "Points", 25, 0, 80, whole=True),
-        Dial("noise", "Noise", 0.2, 0, 1),
+        Dial("noise", "Noise", 0.2, 0, 1, most=5),
         Dial("gap", "Gap without points", 0.6, 0, 1.2),
         Dial("data_seed", "Seed of the points", 0, 0, 99, whole=True),
     ),
@@ -571,6 +580,12 @@ CURVES = Lab(
             "The red lines are the residuals. Trees fit a step well and approximate everything else with stairs.",
             "boosting",
             {"truth": "step", "gap": 0, "rows": 60},
+        ),
+        Example(
+            "Learning rate above two",
+            "Every tree leaves (1 − ν) times the residual it explains. With ν = 2.1 that part grows by a tenth with every tree instead of shrinking, and the fit leaves the picture.",
+            "boosting",
+            {"rate": 2.1},
         ),
     ),
     clicks="Click to add a point",

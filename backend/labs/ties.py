@@ -257,8 +257,8 @@ TIES = Lab(
             convolution,
             (
                 Dial("neurons", "Neurons", 8, 2, 32, whole=True),
-                Dial("rate", "Learning rate", 0.03, 0.001, 0.3, fine=True),
-                Dial("price", "Weight decay", 0.0005, 0, 0.05, fine=True),
+                Dial("rate", "Learning rate", 0.03, 0.001, 0.3, fine=True, most=30),
+                Dial("price", "Weight decay", 0.0005, 0, 0.05, fine=True, most=1),
                 Dial("steps", "Steps", 150, 10, 400, whole=True),
                 Dial("seed", "Seed of the weights", 0, 0, 99, whole=True),
             ),
@@ -305,6 +305,12 @@ TIES = Lab(
             "PageRank",
             "Many edges help. Edges to nodes that have many edges themselves help more.",
             "importance",
+        ),
+        Example(
+            "Weight decay too strong",
+            "The penalty outweighs the loss and keeps the weights near zero. The loss ends at ln 3 = 1.1, the value of guessing among three communities.",
+            "convolution",
+            {"price": 1},
         ),
     ),
     rules=False,

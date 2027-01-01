@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from core.outcome import held
 from core.told import equation, largest, line, note
 from labs.lab import Dial, Example, Frame, Lab, Method, cells, dots, lines, number, shown, words
 from labs.slopes import Adam, Layers, Value
@@ -172,6 +173,7 @@ def _teach(s, learner):
     top, seen = float(world.best()[0][START]), shown(s.episodes, 70)
     lazy = float(world.worth(np.full((CELLS, 4), 0.25))[START])
     for episode, (policy, values, path, facts, *math) in enumerate(learner(s, world, rng)):
+        held(values, episode, "the largest value of a cell")
         if episode in seen:
             worth = float(world.worth(policy)[START])
             end = (
@@ -204,7 +206,7 @@ def _begin(rng) -> int:
 def _curious(q, place, rng, s):
     if rng.random() < s.curious:
         return int(rng.integers(4))
-    top = np.flatnonzero(q[place] >= q[place].max() - 1e-12)
+    top = np.flatnonzero(held(q[place], None, "the largest action value") >= q[place].max() - 1e-12)
     return int(top[rng.integers(len(top))])
 
 
@@ -676,7 +678,7 @@ def _episodes(usual, most):
 
 
 CURIOUS = Dial("curious", "Exploration rate ε", 0.15, 0, 1)
-CRITIC = Dial("critic", "Learning rate of the critic", 0.2, 0.01, 1, fine=True)
+CRITIC = Dial("critic", "Learning rate of the critic", 0.2, 0.01, 1, fine=True, most=3)
 SEED = Dial("seed", "Seed", 0, 0, 99, whole=True)
 
 WORLD = Lab(
@@ -689,7 +691,7 @@ WORLD = Lab(
             _with(actor_critic),
             (
                 _episodes(300, 600),
-                Dial("rate", "Learning rate of the actor", 0.4, 0.01, 2, fine=True),
+                Dial("rate", "Learning rate of the actor", 0.4, 0.01, 2, fine=True, most=50),
                 CRITIC,
                 SEED,
             ),
@@ -700,7 +702,7 @@ WORLD = Lab(
             _with(reinforce),
             (
                 _episodes(300, 600),
-                Dial("rate", "Learning rate", 0.3, 0.01, 2, fine=True),
+                Dial("rate", "Learning rate", 0.3, 0.01, 2, fine=True, most=50),
                 CRITIC,
                 SEED,
             ),
@@ -715,7 +717,7 @@ WORLD = Lab(
                 Dial("rounds", "Epochs per batch", 8, 1, 20, whole=True),
                 Dial("clip", "Clip range", 0.2, 0.02, 1, fine=True),
                 Dial("neurons", "Neurons per layer", 32, 4, 64, whole=True),
-                Dial("rate", "Learning rate", 0.004, 0.0001, 0.05, fine=True),
+                Dial("rate", "Learning rate", 0.004, 0.0001, 0.05, fine=True, most=1),
                 SEED,
             ),
         ),
@@ -726,7 +728,7 @@ WORLD = Lab(
             (
                 _episodes(200, 300),
                 Dial("neurons", "Neurons per layer", 32, 4, 64, whole=True),
-                Dial("rate", "Learning rate", 0.003, 0.0001, 0.05, fine=True),
+                Dial("rate", "Learning rate", 0.003, 0.0001, 0.05, fine=True, most=1),
                 CURIOUS,
                 Dial("seed", "Seed", 1, 0, 99, whole=True),
             ),
@@ -738,7 +740,16 @@ WORLD = Lab(
             (
                 _episodes(100, 400),
                 Dial("dreams", "Planning steps per real step", 10, 0, 50, whole=True),
-                Dial("rate", "Learning rate", 0.05, 0.01, 1, fine=True),
+                Dial(
+                    "rate",
+                    "Learning rate",
+                    0.05,
+                    0.01,
+                    1,
+                    fine=True,
+                    most=2,
+                    why="beyond it the values overflow in the first episode",
+                ),
                 CURIOUS,
                 SEED,
             ),
@@ -749,7 +760,16 @@ WORLD = Lab(
             _with(double_q),
             (
                 _episodes(400, 1000),
-                Dial("rate", "Learning rate", 0.2, 0.01, 1, fine=True),
+                Dial(
+                    "rate",
+                    "Learning rate",
+                    0.2,
+                    0.01,
+                    1,
+                    fine=True,
+                    most=2,
+                    why="beyond it the values overflow in the first episodes",
+                ),
                 CURIOUS,
                 SEED,
             ),
@@ -760,7 +780,7 @@ WORLD = Lab(
             _with(monte_carlo),
             (
                 _episodes(400, 1000),
-                Dial("rate", "Minimum step size", 0.02, 0, 1, fine=True),
+                Dial("rate", "Minimum step size", 0.02, 0, 1, fine=True, most=3),
                 Dial("curious", "Exploration rate ε", 0.3, 0, 1),
                 SEED,
             ),
@@ -777,8 +797,8 @@ WORLD = Lab(
         ),
     },
     (
-        Dial("slip", "Slip probability", 0.1, 0, 0.6),
-        Dial("cost", "Cost per step", 0.02, 0, 0.2),
+        Dial("slip", "Slip probability", 0.1, 0, 0.6, most=1, why="it is a probability"),
+        Dial("cost", "Cost per step", 0.02, 0, 0.2, least=-1, most=5),
     ),
     (
         Example(
@@ -807,6 +827,12 @@ WORLD = Lab(
             "Planning instead of learning",
             "MCTS has no experience in this world, but it knows the rules. Watch which cells it simulates before each move.",
             "tree_search",
+        ),
+        Example(
+            "Learning rate above one",
+            "Above 2/(1 + γ) an update can enlarge the largest error. The values never settle, and the final policy is worse than random moves.",
+            "double_q",
+            {"rate": 1.5},
         ),
     ),
     rules=False,

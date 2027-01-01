@@ -9,7 +9,8 @@ from api import requests as read
 from core.errors import InvalidInput
 from core.kept import Kept
 from labs import LABS
-from labs.lab import Choice, Lab, pack
+from labs.endings import ending, until
+from labs.lab import Choice, Dial, Lab, pack
 from services.data.given import given_in
 from services.data.table import number_columns
 
@@ -33,13 +34,13 @@ def create_labs_api() -> Blueprint:
                 "clicks": lab.clicks,
                 "draws": lab.draws,
                 "table": lab.table,
-                "settings": [asdict(one) for one in lab.settings],
+                "settings": [_told(one) for one in lab.settings],
                 "methods": [
                     {
                         "name": key,
                         "label": method.label,
                         "about": method.about,
-                        "settings": [asdict(one) for one in method.settings],
+                        "settings": [_told(one) for one in method.settings],
                     }
                     for key, method in lab.methods.items()
                 ],
@@ -65,8 +66,9 @@ def create_labs_api() -> Blueprint:
 
         def make(_plan) -> Run:
             settings = SimpleNamespace(added=added, table=table, given=own, **chosen)
-            frames = list(lab.methods[method].run(settings))
-            return Run(*(jsonify(pack(some, lab)).data for some in (frames, frames[-1:])))
+            frames, broke = until(lab.methods[method].run(settings))
+            more = {"outcome": ending(name, method, settings, frames, broke)}
+            return Run(*(jsonify(pack(some, lab) | more).data for some in (frames, frames[-1:])))
 
         content = body["table"] if table else None
         run = runs.begin((name, method, chosen, added, content, own), make)
@@ -89,12 +91,22 @@ def _lab(name: str) -> Lab:
     return LABS[name]
 
 
+def _told(one: Dial | Choice) -> dict:
+    """A setting for the page, with the values that can be typed in and why they end there."""
+    if isinstance(one, Choice):
+        return asdict(one)
+    least, most = one.ends
+    return asdict(one) | {"least": least, "most": most, "why": one.reason}
+
+
 def _value(body: dict, one):
     if isinstance(one, Choice):
         return read.one_of(body, one.name, next(iter(one.options)), one.options)
-    if one.whole:
-        return read.whole_number(body, one.name, one.value, one.low, one.high)
-    return read.number(body, one.name, one.value, one.low, one.high)
+    kind = read.whole_number if one.whole else read.number
+    try:
+        return kind(body, one.name, one.value, *one.ends)
+    except InvalidInput as error:
+        raise InvalidInput(f"{one.label}: {error}. {one.reason.capitalize()}.") from None
 
 
 def _table(body: dict, lab: Lab):

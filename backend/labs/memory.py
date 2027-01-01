@@ -264,7 +264,7 @@ def _learn(kind):
 
 OWN = (
     Dial("neurons", "Neurons", 12, 2, 24, whole=True),
-    Dial("rate", "Learning rate", 0.02, 0.001, 0.1, fine=True),
+    Dial("rate", "Learning rate", 0.02, 0.001, 0.1, fine=True, most=3),
     Dial("steps", "Steps", 200, 10, 400, whole=True),
     Dial("seed", "Seed of the weights", 0, 0, 99, whole=True),
 )
@@ -329,6 +329,12 @@ MEMORY = Lab(
             "The target is the input from 18 steps earlier. The training error falls, but the test error is no better than always answering 0.",
             "lstm",
             {"task": "echo", "gap": 18, "steps": 400},
+        ),
+        Example(
+            "Learning rate fifty times larger",
+            "The training error ends above that of always answering 0. An LSTM learns the same task even with this rate.",
+            "rnn",
+            {"rate": 1},
         ),
     ),
     equal=False,
