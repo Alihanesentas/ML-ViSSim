@@ -12,7 +12,7 @@ export const interval = {
   name: "interval", title: "Prediction interval", group: "Validation", about: "The range in which new values of y lie with a chosen probability, and how many rows it really holds. For two classes, how often the predicted probabilities come true.", takes: ["table", "model", "target", "held"], follows: ["marked"],
   settings: [{ name: "level", label: "Probability of the interval", usual: "0.9", options: () => LEVELS }, { name: "way", label: "How the interval is calculated", usual: "cross", options: () => WAYS }],
   open(host, desk) {
-    const plots = element("div", { class: "whole", style: "position: absolute; inset: 0; overflow: hidden auto; scrollbar-width: none" }), canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Predicted probability against the observed share", hidden: true });
+    const plots = element("div", { class: "around" }), canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Predicted probability against the observed share", hidden: true });
     host.append(plots, canvas);
     const charts = new Profiles(plots, { onmove: (name, value) => desk.put({ held: { ...now.held, [name]: value }, moved: true }), onpoint: (name) => desk.put({ marked: name && { name } }) });
     let now, found, asked, turn = 0, waiting;
@@ -76,7 +76,7 @@ export const interval = {
         const line = (text, value, numbers = "") => ({ key: text, words: true, text, numbers, value });
         if (found.chances) return [{ lead: `Brier score, ${found.chances.rows} rows`, rows: [], total: { text: "(p - y)^2", value: found.chances.brier } }, { lead: "Predicted and observed", rows: found.chances.bins.map((one) => line(`p = ${short(one.said, 2)}`, one.true, `${one.rows} rows`)) }];
         const { held } = now, ends = Object.entries(found.along).slice(0, 1).map(([name, { places, low, high }]) => { const k = places.reduce((best, v, i) => (Math.abs(v - held[name]) < Math.abs(places[best] - held[name]) ? i : best), 0); return [low[k], high[k]]; })[0];
-        return [{ lead: desk.settings.way === "exact" ? "p ± t · s · √(1 + xᵀ(XᵀX)⁻¹x)" : "Quantiles of p₋ₖ(x) ± |yᵢ − p₋ₖ(xᵢ)|, k: the fold of row i", rows: [line("upper end", ends[1]), line("lower end", ends[0])], total: { text: "width", value: ends[1] - ends[0] } },
+        return [{ lead: desk.settings.way === "exact" ? "p ± t · s · √(1 + xᵀ(XᵀX)⁻¹x)" : "Quantiles of p(x) ± |y − p(row)|, p trained without the fold of that row", rows: [line("upper end", ends[1]), line("lower end", ends[0])], total: { text: "width", value: ends[1] - ends[0] } },
           ...(found.check ? [{ lead: "Check on rows it has not seen", rows: [line("rows inside", found.check.inside), line("rows", found.check.rows)], total: { text: "share", value: found.check.inside / found.check.rows } }] : [])];
       },
     };
