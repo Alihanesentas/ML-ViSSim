@@ -5,7 +5,20 @@ from functools import lru_cache
 import numpy as np
 
 from core.told import equation, line, terms
-from labs.lab import Choice, Dial, Example, Frame, Lab, Method, cells, dots, lines, percent, words
+from labs.lab import (
+    Choice,
+    Dial,
+    Example,
+    Frame,
+    Lab,
+    Method,
+    cells,
+    dots,
+    lines,
+    of_desk,
+    percent,
+    words,
+)
 from labs.slopes import Adam, Layers, Value, joined, value
 
 FRAMES, FRESH, RATE = 60, 4000, 0.03
@@ -115,10 +128,12 @@ def learned(flows, shape, size, rows, neurons, count, steps, seed, own=None):
 
 def _frames(s, flows):
     size = 3 if s.room == "more" else 2
-    way, x, kind = learned(flows, s.shape, size, s.rows, s.neurons, s.count, s.steps, s.seed, s.own)
+    way, x, kind = learned(
+        flows, s.shape, size, s.rows, s.neurons, s.count, s.steps, s.seed, of_desk(s)
+    )
     fresh, right = (
-        of_table(s.own, s.seed)[2:]
-        if s.own
+        of_table(of_desk(s), s.seed)[2:]
+        if of_desk(s)
         else places(s.shape, FRESH, np.random.default_rng(10**6 + s.seed))
     )
     fresh = way.lifted(fresh)
@@ -139,7 +154,7 @@ def _frames(s, flows):
             _say(flows, step, last, wrong, turned),
             sheet.layers(step),
             [
-                (percent(wrong), f"of {len(fresh)} {'held-out rows' if s.own else 'test points'} are misclassified"),
+                (percent(wrong), f"of {len(fresh)} {'held-out rows' if of_desk(s) else 'test points'} are misclassified"),
                 (percent(turned), "of the space is reversed in orientation (folded)"),
             ],
             {

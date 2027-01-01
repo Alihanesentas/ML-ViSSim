@@ -3,14 +3,14 @@
 import numpy as np
 
 from core.told import equation, inside, largest, line
-from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, number, shown
+from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, number, of_desk, shown
 from services.data.cluster_data import KINDS, Recipe, make_cloud
 
 MOST_GIVEN = 300  # rows of a table, or a merge of all would take too many steps
 
 
 def _cloud(s) -> tuple[np.ndarray, tuple]:
-    given = tuple(map(tuple, s.own.plane()[:MOST_GIVEN].tolist())) if s.own else ()
+    given = tuple(map(tuple, of_desk(s).plane()[:MOST_GIVEN].tolist())) if of_desk(s) else ()
     kind = s.kind if s.rows else "own"
     added = tuple(tuple(map(float, one)) for one in s.added)
     cloud = make_cloud(

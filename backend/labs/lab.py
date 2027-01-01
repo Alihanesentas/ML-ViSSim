@@ -127,6 +127,11 @@ def words(places, texts, **more) -> dict:
     return {"kind": "words", "at": _short(places), "texts": list(texts), **_all(more)}
 
 
+def of_desk(settings):
+    """The data that the lab gives this page: services/data/given.py. None if it stands alone."""
+    return getattr(settings, "given", None)
+
+
 def shown(count: int, most: int = 80) -> set[int]:
     """Which of the steps 0 to `count` are shown: the first ones all, later ones with growing gaps."""
     if count <= most:
