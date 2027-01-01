@@ -152,6 +152,8 @@ def test_the_interval_says_how_many_rows_it_holds(lab):
     # For a model that is bent in its weights there is no formula, and the other way takes over.
     page.evaluate("page.acts.dropLoss({ formula: 'w0*tanh(w1*x1) + w2*x2 + w3*x3' })")
     page.wait_for_function(f"{way} === 'cross'", timeout=30_000)
+    page.get_by_role("tab", name="Problems").click()
+    expect(page.locator("#pane-problems")).to_contain_text("Cross-validation is used instead")
     expect(said).to_contain_text("of 500 new rows")
 
 
