@@ -47,8 +47,8 @@ function arrives(rows, run, w) {
 }
 
 /**
- * A method that follows the gradient, from `start` = [a, b]. moved[k] holds what step k + 1 was made of: the running means m and s that Adam keeps
- * (or the velocity as m), and the way of the step.
+ * A method that follows the gradient, from `start` = [a, b]. moved[k] holds what the step from place k on is made of: the running means m and s that
+ * Adam keeps (or the velocity as m), and the way of the step. The last place has one too, which is not gone any more.
  * stop: "steps", "flat" where the gradient is 0, or "diverged"
  */
 export function descend(rows, { method, rate, memory = 0 }, start, steps = STEPS) {
@@ -56,8 +56,7 @@ export function descend(rows, { method, rate, memory = 0 }, start, steps = STEPS
   let w = start, m = [0, 0], s = [0, 0];
   for (let k = 0; k <= steps; k++) {
     const end = arrives(rows, run, w);
-    if (end) { run.stop = end; break; }
-    if (k === steps) break;
+    if (end === "diverged") { run.stop = end; break; }
     const g = run.slope[k];
     let way;
     if (method === "adam") {
@@ -69,6 +68,7 @@ export function descend(rows, { method, rate, memory = 0 }, start, steps = STEPS
     } else if (method === "momentum") way = m = m.map((v, i) => memory * v - rate * g[i]);
     else way = g.map((v) => -rate * v);
     run.moved.push({ m, s, way });
+    if (end) { run.stop = end; break; }
     w = [w[0] + way[0], w[1] + way[1]];
   }
   return run;
