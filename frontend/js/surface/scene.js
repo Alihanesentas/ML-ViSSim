@@ -29,6 +29,11 @@ const RING = 1.12, SHADE = 4.6;
 const GLIDE = 55;
 // Pictures slower than this, in milliseconds, get fewer points while they move, and the full number at rest.
 const SLOW = 26, ROUGH = [1, 0.75, 0.55];
+// Keep desktop rendering unchanged; cap physical pixels on narrow touch-first devices.
+function surfacePixelRatio() {
+  const mobile = matchMedia("(pointer: coarse) and (hover: none) and (max-width: 900px)").matches;
+  return Math.min(devicePixelRatio, mobile ? 1.25 : 2);
+}
 // How much of the colour is left at the oldest end of a path.
 const OLDEST = 0.45;
 // How far from the center the camera is at first. The ball keeps the size it has from there.
@@ -46,7 +51,7 @@ const UNDER = 0.4;
 export function rendererOf(canvas) {
   try {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(surfacePixelRatio());
     return renderer;
   } catch (error) {
     Object.assign(document.getElementById("message"), { textContent: "3D is not available: WebGL is missing or disabled. Try another browser, or enable hardware acceleration in its settings.", className: "bad" });
@@ -864,7 +869,7 @@ export class Scene {
 
   /** A computer that cannot keep up draws fewer points while something moves. At rest the picture gets sharp again. */
   #pace(now) {
-    const passed = now - (this.before ?? -1e9), set = (rough) => { this.rough = rough; this.slow = 0; this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * ROUGH[rough]); };
+    const passed = now - (this.before ?? -1e9), set = (rough) => { this.rough = rough; this.slow = 0; this.renderer.setPixelRatio(surfacePixelRatio() * ROUGH[rough]); };
     this.before = now;
     if (passed < 200) this.slow = passed > SLOW ? (this.slow ?? 0) + 1 : Math.max((this.slow ?? 0) - 1, 0);
     if (this.slow > 10 && (this.rough ?? 0) < ROUGH.length - 1) set((this.rough ?? 0) + 1);
