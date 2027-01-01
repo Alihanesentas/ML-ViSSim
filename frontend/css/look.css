@@ -389,6 +389,7 @@ body:has(#strip) #places { bottom: 84px; }
 /* A finger needs more room than the drawing has, but the picture above the bar needs it as well. */
 #marks .part { position: absolute; top: 0; bottom: 0; border: solid var(--ink); border-width: 0 2px; box-shadow: inset 0 3px var(--ink); }
 #marks .part[hidden] { display: none; }
+#player #more-time path { stroke-width: 3.5; }
 #time-panel { position: fixed; inset: auto; box-sizing: border-box; width: 380px; max-width: 100vw; margin: 0; padding: 0 16px 16px; border: 0; background: var(--panel); color: var(--ink); box-shadow: 0 0 0 2px var(--seam); overflow: auto; }
 #time-panel h2 { margin: 14px 0 8px; font: 600 16px/1.3 var(--large); }
 #time-panel .row-of { display: flex; flex-wrap: wrap; align-items: center; gap: 1px; }

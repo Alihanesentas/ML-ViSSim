@@ -8,7 +8,7 @@ import { $, clock, connectKeys, connectTabs, floats, say, showAbout, showScores 
 import { showPages } from "../core/pages.js";
 import { amount, fine, fits, pick, showForm, whole } from "../core/planform.js";
 import { showCourse } from "../core/course.js";
-import { connectPast, pale } from "../core/past.js";
+import { connectPast } from "../core/past.js";
 import { plot } from "../core/plot.js";
 import { fill } from "../core/slider.js";
 import { connectTime } from "../core/travel.js";

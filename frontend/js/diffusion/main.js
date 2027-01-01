@@ -9,7 +9,7 @@ import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, showPlaying } from "../core/page.js";
 import { showCourse } from "../core/course.js";
-import { connectPast, pale } from "../core/past.js";
+import { connectPast } from "../core/past.js";
 import { connectTime } from "../core/travel.js";
 import { plot } from "../core/plot.js";
 import { connectPad } from "../core/pad.js";

@@ -145,20 +145,20 @@ def test_backwards(page, address, name):  # noqa: F811
     expect(page.locator("#play")).to_have_attribute("aria-label", "Play")
 
 
-def test_a_part_again_and_again(page, address):  # noqa: F811
-    opened(page, address, "clusters.html")
+@pytest.mark.parametrize("name", ["clusters.html", "physics.html"])
+def test_a_part_again_and_again(page, address, name):  # noqa: F811
+    opened(page, address, name)
     go = "(place) => import('/js/core/page.js').then(({ goTo }) => goTo(place))"
     page.evaluate(go, 2)
     page.keyboard.press("[")
     page.evaluate(go, 5)
     page.keyboard.press("]")
     expect(page.locator("#part-said")).to_have_text("2 to 5")
-    page.select_option("#speed", "10")
     page.evaluate(
         f"""() => {{ window.seen = [];
         const look = () => {{ seen.push({AT}); requestAnimationFrame(look); }}; look(); }}"""
     )
-    page.keyboard.press(" ")
+    page.locator("#play").click()
     page.wait_for_function(
         "seen.filter((place, k) => k && place === 2 && seen[k - 1] === 5).length >= 2",
         timeout=20_000,
@@ -252,11 +252,16 @@ def test_an_added_point_and_an_example_are_changes(page, address):  # noqa: F811
 
 def test_the_run_before_is_pale_in_the_chart(page, address):  # noqa: F811
     opened(page, address, "network.html")
-    dashed = page.locator("#loss path[style*=dasharray]")
-    expect(dashed).to_have_count(0)
+    # A line is drawn twice: all of it, and once more the part up to the present step.
+    dashed = """new Set([...document.querySelectorAll('#loss path[style*=dasharray]')]
+      .map((line) => line.getAttribute('d'))).size"""
+    now = "[...document.querySelectorAll('#loss path')].at(-1).getAttribute('d')"
+    assert page.evaluate(dashed) == 0
+    before = page.evaluate(now)
     page.locator("#data-controls [data-name=noise] input[type=number]").fill("0.3")
     page.keyboard.press("Enter")
-    expect(dashed).to_have_count(2, timeout=60_000)
+    page.wait_for_function(f"{dashed} === 2", timeout=60_000)
+    assert page.evaluate(now) != before
 
 
 @pytest.mark.parametrize("name", [*PAGES, "maze.html", "gan.html", "attention.html"])

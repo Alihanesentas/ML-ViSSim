@@ -10,7 +10,7 @@ import { connectPad } from "../core/pad.js";
 import { showPages } from "../core/pages.js";
 import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "../core/planform.js";
 import { showCourse } from "../core/course.js";
-import { connectPast, pale } from "../core/past.js";
+import { connectPast } from "../core/past.js";
 import { connectTime } from "../core/travel.js";
 import { plot } from "../core/plot.js";
 import { RivalScene } from "./scene.js";

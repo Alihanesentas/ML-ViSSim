@@ -95,18 +95,19 @@ export function connectPast({ back, words = () => null }) {
     }
     readNames();
     const describe = (from) => {
-      if (example?.value) return { names: ["example"], text: `Example: ${example.selectedOptions[0].textContent}` };
+      // Some pages leave the name of the example where it is when a setting is changed afterwards.
+      if (example?.value && example.value !== from.example) return { names: ["example"], text: `Example: ${example.selectedOptions[0].textContent}` };
       const changes = differences(JSON.parse(from.plan), plan), other = from.beside !== beside;
       const said = words(changes) ?? changes.slice(0, 2).map((one) => changeOf(...one)).join(", ") + (changes.length > 2 ? ` and ${changes.length - 2} more` : "");
       return { names: changes.map(([name]) => name), text: said || (other ? "Another table" : "Changed") };
     };
-    const made = { key, plan: JSON.stringify(plan), beside, end }, before = stack[at - 1], time = performance.now(), recent = held || time - since < QUICK;
+    const made = { key, plan: JSON.stringify(plan), beside, end, example: example?.value }, before = stack[at - 1], time = performance.now(), recent = held || time - since < QUICK;
     since = time;
     if (!now) Object.assign(made, { text: "First run", names: [] });
     else {
       Object.assign(made, describe(now));
       // A handle that is drawn along makes many runs, but it is one change.
-      if (before && recent && at === stack.length - 1 && !now.visited && !example?.value && String(made.names) === String(now.names)) {
+      if (before && recent && at === stack.length - 1 && !now.visited && now.example === example?.value && String(made.names) === String(now.names)) {
         Object.assign(made, describe(before));
         runs = runs.filter((one) => one !== now);
         stack.pop();

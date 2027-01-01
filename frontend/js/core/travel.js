@@ -21,7 +21,7 @@ export function connectTime(go, { what = "step", rate = () => 10, begun, place =
   connectSteps(go, what);
   const bar = $("time"), low = () => Number(bar.min), high = () => Number(bar.max), at = () => Math.floor(bar.valueAsNumber + 1e-9);
   const playing = () => $("play").getAttribute("aria-label") === "Pause";
-  let part = null, back = false, ticking = 0, was = false, found = { moments: [], last: 1, unit: "step" };
+  let part = null, back = false, ticking = 0, was = false, since = 0, found = { moments: [], last: 1, unit: "step" };
 
   // ---- Backwards
 
@@ -55,10 +55,16 @@ export function connectTime(go, { what = "step", rate = () => 10, begun, place =
     ticking = requestAnimationFrame(next);
   }
   const reverse = element("button", { type: "button", id: "backwards", "aria-pressed": "false", title: "Plays the same steps the other way round (B)", onclick: () => backwards(!back) }, "Backwards");
-  $("player").addEventListener("click", (event) => {
-    if (!back || !event.target.closest("#play")) return;
-    event.stopImmediatePropagation();
+  /** Pause, while the page itself does not play: backwards, or at the end of a part. */
+  function halt() {
     backwards(false);
+    [since, was] = [0, false];
+    showPlaying(false);
+  }
+  $("player").addEventListener("click", (event) => {
+    if (!(back || since) || !event.target.closest("#play")) return;
+    event.stopImmediatePropagation();
+    halt();
   }, true);
 
   // ---- A part of the run, again and again
@@ -79,15 +85,22 @@ export function connectTime(go, { what = "step", rate = () => 10, begun, place =
     const now = at(), { from, to } = part ?? { from: low(), to: high() };
     repeat(side === "from" ? { from: now, to: to > now ? to : high() } : { from: from < now ? from : low(), to: now });
   }
-  /** Plays on from the start of the part as soon as its end is reached. */
+  /** Plays on from the start of the part when its end has been seen for as long as any other step. */
   function watch() {
     if (!part) return;
-    const now = place(), on = playing();
-    if (!back && (on ? now >= part.to || Math.ceil(now) < part.from : was && now >= part.to && now >= high())) {
+    // At the end of the run the page stops by itself.
+    const now = place(), on = playing() && !back, over = now >= part.to && (on || (was && now >= high()));
+    if (over && !since) {
+      // The clock of the page rests meanwhile, so that no step behind the part is shown.
+      since = performance.now();
+      goTo(part.to);
+      showPlaying(true);
+    } else if (over ? performance.now() - since >= Math.min(1000 / rate(), 900) : on && Math.ceil(now) < part.from) {
+      since = 0;
       goTo(part.from);
-      if (!playing()) $("play").click();
-    }
-    was = playing() && !back;
+      showPlaying(false);
+      $("play").click();
+    } else if (!over) [since, was] = [0, on];
     requestAnimationFrame(watch);
   }
   // A video shows the run once.
@@ -145,13 +158,17 @@ export function connectTime(go, { what = "step", rate = () => 10, begun, place =
   document.body.append(panel);
   panel.addEventListener("beforetoggle", ({ newState }) => {
     if (newState !== "open") return;
+    // It stands above the player, or below it where there is more room, as on a phone that has been scrolled.
     const key = more.getBoundingClientRect(), row = $("player").getBoundingClientRect(), { clientWidth: wide } = document.documentElement;
-    Object.assign(panel.style, { right: `${Math.max(Math.min(wide - key.right, wide - 380), 0)}px`, bottom: `${innerHeight - row.top + 2}px`, maxHeight: `${Math.max(row.top - 12, 160)}px` });
+    const above = row.top - 12, below = innerHeight - row.bottom - 12, up = above >= 260 || above >= below;
+    Object.assign(panel.style, {
+      right: `${Math.max(Math.min(wide - key.right, wide - 380), 0)}px`, top: up ? "auto" : `${row.bottom + 2}px`, bottom: up ? `${innerHeight - row.top + 2}px` : "auto", maxHeight: `${Math.max(up ? above : below, 160)}px`,
+    });
   });
 
   const acts = { b: () => backwards(!back), l: () => whole.click(), "[": () => edge("from"), "]": () => edge("to"), ".": () => leap(1), ",": () => leap(-1) };
   document.addEventListener("keydown", (event) => {
-    const { key, target } = event, act = Object.hasOwn(acts, key) ? acts[key] : back && key === " " ? () => backwards(false) : null;
+    const { key, target } = event, act = Object.hasOwn(acts, key) ? acts[key] : (back || since) && key === " " ? halt : null;
     if (!act || event.defaultPrevented || event.metaKey || (!SIGNS.includes(key) && (event.ctrlKey || event.altKey))) return;
     if (target.closest("input:not([type=range], [type=radio], [type=checkbox]), textarea, select") || (key === " " && target.closest("button, summary, input"))) return;
     if ($("player").closest("[inert]")) return;
