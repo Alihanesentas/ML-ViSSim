@@ -79,7 +79,8 @@ def answers(asked: list) -> list[dict]:
 
     for path, body in asked:
         if path == "check_slope":
-            body = body | {"at": ends(found[-1]["content"])}
+            trained = [one["content"] for one in found if one["path"] == "run_playground"]
+            body = body | {"at": ends(trained[-1])}
         content = answer(path, body)
         if path in TRAINS:
             state = content["state"]
