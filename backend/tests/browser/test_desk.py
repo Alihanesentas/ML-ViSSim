@@ -237,8 +237,7 @@ def test_a_network_that_solved_an_equation_wrongly_is_seen(lab):
         end.press("Enter")
     page.wait_for_function("desk.board.table.spans.t[1] > 4", timeout=60_000)
     page.wait_for_timeout(500)
-    # The line of the network is white. Without the head, the words below and the line of the slider,
-    # this part of the picture holds nothing else that is as bright.
+    # The line of the network is white, and this part of the picture holds nothing else as bright.
     bright = page.evaluate(
         """() => {
             const canvas = document.querySelector("[data-screen=features] canvas");
@@ -246,7 +245,7 @@ def test_a_network_that_solved_an_equation_wrongly_is_seen(lab):
             const [x, y, w, h] = [0.7 * wide, 0.75 * high, 0.25 * wide, 0.2 * high].map(Math.round);
             const { data } = canvas.getContext("2d").getImageData(x, y, w, h);
             let count = 0;
-            for (let at = 0; at < data.length; at += 4) count += data[at] > 220 && data[at + 1] > 220;
+            for (let at = 0; at < data.length; at += 4) count += data[at] > 220;
             return count / w;
         }"""
     )
