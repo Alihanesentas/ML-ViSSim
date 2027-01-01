@@ -2,6 +2,7 @@
 
 import json
 import re
+from base64 import b64decode
 
 import numpy as np
 import pytest
@@ -13,6 +14,7 @@ from labs import dimensions
 from tests.unit import record_slides as record
 
 SLIDE, ROWS, NEW, K = 4, record.DIGITS, 40, 5
+KEPT = json.loads((record.FOLDER / "digits.json").read_text("utf-8"))
 # One way to write every digit, as strokes in a square from 0 to 1.
 STROKES = {
     "0": [".5 0 .15 .15 .02 .5 .18 .88 .5 1 .84 .85 .97 .5 .82 .13 .5 0"],
@@ -40,6 +42,19 @@ def written(digit: str, wide=0.4, tall=0.6, left=0.3, top=0.2) -> list:
         places = np.array(stroke.split(), float).reshape(-1, 2) * [wide, tall] + [left, top]
         found.append(places.round(3).tolist())
     return found
+
+
+def unpacked(kept) -> np.ndarray:
+    return np.frombuffer(b64decode(kept["values"]), dtype="<i2") / 32767 * kept["most"]
+
+
+@pytest.fixture(scope="module")
+def bare(browser, address):  # noqa: F811
+    """A page with nothing on it, for the calculations alone."""
+    page = browser.new_page()
+    page.goto(f"{address}assets/intro/sine.json")
+    yield page
+    page.close()
 
 
 @pytest.fixture(scope="module")
@@ -87,35 +102,41 @@ def number(text: str) -> float:
     return float(text.replace("−", "-").removeprefix("Σ "))
 
 
-def test_the_page_places_new_rows_as_the_backend_does(slide, data):
+def test_the_page_places_new_rows_as_the_backend_does(bare, data):
     dots, digit = data
-    page = slide("desk")
-    found = page.evaluate(
-        """async ({ rows, known, k }) => {
-            const live = await import("/js/intro/live/digits.js");
-            const { unpacked } = await import("/js/intro/picture.js");
-            const kept = await (await fetch("assets/intro/digits.json")).json();
-            const mean = unpacked(kept.mean), ways = unpacked(kept.ways);
-            const all = Float32Array.from(known), places = unpacked(kept.path).slice(-1000);
+    mean, ways, path = (unpacked(KEPT[name]) for name in ("mean", "ways", "path"))
+    places = path[-2 * ROWS :].reshape(-1, 2)
+    found = bare.evaluate(
+        """async ({ rows, known, mean, ways, places, digit, k }) => {
+            const live = await import("/js/intro/live/digits.js"), all = Float32Array.from(known);
             return rows.map((row) => {
                 const near = live.nearest(row, all, k), { ties } = live.ties(near);
                 return {
-                    z: [0, 64].map((from) => {
-                        const way = ways.subarray(from, from + 64);
-                        return live.along(row, mean, way).sum * kept.scale;
-                    }),
-                    near, ties, vote: live.vote(near, kept.digit),
+                    z: ways.map((way) => live.along(row, mean, way).sum),
+                    near, ties, vote: live.vote(near, digit),
                     place: live.between(near, ties, places),
                 };
             });
         }""",
-        {"rows": dots[ROWS : ROWS + NEW].tolist(), "known": dots[:ROWS].ravel().tolist(), "k": K},
+        {
+            "rows": dots[ROWS : ROWS + NEW].tolist(),
+            "known": dots[:ROWS].ravel().tolist(),
+            "mean": mean.tolist(),
+            "ways": ways.reshape(2, 64).tolist(),
+            "places": places.ravel().tolist(),
+            "digit": KEPT["digit"],
+            "k": K,
+        },
     )
     x, new = dots[:ROWS] / 16.0, dots[ROWS : ROWS + NEW] / 16.0
     ways = dimensions.main_directions(x - x.mean(axis=0))
     flat = (x - x.mean(axis=0)) @ ways
-    z = (new - x.mean(axis=0)) @ ways * 2 / flat.std(axis=0).max()
-    np.testing.assert_allclose([one["z"] for one in found], z, atol=2e-3)
+    np.testing.assert_allclose(
+        [one["z"] for one in found], (new - x.mean(axis=0)) @ ways, atol=1e-3
+    )
+    # The plane of the picture begins where the recorded run of UMAP does.
+    assert KEPT["scale"] == pytest.approx(2 / flat.std(axis=0).max(), abs=1e-4)
+    np.testing.assert_allclose(path[: 2 * ROWS].reshape(-1, 2), flat * KEPT["scale"], atol=1e-3)
 
     far = np.linalg.norm(new[:, None] - x[None], axis=2)
     order = np.argsort(far, axis=1, kind="stable")[:, :K]
@@ -128,49 +149,39 @@ def test_the_page_places_new_rows_as_the_backend_does(slide, data):
     np.testing.assert_allclose(tied[:, 0], 1)
     wide = (d[:, 1:] - d[:, :1]) / -np.log(tied[:, 1:])
     np.testing.assert_allclose(wide, np.broadcast_to(wide[:, :1], wide.shape), rtol=1e-4)
-    kept = json.loads((record.FOLDER / "digits.json").read_text("utf-8"))
-    path = np.frombuffer(record.b64decode(kept["path"]["values"]), "<i2")[-2 * ROWS :]
-    places = path.reshape(-1, 2) / 32767 * kept["path"]["most"]
-    mean = (tied[..., None] * places[order]).sum(axis=1) / tied.sum(axis=1)[:, None]
-    np.testing.assert_allclose([one["place"] for one in found], mean, atol=1e-4)
+    between = (tied[..., None] * places[order]).sum(axis=1) / tied.sum(axis=1)[:, None]
+    np.testing.assert_allclose([one["place"] for one in found], between, atol=1e-6)
     right = [one["vote"]["what"] == str(n) for one, n in zip(found, digit[ROWS:], strict=False)]
     assert np.mean(right) > 0.85
 
 
-def test_what_the_colours_of_k_say_is_true(slide, data):
+def test_what_the_colours_of_k_say_is_true(bare, data):
     dots, _digit = data
-    found = slide("desk").evaluate(
-        """async (known) => {
+    found = bare.evaluate(
+        """async ([known, digit]) => {
             const { wrong } = await import("/js/intro/live/digits.js");
-            const kept = await (await fetch("assets/intro/digits.json")).json();
-            const found = wrong(Float32Array.from(known), kept.digit, 15);
-            return [Array.from(found).slice(1), kept.wrong];
+            return Array.from(wrong(Float32Array.from(known), digit, 15)).slice(1);
         }""",
-        dots[:ROWS].ravel().tolist(),
+        [dots[:ROWS].ravel().tolist(), KEPT["digit"]],
     )
-    np.testing.assert_allclose(*found, atol=1e-4)
+    np.testing.assert_allclose(found, KEPT["wrong"], atol=1e-4)
 
 
-def test_written_digits_are_made_like_the_data_and_named_right(slide):
+def test_written_digits_are_made_like_the_data_and_named_right(bare, data):
     """Small, large and off the middle: it makes no difference, as with the forms of the NIST."""
     sizes = [(0.4, 0.6, 0.3, 0.2), (0.25, 0.4, 0.05, 0.1), (0.7, 0.9, 0.2, 0.05)]
     given = [[digit, written(digit, *size)] for digit in STROKES for size in sizes]
-    found = slide("desk").evaluate(
-        """async (given) => {
-            const live = await import("/js/intro/live/digits.js");
-            const { bytes } = await import("/js/core/page.js");
-            const kept = await (await fetch("assets/intro/digits.json")).json();
-            const pairs = bytes(kept.pixels), rows = new Float32Array(500 * 64);
-            rows.forEach((_, p) => { rows[p] = p % 2 ? pairs[p >> 1] & 15 : pairs[p >> 1] >> 4; });
-            return given.map(([digit, strokes]) => {
-                const { pixels } = live.drawn(strokes);
-                const { what } = live.vote(live.nearest(pixels, rows, 5), kept.digit);
-                return { digit, pixels: Array.from(pixels), what };
+    found = bare.evaluate(
+        """async ([given, known, digit]) => {
+            const live = await import("/js/intro/live/digits.js"), rows = Float32Array.from(known);
+            return given.map(([right, strokes]) => {
+                const { pixels } = live.drawn(strokes), near = live.nearest(pixels, rows, 5);
+                return { right, pixels: Array.from(pixels), what: live.vote(near, digit).what };
             });
         }""",
-        given,
+        [given, data[0][:ROWS].ravel().tolist(), KEPT["digit"]],
     )
-    assert [one["what"] for one in found] == [one["digit"] for one in found]
+    assert [one["what"] for one in found] == [one["right"] for one in found]
     for one in found:
         row = np.array(one["pixels"]).reshape(8, 8)
         assert row.max() <= 16 and 230 < row.sum() < 400
@@ -206,7 +217,7 @@ def test_a_written_digit_lands_among_the_others(slide):
     expect(page.locator("#told")).to_have_text("PCA, the two main directions")
 
 
-def test_single_pixels_move_the_dot(slide):
+def test_single_pixels_move_the_dot_and_others_can_be_chosen(slide):
     page = slide("desk", "pca")
     write(page, "1")
     expect(page.locator(".slide:not([inert]) .line[data-key=z1]")).to_be_visible()
@@ -229,20 +240,15 @@ def test_single_pixels_move_the_dot(slide):
     page.keyboard.press("ArrowRight")
     page.keyboard.press("Space")
     expect(page.locator("body")).to_have_attribute("data-part", str(SLIDE + 1))
-    expect(page.locator(".pad .row")).to_have_attribute("aria-label", r_of(3, 3))
+    chosen = re.compile(r"Row 3, column 3: (0|16) of 16")
+    expect(page.locator(".pad .row")).to_have_attribute("aria-label", chosen)
 
-
-def r_of(row: int, column: int):
-    return re.compile(rf"Row {row}, column {column}: (0|16) of 16")
-
-
-def test_one_of_the_others_can_be_chosen(slide):
-    page = slide("desk")
+    # A click on one of the others shows its pixels and its neighbours instead.
     box = page.locator(".slide:not([inert]) .picture").bounding_box()
     said = page.locator(".pad figcaption").last
-    for across, down in ((0.35, 0.37), (0.34, 0.38), (0.36, 0.36), (0.3, 0.3)):
-        page.mouse.click(box["x"] + across * box["width"], box["y"] + down * box["height"])
-        page.wait_for_timeout(60)
+    for across in (0.3, 0.33, 0.36, 0.39, 0.42):
+        page.mouse.click(box["x"] + across * box["width"], box["y"] + 0.5 * box["height"])
+        page.wait_for_timeout(80)
         if said.inner_text().startswith("Digit"):
             break
     expect(said).to_contain_text("Digit")
