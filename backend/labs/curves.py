@@ -18,8 +18,21 @@ TRUTHS = {
 }
 
 
+MOST_GIVEN = 80  # rows of a table, as many as the page can make by itself
+
+
+def _rows(s):
+    """Of a table: the places and values to learn from, and those that are kept back."""
+    x, y = s.own.curve()
+    held = s.own.held(s.seed if hasattr(s, "seed") else 0)
+    order = np.random.default_rng(1).permutation(np.flatnonzero(~held))[:MOST_GIVEN]
+    return x[order], y[order], x[held], y[held]
+
+
 def _points(s):
     """The points in the order in which they become known."""
+    if s.own:
+        return _rows(s)[:2]
     rng = np.random.default_rng(s.data_seed)
     x = rng.uniform(-1.5, 1.5, s.rows)
     # The gap lies right of the middle: its points go to the left of it.
@@ -34,13 +47,30 @@ def _points(s):
 
 
 def _away(s, fit) -> float:
-    """How far the curve is from the true one, on average over the width of the points."""
+    """How far the curve is from the true one, on average over the width of the points.
+
+    Nobody knows the true one of a table, so there it is how far the rows kept back are from it.
+    """
+    if s.own:
+        *_, x, y = _rows(s)
+        return s.own.unit * float(np.sqrt(np.mean((np.interp(x, LINE, fit) - y) ** 2)))
     inner = np.abs(LINE) <= 1.5
     return float(np.sqrt(np.mean((fit - TRUTHS[s.truth](LINE))[inner] ** 2)))
 
 
 def _truth(s):
+    if s.own:
+        *_, x, y = _rows(s)
+        return dots(np.column_stack([x, y]), "soft", size=0.8, alpha=0.7)
     return curve(LINE, TRUTHS[s.truth](LINE), "soft", dash=True, width=1.5)
+
+
+def _unit(s) -> float:
+    return s.own.unit if s.own else 1.0
+
+
+def _off(s) -> str:
+    return "RMS error on held-out rows" if s.own else "RMS error to the true function"
 
 
 def _sure(s, prior, solve):
@@ -54,7 +84,13 @@ def _sure(s, prior, solve):
         # Five curves drawn from the belief itself.
         size, way = np.linalg.eigh(spread)
         some = mean[:, None] + way * np.sqrt(np.maximum(size, 0)) @ z
-        inside = np.abs(TRUTHS[s.truth](LINE) - mean) <= 2 * wide + 1e-9
+        if s.own:
+            *_, near, there = _rows(s)
+            inside = np.abs(there - np.interp(near, LINE, mean)) <= 2 * np.hypot(
+                np.interp(near, LINE, wide), s.believed
+            )
+        else:
+            inside = np.abs(TRUTHS[s.truth](LINE) - mean) <= 2 * wide + 1e-9
         layers = [band(LINE, mean - 2 * wide, mean + 2 * wide, 0), truth]
         layers += [curve(LINE, one, 0, alpha=0.35, width=1) for one in some.T]
         layers += [curve(LINE, mean, 0, width=2.5), dots(np.column_stack([x[:k], y[:k]]), 1)]
@@ -71,13 +107,15 @@ def _sure(s, prior, solve):
             say.replace("1 points are", "1 point is"),
             layers,
             [
-                (number(away), "RMS error to the true function"),
-                (number(4 * wide.mean()), "mean width of the band"),
+                (number(away), _off(s)),
+                (number(_unit(s) * 4 * wide.mean()), "mean width of the band"),
             ],
-            {"error to the true function": away, "width of the band": 4 * wide.mean()},
+            {_off(s): away, "width of the band": _unit(s) * 4 * wide.mean()},
             {
                 "Points used": f"{k} of {count}",
-                "True function inside the band": f"{100 * inside.mean():.0f} %",
+                "Held-out rows inside band and noise"
+                if s.own
+                else "True function inside the band": f"{100 * inside.mean():.0f} %",
             },
             BOX,
             [*tell(at, mean[at]), _wide(at, spread, wide)] if k else [],
@@ -187,13 +225,13 @@ def _path(s, solve, least):
     for k, price in enumerate(np.geomspace(s.most, least, 61)):
         weights, math = solve(table, y - y.mean(), price, weights)
         fit = y.mean() + over @ weights
-        away, error = _away(s, fit), float(np.std(y - y.mean() - table @ weights))
+        away, error = _away(s, fit), _unit(s) * float(np.std(y - y.mean() - table @ weights))
         yield Frame(
             k,
             f"λ = {number(price)}: {np.count_nonzero(weights)} of {s.degree} weights are not zero.",
             [truth, cloud, curve(LINE, fit, 0, width=2.5)],
             [
-                (number(away), "RMS error to the true function"),
+                (number(away), _off(s)),
                 (number(error), "RMS error to the points"),
             ],
             {
@@ -310,10 +348,10 @@ def tube(s):
                     dots(np.column_stack([x, y])[held], 1, ring=True),
                 ],
                 [
-                    (number(away), "RMS error to the true function"),
+                    (number(away), _off(s)),
                     (str(held.sum()), "support vectors"),
                 ],
-                {"error to the true function": away},
+                {_off(s): away},
                 {"Largest KKT violation": number(max(gap, 0)), "Points": str(n)},
                 BOX,
                 [
@@ -357,7 +395,7 @@ def boosting(s):
     for k in range(s.trees + 1):
         rest = y - own
         if k in seen:
-            away, error = _away(s, fit), float(np.sqrt(np.mean(rest**2)))
+            away, error = _away(s, fit), _unit(s) * float(np.sqrt(np.mean(rest**2)))
             pulls = [
                 curve([a, a], [b, b + r], "bad", alpha=0.5, width=1)
                 for a, b, r in zip(x, own, rest, strict=True)
@@ -369,10 +407,15 @@ def boosting(s):
                 else "The initial model is the mean of all points.",
                 [truth, *pulls, cloud, curve(LINE, fit, 0, width=2.5)],
                 [
-                    (number(away), "RMS error to the true function"),
+                    (number(away), _off(s)),
                     (number(error), "RMS error to the points"),
                 ],
-                {"distance": {"to the true function": away, "to the points": error}},
+                {
+                    "distance": {
+                        "on held-out rows" if s.own else "to the true function": away,
+                        "to the points": error,
+                    }
+                },
                 {"Trees": f"{k} of {s.trees}"},
                 BOX,
                 math
@@ -518,5 +561,6 @@ CURVES = Lab(
         ),
     ),
     clicks="Click to add a point",
+    own=True,
     equal=False,
 )

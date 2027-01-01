@@ -22,7 +22,7 @@ export const finder = {
         const answer = await desk.ask("find_formula");
         if (answer !== found) { found = answer; desk.steps(found.best); }
         last = step = Math.min(step, found.best);
-        const { terms, new: said } = at(step), { pen, width, height } = prepare(canvas), ys = firstOf(table.fresh.y, said), [low, high] = heights(table.y);
+        const { terms, new: said } = at(step), { pen, width, height } = prepare(canvas), ys = firstOf((table.valid ?? table.fresh).y, said), [low, high] = heights(table.y);
         if (width < 60 || height < 60) return;
         const left = 38, x = (v) => left + ((width - left - 8) * (v - low)) / (high - low), y = (v) => height - 24 - ((height - 32) * (v - low)) / (high - low);
         Object.assign(pen, { font: "12px Barlow, system-ui, sans-serif", strokeStyle: color("--line"), lineWidth: 1 });
@@ -32,7 +32,7 @@ export const finder = {
         pen.globalAlpha = 1;
         pen.fillStyle = color("--soft"); pen.textAlign = "right"; pen.fillText(short(high, 2), left - 6, y(high) + 8); pen.fillText(short(low, 2), left - 6, y(low)); pen.fillText("true y", width - 8, height - 5);
         pen.textAlign = "left"; pen.fillText("predicted", left + 4, 12);
-        desk.say(`${terms.length === 1 ? "1 term" : `${terms.length} terms`}, ${goodnessOf(goodness(ys, said).share)} on test rows${step === found.best && found.best < found.steps.length - 1 ? ", lowest BIC" : ""}`);
+        desk.say(`${terms.length === 1 ? "1 term" : `${terms.length} terms`}, ${goodnessOf(goodness(ys, said).share)} on ${table.valid ? "validation" : "test"} rows${step === found.best && found.best < found.steps.length - 1 ? ", lowest BIC" : ""}`);
       },
       math({ step }) {
         if (!found) return null;

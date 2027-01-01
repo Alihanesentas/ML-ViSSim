@@ -17,7 +17,7 @@ jobs:
   hand:
     runs-on: ubuntu-latest
     timeout-minutes: 8
-    strategy: {fail-fast: false, matrix: {part: ["1", "2"]}}
+    strategy: {fail-fast: false, matrix: {part: ["1", "2", "3", "4"]}}
     env: {PART: "${{ matrix.part }}", BASE: "http://127.0.0.1:5011/"}
     steps:
       - uses: actions/checkout@v4
@@ -31,11 +31,12 @@ jobs:
           python .github/one.py
   unit:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
+    strategy: {fail-fast: false, matrix: {files: ["tests/unit/test_playground.py tests/unit/test_one_cost.py tests/unit/test_kinds.py tests/unit/test_three_parts.py", "tests/unit/test_equations.py", "tests/unit/test_fair_test.py tests/unit/test_lab_*.py tests/unit/test_help.py tests/unit/test_labs.py", "tests/unit/test_clusters.py tests/unit/test_borders.py tests/unit/test_gan.py tests/unit/test_diffusion.py tests/unit/test_network.py tests/unit/test_own_network.py"]}}
     defaults: {run: {working-directory: backend}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
-      - run: pip install -q -r requirements-dev.txt pytest-xdist
-      - run: pytest -q -n 4 --tb=short tests/unit
+      - run: pip install -q -r requirements-dev.txt pytest-xdist pytest-timeout
+      - run: pytest -q -n 4 --timeout 200 --tb=short ${{ matrix.files }}

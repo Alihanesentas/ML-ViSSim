@@ -18,8 +18,9 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
 #small-formula { flex: 1; display: flex; align-items: center; gap: 28px; overflow-x: auto; scrollbar-width: none; cursor: pointer; font: 18px "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif; border-radius: var(--round); padding: 2px 10px; background: var(--page); min-height: 34px; }
 #small-formula > * { min-width: 0; display: flex; align-items: center; gap: 28px; overflow-x: auto; scrollbar-width: none; }
 #small-formula > * > * { flex: none; }
-#small-formula .line { display: flex; align-items: center; gap: .35em; }
+#small-formula .line { display: flex; align-items: center; gap: .3em; white-space: nowrap; }
 #small-formula .sign { color: var(--soft); }
+#small-formula small { font: 13px Barlow, system-ui, sans-serif; color: var(--soft); white-space: nowrap; }
 /* The model and its cost stand beside each other, whatever is open below. */
 #small-formula .of-model { flex: 0 1 auto; }
 #small-formula .of-cost { flex: 0 1 auto; margin-left: auto; padding-left: 20px; border-left: 1px solid var(--line); }

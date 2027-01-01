@@ -43,6 +43,9 @@ function packed(list) {
   return { column: lines.map(({ parts, sizes }) => ({ row: parts, sizes })), sizes: lines.map(({ down }) => down) };
 }
 
+/** What a screen is calculated from, for its head. */
+const usesOf = ({ uses, takes, reads }) => uses ?? (reads ? "" : ["model", "training"].some((name) => takes.includes(name)) ? "data, model, cost" : takes.length ? "data" : "");
+
 export class Desk {
   /**
    * changed(): the layout is another one, so the page can remember it. along(things, board): what else changes with them
@@ -116,9 +119,9 @@ export class Desk {
 
   #show(one, changed) {
     for (const name of changed) one.missed.add(name);
-    const without = one.kind.takes.find((name) => !this.board[name]);
+    const without = this.lacks(one.kind);
     one.host.classList.toggle("without", !!without);
-    if (without) return void one.reach.say(`needs ${WORDS[without]}`);
+    if (without) return void one.reach.say(without);
     if (one.said.textContent.startsWith("needs ")) one.reach.say("");
     if (!one.seen) return;
     const all = [...one.missed];
@@ -223,7 +226,10 @@ export class Desk {
   // ---- What lies where
 
   /** What a screen needs and is not there, in words, or null. */
-  lacks(kind) { const name = kind.takes.find((one) => !this.board[one]); return name ? `needs ${WORDS[name]}` : null; }
+  lacks(kind) {
+    const name = kind.takes.find((one) => !this.board[one]), more = name ? "" : kind.lacks?.(this.board);
+    return name ? `needs ${WORDS[name]}` : more ? `needs ${more}` : null;
+  }
 
   /** place: where the dock puts it. Without one it goes where most room is. */
   add(name, { place, settings, free, still = false } = {}) {
@@ -250,7 +256,7 @@ export class Desk {
     const id = `${name}-${++this.latest}`, button = (label, d, onclick) => element("button", { type: "button", "aria-label": `${label} ${kind.title}`, title: label, onclick }, icon(d));
     const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...Object.fromEntries((kind.settings ?? []).map((one) => [one.name, one.usual])), ...settings }, said: element("p", { class: "said" }), more: element("div", { class: "more" }) };
     one.body = element("div", { class: "body" });
-    const head = element("header", { tabindex: 0, title: "Drag to move. Keyboard: Alt and an arrow" }, element("h2", {}, kind.title), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Linked to the timeline. Click to unlink", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), ...(kind.whole ? [element("button", { type: "button", class: "text to-lab", onclick: () => this.dock.enlarge(id) }, "Back to the lab")] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.dock.enlarge(id)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
+    const head = element("header", { tabindex: 0, title: "Drag to move. Keyboard: Alt and an arrow" }, element("h2", {}, kind.title), element("small", { class: "uses", title: "What this screen is calculated from" }, usesOf(kind)), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Linked to the timeline. Click to unlink", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), ...(kind.whole ? [element("button", { type: "button", class: "text to-lab", onclick: () => this.dock.enlarge(id) }, "Back to the lab")] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.dock.enlarge(id)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
     one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, ...(kind.acts ? [one.strip = element("div", { class: "deeds" }, one.said)] : []), one.body, ...(kind.time ? [one.bar = this.#barOf(one)] : []));
     head.addEventListener("pointerdown", (event) => { if (!event.target.closest("button, select")) this.dock.drag(event, { id, title: kind.title }); });
     // On a phone a finger that is drawn along the head goes to the next screen.

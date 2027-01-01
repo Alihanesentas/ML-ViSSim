@@ -90,7 +90,7 @@ class Formulas:
             raise InvalidInput("The model has no weight to train. Use a name such as w or a.")
         if len(self.weights) > MOST_WEIGHTS:
             raise InvalidInput(f"More than {MOST_WEIGHTS} weights: {len(self.weights)}")
-        self.penalty = bool(l1 or l2)
+        self.l1, self.l2, self.penalty = l1, l2, bool(l1 or l2)
         if self.penalty:
             for size, form in ((l1, lambda w: graph.call("abs", w)), (l2, _squared(graph))):
                 total = graph.number(0)

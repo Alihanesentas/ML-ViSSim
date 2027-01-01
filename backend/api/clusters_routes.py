@@ -14,8 +14,10 @@ from services.clusters.cluster_service import (
 )
 from services.clusters.cluster_steps import SHAPES, STARTS
 from services.data.cluster_data import KINDS, Cloud, Recipe, make_cloud
+from services.data.given import given_in
 
 MOST_ADDED = 200
+MOST_GIVEN = 600  # rows of a table, as many as the page can make by itself
 TRIES = 10  # starts for the scores of one number of groups
 FAR = 5.0  # added points and starting centres lie between -FAR and FAR
 
@@ -84,8 +86,14 @@ def _cloud(body: dict) -> Cloud:
             strays=read.number(body, "strays", 0, 0, 0.5),
             seed=read.whole_number(body, "data_seed", 0, 0, 2**31 - 1),
             added=_places(body, "added", MOST_ADDED),
+            given=_given(body),
         )
     )
+
+
+def _given(body: dict) -> tuple:
+    own = given_in(body)
+    return tuple(map(tuple, own.plane()[:MOST_GIVEN].round(4).tolist())) if own else ()
 
 
 def _search(body: dict) -> Search:

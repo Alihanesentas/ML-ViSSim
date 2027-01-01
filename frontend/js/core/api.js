@@ -1,4 +1,5 @@
 // All calculations happen in Python. This file only sends requests.
+import { withContext } from "./context.js";
 import { SILENT, send } from "./transport.js";
 
 export class ApiError extends Error {
@@ -16,7 +17,7 @@ export async function post(path, body) {
   return answer(send(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify(withContext(path, body)),
   }));
 }
 

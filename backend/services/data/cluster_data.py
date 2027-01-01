@@ -28,6 +28,7 @@ class Recipe:
     strays: float = 0.0  # share of the points that belong to no group
     seed: int = 0
     added: tuple[tuple[float, float], ...] = ()
+    given: tuple[tuple[float, float], ...] = ()  # rows of a table, in place of made ones
 
 
 @dataclass(frozen=True, eq=False)
@@ -40,7 +41,9 @@ class Cloud:
 def make_cloud(recipe: Recipe) -> Cloud:
     rng = np.random.default_rng(recipe.seed)
     x, made = np.empty((0, 2)), np.empty(0, dtype=int)
-    if recipe.kind != "own":
+    if recipe.given:
+        x, made = np.array(recipe.given, float), np.full(len(recipe.given), ADDED)
+    elif recipe.kind != "own":
         strays = round(recipe.strays * recipe.rows)
         rows = recipe.rows - strays
         if recipe.kind == "blobs":

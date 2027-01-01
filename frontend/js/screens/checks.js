@@ -23,6 +23,11 @@ const CHECKS = [
     if (fell > 0.05 && cost[last] <= 1e-6 * cost[0]) return { says: `The cost is still falling, but is down to ${part(cost[last] / cost[0])} of its initial value.` };
     return fell > 0.05 ? { odd: true, says: `Not converged: the cost fell by ${part(fell)} in the last tenth of the steps. More steps can help.` } : { says: `The cost changed by ${part(Math.abs(fell))} in the last tenth of the steps.` };
   } },
+  { name: "exact", asks: "Exact minimum", when: ({ model }) => model.exact, run({ model }) {
+    const { cost, unique, weights } = model.exact, mine = model.costs.at(-1), over = (mine - cost) / Math.max(Math.abs(cost), 1e-12), some = Object.entries(weights).slice(0, 4).map(([name, w]) => `${name} = ${short(w, 4)}`).join(", ");
+    const says = `The cost is quadratic in the weights. Its minimum from the normal equations is ${short(cost, 5)}${unique ? ` at ${some}${Object.keys(weights).length > 4 ? ", …" : ""}` : ", reached by more than one set of weights"}.`;
+    return { odd: over > 0.01 && mine - cost > 1e-9, says: `${says} ${model.run.name} is at ${short(mine, 5)}${over < 1e-6 ? ", the same" : `, ${part(over)} above it`}.` };
+  } },
   { name: "rows", asks: "Generalization", when: ({ target }) => target, run({ model, table }) {
     const { classes, chance } = model, [run] = model.at(model.last), other = table.valid ?? table.fresh, [own, fresh] = [table, other].map(({ columns, y }) => goodness(y, Array.from(run.predict(columns, y.length), chance), classes).share);
     const says = `${goodnessOf(own, classes)} on ${table.y.length} training rows, ${goodnessOf(fresh, classes)} on ${other.y.length} ${table.valid ? "validation" : "test"} rows.`;

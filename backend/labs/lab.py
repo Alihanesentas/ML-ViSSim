@@ -65,6 +65,7 @@ class Lab:
         None  # how low and high a curve may be drawn, if it takes one
     )
     table: str = ""  # what a table of one's own has to hold, if the lab takes one
+    own: bool = False  # whether it can take the data from the desk of the playground
     equal: bool = True  # whether both directions of the picture have the same scale
     rules: bool = True  # whether numbers stand at its edges
 
