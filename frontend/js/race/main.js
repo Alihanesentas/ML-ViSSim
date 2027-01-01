@@ -210,7 +210,7 @@ function drawRecord(steps) {
     plot($("cost"), {
       x: { title: by === "steps" ? "Step" : "Function evaluations + 1", log: by === "looks", ...(by === "steps" && { range: [0, end()] }) }, y: { title: "Gap to minimum", log: true },
       lines: [...race.runs].sort((a, b) => (a.algorithm.name === chosen) - (b.algorithm.name === chosen)).map((run) => ({ name: run.algorithm.label, color: `var(${run.color})`, faded: run.algorithm.name === chosen ? undefined : 0.28, points: run.excess_cost.map((cost, k) => [at(run, k), cost]) })),
-      references: [{ axis: "y", at: close, name: "convergence threshold:" }], cursor: by === "steps" ? Math.floor(state.time) : looksAt(state.time) + 1, time: by === "steps" ? lead(Array.from({ length: end() + 1 }, (_, k) => k)) : undefined,
+      references: [{ axis: "y", at: close, name: "convergence threshold:" }], cursor: by === "steps" ? Math.floor(state.time) : looksAt(state.time) + 1, time: by === "steps" ? lead(Array.from({ length: end() + 1 }, (_, k) => k)) : undefined, tooltip: by === "steps",
     });
   }
   if ($("panel-ranking").hidden) return;

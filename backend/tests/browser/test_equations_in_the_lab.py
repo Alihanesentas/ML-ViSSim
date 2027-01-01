@@ -96,6 +96,8 @@ def test_a_simulation_shows_its_equations(lab, name):
 def own(browser, address):  # noqa: F811
     page, problems = browser.new_page(viewport={"width": 1360, "height": 760}), []
     page.add_init_script(SEEN)
+    # A page remembers that its equations were open. Here every page starts as on a first visit.
+    page.add_init_script("localStorage.removeItem('equations beside')")
     page.on("pageerror", lambda error: problems.append(str(error)))
 
     def by_itself(name):

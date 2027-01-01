@@ -187,7 +187,7 @@ def particles(s):
                 weight /= weight.sum()
             guess, alive = weight @ place, 1 / (weight**2).sum()
             math = _weighed(sight, place, weight, guess, alive, s)
-            some = slice(0, 400)
+            some = slice(0, DRAWN)
             cloud = dots(
                 place[some], 0, alpha=0.35, size=np.clip(np.sqrt(weight[some] * n), 0.35, 2.2) * 0.6
             )
@@ -205,6 +205,9 @@ def particles(s):
             place, speed = place[who], speed[who]
 
     yield from _frames(s, way, seen, steps())
+
+
+DRAWN = 400  # so many particles are in the picture
 
 
 def _weighed(sight, place, weight, guess, alive, s):
@@ -235,7 +238,7 @@ def _weighed(sight, place, weight, guess, alive, s):
                     ),
                     line("w = L/S", weight[top], L=fit, S=every),
                 ),
-                place[top],
+                *([place[top]] if top < DRAWN else []),
                 sight,
             )
         )

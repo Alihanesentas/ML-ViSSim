@@ -263,6 +263,9 @@ function steer(svg, { time, cursor, lines = [], x }) {
   for (const [name, value] of Object.entries(said)) svg.setAttribute(name, value);
 }
 
+/** So many lines a chart reads out at once. */
+const MOST = 8;
+
 /** What the lines are at the step that is pointed at, as a small table beside it. */
 function readOut(svg) {
   const { spec, x, y, edge, width, height, hover } = drawn.get(svg);
@@ -270,11 +273,14 @@ function readOut(svg) {
   if (!spec.tooltip || !x) return;
   const at = hover ?? (reading && spec.time ? spec.cursor : null) ?? null;
   if (at === null) return;
-  const rows = (spec.lines ?? []).map(({ name, key = name, color, points }) => ({ name, key, color, point: points.find((p) => p[0] === at) })).filter((r) => r.point);
+  const line = pointed()?.line, many = spec.lines?.length > MOST;
+  // Of many lines only those that stand out are read, and the one that is pointed at.
+  const rows = (spec.lines ?? []).filter(({ name, key = name, faded }) => !many || faded === undefined || key === line)
+    .map(({ name, key = name, color, points }) => ({ name, key, color, point: points.find((p) => p[0] === at) })).filter((r) => r.point);
   if (!rows.length) return;
   const texts = [`${spec.x.title} ${at}`, ...rows.map((r) => `${r.name}: ${r.point[1] > 0 || !spec.y.log ? short(r.point[1]) : "0"}`)];
   const boxWidth = Math.max(...texts.map((t) => t.length)) * 6.6 + 34, boxHeight = texts.length * 18 + 10;
-  const left = Math.max(x(at) + boxWidth + 14 > width ? x(at) - boxWidth - 10 : x(at) + 10, 1), line = pointed()?.line;
+  const left = Math.max(x(at) + boxWidth + 14 > width ? x(at) - boxWidth - 10 : x(at) + 10, 1);
   svg.append(drawing("g", { class: "tip" },
     drawing("line", { class: "cursor", x1: x(at), x2: x(at), y1: edge.top, y2: height - edge.bottom }),
     ...rows.filter((r) => Number.isFinite(y(r.point[1]))).map((r) => drawing("circle", { cx: x(at), cy: y(r.point[1]), r: 4, style: `fill:${r.color};stroke:var(--panel);stroke-width:2` })),

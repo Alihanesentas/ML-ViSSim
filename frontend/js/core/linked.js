@@ -71,10 +71,10 @@ export function chartTime({ state, play, setFrame, now: where = () => [state.fra
       if (back && back.run === run()) setFrame(...back.at);
       return true;
     }
-    if (stays) play(false);
-    if (before?.run !== run()) before = { run: run(), at: where() };
+    // Where somebody goes on purpose, there is nothing to come back to.
+    if (stays) { play(false); before = null; }
+    else if (before?.run !== run()) before = { run: run(), at: where() };
     setFrame(k);
-    if (stays) before.at = where();
     return true;
   };
   return (places) => (places?.length > 1 ? { places, go } : undefined);

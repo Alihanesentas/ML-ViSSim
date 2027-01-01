@@ -494,6 +494,8 @@ def _frames(way):
                 dots(now[here], 1, size=1.1),
                 curve(MIDDLES, _strip(found, s.hill), "ink", width=2),
             ]
+            # The equations are those of chain 1, which may be outside of the picture.
+            math = [about(one, now[0]) for one in told[k]] if here[0] else told[k]
             lost = int((~here).sum())
             share = float(moved[1 : k + 1].mean()) if k else 1.0
             facts = {
@@ -518,7 +520,7 @@ def _frames(way):
                 {"misplaced samples, in %": 100 * wrong if k else None},
                 facts,
                 BOX,
-                [*(about(one, now[0]) for one in told[k]), _gap(wrong)] if k else [],
+                [*math, _gap(wrong)] if k else [],
             )  # fmt: skip
 
     return run
