@@ -106,7 +106,10 @@ export default async function rivals({ frame, data, chosen, redraw, renew, view 
         // Where the mean of this model would be for every difference that the interval allows
         const base = found[0].mean, { low, high } = against[k], [a, b] = [across(Math.max(base + low, LEAST)), across(base + high)];
         pen.strokeStyle = ink(tone, strong === "interval" && chosenOne ? 1 : 0.6); pen.lineWidth = strong === "interval" && chosenOne ? 3 : 1.5;
-        pen.beginPath(); pen.moveTo(a, y); pen.lineTo(b, y); pen.moveTo(a, y - size * 0.6); pen.lineTo(a, y + size * 0.6); pen.moveTo(b, y - size * 0.6); pen.lineTo(b, y + size * 0.6); pen.stroke();
+        pen.beginPath(); pen.moveTo(a, y); pen.lineTo(b, y);
+        // An end that lies beyond the scale has no mark.
+        for (const [v, x] of [[base + low, a], [base + high, b]]) if (v >= LEAST && v <= MOST) { pen.moveTo(x, y - size * 0.6); pen.lineTo(x, y + size * 0.6); }
+        pen.stroke();
       }
       shown.forEach((v, n) => {
         const come = n < shown.length - 1 || time >= folds ? 1 : gentle((time - n) * 2), x = left + (right - left) * level(v) * come, mine = chosenOne && n === at.fold;

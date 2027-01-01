@@ -198,7 +198,10 @@ def slide(browser, address):  # noqa: F811
 
 
 def value(page, line: int) -> float:
-    """What a line of the calculation gives."""
+    """What a line of the calculation gives, once the last change is drawn: that is on the next frame."""
+    page.evaluate(
+        "() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go)))"
+    )
     told = page.locator("[data-show=rivals] .sum .line b").nth(line).inner_text()
     return float(told.replace("−", "-"))
 
