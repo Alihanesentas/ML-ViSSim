@@ -8,7 +8,7 @@ const clamp = (v, low, high) => Math.min(Math.max(v, low), high);
 
 /** A square canvas that can be written on. move(x, y, first) gets every place of the pen, from 0 to 1. */
 function square(given, { move, end }) {
-  const canvas = element("canvas", { tabindex: 0, ...given });
+  const canvas = element("canvas", given);
   let held = null;
   const places = (event) => {
     const box = canvas.getBoundingClientRect(), all = event.getCoalescedEvents?.() ?? [];
@@ -18,7 +18,7 @@ function square(given, { move, end }) {
     if (held !== null || event.button) return;
     event.stopPropagation();
     event.preventDefault();
-    canvas.focus({ preventScroll: true });
+    if (canvas.tabIndex >= 0) canvas.focus({ preventScroll: true });
     held = event.pointerId;
     canvas.setPointerCapture(held);
     move(places(event).slice(-1), true);
@@ -48,7 +48,7 @@ export class Pad {
       end: () => onstrokes(strokes, true),
     });
     const at = ([x, y]) => Math.min(Math.floor(y * SIDE), SIDE - 1) * SIDE + Math.min(Math.floor(x * SIDE), SIDE - 1);
-    this.pixels = square({ class: "row", role: "application" }, {
+    this.pixels = square({ class: "row", role: "application", tabindex: 0 }, {
       move: (places, first) => {
         if (first) paint = (read().row?.[at(places[0])] ?? 0) >= FULL / 2 ? 0 : FULL;
         for (const one of places) onpixel(at(one), paint, false);

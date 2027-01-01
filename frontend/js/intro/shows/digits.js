@@ -2,13 +2,13 @@
 // among them at once.
 import { bytes, calm } from "../../core/page.js";
 import { along, between as amid, drawn, FULL, nearest, ties, vote } from "../live/digits.js";
-import { between, cage, flat, gentle, GROUPS, ink, inside, rgb, spaceOf, unpacked } from "../picture.js";
+import { between, cage, flat, gentle, GROUPS, ink, inside, line, rgb, spaceOf, unpacked } from "../picture.js";
 import { Pad } from "./digits-pad.js";
 
 const SIDE = 8, PIXELS = SIDE * SIDE, ROW = 25, NEAR = 5, MOST = 15, TERMS = 2;
 const BEGINS = 0.38, LASTS = 0.58; // the part of the time in which UMAP moves the digits
 const SETTLES = 0.06; // and the part of this way after which a new digit lies between its neighbours
-const LARGE = 64, REACH = 16;
+const LARGE = 64, REACH = 16, BESIDE = 44; // pixels: of a digit that is pointed at, around the pointer, and from a place to its picture
 const LOW = "₀₁₂₃₄₅₆₇₈₉", small = (n) => String(n).replace(/\d/g, (d) => LOW[d]);
 const fixed = (v, digits = 2) => v.toFixed(digits).replace("-", "−"), named = (digit) => `${digit === "8" ? "an" : "a"} ${digit}`;
 
@@ -39,7 +39,7 @@ export default async function digits({ frame, data, chosen, redraw, renew, view 
 
   // ---- What somebody has done: the strokes, the row of pixels that came out, or one of the digits that are there.
   let strokes = [], row = null, picked = -1, pixel = 27, k = NEAR, over = -1, lit = null, method = chosen() === "pca" ? "pca" : "umap";
-  let run = null, before = null; // what follows from the row, and the same before the last change
+  let run = null, before = null; // what follows from the row, and its line in the chart before the last change
   let sprites = null, own = null, told = "", spots = [];
 
   /** Everything that follows from the row in the pad: its place along both directions, its neighbours, and how the run treats it. */
@@ -58,10 +58,22 @@ export default async function digits({ frame, data, chosen, redraw, renew, view 
     return [0, 1].map((axis) => between(first[axis], between(a[axis], b[axis], time - t), on));
   }
   const traceOf = (one) => (one.trace ??= steps.map((_, t) => { const [x, y] = t || picked >= 0 ? placed(t, one) : one.z.map(({ sum }) => sum * kept.scale); return around(t, x, y, one.what, picked); }));
-  function changed(from) {
-    if (run) before = { trace: traceOf(run), name: run.what };
+  /** Calculates it again. What was there before stays in the chart until the next change begins. */
+  let changing = 0;
+  function again() {
+    const now = performance.now();
+    if (now - changing > 400) before = run && traceOf(run);
+    changing = now;
     follow();
-    renew(from);
+  }
+  const changed = (from) => { again(); renew(from); };
+  /** On which side of its place the picture of the row hides none of its neighbours. It stays there for as long as it can. */
+  let side = 0;
+  function beside(x, y, large, [left, above, right, below]) {
+    const spotOf = (k) => [x + (k % 2 ? -1 : 1) * BESIDE, y + (k > 1 ? 1 : -1) * BESIDE], room = large / 2 + 4;
+    const free = [0, 1, 2, 3].map((k) => { const [a, b] = spotOf(k); return a - room < left || a + room > right || b - room < above || b + room > below ? 0 : Math.min(...run.near.map(({ n }) => Math.hypot(spots[n][1] - a, spots[n][2] - b))); }), best = free.indexOf(Math.max(...free));
+    if (free[side] < room && free[best] > free[side] * 1.3) side = best;
+    return spotOf(side);
   }
 
   // ---- The pictures of the digits
@@ -130,14 +142,14 @@ export default async function digits({ frame, data, chosen, redraw, renew, view 
   }
 
   const show = {
-    seconds: 9, hint: "Draw a digit. Click one of the others.", look, steps: last,
+    seconds: 9, hint: "Draw a digit, or click one of the others.", look, steps: last,
     stepOf: (part) => movedAt(part) * last, partOf: (step) => (step ? BEGINS + (LASTS * step) / last : BEGINS),
     choose(one) { method = one; },
     at(part) {
       const { pen, wide: whole, high: tall, top } = sheet, free = pad.room(frame), wide = whole - free.right, high = tall - free.below, room = [wide / 2 - 16, (high - top) / 2 - 16], middle = [wide / 2, top + (high - top) / 2];
       // The sheet opens in the first part of the time, and UMAP has the rest.
       const open = gentle(part / (method === "pca" ? 0.6 : 0.3)), moved = method === "pca" ? 0 : movedAt(part), time = moved * last, t = Math.min(Math.floor(time), last - 1), rest = time - t;
-      const from = places(t), to = places(t + 1), most = between(reach[t], reach[t + 1], rest), lines = Math.ceil(count / ROW), cell = Math.min((2 * room[0]) / ROW, (2 * room[1]) / lines), size = between(cell * 0.86, Math.max(Math.min(wide, high - top) / 27, 13), open);
+      const from = places(t), to = places(t + 1), most = between(reach[t], reach[t + 1], rest), tiers = Math.ceil(count / ROW), cell = Math.min((2 * room[0]) / ROW, (2 * room[1]) / tiers), size = between(cell * 0.86, Math.max(Math.min(wide, high - top) / 27, 13), open);
       const space = spaceOf(sheet, middle), { flat: front } = space, shown = [], sharp = size * space.size ** 0.55;
       const [then, soon] = front ? [] : [straysAt(t), straysAt(t + 1)], near = new Set(run && open > 0.9 ? run.near.map(({ n }) => n) : []);
       sheet.clear();
@@ -146,14 +158,14 @@ export default async function digits({ frame, data, chosen, redraw, renew, view 
       const put = ([x, y], height) => space.at((x / most) * room[0], (y / most) * room[1], front ? 0 : open * height);
       for (let n = 0; n < count; n++) {
         const x = (between(from[2 * n], to[2 * n], rest) / most) * room[0], y = (-between(from[2 * n + 1], to[2 * n + 1], rest) / most) * room[1];
-        const sx = ((n % ROW) - (ROW - 1) / 2) * cell, sy = (Math.floor(n / ROW) - (lines - 1) / 2) * cell;
+        const sx = ((n % ROW) - (ROW - 1) / 2) * cell, sy = (Math.floor(n / ROW) - (tiers - 1) / 2) * cell;
         shown.push([n, ...space.at(between(sx, x, open), -between(sy, y, open), front ? 0 : open * between(then[n], soon[n], rest))]);
       }
       spots = shown.slice();
       // What is nearer lies over the rest.
       if (!front) shown.sort((a, b) => a[3] - b[3]);
       // While one of them is looked at, the others step back.
-      pen.globalAlpha = near.size ? 0.34 : 1;
+      pen.globalAlpha = near.size ? 0.42 : 1;
       for (const [n, x, y] of shown) if (!near.has(n)) shape(pen, n, x, y, sharp);
       pen.globalAlpha = 1;
       if (near.size) {
@@ -164,11 +176,14 @@ export default async function digits({ frame, data, chosen, redraw, renew, view 
           pen.beginPath(); pen.moveTo(x, y); pen.lineTo(a, b); pen.stroke();
         });
         for (const { n } of run.near) { const [, a, b] = spots[n]; pen.fillStyle = ink("--stage", 0.8); sheet.dot(a, b, sharp * 0.62); shape(pen, n, a, b, sharp * 1.15); }
-        const mine = sharp * 1.9;
-        pen.fillStyle = ink("--stage"); pen.fillRect(x - mine / 2 - 2, y - mine / 2 - 2, mine + 4, mine + 4);
-        pen.strokeStyle = ink("--ink"); pen.lineWidth = 1.6; pen.strokeRect(x - mine / 2 - 2, y - mine / 2 - 2, mine + 4, mine + 4);
+        // Its picture stands beside its place, so that the lines to its neighbours can be seen.
+        const mine = Math.max(sharp * 1.25, 32), [a, b] = beside(x, y, mine, [0, top, wide, high]);
+        line(pen, [[x, y], [a, b]], ink("--ink"), 1.2, [2, 3]);
+        pen.fillStyle = ink("--ink"); sheet.dot(x, y, 4.5);
+        pen.fillStyle = ink("--stage"); pen.fillRect(a - mine / 2 - 2, b - mine / 2 - 2, mine + 4, mine + 4);
+        pen.strokeStyle = ink("--ink"); pen.lineWidth = 1.4; pen.strokeRect(a - mine / 2 - 2, b - mine / 2 - 2, mine + 4, mine + 4);
         pen.imageSmoothingEnabled = false;
-        pen.drawImage(own, x - mine / 2, y - mine / 2, mine, mine);
+        pen.drawImage(own, a - mine / 2, b - mine / 2, mine, mine);
         pen.imageSmoothingEnabled = true;
       }
       if (over >= 0 && spots[over]) closeUp(pen, over, spots[over][1], spots[over][2]);
@@ -185,8 +200,7 @@ export default async function digits({ frame, data, chosen, redraw, renew, view 
     set(name, value) {
       if (name === "near") k = value;
       else { row = row.slice(); row[pixel] = value; picked = -1; strokes = []; }
-      if (run) before = { trace: traceOf(run), name: run.what };
-      follow();
+      again();
     },
     effects: "for k the share of the 500 digits that the vote of their k nearest names wrongly, for a pixel the distance to the nearest digit",
     effect(name, value) {
@@ -198,13 +212,13 @@ export default async function digits({ frame, data, chosen, redraw, renew, view 
     sum(part) {
       const moved = method === "pca" ? 0 : movedAt(part), step = Math.round(moved * last);
       if (!run) return [{ key: "apart", text: `Of the five nearest on the ${moved ? "map" : "plane"}, another digit`, value: `${fixed(100 * kept.apart[step], 1)} %`, words: true }];
-      const [{ n, d }] = run.near, nearby = { key: "near", text: "d₁ = √Σⱼ (xⱼ − n₁ⱼ)²", numbers: `64 pixels, to row ${n + 1}, ${named(digit[n])}. All: ${run.near.slice(0, 5).map((one) => fixed(one.d)).join(", ")}${k > 5 ? ", …" : ""}`, value: fixed(d, 3) };
+      const [{ n, d }] = run.near, nearby = { key: "near", text: "d₁ = √Σ (x − x₁)²", numbers: `in 64 pixels to row ${n + 1}, ${named(digit[n])}. All: ${run.near.slice(0, 5).map((one) => fixed(one.d)).join(", ")}${k > 5 ? ", …" : ""}`, value: fixed(d, 3) };
       if (!moved) {
         const { terms, sum } = run.z[0], order = Array.from(terms.keys()).sort((a, b) => Math.abs(terms[b]) - Math.abs(terms[a])).slice(0, TERMS), rest = sum - order.reduce((all, j) => all + terms[j], 0);
         return [
           ...order.map((j) => ({ key: `pixel-${j}`, text: `p${small(1)},${small(j + 1)} (x${small(j + 1)} − x̄${small(j + 1)})`, numbers: `${fixed(ways[0][j], 3)} · (${fixed(row[j] / FULL, 3)} − ${fixed(mean[j], 3)})`, value: fixed(terms[j], 3) })),
-          { key: "z1", text: "z₁ = Σⱼ p₁ⱼ (xⱼ − x̄ⱼ)", numbers: `${order.map((j) => fixed(terms[j], 3)).join(" + ")} + ${fixed(rest, 3)} of the other ${PIXELS - TERMS}`, value: fixed(sum, 3) },
-          { key: "z2", text: "z₂ = Σⱼ p₂ⱼ (xⱼ − x̄ⱼ)", value: fixed(run.z[1].sum, 3) }, nearby,
+          { key: "z1", text: "z₁ = Σᵢ p₁ᵢ (xᵢ − x̄ᵢ)", numbers: `${order.map((j) => fixed(terms[j], 3)).join(" + ")} + ${fixed(rest, 3)} of the other ${PIXELS - TERMS}`, value: fixed(sum, 3) },
+          { key: "z2", text: "z₂ = Σᵢ p₂ᵢ (xᵢ − x̄ᵢ)", value: fixed(run.z[1].sum, 3) }, nearby,
         ];
       }
       const now = places(step);
@@ -221,14 +235,15 @@ export default async function digits({ frame, data, chosen, redraw, renew, view 
     lit(key) { lit = key; redraw(); },
     chart() {
       if (method === "pca") return null;
-      return { title: "Another digit near by", across: "Recorded moment of UMAP", lines: [
-        { name: "All 500", color: "--run-1", values: kept.apart }, ...(run ? [{ name: picked >= 0 ? "This one" : "Yours", color: "--run-2", values: traceOf(run) }] : []), ...(run && before ? [{ name: "Before", color: "--run-2", values: before.trace, before: true }] : []),
+      return { title: "Neighbours of another digit", across: "Recorded moment of UMAP", lines: [
+        { name: "All 500", color: "--run-1", values: kept.apart }, ...(run ? [{ name: picked >= 0 ? "This one" : "Yours", color: "--run-2", values: traceOf(run) }] : []), ...(run && before ? [{ name: "Before", color: "--run-2", values: before, before: true }] : []),
       ] };
     },
     over(x, y) { const now = x === null ? -1 : at(x, y); if (now !== over) { over = now; redraw(); } },
     click(x, y) {
       const found = at(x, y);
-      if (run) before = found >= 0 ? { trace: traceOf(run), name: run.what } : null;
+      if (found < 0 && !row) return;
+      before = found >= 0 && run ? traceOf(run) : null;
       picked = found; strokes = []; row = found >= 0 ? rowOf(found) : null;
       follow();
       renew();

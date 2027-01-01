@@ -122,7 +122,7 @@ def apart(places, digit) -> float:
 
 
 def misnamed(x, digit, most: int) -> list[float]:
-    """For 1 to `most` neighbours: the share of digits that the vote of the nearest others misses."""
+    """For 1 to `most` neighbours: the share of digits that the vote of the nearest misses."""
     far = dimensions.squares(x)
     np.fill_diagonal(far, np.inf)
     near = digit[np.argsort(far, axis=1, kind="stable")[:, :most]]
@@ -130,7 +130,10 @@ def misnamed(x, digit, most: int) -> list[float]:
     for k in range(1, most + 1):
         votes = (near[:, :k, None] == np.arange(10)).sum(axis=1)
         # Of two with as many votes the one wins that has the nearest digit.
-        first = [next(one for one in row if many[one] == many.max()) for row, many in zip(near[:, :k], votes, strict=True)]
+        first = [
+            next(one for one in row if many[one] == many.max())
+            for row, many in zip(near[:, :k], votes, strict=True)
+        ]
         found.append(round(float((np.array(first) != digit).mean()), 4))
     return found
 

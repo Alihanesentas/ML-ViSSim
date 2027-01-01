@@ -4,7 +4,7 @@
 .pad canvas { display: block; box-sizing: border-box; width: 100%; aspect-ratio: 1; border: 1px solid var(--line); background: var(--stage); cursor: crosshair; touch-action: none; }
 .pad .row { cursor: cell; }
 .pad canvas:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-.pad figcaption { display: flex; align-items: center; justify-content: space-between; min-height: 28px; color: var(--soft); font-size: 13px; white-space: nowrap; }
+.pad figcaption { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin: 0; color: var(--soft); font: inherit; font-size: 13px; white-space: nowrap; }
 .pad figcaption button { height: 26px; padding: 0 10px; border: 0; border-radius: var(--round); background: var(--field); color: var(--ink); font: inherit; }
 .pad figcaption button:hover:not(:disabled) { background: var(--part-of); }
 .pad figcaption button:disabled { opacity: .55; }
