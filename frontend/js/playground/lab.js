@@ -1,9 +1,9 @@
 // The lab: brings what the page of the playground knows onto a desk of screens, and holds the one bar of steps.
+import { showCourse } from "../core/course.js";
 import { element, short } from "../core/format.js";
 import { listed, worked } from "../core/formula.js";
-import { prepare } from "../core/neurons.js";
 import { $ } from "../core/page.js";
-import { cssColor, onTheme } from "../core/theme.js";
+import { onTheme } from "../core/theme.js";
 import { Desk } from "../screens/desk.js";
 import { LAYOUTS, LOWEST, SCREENS, SOLVING } from "../screens/index.js";
 import { goodness } from "../screens/shared.js";
@@ -50,7 +50,7 @@ export function begin(given) {
   // On a phone this line stands where the formula does as long as the screen shows something else, and beside the formula it says which screens are hers.
   $("small-formula").after(element("button", { type: "button", id: "bearer", hidden: true, onclick: () => bearing?.() }));
   const screens = element("section", { id: "screens", "aria-label": "Screens" });
-  $("bench").after(screens, element("section", { id: "timeline", "aria-label": "Playback" }, element("canvas", { id: "way", "aria-hidden": "true" })));
+  $("bench").after(screens, element("section", { id: "timeline", "aria-label": "Playback" }));
   $("timeline").append($("player"));
   stepIn = element("button", { type: "button", id: "step-in", onclick: () => { page.stepIn(); if (state.plan.turn) unfold("weights"); } });
   undo = element("button", { type: "button", id: "take-back", hidden: true, title: "Restore the previous model", onclick: () => page.takeBack() });
@@ -75,8 +75,7 @@ export function begin(given) {
   // What the page itself says went wrong belongs to the problems as well.
   const watch = new MutationObserver(() => troubled());
   for (const id of ["message", "problem", "read"]) watch.observe($(id), { childList: true, characterData: true, subtree: true, attributes: true });
-  onTheme(() => { desk.put({ ...desk.board }); drawWay(); });
-  new ResizeObserver(drawWay).observe($("way"));
+  onTheme(() => { desk.put({ ...desk.board }); });
   Object.assign(window, { desk, page });
 }
 
@@ -325,7 +324,6 @@ export function showLab() {
   }
   desk.put({ ...things, equation: equation || null, target: !result.solves || null, rows: !result.solves || null, model, training: wayOf(result), sheet: plan.data.kind === "table" && state.table?.sheet ? state.table : null, ...now() });
   desk.looked();
-  drawWay();
   shelf.fresh();
   logs.steps(result, now().step);
   note();
@@ -341,7 +339,6 @@ function showFunction() {
   page.state.earlier = null;
   desk.put({ table: null, target: null, rows: null, equation: null, sheet: null, given: {}, row: null, held: null, moved: false, model, training: wayOf(result), ...now() });
   desk.looked();
-  drawWay();
   shelf.fresh();
   logs.steps(result, now().step);
   note();
@@ -360,18 +357,11 @@ function showTurn() {
   stepIn.title = turn ? "Restore the original run" : able ? "Change a weight or the algorithm at this step and continue training" : "Select an earlier step first";
 }
 
-/** The bar of the steps is the curve of the cost. */
-function drawWay() {
-  const { result } = page.state;
-  if (!result) return;
-  const { pen, width, height } = prepare($("way")), { turn } = page.state.plan, faint = (page.state.earlier?.replaced ? null : page.state.earlier?.result.runs) ?? result.before, all = [...result.runs, ...faint].flatMap((one) => [...one.cost]).filter((v) => v > 0), low = Math.log(Math.min(...all)), high = Math.log(Math.max(...all));
-  if (!width) return;
-  const box = $("time").getBoundingClientRect(), own = $("way").getBoundingClientRect(), left = box.left - own.left, x = (k) => left + 2 + ((box.width - 4) * k) / result.last, foot = box.bottom - own.top - 7, tall = box.height - 14;
-  for (const one of [...faint, ...result.runs]) {
-    pen.beginPath();
-    one.cost.forEach((v, k) => k <= result.last && pen.lineTo(x(k), foot - (tall * (Math.log(Math.max(v, 1e-300)) - low)) / (high - low || 1)));
-    Object.assign(pen, { strokeStyle: `rgb(${cssColor(one.color)})`, lineWidth: 1.75, lineJoin: "round", globalAlpha: faint.includes(one) ? 0.4 : 1 });
-    pen.stroke();
-  }
-  if (turn) { pen.fillStyle = `rgb(${cssColor("--run-2")})`; pen.fillRect(x(turn.step) - 1, 0, 2, height); }
+/** The bar of the steps has the colours of the cost, as on the surface. */
+export function showWay({ result, plan: { turn } }) {
+  const { runs, before: old, last } = result, [run] = runs, alone = runs.length === 1, checked = alone && run.valid?.some(Number.isFinite), cut = turn ? old : [];
+  const strips = [...runs, ...cut].map(({ cost }) => cost).concat(checked ? [run.valid] : []).map((costs) => [...costs].slice(0, last + 1));
+  const names = runs.map(({ name }) => name).join(", "), what = [alone ? "the cost" : `the cost of ${names}, from top to bottom`, cut.length ? "below it without the change" : "", checked ? "at the bottom that of the validation rows" : ""].filter(Boolean).join(", ");
+  showCourse($("time"), strips, { what, places: last + 1 });
+  $("time").style.setProperty("--cut", turn ? `${(100 * turn.step) / Math.max(last, 1)}%` : "-9px");
 }

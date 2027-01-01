@@ -28,7 +28,7 @@ import { Palette } from "./palette.js";
 import { LEAST, changes, plain, sheetFrom, sheetOf } from "./sheet.js";
 import { textOfExcel } from "./xlsx.js";
 import { Journal, markOf, planOfExperiment } from "./journal.js";
-import { alone, begin, fitting, forTable, grounded, layOut, showLab, showSheet, stepLab, unfolded, visit } from "./lab.js";
+import { alone, begin, fitting, forTable, grounded, layOut, showLab, showSheet, showWay, stepLab, unfolded, visit } from "./lab.js";
 import { phone } from "../screens/phone.js";
 import { connectTest, leaveTest, showTest, testOf } from "./test.js";
 
@@ -346,6 +346,7 @@ function show(result, plan) {
   showSmall();
   showKind();
   $("time").max = Math.max(state.result.last, 1);
+  showWay(state);
   for (const id of ["stage", "facts", "record"]) $(id).inert = false;
   const { surface, axes } = result;
   if (surface && axes) {
@@ -1475,7 +1476,7 @@ const TOUR = alone ? [
   ["#example", "Examples", "Neural network, Fourier series, differential equations and more."],
 ] : phone.matches ? [
   ["#screens", "Screens", "Prediction, equations and cost surface of the same model, one at a time. Tap a name to change to it, or draw a finger along the line below the names."],
-  ["#timeline", "Time", "Play the training, go step by step, or draw a finger along the curve of the cost.", () => unfolded("none")],
+  ["#timeline", "Time", "Play the training, go step by step, or draw a finger along the bar. Its colours are the cost: red is the highest, violet the lowest.", () => unfolded("none")],
   ["#shelf", "More screens", "Screens for your model and for other jobs, from regression to time series, with new data, layouts and examples. A tap adds one.", () => unfolded("right")],
   ["#setup", "Settings", "Examples, the data and the training. Files stay on this device.", () => unfolded("left")],
   ["#below", "Log, checks, history", "Values of every step, checks of the model, problems, and all changes. A tap on a change restores it.", () => unfolded("bottom")],
@@ -1486,7 +1487,7 @@ const TOUR = alone ? [
   ["#below", "Log, checks, history", "Values of every step, checks of the model, problems, and all changes. Click a change to restore it. Keys 1, 2 and 3 fold the panels, 0 hides all."],
   ["#bench", "Model", "Open this line and edit the formula. Every new name becomes a trainable weight. The cost can be edited as well, including differential equations."],
   ["#data-part, #rail-left", "Data", "Drop a CSV or Excel file anywhere, paste cells, draw points, or generate rows from a formula. Files stay on this computer."],
-  ["#timeline", "Time", "Play the training or select a step. The chain icon unlinks a screen from this bar. Change from here edits a run in the middle."],
+  ["#timeline", "Time", "Play the training or select a step. The colours of the bar are the cost: red is the highest, violet the lowest. The chain icon unlinks a screen from this bar. Change from here edits a run in the middle."],
   ["#example, #rail-left", "Examples", "Neural network, physics-informed loss, differential equations and more."],
 ];
 
