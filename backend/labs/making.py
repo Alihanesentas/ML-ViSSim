@@ -3,7 +3,20 @@
 import numpy as np
 
 from core.told import equation, largest, line
-from labs.lab import Choice, Dial, Example, Frame, Lab, Method, cells, dots, lines, number, shown
+from labs.lab import (
+    Choice,
+    Dial,
+    Example,
+    Frame,
+    Lab,
+    Method,
+    cells,
+    dots,
+    lines,
+    number,
+    of_desk,
+    shown,
+)
 from labs.slopes import Adam, Layers, Value, joined
 
 R = 2.2
@@ -45,8 +58,8 @@ def shape(name: str, rows: int, rng) -> np.ndarray:
 
 def _data(s):
     rng = np.random.default_rng(s.data_seed)
-    if s.own:
-        x, held = s.own.plane(), s.own.held(s.data_seed)
+    if of_desk(s):
+        x, held = of_desk(s).plane(), of_desk(s).held(s.data_seed)
         return x[~held][:LEARNED], x[held][:400]
     return shape(s.shape, LEARNED, rng), shape(s.shape, 400, rng)
 

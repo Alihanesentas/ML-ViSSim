@@ -18,6 +18,7 @@ from labs.lab import (
     dots,
     lines,
     number,
+    of_desk,
     percent,
     words,
 )
@@ -109,8 +110,8 @@ class Data:
 
     def __init__(self, s):
         self.true = self.terms = None
-        if s.own:
-            self._own([(name, s.own.x[:, k]) for k, name in enumerate(s.own.names)])
+        if of_desk(s):
+            self._own([(name, of_desk(s).x[:, k]) for k, name in enumerate(of_desk(s).names)])
             return
         if s.table or s.law == "furs":
             years = ("Year", np.arange(1900.0, 1921))

@@ -16,6 +16,7 @@ from labs.lab import (
     dots,
     lines,
     number,
+    of_desk,
     shown,
     within,
     words,
@@ -586,7 +587,7 @@ class Points:
 
 
 def _made(way, s, seed):
-    points = Points(s.data, s.added, s.own)
+    points = Points(s.data, s.added, of_desk(s))
     search = Search(
         points.x, points.y, np.random.default_rng([seed, list(WAYS).index(way)]), s.tries
     )
