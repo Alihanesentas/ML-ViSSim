@@ -26,6 +26,6 @@ export default async function spring({ frame, data, redraw }) {
       pen.font = "600 13px Barlow, sans-serif";
       [["With the equation", "--run-1"], ["Without it", "--run-2"], ["Exact solution", "--soft"]].forEach(([name, color], n) => { pen.fillStyle = ink(color); pen.fillText(name, px(until) + 8, edge.top + 34 + 18 * n); });
     },
-    told: () => `Error in the grey part: ${short(off.physics[step], 2)} with the equation, ${short(off.plain[step], 2)} without`,
+    told: () => `Grey part, error ${short(off.physics[step], 2)}, without the equation ${short(off.plain[step], 2)}`,
   };
 }

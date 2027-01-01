@@ -34,9 +34,10 @@
   numbers of that step. They come from the calculation itself, and a test puts them into every formula again.
 - **A wrong solution is seen:** the screen **Features** of the lab also shows a network that ended outside the heights of the solution.
 - **The library of the lab** is ordered by what one wants to do, from regression and clustering to time series.
-- **The introduction shows the lab:** six pages with one example, a noisy sine, from the table to the comparison with other models. Model and
-  cost stand there as formulas, every screen follows when one of them is changed, and all numbers come from the lab's own calculation. A
-  swipe, a turn of the wheel, a key or **Next** brings the next page, with its screens and its words.
+- **The introduction is a slider about the lab:** full-screen slides that a finger, the mouse, a wheel or the arrow keys move sideways. Each
+  has a live picture: a cost surface with Adam and a particle swarm, a formula on its way to the data, the boundary a network learns, three
+  clustering methods, PCA and UMAP of handwritten digits, a PINN, a cross-validation, diffusion, and an ant colony. All of them come from the
+  lab's own calculations. The slides turn by themselves until somebody takes over, and **Open the lab** is there on every one of them.
 - **Gradient descent, step by step:** the former introduction has a page of its own, `gradient-descent.html`, linked from the guide. On a
   phone every part of it is a page with its own picture.
 - **No count of the simulations:** the pages and the README say what the simulations cover, not how many there are.

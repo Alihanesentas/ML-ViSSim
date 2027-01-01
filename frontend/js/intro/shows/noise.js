@@ -1,7 +1,7 @@
 // Points on their way from noise to a heart, one place for every step of a trained network.
 import { between, flat, ink, inside, unpacked } from "../picture.js";
 
-const REACH = 1.4, TRAIL = 2.6;
+const REACH = 1.95, TRAIL = 2.6;
 
 export default async function noise({ frame, data, redraw }) {
   const run = await data("noise"), { count, kept } = run, path = unpacked(run.path), last = kept.length - 1, sheet = flat(frame, redraw);

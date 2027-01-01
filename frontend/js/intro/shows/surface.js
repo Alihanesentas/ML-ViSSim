@@ -31,6 +31,6 @@ export default async function surface({ frame, data }) {
   new ResizeObserver(draw).observe(canvas);
   return {
     seconds: 8, at(to) { part = to; draw(); }, look: () => scene.recolour(),
-    told: () => `Step ${step}, cost: Adam ${short(runs[0].cost[step], 3)}, swarm ${short(runs[1].cost[step], 3)}`,
+    told: () => `Cost: Adam ${short(runs[0].cost[step], 3)}, swarm ${short(runs[1].cost[step], 3)}`,
   };
 }

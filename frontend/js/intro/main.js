@@ -113,8 +113,13 @@ $("play").addEventListener("click", () => {
   if (parts[now] >= 1) put(now, 0);
   run(true);
 });
+let pressed = false;
+deck.addEventListener("pointerdown", () => { pressed = true; });
+addEventListener("keydown", () => { pressed = false; }, true);
 deck.addEventListener("change", async ({ target }) => {
   take();
+  // After a finger or the mouse, the arrow keys go on turning the slides. Whoever came here with the Tab key goes on choosing with them.
+  if (pressed) target.blur();
   await prepare(now);
   shows[now].choose?.(target.value);
   put(now, calm() ? 1 : 0);

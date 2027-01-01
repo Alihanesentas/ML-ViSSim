@@ -4,7 +4,7 @@ import { isLight } from "../../core/theme.js";
 
 const ROWS = [
   ["index", "physics", "gan", "maze", "digits", "swarms"],
-  ["network", "dimensions", "attention", "curves", "doubt", "genes"],
+  ["network", "race", "attention", "curves", "doubt", "genes"],
   ["clusters", "diffusion", "forecast", "borders", "front", "chaos"],
   ["energy", "memory", "ants", "flow", "tables", "zoo"],
 ];
