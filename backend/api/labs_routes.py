@@ -1,5 +1,6 @@
 """The labs: many methods that share one page."""
 
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from types import SimpleNamespace
 
@@ -9,7 +10,7 @@ from api import requests as read
 from core.errors import InvalidInput
 from core.kept import Kept
 from labs import LABS
-from labs.lab import Choice, Lab, pack
+from labs.lab import Asked, Choice, Lab, answered, pack
 from services.data.given import given_in
 from services.data.table import number_columns
 
@@ -39,6 +40,7 @@ def create_labs_api() -> Blueprint:
                         "name": key,
                         "label": method.label,
                         "about": method.about,
+                        "asks": method.asks,
                         "settings": [asdict(one) for one in method.settings],
                     }
                     for key, method in lab.methods.items()
@@ -47,13 +49,10 @@ def create_labs_api() -> Blueprint:
             }
         )
 
-    @api.post("/run_lab/<name>")
-    def run_lab(name: str):
-        """All frames of one method. `last` asks only for how it ends.
-
-        The same settings always give the same frames. So whoever goes back to a method, or looks at
-        all of them side by side, does not wait for it again."""
-        lab, body = _lab(name), read.json_body()
+    def run_of(name: str, body: dict) -> Run:
+        """The same settings always give the same frames. So whoever goes back to a method, looks at
+        all of them side by side, or asks for a place, does not wait for it again."""
+        lab = _lab(name)
         method = read.one_of(body, "method", next(iter(lab.methods)), lab.methods)
         chosen = {
             one.name: _value(body, one) for one in (*lab.settings, *lab.methods[method].settings)
@@ -61,26 +60,45 @@ def create_labs_api() -> Blueprint:
         own = given_in(body)
         if own and not lab.own:
             raise InvalidInput(f"{lab.title} has no use for a table")
-        last, added, table = read.flag(body, "last", False), _added(body, lab), _table(body, lab)
+        added, table = _added(body, lab), _table(body, lab)
 
         def make(_plan) -> Run:
             settings = SimpleNamespace(added=added, table=table, given=own, **chosen)
             frames = list(lab.methods[method].run(settings))
-            return Run(*(jsonify(pack(some, lab)).data for some in (frames, frames[-1:])))
+            asks = [frame.ask for frame in frames]
+            return Run(*(jsonify(pack(some, lab)).data for some in (frames, frames[-1:])), asks)
 
         content = body["table"] if table else None
-        run = runs.begin((name, method, chosen, added, content, own), make)
+        return runs.begin((name, method, chosen, added, content, own), make)
+
+    @api.post("/run_lab/<name>")
+    def run_lab(name: str):
+        """All frames of one method. `last` asks only for how it ends."""
+        body = read.json_body()
+        last, run = read.flag(body, "last", False), run_of(name, body)
         return Response(run.end if last else run.whole, mimetype="application/json")
+
+    @api.post("/ask_lab/<name>")
+    def ask_lab(name: str):
+        """How the value at the place `at` is calculated in one `frame`, down to the rows."""
+        body = read.json_body()
+        run = run_of(name, body)
+        ask = run.asks[read.whole_number(body, "frame", 0, 0, len(run.asks) - 1)]
+        if not ask:
+            raise InvalidInput("Nothing can be asked at this step")
+        [place] = read.points({"at": [body.get("at")]}, "at", 1)
+        return jsonify(answered(ask(*map(float, place))))
 
     return api
 
 
 @dataclass(frozen=True)
 class Run:
-    """The answers about one run: all frames, and only the last one."""
+    """The answers about one run: all frames, only the last one, and whom to ask about a place."""
 
     whole: bytes
     end: bytes
+    asks: list[Callable[[float, float], Asked] | None]  # for every frame
 
 
 def _lab(name: str) -> Lab:

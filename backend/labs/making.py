@@ -1,9 +1,12 @@
 """Models that learn where points come from, and then make new ones."""
 
+from functools import partial
+
 import numpy as np
 
-from core.told import equation, largest, line
+from core.told import equation, inside, largest, line
 from labs.lab import (
+    Asked,
     Choice,
     Dial,
     Example,
@@ -13,6 +16,7 @@ from labs.lab import (
     cells,
     dots,
     lines,
+    nearest,
     number,
     of_desk,
     shown,
@@ -130,6 +134,95 @@ class Flow:
         ]
 
 
+class Fixed:
+    """The weights of some layers as they are now, for a question that comes later."""
+
+    def __init__(self, layers):
+        self.parts = [
+            (w.data.copy(), b.data.copy()) for w, b in zip(*[iter(layers.weights)] * 2, strict=True)
+        ]
+
+    def through(self, x):
+        """What every layer gets and gives for one row."""
+        seen = [np.asarray(x, float)]
+        for k, (w, b) in enumerate(self.parts):
+            z = seen[-1] @ w + b
+            seen.append(z if k == len(self.parts) - 1 else np.tanh(z))
+        return seen
+
+    def told(self, seen, out, name, lead, tag=""):
+        """One output down to what goes in: neuron by neuron, layer by layer."""
+
+        def neuron(k, j, name, lead):
+            """Equations for neuron j behind layer k."""
+            (w, b), before, last = self.parts[k], seen[k], k == len(self.parts) - 1
+            rows, total = [], float(before @ w[:, j] + b[j])
+            for i, v in enumerate(before):
+                sign = f"h{tag}{k}_{i + 1}" if k else f"i{tag}_{i + 1}"
+                weight = f"w{tag}{k + 1}_{i + 1}_{j + 1}"
+                row = line(f"{weight}*{sign}", w[i, j] * v, **{weight: w[i, j], sign: v})
+                rows.append((row, i, sign))
+            # Every neuron before it can be opened as well, as long as this stays readable.
+            strong = sorted(range(len(rows)), key=lambda i: -abs(rows[i][0]["value"]))[:OPEN]
+            told = [
+                inside(row, *neuron(k - 1, i, sign, f"Neuron {i + 1} of layer {k}"))
+                if k and i in strong else row
+                for row, i, sign in rows
+            ]  # fmt: skip
+            sum_ = name if last else f"z{tag}{k + 1}_{j + 1}"
+            bias = line(f"b{tag}{k + 1}_{j + 1}", b[j])
+            found = [equation(lead, told, bias, total=(sum_, total))]
+            if not last:
+                found.append(
+                    equation("", line(f"{name} = tanh({sum_})", np.tanh(total), **{sum_: total}))
+                )
+            return found
+
+        return neuron(len(self.parts) - 1, out, name, lead)
+
+
+OPEN = 6  # so many neurons before another one can be opened
+
+
+def _flowed(parts, x, u, v):
+    """The density of a flow at a place: through every layer to the noise, and how each one stretches."""
+    halves, stretch, rows, whole = [u, v], 0.0, [], []
+    for k, part in enumerate(parts, 1):
+        seen = part.through([halves[(k - 1) % 2]])
+        first, move = seen[-1]
+        size, before = 1.5 * np.tanh(first), halves[k % 2]
+        after = before * np.exp(size) + move
+        names = {f"u_{k}": before, f"s_{k}": size, f"t_{k}": move}
+        rows.append(
+            inside(
+                line(f"v_{k} = u_{k}*exp(s_{k}) + t_{k}", after, **names),
+                equation("", line(f"s_{k} = 1.5*tanh(a_{k})", size, **{f"a_{k}": first})),
+                *part.told(seen, 0, f"a_{k}", f"Network of layer {k}, output 1", f"{k}n"),
+                *part.told(seen, 1, f"t_{k}", f"Network of layer {k}, output 2", f"{k}n"),
+            )
+        )
+        whole.append(line(f"s_{k}", size))
+        halves[k % 2], stretch = after, stretch + size
+    chance = -0.5 * (halves[0] ** 2 + halves[1] ** 2) - np.log(2 * np.pi) + stretch
+    math = [
+        equation(f"Through the {len(parts)} layers, one coordinate each", rows),
+        equation(
+            "Log-density: the standard normal at the end, and how much every layer stretches",
+            *(line(f"-z_{i}^2/2", -(z**2) / 2, **{f"z_{i}": z}) for i, z in enumerate(halves, 1)),
+            line("-log(2*pi)", -np.log(2 * np.pi)),
+            whole,
+            total=("l", chance),
+        ),
+        equation("Density here", line("p = exp(l)", np.exp(chance), l=chance)),
+    ]
+    layers = [lines([[(u, v), halves]], 0, width=1.6), dots([halves], 0, ring=True)]
+    return Asked(_where(u, v), (u, v), math, [*layers, dots([(u, v)], "ink", size=1.3)])
+
+
+def _where(u, v) -> str:
+    return f"Place ({number(u)}, {number(v)})"
+
+
 def flow(s):
     x, new = _data(s)
     rng = np.random.default_rng(s.seed)
@@ -179,6 +272,7 @@ def flow(s):
                         line("L = S/N", good, S=chances.sum(), N=len(new)),
                     ),
                 ],
+                partial(_flowed, [Fixed(part) for part in net.parts], x),
             )
         if k < s.steps:
             z, stretch = net.to_noise(x)
@@ -249,6 +343,30 @@ def _of_code(net, exact, drawn, apart):
     ]
 
 
+def _decoded(into, out, x, again, u, v):
+    """The training point next to a place: its code without noise, and how it is decoded."""
+    i = nearest(x, u, v)
+    seen = into.through(x[i])
+    codes = len(seen[-1]) // 2
+    back = out.through(seen[-1][:codes])
+    math = []
+    for c in range(codes):
+        lead = f"Point {i + 1}: coordinate {c + 1} of the mean of its code"
+        math += into.told(seen, c, f"m_{c + 1}", lead, "e")
+    for c in range(2):
+        math += out.told(back, c, f"y_{c + 1}", f"Decoded again, coordinate {c + 1}", "d")
+    off = float(((back[-1] - x[i]) ** 2).sum())
+    names = {"y_1": back[-1][0], "X_1": x[i, 0], "y_2": back[-1][1], "X_2": x[i, 1]}
+    math.append(
+        equation(
+            "Squared distance to the point",
+            line("d^2 = (y_1 - X_1)^2 + (y_2 - X_2)^2", off, **names),
+        )
+    )
+    layers = [lines([[x[i], again[i]]], 0, width=2), dots([again[i]], 0, size=1.3)]
+    return Asked(f"Point {i + 1}", tuple(x[i]), math, [*layers, dots([x[i]], "ink", ring=True)])
+
+
 def vae(s):
     x, _ = _data(s)
     rng = np.random.default_rng(s.seed)
@@ -290,6 +408,7 @@ def vae(s):
                 },
                 BOX,
                 math,
+                partial(_decoded, Fixed(net.into), Fixed(net.out), x, again),
             )
         if k < s.steps:
             drawn, apart, _ = net.loss(x, rng.normal(size=still.shape), s.exact)
@@ -321,6 +440,37 @@ def _on_points(place, x, wide, chances, good):
             line("L = S/N", good, S=chances.sum(), N=len(chances)),
         ),
     ]
+
+
+def _summed(x, wide, u, v):
+    """The kernel density at a place: what every point adds to it, from its distance."""
+    n, far = len(x), ((x - (u, v)) ** 2).sum(axis=1)
+    parts = np.exp(-far / (2 * wide**2)) / (2 * np.pi * n * wide**2)
+    order, density = np.argsort(far, kind="stable"), float(parts.sum())
+    rows = [
+        inside(
+            line(f"exp(-D_{i + 1}/(2*h^2))/(2*pi*n*h^2)", parts[i], **{f"D_{i + 1}": far[i]}, h=wide, n=n),
+            equation(
+                f"Squared distance to point {i + 1}",
+                line(f"D_{i + 1} = (u - U_{i + 1})^2 + (v - V_{i + 1})^2", far[i], u=u, v=v,
+                     **{f"U_{i + 1}": x[i, 0], f"V_{i + 1}": x[i, 1]}),
+            ),
+        )
+        for i in sorted(order[:60])
+    ]  # fmt: skip
+    rest = n - len(rows)
+    if rest:
+        left = float(parts[order[60:]].sum())
+        rows.append({"text": f"{rest} points farther away", "value": left, "words": True})
+    math = [
+        equation("Density here, sum over the points", rows, total=("p", density)),
+        equation(
+            "Its logarithm",
+            line("l = log(p)", np.log(max(density, 1e-300)), p=max(density, 1e-300)),
+        ),
+    ]
+    ways = lines([[(u, v), x[i]] for i in order[:12]], 0, width=1.2, alpha=0.8)
+    return Asked(_where(u, v), (u, v), math, [ways, dots([(u, v)], "ink", size=1.3)])
 
 
 def kernels(s):
@@ -363,6 +513,7 @@ def kernels(s):
             {"Bandwidth": number(wide)},
             BOX,
             _on_points(new[0], x, wide, chances, good),
+            partial(_summed, x, float(wide)),
         )
 
 
@@ -384,6 +535,7 @@ MAKING = Lab(
                 Dial("steps", "Steps", 300, 10, 600, whole=True),
                 SEED,
             ),
+            asks="any place: the density of the flow there",
         ),
         "vae": Method(
             "Variational autoencoder",
@@ -397,12 +549,14 @@ MAKING = Lab(
                 Dial("steps", "Steps", 800, 10, 1500, whole=True),
                 SEED,
             ),
+            asks="a training point: its code and its reconstruction",
         ),
         "kernels": Method(
             "Kernel density",
             "No training: a Gaussian on every point. If the bandwidth is too small it only reproduces the points, if it is too large the shape is lost.",
             kernels,
             (Dial("narrowest", "Initial bandwidth", 0.03, 0.01, 0.5, fine=True), SEED),
+            asks="any place: the density there",
         ),
     },
     (
