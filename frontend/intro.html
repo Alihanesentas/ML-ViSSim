@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gradient descent, step by step – ML-ViSSim</title>
-<meta name="description" content="Scroll through a run of gradient descent on a linear model: the cost, the gradient, the learning rate, momentum and Adam. Computed on the page.">
+<title>What the lab does – ML-ViSSim</title>
+<meta name="description" content="The lab in one example: a table, a model and a cost written as formulas, two algorithms, and a comparison with other models on the same rows.">
 <meta name="theme-color" content="#1b1b1b">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Gradient descent, step by step – ML-ViSSim">
-<meta property="og:description" content="Scroll through a run of gradient descent on a linear model: the cost, the gradient, the learning rate, momentum and Adam. Computed on the page.">
+<meta property="og:title" content="What the lab does – ML-ViSSim">
+<meta property="og:description" content="The lab in one example: a table, a model and a cost written as formulas, two algorithms, and a comparison with other models on the same rows.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/intro.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
 <meta property="og:image:alt" content="Trajectories of two optimizers on a cost surface">
@@ -16,75 +16,100 @@
 <link rel="icon" href="assets/icon.svg">
 <script src="js/theme-first.js"></script>
 <link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/intro.css">
 <link rel="stylesheet" href="css/look.css">
-<link rel="stylesheet" href="css/intro-phone.css" id="on-phone" media="(max-width: 760px), (max-height: 480px)">
+<link rel="stylesheet" href="css/intro.css">
 <script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
 <script type="module" src="js/intro/main.js"></script>
 </head>
 <body>
-<header class="top"><a href="simulations.html">ML-ViSSim</a><a class="skip" href="simulations.html">All simulations</a></header>
-<div id="picture" aria-hidden="true">
-  <canvas id="surface"></canvas><div id="labels"></div>
-  <svg id="fit"></svg>
-  <div id="shelf"></div>
-  <ul id="who"></ul>
-  <p id="caption"></p>
+<header class="top"><a href="playground.html">ML-ViSSim</a><a class="open" href="playground.html">Open the lab</a></header>
+<div id="pages" role="main">
+
+  <section data-name="Overview">
+    <div class="desk">
+      <div class="screen" id="training"><header><h2>Training</h2><p><i class="adam">Adam</i><i class="swarm">Particle swarm</i></p></header><div class="body"><canvas aria-label="Cost surface of a and b with the paths of both algorithms" role="img"></canvas><div class="labels"></div></div></div>
+    </div>
+    <div class="words">
+      <h1>A lab for fitting and comparing models</h1>
+      <p>You bring a table and write the model and its cost as formulas. The lab fits the model in the browser, shows the run on linked screens, and compares the result with other models.</p>
+      <p class="spare">The next pages follow one example: 120 noisy measurements of a sine.</p>
+      <p class="actions"><a class="first" href="playground.html">Open the lab</a><a href="guide.html">Guide</a></p>
+    </div>
+  </section>
+
+  <section data-name="Data">
+    <div class="desk beside">
+      <div class="screen" id="table"><header><h2>Table</h2><p>120 rows</p></header><div class="body"><table><thead><tr><th scope="col"></th><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="screen" id="rows"><header><h2>Data</h2></header><div class="body"><svg id="rows-plot" role="img" aria-label="The 120 rows, coloured by training, validation and test"></svg></div></div>
+      <div class="screen" id="split"><div class="body"><div class="bar"><i class="train"></i><i class="validation"></i><i class="test"></i></div><ul><li>Train<b>72</b></li><li>Validation<b>24</b></li><li>Test<b>24</b></li></ul></div></div>
+    </div>
+    <div class="words">
+      <h2>Your data</h2>
+      <p>Drop a CSV or Excel file, paste cells, or draw points. The file stays on your computer.</p>
+      <p>One bar shares the rows out. The training rows fit the model, the validation rows help to choose it, and the test rows are kept until the end.</p>
+    </div>
+  </section>
+
+  <section data-name="Model and cost">
+    <div class="desk">
+      <div class="screen" id="formulas"><header><h2>Model and cost</h2></header><div class="body"><dl>
+        <dt>Model</dt><dd><i>p</i> = <i>a</i> sin(<i>b</i> <i>x</i>)</dd>
+        <dt>Cost</dt><dd>mean of (<i>p</i> − <i>y</i>)² / 2<span class="law"> + 0.2 (<i>p″</i> + 2.89 <i>p</i>)²</span></dd>
+        <dt class="law once">Equation</dt><dd class="law once"><i>p″</i> + 2.89 <i>p</i> = 0, weight 0.2</dd>
+      </dl></div></div>
+      <div class="screen" id="math"><header><h2>Math</h2><p>72 training rows</p></header><div class="body"><table></table></div></div>
+    </div>
+    <div class="words">
+      <h2>Model and cost as formulas</h2>
+      <p>Write both as you would on paper. Names that are not columns become weights, here <i>a</i> and <i>b</i>. The gradient is derived from the formula and checked against finite differences.</p>
+      <p class="spare">A differential equation can be a further term of the same cost.</p>
+      <label class="tick"><input type="checkbox" id="law" checked> Add <span><i>p″</i> + 2.89 <i>p</i> = 0</span> to the cost</label>
+    </div>
+  </section>
+
+  <section data-name="Screens">
+    <div class="desk bench">
+      <div class="screen" id="along"><header><h2>Features</h2><p></p></header><div class="body"><svg id="along-plot" role="img" aria-label="The training rows and the prediction along x"></svg></div></div>
+      <div class="screen" id="loss"><header><h2>Loss</h2><p></p></header><div class="body"><svg id="loss-plot" role="img" aria-label="The cost of the training and validation rows by step"></svg></div></div>
+      <div class="screen" id="values"><header><h2>Math</h2><p></p></header><div class="body"><p class="now"></p><table></table></div></div>
+    </div>
+    <div class="words">
+      <h2>All screens read the same model</h2>
+      <p>Change the data, the model or the cost, and every screen is calculated again.</p>
+      <form id="choices">
+        <fieldset class="choice"><legend>Data</legend><label><input type="radio" name="data" value="clean" checked><span>Sine</span></label><label><input type="radio" name="data" value="outliers"><span>With 12 outliers</span></label></fieldset>
+        <fieldset class="choice"><legend>Model</legend><label><input type="radio" name="model" value="sine" checked><span><i>a</i> sin(<i>b x</i>)</span></label><label><input type="radio" name="model" value="shifted"><span><i>a</i> sin(<i>b x</i>) + <i>c</i></span></label><label><input type="radio" name="model" value="line"><span><i>a x</i> + <i>b</i></span></label></fieldset>
+        <fieldset class="choice"><legend>Cost</legend><label><input type="radio" name="cost" value="squared" checked><span>(<i>p</i> − <i>y</i>)² / 2</span></label><label><input type="radio" name="cost" value="absolute"><span>|<i>p</i> − <i>y</i>|</span></label></fieldset>
+      </form>
+    </div>
+  </section>
+
+  <section data-name="Algorithms">
+    <div class="desk stacked">
+      <div class="screen" id="both"><header><h2>Features</h2><p><i class="adam">Adam</i><i class="swarm">Particle swarm</i></p></header><div class="body"><svg id="both-plot" role="img" aria-label="The prediction of both algorithms along x"></svg></div></div>
+      <div class="screen" id="costs"><header><h2>Loss</h2><p></p></header><div class="body"><svg id="costs-plot" role="img" aria-label="The cost of both algorithms by step"></svg></div></div>
+    </div>
+    <div class="words">
+      <h2>Several algorithms on one cost</h2>
+      <p>Both start at <i>a</i> = 1, <i>b</i> = 0.5. Adam follows the gradient into a local minimum with a cost of 1.19. The particle swarm tries twelve places per step and finds the sine, with a cost of 0.03.</p>
+      <p class="spare">The lab has gradient methods, second-order methods, swarms and evolution, and takes an update rule of your own.</p>
+    </div>
+  </section>
+
+  <section data-name="Comparison">
+    <div class="desk">
+      <div class="screen" id="rivals"><header><h2>Cross-validation</h2><p>RMSE of five folds, mean marked</p></header><div class="body"><svg id="rivals-plot" role="img" aria-label="The error of every model in five folds"></svg></div></div>
+    </div>
+    <div class="words">
+      <h2>Comparison with other models</h2>
+      <p>Every model learns from the same four fifths of the 96 training and validation rows and is scored on the rest, five times.</p>
+      <p>The 24 test rows take no part in the choice. They score the chosen model once: RMSE <b id="final"></b>, with a noise of 0.25 in the data.</p>
+      <p class="actions"><a class="first" href="playground.html">Open the lab</a><a href="simulations.html">All simulations</a><a href="guide.html">Guide</a></p>
+      <p class="maker spare">made by <a href="https://github.com/Alihanesentas">relatone</a></p>
+    </div>
+  </section>
 </div>
+<nav id="turn" aria-label="Parts"><div id="names"></div><span id="count"></span><button type="button" id="back">Back</button><button type="button" id="next">Next</button></nav>
 <p id="message" role="status"></p>
-<nav id="ruler" aria-label="Parts of the introduction"></nav>
-<article>
-  <section><div class="frame"></div><div>
-    <h1>Gradient descent, step by step</h1>
-    <p>A linear model is fitted to 30 data points. Scroll to follow the computation: the cost, its gradient, and every update of the two parameters.</p>
-  </div></section>
-  <section><div class="frame"></div><div>
-    <h2>Model and parameters</h2>
-    <p>The dots are the training data and the line is the model, <i>ŷ = w₀ + w₁x</i>. Its two parameters are the intercept <i>w₀</i> and the slope <i>w₁</i>. Their initial values are arbitrary, so the first fit is poor.</p>
-  </div></section>
-  <section><div class="frame"></div><div>
-    <h2>The cost function</h2>
-    <p>Each thin line is a residual, the difference between a prediction and its target. The mean of the squared residuals is the cost <i>J(w₀, w₁)</i>, here the mean squared error.</p>
-    <p class="number"><b id="cost"></b> cost at the initial parameters</p>
-  </div></section>
-  <section><div class="frame"></div><div>
-    <h2>The cost surface</h2>
-    <p>Every pair <i>(w₀, w₁)</i> has a cost. Plotted as a height, these costs form a surface. The colours repeat the height as a redshift scale: red is a high cost, violet is close to the minimum.</p>
-  </div></section>
-  <section class="long"><div class="frame"></div><div>
-    <h2>One update after another</h2>
-    <p>The gradient <i><span class="upright">∇</span>J</i> points in the direction of steepest ascent, so each step goes the opposite way: <i>w ← w − η<span class="upright">∇</span>J(w)</i>. <span class="wide">Keep scrolling. </span>The fitted line changes with every update.</p>
-    <p class="number"><b id="walked"></b> cost after <span id="steps"></span></p>
-  </div></section>
-  <section class="long"><div class="frame"></div><div>
-    <h2>The learning rate</h2>
-    <p>The learning rate <i>η</i> scales every step. With 0.004 the cost has barely decreased after 40 steps. With 0.1 it converges. With 0.34 every update overshoots the minimum: the cost falls at first, then rises again, and the run diverges.</p>
-  </div></section>
-  <section class="long"><div class="frame"></div><div>
-    <h2>Momentum and Adam</h2>
-    <p>Momentum accumulates past gradients in a velocity. Adam scales the step of each parameter with running averages of the gradient and of its square. The data and the initial parameters are the same, the trajectories are not.</p>
-  </div></section>
-  <section><div class="frame"></div><div>
-    <h2>From two parameters to millions</h2>
-    <p>Neural networks are trained with the same kind of update, and backpropagation computes the gradient. Their cost surface is non-convex and has far too many dimensions to draw. Plots of it show a slice along one or two directions.</p>
-  </div></section>
-  <section class="longest"><div class="frame"></div><div>
-    <h2>The other simulations</h2>
-    <p>They cover the topics below. Each one is computed in the browser while you watch.</p>
-    <p class="topic"><b id="topic"></b><span id="titles"></span></p>
-  </div></section>
-  <section><div class="frame"></div><div>
-    <h2>Labs</h2>
-    <p>A lab compares several methods on the same problem. Choose a method, change its hyperparameters, and go through the run step by step.</p>
-    <p>Some topics have a page of their own, such as the activations inside a neural network, Q-learning in a maze, or a playground for your own formulas.</p>
-  </div></section>
-  <section class="last"><div class="frame"></div><div>
-    <h2>Run it yourself</h2>
-    <p>I started this two years ago to see the algorithms I was learning. Today it is also a place to try an idea before you build it.</p>
-    <p class="actions"><a class="first" href="playground.html">Open the lab</a><a href="simulations.html">All simulations</a><a href="guide.html">Guide</a></p>
-    <p class="maker">made by <a href="https://github.com/Alihanesentas">relatone</a></p>
-  </div></section>
-</article>
-<nav id="turn" aria-label="Parts"><span id="count"></span><button type="button" id="back">Back</button><button type="button" id="next">Next</button></nav>
 </body>
 </html>
