@@ -10,6 +10,8 @@
 //             Or { name, label, sign }: a button that is on or off, with its picture
 //   acts:     [{ label, act(does, settings, screen) }], buttons with words above it. `does` is what the page can do to the model
 //   about:    what is to be seen, in a sentence
+//   lacks(board): what the data on the desk have not, as [in two words, in a sentence], or null. It can be put there all the same,
+//             says so, and offers its `example`: the name of one that has it
 //   reads:    true if it shows what another screen says, and not something of its own
 //   open(host, desk): gives { show(board, { large, changed }), math(board), close() }. The step on the board is the one it has to show
 //   math(board): its equations with the numbers of this step, or nothing: [{ lead, rows, total }], as in core/algebra.js.
@@ -28,6 +30,8 @@ const LINKED = "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l
 /** How long a whole run is played, in milliseconds, and what the speeds are called. */
 const WHOLE = 9000, SPEEDS = { 0.3: "Slow", 1: "Normal", 3: "Fast" };
 const WORDS = { table: "a table", model: "a model", training: "a training", target: "a target column y", rows: "rows of data", equation: "an equation" };
+/** For a screen that names none of its own. */
+const EXAMPLE = "Friedman function, ten features";
 
 /** Layouts of before were a list of [name, how many of 6 columns, rows, settings, time]. Those that filled a line stay beside each other. */
 function packed(list) {
@@ -126,8 +130,8 @@ export class Desk {
     for (const name of changed) one.missed.add(name);
     const without = this.lacks(one.kind);
     one.host.classList.toggle("without", !!without);
-    if (without) return void one.reach.say(without);
-    if (one.said.textContent.startsWith("needs ")) one.reach.say("");
+    one.host.classList.toggle("lacking", !!without);
+    if (without) { one.reach.say(""); return void this.#offer(one, without); }
     if (!one.seen) return;
     const all = [...one.missed];
     one.missed.clear();
@@ -137,6 +141,13 @@ export class Desk {
     // An answer that comes after a newer question says nothing about the desk as it is now.
     const turn = one.turn = (one.turn ?? 0) + 1, failed = (error) => { if (!(error instanceof ApiError)) throw error; if (turn !== one.turn) return; one.host.classList.add("without"); one.reach.say(error.message); this.#trouble(one, "", error.message); };
     try { Promise.resolve(one.screen.show(this.#seenBy(one), { large: one.host.clientWidth > 620 && one.host.clientHeight > 380, changed: all })).then(() => { if (turn !== one.turn) return; this.#trouble(one, "", null); this.#read(one, all); }, failed); } catch (error) { failed(error); }
+  }
+
+  /** Instead of a picture: what is missing, and an example that has it. Nobody's data change before the button is pressed. */
+  #offer(one, { text, example }) {
+    if (one.lack.dataset.said === text) return;
+    one.lack.dataset.said = text;
+    one.lack.replaceChildren(element("p", {}, `Needs ${text}.`), element("button", { type: "button", onclick: () => this.acts.fitting(example) }, `Open the example “${example}”`), element("small", {}, "It brings its own data, model and cost. Undo brings yours back."));
   }
 
   #trouble(one, name, text) {
@@ -230,10 +241,10 @@ export class Desk {
 
   // ---- What lies where
 
-  /** What a screen needs and is not there, in words, or null. */
+  /** What a screen needs and is not there: in two words, in a sentence, and the example that has it. Or null. */
   lacks(kind) {
-    const name = kind.takes.find((one) => !this.board[one]), more = name ? "" : kind.lacks?.(this.board);
-    return name ? `needs ${WORDS[name]}` : more ? `needs ${more}` : null;
+    const name = kind.takes.find((one) => !this.board[one]), lack = name ? [WORDS[name], WORDS[name]] : kind.lacks?.(this.board);
+    return lack ? { short: lack[0], text: lack[1], example: kind.example ?? EXAMPLE } : null;
   }
 
   /** place: where the dock puts it. Without one it goes where most room is. */
@@ -259,10 +270,10 @@ export class Desk {
     const kind = SCREENS.find((one) => one.name === name);
     if (!kind) return null;
     const id = `${name}-${++this.latest}`, button = (label, d, onclick) => element("button", { type: "button", "aria-label": `${label} ${kind.title}`, title: label, onclick }, icon(d));
-    const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...Object.fromEntries((kind.settings ?? []).map((one) => [one.name, one.usual])), ...settings }, said: element("p", { class: "said" }), more: element("div", { class: "more" }) };
+    const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...Object.fromEntries((kind.settings ?? []).map((one) => [one.name, one.usual])), ...settings }, said: element("p", { class: "said" }), more: element("div", { class: "more" }), lack: element("div", { class: "lack" }) };
     one.body = element("div", { class: "body" });
     const head = element("header", { tabindex: 0, title: "Drag to move. Keyboard: Alt and an arrow" }, element("h2", {}, kind.title), element("small", { class: "uses", title: "What this screen is calculated from" }, usesOf(kind)), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Linked to the timeline. Click to unlink", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), ...(kind.whole ? [element("button", { type: "button", class: "text to-lab", onclick: () => this.dock.enlarge(id) }, "Back to the lab")] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.dock.enlarge(id)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
-    one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, ...(kind.acts ? [one.strip = element("div", { class: "deeds" }, one.said)] : []), one.body, ...(kind.time ? [one.bar = this.#barOf(one)] : []));
+    one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, ...(kind.acts ? [one.strip = element("div", { class: "deeds" }, one.said)] : []), one.body, one.lack, ...(kind.time ? [one.bar = this.#barOf(one)] : []));
     head.addEventListener("pointerdown", (event) => { if (!event.target.closest("button, select")) this.dock.drag(event, { id, title: kind.title }); });
     // On a phone a finger that is drawn along the head goes to the next screen.
     let from = null;

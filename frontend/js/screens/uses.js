@@ -27,32 +27,32 @@ function series(board) {
   return { when: names.slice(0, -1).find((name) => TIME.test(name)), names, all: Object.fromEntries(names.map((name, k) => [name, lines.map((line) => line[k])])) };
 }
 
-/** The kinds of need: what is missing in words, the columns to choose from, and the data themselves. */
+/** The kinds of need: what is missing in two words for the library and in a sentence for the screen, or nothing, the columns to choose from, and the data themselves. */
 const KINDS = {
   curve: {
-    lacks: () => "", words: "one feature and y",
+    lacks: () => null, words: "one feature and y",
     options: (board) => ownOf(board).map((name) => [name]), give: (board, names) => rowsOf(board, names, true), says: (names) => `y by ${names[0]}, scaled`,
   },
   plane: {
-    lacks: () => "", words: "two columns",
+    lacks: () => null, words: "two columns",
     // With one feature the points are those of the curve: the feature and y.
     options: (board) => { const own = ownOf(board).slice(0, 8); return own.length < 2 ? [[own[0], "y"]] : [...pairs(own), ...own.map((name) => [name, "y"])]; }, give: (board, names) => rowsOf(board, names), says: (names) => `${names.join(", ")}, scaled`,
   },
   classes: {
-    lacks: (board) => (ownOf(board).length < 2 ? `two features, and there is ${many(ownOf(board).length, "feature")}` : two(board.table.y) ? "" : "a target y of 0 and 1, and y has other values"), words: "two features and two classes",
+    lacks: (board) => (ownOf(board).length < 2 ? ["two features", `two features, and there is ${many(ownOf(board).length, "feature")}`] : two(board.table.y) ? null : ["two classes", "a target y of 0 and 1, and y has other values"]), words: "two features and two classes",
     options: (board) => pairs(ownOf(board).slice(0, 8)), give: (board, names) => rowsOf(board, names, true), says: (names) => `classes of y by ${names.join(", ")}, scaled`,
   },
   many: {
-    lacks: (board) => (ownOf(board).length < 3 ? `at least three features, and there ${ownOf(board).length === 1 ? "is 1" : "are 2"}` : ""), words: "three or more features",
+    lacks: (board) => (ownOf(board).length < 3 ? ["three features", `at least three features, and there ${ownOf(board).length === 1 ? "is 1" : "are 2"}`] : null), words: "three or more features",
     options: (board) => [ownOf(board).slice(0, 12)], give: (board, names) => rowsOf(board, names, true), says: (names) => many(names.length, "feature"),
   },
   series: {
-    lacks: (board) => (series(board).all[board.table.own[0]].length < 48 ? "a series of at least 48 rows" : ""), words: "rows in the order of time",
+    lacks: (board) => (series(board).all[board.table.own[0]].length < 48 ? ["48 rows", "a series of at least 48 rows"] : null), words: "rows in the order of time",
     options: (board) => { const { when, names } = series(board), free = names.filter((name) => name !== when); return [free.at(-1), ...free.slice(0, -1)].filter(Boolean).map((name) => [name]); },
     give: (board, [name]) => ({ names: [name], rows: series(board).all[name].map((v) => [v]) }), says: (names) => `${names[0]} in row order, season of 12 rows`,
   },
   motion: {
-    lacks: (board) => { const { when, all } = series(board); return !when ? "a column with the time" : all[when].some((v, i) => i && v === all[when][i - 1]) ? "one row for each time" : ""; }, words: "a time column and up to three measured ones",
+    lacks: (board) => { const { when, all } = series(board); return !when ? ["a time column", "a column with the time"] : all[when].some((v, i) => i && v === all[when][i - 1]) ? ["one row per time", "one row for each time, and some times have several"] : null; }, words: "a time column and up to three measured ones",
     options: (board) => { const { when, names } = series(board), free = names.filter((name) => name !== when); return [free.slice(-3), ...(free.length > 1 ? free.map((name) => [name]) : [])]; },
     give: (board, names) => { const { when, all } = series(board); return { names: [when, ...names], rows: all[when].map((t, i) => [t, ...names.map((name) => all[name][i])]) }; }, says: (names) => `${names.join(", ")} over time`,
   },
@@ -69,7 +69,7 @@ export const ABOUT = {
   dimensions: "t-SNE, UMAP, PCA, a self-organizing map or an autoencoder, with the share of neighbours kept.", forecast: "ARIMA, exponential smoothing or regression, with the error of every forecast.", law: "Sparse regression on derivatives: the differential equation behind a series.",
 };
 const FITS = { classes: "Logistic regression", many: "Friedman function, ten features", series: "Damped oscillation", motion: "Damped oscillation" };
-/** The example with data for a page, for whoever opens the page before there are any. */
+/** The example with data for a page, for whoever opens the page before there are any, or with others than it needs. */
 export const exampleFor = (name) => FITS[PAGES[name]] ?? "Sine model, Adam and particle swarm";
 
 /** What a page needs, or nothing if no table could help it. */

@@ -3,8 +3,7 @@
 ## 0.4.0
 
 - **One context in the lab:** data, model, cost and hyperparameters are set once, and every screen is calculated from them. Each screen says
-  at its top what it uses. 16 simulations, among them clustering, decision boundaries, a diffusion model and a GAN, run on the data of the lab
-  and say what is missing if these do not fit. The others, such as a maze, stay pages of their own, with the equations of their steps.
+  at its top what it uses. 16 simulations, among them clustering, decision boundaries, a diffusion model and a GAN, run on the data of the lab. The others, such as a maze, stay pages of their own, with the equations of their steps.
 - **One cost:** a term for the data, differential equations and conditions with their weights, and penalties are added up. An equation is added
   to any model, and the data term can be switched off. The line at the top always shows the model and its cost. A table is not
   standardized as long as an equation is in the cost, because the derivatives are in the units of the table.
@@ -50,6 +49,8 @@
 - **Saving a chart:** pointing at it brings **CSV** for its numbers in full and **SVG** for the picture.
 - **One look:** the guide, the list of simulations and the simulations have the same greys as the lab, their numbers stand in tables, and the colour scale has a frame and ticks.
 - **No count of the simulations:** the pages and the README say what the simulations cover, not how many there are.
+- **Every screen can be dragged in:** a screen that the data do not fit opens all the same, says what is missing and offers an example that
+  has it. The data change only when that button is pressed, and **Undo** brings them back.
 - **Equations in the lab on a phone:** the formula and the whole bar of the time are seen again. Another rule for the rows of the page had won.
 - **Bees Algorithm without scouts:** it ended with an error as soon as a patch was given up.
 - **Symbolic regression:** the error under the plot is called what it is, the mean absolute error.

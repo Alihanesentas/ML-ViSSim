@@ -2,7 +2,7 @@ import { element } from "../core/format.js";
 import { PAGES } from "../core/pages.js";
 import { isLight, onTheme } from "../core/theme.js";
 import { phone } from "./phone.js";
-import { ABOUT, columnsOf, useOf } from "./uses.js";
+import { ABOUT, columnsOf, exampleFor, useOf } from "./uses.js";
 
 // Large, a simulation is shown with everything it has. Small, only its picture is, and beside it the settings if somebody wants them:
 // its own bar of steps stays there unseen, and the desk moves it.
@@ -34,7 +34,7 @@ export function screenAt(address) {
 /** Any page of the site as a screen. It takes the data from the desk if it can use some: uses.js. Model and cost stay those of its method. `at` among its settings is the rest of its address, with what somebody has set there. */
 export const page = (name, title, address, group = "With their own example", about = "", use = useOf(name)) => ({
   name, title, group, about: use ? `${ABOUT[name] ?? about} Needs ${use.words}.` : about, address, whole: true, takes: use ? ["table", "rows"] : [], time: true, free: true, counts: true, uses: use ? "data" : "nothing",
-  lacks: use ? (board) => use.lacks(board) : undefined,
+  lacks: use ? (board) => use.lacks(board) : undefined, example: use ? exampleFor(name) : undefined,
   settings: [...(use ? [{ name: "columns", label: "Columns", options: (board) => columnsOf(use, board) }] : []), { name: "beside", label: "Settings", usual: false, sign: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" }],
   open(host, desk) {
     let bar, shown, last, usual, own = null, sign = "", said = "";

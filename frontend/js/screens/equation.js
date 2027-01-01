@@ -7,7 +7,7 @@ const color = (k) => `rgb(${cssColor(colorOfEquation(k).slice(4, -1))})`;
 
 /** Where the equations are still broken: left minus right side along every variable. A solution has 0 everywhere. */
 export const equation = {
-  name: "equation", title: "Residual", group: "Model", about: "The residual of the equation over the domain.", takes: ["table", "model", "equation"], time: true, follows: ["held", "marked"],
+  name: "equation", title: "Residual", group: "Model", about: "The residual of the equation over the domain.", takes: ["equation", "table", "model"], example: "Damped spring", time: true, follows: ["held", "marked"],
   open(host, desk) {
     const charts = new Profiles(host, { onmove: (name, value) => desk.put({ held: { ...now.held, [name]: value }, moved: true }), onpoint: (name) => desk.put({ marked: name && { name } }) });
     let now;
