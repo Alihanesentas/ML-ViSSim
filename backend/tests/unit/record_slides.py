@@ -18,7 +18,7 @@ from labs import dimensions
 from models.own_activation import activation_of
 from services.clusters.cluster_service import ClusterService, Search
 from services.data.cluster_data import Cloud
-from services.data.plane_data import make_points
+from services.data.plane_data import Points, make_points
 from services.networks.training_service import Net, Plan, walk
 
 BACKEND = Path(__file__).parents[2]
@@ -31,6 +31,7 @@ NETWORKS = {
     "squares": (0.06, (8, 8), 0.01, 120),
 }
 ROWS, FRAMES = 300, 60
+MOST_NEURONS = 16  # in each of two layers
 DIGITS, NEIGHBOURS, MAP_STEPS = 500, 12, 240
 
 
@@ -54,7 +55,7 @@ def frames_of(last: int, count: int) -> list[int]:
 def network() -> dict:
     found = {}
     for shape, (noise, layers, rate, epochs) in NETWORKS.items():
-        seen, new = (make_points(shape, rows, noise, 0, k) for k, rows in enumerate((ROWS, 1000)))
+        seen, new = (rows_of(shape, rows, noise, k) for k, rows in enumerate((ROWS, 1000)))
         plan = Plan(layers=layers, rate=rate, epochs=epochs)
         net = Net(plan.layers, activation_of(plan.activation))
         path, *_ = walk(net, plan, seen)
@@ -67,11 +68,48 @@ def network() -> dict:
             "sizes": [2, *layers, 1],
             "epochs": kept,
             "right": np.round(right, 4).tolist(),
-            "x": seen.x.round(3).tolist(),
+            "x": seen.x.tolist(),
             "y": seen.y.astype(int).tolist(),
             "path": packed(path[kept]),
+            # What the page needs to go on with it: js/intro/live/network.js
+            "rate": rate,
+            "batch": plan.batch,
+            "loss": [round(float(net.loss(path[k], seen)), 5) for k in kept],
+            "valid": [round(float(net.loss(path[k], new)), 5) for k in kept],
+            "new": {"x": packed(new.x), "y": "".join(str(int(one)) for one in new.y)},
         }
     return found
+
+
+def rows_of(shape: str, rows: int, noise: float, seed: int) -> Points:
+    """Points with three digits, so that the page trains on the same numbers."""
+    made = make_points(shape, rows, noise, 0, seed)
+    return Points(made.x.round(3), made.y)
+
+
+def draws(seed: int = 0) -> dict:
+    """The random numbers of NumPy with which a network of any size begins its training.
+
+    The weights take one normal number after the other, whatever the size of the layers. Most of
+    them cost one step of the generator, and those in `more` a few more.
+    """
+    rng, count = np.random.default_rng(seed), 2 * MOST_NEURONS + MOST_NEURONS**2 + MOST_NEURONS
+    begin = rng.bit_generator.state["state"]
+    normals, more, other = [], [], np.random.default_rng(seed).bit_generator
+    for k in range(count):
+        normals.append(rng.normal())
+        steps = 0
+        while other.state["state"] != rng.bit_generator.state["state"]:
+            other.advance(1)
+            steps += 1
+        if steps > 1:
+            more.append([k, steps - 1])
+    return {
+        "state": str(begin["state"]),
+        "inc": str(begin["inc"]),
+        "normals": b64encode(np.array(normals, "<f8").tobytes()).decode(),
+        "more": more,
+    }
 
 
 def cloud() -> Cloud:
@@ -233,7 +271,7 @@ def _pairs(values: np.ndarray) -> bytes:
     return (values[::2] * 16 + values[1::2]).astype(np.uint8).tobytes()
 
 
-HERE = {"network": network, "clusters": clusters, "digits": digits}
+HERE = {"network": network, "draws": draws, "clusters": clusters, "digits": digits}
 PARTS = HERE | {"spring": spring, "noise": noise, "ants": ants}
 
 
