@@ -2,7 +2,21 @@
 
 import numpy as np
 
-from labs.lab import Choice, Dial, Example, Frame, Lab, Method, cells, dots, lines, percent, shown
+from core.told import equation, largest, line
+from labs.lab import (
+    Choice,
+    Dial,
+    Example,
+    Frame,
+    Lab,
+    Method,
+    cells,
+    dots,
+    lines,
+    of_desk,
+    percent,
+    shown,
+)
 
 R = 2.0
 BOX = (-R, -R, R, R)
@@ -10,10 +24,14 @@ SIDE = 48
 LINE = (np.arange(SIDE) + 0.5) / SIDE * 2 * R - R
 GRID = np.stack([one.ravel() for one in np.meshgrid(LINE, LINE[::-1])], axis=1)
 EULER = 0.5772156649015329
+MOST_GIVEN = 500  # rows of a table
 
 
 def make(s):
-    """The points, and which of them were thrown in from anywhere."""
+    """The points, and which of them were thrown in from anywhere. Of a table nobody knows."""
+    if of_desk(s):
+        x = of_desk(s).plane(1.7)[:MOST_GIVEN]
+        return x, np.zeros(len(x), bool)
     rng, count = np.random.default_rng(s.data_seed), s.rows
     side = np.arange(count) % 2
     if s.shape == "clouds":
@@ -38,13 +56,14 @@ def order(strange, odd) -> float:
 def _frames(s, x, odd, steps):
     """steps yields: step, how strange every point is, the same for the plane, layers, a sentence, facts."""
     named = max(1, round(s.named * len(x)))
-    for step, strange, plane, layers, say, facts in steps:
+    for step, strange, plane, layers, say, facts, math in steps:
         limit = np.sort(strange)[-named]
         found = strange >= limit
         # Blue is usual, orange is strange, and nothing is where it cannot decide.
         wide = max(np.quantile(np.abs(plane - limit), 0.8), 1e-12)
-        right = int((found & odd).sum())
-        score = order(strange, odd)
+        right, known = int((found & odd).sum()), bool(odd.any())
+        score = order(strange, odd) if known else None
+        rows = [f"{k + 1}" for k in np.argsort(-strange)[:5]]
         yield Frame(
             step,
             say,
@@ -59,12 +78,27 @@ def _frames(s, x, odd, steps):
             [
                 (percent(score), "ROC AUC"),
                 (f"{right} of {int(odd.sum())}", "anomalies detected"),
-            ],
-            {"ROC AUC": {"this method": score, "random": 0.5}},
+            ] if known else [(str(int(found.sum())), f"of {len(x)} rows flagged")],
+            {"ROC AUC": {"this method": score, "random": 0.5}} if known
+            else {"score of the most anomalous row": float(strange.max())},
             {"Flagged": f"{int(found.sum())} points", "False positives": str(int((found & ~odd).sum())),
-             **facts},
+             **facts} if known else {"Highest scores, by row": ", ".join(rows), **_usable(facts)},
             BOX,
+            [*math, _sorted(strange, odd, score)] if known else math,
         )  # fmt: skip
+
+
+def _usable(facts: dict) -> dict:
+    """Without known anomalies there is no mean over them."""
+    return {name: value for name, value in facts.items() if "anomalies" not in name}
+
+
+def _sorted(strange, odd, score):
+    """The area under the ROC curve as a count of pairs."""
+    pairs = int(odd.sum()) * int((~odd).sum())
+    lead = "ROC AUC: W pairs of an anomaly and a normal point in which the anomaly has the higher score"
+    row = line("U = W/(n_1*n_2)", score, W=score * pairs, n_1=odd.sum(), n_2=(~odd).sum())
+    return equation(lead, row)
 
 
 def usual_depth(count):
@@ -120,11 +154,29 @@ def forest(s):
                 f"Tree {tree} splits the plane at random (gray). Points that are isolated after few splits are anomalies.",
                 {
                     "Mean depth, normal points": f"{(total / tree)[: len(x)][~odd].mean():.1f}",
-                    "Mean depth, anomalies": f"{(total / tree)[: len(x)][odd].mean():.1f}",
+                    "Mean depth, anomalies": f"{np.mean((total / tree)[: len(x)][odd] if odd.any() else 0):.1f}",
                 },
+                _isolated(total, tree, size, strange[: len(x)]),
             )
 
     yield from _frames(s, x, odd, steps())
+
+
+def _isolated(total, trees, size, strange):
+    """The score of the strangest point, from its mean depth in all trees so far."""
+    top, usual = int(strange.argmax()), usual_depth(size)
+    text = "c = 2*(log(n - 1) + 0.5772156649) - 2*(n - 1)/n"
+    return [
+        equation(
+            "Expected depth in a random tree of n points",
+            line(text, usual, n=size) if size > 2 else line("c", usual),
+        ),
+        equation(
+            f"Highest anomaly score, point {top + 1}: D is the sum of its depths in T trees",
+            line("E = D/T", total[top] / trees, D=total[top], T=trees),
+            line("s = 2^(-E/c)", strange[top], E=total[top] / trees, c=usual),
+        ),
+    ]
 
 
 def outlier_factor(far, near, k):
@@ -154,6 +206,26 @@ def neighbours(x, places, most):
     return pairs
 
 
+def _thin(far, near, k, top, factor):
+    """The outlier factor of one point: its density against that of its neighbours."""
+    edge, who = far[:, k - 1], near[top, :k]
+    reach = np.maximum(far[:, :k], edge[near[:, :k]]).mean(axis=1)
+    thick = 1 / (reach + 1e-10)
+    rows = [
+        line(f"max(d_{i + 1}, e_{i + 1})/k", max(d, edge[i]) / k, **{f"d_{i + 1}": d, f"e_{i + 1}": edge[i], "k": k})
+        for d, i in zip(far[top, :k], who, strict=True)
+    ]  # fmt: skip
+    others = [line(f"ρ_{i + 1}/k", thick[i] / k, **{f"ρ_{i + 1}": thick[i], "k": k}) for i in who]
+    mean = thick[who].mean()
+    lead = f"Point {top + 1} has the highest factor. Mean reachability distance to its {k} nearest neighbours"
+    return [
+        equation(lead, largest(rows, 5, reach[top]), total=("r", reach[top])),
+        equation("Its density", line("ρ = 1/r", thick[top], r=reach[top])),
+        equation("Mean density of these neighbours", largest(others, 5, mean), total=("m", mean)),
+        equation("Local outlier factor", line("LOF = m/ρ", factor, m=mean, ρ=thick[top])),
+    ]
+
+
 def local(s):
     x, odd = make(s)
     most = min(s.neighbours, len(x) - 1)
@@ -174,6 +246,7 @@ def local(s):
                 [lines(ways, 0, alpha=0.5, width=1)],
                 f"The density at every point is compared with the density at its {k} nearest neighbours. A much lower density means an anomaly.",
                 {"Highest outlier factor": f"{strange[top]:.1f}"},
+                _thin(*near[0], k, top, strange[top]),
             )
 
     yield from _frames(s, x, odd, steps())
@@ -183,6 +256,27 @@ def distance(places, middle, spread):
     """The squared distance in units of the spread (Mahalanobis)."""
     away = places - middle
     return (away @ np.linalg.inv(spread) * away).sum(axis=1)
+
+
+def _far_out(x, middle, spread, strange, count):
+    """The Mahalanobis distance of the point that is farthest out."""
+    top = int(strange.argmax())
+    (p, q), (_, r) = np.linalg.inv(spread)
+    mean = [
+        line(f"μ_{j} = S_{j}/n", middle[j - 1], **{f"S_{j}": middle[j - 1] * count, "n": count})
+        for j in (1, 2)
+    ]
+    u, v = x[top] - middle
+    lead = f"Largest squared Mahalanobis distance, point {top + 1}. p, q and r are the inverse covariance"
+    return [
+        equation(f"Mean of the {count} points that are used", *mean),
+        equation(
+            lead,
+            line("u = x_1 - μ_1", u, x_1=x[top, 0], μ_1=middle[0]),
+            line("v = x_2 - μ_2", v, x_2=x[top, 1], μ_2=middle[1]),
+            line("D^2 = p*u^2 + 2*q*u*v + r*v^2", strange[top], p=p, q=q, r=r, u=u, v=v),
+        ),
+    ]
 
 
 def gaussian(s):
@@ -212,6 +306,7 @@ def gaussian(s):
                 [lines(rings, 0, width=1.6, alpha=0.8)],
                 say,
                 {"Points used for the fit": str(int(trusted.sum()))},
+                _far_out(x, middle, spread, strange, int(trusted.sum())),
             )
             if settled:
                 break
@@ -280,4 +375,5 @@ UNUSUAL = Lab(
             {"shape": "one", "odd": 60, "named": 0.2, "trusted": 0.6},
         ),
     ),
+    own=True,
 )  # fmt: skip

@@ -3,6 +3,7 @@
 import numpy as np
 
 from algorithms.base_algorithm import BLIND, SEED, BaseAlgorithm, Hyperparameter
+from core.told import equation, line
 
 BOUND = Hyperparameter("bound", "Search from −b to b", 10, 0.001, 1000)
 
@@ -29,6 +30,15 @@ class BruteForce(BaseAlgorithm):
         n, bound = self.settings["resolution"], self.settings["bound"]
         row, column = divmod(iteration % n**2, n)
         axis = np.linspace(-bound, bound, n)
+        self.tell(
+            lambda: [
+                equation(
+                    f"Grid point {iteration % n**2 + 1} of {n**2}",
+                    line("w0 = 2*b*i/(n - 1) - b", axis[row], b=bound, i=row, n=n),
+                    line("w1 = 2*b*j/(n - 1) - b", axis[column], b=bound, j=column, n=n),
+                )
+            ]
+        )
         return np.array([axis[row], axis[column]])
 
     def finished(self, iteration):

@@ -5,8 +5,10 @@ import { element, short } from "../core/format.js";
 import { $, clock, connectKeys, connectSteps, connectTabs, floats, grouped, pause, say } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { amount, fine, whole } from "../core/planform.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { slider } from "../core/slider.js";
+import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 import { drawMaps } from "../playground/map.js";
@@ -120,6 +122,14 @@ function show(result) {
   $("gain-keys").replaceChildren();
   plot($("gain"), { x: { title: "" }, y: { title: "" } });
   setFrame(result.frames.length - 1);
+  showRun();
+}
+
+/** The bar has a strip for every method that is shown. */
+function showRun() {
+  const shown = state.result.methods.filter(({ name }) => state.shown.has(name));
+  const mean = (off) => { const there = off[kindOf(off)].filter((v) => v !== null); return there.reduce((sum, v) => sum + v, 0) / there.length; };
+  showCourse($("time"), shown.map(({ off }) => off.map(mean)), { what: `the mean error of ${shown.map(({ name }) => LABELS[name]).join(", below it ")}` });
 }
 
 function build() {
@@ -139,7 +149,7 @@ function build() {
 
 function showChosen() {
   $("chosen").replaceChildren(...state.result.methods.map(({ name }) => element("label", { style: `--run:${COLORS[name]}` },
-    element("input", { type: "checkbox", checked: state.shown.has(name), value: name, "aria-label": LABELS[name], onchange: ({ target }) => { if (target.checked) state.shown.add(name); else state.shown.delete(name); redraw(); redrawGain(); } }), element("span", { title: LABELS[name] }, element("i"), SHORT[name]))));
+    element("input", { type: "checkbox", checked: state.shown.has(name), value: name, "aria-label": LABELS[name], onchange: ({ target }) => { if (target.checked) state.shown.add(name); else state.shown.delete(name); redraw(); redrawGain(); showRun(); } }), element("span", { title: LABELS[name] }, element("i"), SHORT[name]))));
 }
 
 function setFrame(frame) {
@@ -156,6 +166,7 @@ function redraw() {
   const at = Math.floor(state.frame);
   drawPicture(at);
   showErrors(at);
+  tell(whose().math[at], state.result.frames[at]);
   showTermNumbers(false);
   if (!$("panel-curves").hidden) drawCurves(at);
 }
@@ -216,8 +227,11 @@ function sayWhatItMeans(off, there) {
   $("say").textContent = parts.length ? `Compared with the best network without equations, the error with them is ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]}. This is a single run. “Repeated runs” gives statistics.` : "";
 }
 
+/** The method whose loss is shown term by term. */
+const whose = () => state.result.methods.find(({ name }) => name === $("whose").value) ?? state.result.methods[0];
+
 function showTermNumbers(dragged) {
-  const { result, plan, names } = state, at = Math.floor(state.frame), method = result.methods.find(({ name }) => name === $("whose").value) ?? result.methods[0];
+  const { result, plan, names } = state, at = Math.floor(state.frame), method = whose();
   if (names.length !== method.weights.length + 1 || plan.terms.length !== method.weights.length) return;
   const used = usedBy(method), own = method.name === "regular" ? method.small : plan.small;
   fillTerms({ names, used, dragged, step: result.frames[at], parts: method.parts[at], pulls: method.pulls[at], weights: [...plan.terms.map(({ weight }) => weight), own] });
@@ -228,7 +242,7 @@ const LEARNS = { plain: ["measured"], regular: ["measured"], conditions: ["measu
 const usedBy = ({ name }) => [...state.result.kinds.map((kind) => LEARNS[name].includes(kind)), true];
 
 function drawCurves(at) {
-  const { result, names } = state, method = result.methods.find(({ name }) => name === $("whose").value) ?? result.methods[0];
+  const { result, names } = state, method = whose();
   drawTerms({ names, frames: result.frames, step: result.frames[at], used: usedBy(method), weighted: document.querySelector("[name=counted]:checked").value === "yes", method: { ...method, weights: [...method.weights, method.small] } });
 }
 

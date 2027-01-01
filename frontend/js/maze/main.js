@@ -8,10 +8,12 @@ import { FREE, GOAL, MazeScene, PIT, PRIZE, WALL, WAYS } from "./scene.js";
 import { $, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, clock } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { fill } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
+import { line, tell } from "../core/told.js";
 
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
 const whole = { whole: true }, fine = { fine: true };
@@ -85,6 +87,7 @@ function show(run, plan) {
   for (const keys of document.querySelectorAll("#record .keys")) keys.replaceChildren(...agents.map((agent) => element("span", { style: `--run:var(${agent.color})` }, element("i"), agent.name)));
   if (agents.some(({ rule }) => rule !== "q")) document.querySelector("#panel-error .keys").append(element("span", {}, "SARSA learns the values of its own behaviour, including random moves. As long as it explores, some error remains."));
   history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify(plan))}`);
+  showCourse($("time"), agents.map((agent) => agent.frames.map(({ episode }) => agent.history.error[episode])), { what: "the RMS error of the learned values over all cells" });
   setFrame(agents[0].frames.length - 1);
 }
 
@@ -181,9 +184,27 @@ function update() {
   fill($("time"));
   $("now").textContent = `Episode ${episode} · ${step} of ${length}`;
   showFacts();
+  const own = agents[state.agent], done = Math.min(step, own.frames[frame].actions.length);
+  tell(equationsOf(own, frame, done), `episode ${own.frames[frame].episode}, move ${done}`);
   if (scene.pointed !== null) showPlace(scene.pointed);
   if (state.drawn !== `${frame}`) drawCharts(episode);
   state.drawn = `${frame}`;
+}
+
+/** What the last move has changed. Every number is one that the training calculated with. */
+function equationsOf(agent, k, step) {
+  const { run } = state, { columns, rewards, cells } = run.maze, { rate: α, discount: γ } = run.plan, { places, actions, values, before, ahead, aims } = agent.frames[k];
+  if (!step) return null;
+  const i = step - 1, from = places[i], there = places[step], over = ahead[i] === null, r = rewards[there], T = aims[i];
+  const place = (cell) => `row ${Math.floor(cell / columns) + 1}, column ${(cell % columns) + 1}`, sums = [{
+    lead: `${MOVES[actions[i]]} from ${place(from)}`,
+    rows: [over ? line("T = r", T, { r }) : line("T = r + γ*Q_next", T, { r, γ, Q_next: ahead[i] }), line("Q = Q_old + α*(T - Q_old)", values[i], { Q_old: before[i], α, T })],
+  }];
+  if (over) return [...sums, { lead: "Next cell", rows: [{ text: ENDS[cells[there]], words: true, value: r }] }];
+  const next = [...tableAt(agent, k, i)[there]], most = Math.max(...next), taken = agent.rule === "sarsa" ? next.indexOf(ahead[i]) : next.indexOf(most);
+  const lead = { q: "Q_next: highest value of the next cell", sarsa: "Q_next: value of the next action", expected: "Q_next: mean over the ε-greedy policy" }[agent.rule];
+  return [...sums, { lead, choice: true, rows: next.map((value, way) => ({ text: MOVES[way], words: true, value, best: way === taken })) },
+    ...(agent.rule === "expected" ? [{ lead: "Policy mean", rows: [line("Q_next = (1 - ε)*Q_max + ε*Q_mean", ahead[i], { ε: agent.frames[k].explore, Q_max: most, Q_mean: next.reduce((a, b) => a + b, 0) / 4 })] }] : [])];
 }
 
 function showFacts() {

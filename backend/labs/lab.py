@@ -10,6 +10,8 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from core.told import packed
+
 SQUARE = (-2.0, -2.0, 2.0, 2.0)
 
 
@@ -63,6 +65,7 @@ class Lab:
         None  # how low and high a curve may be drawn, if it takes one
     )
     table: str = ""  # what a table of one's own has to hold, if the lab takes one
+    own: bool = False  # whether it can take the data from the desk of the playground
     equal: bool = True  # whether both directions of the picture have the same scale
     rules: bool = True  # whether numbers stand at its edges
 
@@ -77,6 +80,7 @@ class Frame:
     marks: dict[str, float | None | dict[str, float]]
     facts: dict[str, str] = field(default_factory=dict)
     box: tuple[float, float, float, float] = SQUARE  # left, bottom, right, top
+    math: list[dict] = field(default_factory=list)  # the equations of the step: core/told.py
 
 
 def dots(places, color=0, **more) -> dict:
@@ -123,6 +127,11 @@ def words(places, texts, **more) -> dict:
     return {"kind": "words", "at": _short(places), "texts": list(texts), **_all(more)}
 
 
+def of_desk(settings):
+    """The data that the lab gives this page: services/data/given.py. None if it stands alone."""
+    return getattr(settings, "given", None)
+
+
 def shown(count: int, most: int = 80) -> set[int]:
     """Which of the steps 0 to `count` are shown: the first ones all, later ones with growing gaps."""
     if count <= most:
@@ -156,6 +165,7 @@ def pack(frames: list[Frame], lab: Lab) -> dict:
                 "marks": {name: _marks(value) for name, value in frame.marks.items()},
                 "facts": list(frame.facts.items()),
                 "box": frame.box,
+                "math": packed(frame.math),
             }
         )
     return {"frames": told, "layers": layers, "equal": lab.equal, "rules": lab.rules}

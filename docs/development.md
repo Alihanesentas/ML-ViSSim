@@ -49,7 +49,7 @@ files can serve it.
 | `POST /read_model` | a model as it was understood: `formula`, `loss` and the names of the `columns` give its weights and its steps, for the page to calculate with. Without a `loss` it is a cost of the weights alone |
 | `POST /set_up_equation` | from the `text` of a differential equation: the model, its first weights, the equations and conditions, and the columns |
 | `POST /read_table` | the columns with numbers in the `content` of a CSV |
-| `POST /run_playground` | up to four `walkers` learn the weights of a model of one's own, with a surface over two `axes`. With `equations` (a `text` and a `weight` each) they solve these instead of learning from a `loss`. The answer then has the `parts` of the cost and the `pulls` of each equation, and `inside` the formulas of the neurons, the slopes and the equations |
+| `POST /run_playground` | up to four `walkers` learn the weights of a model of one's own, with a surface over two `axes`. `equations` (a `text` and a `weight` each) are added to the `loss`, or stand alone without one. `kind` says what sort of model it is, and `exact` is the minimum of a quadratic cost. With `ground: "none"` there is no surface. The answer then has the `parts` of the cost and the `pulls` of each equation, and `inside` the formulas of the neurons, the slopes and the equations. With a `validation` share in `data` every run has the cost of those rows as `valid` |
 | `POST /check_slope`, `/check_starts` | the gradient against finite differences, and the same training from other first weights |
 | `POST /basins` | where trainings from many `places` of a plane end |
 | `POST /curvature` | the eigenvalues of the Hessian at some weights, and those within the drawn plane |
@@ -58,6 +58,9 @@ files can serve it.
 | `POST /begin_test` | the request of `/run_playground` with a `test` (`folds`, `rounds`, `hold`, `starts`, `tuned`): how many splits it has, the rows, and which ready models fit |
 | `POST /test_split` | one `split` of that test: the error of the model and of each of the `rivals`, and how far off they are on every row held back |
 | `POST /judge_test` | from the `errors` of all models in all splits: means, and the interval of each difference to the first one |
+| `POST /search_trial` | one set of hyperparameters in the request of `/begin_test`: the errors on the validation folds |
+| `POST /interval` | the band that holds new rows with the probability `level`, the `way` `cross` or `exact`, along every column, with its share of unseen rows. For two classes the predicted probabilities against the observed shares |
+| `POST /final_test` | the chosen models on the `test` rows, trained on all others. To be asked once, at the end |
 | `POST /watch_model` | how one model (`watch`) learns the first split: its curve over a `column` and its errors, at up to 40 steps |
 | `POST /check_equation` | the same request, with the weights that were `found`. Trains four more networks for the equations and says which of them speak `against` the answer, and at which `place` a law is `broken` most |
 | `POST /read_equations` | the unknowns, variables and numbers in the `text` of equations with functions of one's own |
@@ -88,6 +91,7 @@ files can serve it.
 | `GET /attention_choices` | the tasks for the transformer |
 | `POST /train_attention` | prepares a training, or finds the one with the same settings. Its `id` is used below |
 | `POST /continue_attention` | trains for a moment and tells how far it is: losses, and scores on sequences it has never seen |
+| `POST /told_attention` | the equations of one `moment` of a training at the last of some `tokens`, for the lab |
 | `POST /read_attention` | what it writes behind a `sequence` at every moment, all attention weights and chances; `off` lists heads to leave out |
 | `POST /heads_attention` | where every head looks at one `moment`, and the scores without it |
 | `POST /symbols_attention` | symbols and places as points on their two main directions |
@@ -101,7 +105,7 @@ files can serve it.
 | `GET /analyze` | facts about the surface |
 | `POST /calculate_next_step` | one step |
 | `POST /run_simulation` | a whole run |
-| `POST /worked_steps` | `count` steps after the `first` ones, line by line: `formula`, `numbers` and `value` |
+| `POST /worked_steps` | `count` steps after the `first` ones, line by line: `formula`, `numbers` and `value`. For an algorithm with many places, `told` holds the equations of one of them |
 | `POST /notebook` | the walks of one to three `walkers` as a Jupyter notebook |
 | `POST /search_learning_rate` | the steps needed with many learning rates |
 | `POST /try_starts` | one algorithm from `side` x `side` starts: which arrive, steps, looks at the data |
@@ -115,7 +119,7 @@ backend/              Python and NumPy, behind a small HTTP interface
   api/                one file of addresses for every page
   core/               what everything builds on: errors, settings, packed numbers, typed-in formulas
                       (`script.py` is the language of the playground, `graph.py` its slopes, `kept.py` holds
-                      trainings between two requests)
+                      trainings between two requests, `told.py` writes the equations of a step for the lab, `losses.py` the common losses)
   algorithms/         the ways down a surface
   models/             the models and their slopes
   services/           the calculations of the pages, one folder for each kind
@@ -134,7 +138,8 @@ frontend/             plain HTML, CSS and JavaScript, no build step
   *.html              one file for each page
   css/                style.css for all pages, and one file for a page that needs more
   js/core/            what the pages share: requests, playback (`player.js`), settings (`planform.js`), sliders,
-                      the field to draw in (`pad.js`), charts, camera, tour, video
+                      the field to draw in (`pad.js`), charts (`plot.js`) and saving them (`figure.js`), the axes of flat pictures
+                      (`paper.js`), the colours of a run in the bar of the player (`course.js`), camera, tour, video
   js/surface/         the first page: the surface, the balls, own functions and rules
   js/screens/         the lab: `desk.js` lays screens side by side and hands each what it takes, `dock.js` splits and stacks them,
                       and every screen is one file
@@ -150,6 +155,10 @@ standalone/           what it takes to run both without a server
   web/                files that take the place of those with the same name in frontend/
 ```
 
+## The look
+
+Colours, typefaces, axes and the bar of the player are described in [look.md](look.md), with the steps that bring a page to them.
+
 ## Adding something
 
 - **An algorithm:** one class in `backend/algorithms/`, registered in its `__init__.py`, and the same as a short
@@ -158,7 +167,11 @@ standalone/           what it takes to run both without a server
 - **A lab:** one file in `backend/labs/`, its name in `__init__.py` and one line in `frontend/js/core/pages.js`.
   The file holds a `Lab` under its own name in capital letters, and is read only when somebody opens it. It returns its
   settings, layers, curves and tables; `js/lab/` draws them and knows no method. With `clicks` a lab takes points, with
-  `draws` a curve drawn by hand.
+  `draws` a curve drawn by hand. Every step also says its equations as `math`, written with `core/told.py`.
+- **An equation of a simulation:** `line("w_new = w - α*g", new, w=old, α=rate, g=slope)`: the formula, the result the step was
+  calculated with, and the numbers in it. The page hands them on with `tell(equations, step)` from `js/core/told.js`, and the screen
+  **Math** of the lab shows them. `test_told.py` puts the numbers into every formula and fails if the result is another one. Within a
+  step one letter stands for one number.
 - **A screen of the lab:** one file in `frontend/js/screens/` and one line in its `index.js`. It says what it takes (`table`, `model`,
   `training`, ...) and draws it. With `math` its terms appear on the screen **Math**.
 - **A setting:** a sentence or two in `frontend/help/`, under its name. `method.name` is for the setting of one method alone,

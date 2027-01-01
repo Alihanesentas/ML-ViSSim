@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from algorithms import ALGORITHMS, BaseAlgorithm
+from core import turns
 from core.errors import InvalidInput
 from core.packing import packed
 from services.playground.own_data import NOTHING, Rows
@@ -16,6 +17,8 @@ MOST_WORK = 8e8
 EXTRA = 500
 FAR = 1e12
 LARGEST = 1e30
+# So many particles of a swarm are drawn.
+MOST_COMPANY = 60
 # At how many steps the page learns which equation pulls how much.
 PULLS = 40
 # The slope at which the last digits of the cost no longer change.
@@ -43,6 +46,24 @@ class Growing:
         size, before = (self.high - self.low) / self.pieces, self.pieces - 1
         found = [(round(steps / 2 * k / before), self.low + (k + 1) * size) for k in range(before)]
         return [*found, (round(steps / 2), self.high)]
+
+
+class Clipped:
+    """The model as an algorithm sees it if its gradient must not be longer than a limit.
+
+    The gradient keeps its direction. What the page shows is always the one before that.
+    """
+
+    def __init__(self, model: OwnModel, limit: float):
+        self._model, self._limit = model, limit
+
+    def __getattr__(self, name):
+        return getattr(self._model, name)
+
+    def calculate_gradient_at_point(self, data, w) -> np.ndarray:
+        slope = self._model.calculate_gradient_at_point(data, w)
+        size = float(np.linalg.norm(slope))
+        return slope * (self._limit / size) if size > self._limit else slope
 
 
 @dataclass(frozen=True)
@@ -79,20 +100,26 @@ def walk(
     batch: int = 0,
     growing: Growing | None = None,
     turn: Turn | None = None,
+    valid: Rows | None = None,
+    patience: int = 0,
 ) -> dict:
     """All weights after every step, and what they cost on the rows and on new ones.
 
+    `valid` are the validation rows. No step looks at them, and nothing here looks at `new`.
     With `batch` every step sees only that many rows, the same ones for every algorithm. The costs
-    are always those of all rows, also while the range still grows.
+    are always those of all rows, also while the range still grows. With `patience` the walk ends
+    after so many steps without a lower cost on the validation rows.
     """
-    path, costs, fresh, slopes, parts = [], [], [], [], []
-    stopped = "steps"
-    for w, whole in moves(model, seen, algorithm, start, steps, batch, growing, turn):
+    best, since = np.inf, 0
+    path, costs, checked, fresh, slopes, parts = [], [], [], [], [], []
+    stopped, company = "steps", []
+    for w, whole in moves(model, seen, algorithm, start, steps, batch, growing, turn, company):
+        # The slope comes first, because the cost comes with it.
+        slope = float(np.linalg.norm(model.calculate_gradient_at_point(seen, w)))
         if model.formulas.equations:
             cost, each = model.calculate_parts(seen, w)
         else:
             cost, each = model.calculate_cost(seen, w), []
-        slope = float(np.linalg.norm(model.calculate_gradient_at_point(seen, w)))
         good = abs(cost) < LARGEST and slope < LARGEST and np.abs(w).max() < FAR
         if not good:
             if not path:
@@ -105,12 +132,26 @@ def walk(
         path.append(w)
         costs.append(cost)
         parts.append(each)
+        if valid is not None and model.task:
+            there = model.calculate_cost(valid, w)
+            checked.append(there if np.isfinite(there) else None)
         fresh.append(model.calculate_cost(new, w) if model.task else None)
         slopes.append(slope)
         if slope <= FLAT * max(1.0, abs(cost)) and whole:
             stopped = "flat"
             break
+        if patience and checked:
+            lower = checked[-1] is not None and checked[-1] < best
+            best, since = (checked[-1], 0) if lower else (best, since + 1)
+            if since >= patience and len(path) <= steps:
+                stopped = "early"
+                break
     found = {"path": np.array(path), "cost": costs, "new": fresh, "slope": slopes, "stop": stopped}
+    if checked:
+        found["valid"] = checked
+    shape = (turn.algorithm if turn else algorithm).company_shape
+    if shape and any(others is not None for others in company):
+        found["company"] = {"shape": shape, "places": company[: len(path)]}
     return found | _by_equation(model, seen, path, parts)
 
 
@@ -123,11 +164,16 @@ def moves(
     batch: int,
     growing: Growing | None,
     turn: Turn | None = None,
+    company: list | None = None,
 ):
-    """The weights before every step and after the last one, and whether all rows are asked."""
+    """The weights before every step and after the last one, and whether all rows are asked.
+
+    `company` gets the other places an algorithm has in mind then, such as its particles.
+    """
     w, memory, asked = start, {}, seen
     ends = dict(growing.ends(steps)) if growing else {}
     for step in range(steps + 1):
+        turns.check()
         if step in ends:
             asked = _up_to(seen, growing.by, ends[step])
             # What an algorithm remembers belongs to the ground before.
@@ -138,11 +184,15 @@ def moves(
             if type(turn.algorithm) is not type(algorithm):
                 memory = {}
             algorithm, batch = turn.algorithm, turn.batch
+        seer = Clipped(model, model.clip) if model.clip and with_rate(type(algorithm)) else model
+        if company is not None:
+            others = algorithm.company(memory)
+            company.append(None if others is None else np.array(others, float)[:MOST_COMPANY])
         yield w, asked is seen
         if step < steps:
             with np.errstate(all="ignore"):
                 w = np.asarray(
-                    algorithm.step(model, _some(asked, batch, step), w, step, memory), dtype=float
+                    algorithm.step(seer, _some(asked, batch, step), w, step, memory), dtype=float
                 )
 
 
@@ -183,6 +233,11 @@ def _some(rows: Rows, batch: int, step: int) -> Rows:
     return rows.take(np.random.default_rng([step, batch]).choice(rows.size, batch, replace=False))
 
 
+def with_rate(algorithm: type[BaseAlgorithm]) -> bool:
+    """Those that step along the gradient itself. A search along a line needs the true one."""
+    return any(setting.name == "learning_rate" for setting in algorithm.hyperparameters)
+
+
 def in_batches(algorithm: type[BaseAlgorithm]) -> bool:
     """Those with a learning rate can live with a slope that is only roughly right."""
     names = {setting.name for setting in algorithm.hyperparameters}
@@ -201,6 +256,8 @@ def run(
     later: list | None = None,
     step: int = 0,
     weights: dict[int, float] | None = None,
+    valid: Rows | None = None,
+    patience: int = 0,
 ):
     """`later` are the algorithms from `step` on, where `weights` are put to other values."""
     work = steps * len(walkers) * (seen.size + EXTRA) * model.formulas.work
@@ -214,7 +271,11 @@ def run(
             other = usable_kind(after, model)
             turn = Turn(step, weights or {}, other(others), batch * in_batches(other))
         rows = batch * in_batches(kind)
-        walks.append(walk(model, seen, new, kind(settings), start, steps, rows, growing, turn))
+        walks.append(
+            walk(
+                model, seen, new, kind(settings), start, steps, rows, growing, turn, valid, patience
+            )
+        )
     return walks
 
 
@@ -255,8 +316,29 @@ def _range(paths: list[np.ndarray], middle: float) -> tuple[float, float]:
     return low - more, high + more
 
 
-def told(walks: list[dict]) -> list[dict]:
-    return [one | {"path": packed(one["path"])} for one in walks]
+def told(walks: list[dict], onto=None) -> list[dict]:
+    """`onto` gives two numbers for weights: where they lie in the picture of the surface."""
+    found = []
+    for one in walks:
+        one = one | {"path": packed(one["path"])}
+        company = one.pop("company", None)
+        if company and onto:
+            one["company"] = _company(company, onto)
+        found.append(one)
+    return found
+
+
+def _company(company: dict, onto) -> dict:
+    """The places of every step as 32-bit numbers. Where there are fewer, the rest are none."""
+    places = company["places"]
+    count = max(len(some) for some in places if some is not None)
+    flat = np.full((len(places), count, 2), np.nan)
+    for k, some in enumerate(places):
+        if some is not None:
+            flat[k, : len(some)] = onto(some)
+    with np.errstate(over="ignore"):
+        content = np.asarray(flat, "<f4")
+    return {"shape": company["shape"], "count": count, "places": packed(content)}
 
 
 def goodness(model: OwnModel, data: Rows, w: np.ndarray) -> dict | None:
@@ -269,7 +351,7 @@ def goodness(model: OwnModel, data: Rows, w: np.ndarray) -> dict | None:
     p, y = model.predict(data, w), data.y
     if not np.isfinite(p).all():
         return None
-    if model.formulas.equations and data.clean is not None:
+    if not model.formulas.fits and data.clean is not None:
         size = np.linalg.norm(data.clean)
         part = float(np.linalg.norm(p - data.clean) / size) if size else None
         return {"kind": "off", "value": float(np.abs(p - data.clean).max()), "part": part}

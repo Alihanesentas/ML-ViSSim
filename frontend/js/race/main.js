@@ -7,8 +7,10 @@ import { drawMaps, groundOf, layOut, placeAt } from "./maps.js";
 import { $, clock, connectKeys, connectSteps, connectTabs, floats, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { amount, fine, fits, pick, showForm, whole } from "../core/planform.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { fill } from "../core/slider.js";
+import { tellStep } from "../core/worked.js";
 import { ENDINGS } from "../surface/state.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
@@ -76,8 +78,8 @@ async function load(plan) {
   const algorithms = state.catalog.algorithms.filter((a) => a.name !== "OwnRule" && model.algorithms.includes(a.name));
   const runs = await Promise.all(algorithms.map(async (algorithm) => {
     const settings = settingsOf(algorithm, plan, facts);
-    const run = await post("run_simulation", { ...names, algorithm: algorithm.name, hyperparameters: settings, start, max_steps: plan.steps });
-    return { ...run, algorithm, settings, color: FAMILY[algorithm.family], others: run.company && { ...run.company, places: floats(run.company.places) } };
+    const asked = { ...names, algorithm: algorithm.name, hyperparameters: settings, start }, run = await post("run_simulation", { ...asked, max_steps: plan.steps });
+    return { ...run, asked, algorithm, settings, color: FAMILY[algorithm.family], others: run.company && { ...run.company, places: floats(run.company.places) } };
   }));
   return { plan, model, grid, facts, start, runs, ground: groundOf(grid), last: { steps: Math.max(...runs.map((r) => r.steps)), looks: Math.max(...runs.map((r) => r.looks.at(-1))) } };
 }
@@ -108,6 +110,7 @@ function show(race) {
   for (const id of ["stage", "facts", "record"]) $(id).inert = false;
   history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify(state.plan))}`);
   setTime(end());
+  showRun();
 }
 
 // ---- Time: either the same steps for all, or the same work
@@ -168,6 +171,10 @@ function draw() {
   showScores([[`${now} of ${race.runs.length}`, "converged to the minimum"], [String(race.runs.filter((run, i) => steps[i] === run.steps && run.stopped === "diverged").length), "diverged"]]);
   drawChosen(steps);
   drawRecord(steps);
+  const i = race.runs.findIndex((r) => r.algorithm.name === chosen), one = race.runs[i], sign = `${chosen} ${steps[i]}`;
+  if (state.told?.race === race && state.told.sign === sign) return;
+  state.told = { race, sign };
+  tellStep(one, one.asked, steps[i], one.algorithm.label);
 }
 
 function drawChosen(steps) {
@@ -217,7 +224,14 @@ function drawRecord(steps) {
 
 function choose(name) {
   state.chosen = name;
+  showRun();
   draw();
+}
+
+/** The bar has the colours of the run that is chosen. */
+function showRun() {
+  const run = state.race.runs.find((one) => one.algorithm.name === state.chosen), count = 200;
+  showCourse($("time"), [Array.from({ length: count + 1 }, (_, i) => run.excess_cost[stepOf(run, (i / count) * end())])], { what: `the gap to the minimum of ${run.algorithm.label}`, ruler: state.by === "steps" });
 }
 
 // ---- Settings
@@ -298,7 +312,7 @@ function connect() {
     radio.addEventListener("change", () => {
       play(false);
       state.by = radio.value;
-      if (state.race) setTime(end());
+      if (state.race) { setTime(end()); showRun(); }
     });
   }
   $("play").addEventListener("click", () => play(!state.playing));

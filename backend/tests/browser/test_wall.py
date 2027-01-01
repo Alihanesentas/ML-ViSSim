@@ -18,7 +18,12 @@ def settled(page):  # noqa: F811
 
 def test_sixteen_networks_are_shown_and_one_can_be_chosen(page, address):  # noqa: F811
     asked = []
-    page.on("request", lambda request: asked.append(request.url.removeprefix(address)))
+    page.on(
+        "request",
+        lambda request: (
+            request.method == "POST" and asked.append(request.url.removeprefix(address))
+        ),
+    )
     page.locator("label", has_text="16 starts").click()
     page.wait_for_function("document.getElementById('wall').width > 400")
     settled(page)

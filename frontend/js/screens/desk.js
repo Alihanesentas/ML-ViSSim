@@ -10,11 +10,14 @@
 //             Or { name, label, sign }: a button that is on or off, with its picture
 //   acts:     [{ label, act(does, settings, screen) }], buttons with words above it. `does` is what the page can do to the model
 //   about:    what is to be seen, in a sentence
+//   lacks(board): what the data on the desk have not, as [in two words, in a sentence], or null. It can be put there all the same,
+//             says so, and offers its `example`: the name of one that has it
 //   reads:    true if it shows what another screen says, and not something of its own
 //   open(host, desk): gives { show(board, { large, changed }), math(board), close() }. The step on the board is the one it has to show
 //   math(board): its equations with the numbers of this step, or nothing: [{ lead, rows, total }], as in core/algebra.js.
 //             A row can say what it means in the picture as `mark`. While somebody points at it, that is board.marked, and the
 //             other way round: a screen that puts { marked } on the desk lights up the rows with that key or that name
+//   step():   the step these equations belong to, if it is not the one on the board
 // and nothing else about it is known here. The list of all screens is index.js.
 import { ApiError, post } from "../core/api.js";
 import { drawing, element } from "../core/format.js";
@@ -27,6 +30,8 @@ const LINKED = "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l
 /** How long a whole run is played, in milliseconds, and what the speeds are called. */
 const WHOLE = 9000, SPEEDS = { 0.3: "Slow", 1: "Normal", 3: "Fast" };
 const WORDS = { table: "a table", model: "a model", training: "a training", target: "a target column y", rows: "rows of data", equation: "an equation" };
+/** For a screen that names none of its own. */
+const EXAMPLE = "Friedman function, ten features";
 
 /** Layouts of before were a list of [name, how many of 6 columns, rows, settings, time]. Those that filled a line stay beside each other. */
 function packed(list) {
@@ -42,15 +47,19 @@ function packed(list) {
   return { column: lines.map(({ parts, sizes }) => ({ row: parts, sizes })), sizes: lines.map(({ down }) => down) };
 }
 
+/** What a screen is calculated from, for its head. */
+const usesOf = ({ uses, takes, reads }) => uses ?? (reads ? "" : ["model", "training"].some((name) => takes.includes(name)) ? "data, model, cost" : takes.length ? "data" : "");
+
 export class Desk {
   /**
    * changed(): the layout is another one, so the page can remember it. along(things, board): what else changes with them
    * troubled(): something has failed on a screen, or works again
+   * looked(): other screens are seen, or what is seen on them comes from elsewhere
    */
-  constructor(host, { changed, along = () => ({}), troubled = () => {} }) {
-    Object.assign(this, { host, changed, along, troubled, open: [], board: { given: {} }, answers: new Map(), troubles: new Map(), latest: 0 });
+  constructor(host, { changed, along = () => ({}), troubled = () => {}, looked = () => {} }) {
+    Object.assign(this, { host, changed, along, troubled, looked, open: [], board: { given: {} }, answers: new Map(), troubles: new Map(), latest: 0 });
     const by = (id) => this.open.find((one) => one.id === id);
-    this.dock = new Dock(host, { elementOf: (id) => by(id)?.host, titleOf: (id) => by(id)?.kind.title, onclose: (id) => this.close(by(id)), onfront: (id) => this.#choose(by(id)), changed });
+    this.dock = new Dock(host, { elementOf: (id) => by(id)?.host, titleOf: (id) => by(id)?.kind.title, onclose: (id) => this.close(by(id)), onfront: (id) => this.#choose(by(id)), changed, laid: () => this.looked() });
     this.watcher = new ResizeObserver((all) => this.#of(all, (one) => this.#show(one, ["size"])));
     // What nobody sees is not drawn: on a phone that is most of it.
     this.sight = new IntersectionObserver((all) => this.#of(all, (one, { isIntersecting }) => { one.seen = isIntersecting; if (isIntersecting && one.missed.size) this.#show(one, []); }));
@@ -63,7 +72,9 @@ export class Desk {
   /** Puts things on the desk. Whoever takes or follows one of them draws again. */
   put(some) {
     const things = { ...some, ...this.along(some, this.board) };
-    if (things.table && things.table !== this.board.table) this.answers.clear();
+    const others = things.table && things.table !== this.board.table;
+    // What was asked about a model that is gone need not be calculated any more.
+    if (others || things.model) for (const [key, { about, over }] of this.answers) if (others || (about && about !== things.model.sign)) { over(); this.answers.delete(key); }
     Object.assign(this.board, things);
     if (things.table && this.board.marked) things.marked = this.board.marked = null;
     const names = Object.keys(things);
@@ -81,8 +92,11 @@ export class Desk {
       /** The same question is asked only once, whoever asks it. It carries only what the screen has said it takes. */
       ask: (path, more = {}, earlier = false) => {
         const { data, ...model } = this.request(earlier), body = { data, ...(one.kind.takes.includes("model") ? model : {}), ...more }, key = JSON.stringify([path, body]);
-        if (!this.answers.has(key)) this.answers.set(key, post(path, body).catch((error) => { this.answers.delete(key); throw error; }));
-        return this.answers.get(key);
+        if (!this.answers.has(key)) {
+          const way = new AbortController(), about = one.kind.takes.includes("model") && !earlier ? this.board.model?.sign : null;
+          this.answers.set(key, { about, over: () => way.abort(), answer: post(path, body, way.signal).catch((error) => { this.answers.delete(key); throw error; }) });
+        }
+        return this.answers.get(key).answer;
       },
       /** One value for every row: the number of a group, or with a scale how much. It is gone when the screen is closed. */
       give: (values, label, scale = false) => { this.board.given = { ...this.board.given, [one.id]: { label, values, scale, from: one.id } }; this.put({ given: this.board.given }); },
@@ -100,19 +114,24 @@ export class Desk {
         const all = [...(chosen ? [chosen] : []), ...able.filter((one) => one !== chosen).sort((a, b) => b.kind.takes.includes("model") - a.kind.takes.includes("model"))];
         for (const other of all) {
           const board = this.#seenBy(other), equations = other.kind.takes.some((name) => !this.board[name]) ? null : other.screen.math(board);
-          if (equations?.length) return { title: other.kind.title, id: other.id, step: other.kind.time && !other.kind.counts ? board.step : null, equations };
+          if (equations?.length) return { title: other.kind.title, id: other.id, step: other.screen.step ? other.screen.step() : other.kind.time && !other.kind.counts ? board.step : null, equations };
         }
         return all.length ? { title: all[0].kind.title, id: all[0].id, step: null, equations: null } : null;
       },
     };
   }
 
+  /** The screens that are seen now, each as the one that what it shows comes from: a screen that reads another one stands for that one. */
+  get seen() {
+    return this.open.filter(({ host, aside }) => !aside && !host.hidden).map((one) => ({ ...one, source: (one.kind.reads && this.open.find(({ id }) => id === one.from)) || one }));
+  }
+
   #show(one, changed) {
     for (const name of changed) one.missed.add(name);
-    const without = one.kind.takes.find((name) => !this.board[name]);
+    const without = this.lacks(one.kind);
     one.host.classList.toggle("without", !!without);
-    if (without) return void one.reach.say(`needs ${WORDS[without]}`);
-    if (one.said.textContent.startsWith("needs ")) one.reach.say("");
+    one.host.classList.toggle("lacking", !!without);
+    if (without) { one.reach.say(""); return void this.#offer(one, without); }
     if (!one.seen) return;
     const all = [...one.missed];
     one.missed.clear();
@@ -122,6 +141,13 @@ export class Desk {
     // An answer that comes after a newer question says nothing about the desk as it is now.
     const turn = one.turn = (one.turn ?? 0) + 1, failed = (error) => { if (!(error instanceof ApiError)) throw error; if (turn !== one.turn) return; one.host.classList.add("without"); one.reach.say(error.message); this.#trouble(one, "", error.message); };
     try { Promise.resolve(one.screen.show(this.#seenBy(one), { large: one.host.clientWidth > 620 && one.host.clientHeight > 380, changed: all })).then(() => { if (turn !== one.turn) return; this.#trouble(one, "", null); this.#read(one, all); }, failed); } catch (error) { failed(error); }
+  }
+
+  /** Instead of a picture: what is missing, and an example that has it. Nobody's data change before the button is pressed. */
+  #offer(one, { text, example }) {
+    if (one.lack.dataset.said === text) return;
+    one.lack.dataset.said = text;
+    one.lack.replaceChildren(element("p", {}, `Needs ${text}.`), element("button", { type: "button", onclick: () => this.acts.fitting(example) }, `Open the example “${example}”`), element("small", {}, "It brings its own data, model and cost. Undo brings yours back."));
   }
 
   #trouble(one, name, text) {
@@ -172,6 +198,7 @@ export class Desk {
     one.link.setAttribute("aria-pressed", !on);
     one.link.title = on ? "Unlinked. Click to follow the timeline" : "Linked to the timeline. Click to unlink";
     one.bar.hidden = !on;
+    this.looked();
     if (on) this.#bar(one);
     this.#show(one, ["step"]);
     this.changed();
@@ -214,8 +241,11 @@ export class Desk {
 
   // ---- What lies where
 
-  /** What a screen needs and is not there, in words, or null. */
-  lacks(kind) { const name = kind.takes.find((one) => !this.board[one]); return name ? `needs ${WORDS[name]}` : null; }
+  /** What a screen needs and is not there: in two words, in a sentence, and the example that has it. Or null. */
+  lacks(kind) {
+    const name = kind.takes.find((one) => !this.board[one]), lack = name ? [WORDS[name], WORDS[name]] : kind.lacks?.(this.board);
+    return lack ? { short: lack[0], text: lack[1], example: kind.example ?? EXAMPLE } : null;
+  }
 
   /** place: where the dock puts it. Without one it goes where most room is. */
   add(name, { place, settings, free, still = false } = {}) {
@@ -240,11 +270,15 @@ export class Desk {
     const kind = SCREENS.find((one) => one.name === name);
     if (!kind) return null;
     const id = `${name}-${++this.latest}`, button = (label, d, onclick) => element("button", { type: "button", "aria-label": `${label} ${kind.title}`, title: label, onclick }, icon(d));
-    const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...Object.fromEntries((kind.settings ?? []).map((one) => [one.name, one.usual])), ...settings }, said: element("p", { class: "said" }), more: element("div", { class: "more" }) };
+    const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...Object.fromEntries((kind.settings ?? []).map((one) => [one.name, one.usual])), ...settings }, said: element("p", { class: "said" }), more: element("div", { class: "more" }), lack: element("div", { class: "lack" }) };
     one.body = element("div", { class: "body" });
-    const head = element("header", { tabindex: 0, title: "Drag to move. Keyboard: Alt and an arrow" }, element("h2", {}, kind.title), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Linked to the timeline. Click to unlink", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), ...(kind.whole ? [element("button", { type: "button", class: "text to-lab", onclick: () => this.dock.enlarge(id) }, "Back to the lab")] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.dock.enlarge(id)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
-    one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, ...(kind.acts ? [one.strip = element("div", { class: "deeds" }, one.said)] : []), one.body, ...(kind.time ? [one.bar = this.#barOf(one)] : []));
+    const head = element("header", { tabindex: 0, title: "Drag to move. Keyboard: Alt and an arrow" }, element("h2", {}, kind.title), element("small", { class: "uses", title: "What this screen is calculated from" }, usesOf(kind)), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Linked to the timeline. Click to unlink", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), ...(kind.whole ? [element("button", { type: "button", class: "text to-lab", onclick: () => this.dock.enlarge(id) }, "Back to the lab")] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.dock.enlarge(id)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
+    one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, ...(kind.acts ? [one.strip = element("div", { class: "deeds" }, one.said)] : []), one.body, one.lack, ...(kind.time ? [one.bar = this.#barOf(one)] : []));
     head.addEventListener("pointerdown", (event) => { if (!event.target.closest("button, select")) this.dock.drag(event, { id, title: kind.title }); });
+    // On a phone a finger that is drawn along the head goes to the next screen.
+    let from = null;
+    head.addEventListener("pointerdown", ({ pointerType, clientX, clientY }) => { from = pointerType === "touch" ? [clientX, clientY] : null; });
+    head.addEventListener("pointerup", ({ clientX, clientY }) => { if (!from || !this.dock.narrow.matches || this.dock.full) return; const [x, y] = [clientX - from[0], clientY - from[1]]; from = null; if (Math.abs(x) > 50 && Math.abs(x) > 2 * Math.abs(y)) this.dock.turn(x < 0 ? 1 : -1); });
     head.addEventListener("dblclick", (event) => { if (!event.target.closest("button, select") && (kind.whole || !this.dock.narrow.matches)) this.dock.enlarge(id); });
     head.addEventListener("keydown", (event) => { const side = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "top", ArrowDown: "bottom" }[event.key]; if (!side || !event.altKey) return; event.preventDefault(); this.dock.shift(id, side); head.focus(); });
     return one;
@@ -254,6 +288,9 @@ export class Desk {
     if (!one.host.parentElement) this.host.append(one.host);
     this.open.push(one);
     one.reach = this.#reach(one);
+    // Whom it reads is known as soon as it has read.
+    const { told } = one.reach;
+    one.reach.told = () => { const found = told(); if (one.from !== found?.id) { one.from = found?.id; this.looked(); } return found; };
     one.screen = one.kind.open(one.body, one.reach);
     for (const what of ["pointerdown", "focusin"]) one.host.addEventListener(what, () => this.#choose(one));
     this.watcher.observe(one.host);

@@ -7,6 +7,7 @@ import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { say, connectKeys, connectSteps, clock } from "../core/page.js";
 import { showPages } from "../core/pages.js";
+import { paintCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { Scene } from "../surface/scene.js";
 import { choice, controlsOf, fits as fitting, menuOf, readSettings, wanted as shownOnes } from "../surface/settings.js";
@@ -15,6 +16,7 @@ import { fill, slider } from "../core/slider.js";
 import { $, ENDINGS } from "../surface/state.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
+import { tellStep } from "../core/worked.js";
 
 const LETTERS = ["A", "B", "C", "D"];
 const COLORS = ["--way-1", "--way-2", "--way-3", "--way-4"];
@@ -76,8 +78,8 @@ async function load(plan) {
   });
   const names = namesOf(plan);
   const shown = await Promise.all(surfaces.map(async (surface, i) => {
-    const { algorithm, walk } = wanted[i], body = { ...surface.names, algorithm, hyperparameters: walk, start: plan.start, max_steps: plan.steps };
-    return { ...surface, name: names[i], run: await ask(["run", body], () => post("run_simulation", body)) };
+    const { algorithm, walk } = wanted[i], asked = { ...surface.names, algorithm, hyperparameters: walk, start: plan.start }, body = { ...asked, max_steps: plan.steps };
+    return { ...surface, asked, name: names[i], run: await ask(["run", body], () => post("run_simulation", body)) };
   }));
   return { plan, panes: shown, last: Math.max(...shown.map(({ run }) => run.steps)) };
 }
@@ -213,6 +215,8 @@ function show(result) {
   showScale();
   showResults();
   $("time").max = Math.max(result.last, 1);
+  paintCourse($("time"), result.panes.map(({ run }, i) => { const { scene } = panes[i]; return (part) => scene.toneOf(run.cost[Math.min(Math.round(part * result.last), run.steps)]); }),
+    { what: "Colour of the bar: the cost at every step, one strip for each surface." });
   remember();
   state.moment = null;
   setTime(result.last);
@@ -297,6 +301,13 @@ function setTime(time) {
     panes[i].note.textContent = step > run.steps ? `after ${run.steps} steps` : "cost";
   });
   showCost(step);
+  tellChosen();
+}
+
+/** The step of the chosen surface, for the screen Math of the lab. */
+function tellChosen() {
+  const i = Math.min(state.chosen, (state.shown?.panes.length ?? 0) - 1), pane = state.shown?.panes[i];
+  if (pane) tellStep(pane.run, pane.asked, state.moment, `${LETTERS[i]} ${pane.name}`);
 }
 
 const moving = clock((passed) => {
@@ -328,6 +339,7 @@ function changed() {
 function choose(i) {
   state.chosen = i;
   showPaneSettings();
+  tellChosen();
 }
 
 /** One more surface: a copy of the chosen one, with another algorithm if one is named. */

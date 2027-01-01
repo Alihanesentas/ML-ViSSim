@@ -1,6 +1,7 @@
 // The page of all labs. What there is to set, to see and to say comes from the backend: backend/labs.
 import { ApiError, get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
+import { onContext } from "../core/context.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
 import { keyOf } from "./keys.js";
@@ -8,10 +9,13 @@ import { LabPlane } from "./plane.js";
 import { $, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
+import { showCourse } from "../core/course.js";
+import { readPlaces } from "../core/paper.js";
 import { plot } from "../core/plot.js";
 import { slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
+import { tell } from "../core/told.js";
 
 const name = new URLSearchParams(location.search).get("page") ?? "curves";
 const MOST_ADDED = 60, DRAWN = 40;  // a drawn curve is kept at 41 places
@@ -59,6 +63,13 @@ function showKey(run) {
   $("key").replaceChildren(...keyOf(name, run).map(({ sign, color, words }) => element("li", {}, element("i", { class: sign, style: `--run:var(${typeof color === "number" ? `--run-${color + 1}` : `--${color}`})` }), words)));
 }
 
+/** The bar has the colours of the first number that the charts below follow. */
+function showRun(run) {
+  const title = run.frames.flatMap((f) => Object.keys(f.marks))[0], marks = run.frames.map((f) => f.marks[title]), several = marks.find((mark) => mark && typeof mark === "object");
+  const names = several ? Object.keys(several) : [title], values = (name) => marks.map((mark) => (several ? mark?.[name] : mark) ?? NaN);
+  showCourse($("time"), title ? names.slice(0, 3).map(values) : [], { what: several ? `${title}: ${names.slice(0, 3).join(", below it ")}` : title });
+}
+
 function setFrame(frame) {
   const { run } = state;
   if (!run) return;
@@ -66,12 +77,16 @@ function setFrame(frame) {
   const k = Math.floor(state.frame), now = run.frames[k];
   showTime(state, k, now.step, run.frames.at(-1).step);
   if (state.shown?.run === run && state.shown.k === k) return;
-  if (state.shown?.run !== run) showKey(run);
+  if (state.shown?.run !== run) {
+    showKey(run);
+    showRun(run);
+  }
   state.shown = { run, k };
   plane.draw(run, k, state.cross);
   showScores(now.scores);
   $("say").textContent = now.say;
   showAbout(now.facts);
+  tell(now.math, now.step);
   drawCharts(run, k);
 }
 
@@ -332,6 +347,7 @@ function connect() {
   connectPlayer({ state, play, setFrame });
   filmButton($("film"), filmOf, say);
   onTheme(redraw);
+  readPlaces($("plane"));
   connectTabs(() => { redraw(); remember(); });
   if (lab.clicks) connectPlane();
   const watcher = new ResizeObserver(redraw);
@@ -341,6 +357,7 @@ function connect() {
 showPages();
 // A link to certain settings is there to show them, not the tour.
 const shared = location.hash.length > 1;
+onContext(() => { all.key = null; run(); });
 state.lab = await get(`lab_choices/${name}`).catch((error) => { say(error.message); throw error; });
 state.plan = planOf(state.lab.methods[0].name);
 connect();

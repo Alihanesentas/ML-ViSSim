@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.told import equation, line, terms
 from labs.lab import (
     Dial,
     Example,
@@ -13,12 +14,14 @@ from labs.lab import (
     curve,
     dots,
     lines,
+    of_desk,
     percent,
     within,
     words,
 )
 
 X = np.linspace(-1, 1, 161)
+AT = 40  # the place whose sum is shown
 MOST, STEEP = 1000, 8.0  # the largest network, and how steep its neurons are on average
 OTHERS = 20  # so many other collections of points show whether it is chance
 SIZE = 0.62  # how far the right curve goes from its middle on average
@@ -37,15 +40,21 @@ def widths(points):
 class Draw:
     """One collection of points, and one row of neurons. A larger network has the smaller one inside."""
 
-    def __init__(self, points, noise, seed):
+    def __init__(self, points, noise, seed, own=None):
         rng = np.random.default_rng([seed, points])
         gap = 2 / points
         places = np.linspace(-1, 1, points) + 0.4 * gap * rng.uniform(-1, 1, points)
         self.x = np.clip(places, -1, 1)
         self.y = right(self.x) + noise * rng.normal(size=points)
+        # Where a curve is tested: at the right one, or of a table at the rows kept back.
+        self.at, self.right = X, right(X)
+        if own:
+            (x, y), held = own.curve(1.0), own.held(0)
+            some = rng.permutation(np.flatnonzero(~held))[:points]
+            self.x, self.y, self.at, self.right = x[some], y[some], x[held], y[held]
         self.steep = STEEP * rng.normal(size=MOST)
         self.shift = -self.steep * rng.uniform(-1.05, 1.05, MOST)
-        self.seen, self.whole = self.says(self.x), self.says(X)
+        self.seen, self.whole, self.new = self.says(self.x), self.says(X), self.says(self.at)
 
     def says(self, x):
         return np.tanh(np.outer(x, self.steep) + self.shift)
@@ -64,7 +73,10 @@ def fitted(table, y, penalty=0.0, steps=None, rate=None):
         part = -np.expm1(steps * np.log1p(-np.minimum(rate * size**2, 1 - 1e-12))) / size
     else:
         part = size / (size**2 + penalty)
-    return ways.T @ (part * (left.T @ y))
+    # The smallest direction whose share can still be told from nothing.
+    at = int(np.flatnonzero(size > 1e-3 * size[0])[-1])
+    kept = {"steps": steps, "rate": rate, "penalty": penalty, "size": size[at], "part": part[at]}
+    return ways.T @ (part * (left.T @ y)), kept
 
 
 def _error(found, wanted):
@@ -72,20 +84,26 @@ def _error(found, wanted):
 
 
 @lru_cache(maxsize=512)
-def _straight(way, much, points, noise, seed):
+def _straight(way, much, points, noise, seed, own=None):
     """For every width: the curve, the error at new places and at the points, and the size of the weights."""
-    draw, found = Draw(points, noise, seed), []
+    draw, found = Draw(points, noise, seed, own), []
     for width in widths(points):
         table = draw.seen[:, :width]
         if way == "descent":
             # The largest rate that does not run away, as somebody would choose it.
             rate = 1 / np.linalg.norm(table, 2) ** 2
-            last = fitted(table, draw.y, steps=much, rate=rate)
+            last, ends = fitted(table, draw.y, steps=much, rate=rate)
         else:
-            last = fitted(table, draw.y, penalty=much if way == "penalty" else 0.0)
+            last, ends = fitted(table, draw.y, penalty=much if way == "penalty" else 0.0)
         says = draw.whole[:, :width] @ last
         found.append(
-            (says, _error(says, right(X)), _error(table @ last, draw.y), np.linalg.norm(last))
+            (
+                says,
+                _error(draw.new[:, :width] @ last, draw.right),
+                _error(table @ last, draw.y),
+                np.linalg.norm(last),
+                (last, draw.whole[AT, :width], ends),
+            )
         )
     return draw, tuple(zip(*found, strict=True))
 
@@ -95,9 +113,9 @@ RATE = 0.02
 
 
 @lru_cache(maxsize=64)
-def _whole(steps, points, noise, seed):
+def _whole(steps, points, noise, seed, own=None):
     """Networks of all widths at once, and every weight of them is trained with Adam."""
-    draw, most, count = Draw(points, noise, seed), TRAINED[-1], len(TRAINED)
+    draw, most, count = Draw(points, noise, seed, own), TRAINED[-1], len(TRAINED)
     there = (np.arange(most) < TRAINED[:, None]).astype(float)
     weights = [there * draw.steep[:most], there * draw.shift[:most], np.zeros((count, most))]
     first, second = ([np.zeros_like(w) for w in weights] for _ in range(2))
@@ -121,11 +139,20 @@ def _whole(steps, points, noise, seed):
             size = np.sqrt(second[i] / (1 - 0.999**k)) + 1e-8
             weights[i] = weights[i] - rate * first[i] / (1 - 0.9**k) / size
     says, seen = outer(inner(X[None, :, None])), outer(inner(x))
+    new = outer(inner(draw.at[None, :, None]))
     return draw, (
         tuple(says),
-        tuple(_error(one, right(X)) for one in says),
+        tuple(_error(one, draw.right) for one in new),
         tuple(_error(one, draw.y) for one in seen),
         tuple(np.linalg.norm(weights[2], axis=1)),
+        tuple(
+            zip(
+                [w[:n] for w, n in zip(weights[2], TRAINED, strict=True)],
+                [h[AT, :n] for h, n in zip(inner(X[None, :, None]), TRAINED, strict=True)],
+                [None] * count,
+                strict=True,
+            )
+        ),
     )
 
 
@@ -140,24 +167,31 @@ def _strip(error):
 
 
 def _frames(s, way, much, count):
+    count_of, size = s.points, SIZE
+    if of_desk(s):
+        count_of = min(s.points, int((~of_desk(s).held(0)).sum()))
+        size = float(np.std(of_desk(s).curve(1.0)[1]))
     if way == "whole":
         wide = TRAINED
-        runs = [_whole(much, s.points, s.noise, s.seed + k) for k in range(count)]
+        runs = [_whole(much, count_of, s.noise, s.seed + k, of_desk(s)) for k in range(count)]
     else:
-        wide = widths(s.points)
-        runs = [_straight(way, much, s.points, s.noise, s.seed + k) for k in range(count)]
-    draw, (curves, errors, missed, sizes) = runs[0]
+        wide = widths(count_of)
+        runs = [
+            _straight(way, much, count_of, s.noise, s.seed + k, of_desk(s)) for k in range(count)
+        ]
+    draw, (curves, errors, missed, sizes, ends) = runs[0]
     middle = np.median([run[1][1] for run in runs], axis=0)
     # The width goes in even steps from 1 to the largest: its logarithm.
     across = -1 + 2 * np.log(wide) / np.log(wide[-1])
     # With so many neurons there are as many weights to learn as points. A whole neuron has three of them.
-    enough = s.points / 3 if way == "whole" else s.points
+    enough = count_of / 3 if way == "whole" else count_of
     edge = -1 + 2 * np.log(enough) / np.log(wide[-1])
     marks = [k for k in (1, 3, 10, 30, 100, 300, 1000) if k <= wide[-1]]
     places = -1 + 2 * np.log(marks) / np.log(wide[-1])
     levels = [0.01, 0.1, 1, 10]
     ground = [
-        curve(X, right(X), "ink", width=5, alpha=0.3),
+        dots(np.column_stack([draw.at, draw.right]), "soft", size=0.8, alpha=0.7) if of_desk(s)
+        else curve(X, right(X), "ink", width=5, alpha=0.3),
         lines([[(-1, _strip(v)), (1, _strip(v))] for v in levels], "soft", width=1, alpha=0.25),
         lines([[(edge, FOOT), (edge, FOOT + TALL + 0.15)]], "bad", width=1.5, dash=True, alpha=0.8),
         words([(edge, FOOT + TALL + 0.38)], ["weights = points"], color="bad", size=12),
@@ -191,8 +225,8 @@ def _frames(s, way, much, count):
             _say(width / enough, errors[k], peak, errors[-1], k == len(wide) - 1),
             layers,
             [
-                (percent(errors[k] / SIZE), "test error"),
-                (str(width), f"neurons, for {s.points} points"),
+                (percent(errors[k] / size), "error on held-out rows" if of_desk(s) else "test error"),
+                (str(width), f"neurons, for {count_of} {'training rows' if of_desk(s) else 'points'}"),
             ],
             {
                 "error (log10)": {
@@ -202,13 +236,35 @@ def _frames(s, way, much, count):
                 "norm of the output weights (log10)": float(np.log10(max(sizes[k], 1e-6))),
             },
             {
-                "Training error": percent(missed[k] / SIZE),
-                f"Median of {count} datasets": f"{percent(middle[k] / SIZE)}",
+                "Training error": percent(missed[k] / size),
+                f"Median of {count} datasets": f"{percent(middle[k] / size)}",
                 "Best so far": f"{wide[int(np.argmin(errors[: k + 1]))]} neurons",
                 "Best overall": f"{wide[best]} neurons",
             },
             (-1, FOOT - 0.8, 1, HIGH),
+            _told(way, curves[k], errors[k], *ends[k], draw if of_desk(s) else None),
         )  # fmt: skip
+
+
+def _told(way, says, error, last, inner, ends, own=None):
+    pairs = zip(last, inner, strict=True)
+    lead = f"Prediction at x = {X[AT]:.3g}"
+    found = [terms(lead, "w_{}*h_{}", pairs, ("y(x)", says[AT]), 8)]
+    if ends:
+        text = {
+            "penalty": "f = s/(s^2 + λ)",
+            "descent": "f = (1 - (1 - η*s^2)^t)/s",
+        }.get(way, "f = 1/s")
+        names = {
+            "penalty": {"λ": ends["penalty"]},
+            "descent": {"η": ends["rate"], "t": ends["steps"]},
+        }
+        smallest = line(text, ends["part"], s=ends["size"], **names.get(way, {}))
+        found.append(equation("Factor of a small singular value s", smallest))
+    off, many = ((says - right(X)) ** 2).sum(), len(X)
+    if own:
+        off, many = error**2 * len(own.at), len(own.at)
+    return [*found, equation("Test error", line("E = sqrt(S/n)", error, S=off, n=many))]
 
 
 def _say(part, now, peak, end, over):
@@ -310,4 +366,5 @@ TWICE = Lab(
     ),
     equal=False,
     rules=False,
+    own=True,
 )  # fmt: skip

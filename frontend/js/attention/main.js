@@ -7,8 +7,10 @@ import { filmButton } from "../core/film.js";
 import { drawing, element, short } from "../core/format.js";
 import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, showPlaying } from "../core/page.js";
 import { showPages } from "../core/pages.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { fill, slider } from "../core/slider.js";
+import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 
@@ -117,6 +119,7 @@ async function readOut(mine, anew = false) {
   remember();
   if (first || state.place > places() - 1) state.place = begin();
   setFrame(anew ? state.frame : reading.frames.length - 1);
+  showCourse($("time"), [reading.frames.map((frame) => (frame.exam ?? frame).loss)], { what: "the loss on the test sequences" });
 }
 
 const begin = () => state.reading.given.length - 1; // the first place that has to write
@@ -258,6 +261,18 @@ function drawFacts() {
   ];
   showAbout(rows);
   showHeads();
+  tellPlace();
+}
+
+/** The equations at the chosen symbol, for the lab and for the part below the results. They are fetched one place at a time, the newest one last. */
+let toldLast = 0;
+async function tellPlace() {
+  const { job, reading, frame, place, run: plan, off } = state, mine = ++toldLast;
+  const heads = Array.from({ length: plan.layers }, (_, l) => Array.from({ length: plan.heads }, (_, h) => [l, h])).flat().filter(([l, h]) => !isOn(l, h));
+  const known = (reading.told ??= new Map()), key = `${frame} ${place} ${[...off].join(" ")}`;
+  if (!known.has(key)) known.set(key, post("told_attention", { id: job.id, moment: frame, tokens: tokens().slice(0, place + 1), off: heads }).catch((error) => { known.delete(key); if (!(error instanceof ApiError)) throw error; return null; }));
+  const answer = await known.get(key);
+  if (mine === toldLast) tell(answer?.math, `${grouped(reading.frames[frame].step)} steps, position ${place + 1}`);
 }
 
 function verdict(exam) {

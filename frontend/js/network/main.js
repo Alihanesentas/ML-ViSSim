@@ -1,6 +1,7 @@
 // The page on which a whole network is trained, with all its numbers.
 import { ApiError, get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
+import { onContext, stamp } from "../core/context.js";
 import { Fold } from "./fold.js";
 import { FEATURES, MOST, PLANE, addFeature, bytesOf } from "./features.js";
 import { filmButton } from "../core/film.js";
@@ -10,6 +11,7 @@ import { $, say, showScores, showAbout, connectTabs } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
 import { connectPlayer, player } from "../core/player.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { Scene } from "../surface/scene.js";
 import { Board, chooseColumns } from "./own.js";
@@ -17,6 +19,7 @@ import { BEND, Signals, addActivation } from "./signals.js";
 import { fill, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
+import { tell } from "../core/told.js";
 import { PARTS, Split, meaning, open, percent } from "./split.js";
 import { drawWall, frameAt, networkAt } from "./wall.js";
 
@@ -98,9 +101,9 @@ async function train(then) {
     while (again) {
       again = false;
       // The split says nothing about the network of the other views.
-      const [plan] = SIXTEEN.many.ask(state.plan), key = JSON.stringify(plan);
+      const [plan] = SIXTEEN.many.ask(state.plan), key = `${stamp()} ${JSON.stringify(plan)}`;
       const run = state.run?.key === key ? state.run : await post("train_network", plan);
-      if (again && JSON.stringify(SIXTEEN.many.ask(state.plan)[0]) !== key) continue;
+      if (again && `${stamp()} ${JSON.stringify(SIXTEEN.many.ask(state.plan)[0])}` !== key) continue;
       if (run !== state.run) show(run, key);
       remember();
       await loadSixteen();
@@ -152,7 +155,7 @@ const SEED = { split: "split_seed", start: "seed" };
 async function loadSixteen() {
   const { view } = state, kind = SIXTEEN[view];
   if (!kind) return;
-  const [plan, seed] = kind.ask(state.plan), key = JSON.stringify(seed ? { ...plan, [seed]: Math.floor(plan[seed] / 16) } : plan);
+  const [plan, seed] = kind.ask(state.plan), key = `${stamp()} ${JSON.stringify(seed ? { ...plan, [seed]: Math.floor(plan[seed] / 16) } : plan)}`;
   if (state[view]?.key === key) return redraw();
   state[view] = null;
   redraw();
@@ -192,6 +195,8 @@ function show(run, key) {
   const none = surface.path0.map(() => 0);
   scene.setRuns([{ color: "--way-1", w0: surface.path0, w1: surface.path1, cost: surface.path_cost, slope0: none, slope1: none }]);
   $("slope-keys").replaceChildren(...run.history.slopes.map((_, k) => element("span", { style: `--run:${layerColor(k)}` }, element("i"), layerName(k))));
+  const { loss_seen: seen, loss_unseen: unseen } = run.history;
+  showCourse($("time"), [seen, unseen].map((list) => frames.map(({ epoch }) => list[epoch])), { what: "the training loss above, and the validation loss below it" });
   setFrame(frames.length - 1);
 }
 
@@ -213,6 +218,7 @@ function setFrame(frame) {
   $("now").textContent = `Epoch ${epoch} of ${last}`;
   if (state.shown?.run === run && state.shown.k === k) return;
   state.shown = { run, k };
+  tell(run.frames[k].math, `epoch ${epoch}`);
   if (state.view === "split") return showSplit(epoch);
   drawAnswer($("answer"), run.frames[k].output, run.points, run.reach);
   if (state.view === "net") drawNet($("net"), run, k);
@@ -611,6 +617,7 @@ state.choices.shape.push({ name: "own", label: "Own points" });
 if (location.hash.length > 1) await recall();
 showControls();
 connect();
+onContext(() => train());
 train(() => {
   offerTour("whole-network", TOUR, !shared);
 });

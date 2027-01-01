@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gradient descent, step by step – ML-ViSSim</title>
-<meta name="description" content="Scroll through a run of gradient descent on a linear model: the cost, the gradient, the learning rate, momentum and Adam. Computed on the page.">
+<title>What the lab does – ML-ViSSim</title>
+<meta name="description" content="The lab in pictures that run: your own formulas, networks, clustering, projections, differential equations, and a comparison of models on the same rows.">
 <meta name="theme-color" content="#1b1b1b">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Gradient descent, step by step – ML-ViSSim">
-<meta property="og:description" content="Scroll through a run of gradient descent on a linear model: the cost, the gradient, the learning rate, momentum and Adam. Computed on the page.">
+<meta property="og:title" content="What the lab does – ML-ViSSim">
+<meta property="og:description" content="The lab in pictures that run: your own formulas, networks, clustering, projections, differential equations, and a comparison of models on the same rows.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/intro.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
 <meta property="og:image:alt" content="Trajectories of two optimizers on a cost surface">
@@ -16,73 +16,101 @@
 <link rel="icon" href="assets/icon.svg">
 <script src="js/theme-first.js"></script>
 <link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/intro.css">
 <link rel="stylesheet" href="css/look.css">
+<link rel="stylesheet" href="css/intro.css">
 <script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
 <script type="module" src="js/intro/main.js"></script>
 </head>
 <body>
-<header class="top"><a href="simulations.html">ML-ViSSim</a><a class="skip" href="simulations.html">All simulations</a></header>
-<div id="picture" aria-hidden="true">
-  <canvas id="surface"></canvas><div id="labels"></div>
-  <svg id="fit"></svg>
-  <div id="shelf"></div>
-  <ul id="who"></ul>
-  <p id="caption"></p>
-</div>
+<header class="top"><a class="home" href="playground.html">ML-ViSSim</a><a class="open" href="playground.html?example=1">Open the lab</a></header>
+<main id="deck" tabindex="-1">
+  <section class="slide" data-show="surface" data-name="Overview" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h1>A lab for fitting and comparing models</h1>
+      <p>Bring a table, write the model and its cost as formulas, and follow the fit on linked screens. All of it runs in the browser.</p>
+      <p class="actions"><a class="first" href="playground.html?example=1">Open the lab</a></p>
+    </div>
+  </section>
+  <section class="slide" data-show="formula" data-name="Your formula" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>Your formula, fitted to your data</h2>
+      <p>Names that are not columns become weights. The gradient comes from the formula itself.</p>
+      <fieldset class="chips"><legend>Model</legend><label><input type="radio" name="formula" value="sine" checked><span><i>a</i> sin(<i>b x</i>)</span></label><label><input type="radio" name="formula" value="shifted"><span><i>a</i> sin(<i>b x</i>) + <i>c</i></span></label><label><input type="radio" name="formula" value="line"><span><i>a x</i> + <i>b</i></span></label></fieldset>
+    </div>
+  </section>
+  <section class="slide" data-show="network" data-name="Classification" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>The boundary a network learns</h2>
+      <p>Set its layers, activation and optimizer. The colours show its answer at every place.</p>
+      <fieldset class="chips"><legend>Data</legend><label><input type="radio" name="network" value="spirals" checked><span>Spirals</span></label><label><input type="radio" name="network" value="circles"><span>Circles</span></label><label><input type="radio" name="network" value="squares"><span>XOR</span></label></fieldset>
+    </div>
+  </section>
+  <section class="slide" data-show="clusters" data-name="Clustering" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>Groups without labels</h2>
+      <p>Three methods on the same points. Only DBSCAN keeps both arcs whole here.</p>
+      <fieldset class="chips"><legend>Method</legend><label><input type="radio" name="clusters" value="means"><span>k-means</span></label><label><input type="radio" name="clusters" value="mixture"><span>Gaussian mixture</span></label><label><input type="radio" name="clusters" value="density" checked><span>DBSCAN</span></label></fieldset>
+    </div>
+  </section>
+  <section class="slide" data-show="digits" data-name="Projection" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>64 columns on one plane</h2>
+      <p>Every handwritten digit is a row of 64 pixels. PCA turns them to their widest directions, UMAP keeps neighbours together.</p>
+      <fieldset class="chips"><legend>Method</legend><label><input type="radio" name="digits" value="pca"><span>PCA</span></label><label><input type="radio" name="digits" value="umap" checked><span>UMAP</span></label></fieldset>
+    </div>
+  </section>
+  <section class="slide" data-show="spring" data-name="Equations" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>A differential equation as part of the cost</h2>
+      <p>Two equal networks, twelve measurements. One also has to satisfy <i class="nowrap">u″ + 0.6 u′ + 4 u = 0</i>.</p>
+    </div>
+  </section>
+  <section class="slide" data-show="rivals" data-name="Comparison" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>Compared on rows no model has seen</h2>
+      <p>Your formula and ready models, on the same five folds. The test rows stay out of the choice.</p>
+    </div>
+  </section>
+  <section class="slide" data-show="noise" data-name="Diffusion" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>From noise to a shape</h2>
+      <p>At every step a network predicts the noise in each point, and part of it is removed.</p>
+    </div>
+  </section>
+  <section class="slide" data-show="ants" data-name="Ant colony" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>A short round trip through Berlin</h2>
+      <p>52 places. Short tours leave more pheromone, and later ants follow it.</p>
+    </div>
+  </section>
+  <section class="slide" data-show="wall" data-name="Start" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>Start with your own data</h2>
+      <p>Or begin with a ready example. The simulations have pages of their own.</p>
+      <p class="actions"><a class="first" href="playground.html?example=1">Open the lab</a><a href="simulations.html">All simulations</a><a href="guide.html">Guide</a></p>
+      <p class="maker">made by <a href="https://github.com/Alihanesentas">relatone</a></p>
+    </div>
+  </section>
+</main>
+<nav id="turn" aria-label="Slides">
+  <div id="marks" role="group" aria-label="All slides"></div>
+  <button id="play" type="button"></button>
+  <output id="told"></output>
+  <input id="time" type="range" min="0" max="1000" value="0" step="1" aria-label="Time of the picture">
+  <span id="count"></span>
+  <button id="back" type="button" aria-label="Previous slide"></button>
+  <button id="next" type="button" aria-label="Next slide"></button>
+</nav>
 <p id="message" role="status"></p>
-<nav id="ruler" aria-label="Parts of the introduction"></nav>
-<article>
-  <section><div>
-    <h1>Gradient descent, step by step</h1>
-    <p>A linear model is fitted to 30 data points. Scroll to follow the computation: the cost, its gradient, and every update of the two parameters.</p>
-  </div></section>
-  <section><div>
-    <h2>Model and parameters</h2>
-    <p>The dots are the training data and the line is the model, <i>ŷ = w₀ + w₁x</i>. Its two parameters are the intercept <i>w₀</i> and the slope <i>w₁</i>. Their initial values are arbitrary, so the first fit is poor.</p>
-  </div></section>
-  <section><div>
-    <h2>The cost function</h2>
-    <p>Each thin line is a residual, the difference between a prediction and its target. The mean of the squared residuals is the cost <i>J(w₀, w₁)</i>, here the mean squared error.</p>
-    <p class="number"><b id="cost"></b> cost at the initial parameters</p>
-  </div></section>
-  <section><div>
-    <h2>The cost surface</h2>
-    <p>Every pair <i>(w₀, w₁)</i> has a cost. Plotted as a height, these costs form a surface. The colours repeat the height as a redshift scale: red is a high cost, violet is close to the minimum.</p>
-  </div></section>
-  <section class="long"><div>
-    <h2>One update after another</h2>
-    <p>The gradient <i><span class="upright">∇</span>J</i> points in the direction of steepest ascent, so each step goes the opposite way: <i>w ← w − η<span class="upright">∇</span>J(w)</i>. Keep scrolling. The fitted line changes with every update.</p>
-    <p class="number"><b id="walked"></b> cost after <span id="steps"></span></p>
-  </div></section>
-  <section class="long"><div>
-    <h2>The learning rate</h2>
-    <p>The learning rate <i>η</i> scales every step. With 0.004 the cost has barely decreased after 40 steps. With 0.1 it converges. With 0.34 every update overshoots the minimum: the cost falls at first, then rises again, and the run diverges.</p>
-  </div></section>
-  <section class="long"><div>
-    <h2>Momentum and Adam</h2>
-    <p>Momentum accumulates past gradients in a velocity. Adam scales the step of each parameter with running averages of the gradient and of its square. The data and the initial parameters are the same, the trajectories are not.</p>
-  </div></section>
-  <section><div>
-    <h2>From two parameters to millions</h2>
-    <p>Neural networks are trained with the same kind of update, and backpropagation computes the gradient. Their cost surface is non-convex and has far too many dimensions to draw. Plots of it show a slice along one or two directions.</p>
-  </div></section>
-  <section class="longest"><div>
-    <h2>The other simulations</h2>
-    <p>They cover the topics below. Each one is computed in the browser while you watch.</p>
-    <p class="topic"><b id="topic"></b><span id="titles"></span></p>
-  </div></section>
-  <section><div>
-    <h2>Labs</h2>
-    <p>A lab compares several methods on the same problem. Choose a method, change its hyperparameters, and go through the run step by step.</p>
-    <p>Some topics have a page of their own, such as the activations inside a neural network, Q-learning in a maze, or a playground for your own formulas.</p>
-  </div></section>
-  <section class="last"><div>
-    <h2>Run it yourself</h2>
-    <p>I started this two years ago to see the algorithms I was learning. Today it is also a place to try an idea before you build it.</p>
-    <p class="actions"><a class="first" href="playground.html">Open the lab</a><a href="simulations.html">All simulations</a><a href="guide.html">Guide</a></p>
-    <p class="maker">made by <a href="https://github.com/Alihanesentas">relatone</a></p>
-  </div></section>
-</article>
 </body>
 </html>

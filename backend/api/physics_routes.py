@@ -9,6 +9,7 @@ from flask import Blueprint, jsonify
 from api import requests as read
 from core.errors import InvalidInput
 from core.packing import packed
+from core.told import packed as short_math
 from services.data.table import number_columns
 from services.equations.reference import NoReference
 from services.equations.set_up import marks_of
@@ -381,6 +382,7 @@ def create_physics_api() -> Blueprint:
                         "parts": _list(found["parts"][:, k]),
                         "pulls": _list(found["pulls"][:, k]),
                         "numbers": _list(found["numbers"][:, k]),
+                        "math": [short_math(some[k]) for some in found["math"]],
                         "off": [
                             {
                                 kind: [_list(None if e is None else e[k]) for e in some]

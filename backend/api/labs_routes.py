@@ -10,6 +10,7 @@ from core.errors import InvalidInput
 from core.kept import Kept
 from labs import LABS
 from labs.lab import Choice, Lab, pack
+from services.data.given import given_in
 from services.data.table import number_columns
 
 MOST_ADDED = 60
@@ -57,15 +58,18 @@ def create_labs_api() -> Blueprint:
         chosen = {
             one.name: _value(body, one) for one in (*lab.settings, *lab.methods[method].settings)
         }
+        own = given_in(body)
+        if own and not lab.own:
+            raise InvalidInput(f"{lab.title} has no use for a table")
         last, added, table = read.flag(body, "last", False), _added(body, lab), _table(body, lab)
 
         def make(_plan) -> Run:
-            settings = SimpleNamespace(added=added, table=table, **chosen)
+            settings = SimpleNamespace(added=added, table=table, given=own, **chosen)
             frames = list(lab.methods[method].run(settings))
             return Run(*(jsonify(pack(some, lab)).data for some in (frames, frames[-1:])))
 
-        own = body["table"] if table else None
-        run = runs.begin((name, method, chosen, added, own), make)
+        content = body["table"] if table else None
+        run = runs.begin((name, method, chosen, added, content, own), make)
         return Response(run.end if last else run.whole, mimetype="application/json")
 
     return api

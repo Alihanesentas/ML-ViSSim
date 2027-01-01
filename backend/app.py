@@ -4,7 +4,7 @@ import logging
 from argparse import ArgumentParser
 from pathlib import Path
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 
 from api.attention_routes import create_attention_api
 from api.borders_routes import create_borders_api
@@ -18,6 +18,7 @@ from api.physics_routes import create_physics_api
 from api.playground_routes import create_playground_api
 from api.surface_routes import create_surface_api
 from api.table_routes import create_table_api
+from core import turns
 from core.errors import SimulationError
 
 WEB_CLIENT = Path(__file__).resolve().parent.parent / "frontend"
@@ -45,6 +46,10 @@ def create_app() -> Flask:
     app.json.sort_keys = False  # settings are shown in the order in which they are written
     for create in PARTS:
         app.register_blueprint(create())
+
+    @app.before_request
+    def remember_turn():
+        turns.begin(request.headers.get(turns.HEADER))
 
     @app.get("/")
     def web_client():

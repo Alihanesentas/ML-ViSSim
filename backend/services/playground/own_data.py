@@ -16,6 +16,8 @@ from services.data.table import LARGEST, Table
 MOST_COLUMNS = 40
 MOST_ROWS = 5000
 NEW_ROWS = 500
+# Fewer rows than this say nothing about a model, and none could be left to learn from.
+LEAST_PART = 5
 
 
 @dataclass(frozen=True, eq=False)
@@ -222,17 +224,59 @@ def from_table(
     content: str, target: str, scaled: bool, share: float, seed: int
 ) -> tuple[Rows, Rows]:
     """The rows to learn from and the ones held back, which are drawn by chance."""
+    seen, _valid, new = parts_of_table(content, target, scaled, share, 0, seed)
+    return seen, new
+
+
+def held_back(count: int, share: float, seed: int) -> tuple[np.ndarray, np.ndarray]:
+    """The test rows of a table, and all others. Nothing that chooses a model may see the first."""
+    order, held = np.random.default_rng(seed).permutation(count), max(1, round(share * count))
+    return order[:held], order[held:]
+
+
+def parts_of_table(
+    content: str, target: str, scaled: bool, share: float, validation: float, seed: int
+) -> tuple[Rows, Rows | None, Rows]:
+    """Training, validation and test rows. Without a validation share there are only two parts.
+
+    The test rows are the same ones for every validation share.
+    """
     columns = {name: values for name, _label, values in read_table(content)}
     if target not in columns:
         raise InvalidInput(f"There is no column {target!r}. There is: {', '.join(columns)}")
     y = columns.pop(target)
-    order = np.random.default_rng(seed).permutation(y.size)
-    held = max(1, round(share * y.size))
-    new, seen = order[:held], order[held:]
+    new, rest = held_back(y.size, share, seed)
+    more = _validation(y.size, validation, new.size)
+    valid, seen = rest[:more], rest[more:]
     if scaled:
         # The scale comes from the rows to learn from alone, or the others would not be new.
         for name, values in columns.items():
             _, scale = standardized(values[seen])
             columns[name] = (values - scale.shift) / scale.scale
     rows = Rows(columns, y, places=np.arange(y.size))
-    return rows.take(seen), rows.take(new)
+    return rows.take(seen), rows.take(valid) if more else None, rows.take(new)
+
+
+def with_validation(rows: Rows, share: float, seed: int) -> tuple[Rows, Rows | None]:
+    """Training and validation rows out of made ones. The test rows are made anew, not taken."""
+    more = _validation(rows.size, share)
+    if not more:
+        return rows, None
+    order = np.random.default_rng([seed, 1]).permutation(rows.size)
+    return rows.take(np.sort(order[more:])), rows.take(np.sort(order[:more]))
+
+
+def _validation(count: int, share: float, test: int | None = None) -> int:
+    """How many rows are for validation, if every part is large enough to say something."""
+    if not share:
+        return 0
+    more = round(share * count)
+    left = count - more - (test or 0)
+    if min(left, more, LEAST_PART if test is None else test) < LEAST_PART:
+        parts = [f"{left} for training", f"{more} for validation"]
+        parts += [] if test is None else [f"{test} for testing"]
+        raise InvalidInput(
+            f"{count} rows are too few for this split: {', '.join(parts)}. Every part needs at "
+            f"least {LEAST_PART}. Use more rows, or set validation to 0 %."
+        )
+    return more

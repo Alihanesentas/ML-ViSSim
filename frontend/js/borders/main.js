@@ -1,6 +1,7 @@
 // The page on which ten methods learn a border between two classes of points.
 import { get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
+import { onContext } from "../core/context.js";
 import { EXAMPLES, FIRST, USUAL } from "./examples.js";
 import { BorderPlane } from "./plane.js";
 import { forget, showTrials } from "./trials.js";
@@ -10,7 +11,10 @@ import { $, bytes, connectTabs, floats, openTab, say, showAbout, showScores } fr
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
+import { showCourse } from "../core/course.js";
+import { readPlaces } from "../core/paper.js";
 import { plot } from "../core/plot.js";
+import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 
@@ -95,6 +99,8 @@ function take(answer, plan) {
   }
   state.run = run;
   $("time").max = Math.max(run.count - 1, 1);
+  const wrong = (key) => (run.frames ?? []).map((frame) => (frame[key] === null ? NaN : 1 - frame[key]));
+  showCourse($("time"), [wrong("train"), wrong("test")], { what: "the share of wrong training points above, and of wrong test points below it" });
 }
 
 function remember() {
@@ -138,6 +144,7 @@ const way = (axis) => (axis ? "vertically" : "horizontally");
 
 function showFacts(run, k) {
   const now = run.frames?.[k];
+  tell(now?.math, now?.step);
   showScores([[percent(now?.test), "test accuracy"], [percent(now?.train), "training accuracy"]]);
   $("say").textContent = now ? words(run, k, now) : "Click in the plane to add points. Each class needs some before training can start.";
   const weights = run.method === "street" ? run.learned.map((i) => run.weightAt(k, i)) : [];
@@ -321,6 +328,7 @@ function connectPlane() {
   let held = null;
   const where = (event) => { const box = canvas.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
   canvas.addEventListener("pointerdown", (event) => { if (!event.button && state.run) held = where(event); });
+  readPlaces(canvas);
   canvas.addEventListener("pointermove", (event) => { if (state.run) look(plane.place(...where(event))); });
   canvas.addEventListener("pointerup", (event) => {
     const from = held, at = where(event);
@@ -401,6 +409,7 @@ state.choices = await get("border_choices").catch((error) => { say(error.message
 connect();
 if (shared) recall();
 showControls();
+onContext(() => learn());
 learn(() => {
   setFrame(lastFrame());
   offerTour("drawing-borders", TOUR, !shared);

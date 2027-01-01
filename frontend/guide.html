@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ML-ViSSim: the guide</title>
-<meta name="description" content="How machines learn, explained next to 58 simulations: from the first step downhill to attention, diffusion and evolution.">
+<meta name="description" content="How machines learn, explained next to interactive simulations: from the first step downhill to attention, diffusion and evolution.">
 <meta name="theme-color" content="#1b1b1b">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ML-ViSSim: the guide">
-<meta property="og:description" content="How machines learn, explained next to 58 simulations: from the first step downhill to attention, diffusion and evolution.">
+<meta property="og:description" content="How machines learn, explained next to interactive simulations: from the first step downhill to attention, diffusion and evolution.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/guide.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
 <meta property="og:image:alt" content="Two optimizers on a cost surface">
@@ -72,6 +72,7 @@
     <h3>Gradient descent and the learning rate</h3>
     <p>The <dfn>gradient</dfn> holds the slope of the loss for each weight and points uphill. <dfn>Gradient descent</dfn> moves the weights the opposite way. The step length is the gradient times the <dfn>learning rate</dfn>.</p>
     <p class="formula">w ← w − η · ∇L(w)</p>
+    <p><a href="gradient-descent.html">Gradient descent, step by step</a> follows one run on thirty data points: the cost, its gradient, every update, and the same start with other learning rates, momentum and Adam.</p>
     <p>Steps shrink near the minimum because the gradient does. There is an upper limit for the rate: 2 divided by the largest curvature. Above it each step overshoots further than the last and the run diverges.</p>
     <ul class="open">
       <li><a href="index.html">Three learning rates</a> Rates 0.1, 1.8 and 2.05 on a surface where the limit is 2.</li>

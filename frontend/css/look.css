@@ -5,19 +5,19 @@
 @font-face { font-family: "STIX Two Text"; src: url(../vendor/stix-two-italic.woff2) format("woff2"); font-weight: 400 700; font-style: italic; font-display: swap; }
 :root {
   --page: #1b1b1b;
-  --stage: #181818;
-  --panel: #272727;
-  --field: #333333;
+  --stage: #131313;
+  --panel: #292929;
+  --field: #363636;
   --part-of: #484848;
   --strip: #a4a4a4;
-  --band: #1f1f1f;
+  --band: #181818;
   --ink: #ededed;
   --soft: #aeaeae;
   --line: #494949;
   --grid: #343434;
   --press: #ededed;
   --on-press: #151515;
-  --rim: #181818;
+  --rim: #131313;
   --none: #2b2b2b;
   --low: #333333;
   --round: 0px;
@@ -67,7 +67,6 @@ h1, header h1 { font-size: 15px; }
 .pages details details summary { padding: 7px 14px; background: var(--field); color: var(--ink); }
 .pages details details[open] { padding: 0; }
 .pages details details[open] summary { background: var(--part-of); color: var(--ink); }
-.pages details details[open] summary small { color: inherit; }
 .pages details details a { padding: 5px 14px; }
 .pages details details a:hover { background: var(--field); text-decoration: none; }
 fieldset { margin: 0 -14px; padding: 0 14px 16px; }
@@ -206,7 +205,7 @@ button:hover:not(:disabled) { border-color: transparent; background: var(--part-
 }
 
 /* ---- The list of all simulations */
-body:has(> #index) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 740px); align-content: start; padding: 0 0 40px; }
+body:has(> #index) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 740px); align-content: start; padding: 0; }
 body:has(> #index) > * { grid-column: 1 / -1; margin-inline: 0; padding-inline: 28px; }
 body:has(> #index) > .top { grid-column: 1; display: flex; flex-direction: column; align-items: flex-start; margin: 0; padding-block: 20px 26px; background: var(--panel); }
 body:has(> #index) > .top:not(:has(+ [hidden])) { min-height: 372px; }
@@ -222,7 +221,7 @@ body:has(> #index) > .top:not(:has(+ [hidden])) { min-height: 372px; }
 .top #theme { top: 20px; right: 20px; background: var(--field); }
 #shown { grid-column: 2 !important; position: relative; display: block; min-height: 372px; padding: 0 !important; border-left: 2px solid var(--seam); background: var(--stage); color: var(--ink); text-decoration: none; overflow: hidden; }
 #shown[hidden] { display: none; }
-#shown img { position: absolute; inset: 0; width: 100%; height: calc(100% - 62px); object-fit: cover; }
+#shown img { position: absolute; inset: 0; width: 100%; height: calc(100% - 62px); object-fit: contain; }
 #shown span { position: absolute; inset: auto 0 0; display: block; height: 62px; padding: 9px 16px; background: var(--panel); border-top: 2px solid var(--seam); color: var(--soft); font-size: 14px; line-height: 1.3; overflow: hidden; }
 #shown b { display: block; color: var(--ink); font-weight: 600; white-space: nowrap; }
 #categories { align-items: center; gap: 0 18px; margin: 0; padding-block: 8px; border: 0; background: var(--panel); }
@@ -235,21 +234,28 @@ body:has(> #index) > .top:not(:has(+ [hidden])) { min-height: 372px; }
 #index section { break-inside: avoid; margin: 0 0 14px; }
 #index h3 { margin: 0 0 3px; font: 600 15.5px/1.25 var(--large); letter-spacing: -.015em; }
 #index h3 a { font: inherit; }
-#index h3 small { white-space: nowrap; color: var(--soft); font: 400 13px/1 Barlow, sans-serif; }
-#index h3 a:is(:hover, :focus-visible) small { color: inherit; }
 /* Its headings are the categories already. */
 @media (min-width: 861px) { body:not(.in-pictures) #categories > a:not([data-category=""]) { display: none; } }
 #index a { display: block; margin: 0 -8px; padding: 2px 8px; color: var(--ink); font-size: 15px; line-height: 1.35; text-decoration: none; }
 #index a:is(:hover, :focus-visible) { background: var(--part-of); color: var(--ink); outline: 0; }
 #index a:focus-visible { box-shadow: inset 2px 0 var(--ink); }
-#way, .open { padding-block: 30px 0; }
-#way { margin-top: 0; }
+/* Below the names every part is a panel too, and the line about the version comes last. */
+body:has(> #index) > :is(#way, #all, #simulations, .open, footer) { border-top: 2px solid var(--seam); background: var(--panel); }
+body:has(> #index) > :is(#way, .open) { max-width: none; margin: 0; padding-block: 24px 26px; }
+body:has(> #index) > #simulations { border-top: 0; }
+body:has(> #index) > footer { order: 1; }
+#way a { border-bottom: 1px solid var(--line); }
+body:has(> #index) > .open { display: grid; grid-template-columns: minmax(0, 40em) minmax(0, 1fr); gap: 0 48px; align-items: start; }
+body:has(> #index) > .open > :not(ul) { grid-column: 1; margin-block: 0 14px; }
+body:has(> #index) > .open > ul { grid-column: 2; grid-row: 1 / span 9; display: block; border-top: 1px solid var(--line); }
+body:has(> #index) > .open > ul li { display: grid; grid-template-columns: 11em minmax(0, 1fr); gap: 0 14px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+body:has(> #index) > .open > .limits { margin: 0; }
 :is(#way, .open) h2, #all { font: 500 30px/1.1 var(--large); margin: 0 0 8px; }
-#way ol { column-gap: 2px; margin: 0; }
-#way a { margin: 0 0 2px; padding: 9px 12px; border: 0; background: var(--panel); }
+#way ol { column-gap: 40px; margin: 0; border-top: 1px solid var(--line); }
+#way a { margin: 0; padding: 9px 0; border-top: 0; }
 #way a:hover { background: var(--field); }
 #way a:hover b { text-decoration: none; }
-#all { padding-top: 30px; }
+#all { margin: 0; padding-block: 24px 0; }
 .topic { padding: 24px 0 8px; }
 .topic header { padding: 0; border: 0; margin-bottom: 10px; }
 .topic h3 { font: 600 22px/1.15 var(--large); }
@@ -259,8 +265,9 @@ body:has(> #index) > .top:not(:has(+ [hidden])) { min-height: 372px; }
 .card :is(h2, p) { padding: 0 14px; }
 .card:hover { background: var(--field); }
 .card:hover h2 { text-decoration: none; }
-body:has(> #index) > footer { margin-top: 40px; border-top: 2px solid var(--seam); }
-.sample { border: 0; padding: 14px 16px; background: var(--panel); }
+body:has(> #index) > footer { margin: 0; padding-block: 14px; }
+.sample { border: 0; padding: 14px 16px; background: var(--stage); }
+.sample span:first-child { font-family: var(--large); font-size: 18px; }
 @media (max-width: 860px) {
   body:has(> #index) { grid-template-columns: minmax(0, 1fr); }
   body:has(> #index) > * { padding-inline: 16px; }
@@ -281,9 +288,12 @@ body:has(> #index) > footer { margin-top: 40px; border-top: 2px solid var(--seam
   #index a { margin: 0 -16px; padding: 10px 16px; font-size: 17px; }
   #index a + a { box-shadow: inset 0 1px 0 var(--field); }
   .topic div { gap: 2px; }
+  body:has(> #index) > .open { display: block; }
+  body:has(> #index) > .open > ul { margin: 14px 0; }
 }
+@media (max-width: 600px) { body:has(> #index) > .open > ul li { display: block; } }
 
-/* ---- The introduction: the words are a panel, the picture is the rest of the window */
+/* ---- Gradient descent, step by step: the words are a panel, the picture is the rest of the window */
 #picture { inset: 0 0 0 40%; background: var(--stage); border-left: 2px solid var(--seam); }
 body:has(> #ruler) { background: var(--panel); --page: var(--panel); }
 body:has(> #ruler) > .top { right: 60%; padding: 12px 20px 12px 28px; background: none; min-height: 0; border: 0; }
@@ -298,13 +308,6 @@ body:has(> #ruler) .number { padding: 10px 14px; background: var(--field); }
 #ruler button { width: 40px; background: none; }
 #ruler i { height: 3px; width: 14px; }
 #ruler [aria-current=true] i { width: 34px; }
-@media (max-width: 760px) {
-  #picture { inset: 0 0 46vh; border: 0; border-bottom: 2px solid var(--seam); }
-  body:has(> #ruler) > .top { right: 0; }
-  body:has(> #ruler) article { width: 100%; padding: 0 20px; }
-  article h1 { font-size: 42px; }
-  article h2 { font-size: 31px; }
-}
 
 /* ---- The playground: its bench is a panel too, and what is written stands in the dark */
 #bench { --page: var(--panel); background: var(--panel); }
@@ -350,12 +353,9 @@ body:has(> #slides) > footer > button { margin: 0; height: 46px; min-width: 92px
 #palette-tabs [aria-pressed=true] { background: var(--part-of); color: var(--ink); }
 .palette { border-left: 2px solid var(--seam); }
 
-/* ---- Fields that stand alone, and the guide */
+/* ---- Fields that stand alone */
 #setup fieldset :is(select, input[type=text], textarea):not(.row *, .editor *), [role=tabpanel] select { border-color: transparent; background-color: var(--field); padding-left: 9px; }
 body:has(#strip) #places { bottom: 84px; }
-body:has(> #contents), body:has(> #book), body:has(#contents) { background: var(--panel); }
-#book { border-top: 2px solid var(--seam); }
-article + article { border-top: 2px solid var(--seam); }
 @media (max-width: 640px) { body:has(#strip) #places { bottom: 150px; } }
 
 /* ---- What a paper would set in its own type: formulas, the names of axes, captions */
@@ -369,18 +369,49 @@ article + article { border-top: 2px solid var(--seam); }
 .run .value { font-weight: 400; }
 
 /* ---- The run as its own spectrum: every step in the player has the colour of its cost on the surface. */
-#time.course { background: linear-gradient(90deg, transparent var(--fill), color-mix(in srgb, var(--panel) 72%, transparent) var(--fill)), var(--course); }
+/* Before there is a run, nothing of it has passed. */
+#time { --fill: 0%; }
+#time.course {
+  --mark: rgb(0 0 0 / .62);
+  /* Where a run was changed in its middle, the bar is cut. */
+  background: linear-gradient(var(--stage), var(--stage)) var(--cut, -9px) 0 / 3px 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--mark) 0 1px, transparent 1px var(--long)) 0 100% / 100% 10px no-repeat,
+    repeating-linear-gradient(90deg, var(--mark) 0 1px, transparent 1px var(--short)) 0 100% / 100% 5px no-repeat,
+    linear-gradient(90deg, transparent var(--fill), color-mix(in srgb, var(--panel) 72%, transparent) var(--fill)), var(--course), var(--band);
+}
 #time.course::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--stage); }
 #time.course::-moz-range-thumb { box-shadow: 0 0 0 2px var(--stage); }
 
 /* ---- The tools below the picture, by what they do */
 #places .group { display: flex; gap: 1px; margin-right: 10px; }
 #places .group [aria-pressed=true]:hover { background: var(--part-of); }
+/* The letters of a chart on the stage are parted from its lines by the colour of the stage */
+#stage .plot { --page: var(--stage); }
+#record:has(> figure) { padding-top: 12px; }
+
+/* The place under the pointer, in the corner of the axes */
+.place { position: absolute; pointer-events: none; padding: 1px 6px; background: color-mix(in srgb, var(--stage) 78%, transparent); color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.place span + span { margin-left: 12px; }
+.place i { font-family: var(--large); font-size: 14px; }
+
+/* The colour scale as beside a figure: framed, with a tick at every number */
+#depth-scale b { box-sizing: border-box; border: 1px solid var(--soft); }
+#depth-scale span { position: relative; padding-right: 3px; }
+#depth-scale span:not(#scale-name)::after { content: ""; position: absolute; left: 100%; top: 50%; width: 7px; height: 1px; background: var(--soft); }
+#depth-scale span:first-of-type::after { top: 0; }
+#depth-scale span:last-of-type::after { top: auto; bottom: 0; }
+
+/* Numbers that belong together are a table: a hairline below every row, and digits below digits */
+:is(#facts, #record, #setup, #surface-facts) dl:not(.read *, .keys) { gap: 0; }
+:is(#facts, #record, #setup) dl:not(.read *) > :is(dt, dd) { padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+:is(#facts, #record, #setup) dl:not(.read *) > dt { padding-right: 12px; }
+:is(#facts, #record, #setup) dl:not(.read *) > :is(dt:last-of-type, dd:last-of-type) { border-bottom: 0; }
+
 /* The scale at the right says the same with colours. */
 @media (min-width: 641px) { #stage:has(#depth:checked):has(#depth-scale) > #view #scale { display: none; } #stage:has(#depth:checked):has(#depth-scale) { --shade: 58px !important; } }
 @media (max-width: 640px) { #places .group { display: contents; } }
 
-/* ---- Captions of the introduction */
+/* ---- Its captions */
 #caption { position: absolute; left: 28px; right: 28px; bottom: 22px; max-width: 46em; margin: 0; color: var(--soft); font: 16px/1.4 var(--large); }
 #caption b { color: var(--ink); font-weight: 600; }
 .on-shelf #caption { display: none; }
@@ -388,7 +419,6 @@ article + article { border-top: 2px solid var(--seam); }
 #picture #fit { bottom: 84px; }
 #picture.on-data #fit { bottom: calc(50vh - min(28.5%, 44vh)); }
 article p i, article p var { font-family: var(--large); font-style: italic; }
-@media (max-width: 760px) { #caption { display: none; } #picture #who { left: 20px; bottom: 4px; } #picture #fit { bottom: 8px; } #picture.on-data #fit { bottom: 6%; } }
 
 /* ---- The dark look: settings stand on a line instead of in a box, and no key is brighter than the picture */
 :root:not([data-theme=light]) {
@@ -421,6 +451,12 @@ i .upright { font-style: normal; margin-right: .04em; }
 /* Beside each other the surfaces have the same signs as alone */
 .pane .labels .axis { font-size: 15px; font-style: italic; font-weight: 500; }
 .pane .labels .mark { font-size: 13px; font-style: italic; background: none; text-shadow: 0 0 3px var(--stage), 0 0 3px var(--stage), 0 0 6px var(--stage); }
+
+/* Shown inside the lab, a page has no header of its own. Its tour stands beside the examples. */
+.inside #setup { position: relative; }
+.inside #setup > header { position: absolute; z-index: 2; right: 14px; top: 12px; margin: 0; padding: 0; }
+.inside #setup > header #tour { height: 32px; }
+@media (min-width: 641px) { .inside #setup > #example { width: calc(100% - 66px); margin-top: 12px; } }
 
 /* The last line of the introduction */
 .motto { font: italic 400 19px/1.4 var(--large); margin: 34px 0 4px; }

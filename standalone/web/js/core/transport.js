@@ -13,9 +13,9 @@ const QUIET = 700;
 
 // ---- The first answers
 
-/** `lab.html?page=flow` is `lab-flow`, as in standalone/opening.py. Only these two parts of an address change what is asked first. */
+/** `lab.html?page=flow` is `lab-flow`, as in standalone/opening.py. Only these parts of an address change what is asked first. */
 const asked = new URLSearchParams(location.search);
-const name = [location.pathname.split("/").pop().replace(/\.html$/, "") || "index", ...["page", "goal"].map((one) => asked.get(one)).filter(Boolean)].join("-");
+const name = [location.pathname.split("/").pop().replace(/\.html$/, "") || "index", ...["page", "goal", "example"].map((one) => asked.get(one)).filter(Boolean)].join("-");
 const place = (file) => new URL(`../../first/${file}`, import.meta.url);
 const read = async (file) => {
   const response = await fetch(place(file));
@@ -55,36 +55,48 @@ async function known(path, body) {
 
 // ---- Python
 
+// Questions without an answer. Python gets one after the other, so one that is taken back before its turn costs nothing.
 const waiting = new Map();
+let turn = null;
 let worker, latest = 0, broken = false, tries = 0, silence, quiet, caughtUp;
 
-export async function send(path, { method = "GET", body } = {}) {
+export async function send(path, { method = "GET", body, signal } = {}) {
   clearTimeout(quiet);
   const answer = await known(path, body);
   if (answer) {
     if (!worker) quiet = setTimeout(launch, QUIET);
     return answer;
   }
-  return fromPython(path, { method, body });
+  return fromPython(path, { method, body, signal });
 }
 
 /** Asks Python, also for what is known already. */
-export async function fromPython(path, { method = "GET", body } = {}) {
+export async function fromPython(path, { method = "GET", body, signal } = {}) {
   if (!worker) launch();
   // Python may still have to learn what the page has shown already.
   if (body && "id" in JSON.parse(body)) await caughtUp;
-  return ask(path, { method, body });
+  return ask(path, { method, body, signal });
 }
 
 /** One request to Python. The page does not wait for a `silent` one. */
-function ask(path, { method = "POST", body, silent = false } = {}) {
+function ask(path, { method = "POST", body, silent = false, signal } = {}) {
   if (broken) return Promise.reject(new Error(SILENT));
   return new Promise((done, failed) => {
-    const request = { id: ++latest, path, method, body };
-    waiting.set(latest, { done, failed, request, silent });
-    worker.postMessage(request);
+    const request = { id: ++latest, path, method, body }, back = () => failed(new DOMException("Taken back", "AbortError"));
+    if (signal?.aborted) return back();
+    waiting.set(request.id, { done, failed, request, silent });
+    signal?.addEventListener("abort", () => { if (turn !== request.id && waiting.delete(request.id)) back(); });
+    next();
     showProgress();
   });
+}
+
+/** The next question to Python, if it has nothing to do. */
+function next() {
+  if (turn !== null || !waiting.size) return;
+  const [{ request }] = waiting.values();
+  turn = request.id;
+  worker.postMessage(request);
 }
 
 /** Starts Python, and hands it everything that has no answer yet. */
@@ -93,7 +105,8 @@ function launch() {
   worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
   worker.onmessage = receive;
   worker.onerror = giveUp;
-  for (const { request } of waiting.values()) worker.postMessage(request);
+  turn = null;
+  next();
   watch();
   caughtUp ??= catchUp().catch(() => {});
 }
@@ -133,6 +146,8 @@ function receive({ currentTarget, data }) {
   }
   const { done, failed } = waiting.get(data.id);
   waiting.delete(data.id);
+  turn = null;
+  next();
   if (data.failed) {
     show(null);
     failed(new Error(SILENT));

@@ -89,12 +89,16 @@ class Shape:
     # The strokes of an own drawing: every stroke is a row of (x, y).
     drawing: tuple[tuple[tuple[float, float], ...], ...] = ()
     noise: float = 0.02
+    # Points of a table: what is drawn from them is one of them, moved by the noise.
+    cloud: tuple[tuple[float, float], ...] = ()
     _pieces: tuple = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
         object.__setattr__(self, "_pieces", _cut(self._strokes()))
 
     def _strokes(self) -> list[np.ndarray]:
+        if self.cloud:
+            return [np.array([place]) for place in self.cloud]
         if self.name == "drawing":
             if not self.drawing:
                 raise InvalidInput("drawing must hold at least one stroke")
@@ -109,6 +113,9 @@ class Shape:
 
     def points(self, count: int, rng) -> np.ndarray:
         """New points, evenly spread over the length of all strokes: shape (count, 2)."""
+        if self.cloud:
+            some = np.array(self.cloud)[rng.integers(0, len(self.cloud), count)]
+            return some + self.noise * rng.normal(size=(count, 2))
         begin, step, share = self._pieces
         piece = np.searchsorted(share, rng.random(count) * share[-1], side="right")
         piece = np.minimum(piece, share.size - 1)
@@ -147,7 +154,7 @@ class Shape:
     def dots(self) -> int:
         """How many dots the shape consists of, or 0 if it has lines."""
         _begin, step, share = self._pieces
-        return 0 if step.any() else share.size
+        return 0 if step.any() or self.cloud else share.size
 
 
 def _cut(strokes: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

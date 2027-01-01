@@ -20,10 +20,11 @@ import { choice, configured, fits as fitting, keptSettings, kind, menuOf, readSe
 import { fill } from "../core/slider.js";
 import { $, COLORS, algorithm, chosen, hasRate, lastStep, nameOf, state } from "./state.js";
 import { showSlices } from "./slices.js";
+import { paintCourse } from "../core/course.js";
 import { cssLight, wavelengthAt } from "../core/spectrum.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
-import { saveNotebook, showWorked } from "./worked.js";
+import { saveNotebook, showWorked, tellWorked } from "./worked.js";
 
 let nextId = 1;
 
@@ -418,16 +419,11 @@ function leaveSwarm() {
   $("crowd").hidden = $("swarm-for").hidden = true;
 }
 
-/** The player shows the run as its spectrum: a strip for every optimizer, each step in the colour of its cost. */
+/** The player shows the run as its spectrum: a strip for every optimizer, each step in the colour of its cost on the surface. */
 function showCourse() {
-  const time = $("time"), on = $("depth").checked && !state.swarm && state.runs.length > 0;
-  time.classList.toggle("course", on);
-  if (!on) return;
-  const last = Math.max(lastStep(), 1), count = 96, high = 100 / state.runs.length;
-  time.style.setProperty("--course", state.runs.map((run, k) => {
-    const stops = Array.from({ length: count + 1 }, (_, i) => cssLight(scene.toneOf(run.cost[Math.min(Math.round((i / count) * last), run.steps)])));
-    return `linear-gradient(90deg, ${stops.join(", ")}) 0 ${state.runs.length > 1 ? (100 * k) / (state.runs.length - 1) : 0}% / 100% calc(${high}% - 1px) no-repeat`;
-  }).join(", "));
+  const last = Math.max(lastStep(), 1), on = $("depth").checked && !state.swarm;
+  paintCourse($("time"), on ? state.runs.map((run) => (part) => scene.toneOf(run.cost[Math.min(Math.round(part * last), run.steps)])) : [],
+    { what: "Colour of the bar: the cost at every step, as on the surface." });
 }
 
 /** How many have come to rest in every valley, and how many have not: [{ color, text }]. */
@@ -671,7 +667,7 @@ function drawSlices() {
 }
 
 function drawWorked() {
-  if (!$("panel-worked").hidden) showWorked(state.shown.step);
+  if ($("panel-worked").hidden) tellWorked(state.shown.step); else showWorked(state.shown.step);
 }
 
 function followBall(on) {

@@ -9,6 +9,7 @@ import numpy as np
 
 from core.errors import InvalidInput
 from core.kept import InParts, Kept
+from core.told import packed as short_math
 from services.data.distance_service import Judge
 from services.diffusion.diffusion_service import (
     Exam,
@@ -134,13 +135,15 @@ class DiffusionTrainings:
                 return self._walks[key]
         left = kept(plan.schedule, plan.noise_steps)
         most = float(np.abs(plan.points()).max())
-        path = take_noise_away(seen_by(plan, numbers), left, walk, most)
+        math: list = []
+        path = take_noise_away(seen_by(plan, numbers), left, walk, most, math)
         judge, stands = training.judge(walk.points), levels(plan.noise_steps, walk.steps)
         result = {
             "step": training.moments[moment]["step"],
             "levels": stands,
             "kept": left[stands],
             "path": path,
+            "math": [short_math(one) for one in math],
             "distance": [judge.distance(cloud) for cloud in path],
             "off": judge.off(path[-1]),
             # What real points of the same number reach: the mean of 20 clouds and the worst one.

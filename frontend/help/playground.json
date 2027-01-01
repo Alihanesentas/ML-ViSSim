@@ -12,7 +12,17 @@
     "plain": true,
     "covers": "#weights input, #shuffle, #take"
   },
-  "spread": "Standard deviation of the weights drawn by Random start. A wider spread can lead to other local minima.",
+  "draws": {
+    "name": "Random start",
+    "text": "The distribution of the initial weights.",
+    "options": {
+      "uniform": "Uniform between minus and plus the spread.",
+      "normal": "Gaussian. The spread is its standard deviation.",
+      "xavier": "The more connections a neuron has, the smaller its weights. Made for tanh and sigmoid. Biases start at 0.",
+      "he": "The same idea for ReLU, counting the inputs only. Biases start at 0."
+    }
+  },
+  "spread": "How far from 0 Random start draws the weights. A wider spread can lead to other local minima.",
   "#screens [data-screen=training] h2": {
     "name": "Training",
     "text": "With more than two weights, the plane through the final weights that holds most of the trajectory. The line lies on it. The ball stands at the cost of its own step, and at the last step both meet. Dotted: behind it."
@@ -36,7 +46,7 @@
   },
   "#name-columns": "Gives the columns their own names and ranges instead of x1, x2 and so on.",
   "features": "The number of input columns. The model does not have to use all of them.",
-  "rows": "The number of training rows. 500 additional rows are used for testing and are not counted here.",
+  "rows": "The number of rows to learn from. Validation rows are taken from them. 500 additional rows are used for testing and are not counted here.",
   "noise": "Standard deviation of the noise in y. No model can predict this part.",
   "reach": "The range of the input columns. There is no data outside of it.",
   "seed": "Seed of the data. With a table, it decides which rows are held out.",
@@ -66,13 +76,18 @@
     "plain": true
   },
   "label:has(#scaled)": "Scales every column to mean 0 and standard deviation 1. Without it, a column with large values gives a long, narrow valley.",
-  "share": "The fraction of the table held out for testing.",
+  "split": {
+    "name": "Split of the rows",
+    "text": "The model learns from the training rows. The validation rows show when it begins to overfit. The test rows judge the final model. Drag a border or type a share."
+  },
   "fieldset:has(#walkers)": {
     "text": "Up to four algorithms that train the same model from the same start, independently of each other.",
     "covers": "#add"
   },
   "steps": "The number of training steps for all algorithms.",
   "batch": "Rows per step. Small batches are fast but noisy. It only applies to algorithms with a learning rate and no batch setting of their own.",
+  "clip": "If the gradient is longer than this, it is shortened to this length. Its direction stays. It applies to algorithms with a learning rate.",
+  "patience": "The training ends after this many steps without a lower validation cost. It needs validation rows, see Data.",
   "l2": "L2 penalty: λ times the squared size of the weights. It keeps them small and reduces overfitting.",
   "l1": "L1 penalty: λ times the absolute size of the weights. Weights that hardly help become exactly 0.",
   "#writing": {
@@ -92,8 +107,8 @@
   "#goals": {
     "name": "Goal",
     "options": {
-      "learn": "Finds the weights with which the model fits the data best.",
-      "solve": "Finds a function that satisfies a differential equation. The model is a neural network, and no data is needed.",
+      "learn": "The model above. Its cost is a term for the data, differential equations that you add, or both.",
+      "solve": "Generates a neural network and its conditions from a differential equation. No data is needed.",
       "lowest": "No data: the formula itself is the cost, and its minimum is searched for."
     }
   },
@@ -104,7 +119,8 @@
       "Squared error": "Large errors count much more than small ones.",
       "Absolute error": "Every error counts linearly. It has a kink at 0.",
       "Pseudo-Huber loss": "Quadratic for small errors, linear for large ones.",
-      "Logistic loss": "For data with two classes: y is 0 or 1."
+      "Logistic loss": "For data with two classes: y is 0 or 1.",
+      "No data term, only the equations": "The rows are only the places at which the equations are evaluated."
     },
     "covers": "#loss, #loss-field"
   },
@@ -136,11 +152,14 @@
   },
   "#made-of": "Shows the network and the conditions generated from your equation, so you can edit them.",
   "#equations > h3": {
-    "name": "Loss terms",
-    "text": "Each equation is evaluated at many collocation points, and its squared residual is part of the loss. The weight sets its share relative to the others.",
+    "name": "Equations",
+    "text": "Each equation is evaluated at every training row, and its squared residual times its weight is added to the cost. In it, p or u is your model.",
     "covers": "#equation-list *"
   },
-  "#add-equation": "Adds an equation or a condition with its own weight.",
+  "#add-equation": {
+    "text": "Adds a differential equation or a condition for your model, such as u'' + 4u = 0, u_t = 0.2 u_xx or u(0) = 1. New names in it are trained with the model.",
+    "covers": "#new-equation"
+  },
   ".palette > .hint": {
     "name": "Symbols",
     "text": "A click inserts the symbol at the cursor. Empty boxes have to be filled.",

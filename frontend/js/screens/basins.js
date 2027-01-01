@@ -1,7 +1,8 @@
 import { element, short } from "../core/format.js";
 import { ApiError } from "../core/api.js";
-import { prepare } from "../core/neurons.js";
+import { readPlaces } from "../core/paper.js";
 import { cssColor } from "../core/theme.js";
+import { axed } from "./shared.js";
 
 const COLORS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "--run-6"], SIDES = [9, 25];
 // The way itself lies in one valley, so the map reaches further than the picture of the training.
@@ -15,6 +16,7 @@ export const basins = {
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Initial weights coloured by the minimum they converge to" }), button = element("button", { type: "button", class: "begin" }, "Run from a grid of initial weights");
     host.append(canvas, button);
+    readPlaces(canvas);
     let now, ends = null, side = SIDES[0], valleys = [], going = 0, mine = 0;
 
     button.addEventListener("click", async () => {
@@ -55,9 +57,8 @@ export const basins = {
     return { show(board) {
       if (board.training !== now?.training) { mine++; ends = null; valleys = []; button.hidden = false; }
       now = board;
-      const { training: { ground, runs }, step, marked } = board, { pen, width, height } = prepare(canvas), [w0, w1] = reach(ground);
-      if (width < 40 || height < 40) return;
-      const x = (v) => (width * (v - w0[0])) / (w0[1] - w0[0]), y = (v) => height - (height * (v - w1[0])) / (w1[1] - w1[0]);
+      const { training: { ground, names }, step, marked } = board, sheet = axed(canvas, ...reach(ground), names ?? ["PC 1", "PC 2"]), { pen, x, y, left, right, top, bottom } = sheet;
+      if (!sheet.ok) return;
       if (ends) {
         // One dot for every start, and the whole of them stretched over the picture.
         const small = element("canvas", { width: side, height: side }), dots = small.getContext("2d");
@@ -70,7 +71,8 @@ export const basins = {
           dots.fillRect(j, side - 1 - i, 1, 1);
         }));
         pen.imageSmoothingEnabled = false;
-        pen.drawImage(small, 0, 0, width, height);
+        pen.drawImage(small, left, top, right - left, bottom - top);
+        pen.globalAlpha = 1;
       }
       if (ground.held) { Object.assign(pen, { strokeStyle: `rgba(${cssColor("--ink")}, 0.3)`, lineWidth: 1 }); pen.strokeRect(x(ground.w0[0]), y(ground.w1.at(-1)), x(ground.w0.at(-1)) - x(ground.w0[0]), y(ground.w1[0]) - y(ground.w1.at(-1))); }
       ground.ways.forEach((way, k) => {
@@ -80,6 +82,7 @@ export const basins = {
         pen.beginPath(); for (let i = 0; i <= to; i++) pen.lineTo(x(way.w0[i]), y(way.w1[i])); pen.stroke();
         pen.beginPath(); pen.arc(x(way.w0[to]), y(way.w1[to]), 4, 0, 7); pen.fill();
       });
+      sheet.axes();
       if (!ends) desk.say("not computed yet");
     },
     math() {

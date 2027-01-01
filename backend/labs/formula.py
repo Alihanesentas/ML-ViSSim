@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from core.told import equation, line
 from labs.lab import (
     Choice,
     Dial,
@@ -15,12 +16,14 @@ from labs.lab import (
     dots,
     lines,
     number,
+    of_desk,
     shown,
     within,
     words,
 )
 
 OTHERS = 8  # so many other seeds show whether it is chance
+MOST_GIVEN = 60  # rows of a table
 CLOSE = 0.01  # every point has to be so near for a formula to count as found
 TWO, ONE, ENDS = "+-*/", ("sin",), ("x", "1", "2")
 # The first three are tests that others use too (Nguyen 1, 2 and 6). The second one is that of Koza.
@@ -549,7 +552,20 @@ BOX, RIGHT = (-2.1, -2.6, 6.5, 2.2), (2.6, 6.3)
 class Points:
     """The points, and how they are scaled for the picture."""
 
-    def __init__(self, name, added):
+    def __init__(self, name, added, own=None):
+        # x and y are the numbers of the formula: those of a table as they are, without a scale.
+        self.shift = 0.0
+        if own:
+            x, y = own.x[:, 0], own.answer
+            some = np.linspace(0, len(x) - 1, min(len(x), MOST_GIVEN)).round().astype(int)
+            some = np.argsort(x)[some]
+            at = np.column_stack([own.curve(2.0)[0], np.zeros(len(x))])[some]
+            self.shift, self.wide = (x.min() + x.max()) / 2, np.ptp(x) / 2
+            self.middle, self.tall = (y.min() + y.max()) / 2, max(np.ptp(y) / 3.4, 1e-9)
+            self.x, self.y = x[some], y[some]
+            at[:, 1] = self.up(self.y)
+            self.at = at
+            return
         low, high = PICTURE.get(name, (-2, 2))
         self.wide = 1.0 if name in PICTURE else 2.0
         self.middle, self.tall = (low + high) / 2, (high - low) / 4
@@ -561,14 +577,17 @@ class Points:
             at = np.column_stack([x * 2, self.up(DATA[name][1](x))])
             at = np.concatenate([at, added])
         self.at = at
-        self.x, self.y = at[:, 0] * self.wide / 2, at[:, 1] * self.tall + self.middle
+        self.x, self.y = self.across(at[:, 0]), at[:, 1] * self.tall + self.middle
+
+    def across(self, x):
+        return x * self.wide / 2 + self.shift
 
     def up(self, y):
         return (y - self.middle) / self.tall
 
 
 def _made(way, s, seed):
-    points = Points(s.data, s.added)
+    points = Points(s.data, s.added, of_desk(s))
     search = Search(
         points.x, points.y, np.random.default_rng([seed, list(WAYS).index(way)]), s.tries
     )
@@ -750,7 +769,7 @@ def _frames(way, s):
     there, middle = ends(way, s)
     last, wanted = len(history) - 1, shown(len(history) - 1, 60)
     fine = np.linspace(-2, 2, 81)
-    given = ends_(fine * points.wide / 2)
+    given = ends_(points.across(fine))
     for k, (one, tries, _best) in enumerate(history):
         if k not in wanted:
             continue
@@ -769,7 +788,7 @@ def _frames(way, s):
                 *drawing,
                 words([(2.2, -2.45)], [text if len(text) <= 58 else text[:56] + " …"], color=0, size=13),
             ],
-            [(number(far), "root mean square error"), (str(tries), f"formulas evaluated, iteration {k + 1}")],
+            [(number(far), "mean absolute error"), (str(tries), f"formulas evaluated, iteration {k + 1}")],
             {
                 "error (log)": {"best": _log(far), "population median": _log(float(np.median(one.far)))},
                 "nodes in the formula": {"best": float(parts), "population mean": float(np.mean(one.sizes))},
@@ -780,7 +799,94 @@ def _frames(way, s):
                 **one.facts,
             },
             BOX,
+            _worked(one.best, search),
         )  # fmt: skip
+
+
+class _Steps:
+    """A formula with a number put in, in lines that are short enough to read."""
+
+    def __init__(self):
+        self.rows = []
+
+    def put(self, name, sign, left, right=None):
+        """`left` and `right` are (text, value, the numbers in it). Gives back the result as one of them."""
+        a, x, names = left
+        if sign == "sin":
+            self.rows.append(line(f"{name} = sin({_bare(a)})", np.sin(x), **names))
+            return name, float(np.sin(x)), {name: float(np.sin(x))}
+        b, y, more = right
+        found = float(apply_(sign, np.float64(x), np.float64(y)))
+        if sign == "/" and abs(y) < 1e-3:
+            self.rows.append(line(f"{name}", found))  # divided by nearly nothing: that is one
+        else:
+            self.rows.append(
+                line(
+                    f"{name} = {a} {sign} {b}",
+                    found,
+                    **names,
+                    **{k: v for k, v in more.items() if k not in names},
+                )
+            )
+        return name, found, {name: found}
+
+
+def _bare(text):
+    return (
+        text[1:-1] if text.startswith("(") and text.endswith(")") and text.count("(") == 1 else text
+    )
+
+
+def _steps(best, x):
+    """The rows from x to the answer of a formula, and the answer."""
+    steps, ends = _Steps(), {"x": ("x", x, {"x": x}), "1": ("1", 1.0, {}), "2": ("2", 2.0, {})}
+    if isinstance(best, Net):
+        done = {k: ends[name] for k, name in enumerate(ENDS)}
+        for k in best.used():
+            kind, (a, b) = best.kinds[k - best.FIRST], best.inputs[k - best.FIRST]
+            sign = "sin" if kind == 4 else TWO[kind]
+            done[k] = steps.put(f"n_{k}", sign, done[a], None if kind == 4 else done[b])
+        return steps.rows, done[best.out]
+    if isinstance(best, Program):
+        held = [ends["x"]] * 4
+        for k, (kind, a, b, to) in enumerate(best.used(), 1):
+            left, right = ((held if j < 4 else [*ends.values()])[j % 4] for j in (a, b))
+            sign = "sin" if kind == 4 else TWO[kind]
+            held[to] = steps.put(f"{'abcd'[to]}_{k}", sign, left, None if kind == 4 else right)
+        return steps.rows, held[0]
+    tree, count = best if isinstance(best[0], str) else best[0], [0]
+
+    def go(part):
+        if len(part) == 1:
+            return ends[part[0]]
+        below = [go(one) for one in part[1:]]
+        count[0] += 1
+        return steps.put(f"a_{count[0]}", part[0], *below)
+
+    return steps.rows, go(tree)
+
+
+def _worked(best, search):
+    """The best formula at the point that it misses most, step by step, and its mean error."""
+    with np.errstate(all="ignore"):
+        tree = best[0] if isinstance(best, tuple) and not isinstance(best[0], str) else best
+        found = np.broadcast_to(np.asarray(_value(tree, search.given), float), search.y.shape)
+        off = np.abs(found - search.y)
+        at = int(np.where(np.isfinite(off), off, -1).argmax())
+        rows, (_name, last, _names) = _steps(best, float(search.given["x"][at]))
+    x, y = search.given["x"][at], search.y[at]
+    lead = f"The best formula at x = {number(x)}"
+    if len(rows) > 10:
+        lead += f", the last 10 of {len(rows)} operations"
+    error = line("e = abs(f - y)", off[at], f=last, y=y)
+    mean = line("E = S/N", off.mean(), S=off.sum(), N=len(off))
+    # Without any operation the formula is only x or a number.
+    first = [equation(lead, rows[-10:])] if rows else []
+    return [
+        *first,
+        equation("Error at this point", error),
+        equation("Mean absolute error over all points", mean),
+    ]
 
 
 def _value(form, given):
@@ -876,4 +982,5 @@ FORMULA = Lab(
     clicks="Click to add a point",
     equal=False,
     rules=False,
+    own=True,
 )  # fmt: skip

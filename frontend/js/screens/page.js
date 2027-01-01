@@ -1,6 +1,8 @@
 import { element } from "../core/format.js";
 import { PAGES } from "../core/pages.js";
 import { isLight, onTheme } from "../core/theme.js";
+import { phone } from "./phone.js";
+import { ABOUT, columnsOf, exampleFor, useOf } from "./uses.js";
 
 // Large, a simulation is shown with everything it has. Small, only its picture is, and beside it the settings if somebody wants them:
 // its own bar of steps stays there unseen, and the desk moves it.
@@ -11,9 +13,13 @@ const INSIDE = `
   .small #stage { flex: 1; min-width: 0; min-height: 0 !important; margin: 0 !important; border-radius: 0 !important; }
   .small.settings main > #setup { display: block !important; flex: none; width: 280px; max-height: none !important; overflow-y: auto; position: static !important; padding: 0 14px 14px !important; box-sizing: border-box; }
   .small #setup > header { display: none; }
+  @media (max-width: 640px) { #setup > header { display: none !important; } html { touch-action: pan-x pan-y; overscroll-behavior: none; } }
+  .given :is(#example, #example-text, #data-controls, #shape-controls, #clicks, #own-table, #own-points, #clear), .given fieldset:has(> :is(#data-controls, #shape-controls)), .given fieldset:has(#pad) { display: none !important; }
   .small, .small body { height: 100%; min-height: 0 !important; overflow: hidden; }`;
 // The pages leave fixed room for their own words. In a smaller screen they are drawn at this size and shown smaller.
 const LEAST = { width: 620, height: 400 }, WIDER = 280;
+// On a phone they have a form of their own for that width, and need nothing smaller.
+const HELD = { width: 320, height: 300 };
 
 const fileOf = ({ pathname }) => pathname.split("/").at(-1) || "index.html";
 
@@ -22,19 +28,30 @@ export function screenAt(address) {
   const url = new URL(address, document.baseURI), one = pages.find((other) => { const own = new URL(other.address, document.baseURI); return fileOf(own) === fileOf(url) && own.searchParams.get("page") === (url.searchParams.get("page") ?? (fileOf(url) === "lab.html" ? "curves" : null)); });
   if (!one) return null;
   const at = `${url.search}${url.hash}`;
-  return { name: one.name, settings: at === new URL(one.address, document.baseURI).search ? {} : { at } };
+  return { name: one.name, uses: one.uses, settings: at === new URL(one.address, document.baseURI).search ? {} : { at } };
 }
 
-/** Any page of the site as a screen. It takes nothing from the desk but the step. `at` among its settings is the rest of its address, with what somebody has set there. */
-export const page = (name, title, address, group = "With their own example", about = "") => ({
-  name, title, group, about, address, whole: true, takes: [], time: true, free: true,
-  settings: [{ name: "beside", label: "Settings", usual: false, sign: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" }],
+/** Any page of the site as a screen. It takes the data from the desk if it can use some: uses.js. Model and cost stay those of its method. `at` among its settings is the rest of its address, with what somebody has set there. */
+export const page = (name, title, address, group = "With their own example", about = "", use = useOf(name)) => ({
+  name, title, group, about: use ? `${ABOUT[name] ?? about} Needs ${use.words}.` : about, address, whole: true, takes: use ? ["table", "rows"] : [], time: true, free: true, counts: true, uses: use ? "data" : "nothing",
+  lacks: use ? (board) => use.lacks(board) : undefined, example: use ? exampleFor(name) : undefined,
+  settings: [...(use ? [{ name: "columns", label: "Columns", options: (board) => columnsOf(use, board) }] : []), { name: "beside", label: "Settings", usual: false, sign: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" }],
   open(host, desk) {
-    let bar, shown, last, usual;
+    let bar, shown, last, usual, own = null, sign = "", said = "";
+    /** The data for the page. It calculates again only if they are others than before. */
+    const give = (board) => {
+      const choices = columnsOf(use, board), chosen = choices[desk.settings.columns] ? desk.settings.columns : Object.keys(choices)[0], names = chosen.split(" "), next = use.give(board, names), now = JSON.stringify(next);
+      if (now === sign) return false;
+      Object.assign(desk.settings, { columns: chosen });
+      [own, sign, said] = [next, now, `your data: ${use.says(names)}`];
+      return true;
+    };
     const full = () => host.closest(".screen").classList.contains("full"), { at } = desk.settings;
-    const says = () => { desk.say(frame.contentDocument.getElementById("now")?.textContent.trim() || "its own example"); };
+    const says = () => { const now = frame.contentDocument?.getElementById("now")?.textContent.trim(); desk.say([said, now].filter(Boolean).join(" · ") || "its own example"); };
     const frame = element("iframe", { src: typeof at === "string" && /^[?#]/.test(at) ? `${address.split("?")[0]}${at}` : address, title, onload: () => {
       const inside = frame.contentDocument;
+      if (!inside?.getElementById("time")) return;
+      inside.documentElement.classList.toggle("given", !!own);
       inside.head.append(Object.assign(inside.createElement("style"), { textContent: INSIDE }));
       follow(frame.contentWindow);
       bar = inside.getElementById("time");
@@ -43,6 +60,10 @@ export const page = (name, title, address, group = "With their own example", abo
       new MutationObserver(count).observe(bar, { attributes: true, attributeFilter: ["max"] });
       const now = inside.getElementById("now");
       if (now) new MutationObserver(says).observe(now, { childList: true, characterData: true, subtree: true });
+      // The page says the equations of its step itself: core/told.js. Whoever touches it wants to read them.
+      frame.contentWindow.addEventListener("told", () => desk.again());
+      inside.addEventListener("pointerdown", () => host.dispatchEvent(new Event("pointerdown", { bubbles: true })));
+      if (navigator.userActivation?.isActive) host.dispatchEvent(new Event("focusin", { bubbles: true }));
       lay();
       count();
     } });
@@ -60,23 +81,28 @@ export const page = (name, title, address, group = "With their own example", abo
         if (now() === usual) delete desk.settings.at; else desk.settings.at = now();
         desk.keep();
       };
-      inside.addEventListener("click", ({ target }) => { const link = target.closest?.("a[href]"); if (link && !link.target && !link.download && link.origin === location.origin && !screenAt(link.href)) link.target = "_top"; }, true);
+      inside.addEventListener("click", ({ target }) => { const link = target.closest?.("a[href]"); if (link && !link.target && !link.download && link.origin === location.origin && fileOf(link) + link.search !== fileOf(view.location) + view.location.search) link.target = "_top"; }, true);
     };
     const lay = () => {
       const { clientWidth: width, clientHeight: height } = host, beside = !!desk.settings.beside;
       if (!width || !height) return;
-      const large = full(), { classList } = frame.contentDocument?.documentElement ?? {};
-      classList?.toggle("settings", beside);
+      const large = full(), least = phone.matches ? HELD : LEAST, { classList } = frame.contentDocument?.documentElement ?? {};
+      classList?.toggle("settings", beside && !phone.matches);
       classList?.toggle("small", !large);
-      const scale = large ? 1 : Math.min(1, width / (LEAST.width + (beside ? WIDER : 0)), height / LEAST.height);
+      const scale = large ? 1 : Math.min(1, width / (least.width + (beside && !phone.matches ? WIDER : 0)), height / least.height);
       Object.assign(frame.style, { width: `${width / scale}px`, height: `${height / scale}px`, transform: `scale(${scale})` });
     };
     onTheme(() => { const inside = frame.contentDocument; if (inside && (inside.documentElement.dataset.theme === "light") !== isLight()) inside.getElementById("theme")?.click(); });
     host.classList.add("page");
-    host.append(frame);
+    frame.given = () => own;
+    // With data of the desk the page begins once they are there.
+    if (!use) host.append(frame);
     new ResizeObserver(lay).observe(host);
     desk.say("loading");
-    return { show({ step }) {
+    const told = () => frame.contentWindow?.told?.() ?? null;
+    return { math: () => told()?.equations ?? null, step: () => told()?.step ?? null, show(board) {
+      const { step } = board;
+      if (use && give(board)) { shown = null; if (!frame.parentElement) host.append(frame); else frame.contentWindow?.dispatchEvent(new Event("given")); says(); }
       lay();
       if (!bar || step === shown) return;
       shown = step;

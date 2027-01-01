@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.told import equation, largest, line, relative, terms
 from labs.lab import (
     Choice,
     Dial,
@@ -180,7 +181,25 @@ def _deep(s, push, fresh):
         much, shapes = (part.data for part in net.parts(push[None]))
         parts = much * shapes * net.size / np.sqrt(SHAPES)
         some = parts[:, np.argsort(-np.abs(parts).max(axis=0))[:6]].T
-        yield step, net(push[None]).data[0] * net.size, net(fresh).data * net.size, some
+        answer = net(push[None]).data[0] * net.size
+        # Rounded, because an untrained network answers nothing but the last digit of a zero.
+        at = int(np.abs(answer).round(9).argmax())
+        scale = net.size / np.sqrt(SHAPES)
+        rows = [
+            line(
+                f"c*b_{k}*τ_{k}",
+                parts[at, k - 1],
+                **{"c": scale, f"b_{k}": much[0, k - 1], f"τ_{k}": shapes[at, k - 1]},
+            )
+            for k in range(1, SHAPES + 1)
+        ]
+        shift = line("u_0", net.shift.data[at] * net.size)
+        math = equation(
+            f"Branch b times trunk τ, at t = {number(T[at])}",
+            [*largest(rows, 8, parts[at].sum()), shift],
+            total=("u(t)", answer[at]),
+        )
+        yield step, answer, net(fresh).data * net.size, some, math
 
 
 def _growing(rows):
@@ -193,7 +212,12 @@ def _matrix(s, push, fresh):
     for count in _growing(s.rows):
         x, y = pushes[:count], right[:count]
         table = np.linalg.solve(x.T @ x + 1e-4 * count * np.eye(len(EYES)), x.T @ y)
-        yield int(count), push @ table, fresh @ table, None
+        answer = push @ table
+        at = int(np.abs(answer).argmax())
+        pairs = zip(push, table[:, at], strict=True)
+        lead = f"Input f times the matrix W, at t = {number(T[at])}"
+        math = terms(lead, "f_{}*W_{}", pairs, ("u(t)", answer[at]), 10)
+        yield int(count), answer, fresh @ table, None, math
 
 
 def _nearest(s, push, fresh):
@@ -201,7 +225,15 @@ def _nearest(s, push, fresh):
     away = ((np.vstack([push, fresh])[:, None] - pushes) ** 2).sum(axis=2)
     for count in _growing(s.rows):
         best = away[:, :count].argmin(axis=1)
-        yield int(count), right[best[0]], right[best[1:]], pushes[best[:1]]
+        there = pushes[best[0]]
+        rows = [
+            line(f"(f_{k} - g_{k})^2", (f - g) ** 2, **{f"f_{k}": f, f"g_{k}": g})
+            for k, (f, g) in enumerate(zip(push, there, strict=True), 1)
+        ]
+        away_ = away[0, best[0]]
+        lead = f"Distance to the closest input, training example {best[0] + 1}"
+        math = equation(lead, largest(rows, 8, away_), total=("d^2", away_))
+        yield int(count), right[best[0]], right[best[1:]], pushes[best[:1]], math
 
 
 def _push(s):
@@ -243,7 +275,7 @@ def _frames(s, way, say):
         curve(T, high(truth), "ink", width=6, alpha=0.3),
     ]  # fmt: skip
     found = list(way(s, push, fresh))
-    for step, answer, answers, more in found:
+    for step, answer, answers, more, math in found:
         off = float(_lost(answer[None], truth[None])[0]) if truth.any() else 0.0
         whole = float(np.median(_lost(answers, right)))
         layers = [*ground]
@@ -269,6 +301,7 @@ def _frames(s, way, say):
                 "Training examples": str(s.rows),
             },
             (0, -HIGH - 1.0, FAR, ABOVE + HIGH + 0.4),
+            [math] + [equation("Error for this input", relative("E", answer, truth, off))] * bool(truth.any()),
         )  # fmt: skip
 
 

@@ -27,6 +27,7 @@ def test_every_page_is_in_the_list_and_has_a_picture():
         "simulations.html",
         "guide.html",
         "intro.html",
+        "gradient-descent.html",
     }
     assert {href for href, _ in LINES} == pages | {"playground.html?goal=solve"} | {
         f"lab.html?page={name}" for name in LABS
@@ -37,6 +38,13 @@ def test_every_page_is_in_the_list_and_has_a_picture():
     }
     for file in (WEB_CLIENT / "assets" / "gallery").iterdir():
         assert file.stat().st_size < 90_000
+
+
+def test_every_screen_of_the_lab_has_a_picture_in_the_library():
+    sources = [file.read_text("utf-8") for file in (WEB_CLIENT / "js" / "screens").glob("*.js")]
+    names = {name for text in sources for name in re.findall(r'^  name: "([a-z]+)"', text, re.M)}
+    found = {file.name for file in (WEB_CLIENT / "assets" / "lab").iterdir()}
+    assert {f"{name}{look}.webp" for name in names for look in ("", "-light")} == found
 
 
 def test_the_docs_list_every_page_in_its_category():
@@ -55,8 +63,15 @@ def test_the_docs_list_every_page_in_its_category():
     }
 
 
+def test_no_page_says_how_many_simulations_there_are():
+    # A number reads like a limit, and more of them will come.
+    top = WEB_CLIENT.parent
+    for file in [*WEB_CLIENT.glob("*.html"), top / "README.md", top / "docs" / "pages.md"]:
+        text = file.read_text("utf-8")
+        assert not re.search(r"\b\d+ (\w+ ){0,3}(simulations|pages)\b", text), file.name
+
+
 def test_the_numbers_on_the_page_are_right():
-    assert len(LINES) == 58 and PAGE.count("58 ") >= 2
     assert len(RECIPES) == len(list(ALGORITHMS)) - 1 == 36 and "Each of the 36 algorithms" in PAGE
     assert len(TORCH) == 12 and "twelve algorithms" in PAGE
 

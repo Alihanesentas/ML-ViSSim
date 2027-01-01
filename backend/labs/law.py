@@ -1,10 +1,12 @@
 """Measurements over time, and two ways to write down the law behind them (sparse identification, SINDy)."""
 
+import re
 from itertools import product
 
 import numpy as np
 
 from core.errors import InvalidInput
+from core.told import equation, largest, line
 from labs.lab import (
     Choice,
     Dial,
@@ -16,6 +18,7 @@ from labs.lab import (
     dots,
     lines,
     number,
+    of_desk,
     percent,
     words,
 )
@@ -107,6 +110,9 @@ class Data:
 
     def __init__(self, s):
         self.true = self.terms = None
+        if of_desk(s):
+            self._own([(name, of_desk(s).x[:, k]) for k, name in enumerate(of_desk(s).names)])
+            return
         if s.table or s.law == "furs":
             years = ("Year", np.arange(1900.0, 1921))
             furs = [years, *((name, np.array(one, float)) for name, one in FURS.items())]
@@ -255,11 +261,15 @@ class Sum:
             else np.ones((0, 0))
         )
         # Taking away one term adds exactly so much to the mean square.
-        more = self.found**2 / np.maximum(np.diag(apart), 1e-300) / len(self.right)
+        self.apart = np.maximum(np.diag(apart), 1e-300)
+        more = self.found**2 / self.apart / len(self.right)
         self.rise = np.sqrt(more) / self.whole
         self.missed = float(np.sqrt(((some @ self.found - self.right) ** 2).mean()) / self.whole)
 
     def drop(self, k):
+        many = len(self.right)
+        gone = {"w": self.found[k], "A": self.apart[k], "N": many, "s_0": self.whole}
+        self.gone = line("ρ = sqrt(w^2/(A*N))/s_0", self.rise[k], **gone)
         self.on.pop(k)
         self.fit()
 
@@ -277,7 +287,9 @@ def _search(s, rows):
         raise InvalidInput(f"{len(terms)} candidates need more moments, or a smaller window")
     sums, kept = [Sum(left, one) for one in right.T], []
     said = f"All {len(terms)} candidate terms are active for every variable. The least important one is removed first."
+    steps, gone = [], []
     while True:
+        steps.append([*_told(sums, terms, data.names, rows is from_slopes), *gone])
         kept.append(
             (
                 said,
@@ -292,13 +304,53 @@ def _search(s, rows):
         if not weakest or min(weakest)[0] >= s.keep:
             break
         rise, v, k = min(weakest)
-        gone = terms[sums[v].on[k]][0]
-        said = f"{gone} is removed from the equation for {data.names[v]}′. The unexplained part grows by only {percent(rise)}."
+        gone_name = terms[sums[v].on[k]][0]
+        said = f"{gone_name} is removed from the equation for {data.names[v]}′. The unexplained part grows by only {percent(rise)}."
         sums[v].drop(k)
-    yield from _frames(s, data, terms, kept)
+        gone = [equation(f"Removed from {data.names[v]}′: {gone_name}", sums[v].gone)]
+    yield from _frames(s, data, terms, kept, steps)
 
 
-def _frames(s, data, terms, kept):
+def _told(sums, terms, names, plain):
+    """The equation of every variable at one measured moment: numbers times candidates. In the weak
+    form a candidate is its integral with the bump, and then it stands as Θ."""
+    some, at = [], len(sums[0].right) // 3
+    ours = [name if name.isidentifier() and name not in ("sin", "cos") else NAMES[k] for k, name in enumerate(names)]  # fmt: skip
+    for place, (one, name) in enumerate(zip(sums, names, strict=True)):
+        there, numbers, rows = one.left[at] * one.sizes, one.numbers(), []
+        for k in one.on:
+            c = f"{'abc'[place]}_{k + 1}"
+            if not plain:
+                given = {c: numbers[k], f"Θ_{k + 1}": there[k]}
+                rows.append(line(f"{c}*Θ_{k + 1}", numbers[k] * there[k], **given))
+                continue
+            text = terms[k][0]
+            for word, letter in zip(names, ours, strict=True):
+                text = text.replace(word, letter)
+            text = text.replace("sin ", "sin(").replace("cos ", "cos(")
+            text = text + ")" * text.count("(")
+            text = text.replace(" ", "*").replace("²", "^2").replace("³", "^3")
+            given = {v: there[1 + i] for i, v in enumerate(ours) if v in re.split(r"[^\w]", text)}
+            text = c if text == "1" else f"{c}*{text}"
+            rows.append(line(text, numbers[k] * there[k], **{c: numbers[k]}, **given))
+        if not rows:
+            continue
+        lead = f"{name}′ at measured moment {at + 1}" if plain else f"{name}′, window {at + 1}"
+        total = sum(numbers[k] * there[k] for k in one.on)
+        some.append(equation(lead, largest(rows, 8, total), total=(f"{name}′", total)))
+        away = one.left[:, one.on] @ one.found - one.right
+        here, whole = f"S_{place + 1}", f"D_{place + 1}"
+        given = {here: (away**2).sum(), whole: (one.right**2).sum()}
+        some.append(
+            equation(
+                f"Unexplained part of {name}′",
+                line(f"U_{place + 1} = sqrt({here}/{whole})", one.missed, **given),
+            )
+        )
+    return some
+
+
+def _frames(s, data, terms, kept, steps):
     names, many = [name for name, _term in terms], len(data.names)
     every = np.array([numbers for _said, numbers, _parts, _missed in kept])  # step, variable, term
 
@@ -355,6 +407,7 @@ def _frames(s, data, terms, kept):
             },
             facts,
             sheet.box,
+            steps[step],
         )  # fmt: skip
 
 
@@ -535,4 +588,5 @@ LAW = Lab(
     ),
     equal=False,
     table="A time column and up to three measured columns. Where the time jumps back, a new trajectory begins. The table stays on your computer.",
+    own=True,
 )  # fmt: skip

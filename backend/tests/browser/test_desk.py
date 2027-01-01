@@ -94,7 +94,7 @@ def test_a_view_that_was_turned_by_hand_stays(lab):
     page.mouse.up()
     # What an example brings is another surface. It is drawn from where the person has turned it to.
     page.evaluate(f"Object.assign({TRAINING}, {{ face: () => {{ window.faced = true; }} }})")
-    chosen(page, 1)
+    chosen(page, 2)
     assert page.evaluate("window.faced") is None
 
 
@@ -102,8 +102,8 @@ def test_a_view_that_was_turned_by_hand_stays(lab):
     ("old", "title"),
     [
         ("network.html", "Neural network (MLP)"),
-        ("maze.html", "Q-learning and SARSA"),
-        ("lab.html?page=chaos", "Forecasting chaos (Lorenz)"),
+        ("lab.html?page=curves", "Regression and uncertainty"),
+        ("lab.html?page=law", "Equation discovery (SINDy)"),
     ],
 )
 def test_an_old_address_opens_its_page_in_the_lab(lab, old, title):
@@ -117,6 +117,15 @@ def test_an_old_address_opens_its_page_in_the_lab(lab, old, title):
         "aria-busy", re.compile(".*"), timeout=60_000
     )
     expect(page.locator("#screens .screen.full h2")).to_have_text(title)
+
+
+@pytest.mark.parametrize("old", ["maze.html", "lab.html?page=chaos", "index.html"])
+def test_a_page_without_use_for_a_table_stays_a_page(lab, old):
+    page = lab(old)
+    expect(page.locator("#time")).to_be_visible()
+    assert old in page.url
+    page = lab(f"playground.html?show={old.replace('?', '%3F').replace('=', '%3D')}")
+    page.wait_for_url(re.compile(re.escape(old)))
 
 
 def test_the_bare_address_is_the_lab(lab):
@@ -170,12 +179,12 @@ def test_a_function_without_data_brings_its_surface_and_its_value(lab):
     page = lab()
     ready(page)
     # The Rosenbrock function has no rows. Nothing of the model before it may stay on the desk.
-    chosen(page, 6)
+    chosen(page, 7)
     math = page.locator("[data-screen=maths]").inner_text()
     assert "Function value, step" in math and "Prediction" not in math
     assert page.evaluate("desk.board.table") is None
     assert page.evaluate("desk.board.model.weights.toSorted().join()") == "a,b,c,d"
-    chosen(page, 1)
+    chosen(page, 2)
     assert "Prediction" in page.locator("[data-screen=maths]").inner_text()
     expect(page.locator("[data-screen=features] svg").first).to_be_visible()
 
@@ -187,3 +196,126 @@ def test_the_sign_of_the_training_says_where_the_ball_stands(lab):
     title.hover()
     title.locator(".info").hover()
     expect(page.locator("#info")).to_contain_text("at the cost of its own step")
+
+
+def test_the_formula_says_where_it_is_seen_beside_a_simulation(lab):
+    page = lab()
+    ready(page)
+    bearer = page.locator("#bearer")
+    expect(bearer).to_be_hidden()
+    page.evaluate("desk.add('curves')")
+    expect(bearer).to_have_text("Shown in Features, Math, Training")
+    expect(page.locator("#small-formula")).to_be_visible()
+    page.evaluate("desk.close(desk.open.find(({ kind }) => kind.name === 'curves'))")
+    expect(bearer).to_be_hidden()
+
+
+def test_the_shelf_is_ordered_by_what_somebody_wants_to_do(lab):
+    page = lab()
+    ready(page)
+    page.locator("#plus").click()
+    shelf = page.locator("#shelf")
+    names = shelf.locator("summary").all_text_contents()
+    assert names[:4] == ["New data", "Model", "Validation", "Data"]
+    assert {"Regression", "Clustering", "Time series"} < set(names)
+    assert not any("imulation" in name or re.search(r"\d", name) for name in names)
+    shelf.locator("summary", has_text="Clustering").click()
+    group = shelf.locator("details", has=page.locator("summary", has_text="Clustering"))
+    words = group.locator(".good").all_text_contents()
+    assert words == ["Clusters", "Clustering", "Hierarchical and spectral clustering"]
+    everything = page.evaluate(
+        """async () => (await import("/js/screens/index.js")).SCREENS.length"""
+    )
+    assert (
+        page.evaluate(
+            "[...document.querySelectorAll('#shelf .good')].filter((one) => one.kind).length"
+        )
+        == everything
+    )
+
+
+def test_every_screen_can_be_dragged_in_and_says_what_it_lacks(lab):
+    """A screen that the data do not fit opens all the same, and nobody's data change unasked."""
+    page = lab()
+    ready(page)
+    page.locator("#plus").click()
+    shelf = page.locator("#shelf")
+    assert not shelf.locator(".good:disabled").count()
+    shelf.get_by_role("searchbox").fill("decision")
+    tile = shelf.locator(".good:visible", has_text="Decision boundaries")
+    expect(tile.locator("small")).to_have_text("needs two classes")
+    start = tile.bounding_box()
+    goal = page.locator("[data-screen=features] .body").bounding_box()
+    page.mouse.move(start["x"] + 30, start["y"] + 20)
+    page.mouse.down()
+    page.mouse.move(goal["x"] + goal["width"] / 2, goal["y"] + goal["height"] / 2, steps=8)
+    page.mouse.up()
+    screen = page.locator("[data-screen=borders]")
+    lack = screen.locator(".lack")
+    expect(lack).to_contain_text("Needs a target y of 0 and 1")
+    expect(screen.locator("iframe")).to_have_count(0)
+    names = "Object.keys(desk.board.table.columns).length"
+    layout = "desk.open.map(({ kind }) => kind.name).sort().join()"
+    opened = page.evaluate(layout)
+    assert page.evaluate(names) == 10
+    with page.expect_response("**/run_playground", timeout=60_000):
+        lack.get_by_role("button").click()
+    expect(lack).to_be_hidden(timeout=60_000)
+    expect(screen.locator("iframe")).to_be_visible()
+    ready(page)
+    # The screens stay where they are, and what was there before is one click away.
+    assert (page.evaluate(names), page.evaluate(layout)) == (2, opened)
+    page.get_by_role("button", name="Undo:").click()
+    expect(lack).to_be_visible(timeout=60_000)
+    assert (page.evaluate(names), page.evaluate(layout)) == (10, opened)
+
+
+def test_every_screen_offers_an_example_that_fits_it(lab):
+    page = lab()
+    ready(page)
+    chosen(page, 1)
+    offered = page.evaluate("""async () => {
+        const { SCREENS } = await import("/js/screens/index.js");
+        const { EXAMPLES } = await import("/js/playground/examples.js");
+        const examples = EXAMPLES.map(([name]) => name);
+        return SCREENS.map((one) => [one.name, desk.lacks(one)?.example])
+            .filter(([, name]) => name).map(([one, name]) => [one, examples.indexOf(name)]);
+    }""")
+    assert {"borders", "dimensions", "equation"} <= {name for name, _ in offered}
+    for example in {at for _, at in offered}:
+        # One that was there before comes back without a new calculation.
+        page.select_option("#example", str(example))
+        page.wait_for_timeout(500)
+        page.wait_for_function("!document.body.hasAttribute('aria-busy')", timeout=60_000)
+        page.wait_for_timeout(500)
+        still = """async (name) => desk.lacks((await import("/js/screens/index.js"))
+            .SCREENS.find((one) => one.name === name))"""
+        for name in [name for name, at in offered if at == example]:
+            assert page.evaluate(still, name) is None
+
+
+def test_a_network_that_solved_an_equation_wrongly_is_seen(lab):
+    """Up to t = 5 this network stays at zero, which is below all heights of the solution."""
+    page = lab()
+    ready(page)
+    page.select_option("#example", label="Logistic growth")
+    page.wait_for_function("desk.board.model.used.join() === 't'", timeout=60_000)
+    end = page.locator("#spans input").nth(2)
+    with page.expect_response("**/run_playground", timeout=60_000):
+        end.fill("5")
+        end.press("Enter")
+    page.wait_for_function("desk.board.table.spans.t[1] > 4", timeout=60_000)
+    page.wait_for_timeout(500)
+    # The line of the network is white, and this part of the picture holds nothing else as bright.
+    bright = page.evaluate(
+        """() => {
+            const canvas = document.querySelector("[data-screen=features] canvas");
+            const wide = canvas.width, high = canvas.height;
+            const [x, y, w, h] = [0.7 * wide, 0.75 * high, 0.25 * wide, 0.2 * high].map(Math.round);
+            const { data } = canvas.getContext("2d").getImageData(x, y, w, h);
+            let count = 0;
+            for (let at = 0; at < data.length; at += 4) count += data[at] > 220;
+            return count / w;
+        }"""
+    )
+    assert bright > 0.8

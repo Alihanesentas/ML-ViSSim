@@ -51,6 +51,7 @@ export class Plane extends Paper {
     if (run.method === "density") this.#reached(run, k, more.near, colors, more.only);
     this.#points(run, k, colors, more.only);
     if (frame) this.#centres(run, k, colors, more.only);
+    this.axes(colors);
     if (more.cross) this.cross(more.cross, colors);
   }
 

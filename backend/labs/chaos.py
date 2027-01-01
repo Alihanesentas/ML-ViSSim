@@ -4,6 +4,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from core.told import equation, line, terms
 from labs.lab import (
     Dial,
     Example,
@@ -125,8 +126,9 @@ class Echo:
         self.state = np.zeros(len(self.state))
         for one in (warm - self.middle) / self.wide:
             self._hear(one)
-        found = [warm[-1]]
+        found, self.heard = [warm[-1]], []
         for _ in range(count):
+            self.heard.append(self._bent(self.state))
             now = self.says @ self._bent(self.state)
             found.append(now * self.wide + self.middle)
             self._hear(now)
@@ -152,8 +154,9 @@ class Powers:
 
     def forecast(self, warm, count):
         before, now = (warm[-2:] - self.middle) / self.wide
-        found = [warm[-1]]
+        found, self.heard = [warm[-1]], []
         for _ in range(count):
+            self.heard.append((now, self._products(now, before)))
             now, before = now + self._products(now, before) @ self.says, now
             found.append(now * self.wide + self.middle)
         return np.array(found)
@@ -180,13 +183,13 @@ def _foretold(way, heat, digits, long, learn, neurons, seed):
             found.append(state.T)
             state = step(state, heat)
         cloud = np.array(found)
-        return cloud[:, 0], cloud
+        return cloud[:, 0], cloud, None
     past = world.past[-round(learn / STEP) - 1 :]
     one = Echo(past, neurons, seed) if way == "echo" else Powers(past)
     with np.errstate(all="ignore"):
         found = one.forecast(world.warm, count)
     # A forecast that runs away to infinity stays at the edge of the picture.
-    return np.nan_to_num(np.clip(found, -1e3, 1e3), nan=1e3), None
+    return np.nan_to_num(np.clip(found, -1e3, 1e3), nan=1e3), None, one
 
 
 def _same_climate(found, truth):
@@ -200,6 +203,63 @@ def _same_climate(found, truth):
 WIDE, FOOT, HALF = 27.0, -17.0, 11.0  # the picture: half its width, and the strip below it
 
 
+def _apart(found, truth, away):
+    names = {
+        "x_f": found[0],
+        "x": truth[0],
+        "y_f": found[1],
+        "y": truth[1],
+        "z_f": found[2],
+        "z": truth[2],
+    }
+    text = "d = sqrt((x_f - x)^2 + (y_f - y)^2 + (z_f - z)^2)"
+    return equation("Distance to the true state x, y, z", line(text, away, **names))
+
+
+def _told(model, found, k, heat, last):
+    """What moves the forecast from here: the law itself, or the first number of the learned step."""
+    x, y, z = found[k]
+    if model is None:
+        dx, dy, dz = change(found[k], heat)
+        return [
+            equation(
+                "Lorenz equations at the forecast",
+                line("u = 10*(y_f - x_f)", dx, y_f=y, x_f=x),
+                line("v = x_f*(ρ - z_f) - y_f", dy, x_f=x, ρ=heat, z_f=z, y_f=y),
+                line("w = x_f*y_f - 8/3*z_f", dz, x_f=x, y_f=y, z_f=z),
+            )
+        ]
+    if k == last or np.abs(found[k + 1]).max() >= 1e3:
+        return []
+    if isinstance(model, Echo):
+        said = model.says[0] @ model.heard[k]
+        pairs = zip(model.says[0], model.heard[k], strict=True)
+        first = terms(
+            "Next x, standardized: readout of the reservoir", "w_{}*h_{}", pairs, ("s", said), 8
+        )
+    else:
+        now, products = model.heard[k]
+        said = now[0] + products @ model.says[:, 0]
+        pairs = zip(model.says[:, 0], products, strict=True)
+        first = terms(
+            "Change of x, standardized: weights times products",
+            "w_{}*φ_{}",
+            pairs,
+            ("Δ", said - now[0]),
+            8,
+        )
+    scale = {"s": said, "σ_x": model.wide[0], "m_x": model.middle[0]}
+    after = (
+        [line("s = s_old + Δ", said, s_old=now[0], Δ=said - now[0])]
+        if isinstance(model, Powers)
+        else []
+    )
+    return [
+        first,
+        equation("Next x", after, line("x_next = s*σ_x + m_x", found[k + 1][0], **scale)),
+    ]
+
+
 def _left(x):
     return float((x < 0).mean())
 
@@ -208,7 +268,7 @@ def _frames(s, way):
     world = _world(s.heat, s.seed, s.long)
     digits = getattr(s, "digits", 0)
     settings = getattr(s, "learn", 0), getattr(s, "neurons", 0)
-    found, cloud = _foretold(way, s.heat, digits, s.long, *settings, s.seed)
+    found, cloud, model = _foretold(way, s.heat, digits, s.long, *settings, s.seed)
     truth, size = world.truth, world.size
     end = right_until(found, truth, size)
     away = np.maximum(np.linalg.norm(found - truth, axis=1), 1e-16)
@@ -297,6 +357,7 @@ def _frames(s, way):
             charts,
             facts,
             (-WIDE, FOOT - HALF - 4, WIDE, 52),
+            [*_told(model, found, k, s.heat, last), _apart(found[k], truth[k], away[k])],
         )  # fmt: skip
 
 

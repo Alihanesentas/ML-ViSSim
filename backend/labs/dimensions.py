@@ -2,10 +2,25 @@
 
 import numpy as np
 
-from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, number, percent, shown
+from core.told import equation, inside, largest, line, note, terms
+from labs.lab import (
+    Choice,
+    Dial,
+    Example,
+    Frame,
+    Lab,
+    Method,
+    dots,
+    lines,
+    number,
+    of_desk,
+    percent,
+    shown,
+)
 
 BOX = (-1.15, -1.15, 1.15, 1.15)
 KEPT = 10  # neighbours for the measure
+MOST_GIVEN = 500  # rows of a table
 KINDS = {
     "blobs": "Five clusters in 10D",
     "roll": "Swiss roll (3D)",
@@ -16,6 +31,15 @@ KINDS = {
 
 def make(s):
     """The points and their colours: a group for each, or a place along the sheet."""
+    if of_desk(s):
+        x = of_desk(s).x[:MOST_GIVEN]
+        x = (x - x.mean(axis=0)) / np.where(x.std(axis=0) > 0, x.std(axis=0), 1)
+        y = of_desk(s).answer[:MOST_GIVEN]
+        if not y.size:
+            return x, {"color": np.zeros(len(x), int)}
+        if len(set(y.tolist())) <= 6:
+            return x, {"color": np.unique(y, return_inverse=True)[1]}
+        return x, {"shade": (y - y.min()) / np.ptp(y)}
     rng = np.random.default_rng(s.data_seed)
     n = s.rows
     if s.kind == "blobs":
@@ -69,7 +93,7 @@ class _Map:
     def kept(self, places) -> float:
         return float((self.near & nearest(places)).sum() / self.near.sum())
 
-    def frame(self, step, say, places, score, marks=None, facts=None, under=()):
+    def frame(self, step, say, places, score, marks=None, facts=None, under=(), math=()):
         places = places - places.mean(axis=0)
         wide = np.abs(places).max() or 1.0
         kept = self.kept(places)
@@ -86,6 +110,7 @@ class _Map:
                 **(facts or {}),
             },
             BOX,
+            [*math],
         )
 
 
@@ -96,6 +121,19 @@ def upright(ways) -> np.ndarray:
 
 def main_directions(x) -> np.ndarray:
     return upright(np.linalg.svd(x, full_matrices=False)[2][:2].T)
+
+
+def _turned(one, ways, spread, whole, held):
+    """Where the first point lies along the first direction, and how much both directions explain."""
+    sizes = np.einsum("ai,ab,bi->i", ways, spread, ways)
+    pairs = zip(ways[:, 0], one, strict=True)
+    return [
+        terms("Point 1 along the first direction", "a_{}*x_{}", pairs, ("u", one @ ways[:, 0]), 8),
+        equation(
+            "Variance explained by both directions",
+            line("R = (λ_1 + λ_2)/V", held, λ_1=sizes[0], λ_2=sizes[1], V=whole),
+        ),
+    ]
 
 
 def widest(s):
@@ -124,6 +162,7 @@ def widest(s):
             x @ ways,
             (percent(held), "of the variance explained"),
             {"variance explained, in %": 100 * held},
+            math=_turned(x[0], ways, spread, whole, held),
         )
         if done:
             return
@@ -171,6 +210,37 @@ def repel(x, perplexity, steps):
         y = y + speed
 
 
+def _pulls(y, p, q, loss, more):
+    """The first point and the one that is most likely its neighbour, and what all pairs lose."""
+    j = int(p[0].argmax())
+    far = squares(y)
+    whole = (1 / (1 + far)).sum() - len(y)
+    each = p * np.log(p / q)
+    top = np.sort(np.argpartition(-np.abs(each).ravel(), 4)[:4])
+    rows = [
+        line(
+            f"p_{a}*log(p_{a}/q_{a})", each.flat[at], **{f"p_{a}": p.flat[at], f"q_{a}": q.flat[at]}
+        )
+        for a, at in enumerate(top, 1)
+    ]
+    rest = note(f"{each.size - len(y) - len(top)} more pairs", loss - each.flat[top].sum())
+    return [
+        equation(
+            f"Points 1 and {j + 1}: probability in the plane, and the force between them",
+            line("q = 1/(1 + d^2)/Z", q[0, j], d=np.sqrt(far[0, j]), Z=whole),
+            line(
+                "F = 4*(e*p - q)*d/(1 + d^2)",
+                4 * (more * p[0, j] - q[0, j]) * np.sqrt(far[0, j]) / (1 + far[0, j]),
+                e=more,
+                p=p[0, j],
+                q=q[0, j],
+                d=np.sqrt(far[0, j]),
+            ),
+        ),
+        equation("KL divergence, sum over all pairs", rows, rest, total=("C", loss)),
+    ]
+
+
 def neighbours_first(s):
     """t-SNE: points that are likely neighbours pull at each other, all others push."""
     m, seen = _Map(s), shown(s.steps, 90)
@@ -182,7 +252,14 @@ def neighbours_first(s):
                 if k < s.steps // 4
                 else "Exaggeration is off, and the clusters spread out."
             )
-            yield m.frame(k, say, y, (number(loss), "KL divergence"), {"KL divergence": loss})
+            yield m.frame(
+                k,
+                say,
+                y,
+                (number(loss), "KL divergence"),
+                {"KL divergence": loss},
+                math=_pulls(y, p, q, loss, 12 if k < s.steps // 4 else 1),
+            )
 
 
 def ties(x, neighbours) -> np.ndarray:
@@ -244,6 +321,22 @@ def settle(tied, y, a, b, steps):
         )
 
 
+def _tie(y, tied, near, push, a, b, loss):
+    """The first point and the one it is tied to most: how near they are, and what that costs."""
+    j = int(np.where(np.arange(len(y)) == 0, 0, tied[0]).argmax())
+    far, t, v, n = np.sqrt(squares(y)[0, j] + 1e-3), tied[0, j], near[0, j], len(y)
+    cost = -(t * np.log(v) + push * (1 - t) * np.log(1 - v))
+    lead = f"Points 1 and {j + 1}, tied with t"
+    return [
+        equation(
+            lead,
+            line("ν = 1/(1 + a*d^(2*b))", v, a=a, d=far, b=b),
+            line("C = -t*log(ν) - s*(1 - t)*log(1 - ν)", cost, t=t, ν=v, s=push),
+        ),
+        equation("Cross-entropy per point, all pairs", line("L = S/N", loss, S=loss * n, N=n)),
+    ]
+
+
 def net_first(s):
     """UMAP, with the push of every pair instead of a few that are drawn by lot."""
     m = _Map(s)
@@ -272,6 +365,7 @@ def net_first(s):
                     np.stack([y[i], y[j]], axis=1) / wide, "soft", alpha=0.18, width=0.8
                 )
             ],
+            _tie(y, tied, real, push, a, b, loss),
         )
 
 
@@ -314,10 +408,40 @@ def net_of_neurons(s):
                     lambda _, g=grid, near=near: lines(g[near], "ink", alpha=0.45, width=1.6),
                     lambda _, g=grid, near=near: lines(g[~near], "soft", alpha=0.25, width=0.8),
                 ],
+                _won(x, neurons, gaps, winner, far, wide),
             )
         if k == s.steps:
             return
         neurons = pulled(neurons, x, far[winner], wide)
+
+
+def _won(x, neurons, gaps, winner, far, wide):
+    """The first point and its neuron: how far they are apart, and where the neuron goes next."""
+    at = winner[0]
+    apart = [
+        line(f"(x_{i} - w_{i})^2", (a - b) ** 2, **{f"x_{i}": a, f"w_{i}": b})
+        for i, (a, b) in enumerate(zip(x[0], neurons[at], strict=True), 1)
+    ]
+    steps = far[winner, at]
+    pull = np.exp(-steps / (2 * wide**2))
+    whole, new = pull.sum(), pulled(neurons, x, far[winner], wide)[at, 0]
+    rows = []
+    for i, (h, one, g) in enumerate(zip(pull, x[:, 0], steps, strict=True), 1):
+        row = line(f"h_{i}*u_{i}/H", h * one / whole, **{f"h_{i}": h, f"u_{i}": one, "H": whole})
+        how = line(f"h_{i} = exp(-g_{i}^2/(2*σ^2))", h, **{f"g_{i}": np.sqrt(g), "σ": wide})
+        rows.append(inside(row, equation("", how)))
+    return [
+        equation(
+            f"Point 1 and its closest neuron {at + 1}",
+            largest(apart, 8, gaps[0, at]),
+            total=("d^2", gaps[0, at]),
+        ),
+        equation(
+            f"First weight of neuron {at + 1} after the step",
+            largest(rows, 5, new),
+            total=("w_new", new),
+        ),
+    ]
 
 
 def pulled(neurons, x, far, wide):
@@ -350,9 +474,39 @@ def through_two(s):
                 (number(loss), "reconstruction error"),
                 {"reconstruction error": {"this network": loss, "PCA with two components": flat}},
                 {"Weights": str(sum(w.size + b.size for w, b in net.layers))},
+                math=_squeezed(net, x, loss),
             )
         if k < s.steps:
             net.step(slopes, s.rate)
+
+
+def _squeezed(net, x, loss):
+    """The first point: its first number in the middle, and how it comes out again."""
+    at = net.straight[0]
+    (weights, shifts), inner = net.layers[at], net.values[at][0]
+    code, out = net.values[at + 1][0, 0], net.values[-1]
+    rows = [
+        line(f"w_{i}*h_{i}", w * h, **{f"w_{i}": w, f"h_{i}": h})
+        for i, (w, h) in enumerate(zip(weights[:, 0], inner, strict=True), 1)
+    ]
+    apart = [
+        line(f"(y_{i} - x_{i})^2", (a - b) ** 2, **{f"y_{i}": a, f"x_{i}": b})
+        for i, (a, b) in enumerate(zip(out[0], x[0], strict=True), 1)
+    ]
+    off = ((out[0] - x[0]) ** 2).sum()
+    return [
+        equation(
+            "Point 1, first bottleneck neuron",
+            largest(rows, 6, code - shifts[0]),
+            line("b", shifts[0]),
+            total=("c_1", code),
+        ),
+        equation("Its reconstruction", largest(apart, 5, off), total=("d^2", off)),
+        equation(
+            "Mean over all points and features",
+            line("L = S/N", loss, S=((out - x) ** 2).sum(), N=x.size),
+        ),
+    ]
 
 
 class Net:
@@ -373,7 +527,7 @@ class Net:
         for at, (weight, shift) in enumerate(self.layers):
             z = values[-1] @ weight + shift
             values.append(z if at in self.straight else np.tanh(z))
-        error = values[-1] - x
+        self.values, error = values, values[-1] - x
         back, slopes = 2 * error / x.size, []
         for at in reversed(range(len(self.layers))):
             if at not in self.straight:
@@ -482,4 +636,5 @@ DIMENSIONS = Lab(
             {"kind": "roll", "noise": 0.02},
         ),
     ),
+    own=True,
 )

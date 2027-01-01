@@ -1,6 +1,7 @@
 // The page that finds groups in points without labels.
 import { get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
+import { onContext } from "../core/context.js";
 import { showTries } from "./tries.js";
 import { EXAMPLES, FIRST, USUAL } from "./examples.js";
 import { Plane } from "./plane.js";
@@ -11,7 +12,10 @@ import { $, bytes, floats, say, box, showAbout, openTab, connectTabs } from "../
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
+import { showCourse } from "../core/course.js";
+import { readPlaces } from "../core/paper.js";
 import { plot } from "../core/plot.js";
+import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 
@@ -82,6 +86,18 @@ function take(answer, plan) {
   state.run = run;
   $("time").max = Math.max(run.count - 1, 1);
   if (before !== run.method) $("groups").replaceChildren();
+  const score = run.frames?.map((frame) => frame.score);
+  if (run.method === "means") showCourse($("time"), [score], { what: "the inertia" });
+  else if (run.method === "mixture") showCourse($("time"), [score.map((value) => -value)], { what: "the negative log-likelihood" });
+  else if (run.method === "density") showCourse($("time"), [[run.points.length, ...assigned(run).map((count) => run.points.length - count)]], { what: "the number of points without a cluster" });
+  else showCourse($("time"), []);
+}
+
+/** How many points DBSCAN has put into a cluster after every step. */
+function assigned(run) {
+  const labels = run.points.map(() => -1);
+  let inside = 0;
+  return run.events.map(([point, , group]) => { inside += group >= 0 && labels[point] < 0; labels[point] = group; return inside; });
 }
 
 const partsOf = (run, k, i) => {
@@ -128,6 +144,7 @@ const place = (at) => at.map((v) => short(Number(v.toFixed(3)))).join(", ");
 
 function showFacts(run, k) {
   const frame = run.frames?.[k], { method } = run, agree = frame ? frame.agreement : run.agreements?.[k];
+  tell(frame?.math ?? run.math?.[k - 1], k);
   const main = { means: () => box(short(frame.score, 5), "inertia"), mixture: () => box(short(frame.score, 5), "log-likelihood per point"), density: () => box(String(groupsAt(run, k)), k === run.count - 1 ? "groups" : "clusters so far"), none: () => box("–", "") }[method]();
   $("scores").replaceChildren(main, box(agree === null || agree === undefined ? "–" : agree.toFixed(3), "agreement with the true labels"));
   $("say").textContent = verdict(run, k);
@@ -219,12 +236,7 @@ function drawProgress(run, k) {
   const spec = {
     means: () => ({ y: { title: "Inertia: sum of squared distances to the centroids" }, lines: [line("inertia", run.frames.map((f) => f.score))] }),
     mixture: () => ({ y: { title: "Log-likelihood per point" }, lines: [line("log-likelihood", run.frames.map((f) => f.score))] }),
-    density: () => {
-      const labels = run.points.map(() => -1);
-      let inside = 0;
-      const list = run.events.map(([point, , group]) => { inside += group >= 0 && labels[point] < 0; labels[point] = group; return inside; });
-      return { y: { title: "Points assigned to a cluster" }, lines: [line("points", [0, ...list])] };
-    },
+    density: () => ({ y: { title: "Points assigned to a cluster" }, lines: [line("points", [0, ...assigned(run)])] }),
     none: () => ({ y: { title: "" }, lines: [] }),
   }[run.method]();
   // Few steps are shown one by one.
@@ -373,6 +385,7 @@ function connectPlane() {
     state.plan.centres = state.run.frames[Math.floor(state.frame)].centres.map(rounded);
     if (move) moveCentre(g, plane.place(...at), () => setFrame(0));
   });
+  readPlaces(canvas);
   canvas.addEventListener("pointermove", (event) => {
     const at = where(event);
     if (!held || held.g < 0) return showTip(at);
@@ -516,6 +529,7 @@ state.choices = await get("group_choices").catch((error) => { say(error.message)
 connect();
 if (shared) recall();
 showControls();
+onContext(() => find());
 find(() => {
   setFrame(lastFrame());
   offerTour("finding-groups", TOUR, !shared);

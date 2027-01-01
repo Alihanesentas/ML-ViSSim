@@ -15,12 +15,12 @@ export const odd = {
     const map = new RowMap(canvas, { onpick: (row) => desk.put({ row }) });
     let turn = 0, now, handed;
     return { oddest: () => now && desk.put({ row: now.order[0][1] }), async show({ table, row, step }) {
-      const mine = ++turn, { kind } = desk.settings, [{ places, names }, found] = await Promise.all([placesOf(desk, table, "pca"), desk.ask("odd_rows", { kind })]);
+      const mine = ++turn, { kind } = desk.settings, [{ places, names, plain }, found] = await Promise.all([placesOf(desk, table, "pca"), desk.ask("odd_rows", { kind })]);
       if (mine !== turn) return;
       desk.steps(found.steps.length - 1);
       const { step: count, strange } = found.steps[Math.min(step, found.steps.length - 1)], sorted = [...strange].sort((a, b) => a - b), low = sorted[0], high = sorted[Math.floor(0.995 * (sorted.length - 1))];
       now = { ...found, kind, count, strange, order: strange.map((v, i) => [v, i]).sort(([a], [b]) => b - a) };
-      map.show({ places, names, parts: strange.map((v) => Math.min(1, Math.max(0, (v - low) / (high - low || 1)))), chosen: row });
+      map.show({ places, names, plain, scale: { low, high }, parts: strange.map((v) => Math.min(1, Math.max(0, (v - low) / (high - low || 1)))), chosen: row });
       desk.say(`${count} ${found.word}. Top: ${now.order.slice(0, 3).map(([, i]) => `row ${i + 1}`).join(", ")}`);
       if (handed !== found) { handed = found; desk.give(found.steps.at(-1).strange, KINDS[kind], true); }
     },

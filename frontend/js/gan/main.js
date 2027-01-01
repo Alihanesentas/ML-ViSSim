@@ -1,6 +1,7 @@
 // The page on which two networks play against each other: one makes points, the other judges them.
 import { ApiError, get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
+import { onContext } from "../core/context.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { EXAMPLES, USUAL } from "./examples.js";
@@ -8,9 +9,11 @@ import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, con
 import { connectPad } from "../core/pad.js";
 import { showPages } from "../core/pages.js";
 import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "../core/planform.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { RivalScene } from "./scene.js";
 import { fill } from "../core/slider.js";
+import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 
@@ -62,6 +65,7 @@ async function learn({ wait = 0, then } = {}) {
     scene.setRun(run);
     for (const id of ["stage", "facts", "record"]) $(id).inert = false;
     setFrame(0);
+    showRun();
     // Whoever presses Play already now sees the game while it is played, everybody else its end.
     await goOn(run, mine);
     if (mine !== turn) return;
@@ -90,6 +94,7 @@ async function goOn(run, mine) {
     run.frames.push(...next.frames.map(unpacked));
     Object.assign(run, { state: next.state, more: next.more, step: next.step });
     showTime();
+    showRun();
     drawCharts();
   }
   $("cancel").hidden = true;
@@ -111,6 +116,8 @@ function showTime() {
   $("now").textContent = `Step ${grouped(step)} of ${grouped(run.steps)}`;
 }
 
+const showRun = () => showCourse($("time"), [state.run.frames.map(({ distance }) => distance)], { what: "the distance between the generated and the real points", places: Number($("time").max) + 1 });
+
 function setFrame(frame) {
   const { run } = state;
   if (!run) return;
@@ -125,6 +132,7 @@ const percent = (part) => `${Math.round(100 * part)} %`;
 
 function drawFacts() {
   const { run, frame } = state, now = run.frames[frame], [d, g] = run.losses[now.step - 1] ?? [null, null], scores = run.plan.loss === "wgan";
+  tell(now.math, now.step);
   const close = now.counts.reduce((sum, count) => sum + count, 0) / (now.made.length / 2);
   const tiles = [
     [now.distance.toFixed(3), "from generated to real points"], [run.floor.toFixed(3), "between two samples of real points"],
@@ -319,5 +327,6 @@ if (shared) state.drawing = recall(CONTROLS, state.plan, state.choices);
 sketch.strokes = state.drawing;
 showControls();
 connect();
+onContext(() => learn());
 learn();
 offerTour("two-rivals", TOUR, !shared);

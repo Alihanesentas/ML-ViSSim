@@ -2,6 +2,8 @@
 
 from core.errors import InvalidInput
 from core.kept import InParts, Kept
+from core.told import packed as short_math
+from services.gan import gan_equations as math
 from services.gan.gan_service import Plan, Witness, moments, play
 
 MOST_WORK = 4e11  # about a minute on a laptop
@@ -17,7 +19,8 @@ class Game(InParts):
         self.frames: list[dict] = []
         self.witness = Witness(plan)
         self._moments = moments(plan.steps)
-        self._steps = play(plan)
+        self._last: dict = {}  # what the newest step was calculated with
+        self._steps = play(plan, self._last)
         self._take(next(self._steps))
 
     def _take(self, step: tuple) -> None:
@@ -26,7 +29,19 @@ class Game(InParts):
             self.losses.append(losses)
         number = len(self.losses)
         if number in self._moments:
-            self.frames.append({"step": number} | self.witness.look(generator, discriminator))
+            seen = {"step": number} | self.witness.look(generator, discriminator)
+            self.frames.append(seen | {"math": short_math(self._told(generator, discriminator))})
+
+    def _told(self, g, d) -> list[dict]:
+        answers, noise = self.plan.discriminator.answers, self.witness.noise
+        said = answers(d, self.plan.generator.ends(g, noise[:1]))[0]
+        found = math.one_point(self.plan, g, noise, said)
+        if not self.losses:
+            return found
+        return [
+            *math.played(self.plan, self._last | {"against": answers(d, self._last["new"])}),
+            *found,
+        ]
 
 
 class Games:

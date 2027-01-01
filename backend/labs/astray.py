@@ -4,6 +4,7 @@ from math import erf, sqrt
 
 import numpy as np
 
+from core.told import equation, relative
 from labs.lab import (
     Choice,
     Dial,
@@ -19,6 +20,7 @@ from labs.lab import (
     percent,
     shown,
 )
+from services.physics.equations import told as loss_told
 from services.physics.loss import Loss, alike, padded
 from services.physics.network import Scales
 from services.physics.plan import Choices, Plan, told
@@ -157,6 +159,7 @@ def _frames(s, places):
                 "Weights per network": str(task.plan.network.count),
             },
             box,
+            [*loss_told(task.loss(asked), theta, one), equation("Error against the solution", relative("E", found[one], truth, errors[one]))],
         )  # fmt: skip
 
 

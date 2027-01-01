@@ -1,0 +1,5 @@
+// Gradient descent, step by step. In a wide window the picture stands beside the words that go by. On a phone every part is a page of its own.
+const phone = matchMedia(document.getElementById("on-phone").media);
+
+phone.addEventListener("change", () => location.reload());
+await import(phone.matches ? "./pages.js" : "./scroll.js");

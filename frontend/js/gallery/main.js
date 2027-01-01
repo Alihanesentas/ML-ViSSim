@@ -10,7 +10,7 @@ onTheme(() => { for (const image of document.querySelectorAll("[data-picture]"))
 
 const card = ([href, name, picture, text]) => element("a", { class: "card", href },
   element("img", { src: sourceOf(picture), "data-picture": picture, alt: "", width: 640, height: 400, loading: "lazy" }), element("h2", {}, name), element("p", {}, text));
-const groups = Object.entries(PAGES), total = groups.reduce((sum, [, pages]) => sum + pages.length, 0);
+const groups = Object.entries(PAGES);
 document.querySelector("#simulations").replaceChildren(...groups.map(([group, pages]) => element("section", { class: "topic", "data-category": slug(group) },
   element("header", {}, element("h3", {}, group), ...(AFTER[group] ? [element("small", {}, `After step ${AFTER[group]} of the introduction`)] : [])), element("div", {}, ...pages.map(card)))));
 
@@ -22,12 +22,12 @@ function show([href, name, picture, text]) {
   shown.replaceChildren(element("img", { src: sourceOf(picture), "data-picture": picture, alt: "", width: 640, height: 400 }), element("span", {}, element("b", {}, name), text));
 }
 show(groups[0][1][0]);
-document.querySelector("#index").replaceChildren(...groups.map(([group, pages]) => element("section", {}, element("h3", {}, element("a", { href: `?category=${slug(group)}` }, group, " ", element("small", {}, pages.length))), ...pages.map(([href, name]) => element("a", { href }, name)))));
+document.querySelector("#index").replaceChildren(...groups.map(([group, pages]) => element("section", {}, element("h3", {}, element("a", { href: `?category=${slug(group)}` }, group)), ...pages.map(([href, name]) => element("a", { href }, name)))));
 for (const kind of ["pointerover", "focusin"]) document.querySelector("#index").addEventListener(kind, ({ target }) => { const page = described[target.getAttribute?.("href")]; if (page) show(page); });
 
 // The chosen category stands in the address, so that a link leads to it and the button Back works.
-const link = (category, name, count) => element("a", { href: category ? `?category=${category}` : location.pathname, "data-category": category }, name, " ", element("small", {}, count));
-document.querySelector("#categories").replaceChildren(link("", "All", total), ...groups.map(([group, pages]) => link(slug(group), group, pages.length)),
+const link = (category, name) => element("a", { href: category ? `?category=${category}` : location.pathname, "data-category": category }, name);
+document.querySelector("#categories").replaceChildren(link("", "All"), ...groups.map(([group]) => link(slug(group), group)),
   element("span", { class: "view", role: "group", "aria-label": "Show as" }, element("a", { href: location.pathname, "data-view": "names" }, "Names"), element("a", { href: "?view=pictures", "data-view": "pictures" }, "Pictures")));
 function choose() {
   const asked = new URLSearchParams(location.search).get("category"), category = groups.some(([group]) => slug(group) === asked) ? asked : "";

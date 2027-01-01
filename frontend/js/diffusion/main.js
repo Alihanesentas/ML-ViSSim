@@ -1,12 +1,14 @@
 // The page on which a diffusion model learns a shape and makes new points of it out of noise.
 import { ApiError, get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
+import { onContext } from "../core/context.js";
 import { WITHIN } from "../core/transport.js";
 import { Cloud, colours } from "./cloud.js";
 import { EXAMPLES, USUAL } from "./examples.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, showPlaying } from "../core/page.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { connectPad } from "../core/pad.js";
 import { showPages } from "../core/pages.js";
@@ -14,6 +16,7 @@ import { trainOnCard } from "./card.js";
 import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "../core/planform.js";
 import { drawPoints } from "../core/sketch.js";
 import { fill } from "../core/slider.js";
+import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 
@@ -187,6 +190,10 @@ function setFrame(frame) {
   const last = walk.levels.length - 1, k = Math.min(Math.max(Math.round(frame), 0), last), t = walk.levels[k];
   state.frame = k;
   $("time").max = last;
+  if (state.painted !== walk) {
+    state.painted = walk;
+    showCourse($("time"), [walk.distance ?? walk.kept.map((kept) => 1 - kept)], { what: walk.distance ? "the distance between the generated and the real points" : "how much of the points is noise" });
+  }
   $("time").value = k;
   $("time").setAttribute("aria-valuetext", `Step ${k} of ${last}`);
   fill($("time"));
@@ -199,6 +206,7 @@ function setFrame(frame) {
 
 function drawFacts(k) {
   const { job, walk, moment, way, noise } = state, now = played(), learned = job.moments[moment];
+  tell(now.math?.[k - 1], k);
   const { floor } = walk, end = walk.distance.at(-1);
   showScores([[end.toFixed(3), "from generated points"], [floor.mean.toFixed(3), "between two samples of real points"]]);
   $("say").textContent = verdict(walk, learned);
@@ -407,5 +415,6 @@ if (shared) state.drawing = recall(CONTROLS, state.plan, state.choices);
 sketch.strokes = state.drawing;
 showControls();
 connect();
+onContext(() => learn());
 learn();
 offerTour("diffusion", TOUR, !shared);

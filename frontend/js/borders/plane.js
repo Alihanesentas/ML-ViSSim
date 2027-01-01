@@ -58,6 +58,7 @@ export class BorderPlane extends Paper {
     if (frame && run.method === "ada") this.#stump(frame.cut, colors);
     if (more.asked) this.#threads(run, more, colors);
     this.#points(run, k, colors);
+    this.axes(colors);
     if (more.cross) this.cross(more.cross, colors);
   }
 
