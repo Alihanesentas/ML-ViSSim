@@ -50,6 +50,7 @@
 - **Saving a chart:** pointing at it brings **CSV** for its numbers in full and **SVG** for the picture.
 - **One look:** the guide, the list of simulations and the simulations have the same greys as the lab, their numbers stand in tables, and the colour scale has a frame and ticks.
 - **No count of the simulations:** the pages and the README say what the simulations cover, not how many there are.
+- **Equations in the lab on a phone:** the formula and the whole bar of the time are seen again. Another rule for the rows of the page had won.
 - **Bees Algorithm without scouts:** it ended with an error as soon as a patch was given up.
 - **Symbolic regression:** the error under the plot is called what it is, the mean absolute error.
 
