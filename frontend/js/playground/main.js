@@ -27,7 +27,7 @@ import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
 import { LEAST, changes, plain, sheetFrom, sheetOf } from "./sheet.js";
 import { textOfExcel } from "./xlsx.js";
-import { alone, begin, fitting, forTable, layOut, showLab, showSheet, stepLab, unfolded, visit } from "./lab.js";
+import { alone, begin, fitting, forTable, grounded, layOut, showLab, showSheet, stepLab, unfolded, visit } from "./lab.js";
 import { phone } from "../screens/phone.js";
 import { connectTest, leaveTest, showTest, testOf } from "./test.js";
 
@@ -105,7 +105,7 @@ const answers = new Map(), KEEPS = 8;
 async function trained(body) {
   const key = JSON.stringify(body), way = new AbortController();
   let answer = answers.get(key);
-  if (!answer) answer = await Promise.race([post("run_playground", body, way.signal), new Promise((done) => { update.over = () => { way.abort(); done(null); }; })]);
+  if (!answer) answer = await Promise.race([post("run_playground", body, way.signal, true), new Promise((done) => { update.over = () => { way.abort(); done(null); }; })]);
   update.over = null;
   if (!answer) return null;
   answers.delete(key);
@@ -126,7 +126,7 @@ async function update(then) {
     again = false;
     try {
       if (!(await understand())) break;
-      const { plan } = state, body = { ...asked(plan), through: state.through, ground: alone ? "weights" : "way" };
+      const { plan } = state, body = { ...asked(plan), through: state.through, ground: state.ground = alone ? "weights" : grounded() ? "way" : "none" };
       const result = await trained(body);
       if (again || !result) continue;
       // The screens ask about the model they show, also while another one is on its way.
@@ -1459,7 +1459,7 @@ const called = new URLSearchParams(location.search).get("show"), whole = called 
 if (called) history.replaceState(null, "", location.pathname);
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
-begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, addAlgorithm, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, asked: (earlier) => (earlier ? asked(state.earlier.plan) : state.asked ?? asked(state.plan)), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet, goTo: (step) => { play(false); setTime(step); } }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
+begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, addAlgorithm, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, refresh: () => { if (state.result && state.ground === "none" && grounded()) update(); }, asked: (earlier) => (earlier ? asked(state.earlier.plan) : state.asked ?? asked(state.plan)), remember, stepIn, takeBack, acts: { addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet, goTo: (step) => { play(false); setTime(step); } }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
 connect();
 // The page list leads here twice: to the models, and to the equations.
 const picked = new URLSearchParams(location.search).get("example"), fits = called && fitting(whole), first = fits ? EXAMPLES.findIndex(([name]) => name === fits) : picked && EXAMPLES[picked] ? Number(picked) : new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from algorithms import ALGORITHMS, BaseAlgorithm
+from core import turns
 from core.errors import InvalidInput
 from core.packing import packed
 from services.playground.own_data import NOTHING, Rows
@@ -113,11 +114,12 @@ def walk(
     path, costs, checked, fresh, slopes, parts = [], [], [], [], [], []
     stopped, company = "steps", []
     for w, whole in moves(model, seen, algorithm, start, steps, batch, growing, turn, company):
+        # The slope comes first, because the cost comes with it.
+        slope = float(np.linalg.norm(model.calculate_gradient_at_point(seen, w)))
         if model.formulas.equations:
             cost, each = model.calculate_parts(seen, w)
         else:
             cost, each = model.calculate_cost(seen, w), []
-        slope = float(np.linalg.norm(model.calculate_gradient_at_point(seen, w)))
         good = abs(cost) < LARGEST and slope < LARGEST and np.abs(w).max() < FAR
         if not good:
             if not path:
@@ -171,6 +173,7 @@ def moves(
     w, memory, asked = start, {}, seen
     ends = dict(growing.ends(steps)) if growing else {}
     for step in range(steps + 1):
+        turns.check()
         if step in ends:
             asked = _up_to(seen, growing.by, ends[step])
             # What an algorithm remembers belongs to the ground before.
