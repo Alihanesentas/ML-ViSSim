@@ -61,17 +61,19 @@ def test_the_tools_are_reached_with_the_keyboard(chart):
 
 
 def test_the_ticks_point_inwards_on_all_sides(chart):
-    path = chart.locator(".frame").get_attribute("d")
-    left, top, right, bottom = map(
-        float, re.match(r"M([\d.]+) ([\d.]+)H([\d.]+)V([\d.]+)", path).groups()
-    )
-    starts = re.findall(r"M([\d.]+) ([\d.]+)([hv])(-?\d)", path)
-    assert starts
-    for x, y, way, length in starts:
-        if way == "v":
-            assert float(y) == (bottom if int(length) < 0 else top)
-        else:
-            assert float(x) == (right if int(length) < 0 else left)
+    read = "(e, names) => names.map((name) => Number(e.getAttribute(name)))"
+    frame = chart.locator(".frame rect").evaluate(read, ["x", "y", "width", "height"])
+    left, top, right, bottom = frame[0], frame[1], frame[0] + frame[2], frame[1] + frame[3]
+    ends = ["x1", "y1", "x2", "y2"]
+    ticks = [tick.evaluate(read, ends) for tick in chart.locator(".frame line").all()]
+    sides = {"left": 0, "right": 0, "top": 0, "bottom": 0}
+    for x1, y1, x2, y2 in ticks:
+        sides["left"] += x1 == left and x2 > x1
+        sides["right"] += x1 == right and x2 < x1
+        sides["top"] += y1 == top and y2 > y1
+        sides["bottom"] += y1 == bottom and y2 < y1
+    assert sum(sides.values()) == len(ticks)
+    assert sides["left"] == sides["right"] > 1 and sides["top"] == sides["bottom"] > 1
 
 
 @pytest.mark.parametrize("name", ["clusters.html", "lab.html?page=curves"])

@@ -131,13 +131,14 @@ export function plot(svg, spec) {
 /** The axes of a figure in a journal: a closed frame, with ticks that point inwards on all four sides and shorter ones between them. */
 function frameOf(x, y, acrosses, ups, left, top, right, bottom) {
   const marks = [], on = (at, low, high) => at > low + 1 && at < high - 1;
-  const mark = (ticks, place, low, high, draw) => { for (const tick of ticks) if (on(place(tick), low, high)) marks.push(draw(place(tick).toFixed(1))); };
-  const across = (long) => (at) => `M${at} ${bottom}v${-long}M${at} ${top}v${long}`, up = (long) => (at) => `M${left} ${at}h${long}M${right} ${at}h${-long}`;
+  const mark = (ticks, place, low, high, draw) => { for (const tick of ticks) if (on(place(tick), low, high)) marks.push(...draw(Number(place(tick).toFixed(1)))); };
+  const line = (x1, y1, x2, y2) => drawing("line", { x1, y1, x2, y2 });
+  const across = (long) => (at) => [line(at, bottom, at, bottom - long), line(at, top, at, top + long)], up = (long) => (at) => [line(left, at, left + long, at), line(right, at, right - long, at)];
   mark(acrosses, x, left, right, across(6));
   mark(between(acrosses, x), x, left, right, across(3));
   mark(ups, y, top, bottom, up(6));
   mark(between(ups, y), y, top, bottom, up(3));
-  return drawing("path", { class: "frame", d: `M${left} ${top}H${right}V${bottom}H${left}Z${marks.join("")}` });
+  return drawing("g", { class: "frame" }, drawing("rect", { x: left, y: top, width: right - left, height: bottom - top }), ...marks);
 }
 
 /** The places of the short ticks: 2 to 9 in every power of ten, or a round part of the distance between two long ones. */
