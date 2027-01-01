@@ -11,6 +11,8 @@ import { $, bytes, connectTabs, floats, openTab, say, showAbout, showScores } fr
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
+import { showCourse } from "../core/course.js";
+import { readPlaces } from "../core/paper.js";
 import { plot } from "../core/plot.js";
 import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
@@ -97,6 +99,8 @@ function take(answer, plan) {
   }
   state.run = run;
   $("time").max = Math.max(run.count - 1, 1);
+  const wrong = (key) => (run.frames ?? []).map((frame) => (frame[key] === null ? NaN : 1 - frame[key]));
+  showCourse($("time"), [wrong("train"), wrong("test")], { what: "the share of wrong training points above, and of wrong test points below it" });
 }
 
 function remember() {
@@ -324,6 +328,7 @@ function connectPlane() {
   let held = null;
   const where = (event) => { const box = canvas.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
   canvas.addEventListener("pointerdown", (event) => { if (!event.button && state.run) held = where(event); });
+  readPlaces(canvas);
   canvas.addEventListener("pointermove", (event) => { if (state.run) look(plane.place(...where(event))); });
   canvas.addEventListener("pointerup", (event) => {
     const from = held, at = where(event);

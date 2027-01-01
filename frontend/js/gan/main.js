@@ -9,6 +9,7 @@ import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, con
 import { connectPad } from "../core/pad.js";
 import { showPages } from "../core/pages.js";
 import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "../core/planform.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { RivalScene } from "./scene.js";
 import { fill } from "../core/slider.js";
@@ -64,6 +65,7 @@ async function learn({ wait = 0, then } = {}) {
     scene.setRun(run);
     for (const id of ["stage", "facts", "record"]) $(id).inert = false;
     setFrame(0);
+    showRun();
     // Whoever presses Play already now sees the game while it is played, everybody else its end.
     await goOn(run, mine);
     if (mine !== turn) return;
@@ -92,6 +94,7 @@ async function goOn(run, mine) {
     run.frames.push(...next.frames.map(unpacked));
     Object.assign(run, { state: next.state, more: next.more, step: next.step });
     showTime();
+    showRun();
     drawCharts();
   }
   $("cancel").hidden = true;
@@ -112,6 +115,8 @@ function showTime() {
   fill($("time"));
   $("now").textContent = `Step ${grouped(step)} of ${grouped(run.steps)}`;
 }
+
+const showRun = () => showCourse($("time"), [state.run.frames.map(({ distance }) => distance)], { what: "the distance between the generated and the real points", places: Number($("time").max) + 1 });
 
 function setFrame(frame) {
   const { run } = state;

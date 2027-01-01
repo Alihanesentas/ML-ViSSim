@@ -5,19 +5,19 @@
 @font-face { font-family: "STIX Two Text"; src: url(../vendor/stix-two-italic.woff2) format("woff2"); font-weight: 400 700; font-style: italic; font-display: swap; }
 :root {
   --page: #1b1b1b;
-  --stage: #181818;
-  --panel: #272727;
-  --field: #333333;
+  --stage: #131313;
+  --panel: #292929;
+  --field: #363636;
   --part-of: #484848;
   --strip: #a4a4a4;
-  --band: #1f1f1f;
+  --band: #181818;
   --ink: #ededed;
   --soft: #aeaeae;
   --line: #494949;
   --grid: #343434;
   --press: #ededed;
   --on-press: #151515;
-  --rim: #181818;
+  --rim: #131313;
   --none: #2b2b2b;
   --low: #333333;
   --round: 0px;
@@ -359,13 +359,42 @@ article + article { border-top: 2px solid var(--seam); }
 .run .value { font-weight: 400; }
 
 /* ---- The run as its own spectrum: every step in the player has the colour of its cost on the surface. */
-#time.course { background: linear-gradient(90deg, transparent var(--fill), color-mix(in srgb, var(--panel) 72%, transparent) var(--fill)), var(--course); }
+/* Before there is a run, nothing of it has passed. */
+#time { --fill: 0%; }
+#time.course {
+  --mark: rgb(0 0 0 / .62);
+  background: repeating-linear-gradient(90deg, var(--mark) 0 1px, transparent 1px var(--long)) 0 100% / 100% 10px no-repeat,
+    repeating-linear-gradient(90deg, var(--mark) 0 1px, transparent 1px var(--short)) 0 100% / 100% 5px no-repeat,
+    linear-gradient(90deg, transparent var(--fill), color-mix(in srgb, var(--panel) 72%, transparent) var(--fill)), var(--course), var(--band);
+}
 #time.course::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--stage); }
 #time.course::-moz-range-thumb { box-shadow: 0 0 0 2px var(--stage); }
 
 /* ---- The tools below the picture, by what they do */
 #places .group { display: flex; gap: 1px; margin-right: 10px; }
 #places .group [aria-pressed=true]:hover { background: var(--part-of); }
+/* The letters of a chart on the stage are parted from its lines by the colour of the stage */
+#stage .plot { --page: var(--stage); }
+#record:has(> figure) { padding-top: 12px; }
+
+/* The place under the pointer, in the corner of the axes */
+.place { position: absolute; pointer-events: none; padding: 1px 6px; background: color-mix(in srgb, var(--stage) 78%, transparent); color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.place span + span { margin-left: 12px; }
+.place i { font-family: var(--large); font-size: 14px; }
+
+/* The colour scale as beside a figure: framed, with a tick at every number */
+#depth-scale b { box-sizing: border-box; border: 1px solid var(--soft); }
+#depth-scale span { position: relative; padding-right: 3px; }
+#depth-scale span:not(#scale-name)::after { content: ""; position: absolute; left: 100%; top: 50%; width: 7px; height: 1px; background: var(--soft); }
+#depth-scale span:first-of-type::after { top: 0; }
+#depth-scale span:last-of-type::after { top: auto; bottom: 0; }
+
+/* Numbers that belong together are a table: a hairline below every row, and digits below digits */
+:is(#facts, #record, #setup, #surface-facts) dl:not(.read *, .keys) { gap: 0; }
+:is(#facts, #record, #setup) dl:not(.read *) > :is(dt, dd) { padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+:is(#facts, #record, #setup) dl:not(.read *) > dt { padding-right: 12px; }
+:is(#facts, #record, #setup) dl:not(.read *) > :is(dt:last-of-type, dd:last-of-type) { border-bottom: 0; }
+
 /* The scale at the right says the same with colours. */
 @media (min-width: 641px) { #stage:has(#depth:checked):has(#depth-scale) > #view #scale { display: none; } #stage:has(#depth:checked):has(#depth-scale) { --shade: 58px !important; } }
 @media (max-width: 640px) { #places .group { display: contents; } }
@@ -410,6 +439,12 @@ i .upright { font-style: normal; margin-right: .04em; }
 /* Beside each other the surfaces have the same signs as alone */
 .pane .labels .axis { font-size: 15px; font-style: italic; font-weight: 500; }
 .pane .labels .mark { font-size: 13px; font-style: italic; background: none; text-shadow: 0 0 3px var(--stage), 0 0 3px var(--stage), 0 0 6px var(--stage); }
+
+/* Shown inside the lab, a page has no header of its own. Its tour stands beside the examples. */
+.inside #setup { position: relative; }
+.inside #setup > header { position: absolute; z-index: 2; right: 14px; top: 12px; margin: 0; padding: 0; }
+.inside #setup > header #tour { height: 32px; }
+@media (min-width: 641px) { .inside #setup > #example { width: calc(100% - 66px); margin-top: 12px; } }
 
 /* The last line of the introduction */
 .motto { font: italic 400 19px/1.4 var(--large); margin: 34px 0 4px; }

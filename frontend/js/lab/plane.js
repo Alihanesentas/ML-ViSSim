@@ -1,5 +1,5 @@
 // Draws the layers of a lab: dots, lines, bands, tables of colours and words. It knows no method.
-import { blend, glowing, readColor, rgba } from "../core/paper.js";
+import { blend, drawAxes, glowing, readColor, rgba, withoutAxes } from "../core/paper.js";
 import { isLight } from "../core/theme.js";
 
 const NAMES = ["run-1", "run-2", "run-3", "run-4", "run-5", "run-6"];
@@ -58,12 +58,13 @@ export class LabPlane {
     if (!this.#prepare(frame.box, run.equal)) return;
     const colors = palette(this.canvas.parentElement);
     this.told = [];
-    if (!this.small && run.rules) this.#rules(colors);
     frame.layers.forEach((at, i) => {
       const layer = run.layers[at];
       if (layer.trail && !this.small) this.#trail(run, k, i, layer, colors);
       this[`_${layer.kind}`](layer, colors);
     });
+    if (!this.small && run.rules) this.#axes(colors);
+    else withoutAxes(this.canvas);
     this.#write();
     if (cross) this.#cross(cross, colors);
   }
@@ -277,22 +278,10 @@ export class LabPlane {
     }
   }
 
-  /** Numbers at the edges, and a faint point wherever two of them meet. */
-  #rules({ soft }) {
-    const { pen, width, height, foot } = this, [low, up] = this.place(0, 0), [high, down] = this.place(width, height);
-    pen.font = `12px ${getComputedStyle(this.canvas).fontFamily}`;
-    const gap = (wide) => { const power = 10 ** Math.floor(Math.log10(wide / 5)); return power * [1, 2, 5, 10].find((n) => (n * power * 8) >= wide); };
-    const text = (v) => String(Number(v.toPrecision(6))).replace("-", "−"), across = gap(high - low), along = gap(up - down);
-    const xs = [], ys = [];
-    for (let k = Math.ceil(low / across); k * across <= high; k++) xs.push([k * across, this.at([k * across, 0])[0]]);
-    for (let k = Math.ceil(down / along); k * along <= up; k++) ys.push([k * along, this.at([0, k * along])[1]]);
-    pen.fillStyle = rgba(soft, 0.42);
-    for (const [, x] of xs) for (const [, y] of ys) if (y < foot + 2) pen.fillRect(x - 1, y - 1, 2, 2);
-    pen.fillStyle = rgba(soft, 0.8);
-    pen.textAlign = "center";
-    for (const [v, x] of xs) if (x > 40 && x < width - 16) pen.fillText(text(v), x, foot + 18);
-    pen.textAlign = "left";
-    for (const [v, y] of ys) if (y > EDGE.top - 6 && y < foot) pen.fillText(text(v), 10, y + 4);
+  /** The axes around the picture. */
+  #axes({ soft }) {
+    const { pen, width, height, foot } = this, style = getComputedStyle(this.canvas);
+    drawAxes(pen, { left: EDGE.side, top: EDGE.top, right: width - EDGE.side, bottom: foot, width, height, soft, at: this.at, place: this.place, font: style.fontFamily, serif: style.getPropertyValue("--large") });
   }
 
   /** What a hand is drawing at this moment, over the picture. */
