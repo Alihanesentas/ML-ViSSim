@@ -6,7 +6,8 @@ import pytest
 from playwright.sync_api import expect
 from test_page import address, browser  # noqa: F401
 
-SIZES = {"desk": (1440, 900), "phone": (390, 844)}
+# For a phone, see test_intro_phone.py.
+SIZES = {"desk": (1440, 900), "tablet": (820, 1100)}
 
 
 @pytest.fixture(params=SIZES.values(), ids=SIZES)

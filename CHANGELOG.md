@@ -1,6 +1,12 @@
 # Changes
 
-## Not released yet
+## 1.0.0
+
+The first complete version. The Playground has become a lab in which a model, its data, its training and its equations are
+seen side by side, and all other simulations open in it. Methods from evolution to physics-informed networks have been added,
+and the results are compared with other programs, published values and exact answers in every run of the tests.
+
+### The lab
 
 - **The Playground is a lab:** a model, its data and its training are shown on several screens at once, and pointing at something in one
   marks it in the others. It begins with the prediction along every feature, the terms of the prediction with their values, and the
@@ -13,74 +19,118 @@
   the screen that is seen: the formula of the model, the data, or the name of a simulation.
 - **Data of your own in the lab:** drop a CSV or Excel file, paste cells, draw points or begin with a pattern. Cells can be edited. Nothing is
   uploaded.
-- **Checks:** a gradient check, convergence, generalization, other initializations, cross-validation, and for equations the error against a
-  solver, the residual at new points and the agreement with other networks.
 - **Training, validation and test rows in the lab:** one bar shares them out, by its borders or by typed percentages. The screen **Loss** draws the
   cost of the training and the validation rows side by side and marks the step with the lowest validation cost. A table of at least 50
   rows begins with 60, 20 and 20 %. The test rows have no part in the training, the mark or the scale of the columns.
-- **The plane of the training:** with more than two weights the cost surface is the plane through the final weights in which they moved most.
 - **Equations of every simulation in the lab:** the screen **Math** shows the equations of the selected simulation at its current step, with the
   numbers of that step. They come from the calculation itself, and a test puts them into every formula again.
-- **Bees Algorithm without scouts:** it ended with an error as soon as a patch was given up.
-- **Symbolic regression:** the error under the plot is called what it is, the mean absolute error.
+- **Checks:** a gradient check, convergence, generalization, other initializations, cross-validation, and for equations the error against a
+  solver, the residual at new points and the agreement with other networks.
+- **The plane of the training:** with more than two weights the cost surface is the plane through the final weights in which they moved most.
 - **Test a model of your own:** `playground.html?alone` shows the Playground without the lab, with **Build** and **Test**. A typed-in model meets up to ten ready ones, from the mean to a
   neural network, on the same rows held back, again and again. The page says which differences are more than luck, how both learn
   step by step, where a difference comes from, and what speaks against the result.
-- **The page on the internet opens at once:** what every page shows first was calculated beforehand by the same backend, so nobody
-  waits for Python before there is something to see. It comes behind the picture and calculates everything that is changed.
-- **Quicker without a server:** NumPy gets a fast matrix product and quicker loops in the browser. The digits come in a small file and no longer
-  with all of scikit-learn, which saves the six pages with digits a large download. The numbers stay the same up to rounding.
-- **Established names for all pages:** every page, method, example and setting is called what the literature calls it, for example
-  *Q-learning and SARSA*, *Kalman and particle filters* or *Network pruning*. The texts on the pages are shorter and use the usual terms.
-  The addresses of the pages have not changed, so old links still work.
-- **Categories:** the list of simulations can be narrowed to one of eleven categories, and the menu on every page is sorted in the same way.
-  The choice is part of the address. [docs/pages.md](docs/pages.md) lists and describes all pages by category.
-- **Quieter info signs:** the sign beside a setting appears when the pointer is over its row or the keyboard reaches it. On a touch
-  screen it is always there, but faint.
-- **A shorter README:** what the project is, how it is checked and how to run it. Everything else moved to `docs/pages.md`.
-- **An introduction to scroll through:** a line learns from thirty points while one scrolls: a guess, its mistake, the surface of all
-  guesses, and the walk down it with different steps and algorithms. It is worked out on the page. The bare address leads there once.
-  Then it goes through all 58 simulations, topic by topic, and says what a lab is.
-- **Light and shadow on every surface:** a valley lies in the shade of its walls, both worked out from the heights themselves. A surface has
-  an edge and leaves a tinted shadow on the floor, and it hides its own folds, but never a path or a ball. The hills of *Generative adversarial network*, the
-  bowls of *Clustering* and the columns of *Q-learning and SARSA* are lit in the same way. A flat place keeps the exact colour of the scale.
-- **Two typefaces:** STIX Two, made for scientific journals, sets titles, formulas, axes and captions. Barlow sets the controls and the
-  numbers. Both come with the app, so formulas look the same on every system.
-- **The run as a spectrum:** on *Optimizers on a cost surface* the player shows every optimizer as a strip, and each step has the colour of its
-  cost on the surface.
-- **Terms of the literature on the surfaces:** iterate, trajectory, local model, gap to minimum and condition number κ, in place of ball, walk,
-  bowl, height above the minimum and length of the valley.
-- **The tour waits:** a first visit shows a small note that there is a tour, in place of the tour itself. The note comes once.
-- **The redshift on more pages:** the columns of *Q-learning and SARSA* and the points of *Diffusion model* have the colours of the surfaces.
-- **Height as a redshift:** the places far above the lowest cost are red, and the closer a place comes to it, the shorter the wave, over
-  orange, yellow, green and blue down to violet. Every surface shows the whole scale, in the dark and in the light look.
-- **A guide to all simulations:** ten chapters lead from the first step downhill to networks, evolution and laws of nature, in an order
-  where each part needs only the ones before it. An example opens with its part of the guide beside the picture. Most parts end
-  with a question to answer before looking, and a list at the end says where each word is explained. The text is short and technical, the chapters follow the order of
-  the ten steps, and the panel beside a picture marks the example that is open.
-- **A new look for all pages:** still dark, with one lit picture in the middle, a typeface of its own, sliders like rulers and
-  balls with light and shadow that roll from step to step. Every picture has the same colours for the same things, and a lab says
-  in one line what its colours mean. Zooming is smoother, and paths keep their width on the screen.
-- **A light look as well:** the half filled circle beside **Tour** changes all pages from dark to light and back. The choice stays.
-  Dark is still the usual one. Every text that was measured in the light look reaches the contrast that is asked for reading (4.5 to 1).
-- **What is this?** A small sign beside every slider, choice, switch and drawing field says in a sentence or two what it is and
-  what changes when it goes up or down. Every option of a list has its own words. It opens with the pointer, a key or a finger.
-- **In the light look heights go from yellow to dark red:** the lowest place of a surface is yellow like the bright heart of a nebula, and
-  the colour goes through orange to crimson with the height. The learning agent shows its values with the same colours. The walks have
-  colours there that stay apart from the ground, also for eyes that see red and green alike. The dark look keeps its purple.
-- **Numbers beside a step:** click the dot of a step, and its w0, w1 and cost stand beside it.
-- **Step by step:** every page with steps has buttons for one step back and one on, and no page begins to play by itself any more.
-  In **Log** a click on a row leads the picture to that step. Long walks can now be seen there as a whole.
-- **A plus in the picture** brings one more algorithm, model or surface in *Optimizers on a cost surface*, *Playground* and *Cost surface comparison*. Two
-  numbers can now compare four.
-- **Less to wait for:** a page reads only the lab it shows and no longer all 45 of them, which matters most without a server,
-  where every page starts Python anew. A lab keeps its last runs, so going back to a method or an example takes no time.
+
+### Physics-informed networks
+
+- **Physics-informed loss:** the same network learns from measurements alone and from measurements and typed-in
+  equations, from the same first weights, on the same rows and with the same number of steps. The loss is a list of any
+  length: each term has a name, an equation, a weight and points of its own. The errors are measured where there were
+  measurements, in a gap, and behind the last one, against a solution no network has a part in. The network without
+  equations also comes in a careful version that chooses its own penalty and when to stop. It is not always better, but
+  the equations have to beat it, too. An experiment repeats this
+  for other numbers of measurements, more noise, other weights and wrong numbers in the equation.
 - **A long range, piece by piece:** in the playground a network that solves an equation can begin with the first piece of the time
   and get the others one after the other. Growth to a limit up to t = 5 was wrong from 6 of 6 starts and is right from all of them.
   It is a choice and not the rule, because a solution that swings is often found better all at once.
 - **Can this answer be trusted?** The playground says so when a network solves an equation: how far it is off a known solution, or, if there
   is none, whether the law is broken at some place, a condition is missed, or four more networks say something else. On laws it was
   not made with it found 84 % of the wrong answers and called no right one wrong.
+- **A wrong solution is seen:** the screen **Features** of the lab also shows a network that ended outside the heights of the solution.
+- **Equations of your own** can have functions of your own, such as `K(u) = k exp(u)`, short names, slopes of whole products,
+  a flow through an edge, and a push from outside out of a column of a table. The classical solver knows them too.
+- **Differential equations:** the solution a network is compared with is now calculated on several grids. If it still
+  changes from one to the next, the page says so instead of showing it. Before, a steep front (Burgers with a friction of
+  0.01) was off by up to 4.5 % where it is steepest, and a condition at the wrong edge gave a solution that does not exist. For laws such as
+  `u_t = u_x`, where everything moves to the left, the condition that is added now stands at the edge it comes in from.
+
+### New simulations
+
+- **PINN failure modes:** Ten networks with other first weights learn the same equation. With growth up to a
+  limit most of them get stuck at zero with a low cost, and a short push falls between the times at which the law is asked.
+  Two ways help, each where it fits: letting the range grow piece by piece, and moving the times to where the law is
+  broken most. The cost everywhere stands beside the cost of the training.
+- **Parametric PINN:** A network takes a number of the equation, such as a friction, as an input and
+  learns the law for all its values at once. Then a slider changes the solution without a step of training. Beside it stand a
+  network that is trained anew for each value, and one that copies finished solutions instead of learning the law.
+- **Equation discovery (SINDy):** From measurements over time it writes down the equation behind them (SINDy): of all candidate
+  terms one after the other goes, until the rest is needed. It works from slopes or, better with noise, from sums over some
+  moments (the weak form), with six made laws, with the furs of hares and lynx from 1900 to 1920, and with a table of your own.
+- **Hamiltonian neural network:** An ordinary and a Hamiltonian network learn from the same measurements how a pendulum, a
+  spring or a ball between two valleys moves. Left alone, the first one wins or loses energy with every swing, the second one
+  keeps it. With friction, where energy is lost, the second one is wrong.
+- **Evolutionary algorithms:** fifteen methods from the genetic algorithm to CMA-ES. The first
+  generations are shown slowly: who the parents are, what the children take from them, what changes and who is dropped. Every
+  method is run with 20 other seeds as well, and pure chance stands beside them.
+- **Ant colony optimization (TSP):** Ants look for the shortest way through all cities, with three published rules for their scent.
+  Beside them tours have children, cool down or are simply untied. Click to add cities, or take 52 places in Berlin.
+- **Swarm optimization:** nine kinds of swarm: particles, ants, two kinds of bees, bacteria, glowworms, fish and a rumour. The
+  lines show the ways of the last rounds, and pure chance stands beside them.
+- **Nature-inspired metaheuristics:** 32 searches that are named after animals and other things. Each one says which older method
+  it is a near copy of. Move the goal out of the middle, and many of them do not find it any more.
+- **Genetic algorithms on bit strings:** evolution on zeros and ones. One sees which bits of a child come from which parent, how the
+  chances of a bit are learned, and how two methods find out which bits belong together.
+- **Swarm intelligence:** what the swarm methods were inspired by: ants that choose between two bridges, slime mould that finds the
+  shortest way, and birds that fly as one. Close the short bridge for a while, and the ants stay on the long one.
+- **Symbolic regression:** evolution looks for a formula through points. On the right one sees how each method writes a
+  formula down: a tree whose branches wander, a net with unused nodes, a small program, a row of signs. Click to add points.
+- **Neuroevolution:** evolution trains networks. NEAT begins without hidden nodes and adds them, HyperNEAT lets a small
+  network paint a large one, and in another method the shapes breed. The usual way with the slope stands beside them.
+- **Multi-objective optimization:** two goals at once. Six methods look for the whole border of answers that nobody beats, on three
+  tests with a known border. Adding both goals up is there too, to see why it fails if the border bulges outwards.
+- **Novelty search:** robots learn to drive through a maze by evolution. Whoever rewards the way to the goal gets
+  stuck in front of a wall. Novelty search asks only for new places and arrives. MAP-Elites and two mixtures are there too.
+- **Coevolution:** two sides breed at the same time. Sorting networks are up against tests that try to break them, as with
+  Hillis in 1990, and hunters are up against prey. A table shows every hunter against every prey of all rounds.
+- **Learning classifier systems:** learning with rules that can be read. In XCS and ZCS every rule is a box, and they compete for the places.
+  In another method whole lists breed. Detectors as in the immune system learn from normal examples only.
+- **Catastrophic forgetting:** A network learns a curve piece by piece, or ten digits two at a time, and loses what it knew before. EWC, SI,
+  a full table of springs, LwF and a few kept examples stand against that, side by side.
+- **Adversarial examples:** Small changes to a handwritten digit turn the answer of a network around, while you still see the same digit.
+  Five ways to find them stand beside pure chance, and a network that was hardened against them shows what that costs and where it does not help.
+- **Network pruning:** Connections of a network that reads digits are cut away until it breaks, the smallest first, by the harm they
+  do, neuron by neuron or by chance. The lottery ticket is tried as well, and against another start it wins nothing here.
+- **MCMC sampling:** Markov chain Monte Carlo, next to gradient descent. Walkers visit each place of a hill as often as it
+  is high. Their visits are held against the exact shares, also where a method fails and does not notice.
+- **Meta-learning (MAML):** Networks practise on many waves, and then get five points of a new one. MAML, its short form and Reptile
+  look for a good place to begin. A click chooses where the new wave is measured.
+- **Active learning:** the learner sees all points but has to ask for every colour. Where it asks well it needs
+  half as many answers, and where it is sure of something wrong it never finds out. A click asks a question of your own.
+- **Self-supervised learning:** a network sees two views of each digit and never its name, and still sorts them
+  into groups. Without the push everything falls onto one spot, and what the views leave out it does not learn to overlook.
+- **Knowledge distillation:** A small network learns from how sure a large one is of every answer. With few pictures that helps, and a student
+  that has never seen a three reads most of them.
+- **Neural ODE and ResNet:** A neural ODE carries points without a break until a line parts their colours, a residual
+  network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
+  the steps of the training are too large.
+- **Double descent:** Networks with 1 to 1000 neurons learn the same points. With as many weights as points
+  the error has a peak, and with many more it falls again (double descent). A penalty, an early end or an ordinary training
+  takes the peak away.
+- **Forecasting chaos (Lorenz):** A drop of 300 nearly equal starts is torn apart on the butterfly of Lorenz, and two methods that were
+  never told the law foretell it from its past. It shows how little a more exact start buys, and what stays right in the end.
+- **Operator learning (DeepONet):** Draw a push, and a DeepONet answers at once what follows from it, without any new training.
+  Beside it the best table of numbers and the most similar example, and a push that it has never seen anything like.
+- **PINN uncertainty:** A physics-informed network draws how unsure it is, and chooses the place of the next
+  measurement, or you click on one. It shows how much a law is worth, that networks that agree can all be wrong, and what
+  happens when the law does not know everything.
+- **Cart-pole control:** A network learns to hold a pole on a cart, once by following the slope through the physics and
+  once only by trying, beside the formula of control theory. All of them are pushed, and a map shows from where each can still
+  save the pole. Only the one that tries learns to swing it up.
+
+### Checked results
+
+- **Checks from outside:** `docs/validation.md` says what the numbers are compared with, how far they are off, and what
+  has no reference yet. The tests measure it again and fail when the page is wrong.
 - **Five mistakes in methods, found by comparing and put right:** *Adafactor* counted its first slope twice and then went up to seven times too
   slowly for a while. *Tree search* counted a field it came back to again and again, so where nothing slips it ran into the wall for
   ever. Filling a table *one place at a time* asked a lower price for large numbers than the other method on the page did.
@@ -89,100 +139,77 @@
 - **Nineteen more methods with a second source:** JADE, evolution strategies, the cross-entropy method, crossing and cooling of bits, Jaya,
   salps, birds with noise, counting words and others are compared with mealpy, with a formula or by counting all cases. 288 of 331
   methods now have something outside the app beside them.
-- **Where the data come from:** the digits, the places in Berlin and the furs are named with their collectors and their terms, and
-  the page with all simulations says which version it is.
 - **More methods checked from outside:** CMA-ES, the particle swarm, the self-organizing map and both Hopfield networks are now
   compared with other programs, a published energy or an exact chance. All of them agree. One thing came out: a neuron of the
   self-organizing map that hears of no point went to the middle, and now it stays where it is.
-- **A way from nothing:** the gallery begins with ten steps through the pages that are there, from walking downhill to a model of one's own.
-  Each has an example to open and one thing to look for, and every other page says after which step it is easy to follow.
-- **PINN failure modes:** a new lab. Ten networks with other first weights learn the same equation. With growth up to a
-  limit most of them get stuck at zero with a low cost, and a short push falls between the times at which the law is asked.
-  Two ways help, each where it fits: letting the range grow piece by piece, and moving the times to where the law is
-  broken most. The cost everywhere stands beside the cost of the training.
-- **Parametric PINN:** a new lab. A network takes a number of the equation, such as a friction, as an input and
-  learns the law for all its values at once. Then a slider changes the solution without a step of training. Beside it stand a
-  network that is trained anew for each value, and one that copies finished solutions instead of learning the law.
-- **Equation discovery (SINDy):** a new lab. From measurements over time it writes down the equation behind them (SINDy): of all candidate
-  terms one after the other goes, until the rest is needed. It works from slopes or, better with noise, from sums over some
-  moments (the weak form), with six made laws, with the furs of hares and lynx from 1900 to 1920, and with a table of your own.
-- **Hamiltonian neural network:** a new lab. An ordinary and a Hamiltonian network learn from the same measurements how a pendulum, a
-  spring or a ball between two valleys moves. Left alone, the first one wins or loses energy with every swing, the second one
-  keeps it. With friction, where energy is lost, the second one is wrong.
-- **Evolutionary algorithms:** a new lab on evolution, with fifteen methods from the genetic algorithm to CMA-ES. The first
-  generations are shown slowly: who the parents are, what the children take from them, what changes and who is dropped. Every
-  method is run with 20 other seeds as well, and pure chance stands beside them.
-- **Ant colony optimization (TSP):** a new lab. Ants look for the shortest way through all cities, with three published rules for their scent.
-  Beside them tours have children, cool down or are simply untied. Click to add cities, or take 52 places in Berlin.
-- **Swarm optimization:** a new lab with nine kinds of swarm: particles, ants, two kinds of bees, bacteria, glowworms, fish and a rumour. The
-  lines show the ways of the last rounds, and pure chance stands beside them.
-- **Nature-inspired metaheuristics:** a new lab with 32 searches that are named after animals and other things. Each one says which older method
-  it is a near copy of. Move the goal out of the middle, and many of them do not find it any more.
-- **Genetic algorithms on bit strings:** a new lab with evolution on zeros and ones. One sees which bits of a child come from which parent, how the
-  chances of a bit are learned, and how two methods find out which bits belong together.
-- **Swarm intelligence:** a new lab with what the swarm methods were inspired by: ants that choose between two bridges, slime mould that finds the
-  shortest way, and birds that fly as one. Close the short bridge for a while, and the ants stay on the long one.
-- **Symbolic regression:** a new lab where evolution looks for a formula through points. On the right one sees how each method writes a
-  formula down: a tree whose branches wander, a net with unused nodes, a small program, a row of signs. Click to add points.
-- **Neuroevolution:** a new lab that trains networks by evolution. NEAT begins without hidden nodes and adds them, HyperNEAT lets a small
-  network paint a large one, and in another method the shapes breed. The usual way with the slope stands beside them.
-- **Multi-objective optimization:** a new lab for two goals at once. Six methods look for the whole border of answers that nobody beats, on three
-  tests with a known border. Adding both goals up is there too, to see why it fails if the border bulges outwards.
-- **Novelty search:** a new lab in which robots learn to drive through a maze by evolution. Whoever rewards the way to the goal gets
-  stuck in front of a wall. Novelty search asks only for new places and arrives. MAP-Elites and two mixtures are there too.
-- **Coevolution:** a new lab in which two sides breed at the same time. Sorting networks are up against tests that try to break them, as with
-  Hillis in 1990, and hunters are up against prey. A table shows every hunter against every prey of all rounds.
-- **Learning classifier systems:** a new lab for learning with rules that can be read. In XCS and ZCS every rule is a box, and they compete for the places.
-  In another method whole lists breed. Detectors as in the immune system learn from normal examples only.
-- **Catastrophic forgetting:** a new lab. A network learns a curve piece by piece, or ten digits two at a time, and loses what it knew before. EWC, SI,
-  a full table of springs, LwF and a few kept examples stand against that, side by side.
-- **Adversarial examples:** a new lab. Small changes to a handwritten digit turn the answer of a network around, while you still see the same digit.
-  Five ways to find them stand beside pure chance, and a network that was hardened against them shows what that costs and where it does not help.
-- **Network pruning:** a new lab. Connections of a network that reads digits are cut away until it breaks, the smallest first, by the harm they
-  do, neuron by neuron or by chance. The lottery ticket is tried as well, and against another start it wins nothing here.
-- **MCMC sampling:** a new lab about Markov chain Monte Carlo, next to gradient descent. Walkers visit each place of a hill as often as it
-  is high. Their visits are held against the exact shares, also where a method fails and does not notice.
-- **Meta-learning (MAML):** a new lab. Networks practise on many waves, and then get five points of a new one. MAML, its short form and Reptile
-  look for a good place to begin. A click chooses where the new wave is measured.
-- **Active learning:** a new lab about active learning. The learner sees all points but has to ask for every colour. Where it asks well it needs
-  half as many answers, and where it is sure of something wrong it never finds out. A click asks a question of your own.
-- **Self-supervised learning:** a new lab about contrastive learning. A network sees two views of each digit and never its name, and still sorts them
-  into groups. Without the push everything falls onto one spot, and what the views leave out it does not learn to overlook.
-- **Knowledge distillation:** a new lab. A small network learns from how sure a large one is of every answer. With few pictures that helps, and a student
-  that has never seen a three reads most of them.
-- **Neural ODE and ResNet:** a new lab. A neural ODE carries points without a break until a line parts their colours, a residual
-  network does it in jumps. It shows what a flow cannot do in the plane, how one more direction helps, and what happens when
-  the steps of the training are too large.
-- **Double descent:** a new lab. Networks with 1 to 1000 neurons learn the same points. With as many weights as points
-  the error has a peak, and with many more it falls again (double descent). A penalty, an early end or an ordinary training
-  takes the peak away.
-- **Forecasting chaos (Lorenz):** a new lab. A drop of 300 nearly equal starts is torn apart on the butterfly of Lorenz, and two methods that were
-  never told the law foretell it from its past. It shows how little a more exact start buys, and what stays right in the end.
-- **Operator learning (DeepONet):** a new lab. Draw a push, and a DeepONet answers at once what follows from it, without any new training.
-  Beside it the best table of numbers and the most similar example, and a push that it has never seen anything like.
-- **PINN uncertainty:** a new lab. A physics-informed network draws how unsure it is, and chooses the place of the next
-  measurement, or you click on one. It shows how much a law is worth, that networks that agree can all be wrong, and what
-  happens when the law does not know everything.
-- **Cart-pole control:** a new lab. A network learns to hold a pole on a cart, once by following the slope through the physics and
-  once only by trying, beside the formula of control theory. All of them are pushed, and a map shows from where each can still
-  save the pole. Only the one that tries learns to swing it up.
-- **Physics-informed loss:** a new page on which the same network learns from measurements alone and from measurements and typed-in
-  equations, from the same first weights, on the same rows and with the same number of steps. The loss is a list of any
-  length: each term has a name, an equation, a weight and points of its own. The errors are measured where there were
-  measurements, in a gap, and behind the last one, against a solution no network has a part in. The network without
-  equations also comes in a careful version that chooses its own penalty and when to stop. It is not always better, but
-  the equations have to beat it, too. An experiment repeats this
-  for other numbers of measurements, more noise, other weights and wrong numbers in the equation.
-- **Equations of your own** can have functions of your own, such as `K(u) = k exp(u)`, short names, slopes of whole products,
-  a flow through an edge, and a push from outside out of a column of a table. The classical solver knows them too.
-- **Differential equations:** the solution a network is compared with is now calculated on several grids. If it still
-  changes from one to the next, the page says so instead of showing it. Before, a steep front (Burgers with a friction of
-  0.01) was off by up to 4.5 % where it is steepest, and a condition at the wrong edge gave a solution that does not exist. For laws such as
-  `u_t = u_x`, where everything moves to the left, the condition that is added now stands at the edge it comes in from.
 - **Lowest point:** with a table that is not standardized the search could miss it, for the neuron and for powers of x with
   a robust error or an L1 penalty. In 400 neurons with random settings and data 8 were wrong, now none.
-- **Checks from outside:** `docs/validation.md` says what the numbers are compared with, how far they are off, and what
-  has no reference yet. The tests measure it again and fail when the page is wrong.
+- **Bees Algorithm without scouts:** it ended with an error as soon as a patch was given up.
+- **Symbolic regression:** the error under the plot is called what it is, the mean absolute error.
+
+### Look and controls
+
+- **A new look for all pages:** still dark, with one lit picture in the middle, a typeface of its own, sliders like rulers and
+  balls with light and shadow that roll from step to step. Every picture has the same colours for the same things, and a lab says
+  in one line what its colours mean. Zooming is smoother, and paths keep their width on the screen.
+- **A light look as well:** the half filled circle beside **Tour** changes all pages from dark to light and back. The choice stays.
+  Dark is still the usual one. Every text that was measured in the light look reaches the contrast that is asked for reading (4.5 to 1).
+- **Height as a redshift:** the places far above the lowest cost are red, and the closer a place comes to it, the shorter the wave, over
+  orange, yellow, green and blue down to violet. Every surface shows the whole scale, in the dark and in the light look.
+- **In the light look heights go from yellow to dark red:** the lowest place of a surface is yellow like the bright heart of a nebula, and
+  the colour goes through orange to crimson with the height. The learning agent shows its values with the same colours. The walks have
+  colours there that stay apart from the ground, also for eyes that see red and green alike. The dark look keeps its purple.
+- **The redshift on more pages:** the columns of *Q-learning and SARSA* and the points of *Diffusion model* have the colours of the surfaces.
+- **Light and shadow on every surface:** a valley lies in the shade of its walls, both worked out from the heights themselves. A surface has
+  an edge and leaves a tinted shadow on the floor, and it hides its own folds, but never a path or a ball. The hills of *Generative adversarial network*, the
+  bowls of *Clustering* and the columns of *Q-learning and SARSA* are lit in the same way. A flat place keeps the exact colour of the scale.
+- **The run as a spectrum:** on *Optimizers on a cost surface* the player shows every optimizer as a strip, and each step has the colour of its
+  cost on the surface.
+- **Two typefaces:** STIX Two, made for scientific journals, sets titles, formulas, axes and captions. Barlow sets the controls and the
+  numbers. Both come with the app, so formulas look the same on every system.
+- **Numbers beside a step:** click the dot of a step, and its w0, w1 and cost stand beside it.
+- **Step by step:** every page with steps has buttons for one step back and one on, and no page begins to play by itself any more.
+  In **Log** a click on a row leads the picture to that step. Long walks can now be seen there as a whole.
+- **A plus in the picture** brings one more algorithm, model or surface in *Optimizers on a cost surface*, *Playground* and *Cost surface comparison*. Two
+  numbers can now compare four.
+- **What is this?** A small sign beside every slider, choice, switch and drawing field says in a sentence or two what it is and
+  what changes when it goes up or down. Every option of a list has its own words. It opens with the pointer, a key or a finger.
+- **Quieter info signs:** the sign beside a setting appears when the pointer is over its row or the keyboard reaches it. On a touch
+  screen it is always there, but faint.
+- **Terms of the literature on the surfaces:** iterate, trajectory, local model, gap to minimum and condition number κ, in place of ball, walk,
+  bowl, height above the minimum and length of the valley.
+
+### Finding one's way
+
+- **An introduction to scroll through:** a line learns from thirty points while one scrolls: a guess, its mistake, the surface of all
+  guesses, and the walk down it with different steps and algorithms. It is worked out on the page. The bare address leads there once.
+  Then it goes through all simulations, topic by topic, and says what a lab is. On a phone every part
+  is a page with its own picture: a swipe, or **Next**, brings the next one, and a run plays when its page arrives.
+- **A guide to all simulations:** ten chapters lead from the first step downhill to networks, evolution and laws of nature, in an order
+  where each part needs only the ones before it. An example opens with its part of the guide beside the picture. Most parts end
+  with a question to answer before looking, and a list at the end says where each word is explained. The text is short and technical, the chapters follow the order of
+  the ten steps, and the panel beside a picture marks the example that is open.
+- **A way from nothing:** the gallery begins with ten steps through the pages that are there, from walking downhill to a model of one's own.
+  Each has an example to open and one thing to look for, and every other page says after which step it is easy to follow.
+- **The tour waits:** a first visit shows a small note that there is a tour, in place of the tour itself. The note comes once.
+- **Categories:** the list of simulations can be narrowed to one of eleven categories, and the menu on every page is sorted in the same way.
+  The choice is part of the address. [docs/pages.md](docs/pages.md) lists and describes all pages by category.
+- **Established names for all pages:** every page, method, example and setting is called what the literature calls it, for example
+  *Q-learning and SARSA*, *Kalman and particle filters* or *Network pruning*. The texts on the pages are shorter and use the usual terms.
+  The addresses of the pages have not changed, so old links still work.
+- **No count of the simulations:** the pages and the README say what the simulations cover, not how many there are.
+- **A shorter README:** what the project is, how it is checked and how to run it. Everything else moved to `docs/pages.md`.
+- **Where the data come from:** the digits, the places in Berlin and the furs are named with their collectors and their terms, and
+  the page with all simulations says which version it is.
+
+### Speed
+
+- **The page on the internet opens at once:** what every page shows first was calculated beforehand by the same backend, so nobody
+  waits for Python before there is something to see. It comes behind the picture and calculates everything that is changed.
+- **Quicker without a server:** NumPy gets a fast matrix product and quicker loops in the browser. The digits come in a small file and no longer
+  with all of scikit-learn, which saves the six pages with digits a large download. The numbers stay the same up to rounding.
+- **Less to wait for:** a page reads only the lab it shows and no longer all of them, which matters most without a server,
+  where every page starts Python anew. A lab keeps its last runs, so going back to a method or an example takes no time.
 
 ## 0.2.0
 

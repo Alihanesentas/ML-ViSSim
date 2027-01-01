@@ -16,7 +16,13 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
 .folded .sheet { padding: 8px 16px; }
 .folded .sheet h2 { margin: 0; flex: none; }
 #small-formula { flex: 1; display: flex; align-items: center; gap: 28px; overflow-x: auto; scrollbar-width: none; cursor: pointer; font: 18px "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif; border-radius: var(--round); padding: 2px 10px; background: var(--page); min-height: 34px; }
-#small-formula > * { flex: none; }
+#small-formula > * { min-width: 0; display: flex; align-items: center; gap: 28px; overflow-x: auto; scrollbar-width: none; }
+#small-formula > * > * { flex: none; }
+#small-formula .line { display: flex; align-items: center; gap: .35em; }
+#small-formula .sign { color: var(--soft); }
+/* The model and its cost stand beside each other, whatever is open below. */
+#small-formula .of-model { flex: 0 1 auto; }
+#small-formula .of-cost { flex: 0 1 auto; margin-left: auto; padding-left: 20px; border-left: 1px solid var(--line); }
 .sheet .top svg { width: 17px; display: block; margin: auto; }
 .sheet textarea, .sheet input[type=text] { width: 100%; display: block; height: auto; min-height: 36px; padding: 8px 10px; resize: vertical; }
 .sheet .hint, .sheet .problem { margin: 0; overflow-wrap: anywhere; max-height: 3em; overflow-y: auto; }
@@ -84,6 +90,9 @@ main { grid-template: "setup bench bench" auto "setup stage facts" minmax(330px,
 .law-more { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; }
 .law-more label { display: flex; align-items: center; gap: 7px; color: var(--soft); font-size: 13px; }
 .law-more input { width: 66px; }
+#new-part { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+#spread > * + * { margin-top: 8px; }
+#new-part[hidden] { display: none; }
 #equations h3 { margin: 12px 0 8px; font-size: 13px; }
 #own-law .hint { margin: 6px 0 0; max-height: none; }
 

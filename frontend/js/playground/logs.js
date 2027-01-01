@@ -62,12 +62,13 @@ export function difference(before, now) {
   if (!same(before.law?.text, now.law?.text)) found.push(now.law ? "new equation" : "no equation");
   else if (before.formula !== now.formula) found.push("new formula");
   if (before.loss !== now.loss) found.push("new cost");
+  else if ((before.with_data ?? null) !== (now.with_data ?? null) && now.equations.length && before.equations.length) found.push(now.with_data ? "data term in the cost" : "no data term in the cost");
   if (!same(before.equations, now.equations) && same(before.law?.text, now.law?.text)) found.push("equations changed");
   const weights = Object.keys(now.weights).filter((name) => name in before.weights && before.weights[name] !== now.weights[name]);
   if (weights.length && before.formula === now.formula) found.push(weights.length > 4 ? "new initial weights" : some(weights.map((name) => `${name} = ${said(now.weights[name])}`)));
   if (!same(before.fixed, now.fixed)) { const held = now.fixed.filter((name) => !before.fixed.includes(name)), free = before.fixed.filter((name) => !now.fixed.includes(name)); found.push(held.length ? `${some(held)} fixed` : `${some(free)} trainable`); }
   if (!same(before.walkers, now.walkers)) found.push(before.walkers.length !== now.walkers.length || before.walkers.some((one, k) => one.algorithm !== now.walkers[k].algorithm) ? now.walkers.map((one) => one.algorithm).join(", ") : some(now.walkers.flatMap((one, k) => Object.entries(one.settings).filter(([name, value]) => before.walkers[k].settings[name] !== value).map(([name, value]) => `${name.replaceAll("_", " ")} ${said(value)}`))));
-  for (const [name, words] of [["steps", "steps"], ["l1", "penalty L1"], ["l2", "penalty L2"], ["batch", "batch size"], ["pieces", "time segments"]]) if (before[name] !== now[name]) found.push(`${words} ${said(now[name])}`);
+  for (const [name, words] of [["steps", "steps"], ["l1", "penalty L1"], ["l2", "penalty L2"], ["batch", "batch size"], ["pieces", "time segments"], ["clip", "gradient clipping"], ["patience", "early stopping after"]]) if (before[name] !== now[name]) found.push(`${words} ${said(now[name])}`);
   if (!same(before.data, now.data)) {
     const { data } = now, was = before.data;
     if (data.kind !== was.kind) found.push(data.kind === "table" ? "own table" : "generated data");

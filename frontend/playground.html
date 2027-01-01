@@ -92,11 +92,11 @@
       <textarea id="formula" class="as-text" rows="4" maxlength="4000" aria-label="The model as text" spellcheck="false" autocapitalize="off"></textarea>
       <div class="goal">
         <div class="switch" id="goals">
-          <label><input type="radio" name="goal" value="learn" checked><span>Fit data</span></label>
-          <label><input type="radio" name="goal" value="solve"><span>Solve an equation (PINN)</span></label>
+          <label><input type="radio" name="goal" value="learn" checked><span>Your model</span></label>
+          <label><input type="radio" name="goal" value="solve"><span>Network for an equation (PINN)</span></label>
           <label><input type="radio" name="goal" value="lowest"><span>Minimize a function</span></label>
         </div>
-        <select id="losses" aria-label="Cost per row"><option value="" disabled>Own cost</option></select>
+        <select id="losses" aria-label="Cost per row"><option value="" disabled>Own cost</option><option value="none" id="no-data" hidden>No data term, only the equations</option></select>
       </div>
       <div id="own-law" hidden>
         <label class="law"><span>Your differential equation, with its conditions on the lines below, if you know them</span>
@@ -117,9 +117,12 @@
         <input id="loss" class="as-text" type="text" aria-label="Cost per row as text" maxlength="1000" spellcheck="false" autocapitalize="off">
       </div>
       <div id="equations" hidden>
-        <h3>Terms of the loss</h3>
+        <h3 id="equations-name">Differential equation in the cost</h3>
         <div id="equation-list"></div>
-        <button type="button" id="add-equation">Add an equation or a condition</button>
+        <div id="new-part">
+          <input id="new-equation" type="text" aria-label="New equation or condition" placeholder="u'' + 0.6u' + 4u = 0 or u(0) = 1" maxlength="1000" spellcheck="false" autocapitalize="off" autocomplete="off">
+          <button type="button" id="add-equation">Add to the cost</button>
+        </div>
       </div>
       <p class="problem" id="problem" role="alert"></p>
       <p class="hint" id="read" role="status"></p>

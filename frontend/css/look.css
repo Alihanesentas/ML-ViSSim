@@ -67,7 +67,6 @@ h1, header h1 { font-size: 15px; }
 .pages details details summary { padding: 7px 14px; background: var(--field); color: var(--ink); }
 .pages details details[open] { padding: 0; }
 .pages details details[open] summary { background: var(--part-of); color: var(--ink); }
-.pages details details[open] summary small { color: inherit; }
 .pages details details a { padding: 5px 14px; }
 .pages details details a:hover { background: var(--field); text-decoration: none; }
 fieldset { margin: 0 -14px; padding: 0 14px 16px; }
@@ -235,8 +234,6 @@ body:has(> #index) > .top:not(:has(+ [hidden])) { min-height: 372px; }
 #index section { break-inside: avoid; margin: 0 0 14px; }
 #index h3 { margin: 0 0 3px; font: 600 15.5px/1.25 var(--large); letter-spacing: -.015em; }
 #index h3 a { font: inherit; }
-#index h3 small { white-space: nowrap; color: var(--soft); font: 400 13px/1 Barlow, sans-serif; }
-#index h3 a:is(:hover, :focus-visible) small { color: inherit; }
 /* Its headings are the categories already. */
 @media (min-width: 861px) { body:not(.in-pictures) #categories > a:not([data-category=""]) { display: none; } }
 #index a { display: block; margin: 0 -8px; padding: 2px 8px; color: var(--ink); font-size: 15px; line-height: 1.35; text-decoration: none; }
@@ -298,13 +295,6 @@ body:has(> #ruler) .number { padding: 10px 14px; background: var(--field); }
 #ruler button { width: 40px; background: none; }
 #ruler i { height: 3px; width: 14px; }
 #ruler [aria-current=true] i { width: 34px; }
-@media (max-width: 760px) {
-  #picture { inset: 0 0 46vh; border: 0; border-bottom: 2px solid var(--seam); }
-  body:has(> #ruler) > .top { right: 0; }
-  body:has(> #ruler) article { width: 100%; padding: 0 20px; }
-  article h1 { font-size: 42px; }
-  article h2 { font-size: 31px; }
-}
 
 /* ---- The playground: its bench is a panel too, and what is written stands in the dark */
 #bench { --page: var(--panel); background: var(--panel); }
@@ -388,7 +378,6 @@ article + article { border-top: 2px solid var(--seam); }
 #picture #fit { bottom: 84px; }
 #picture.on-data #fit { bottom: calc(50vh - min(28.5%, 44vh)); }
 article p i, article p var { font-family: var(--large); font-style: italic; }
-@media (max-width: 760px) { #caption { display: none; } #picture #who { left: 20px; bottom: 4px; } #picture #fit { bottom: 8px; } #picture.on-data #fit { bottom: 6%; } }
 
 /* ---- The dark look: settings stand on a line instead of in a box, and no key is brighter than the picture */
 :root:not([data-theme=light]) {

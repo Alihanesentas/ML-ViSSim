@@ -2,15 +2,40 @@ name: Scratch
 on: {push: {branches: ["scratch/lab-views"]}}
 permissions: {contents: read}
 jobs:
-  see:
+  desk:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
-    strategy: {fail-fast: false, matrix: {where: [raw], what: [prev4]}}
-    env: {BASE: "${{ matrix.where == 'raw' && 'https://raw.githack.com/Alihanesentas/ML-ViSSim/preview/all/' || format('https://rawcdn.githack.com/Alihanesentas/ML-ViSSim/{0}/', '882dcf4ad45bce4c87150b6753220fcfd58aaeae') }}"}
+    timeout-minutes: 15
+    strategy: {fail-fast: false, matrix: {file: [test_desk.py, test_desk_phone.py, test_playground_page.py]}}
+    defaults: {run: {working-directory: backend}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.13"}
-      - run: pip install -q playwright pillow
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
+      - run: pip install -q -r requirements-browser.txt pillow openpyxl pytest-timeout
       - run: playwright install --with-deps chromium --only-shell > /dev/null 2>&1
-      - run: python .github/${{ matrix.what }}.py
+      - run: pytest -q -rA --tb=short --timeout 240 tests/browser/${{ matrix.file }}
+  hand:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy: {fail-fast: false, matrix: {part: ["1", "2"]}}
+    env: {PART: "${{ matrix.part }}", BASE: "http://127.0.0.1:5011/"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
+      - run: pip install -q -r backend/requirements-browser.txt pillow
+      - run: playwright install --with-deps chromium --only-shell > /dev/null 2>&1
+      - run: |
+          (cd backend && nohup python app.py --quiet --port 5011 > /tmp/app.log 2>&1 &)
+          for k in $(seq 40); do curl -sf http://127.0.0.1:5011/playground.html > /dev/null && break; sleep 0.5; done
+          python .github/one.py
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults: {run: {working-directory: backend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
+      - run: pip install -q -r requirements-dev.txt pytest-xdist
+      - run: pytest -q -n 4 --tb=short tests/unit
