@@ -182,7 +182,8 @@ and the results are compared with other programs, published values and exact ans
 
 - **An introduction to scroll through:** a line learns from thirty points while one scrolls: a guess, its mistake, the surface of all
   guesses, and the walk down it with different steps and algorithms. It is worked out on the page. The bare address leads there once.
-  Then it goes through all simulations, topic by topic, and says what a lab is.
+  Then it goes through all simulations, topic by topic, and says what a lab is. On a phone every part
+  is a page with its own picture: a swipe, or **Next**, brings the next one, and a run plays when its page arrives.
 - **A guide to all simulations:** ten chapters lead from the first step downhill to networks, evolution and laws of nature, in an order
   where each part needs only the ones before it. An example opens with its part of the guide beside the picture. Most parts end
   with a question to answer before looking, and a list at the end says where each word is explained. The text is short and technical, the chapters follow the order of
