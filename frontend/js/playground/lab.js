@@ -206,18 +206,18 @@ function record() {
   clearTimeout(settling);
   const { state } = page, { result } = state;
   // What is changed afterwards, and may fail, is no part of this training, also if its picture is drawn again.
-  if (taken?.result !== result) taken = { result, plan: structuredClone(state.plan), sheet: state.table };
-  const { plan, sheet } = taken;
+  if (taken?.result !== result) taken = { result, plan: structuredClone(state.plan), sheet: state.table, board: { ...desk.board } };
+  const { plan, sheet, board } = taken;
   settling = setTimeout(function settled() {
     if (state.result !== result) return;
     if (document.body.hasAttribute("aria-busy")) { settling = setTimeout(settled, 300); return; }
-    const { data } = plan, own = data.kind === "table", { validation, share, added, ...made } = data, { table, model } = desk.board, valid = table?.valid;
+    const { data } = plan, own = data.kind === "table", { validation, share, added, ...made } = data, { table, model } = board, valid = table?.valid;
     page.acts.journal.add({
       plan, runs: result.runs, kind: result.kind?.name, exact: result.exact?.cost, table: own ? sheet : null,
-      data: { mark: markOf(own ? sheet.content : JSON.stringify(made)), name: own ? sheet.sheet?.title || "Own table" : result.task === false || !table ? "no data" : data.formula ? `y = ${data.formula}, noise ${data.noise}` : "points for the equation", train: table?.y.length ?? 0, valid: valid?.y.length ?? 0, test: desk.board.target && own ? table.fresh?.y.length ?? 0 : 0 },
+      data: { mark: markOf(own ? sheet.content : JSON.stringify(made)), name: own ? sheet.sheet?.title || "Own table" : result.task === false || !table ? "no data" : data.formula ? `y = ${data.formula}, noise ${data.noise}` : "points for the equation", train: table?.y.length ?? 0, valid: valid?.y.length ?? 0, test: board.target && own ? table.fresh?.y.length ?? 0 : 0 },
       searched: takeSearched(state, plan),
       // Only the validation rows speak for a model here. The test rows are left alone.
-      scores: result.runs.map((run) => { if (!valid || !desk.board.target) return {}; const { share: score } = goodness(valid.y, Array.from(said({ result }, run, run.path.length - 1).predict(valid.columns, valid.y.length), model.chance), model.classes); return { score: Number.isFinite(score) ? score : null, classes: model.classes }; }),
+      scores: result.runs.map((run) => { if (!valid || !board.target) return {}; const { share: score } = goodness(valid.y, Array.from(said({ result }, run, run.path.length - 1).predict(valid.columns, valid.y.length), model.chance), model.classes); return { score: Number.isFinite(score) ? score : null, classes: model.classes }; }),
     });
   }, 1200);
 }

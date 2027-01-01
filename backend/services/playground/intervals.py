@@ -39,7 +39,12 @@ def _some(rows: Rows) -> Rows:
     """Not more rows than needed, from everywhere: the end of a table may differ from its start."""
     if rows.size <= MOST:
         return rows
-    return rows.take(np.sort(np.random.default_rng(0).permutation(rows.size)[:MOST]))
+    order = np.random.default_rng(0).permutation(rows.size)
+    if fair_test.two_classes(rows.y):
+        # Both classes keep their share, and the rarer one at least a row.
+        order = order[np.argsort(rows.y[order], kind="stable")]
+        order = order[np.linspace(0, rows.size - 1, MOST).round().astype(int)]
+    return rows.take(np.sort(order[:MOST]))
 
 
 def _folds(model: OwnModel, learning, rows: Rows, seed: int) -> list[tuple]:

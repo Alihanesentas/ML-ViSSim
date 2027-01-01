@@ -25,14 +25,14 @@ export class Journal {
   constructor() {
     this.heard = new Set();
     this.#read();
-    // What another tab writes down is known here as well, or this one would write over it.
-    addEventListener("storage", ({ key }) => { if (key === KEY || key === TABLES) this.#read(); });
+    addEventListener("storage", ({ key }) => { if (key === KEY || key === TABLES) { this.#read(); for (const hear of this.heard) hear(); } });
   }
 
+  /** What is stored now. Another tab may have written something, so every change begins with this. What could not be stored stands only here. */
   #read() {
+    if (this.kept === false) return;
     this.entries = load(KEY, []).filter((one) => one?.id && one.plan && Array.isArray(one.runs));
     this.tables = load(TABLES, {});
-    for (const hear of this.heard) hear();
   }
 
   on(hear) { this.heard.add(hear); return () => this.heard.delete(hear); }
@@ -51,6 +51,7 @@ export class Journal {
 
   /** Puts down a training. The same one again is not another experiment: it says whether the result was the same. */
   add({ plan, runs, data, kind, exact, table, scores, searched }) {
+    this.#read();
     const own = planOfExperiment(plan), sign = markOf(JSON.stringify([own, data.mark])), before = this.entries.find((one) => one.sign === sign), ends = runs.map(({ cost }) => cost.at(-1));
     if (before) {
       if (searched) { before.searched = searched; this.#keep(); }
@@ -73,8 +74,8 @@ export class Journal {
     return entry;
   }
 
-  note(id, text) { const one = this.entries.find((other) => other.id === id); if (one) { one.note = text.trim().slice(0, 200); this.#keep(); } }
-  remove(ids) { this.entries = this.entries.filter(({ id }) => !ids.includes(id)); this.#keep(); }
+  note(id, text) { this.#read(); const one = this.entries.find((other) => other.id === id); if (one) { one.note = text.trim().slice(0, 200); this.#keep(); } }
+  remove(ids) { this.#read(); this.entries = this.entries.filter(({ id }) => !ids.includes(id)); this.#keep(); }
 }
 
 // ---- What an experiment says, for the table, the comparison and the files
@@ -130,7 +131,7 @@ export function bestOf(entries) {
   for (const some of groups.values()) { const able = some.filter((one) => Number.isFinite(by(one))); if (able.length > 1) best.add(able.reduce((a, b) => (by(b) < by(a) ? b : a)).id); }
   return best;
 }
-const groupOf = ({ data, plan, runs: [run] }) => JSON.stringify([data.mark, data.train, data.valid, plan.data.target, plan.data.seed, !!run.classes]);
+const groupOf = ({ data, plan, runs: [run] }) => JSON.stringify([data.mark, data.train, data.valid, plan.data.target, plan.data.seed, plan.data.share, !!run.classes]);
 
 /** The curves of the cost as a picture that fits into a page. */
 export function curvesOf(entries, width = 720, height = 220) {
