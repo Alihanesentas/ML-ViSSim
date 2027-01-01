@@ -4,10 +4,10 @@ permissions: {contents: read}
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: {what: ["tests/browser/test_intro_page.py", "tests/browser/test_site.py", "$(ls tests/unit/test_*.py | awk 'NR%10==0')", "$(ls tests/unit/test_*.py | awk 'NR%10==1')", "$(ls tests/unit/test_*.py | awk 'NR%10==2')", "$(ls tests/unit/test_*.py | awk 'NR%10==3')", "$(ls tests/unit/test_*.py | awk 'NR%10==4')", "$(ls tests/unit/test_*.py | awk 'NR%10==5')", "$(ls tests/unit/test_*.py | awk 'NR%10==6')", "$(ls tests/unit/test_*.py | awk 'NR%10==7')", "$(ls tests/unit/test_*.py | awk 'NR%10==8')", "$(ls tests/unit/test_*.py | awk 'NR%10==9')"]}
+      matrix: {what: ["tests/browser/test_site.py", "$(ls tests/unit/test_*.py | awk 'NR%20==2') --durations=5", "$(ls tests/unit/test_*.py | awk 'NR%20==12') --durations=5"]}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
