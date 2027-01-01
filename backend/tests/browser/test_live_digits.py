@@ -147,8 +147,8 @@ def test_the_page_places_new_rows_as_the_backend_does(bare, data):
     # The ties of a point add up to log2(k), as in the net that the backend lays out.
     np.testing.assert_allclose(tied.sum(axis=1), np.log2(K), atol=1e-6)
     np.testing.assert_allclose(tied[:, 0], 1)
-    wide = (d[:, 1:] - d[:, :1]) / -np.log(tied[:, 1:])
-    np.testing.assert_allclose(wide, np.broadcast_to(wide[:, :1], wide.shape), rtol=1e-4)
+    wide = (d[:, -1:] - d[:, :1]) / -np.log(tied[:, -1:])
+    np.testing.assert_allclose(tied, np.exp(-(d - d[:, :1]) / wide), atol=1e-9)
     between = (tied[..., None] * places[order]).sum(axis=1) / tied.sum(axis=1)[:, None]
     np.testing.assert_allclose([one["place"] for one in found], between, atol=1e-6)
     # What most of them are. Of two with as many votes the one that is nearer.
