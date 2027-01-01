@@ -18,7 +18,8 @@ ALL = {
 # Those that take the data of the desk, and an example that fits them.
 USES = (Path(__file__).parents[3] / "frontend/js/screens/uses.js").read_text("utf-8")
 ON_DATA = re.findall(r"(\w+): \"", re.search(r"const PAGES = \{(.+)\}", USES)[1])
-ALONE = [name for name in ALL if name not in ON_DATA]
+# The surfaces have a panel of their own for the numbers of a step: test_worked_panel.py
+ALONE = [name for name in ALL if name not in {*ON_DATA, "index", "race", "side"}]
 LAYOUT = "(name) => { desk.layout = { row: [name, 'maths'], sizes: [3, 2] }; }"
 # The steps of a simulation: how many there are, and the same bar moved to a part of them.
 COUNT = """(name) => {

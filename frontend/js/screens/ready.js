@@ -32,6 +32,8 @@ export const ready = {
     return { async show(board) {
       const { kind } = desk.settings, { held, table } = board, key = JSON.stringify([kind, held]);
       now = board;
+      // What was learned from another table has other columns.
+      if (table !== asked?.table) found = null;
       if (key === asked?.key && table === asked.table) return draw();
       const mine = ++turn, quick = !found || kind !== asked?.kind || table !== asked?.table;
       if (!quick) draw();

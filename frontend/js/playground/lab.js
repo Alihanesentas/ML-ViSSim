@@ -136,7 +136,7 @@ export function fitting(address) {
 export function visit(address) {
   const wanted = !alone && screenAt(address);
   if (!wanted) return false;
-  if (wanted.uses !== "data") { location.replace(address); return false; }
+  if (wanted.uses !== "data" || address.includes("#")) { location.replace(address); return false; }
   desk.dock.enlarge(desk.add(wanted.name, { settings: wanted.settings }).id);
   return true;
 }

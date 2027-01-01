@@ -4,7 +4,7 @@ import time
 
 import pytest
 from playwright.sync_api import expect
-from test_page import address, alone, browser, inside, ready, rest  # noqa: F401
+from test_page import address, alone, browser, ready, rest  # noqa: F401
 
 PHONE = {"viewport": {"width": 390, "height": 760}, "has_touch": True, "is_mobile": True}
 DESK = {"viewport": {"width": 1440, "height": 900}}
@@ -65,14 +65,12 @@ def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F81
     expect(page.locator("#way li")).to_have_count(10)
     page.wait_for_load_state("networkidle")  # the server does not like half a picture
     page.get_by_role("link", name="Introduction in ten steps").click()
-    # The lab shows every page of the way, and at the end it is its own turn.
-    here, wide = inside(page), page.viewport_size["width"]
-    way = here.locator(".way")
+    # Every page of the way comes with its own example, and at the end it is the turn of the lab.
+    here, wide = page, page.viewport_size["width"]
+    way = page.locator(".way")
     # Every example is opened once by somebody with a large window, the first three also on a phone.
     last = 10 if wide > 640 else 3
     for step in range(1, last + 1):
-        if step == 10:
-            here, way = page, page.locator(".way")
         expect(way).to_contain_text(f"Step {step} of 10")
         idle = (
             "!document.body.hasAttribute('aria-busy') && document.querySelector('#example option')"
