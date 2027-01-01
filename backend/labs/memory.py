@@ -283,7 +283,7 @@ def _learn(kind):
             if k in seen:
                 said, states = net.read(new_x)
                 # Reading the training signals overwrites them.
-                kept = None if net.cells[0] is None else [one[:1] for one in net.cells]
+                kept = None if net.cells[0] is None else [one[:1].copy() for one in net.cells]
                 error = float(((said.data - new_y)[:, begin:] ** 2).mean())
                 off = (said.data - new_y)[:, begin:]
                 math = _told(net, new_x, said.data, states, (off**2).sum(), error, off.size)
@@ -317,7 +317,7 @@ def _learn(kind):
                     BOX,
                     math,
                     partial(
-                        _at_moment, _still(net), new_x, said.data[0], new_y[0], states,
+                        _at_moment, _still(net), new_x, said.data[0].copy(), new_y[0], states[:1].copy(),
                         kept,
                     ),
                 )  # fmt: skip

@@ -65,3 +65,16 @@ def test_another_method_forgets_the_place(page, address):  # noqa: F811
     page.select_option("#method", "uphill")
     expect(page.locator("#asked")).to_be_hidden()
     expect(page.locator("#inspect")).to_have_attribute("aria-pressed", "false")
+
+
+def test_on_a_phone_the_key_and_the_chosen_place_fit(page, address):  # noqa: F811
+    page.set_viewport_size({"width": 412, "height": 915})
+    open_lab(page, address, "unusual")
+    page.get_by_role("button", name="Inspect").click()
+    expect(page.locator("#asked")).to_contain_text("Click to inspect")
+    press(page, 0.5, 0.4)
+    expect(page.locator("#asked.open")).to_be_visible()
+    for name in ("#inspect", "#asked"):
+        box = page.locator(name).bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= 412, name
+    assert page.evaluate("document.scrollingElement.scrollWidth") <= 412
