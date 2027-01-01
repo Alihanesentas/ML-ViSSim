@@ -49,7 +49,7 @@ export const training = {
           const { ground, runs, before } = now, walks = ground.whose.map(([old, k]) => (old ? { ...before[k], color: "--map" } : runs[k]));
           scene.names = [...(now.names ?? ["PC 1", "PC 2"]), "cost"];
           scene.setSurface(ground, { places: [], cost: Math.min(...ground.cost.flat()) }, null, true);
-          scene.setRuns(ground.ways.map((way, k) => { const { color, cost } = walks[k], none = cost.map(() => 0); return { ...way, color, cost, slope0: none, slope1: none, bare: true }; }));
+          scene.setRuns(ground.ways.map((way, k) => { const { color, cost, company } = walks[k], none = cost.map(() => 0); return { ...way, color, cost, company, slope0: none, slope1: none, bare: true }; }));
           scene.fills = phone.matches;
           if (!turned) scene.face();
         }

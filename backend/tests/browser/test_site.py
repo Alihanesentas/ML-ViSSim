@@ -14,11 +14,14 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, urljoin
 
+import numpy as np
 import pytest
 from playwright.sync_api import TimeoutError, expect, sync_playwright
 from test_page import SEEN, alone, inside
 
 from app import create_app
+from core.errors import InvalidInput
+from core.packing import unpacked
 from labs import LABS
 from services.borders.border_steps import METHODS
 
@@ -129,10 +132,20 @@ def same(a, b, close=1e-6, least=1e-9):
     if isinstance(a, float) or isinstance(b, float):
         alike = math.isclose(a, b, rel_tol=close, abs_tol=least)
     else:
-        alike = a == b
+        alike = a == b or (isinstance(a, str) and isinstance(b, str) and near(a, b, close, least))
     if not alike:
         print("Here they differ:", a, b)
     return alike
+
+
+def near(a, b, close, least):
+    """Whether two texts of packed numbers agree, as places of particles are sent."""
+    try:
+        one, other = unpacked(a), unpacked(b)
+    except (InvalidInput, ValueError):
+        return False
+    alike = {"rtol": close, "atol": least, "equal_nan": True}
+    return one.size == other.size > 0 and bool(np.allclose(one, other, **alike))
 
 
 def test_the_first_page_works_without_a_server(page, site):
@@ -218,6 +231,15 @@ WALK = {
 }
 
 
+OWN = {
+    "formula": "a + b*x",
+    "loss": "(p - y)^2",
+    "walkers": [{"algorithm": "LBFGS", "settings": {}}],
+    "data": {"formula": "1 + 2*x", "rows": 60, "validation": 0.2},
+    "steps": 20,
+}
+
+
 @pytest.mark.parametrize(
     ("path", "body"),
     [
@@ -259,6 +281,9 @@ WALK = {
         ("train_agent", {"rules": ["q", "sarsa", "expected"], "slip": 0.1, "episodes": 100}),
         ("run_simulation", WALK | {"start": "here"}),
         ("search_hyperparameter", {"model": "decision_tree", "data_id": "default_data"}),
+        ("search_trial", OWN | {"test": {"folds": 5, "rounds": 1, "starts": 1}}),
+        ("interval", OWN | {"level": 0.9, "held": {}}),
+        ("interval", OWN | {"level": 0.9, "held": {}, "way": "exact"}),
     ],
 )
 def test_the_answers_are_those_of_the_server(page, site, path, body):

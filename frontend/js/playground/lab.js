@@ -5,8 +5,11 @@ import { prepare } from "../core/neurons.js";
 import { $ } from "../core/page.js";
 import { cssColor, onTheme } from "../core/theme.js";
 import { Desk } from "../screens/desk.js";
-import { LAYOUTS, LOWEST, SOLVING } from "../screens/index.js";
+import { LAYOUTS, LOWEST, SCREENS, SOLVING } from "../screens/index.js";
+import { goodness } from "../screens/shared.js";
+import { markOf, planOfExperiment } from "./journal.js";
 import { screenAt } from "../screens/page.js";
+import { exampleFor } from "../screens/uses.js";
 import { phone } from "../screens/phone.js";
 import { summands, written } from "../core/algebra.js";
 import { backCloses } from "./back.js";
@@ -55,15 +58,16 @@ export function begin(given) {
   const acts = element("div", { id: "run-acts" }), seat = () => { if (phone.matches) { $("example-text").after(acts); acts.append(undo, stepIn); } else { acts.remove(); $("now").after(undo, stepIn); } };
   seat();
   phone.addEventListener("change", seat);
-  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { state.plan.screens = desk.layout; ways?.empty(!desk.dock.tree); page.remember(); }, troubled: () => troubled(), looked: () => { showBearer(settings("data-part")); opened(); } });
+  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { page.refresh(); state.plan.screens = desk.layout; ways?.empty(!desk.dock.tree); page.remember(); }, troubled: () => troubled(), looked: () => { showBearer(settings("data-part")); opened(); } });
   desk.request = page.asked;
   desk.acts = page.acts;
   ways = bringing(desk, page, { open: (id) => settings(id)(), taken: (name) => offer(name)() });
-  shelf = new Shelf(goods, desk, { data: ways.goods, example: page.example, fold: panels.fold("right"), taken: () => { if (matchMedia("(max-width: 1100px)").matches) panels.set("right", false); } });
-  logs = new Logs(below, { go: page.go, point: (id) => { const one = desk.open.find((other) => other.id === id); if (one?.aside) { logs.open("Checks"); return; } desk.point(id); }, restore: page.restore, fold: panels.fold("bottom") });
+  shelf = new Shelf(goods, desk, { data: ways.goods, example: page.example, algorithms: algorithms(), fold: panels.fold("right"), taken: () => { if (matchMedia("(max-width: 1100px)").matches) panels.set("right", false); } });
+  logs = new Logs(below, { go: page.go, point: (id) => { const one = desk.open.find((other) => other.id === id); if (one?.aside) { logs.open(one.kind.title); return; } desk.point(id); }, restore: page.restore, fold: panels.fold("bottom") });
   $("player").append(panels.foot({ left: [$("setup"), document.querySelector("#setup header")], right: [goods, goods.querySelector(".find")], bottom: [below, below.querySelector(".pane-head")] }));
   logs.onopen = () => { if (!panels.open("bottom")) panels.set("bottom", true); };
   desk.mount("checks", logs.panels.Checks);
+  desk.mount("experiments", logs.panels.Experiments);
   const bench = $("bench"), writing = () => !bench.classList.contains("folded");
   opened = backCloses([{ open: writing, close: () => $("fold").click() }, { open: () => ["left", "right", "bottom"].some((name) => panels.open(name)), close: () => panels.show("none") }, { open: () => !!desk.dock.full, close: () => desk.dock.enlarge(desk.dock.full) }], () => page.remember());
   $("small-formula").addEventListener("click", () => setTimeout(opened));
@@ -74,6 +78,12 @@ export function begin(given) {
   onTheme(() => { desk.put({ ...desk.board }); drawWay(); });
   new ResizeObserver(drawWay).observe($("way"));
   Object.assign(window, { desk, page });
+}
+
+/** The algorithms of the library: one that is dropped trains the model on the desk, beside those that do so already. */
+function algorithms() {
+  const begin = (name) => () => { page.addAlgorithm(name); desk.point((desk.open.find(({ kind }) => kind.name === "training") ?? desk.add("training")).id); };
+  return page.state.catalog.algorithms.filter((one) => one.any_count && one.name !== "OwnRule").map(({ name, label, family, description }) => ({ title: label, words: `algorithm optimizer ${family}`, about: description.split(/(?<=\.) /)[0], drop: begin(name) }));
 }
 
 /** Everything that somebody should look at, with where it comes from. */
@@ -95,7 +105,7 @@ function showBearer(toData) {
   const { seen, board, dock } = desk, line = $("bearer"), narrow = dock.narrow.matches, other = seen.map(({ source }) => source).find(({ kind }) => kind.whole), [only] = narrow ? seen : [];
   const kind = only && !ofModel(only.source) && !only.source.kind.reads ? (only.source.kind.whole ? "simulation" : board.table ? "data" : "") : "", rows = board.sheet?.sheet.rows.length ?? board.table?.y.length;
   let words = [], title = "";
-  if (kind === "simulation") [words, title] = [[only.source.host.querySelector("h2").textContent, "own example"], "It has its own example. Tap for all of its settings"];
+  if (kind === "simulation") [words, title] = [[only.source.host.querySelector("h2").textContent, only.source.kind.uses === "data" ? "your data" : "own example"], "Tap for all of its settings"];
   else if (kind === "data") [words, title] = [["Data", `${rows} rows, ${Object.keys(board.table.columns).length} features`], "Open the data in the settings"];
   else if (!narrow && other) { const names = [...new Set(seen.filter(({ source }) => ofModel(source)).map((one) => one.kind.title))]; words = ["", names.length ? `Shown in ${names.join(", ")}` : "Shown on no open screen"]; }
   const said = JSON.stringify([kind, words]);
@@ -113,16 +123,26 @@ function showBearer(toData) {
 
 export function layOut(plan) {
   if (alone) return;
-  const wanted = plan.screens && typeof plan.screens === "object" ? plan.screens : plan.law || plan.equations.length ? SOLVING : !plan.loss ? LOWEST : Object.values(LAYOUTS)[0];
+  const own = plan.screens && (typeof plan.screens === "object" || SCREENS.some(({ name }) => name === plan.screens)), wanted = own ? plan.screens : plan.law || plan.equations.length ? SOLVING : !plan.loss ? LOWEST : Object.values(LAYOUTS)[0];
   // Without sizes, the parts of a row are as wide as each other. The same desk stays as it is, with the view that somebody has chosen.
   const told = (node) => JSON.stringify(node, (_, part) => { const parts = part?.row ?? part?.column; return parts ? { ...part, sizes: parts.map((_, k) => part.sizes?.[k] ?? 1) } : part; });
   if (told(wanted) !== told(desk.layout)) desk.layout = structuredClone(wanted);
 }
 
-/** A simulation of the site, as large as the window. */
+/** Whether a screen shows the ground of the cost. It takes longer than the training itself, so nobody calculates it for nothing. */
+export const grounded = () => !desk || desk.open.some(({ kind }) => kind.takes.includes("training"));
+
+/** The example that a simulation of the site can begin with. Null if the address is none that the lab can show. */
+export function fitting(address) {
+  const wanted = screenAt(address);
+  return wanted?.uses === "data" ? exampleFor(wanted.name) : null;
+}
+
+/** A simulation of the site, as large as the window, on the data of the desk. One that has no use for them stays its own page. */
 export function visit(address) {
   const wanted = !alone && screenAt(address);
   if (!wanted) return false;
+  if (wanted.uses !== "data" || /[#&]/.test(address)) { location.replace(address); return false; }
   desk.dock.enlarge(desk.add(wanted.name, { settings: wanted.settings }).id);
   return true;
 }
@@ -165,12 +185,41 @@ export function showSheet() { if (!alone) desk.put({ sheet: page.state.plan.data
 
 /** The model as it stands goes into the history. What only belongs to the view does not count as a change. */
 function note() {
+  record();
   const { state } = page, { screens, show, sides, axes, mode, test, learns, spread, ...plan } = state.plan, [run] = state.result.runs;
   if (plan.data.kind === "table") plan.table = state.table?.mark ?? 0;
   const words = state.title ?? (state.earlier && pictured !== state.earlier ? state.earlier.label : undefined);
   state.title = null;
   pictured = state.earlier;
   logs.note({ sign: JSON.stringify(plan), plan: structuredClone(plan), full: structuredClone(state.plan), table: state.table, words, score: `cost ${short(run.cost.at(-1), 3)}` });
+}
+
+let settling, taken;
+/** How the settings were found, for the first experiment with them. Whoever changes something else first has not found it by the search. */
+function takeSearched(state, plan) {
+  const { searched, sign } = state.searched ?? {};
+  state.searched = null;
+  return sign === markOf(JSON.stringify(planOfExperiment(plan))) ? searched : null;
+}
+/** Puts a training down among the experiments, once nobody changes anything any more. */
+function record() {
+  clearTimeout(settling);
+  const { state } = page, { result } = state;
+  // What is changed afterwards, and may fail, is no part of this training, also if its picture is drawn again.
+  if (taken?.result !== result) taken = { result, plan: structuredClone(state.plan), sheet: state.table, board: { ...desk.board } };
+  const { plan, sheet, board } = taken;
+  settling = setTimeout(function settled() {
+    if (state.result !== result) return;
+    if (document.body.hasAttribute("aria-busy")) { settling = setTimeout(settled, 300); return; }
+    const { data } = plan, own = data.kind === "table", { validation, share, added, ...made } = data, { table, model } = board, valid = table?.valid;
+    page.acts.journal.add({
+      plan, runs: result.runs, kind: result.kind?.name, exact: result.exact?.cost, table: own ? sheet : null,
+      data: { mark: markOf(own ? sheet.content : JSON.stringify(made)), name: own ? sheet.sheet?.title || "Own table" : result.task === false || !table ? "no data" : data.formula ? `y = ${data.formula}, noise ${data.noise}` : "points for the equation", train: table?.y.length ?? 0, valid: valid?.y.length ?? 0, test: board.target && own ? table.fresh?.y.length ?? 0 : 0 },
+      searched: takeSearched(state, plan),
+      // Only the validation rows speak for a model here. The test rows are left alone.
+      scores: result.runs.map((run) => { if (!valid || !board.target) return {}; const { share: score } = goodness(valid.y, Array.from(said({ result }, run, run.path.length - 1).predict(valid.columns, valid.y.length), model.chance), model.classes); return { score: Number.isFinite(score) ? score : null, classes: model.classes }; }),
+    });
+  }, 1200);
 }
 
 /** What somebody has typed as a sum, term by term with its sign. */
@@ -229,9 +278,10 @@ export function showLab() {
   if (alone) return;
   if (!page.state.result.seen) return showFunction();
   const { state } = page, { result, plan } = state, { seen, runs, surface, before: old } = result, things = {}, { added = [], ...data } = plan.data;
-  const sign = JSON.stringify([data, seen.y.length, seen.y[0]]), columns = Object.keys(seen.columns);
+  const sign = JSON.stringify([data, state.asked.data.scaled, seen.y.length, seen.y[0]]), columns = Object.keys(seen.columns);
   // Other rows have nothing to compare with. A column more is not another table: whoever has chosen a row keeps it.
-  if (sign !== before) state.earlier = null;
+  if (sign !== before && !(state.earlier?.replaced && !state.earlier.shown)) state.earlier = null;
+  if (state.earlier?.replaced) state.earlier.shown = true;
   if (sign !== before || columns.length !== Object.keys(desk.board.table.columns).length) {
     const same = sign === before;
     before = sign;
@@ -240,18 +290,20 @@ export function showLab() {
   }
   const first = said({ result }, runs[0], 0).predict(seen.columns, seen.y.length);
   // A colour that says how far off a row is keeps its meaning over all steps.
-  const { earlier } = state;
+  const earlier = state.earlier?.replaced ? null : state.earlier;
   const model = { used: Object.keys(seen.columns).filter((name) => result.used.includes(name)), truth: result.truth, much: seen.y.reduce((most, v, i) => Math.max(most, Math.abs(v - first[i])), 0) / 2 || 1, color: runs[0].color,
     weights: [...result.learned, ...Object.keys(result.fixed)], off: plan.off ?? {}, earlier: earlier && { label: earlier.label, at: (step) => earlier.result.runs.map((run) => said(earlier, run, step)) },
     at: (step) => runs.map((run) => said({ result }, run, step)), before: (step) => earlier ? earlier.result.runs.map((run) => said(earlier, run, step)) : (plan.turn && step >= plan.turn.step ? old.map((run) => said({ result }, run, step)) : []) };
   // With y of only 0 and 1 the model says a chance, or a number that a cost with its own bend makes one of.
   model.classes = !result.solves && seen.y.every((v) => v === 0 || v === 1) && new Set(seen.y).size === 2;
-  const run = runs[0], cost = costOf(result), { inside } = result, equation = result.solves && inside && { ...inside, texts: result.equations.map(({ text }) => text), solution: result.solution };
+  const run = runs[0], cost = costOf(result), { inside } = result, equation = inside && { ...inside, texts: result.equations.map(({ text }) => text), solution: result.solution };
   const lossParts = summands(cost, cost.length - 1), typed = topTerms(plan.loss);
+  const { data: _, ...asked } = state.asked;
   Object.assign(model, {
+    sign: JSON.stringify(asked),
     // Where the first run ended, by name, for whoever wants to look closer at it.
     run, ended: Object.fromEntries(result.learned.map((name, i) => [name, run.path.at(-1)[i]])), last: run.path.length - 1, curves: runs.map(({ name, color, cost, valid }) => ({ name, color, cost, valid })), weightsAt: (step) => Object.fromEntries(result.learned.map((name, i) => [name, run.path[Math.min(step, run.path.length - 1)][i]])),
-    costs: run.cost, cost: (step) => ({ program: cost, kept: () => result.costs({ ...said({ result }, run, step).weights, ...seen.columns, y: seen.y }, seen.y.length) }),
+    exact: result.exact, kind: result.kind, same: result.same, costs: run.cost, cost: (step) => ({ program: cost, kept: () => result.costs({ ...said({ result }, run, step).weights, ...seen.columns, y: seen.y }, seen.y.length) }),
     // The penalties come last. If the others are as many as somebody has typed, each can go by itself.
     lossNames: () => lossParts.map(({ at, sign }, n) => { const penalty = n - (lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0)); return penalty < 0 ? { text: typed.length === n - penalty ? factorOf(typed[n]).whole : `${sign < 0 ? "-" : ""}${written(cost, at, sign < 0 ? 2 : 0)}` } : penalty === 0 && plan.l1 ? { text: "lambda*abs(w)", label: "penalty L1" } : { text: "lambda*abs(w)^2", label: "penalty L2" }; }),
     lossSwitch: (n) => { const own = lossParts.length - (plan.l1 ? 1 : 0) - (plan.l2 ? 1 : 0); return n >= own ? { [n === own && plan.l1 ? "l1" : "l2"]: 0 } : own > 1 && typed.length === own ? { loss: typed.filter((_, k) => k !== n).join(" ").replace(/^\+\s*/, "") } : null; },
@@ -260,14 +312,16 @@ export function showLab() {
       const { sign, much, rest } = factorOf(typed[n]);
       return { value: much, change: (v) => ({ loss: typed.map((one, k) => (k === n ? `${sign}${k ? " " : ""}${v} * ${rest}` : one)).join(" ").replace(/^\+\s*/, "") }) }; },
     chance: model.classes && isScore(cost) ? (v) => 1 / (1 + Math.exp(-v)) : (v) => v,
-    equation: equation && { run, names: inside.names, texts: equation.texts, weights: result.equations.map(({ weight }) => weight) },
+    equation: equation && { run, names: inside.names, texts: equation.texts, weights: result.equations.map(({ weight }) => weight),
+      // The term of the data and the penalties stand beside the equations. Only a model with a loss of its own can have the first.
+      data: plan.law || !plan.loss ? null : { text: plan.loss, on: result.both }, l1: plan.l1, l2: plan.l2 },
   });
   if (equation) {
     const laws = equation.kinds.flatMap((kind, k) => (kind === "law" ? [k] : [])), start = said({ result }, run, 0).weights, off = laws.flatMap((k) => [...equation.sides[k]({ ...start, ...seen.columns }, seen.y.length)]).filter(Number.isFinite), most = off.reduce((top, v) => Math.max(top, Math.abs(v)), 1e-9);
     equation.heights = [-1.1 * most, 1.1 * most];
     // There is no y. What the network says at the end tells how high the pictures have to be.
     const table = things.table ?? desk.board.table;
-    if (!result.each.some((_, k) => equation.kinds[k] === "measured")) { const end = said({ result }, run, run.path.length - 1).predict(seen.columns, seen.y.length); things.table = { ...table, y: Array.from(result.truth ? result.truth(seen.columns, seen.y.length) : end) }; }
+    if (result.solves && !result.each.some((_, k) => equation.kinds[k] === "measured")) { const end = said({ result }, run, run.path.length - 1).predict(seen.columns, seen.y.length); things.table = { ...table, y: Array.from(result.truth ? result.truth(seen.columns, seen.y.length) : end) }; }
   }
   desk.put({ ...things, equation: equation || null, target: !result.solves || null, rows: !result.solves || null, model, training: wayOf(result), sheet: plan.data.kind === "table" && state.table?.sheet ? state.table : null, ...now() });
   desk.looked();
@@ -281,7 +335,7 @@ export function showLab() {
 /** A function of the weights alone. It has no rows, so there is only its surface, its value and the way to its minimum. */
 function showFunction() {
   const { result, plan } = page.state, { runs } = result, [run] = runs, last = run.path.length - 1, named = (w) => Object.fromEntries(result.learned.map((name, i) => [name, w[i]]));
-  const model = { used: [], weights: [...result.learned, ...Object.keys(result.fixed)], off: plan.off ?? {}, color: run.color, run, last, costs: run.cost, ended: named(run.path[last]), weightsAt: (step) => named(run.path[Math.min(step, last)]),
+  const model = { exact: result.exact, used: [], weights: [...result.learned, ...Object.keys(result.fixed)], off: plan.off ?? {}, color: run.color, run, last, costs: run.cost, ended: named(run.path[last]), weightsAt: (step) => named(run.path[Math.min(step, last)]),
     classes: false, chance: (v) => v, at: (step) => runs.map((one) => said({ result }, one, step)), before: () => [] };
   before = null;
   page.state.earlier = null;
@@ -310,7 +364,7 @@ function showTurn() {
 function drawWay() {
   const { result } = page.state;
   if (!result) return;
-  const { pen, width, height } = prepare($("way")), { turn } = page.state.plan, faint = page.state.earlier?.result.runs ?? result.before, all = [...result.runs, ...faint].flatMap((one) => [...one.cost]).filter((v) => v > 0), low = Math.log(Math.min(...all)), high = Math.log(Math.max(...all));
+  const { pen, width, height } = prepare($("way")), { turn } = page.state.plan, faint = (page.state.earlier?.replaced ? null : page.state.earlier?.result.runs) ?? result.before, all = [...result.runs, ...faint].flatMap((one) => [...one.cost]).filter((v) => v > 0), low = Math.log(Math.min(...all)), high = Math.log(Math.max(...all));
   if (!width) return;
   const box = $("time").getBoundingClientRect(), own = $("way").getBoundingClientRect(), left = box.left - own.left, x = (k) => left + 2 + ((box.width - 4) * k) / result.last, foot = box.bottom - own.top - 7, tall = box.height - 14;
   for (const one of [...faint, ...result.runs]) {

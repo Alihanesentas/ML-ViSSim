@@ -65,6 +65,7 @@ class Lab:
         None  # how low and high a curve may be drawn, if it takes one
     )
     table: str = ""  # what a table of one's own has to hold, if the lab takes one
+    own: bool = False  # whether it can take the data from the desk of the playground
     equal: bool = True  # whether both directions of the picture have the same scale
     rules: bool = True  # whether numbers stand at its edges
 
@@ -124,6 +125,11 @@ def cells(values, box, **more) -> dict:
 
 def words(places, texts, **more) -> dict:
     return {"kind": "words", "at": _short(places), "texts": list(texts), **_all(more)}
+
+
+def of_desk(settings):
+    """The data that the lab gives this page: services/data/given.py. None if it stands alone."""
+    return getattr(settings, "given", None)
 
 
 def shown(count: int, most: int = 80) -> set[int]:

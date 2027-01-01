@@ -8,6 +8,7 @@ from core.errors import InvalidInput
 from core.packing import packed, unpacked
 from core.told import packed as short_math
 from models.denoiser import TIMES
+from services.data.given import given_in
 from services.data.letters import MOST_LETTERS
 from services.data.shapes import SHAPES, Shape
 from services.diffusion.diffusion_service import (
@@ -24,6 +25,7 @@ from services.diffusion.diffusion_service import (
 from services.diffusion.diffusion_trainings import DiffusionTrainings, Training
 
 MOST_STROKES, MOST_CORNERS, EDGE = 200, 3000, 2.6
+MOST_PLACES = 1000  # of a table, enough for the shape of its distribution
 MOST_NOISE_STEPS, MOST_POINTS = 200, 2000
 
 
@@ -161,7 +163,14 @@ def _plan(body: dict) -> Plan:
 
 
 def shape_of(body: dict, usual: str, thickness: float) -> Shape:
-    """The shape that was asked for."""
+    """The shape that was asked for, or the points of the desk."""
+    if own := given_in(body):
+        places = own.plane()
+        # From one end of the cloud to the other, so that neighbours in the list lie side by side.
+        _u, _size, ways = np.linalg.svd(places - places.mean(axis=0), full_matrices=False)
+        places = places[:MOST_PLACES][np.argsort(places[:MOST_PLACES] @ ways[0])].round(4)
+        thick = read.number(body, "thickness", thickness, 0, 0.5)
+        return Shape(name="own", noise=thick, cloud=tuple(map(tuple, places.tolist())))
     name = read.one_of(body, "shape", usual, SHAPES)
     # Text and drawing only count where they are used, so that they do not start a training.
     return Shape(

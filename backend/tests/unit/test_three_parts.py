@@ -154,7 +154,9 @@ def test_a_cross_validation_takes_the_same_rows_as_before(ask):
 def test_an_equation_has_nothing_to_validate(ask):
     law = [{"text": "diff(p, x) = -p", "weight": 1}, {"text": "at(p, x, 0) = 1", "weight": 1}]
     data = {"formula": "", "rows": 30, "columns": [{"name": "x", "low": 0, "high": 2}]}
-    answer = ask(formula="a * x + b * x^2 + c", equations=law, data=data | {"validation": 0.2})
+    answer = ask(
+        formula="a * x + b * x^2 + c", loss="", equations=law, data=data | {"validation": 0.2}
+    )
     assert answer.status_code == 200 and "valid" not in answer.get_json()
 
 

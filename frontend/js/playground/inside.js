@@ -145,7 +145,7 @@ function drawSteps(all, place) {
   ];
   if (run) {
     const total = run.cost[k], next = run.path[k + 1];
-    cards.push(card(`3. Mean of the squares: cost ${short(total, 3)}`, ...inside.names.map((name, n) => row(element("span", {}, element("i"), `${name}${equations[n].weight === 1 ? "" : ` ×${short(equations[n].weight, 3)}`}`), short(run.parts[n][k], 2), n))));
+    cards.push(card(`3. Mean of the squares: cost ${short(total, 3)}`, ...inside.names.map((name, n) => row(element("span", {}, element("i"), `${name}${equations[n].weight === 1 ? "" : ` ×${short(equations[n].weight, 3)}`}`), short(run.parts[n][k], 2), n)), ...(run.parts.length > inside.names.length ? [row("data term", short(run.parts.at(-1)[k], 2))] : [])));
     const moves = next ? learned.map((name, i) => [name, run.path[k][i], next[i]]).sort((p, q) => Math.abs(q[2] - q[1]) - Math.abs(p[2] - p[1])).slice(0, 4) : [];
     cards.push(card(next ? `4. ${run.name} updates the weights. Largest changes:` : "4. Last step: no further updates", ...moves.map(([name, from, to]) => row(formula(name), `${signed(from)} → ${signed(to)}`))));
   }

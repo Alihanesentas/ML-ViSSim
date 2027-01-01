@@ -9,6 +9,7 @@ from core.packing import packed, packed_bytes
 from core.told import packed as short_math
 from services.borders import border_steps as steps
 from services.borders.border_steps import Learner
+from services.data.given import Given
 from services.data.plane_data import SHAPES, make_points
 
 KINDS = {name: label for name, (label, _) in SHAPES.items()} | {"own": "Own points only"}
@@ -29,6 +30,7 @@ class Mix:
     seed: int = 0
     apart: float = 0.3  # share of the points that are kept for the test
     added: tuple[tuple[float, float, int], ...] = ()
+    given: Given | None = None  # rows of a table, in place of made ones
 
 
 @dataclass(frozen=True, eq=False)
@@ -41,7 +43,10 @@ class Classes:
 
 def make_classes(mix: Mix) -> Classes:
     x, y, test = np.empty((0, 2)), np.empty(0), np.empty(0, dtype=bool)
-    if mix.kind != "own":
+    if mix.given:
+        x, y = mix.given.classes()
+        y, test = y.astype(float), mix.given.held(mix.seed)
+    elif mix.kind != "own":
         made = make_points(mix.kind, mix.rows, mix.noise, mix.wrong, mix.seed)
         x, y = made.x, made.y
         test = np.arange(mix.rows) >= mix.rows - round(mix.apart * mix.rows)

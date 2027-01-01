@@ -70,9 +70,9 @@
  "playground.html?goal=solve": [
   ["catalog",null],
   ["set_up_equation",{"text":"u'' + 0.6u' + 4u = 0","neurons":8,"layers":1,"table":false,"columns":[{"name":"t","low":0,"high":6}]}],
-  ["read_model",{"formula":"h[i] = tanh(a[i]*t + b[i])\nu = sum(i, 1, 8, v[i]*h[i]) + c\nu","loss":"(p - y)^2 / 2","columns":["t"],"l1":0,"l2":0,"equations":[{"text":"diff(diff(u, t), t) + 0.6diff(u, t) + 4u = 0","weight":1},{"text":"at(u, t, 0) = 1","weight":10},{"text":"at(diff(u, t), t, 0) = 0","weight":10}]}],
-  ["run_playground",{"law":{"text":"u'' + 0.6u' + 4u = 0","neurons":8,"layers":1,"made":"u'' + 0.6u' + 4u = 0|8|1","unknowns":["u"],"notes":[],"touched":false},"constants":{},"equations":[{"text":"diff(diff(u, t), t) + 0.6diff(u, t) + 4u = 0","weight":1},{"text":"at(u, t, 0) = 1","weight":10},{"text":"at(diff(u, t), t, 0) = 0","weight":10}],"fixed":[],"axes":null,"steps":800,"pieces":1,"batch":0,"l1":0,"l2":0,"spread":2,"show":"inside","sides":null,"weights":{"v1":-0.822,"a1":0.568,"b1":-0.213,"v2":-0.077,"a2":-0.27,"b2":0.304,"v3":-0.44,"a3":-0.258,"b3":0.484,"v4":-0.259,"a4":0.706,"b4":-1.854,"v5":-0.192,"a5":0.553,"b5":-1.867,"v6":-0.112,"a6":0.522,"b6":-2.152,"v7":0.146,"a7":-0.718,"b7":3.498,"v8":0.369,"a8":0.251,"b8":-1.414,"c":0},"formula":"h[i] = tanh(a[i]*t + b[i])\nu = sum(i, 1, 8, v[i]*h[i]) + c\nu","loss":"(p - y)^2 / 2","walkers":[{"algorithm":"LBFGS","settings":{"memory":20}}],"data":{"kind":"made","formula":"","features":1,"rows":150,"noise":0,"noise_kind":"normal","growth":0,"outliers":0,"spacing":"uniform","gap":0,"related":0,"reach":3,"columns":[{"name":"t","low":0,"high":6}],"seed":0,"target":"","scaled":true,"share":0.2},"learns":true,"through":null,"ground":"way"}],
-  ["check_slope",{"data":{"kind":"made","formula":"","features":1,"rows":150,"noise":0,"noise_kind":"normal","growth":0,"outliers":0,"spacing":"uniform","gap":0,"related":0,"reach":3,"columns":[{"name":"t","low":0,"high":6}],"seed":0,"target":"","scaled":true,"share":0.2},"law":{"text":"u'' + 0.6u' + 4u = 0","neurons":8,"layers":1,"made":"u'' + 0.6u' + 4u = 0|8|1","unknowns":["u"],"notes":[],"touched":false},"constants":{},"equations":[{"text":"diff(diff(u, t), t) + 0.6diff(u, t) + 4u = 0","weight":1},{"text":"at(u, t, 0) = 1","weight":10},{"text":"at(diff(u, t), t, 0) = 0","weight":10}],"fixed":[],"axes":null,"steps":800,"pieces":1,"batch":0,"l1":0,"l2":0,"spread":2,"show":"inside","sides":null,"weights":{"v1":-0.822,"a1":0.568,"b1":-0.213,"v2":-0.077,"a2":-0.27,"b2":0.304,"v3":-0.44,"a3":-0.258,"b3":0.484,"v4":-0.259,"a4":0.706,"b4":-1.854,"v5":-0.192,"a5":0.553,"b5":-1.867,"v6":-0.112,"a6":0.522,"b6":-2.152,"v7":0.146,"a7":-0.718,"b7":3.498,"v8":0.369,"a8":0.251,"b8":-1.414,"c":0},"formula":"h[i] = tanh(a[i]*t + b[i])\nu = sum(i, 1, 8, v[i]*h[i]) + c\nu","loss":"(p - y)^2 / 2","walkers":[{"algorithm":"LBFGS","settings":{"memory":20}}],"learns":true}]
+  ["read_model",{"formula":"h[i] = tanh(a[i]*t + b[i])\nu = sum(i, 1, 8, v[i]*h[i]) + c\nu","loss":"","columns":["t"],"l1":0,"l2":0,"equations":[{"text":"diff(diff(u, t), t) + 0.6diff(u, t) + 4u = 0","weight":1},{"text":"at(u, t, 0) = 1","weight":10},{"text":"at(diff(u, t), t, 0) = 0","weight":10}]}],
+  ["run_playground",{"law":{"text":"u'' + 0.6u' + 4u = 0","neurons":8,"layers":1,"made":"u'' + 0.6u' + 4u = 0|8|1","unknowns":["u"],"notes":[],"touched":false},"constants":{},"equations":[{"text":"diff(diff(u, t), t) + 0.6diff(u, t) + 4u = 0","weight":1},{"text":"at(u, t, 0) = 1","weight":10},{"text":"at(diff(u, t), t, 0) = 0","weight":10}],"fixed":[],"axes":null,"steps":800,"pieces":1,"batch":0,"l1":0,"l2":0,"spread":2,"show":"inside","sides":null,"weights":{"v1":-0.822,"a1":0.568,"b1":-0.213,"v2":-0.077,"a2":-0.27,"b2":0.304,"v3":-0.44,"a3":-0.258,"b3":0.484,"v4":-0.259,"a4":0.706,"b4":-1.854,"v5":-0.192,"a5":0.553,"b5":-1.867,"v6":-0.112,"a6":0.522,"b6":-2.152,"v7":0.146,"a7":-0.718,"b7":3.498,"v8":0.369,"a8":0.251,"b8":-1.414,"c":0},"formula":"h[i] = tanh(a[i]*t + b[i])\nu = sum(i, 1, 8, v[i]*h[i]) + c\nu","loss":"","walkers":[{"algorithm":"LBFGS","settings":{"memory":20}}],"data":{"kind":"made","formula":"","features":1,"rows":150,"noise":0,"noise_kind":"normal","growth":0,"outliers":0,"spacing":"uniform","gap":0,"related":0,"reach":3,"columns":[{"name":"t","low":0,"high":6}],"seed":0,"target":"","scaled":true,"share":0.2},"learns":true,"through":null,"ground":"none"}],
+  ["check_slope",{"data":{"kind":"made","formula":"","features":1,"rows":150,"noise":0,"noise_kind":"normal","growth":0,"outliers":0,"spacing":"uniform","gap":0,"related":0,"reach":3,"columns":[{"name":"t","low":0,"high":6}],"seed":0,"target":"","scaled":true,"share":0.2},"law":{"text":"u'' + 0.6u' + 4u = 0","neurons":8,"layers":1,"made":"u'' + 0.6u' + 4u = 0|8|1","unknowns":["u"],"notes":[],"touched":false},"constants":{},"equations":[{"text":"diff(diff(u, t), t) + 0.6diff(u, t) + 4u = 0","weight":1},{"text":"at(u, t, 0) = 1","weight":10},{"text":"at(diff(u, t), t, 0) = 0","weight":10}],"fixed":[],"axes":null,"steps":800,"pieces":1,"batch":0,"l1":0,"l2":0,"spread":2,"show":"inside","sides":null,"weights":{"v1":-0.822,"a1":0.568,"b1":-0.213,"v2":-0.077,"a2":-0.27,"b2":0.304,"v3":-0.44,"a3":-0.258,"b3":0.484,"v4":-0.259,"a4":0.706,"b4":-1.854,"v5":-0.192,"a5":0.553,"b5":-1.867,"v6":-0.112,"a6":0.522,"b6":-2.152,"v7":0.146,"a7":-0.718,"b7":3.498,"v8":0.369,"a8":0.251,"b8":-1.414,"c":0},"formula":"h[i] = tanh(a[i]*t + b[i])\nu = sum(i, 1, 8, v[i]*h[i]) + c\nu","loss":"","walkers":[{"algorithm":"LBFGS","settings":{"memory":20}}],"learns":true}]
  ],
  "physics.html": [
   ["read_equations",{"text":"u'' + 0.6u' + 4u = 0\nu(0) = 1\nu'(0) = 0","columns":[{"name":"t","low":0,"high":6}]}],
@@ -95,26 +95,34 @@
   ["attention_choices",null],
   ["train_attention",{"task":"reverse","length":8,"symbols":8,"layers":1,"heads":2,"network":false,"steps":300,"width":32,"positions":true,"rate":0.003,"seed":0}],
   ["read_attention",{"id":"88479afaa06f8c7d","sequence":"badcafeh","off":[],"since":0}],
+  ["told_attention",{"id":"88479afaa06f8c7d","moment":36,"tokens":[1,0,3,2,0,5,4,7,8],"off":[]}],
   ["heads_attention",{"id":"88479afaa06f8c7d","moment":36}]
  ],
  "diffusion.html": [
   ["diffusion_choices",null],
   ["begin_diffusion",{"shape":"spiral","text":"HELLO","thickness":0.02,"rows":4000,"data_seed":0,"kind":"ddim","walk_steps":100,"points":1000,"walk_seed":1,"schedule":"linear","noise_steps":100,"layers":3,"neurons":64,"waves":3,"steps":3000,"batch":256,"rate":0.01,"seed":0,"drawing":[]}],
-  ["noise_diffusion",{"id":"3c87721f3150b2cd","points":1000}],
-  ["walk_diffusion",{"id":"3c87721f3150b2cd","moment":7,"kind":"ddim","walk_steps":100,"points":1000,"walk_seed":1}]
+  ["noise_diffusion",{"id":"00732c3a52c593a1","points":1000}],
+  ["walk_diffusion",{"id":"00732c3a52c593a1","moment":7,"kind":"ddim","walk_steps":100,"points":1000,"walk_seed":1}]
  ],
  "gan.html": [
   ["gan_choices",null],
   ["begin_gan",{"shape":"heart","text":"GAN","thickness":0.03,"loss":"classic","penalty":1,"momentum":0.5,"steps":2000,"batch":64,"seed":0,"noise":2,"g_layers":3,"g_neurons":48,"g_rate":0.001,"d_layers":3,"d_neurons":48,"d_waves":1,"d_rate":0.001,"d_steps":1,"drawing":[]}],
-  ["train_gan",{"id":"938187500d53a3ae","since":2000,"frames":20}],
-  ["train_gan",{"id":"938187500d53a3ae","since":2000,"frames":40}],
-  ["train_gan",{"id":"938187500d53a3ae","since":2000,"frames":60}],
-  ["train_gan",{"id":"938187500d53a3ae","since":2000,"frames":80}],
-  ["train_gan",{"id":"938187500d53a3ae","since":2000,"frames":100}],
-  ["train_gan",{"id":"938187500d53a3ae","since":2000,"frames":120}]
+  ["train_gan",{"id":"8cb84b8836c4ca09","since":2000,"frames":20}],
+  ["train_gan",{"id":"8cb84b8836c4ca09","since":2000,"frames":40}],
+  ["train_gan",{"id":"8cb84b8836c4ca09","since":2000,"frames":60}],
+  ["train_gan",{"id":"8cb84b8836c4ca09","since":2000,"frames":80}],
+  ["train_gan",{"id":"8cb84b8836c4ca09","since":2000,"frames":100}],
+  ["train_gan",{"id":"8cb84b8836c4ca09","since":2000,"frames":120}]
  ],
  "maze.html": [
   ["maze_choices",null],
   ["train_agent",{"kind":"rooms","size":11,"pits":3,"maze_seed":0,"changed":[],"slip":0,"goal":10,"pit":10,"cost":0.05,"rules":["q"],"rate":0.5,"discount":0.97,"guess":0,"explore":0.5,"explore_end":0.05,"decay":0.99,"episodes":300,"limit":300,"seed":0}]
+ ],
+ "playground.html?example=1": [
+  ["catalog",null],
+  ["read_model",{"formula":"a * sin(b * x)","loss":"(p - y)^2 / 2","columns":["x"],"l1":0,"l2":0,"equations":[]}],
+  ["run_playground",{"law":null,"constants":{},"equations":[],"fixed":[],"axes":["a","b"],"steps":200,"pieces":1,"batch":0,"l1":0,"l2":0,"spread":2,"show":"fit","sides":null,"weights":{"a":1,"b":0.5},"formula":"a * sin(b * x)","loss":"(p - y)^2 / 2","data":{"kind":"made","formula":"2 sin(1.7 x)","features":1,"rows":120,"noise":0.25,"noise_kind":"normal","growth":0,"outliers":0,"spacing":"uniform","gap":0,"related":0,"reach":3,"columns":null,"seed":0,"target":"","scaled":true,"share":0.2},"walkers":[{"algorithm":"Adam","settings":{"learning_rate":0.05}},{"algorithm":"ParticleSwarm","settings":{}}],"learns":true,"through":null,"ground":"way"}],
+  ["ready_rows",{"data":{"kind":"made","formula":"2 sin(1.7 x)","features":1,"rows":120,"noise":0.25,"noise_kind":"normal","growth":0,"outliers":0,"spacing":"uniform","gap":0,"related":0,"reach":3,"columns":null,"seed":0,"target":"","scaled":true,"share":0.2},"kind":"tree","held":{"x":0.481994315921104}}],
+  ["check_slope",{"data":{"kind":"made","formula":"2 sin(1.7 x)","features":1,"rows":120,"noise":0.25,"noise_kind":"normal","growth":0,"outliers":0,"spacing":"uniform","gap":0,"related":0,"reach":3,"columns":null,"seed":0,"target":"","scaled":true,"share":0.2},"law":null,"constants":{},"equations":[],"fixed":[],"axes":["a","b"],"steps":200,"pieces":1,"batch":0,"l1":0,"l2":0,"spread":2,"show":"fit","sides":null,"weights":{"a":1,"b":0.5},"formula":"a * sin(b * x)","loss":"(p - y)^2 / 2","walkers":[{"algorithm":"Adam","settings":{"learning_rate":0.05}},{"algorithm":"ParticleSwarm","settings":{}}],"learns":true}]
  ]
 }

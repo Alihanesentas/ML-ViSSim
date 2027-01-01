@@ -11,6 +11,9 @@ export function tell(equations, step = null) {
 }
 // The lab stands in another window and asks here.
 globalThis.told = () => now;
+// A page by itself folds them up below its results.
+const facts = self === top && document.getElementById("facts");
+if (facts) addEventListener("told", () => import("./math-beside.js").then(({ mathBeside }) => mathBeside(facts, globalThis.told)).catch(() => {}), { once: true });
 
 /** A line as the backend sends it, for a page that has the numbers of its steps already. */
 export const line = (text, value, given) => ({ text, value, given });

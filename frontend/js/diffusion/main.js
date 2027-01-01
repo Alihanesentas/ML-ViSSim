@@ -1,6 +1,7 @@
 // The page on which a diffusion model learns a shape and makes new points of it out of noise.
 import { ApiError, get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
+import { onContext } from "../core/context.js";
 import { WITHIN } from "../core/transport.js";
 import { Cloud, colours } from "./cloud.js";
 import { EXAMPLES, USUAL } from "./examples.js";
@@ -409,5 +410,6 @@ if (shared) state.drawing = recall(CONTROLS, state.plan, state.choices);
 sketch.strokes = state.drawing;
 showControls();
 connect();
+onContext(() => learn());
 learn();
 offerTour("diffusion", TOUR, !shared);

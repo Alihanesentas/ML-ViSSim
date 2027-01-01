@@ -18,6 +18,7 @@ from labs.lab import (
     dots,
     lines,
     number,
+    of_desk,
     percent,
     words,
 )
@@ -109,6 +110,9 @@ class Data:
 
     def __init__(self, s):
         self.true = self.terms = None
+        if of_desk(s):
+            self._own([(name, of_desk(s).x[:, k]) for k, name in enumerate(of_desk(s).names)])
+            return
         if s.table or s.law == "furs":
             years = ("Year", np.arange(1900.0, 1921))
             furs = [years, *((name, np.array(one, float)) for name, one in FURS.items())]
@@ -584,4 +588,5 @@ LAW = Lab(
     ),
     equal=False,
     table="A time column and up to three measured columns. Where the time jumps back, a new trajectory begins. The table stays on your computer.",
+    own=True,
 )  # fmt: skip

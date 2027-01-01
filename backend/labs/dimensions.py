@@ -3,10 +3,24 @@
 import numpy as np
 
 from core.told import equation, inside, largest, line, note, terms
-from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, number, percent, shown
+from labs.lab import (
+    Choice,
+    Dial,
+    Example,
+    Frame,
+    Lab,
+    Method,
+    dots,
+    lines,
+    number,
+    of_desk,
+    percent,
+    shown,
+)
 
 BOX = (-1.15, -1.15, 1.15, 1.15)
 KEPT = 10  # neighbours for the measure
+MOST_GIVEN = 500  # rows of a table
 KINDS = {
     "blobs": "Five clusters in 10D",
     "roll": "Swiss roll (3D)",
@@ -17,6 +31,15 @@ KINDS = {
 
 def make(s):
     """The points and their colours: a group for each, or a place along the sheet."""
+    if of_desk(s):
+        x = of_desk(s).x[:MOST_GIVEN]
+        x = (x - x.mean(axis=0)) / np.where(x.std(axis=0) > 0, x.std(axis=0), 1)
+        y = of_desk(s).answer[:MOST_GIVEN]
+        if not y.size:
+            return x, {"color": np.zeros(len(x), int)}
+        if len(set(y.tolist())) <= 6:
+            return x, {"color": np.unique(y, return_inverse=True)[1]}
+        return x, {"shade": (y - y.min()) / np.ptp(y)}
     rng = np.random.default_rng(s.data_seed)
     n = s.rows
     if s.kind == "blobs":
@@ -613,4 +636,5 @@ DIMENSIONS = Lab(
             {"kind": "roll", "noise": 0.02},
         ),
     ),
+    own=True,
 )

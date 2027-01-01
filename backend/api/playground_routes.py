@@ -8,7 +8,17 @@ from core.errors import InvalidInput
 from core.packing import packed
 from services.equations.reference import NoReference, solve
 from services.equations.set_up import set_up
-from services.playground import checks, fair_test, own_data, ready_models, trust, views, walks
+from services.playground import (
+    checks,
+    fair_test,
+    intervals,
+    kinds,
+    own_data,
+    ready_models,
+    trust,
+    views,
+    walks,
+)
 from services.playground.own_model import Formulas, OwnModel
 
 MOST_WALKERS = 4
@@ -17,6 +27,8 @@ MOST_STEPS = 2000
 SHOWN_ROWS = 600
 MOST_EQUATIONS = 16
 MOST_PIECES = 10
+# A trial of a search trains once for each fold.
+MOST_FOLDS = 10
 
 
 def _plain(value) -> bool:
@@ -93,8 +105,9 @@ def _given(body: dict, known=None) -> tuple[own_data.Rows, own_data.Rows]:
 
 def _given_parts(body: dict, known=None):
     given = read.table(body, "data")
-    # An equation is asked at places, not learned from rows, so there is nothing to validate.
-    share = 0 if body.get("equations") else read.number(given, "validation", 0, 0, 0.5)
+    # Without a loss an equation is asked at places, not learned from rows, so nothing validates it.
+    alone = body.get("equations") and not read.optional_text(body, "loss")
+    share = 0 if alone else read.number(given, "validation", 0, 0, 0.5)
     seed = read.whole_number(given, "seed", 0, 0, 2**31 - 2)
     if read.one_of(given, "kind", "made", ("made", "table")) == "table":
         return own_data.parts_of_table(
@@ -152,7 +165,7 @@ def _formulas(body: dict, columns: tuple[str, ...]) -> Formulas:
         (read.text(one, "text"), read.number(one, "weight", 1, 0, 1e6))
         for one in _objects(body, "equations", MOST_EQUATIONS)
     )
-    loss = "" if equations else read.optional_text(body, "loss")
+    loss = read.optional_text(body, "loss")
     return Formulas(read.text(body, "formula"), loss, columns, *penalties, equations)
 
 
@@ -168,7 +181,8 @@ def _model(body: dict, columns: tuple[str, ...]) -> tuple[OwnModel, np.ndarray]:
     if not learned:
         raise InvalidInput("At least one weight has to be trained")
     fixed = {name: value for name, value in first.items() if name not in learned}
-    return OwnModel(formulas, learned, fixed), np.array([first[name] for name in learned])
+    clip = read.number(body, "clip", 0, 0, 1e6)
+    return OwnModel(formulas, learned, fixed, clip), np.array([first[name] for name in learned])
 
 
 def _growing(body: dict, model: OwnModel) -> tuple[str | None, walks.Growing | None]:
@@ -193,11 +207,22 @@ def _axes(body: dict, learned: tuple[str, ...]) -> tuple[int, int] | None:
 
 
 def _all_rows(body: dict) -> own_data.Rows:
-    """The rows of a test. Of a table all of them, also those that are held back while building."""
+    """The rows to choose a model with: those for training and validation, never the test rows."""
+    return _chosen_and_held(body)[0]
+
+
+def _chosen_and_held(body: dict) -> tuple[own_data.Rows, own_data.Rows]:
+    """The rows to choose a model with, and those for the test at the end. None has a scale yet."""
     given = read.table(body, "data")
-    if given.get("kind") == "table":
-        return fair_test.whole_table(read.text(given, "content"), read.text(given, "target"))
-    return _data(body | {"data": given | {"validation": 0}})[0]
+    if given.get("kind") != "table":
+        seen, new = _data(body | {"data": given | {"validation": 0}})
+        return seen, new
+    rows = fair_test.whole_table(read.text(given, "content"), read.text(given, "target"))
+    share = read.number(given, "share", 0.2, 0.05, 0.5)
+    seed = read.whole_number(given, "seed", 0, 0, 2**31 - 2)
+    held, rest = own_data.held_back(rows.size, share, seed)
+    # In the order of the table, for a split that goes on in time.
+    return rows.take(np.sort(rest)), rows.take(np.sort(held))
 
 
 def _test(body: dict) -> fair_test.Test:
@@ -215,9 +240,10 @@ def _test(body: dict) -> fair_test.Test:
     )
 
 
-def _learning(body: dict) -> tuple:
+def _learning(body: dict, rows: own_data.Rows | None = None) -> tuple:
     """Rows, test, splits and model, and how the model learns: algorithm, start, steps, batch."""
-    rows, test = _all_rows(body), _test(body)
+    given, test = rows, _test(body)
+    rows = given or _all_rows(body)
     model, start = _model(body, tuple(rows.columns))
     first = _objects(body, "walkers", MOST_WALKERS)[:1]
     if not first:
@@ -229,7 +255,8 @@ def _learning(body: dict) -> tuple:
     work = steps * test.starts * (rows.size + walks.EXTRA) * model.formulas.work
     if work > walks.MOST_WORK:
         raise InvalidInput("This is too much work: use fewer steps, starts or rows")
-    cuts = fair_test.splits(rows.y, test)
+    # Whoever brings the rows also splits them.
+    cuts = [] if given else fair_test.splits(rows.y, test)
     return rows, test, cuts, model, (lambda: kind(settings), start, steps, batch)
 
 
@@ -394,7 +421,7 @@ def create_playground_api() -> Blueprint:
         body = read.json_body()
         rows, test = _all_rows(body), _test(body)
         model, _start = _model(body, tuple(rows.columns))
-        if not model.formulas.uses_y or model.formulas.equations:
+        if not model.formulas.uses_y or not model.formulas.fits:
             raise InvalidInput("Only a model that learns y from data can be tested")
         classes, columns = fair_test.two_classes(rows.y), len(rows.columns)
         cuts = fair_test.splits(rows.y, test)
@@ -431,6 +458,95 @@ def create_playground_api() -> Blueprint:
             *(fair_test.timed(fair_test.ready, name, rows, cut, split, test) for name in names),
         ]
         return jsonify({"models": told, "seen": len(cut[0]), "unseen": cut[1].tolist()})
+
+    @api.post("/search_trial")
+    def search_trial():
+        """One set of hyperparameters, measured on every fold. The test rows take no part."""
+        rows, test, cuts, model, learning = _learning(read.json_body())
+        if len(cuts) > MOST_FOLDS:
+            raise InvalidInput(f"A trial is measured on at most {MOST_FOLDS} folds")
+        ends = [fair_test.own(model, *learning, rows, cut, k, test) for k, cut in enumerate(cuts)]
+        return jsonify(
+            {
+                "errors": [one["error"] for one in ends],
+                "moving": sum(one.get("moving", False) for one in ends),
+                "rows": rows.size,
+                "classes": fair_test.two_classes(rows.y),
+            }
+        )
+
+    @api.post("/interval")
+    def interval():
+        """How sure the model is: an interval around it, or how often its chances come true.
+
+        It learns from the training rows alone. The validation rows say whether it keeps its word.
+        """
+        body = read.json_body()
+        seen, valid, new = _given_parts(body)
+        _rows, _test, _cuts, model, learning = _learning(body | {"test": {}}, seen)
+        level = read.number(body, "level", 0.9, 0.5, 0.99)
+        loss = read.text(body, "loss")
+        if fair_test.two_classes(seen.y):
+            chance = (
+                (lambda p: 1 / (1 + np.exp(-p)))
+                if (kinds.loss_kind(model.formulas, loss) == "logistic")
+                else (lambda p: p)
+            )
+            return jsonify({"chances": intervals.calibration(model, learning, seen, chance)})
+        if kinds.loss_kind(model.formulas, loss) == "logistic":
+            raise InvalidInput("The training rows need both classes, 0 and 1")
+        kind = kinds.kind_of(model, loss)
+        plain = not (model.formulas.l1 or model.formulas.l2 or model.formulas.equations)
+        squared = kinds.loss_kind(model.formulas, loss) == "squared"
+        able = bool(kind and kind["linear"] and plain and squared)
+        ways = ["cross", "exact"] if able else ["cross"]
+        way = read.one_of(body, "way", "cross", ("cross", "exact"))
+        if way not in ways:
+            raise InvalidInput(
+                "The formula needs a model that is linear in its weights, with the squared error "
+                "alone as its cost"
+            )
+        band = (
+            intervals.exact(model, seen, level)
+            if way == "exact"
+            else intervals.cross(model, learning, seen, level)
+        )
+        at = read.table(body, "held")
+        held = {name: read.number(at, name, 0, -1e13, 1e13) for name in seen.columns}
+        # New rows from a formula cost nothing. Those of a table are kept for the end.
+        made = read.table(body, "data").get("kind") != "table"
+        check = valid or (new if made else None)
+        # The new rows have no outliers, whatever the training rows have.
+        clean = (
+            made and not valid and read.number(read.table(body, "data"), "outliers", 0, 0, 0.5) > 0
+        )
+        return jsonify(
+            {
+                "along": intervals.along(band, seen, held),
+                "ways": ways,
+                "holds_for": band.sure,
+                "check": intervals.covered(band, check) | {"clean": clean} if check else None,
+                "rows": seen.size,
+            }
+        )
+
+    @api.post("/final_test")
+    def final_test():
+        """The chosen models on the test rows, learned from all others. To be asked once, at the
+        end: whoever goes on choosing by these errors has no test rows any more."""
+        body = read.json_body()
+        rows, test, _cuts, model, learning = _learning(body)
+        _rows, held = _chosen_and_held(body)
+        names = body.get("rivals")
+        if not isinstance(names, list) or not all(n in ready_models.READY for n in names):
+            raise InvalidInput(f"rivals must be a list of {', '.join(ready_models.READY)}")
+        whole = fair_test.beside(rows, held)
+        cut = np.arange(rows.size), np.arange(rows.size, whole.size)
+        told = [
+            fair_test.timed(fair_test.own, model, *learning, whole, cut, 0, test),
+            *(fair_test.timed(fair_test.ready, name, whole, cut, 0, test) for name in names),
+        ]
+        return jsonify({"models": told, "seen": rows.size, "unseen": held.size})
 
     @api.post("/watch_model")
     def watch_model():
@@ -509,7 +625,10 @@ def create_playground_api() -> Blueprint:
         steps = read.whole_number(body, "steps", 300, 1, MOST_STEPS)
         batch = read.whole_number(body, "batch", 0, 0, own_data.MOST_ROWS)
         begins, growing = _growing(body, model)
-        found = walks.run(model, seen, new, chosen, start, steps, batch, growing, valid=valid)
+        patience = read.whole_number(body, "patience", 0, 0, MOST_STEPS)
+        found = walks.run(
+            model, seen, new, chosen, start, steps, batch, growing, valid=valid, patience=patience
+        )
         before, turn = [], read.table(body, "turn")
         if turn:
             # The walks as they would have gone on stay in the answer, to compare with.
@@ -539,6 +658,7 @@ def create_playground_api() -> Blueprint:
                         if name in values
                     },
                     valid,
+                    patience,
                 ),
             )
         axes, paths = _axes(body, model.learned), [one["path"] for one in found]
@@ -549,8 +669,10 @@ def create_playground_api() -> Blueprint:
         # If all of them ran away, the first step alone says how wide the picture is.
         near = [one["path"] for one in found if one["stop"] != "diverged"] or [paths[0][:2]]
         # Two weights are a plane already. More of them have one in which most of the way lies.
-        whole = read.one_of(body, "ground", "weights", ("weights", "way")) == "way"
-        if whole and len(model.learned) > 2 and calm is not None:
+        whole = read.one_of(body, "ground", "weights", ("weights", "way", "none"))
+        if whole == "none":
+            surface = axes = None
+        elif whole == "way" and len(model.learned) > 2 and calm is not None:
             old = [one["path"] for one in before if one["stop"] != "diverged"]
             surface, axes = views.along_the_way(model, seen, near + old, paths[calm][-1]), None
             surface["whose"] = [
@@ -561,21 +683,36 @@ def create_playground_api() -> Blueprint:
             ]
         else:
             surface = walks.cut(model, seen, through, axes, near) if axes else None
+        if surface and "directions" in surface:
+            ways, home = np.array(surface["directions"]).T, paths[calm][-1]
+
+            def onto(w):
+                return (w - home) @ ways
+        elif surface:
+
+            def onto(w):
+                return w[:, list(axes)]
+        else:
+            onto = None
         ends = [walks.goodness(model, new, path[-1]) for path in paths]
         solves = bool(model.formulas.equations)
         signs = [trust.signs(model, seen, new, path[-1]) if solves else None for path in paths]
         explained = model.formulas.explain()
+        kind = kinds.kind_of(model, read.optional_text(body, "loss"))
         return jsonify(
             {
                 "learned": list(model.learned),
                 "fixed": model.fixed,
                 "reading": explained,
+                "kind": kind,
+                "exact": kinds.exact(model, seen),
+                "same": ["linear"] * kinds.same_as_linear(model, kind, tuple(seen.columns)),
                 "inside": model.formulas.inside(),
                 "begins": begins,
                 "grown": growing.ends(steps) if growing else None,
                 "runs": [
                     one | {"good": g, "trust": s}
-                    for one, g, s in zip(walks.told(found), ends, signs, strict=True)
+                    for one, g, s in zip(walks.told(found, onto), ends, signs, strict=True)
                 ],
                 "before": [{"path": packed(one["path"]), "cost": one["cost"]} for one in before],
                 "rows": seen.size,

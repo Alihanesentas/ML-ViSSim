@@ -1,6 +1,7 @@
 // The page on which two networks play against each other: one makes points, the other judges them.
 import { ApiError, get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
+import { onContext } from "../core/context.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { EXAMPLES, USUAL } from "./examples.js";
@@ -321,5 +322,6 @@ if (shared) state.drawing = recall(CONTROLS, state.plan, state.choices);
 sketch.strokes = state.drawing;
 showControls();
 connect();
+onContext(() => learn());
 learn();
 offerTour("two-rivals", TOUR, !shared);

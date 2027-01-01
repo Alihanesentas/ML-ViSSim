@@ -3,7 +3,20 @@
 import numpy as np
 
 from core.told import equation, largest, line
-from labs.lab import Choice, Dial, Example, Frame, Lab, Method, cells, dots, lines, percent, shown
+from labs.lab import (
+    Choice,
+    Dial,
+    Example,
+    Frame,
+    Lab,
+    Method,
+    cells,
+    dots,
+    lines,
+    of_desk,
+    percent,
+    shown,
+)
 
 R = 2.0
 BOX = (-R, -R, R, R)
@@ -11,10 +24,14 @@ SIDE = 48
 LINE = (np.arange(SIDE) + 0.5) / SIDE * 2 * R - R
 GRID = np.stack([one.ravel() for one in np.meshgrid(LINE, LINE[::-1])], axis=1)
 EULER = 0.5772156649015329
+MOST_GIVEN = 500  # rows of a table
 
 
 def make(s):
-    """The points, and which of them were thrown in from anywhere."""
+    """The points, and which of them were thrown in from anywhere. Of a table nobody knows."""
+    if of_desk(s):
+        x = of_desk(s).plane(1.7)[:MOST_GIVEN]
+        return x, np.zeros(len(x), bool)
     rng, count = np.random.default_rng(s.data_seed), s.rows
     side = np.arange(count) % 2
     if s.shape == "clouds":
@@ -44,8 +61,9 @@ def _frames(s, x, odd, steps):
         found = strange >= limit
         # Blue is usual, orange is strange, and nothing is where it cannot decide.
         wide = max(np.quantile(np.abs(plane - limit), 0.8), 1e-12)
-        right = int((found & odd).sum())
-        score = order(strange, odd)
+        right, known = int((found & odd).sum()), bool(odd.any())
+        score = order(strange, odd) if known else None
+        rows = [f"{k + 1}" for k in np.argsort(-strange)[:5]]
         yield Frame(
             step,
             say,
@@ -60,13 +78,19 @@ def _frames(s, x, odd, steps):
             [
                 (percent(score), "ROC AUC"),
                 (f"{right} of {int(odd.sum())}", "anomalies detected"),
-            ],
-            {"ROC AUC": {"this method": score, "random": 0.5}},
+            ] if known else [(str(int(found.sum())), f"of {len(x)} rows flagged")],
+            {"ROC AUC": {"this method": score, "random": 0.5}} if known
+            else {"score of the most anomalous row": float(strange.max())},
             {"Flagged": f"{int(found.sum())} points", "False positives": str(int((found & ~odd).sum())),
-             **facts},
+             **facts} if known else {"Highest scores, by row": ", ".join(rows), **_usable(facts)},
             BOX,
-            [*math, _sorted(strange, odd, score)],
+            [*math, _sorted(strange, odd, score)] if known else math,
         )  # fmt: skip
+
+
+def _usable(facts: dict) -> dict:
+    """Without known anomalies there is no mean over them."""
+    return {name: value for name, value in facts.items() if "anomalies" not in name}
 
 
 def _sorted(strange, odd, score):
@@ -130,7 +154,7 @@ def forest(s):
                 f"Tree {tree} splits the plane at random (gray). Points that are isolated after few splits are anomalies.",
                 {
                     "Mean depth, normal points": f"{(total / tree)[: len(x)][~odd].mean():.1f}",
-                    "Mean depth, anomalies": f"{(total / tree)[: len(x)][odd].mean():.1f}",
+                    "Mean depth, anomalies": f"{np.mean((total / tree)[: len(x)][odd] if odd.any() else 0):.1f}",
                 },
                 _isolated(total, tree, size, strange[: len(x)]),
             )
@@ -351,4 +375,5 @@ UNUSUAL = Lab(
             {"shape": "one", "odd": 60, "named": 0.2, "trusted": 0.6},
         ),
     ),
+    own=True,
 )  # fmt: skip

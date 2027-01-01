@@ -5,10 +5,24 @@ from functools import lru_cache
 import numpy as np
 
 from core.told import equation, line, terms
-from labs.lab import Choice, Dial, Example, Frame, Lab, Method, cells, dots, lines, percent, words
+from labs.lab import (
+    Choice,
+    Dial,
+    Example,
+    Frame,
+    Lab,
+    Method,
+    cells,
+    dots,
+    lines,
+    of_desk,
+    percent,
+    words,
+)
 from labs.slopes import Adam, Layers, Value, joined, value
 
 FRAMES, FRESH, RATE = 60, 4000, 0.03
+MOST_GIVEN = 300  # rows of a table that are learned from
 WIDE = 1.7  # half the side of each of the two pictures
 STEP = 1e-5  # of the small differences that say what a layer does to a small piece of the plane
 
@@ -28,6 +42,12 @@ def places(shape, count, rng):
     turn, side = rng.uniform(0, np.pi, count), 1 - 2 * kind
     x = np.column_stack([side * (np.cos(turn) - 0.5), side * (np.sin(turn) - 0.25)])
     return x + 0.08 * rng.normal(size=x.shape), kind
+
+
+def of_table(own, seed):
+    """Rows to learn from with their classes, and those kept back."""
+    (x, kind), held = own.classes(1.4), own.held(seed)
+    return x[~held][:MOST_GIVEN], kind[~held][:MOST_GIVEN], x[held], kind[held]
 
 
 def carried(field, x, count, begin=0.0, end=1.0):
@@ -91,9 +111,10 @@ class Way:
 
 
 @lru_cache(maxsize=4)
-def learned(flows, shape, size, rows, neurons, count, steps, seed):
+def learned(flows, shape, size, rows, neurons, count, steps, seed, own=None):
     rng = np.random.default_rng(seed)
-    x, kind = places(shape, rows, rng)
+    x, kind = of_table(own, seed)[:2] if own else places(shape, rows, rng)
+    rows = len(x)
     way = Way(flows, size, neurons, count, rng)
     x, side = way.lifted(x), (2 * kind - 1)[:, None]
     adam = Adam(way.weights, RATE)
@@ -107,8 +128,14 @@ def learned(flows, shape, size, rows, neurons, count, steps, seed):
 
 def _frames(s, flows):
     size = 3 if s.room == "more" else 2
-    way, x, kind = learned(flows, s.shape, size, s.rows, s.neurons, s.count, s.steps, s.seed)
-    fresh, right = places(s.shape, FRESH, np.random.default_rng(10**6 + s.seed))
+    way, x, kind = learned(
+        flows, s.shape, size, s.rows, s.neurons, s.count, s.steps, s.seed, of_desk(s)
+    )
+    fresh, right = (
+        of_table(of_desk(s), s.seed)[2:]
+        if of_desk(s)
+        else places(s.shape, FRESH, np.random.default_rng(10**6 + s.seed))
+    )
     fresh = way.lifted(fresh)
     wrong, turned = way.wrong(fresh, right), way.turned(fresh[:400])
     path = way.run(x)
@@ -127,7 +154,7 @@ def _frames(s, flows):
             _say(flows, step, last, wrong, turned),
             sheet.layers(step),
             [
-                (percent(wrong), f"of {FRESH} test points are misclassified"),
+                (percent(wrong), f"of {len(fresh)} {'held-out rows' if of_desk(s) else 'test points'} are misclassified"),
                 (percent(turned), "of the space is reversed in orientation (folded)"),
             ],
             {
@@ -363,4 +390,5 @@ FLOW = Lab(
         ),
     ),
     rules=False,
+    own=True,
 )  # fmt: skip

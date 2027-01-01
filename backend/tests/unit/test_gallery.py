@@ -40,6 +40,13 @@ def test_every_page_is_in_the_list_and_has_a_picture():
         assert file.stat().st_size < 90_000
 
 
+def test_every_screen_of_the_lab_has_a_picture_in_the_library():
+    sources = [file.read_text("utf-8") for file in (WEB_CLIENT / "js" / "screens").glob("*.js")]
+    names = {name for text in sources for name in re.findall(r'^  name: "([a-z]+)"', text, re.M)}
+    found = {file.name for file in (WEB_CLIENT / "assets" / "lab").iterdir()}
+    assert {f"{name}{look}.webp" for name in names for look in ("", "-light")} == found
+
+
 def test_the_docs_list_every_page_in_its_category():
     docs = (WEB_CLIENT.parent / "docs" / "pages.md").read_text("utf-8").split("\n## ")[1]
     code = (WEB_CLIENT / "js" / "core" / "pages.js").read_text("utf-8")

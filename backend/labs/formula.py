@@ -16,12 +16,14 @@ from labs.lab import (
     dots,
     lines,
     number,
+    of_desk,
     shown,
     within,
     words,
 )
 
 OTHERS = 8  # so many other seeds show whether it is chance
+MOST_GIVEN = 60  # rows of a table
 CLOSE = 0.01  # every point has to be so near for a formula to count as found
 TWO, ONE, ENDS = "+-*/", ("sin",), ("x", "1", "2")
 # The first three are tests that others use too (Nguyen 1, 2 and 6). The second one is that of Koza.
@@ -550,7 +552,20 @@ BOX, RIGHT = (-2.1, -2.6, 6.5, 2.2), (2.6, 6.3)
 class Points:
     """The points, and how they are scaled for the picture."""
 
-    def __init__(self, name, added):
+    def __init__(self, name, added, own=None):
+        # x and y are the numbers of the formula: those of a table as they are, without a scale.
+        self.shift = 0.0
+        if own:
+            x, y = own.x[:, 0], own.answer
+            some = np.linspace(0, len(x) - 1, min(len(x), MOST_GIVEN)).round().astype(int)
+            some = np.argsort(x)[some]
+            at = np.column_stack([own.curve(2.0)[0], np.zeros(len(x))])[some]
+            self.shift, self.wide = (x.min() + x.max()) / 2, np.ptp(x) / 2
+            self.middle, self.tall = (y.min() + y.max()) / 2, max(np.ptp(y) / 3.4, 1e-9)
+            self.x, self.y = x[some], y[some]
+            at[:, 1] = self.up(self.y)
+            self.at = at
+            return
         low, high = PICTURE.get(name, (-2, 2))
         self.wide = 1.0 if name in PICTURE else 2.0
         self.middle, self.tall = (low + high) / 2, (high - low) / 4
@@ -562,14 +577,17 @@ class Points:
             at = np.column_stack([x * 2, self.up(DATA[name][1](x))])
             at = np.concatenate([at, added])
         self.at = at
-        self.x, self.y = at[:, 0] * self.wide / 2, at[:, 1] * self.tall + self.middle
+        self.x, self.y = self.across(at[:, 0]), at[:, 1] * self.tall + self.middle
+
+    def across(self, x):
+        return x * self.wide / 2 + self.shift
 
     def up(self, y):
         return (y - self.middle) / self.tall
 
 
 def _made(way, s, seed):
-    points = Points(s.data, s.added)
+    points = Points(s.data, s.added, of_desk(s))
     search = Search(
         points.x, points.y, np.random.default_rng([seed, list(WAYS).index(way)]), s.tries
     )
@@ -751,7 +769,7 @@ def _frames(way, s):
     there, middle = ends(way, s)
     last, wanted = len(history) - 1, shown(len(history) - 1, 60)
     fine = np.linspace(-2, 2, 81)
-    given = ends_(fine * points.wide / 2)
+    given = ends_(points.across(fine))
     for k, (one, tries, _best) in enumerate(history):
         if k not in wanted:
             continue
@@ -964,4 +982,5 @@ FORMULA = Lab(
     clicks="Click to add a point",
     equal=False,
     rules=False,
+    own=True,
 )  # fmt: skip

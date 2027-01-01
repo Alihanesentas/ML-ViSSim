@@ -1,6 +1,7 @@
 // The page on which a whole network is trained, with all its numbers.
 import { ApiError, get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
+import { onContext, stamp } from "../core/context.js";
 import { Fold } from "./fold.js";
 import { FEATURES, MOST, PLANE, addFeature, bytesOf } from "./features.js";
 import { filmButton } from "../core/film.js";
@@ -99,9 +100,9 @@ async function train(then) {
     while (again) {
       again = false;
       // The split says nothing about the network of the other views.
-      const [plan] = SIXTEEN.many.ask(state.plan), key = JSON.stringify(plan);
+      const [plan] = SIXTEEN.many.ask(state.plan), key = `${stamp()} ${JSON.stringify(plan)}`;
       const run = state.run?.key === key ? state.run : await post("train_network", plan);
-      if (again && JSON.stringify(SIXTEEN.many.ask(state.plan)[0]) !== key) continue;
+      if (again && `${stamp()} ${JSON.stringify(SIXTEEN.many.ask(state.plan)[0])}` !== key) continue;
       if (run !== state.run) show(run, key);
       remember();
       await loadSixteen();
@@ -153,7 +154,7 @@ const SEED = { split: "split_seed", start: "seed" };
 async function loadSixteen() {
   const { view } = state, kind = SIXTEEN[view];
   if (!kind) return;
-  const [plan, seed] = kind.ask(state.plan), key = JSON.stringify(seed ? { ...plan, [seed]: Math.floor(plan[seed] / 16) } : plan);
+  const [plan, seed] = kind.ask(state.plan), key = `${stamp()} ${JSON.stringify(seed ? { ...plan, [seed]: Math.floor(plan[seed] / 16) } : plan)}`;
   if (state[view]?.key === key) return redraw();
   state[view] = null;
   redraw();
@@ -613,6 +614,7 @@ state.choices.shape.push({ name: "own", label: "Own points" });
 if (location.hash.length > 1) await recall();
 showControls();
 connect();
+onContext(() => train());
 train(() => {
   offerTour("whole-network", TOUR, !shared);
 });

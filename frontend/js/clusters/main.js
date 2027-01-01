@@ -1,6 +1,7 @@
 // The page that finds groups in points without labels.
 import { get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
+import { onContext } from "../core/context.js";
 import { showTries } from "./tries.js";
 import { EXAMPLES, FIRST, USUAL } from "./examples.js";
 import { Plane } from "./plane.js";
@@ -518,6 +519,7 @@ state.choices = await get("group_choices").catch((error) => { say(error.message)
 connect();
 if (shared) recall();
 showControls();
+onContext(() => find());
 find(() => {
   setFrame(lastFrame());
   offerTour("finding-groups", TOUR, !shared);

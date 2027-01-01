@@ -56,6 +56,14 @@ def whole_table(content: str, target: str) -> Rows:
     return Rows(columns, y)
 
 
+def beside(rows: Rows, more: Rows) -> Rows:
+    """Both in one, the first ones first."""
+    return Rows(
+        {name: np.concatenate([x, more.columns[name]]) for name, x in rows.columns.items()},
+        np.concatenate([rows.y, more.y]),
+    )
+
+
 def two_classes(y: np.ndarray) -> bool:
     return bool(np.isin(y, (0, 1)).all() and np.ptp(y) > 0)
 
