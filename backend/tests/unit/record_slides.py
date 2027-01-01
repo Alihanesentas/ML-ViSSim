@@ -233,7 +233,7 @@ def ants() -> dict:
     return {"cities": cities, "box": run["frames"][0]["box"], "frames": frames}
 
 
-# The comparison: which models the page calculates itself, and with which settings it begins.
+# The comparison: which ready models the page calculates itself, and with which settings it begins.
 SETTINGS = {
     "polynomial": {"degree": 8},
     "neighbours": {"n_neighbors": 5},
@@ -274,17 +274,8 @@ def error_with(name: str, given: dict, rows: Rows, cut, split: int = 0) -> tuple
 
 
 def rivals() -> dict:
-    """What the comparison needs in the page: the shuffled rows, and the errors it starts with."""
-    rows, test = known_rows(), fair_test.Test(folds=5, rounds=1, scaled=False)
-    cuts = fair_test.splits(rows.y, test)
-    found = {
-        name: [error_with(name, given, rows, cut, k) for k, cut in enumerate(cuts)]
-        for name, given in SETTINGS.items()
-    }
-    return {
-        "orders": {str(count): order_of(count) for count in COUNTS},
-        "errors": {name: [round(new, 6) for _seen, new in one] for name, one in found.items()},
-    }
+    """What the page needs to hold back the same rows as the lab: how they are shuffled."""
+    return {"orders": {str(count): order_of(count) for count in COUNTS}}
 
 
 def _pairs(values: np.ndarray) -> bytes:

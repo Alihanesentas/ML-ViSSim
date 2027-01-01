@@ -37,7 +37,7 @@ def page(browser, address):  # noqa: F811
 
 
 def given(count: int, noise: float, moved: bool) -> Rows:
-    """The rows of the slide: fewer of them, with other noise, and with one that was dragged away."""
+    """The rows of the slide: fewer of them, with other noise, and with one that was dragged."""
     rows = record_slides.known_rows()
     x, y = rows.columns["x"][:count].copy(), rows.y[:count]
     y = 2 * np.sin(1.7 * x) + (y - 2 * np.sin(1.7 * x)) * noise / record_intro.NOISE
@@ -136,6 +136,10 @@ def test_the_formula_ends_where_the_swarm_of_the_lab_ends(page, case):
                 test,
             )
             assert found["errors"][k] == pytest.approx(own["error"], abs=2e-4)
+
+
+def test_the_rows_are_shuffled_as_in_the_lab():
+    assert KEPT == record_slides.rivals()
 
 
 def test_the_interval_is_that_of_the_lab(page):
