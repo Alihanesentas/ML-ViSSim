@@ -44,6 +44,16 @@ with sync_playwright() as p:
                 for v in ("mixture", "density"): g.locator(f"input[value={v}] + span").tap(); g.wait_for_timeout(5200)
             swipe(g, 250, 14); g.wait_for_timeout(500)
         g.wait_for_timeout(3500); done("phone.mp4", g)
+    elif what == "probe":
+        for (w, h) in ((412, 780), (820, 1100), (844, 390), (700, 1000)):
+            g = open_(w, h, touch=True); c = g.context.new_cdp_session(g)
+            print("CHECK at", w, g.evaluate("([x, y]) => { const e = document.elementFromPoint(x, y); return e.tagName + '.' + e.className + '#' + e.id + ' ' + getComputedStyle(e).touchAction + ' deck ' + getComputedStyle(deck).overflow + ' ' + deck.scrollWidth + '/' + deck.clientWidth + ' ' + getComputedStyle(document.body).touchAction; }", [w * .85, h * .45]))
+            g.evaluate("() => { window.log = []; for (const n of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'pointercancel']) addEventListener(n, () => log.push(n[5] + Math.round(deck.scrollLeft)), { passive: true, capture: true }); deck.addEventListener('scroll', () => log.push('S' + Math.round(deck.scrollLeft))); deck.addEventListener('scrollend', () => log.push('E' + Math.round(deck.scrollLeft))); }")
+            for yy in (.45, .8):
+                f = lambda kind, *xs: c.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": q, "y": h * yy} for q in xs]})
+                f("touchStart", w * .85)
+                for k in range(1, 13): f("touchMove", w * .85 - w * .62 * k / 12); g.wait_for_timeout(16)
+                f("touchEnd"); g.wait_for_timeout(900); print("CHECK", w, yy, g.evaluate("log.splice(0).join(' ')"))
     elif what == "pace":
         g = open_(412, 780, motion="no-preference", touch=True, sharp=2.6); c = g.context.new_cdp_session(g); c.send("Emulation.setCPUThrottlingRate", {"rate": 4})
         START = "() => { window.gaps = []; let last = performance.now(); window.on = true; const t = (ms) => { gaps.push(ms - last); last = ms; if (on) requestAnimationFrame(t); }; requestAnimationFrame(t); }"
