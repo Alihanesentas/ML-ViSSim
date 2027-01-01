@@ -254,7 +254,7 @@ def test_the_first_picture_is_a_map_without_webgl(browser, address):  # noqa: F8
     colours = page.evaluate(
         """() => {
             const sheet = document.querySelector(".picture canvas"), { width, height } = sheet;
-            const { data } = sheet.getContext("2d").getImageData(0, height / 2, width, 1);
+            const { data } = sheet.getContext("2d").getImageData(0, Math.round(height / 4), width, 1);
             return new Set(Array.from({ length: width }, (_, n) => data[4 * n] >> 4)).size;
         }"""
     )
