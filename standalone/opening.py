@@ -19,6 +19,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 HERE = Path(__file__).resolve().parent
 ASKED = HERE / "opening.json"
+EXAMPLE = "playground.html?example=1"  # what "Open the lab" in the introduction opens
 LARGE = 100_000  # signs. A longer answer gets a file of its own.
 # These leave something behind that later requests build on, so Python is asked for them again.
 LEAVES = ("generate_data", "configure_model", "define_function", "begin_diffusion")
@@ -78,7 +79,8 @@ def answers(asked: list) -> list[dict]:
 
     for path, body in asked:
         if path == "check_slope":
-            body = body | {"at": ends(found[-1]["content"])}
+            trained = [one["content"] for one in found if one["path"] == "run_playground"]
+            body = body | {"at": ends(trained[-1])}
         content = answer(path, body)
         if path in TRAINS:
             state = content["state"]
@@ -180,7 +182,8 @@ def record() -> None:
     found = {}
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        for page in [n for n in names if ".html" in n and not n.startswith("lab.html")]:
+        listed = [n for n in names if ".html" in n and not n.startswith("lab.html")]
+        for page in [*listed, EXAMPLE]:
             server = make_server("127.0.0.1", 0, create_app(), threaded=True)
             threading.Thread(target=server.serve_forever).start()
             # Every page but the lab would open in the lab.
