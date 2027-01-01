@@ -205,17 +205,23 @@ one coordinate. The gradient does not help there, because it leads back to the m
 
 ### Playground
 
-The Playground is the lab of the project. It shows one model on several screens, and every other simulation can be opened beside it.
+The Playground is the lab of the project. Data, model, cost and hyperparameters are set once, and every screen is calculated from them.
+The [introduction](https://alihanesentas.github.io/ML-ViSSim/intro.html) shows it in one example.
 
 - The first three screens are **Features** (the prediction along each column), **Math** (the terms of the selected screen with their
   values) and **Training** (the trajectory on the cost surface). The plus opens the library with all others.
 - Drag a screen by its title: to an edge to split, to the middle for a tab. Arrangements can be saved. The keys 1, 2 and 3 fold the panels.
 - All screens follow one time bar. The chain icon unlinks a screen, so that it plays by itself. **Change from here** continues the
   training from a step with other settings.
-- **Math** also shows the equations of any other simulation beside it, with the numbers of the step it stands at. Click the simulation first.
+- Simulations that can use a table, such as clustering, decision boundaries, forecasts, a diffusion model and a GAN, open beside the model and
+  run on its data. **Math** then shows their equations with the numbers of the step they stand at. Click the simulation first. All other
+  simulations are pages of their own.
+- Algorithms from the library, such as a particle swarm or a simplex, train the same model on the same cost.
 - In **Math** a term can be opened down to its factors and switched off. The weight of a loss term can be changed there.
 - Bring data by dropping a CSV or Excel file, pasting cells, drawing points or choosing a pattern. In your own table every cell can be edited.
 - **Checks**, below the screens, tests the model: gradient, convergence, generalization, other initializations and cross-validation.
+- **Cross-validation** compares the model with ten ready ones on training and validation rows. The test rows are evaluated at the end, with
+  a button of their own, and the lab counts how often.
 - `playground.html?alone` shows the page without the lab: a surface over two weights of your choice, the view into the neurons of an
   equation, a video, and the values of every weight at every step.
 
@@ -239,6 +245,9 @@ The Playground is the lab of the project. It shows one model on several screens,
 
 - Choose the loss of a row or write it, with `p` for the prediction and `y` for the true value. It may use the weights: `+ 0.1 * w1^2` is a ridge
   penalty. **Minimize a function** needs no data.
+- **Add to the cost** puts a differential equation or a condition beside the data, such as `p'' + 2.89 p = 0`, with a weight. The derivatives are
+  in the units of the table, so a table is not standardized as long as an equation is in the cost. The data term can be switched off.
+- The line below the formula names the kind of model. If the cost is quadratic in the weights, its exact minimum stands there too.
 - Generate rows from a formula with up to 12 columns, noise and outliers, or open a CSV with up to 40 columns and 5,000 rows. A part of the rows is
   held out as test data.
 - Data settings: distribution and growth of the noise, distribution of the inputs, a gap without rows, correlated columns. Training settings: batch

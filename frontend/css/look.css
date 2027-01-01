@@ -280,7 +280,7 @@ body:has(> #index) > footer { margin-top: 40px; border-top: 2px solid var(--seam
   .topic div { gap: 2px; }
 }
 
-/* ---- The introduction: the words are a panel, the picture is the rest of the window */
+/* ---- Gradient descent, step by step: the words are a panel, the picture is the rest of the window */
 #picture { inset: 0 0 0 40%; background: var(--stage); border-left: 2px solid var(--seam); }
 body:has(> #ruler) { background: var(--panel); --page: var(--panel); }
 body:has(> #ruler) > .top { right: 60%; padding: 12px 20px 12px 28px; background: none; min-height: 0; border: 0; }
@@ -370,7 +370,7 @@ article + article { border-top: 2px solid var(--seam); }
 @media (min-width: 641px) { #stage:has(#depth:checked):has(#depth-scale) > #view #scale { display: none; } #stage:has(#depth:checked):has(#depth-scale) { --shade: 58px !important; } }
 @media (max-width: 640px) { #places .group { display: contents; } }
 
-/* ---- Captions of the introduction */
+/* ---- Its captions */
 #caption { position: absolute; left: 28px; right: 28px; bottom: 22px; max-width: 46em; margin: 0; color: var(--soft); font: 16px/1.4 var(--large); }
 #caption b { color: var(--ink); font-weight: 600; }
 .on-shelf #caption { display: none; }
