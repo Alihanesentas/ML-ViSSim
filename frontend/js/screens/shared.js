@@ -4,6 +4,7 @@ import { prepare } from "../core/neurons.js";
 import { drawAxes, rgba } from "../core/paper.js";
 import { cssLight } from "../core/spectrum.js";
 import { cssColor } from "../core/theme.js";
+import { phone } from "./phone.js";
 
 /** Above the frame stands the name of the axis that goes up, below it are the numbers. */
 const ABOVE = 24, BELOW = 24, AFTER = 12, LEAST = 30, SCALE = { wide: 10, gap: 10, room: 44 };
@@ -16,8 +17,8 @@ const ABOVE = 24, BELOW = 24, AFTER = 12, LEAST = 30, SCALE = { wide: 10, gap: 1
  * left: room for words in place of numbers. ticks: which axes have any. scale: { high, low } beside the picture, for dots in the colours of the spectrum
  */
 export function axed(canvas, across, up, names, { equal = false, left: beside, after = AFTER, ticks, scale } = {}) {
-  const { pen, width, height } = prepare(canvas), style = getComputedStyle(canvas), font = style.fontFamily;
-  pen.font = `12px ${font}`;
+  const { pen, width, height } = prepare(canvas), style = getComputedStyle(canvas), font = style.fontFamily, size = phone.matches ? 13 : 12;
+  pen.font = `${size}px ${font}`;
   const shown = scale && width > 260, left = beside ?? Math.max(...up.map((v) => pen.measureText(short(v, 3)).width), LEAST - 9) + 11, right = width - (shown ? SCALE.wide + SCALE.gap + SCALE.room : after), top = ABOVE, bottom = height - BELOW;
   let [[low0, high0], [low1, high1]] = [across, up];
   const units = [(right - left) / (high0 - low0 || 1), (bottom - top) / (high1 - low1 || 1)];
@@ -33,8 +34,8 @@ export function axed(canvas, across, up, names, { equal = false, left: beside, a
     /** Inside the frame, also if the number is not. */
     within: (v, room = 4) => Math.min(Math.max(y(v), top + room), bottom - room),
     axes() {
-      drawAxes(pen, { left, top, right, bottom, width, height, at: this.at, place: this.place, font, serif: style.getPropertyValue("--large"), soft: cssColor("--soft"), names, ...(ticks ? { ticks } : {}) });
-      if (shown) spectrumBeside(pen, scale, { from: right + SCALE.gap, top, bottom, font });
+      drawAxes(pen, { left, top, right, bottom, width, height, at: this.at, place: this.place, font, serif: style.getPropertyValue("--large"), soft: cssColor("--soft"), names, size, ...(ticks ? { ticks } : {}) });
+      if (shown) spectrumBeside(pen, scale, { from: right + SCALE.gap, top, bottom, font: `${size}px ${font}` });
     },
   };
 }
@@ -46,7 +47,7 @@ function spectrumBeside(pen, { high, low }, { from, top, bottom, font }) {
   Object.assign(pen, { fillStyle: colors, strokeStyle: rgba(soft, 0.75), lineWidth: 1, globalAlpha: 1 });
   pen.fillRect(from, top, SCALE.wide, bottom - top);
   pen.strokeRect(Math.round(from) + 0.5, Math.round(top) + 0.5, SCALE.wide - 1, Math.round(bottom - top) - 1);
-  Object.assign(pen, { fillStyle: rgba(soft, 0.95), font: `12px ${font}`, textAlign: "left" });
+  Object.assign(pen, { fillStyle: rgba(soft, 0.95), font, textAlign: "left" });
   for (const part of [0, 0.5, 1]) {
     const at = Math.round(top + part * (bottom - top - 1)) + 0.5;
     pen.beginPath(); pen.moveTo(from + SCALE.wide, at); pen.lineTo(from + SCALE.wide + 4, at); pen.stroke();

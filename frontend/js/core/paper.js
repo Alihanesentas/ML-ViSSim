@@ -65,9 +65,10 @@ const text = (v) => (Math.abs(v) >= 1e5 ? short(v, 3) : String(Number(v.toPrecis
  * at, place: from the plane to the picture, and back
  * names: what stands at the ends of both axes
  * ticks, numbers: whether the axis across and the one that goes up have them
+ * size: of the numbers
  * alone: whether the picture has only these axes. Otherwise nothing around them is cleared
  */
-export function drawAxes(pen, { left, top, right, bottom, width, height, at, place, font, serif, soft, names = [], ticks = [true, true], numbers = ticks, alone = true }) {
+export function drawAxes(pen, { left, top, right, bottom, width, height, at, place, font, serif, soft, names = [], ticks = [true, true], numbers = ticks, alone = true, size = 12 }) {
   if (alone) for (const box of [[0, 0, width, top], [0, bottom, width, height - bottom], [0, 0, left, height], [right, 0, width - right, height]]) pen.clearRect(...box);
   const [low, up] = place(left, top), [high, down] = place(right, bottom);
   const marks = [
@@ -95,7 +96,7 @@ export function drawAxes(pen, { left, top, right, bottom, width, height, at, pla
   if (names[1] && !above) pen.fillText(names[1], left - 7, top + 12);
   pen.textAlign = "left";
   if (names[1] && above) pen.fillText(names[1], 2, top - 8);
-  pen.font = `12px ${font}`;
+  pen.font = `${size}px ${font}`;
   pen.textAlign = "center";
   if (numbers[0]) for (const { value, x, long } of marks[0]) {
     const half = pen.measureText(text(value)).width / 2;

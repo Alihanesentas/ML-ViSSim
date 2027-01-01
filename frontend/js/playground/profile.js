@@ -60,7 +60,7 @@ export class Profiles {
 
   draw() {
     if (!this.now || !this.canvas.isConnected) return;
-    const small = phone.matches, most = small ? (innerWidth > 640 ? 4 : 2) : undefined, words = "12px Barlow, system-ui, sans-serif";
+    const small = phone.matches, most = small ? (innerWidth > 640 ? 4 : 2) : undefined, size = small ? 13 : 12, words = `${size}px Barlow, system-ui, sans-serif`;
     this.canvas.style.height = small ? `${Math.max(this.host.clientHeight, LOWEST * Math.ceil(this.now.columns.length / most))}px` : "";
     const { columns, at, lines, heights: [low, high], marked } = this.now, { pen, width, height } = prepare(this.canvas);
     if (width < 80 || height < 60) return;
@@ -113,7 +113,7 @@ export class Profiles {
       pen.setLineDash([]);
       pen.globalAlpha = 1;
       pen.restore();
-      drawAxes(pen, { left: x0, top: y0, right: x0 + wide, bottom: y0 + h, width, height, at: ([a, b]) => [x(a), y(b)], place: (a, b) => [from + ((a - x0) / wide) * (to - from || 1), high - ((b - y0) / h) * (high - low || 1)], font: "Barlow, system-ui, sans-serif", serif, soft: cssColor("--soft"), numbers: [large, k % across === 0], alone: false });
+      drawAxes(pen, { left: x0, top: y0, right: x0 + wide, bottom: y0 + h, width, height, at: ([a, b]) => [x(a), y(b)], place: (a, b) => [from + ((a - x0) / wide) * (to - from || 1), high - ((b - y0) / h) * (high - low || 1)], font: "Barlow, system-ui, sans-serif", serif, soft: cssColor("--soft"), numbers: [large, k % across === 0], alone: false, size });
       const held = Math.min(Math.max(x(at[name]), x0), x0 + wide);
       Object.assign(pen, { strokeStyle: ink, lineWidth: 1, globalAlpha: 0.55 });
       pen.beginPath(); pen.moveTo(held, y0); pen.lineTo(held, y0 + h); pen.stroke();
