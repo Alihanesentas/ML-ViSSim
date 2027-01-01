@@ -262,12 +262,10 @@ function drawFacts() {
   tellPlace();
 }
 
-/** The equations at the chosen symbol, for the lab. They are fetched one place at a time, the newest one last. */
+/** The equations at the chosen symbol, for the lab and for the part below the results. They are fetched one place at a time, the newest one last. */
 let toldLast = 0;
 async function tellPlace() {
   const { job, reading, frame, place, run: plan, off } = state, mine = ++toldLast;
-  // Nobody reads them outside of the lab.
-  if (window.parent === window) return;
   const heads = Array.from({ length: plan.layers }, (_, l) => Array.from({ length: plan.heads }, (_, h) => [l, h])).flat().filter(([l, h]) => !isOn(l, h));
   const known = (reading.told ??= new Map()), key = `${frame} ${place} ${[...off].join(" ")}`;
   if (!known.has(key)) known.set(key, post("told_attention", { id: job.id, moment: frame, tokens: tokens().slice(0, place + 1), off: heads }).catch((error) => { known.delete(key); if (!(error instanceof ApiError)) throw error; return null; }));
