@@ -7,18 +7,7 @@ import numpy as np
 from core.losses import share
 from core.told import equation, largest, line, note, terms
 from labs.flat import Flat, Steps
-from labs.lab import (
-    Choice,
-    Dial,
-    Example,
-    Frame,
-    Lab,
-    Method,
-    cells,
-    dots,
-    lines,
-    percent,
-)
+from labs.lab import Choice, Dial, Example, Frame, Lab, Method, cells, dots, lines, of_desk, percent
 
 POINTS, NEW = 300, 1500
 SQUARE = 2.2
@@ -265,10 +254,10 @@ MAP = np.stack(np.meshgrid(NET, NET[::-1]), axis=-1).reshape(-1, 2)
 def _frames(way):
     def run(s):
         own = tuple((round(float(a), 3), round(float(b), 3)) for a, b in s.added)
-        ground = "table" if s.own else s.ground
-        steps = answers(way, ground, s.kind, s.count, s.seed, own, s.own)
-        usual = by_chance(ground, s.kind, len(steps) - 1, s.seed, s.own)
-        x, y, *_ = world(ground, s.seed, s.own)
+        ground = "table" if of_desk(s) else s.ground
+        steps = answers(way, ground, s.kind, s.count, s.seed, own, of_desk(s))
+        usual = by_chance(ground, s.kind, len(steps) - 1, s.seed, of_desk(s))
+        x, y, *_ = world(ground, s.seed, of_desk(s))
         at_home = np.linalg.norm(x - ISLAND, axis=1) < 0.8
         for k, (asked, model, good, after) in enumerate(steps):
             said = 2 * model.says(MAP) - 1
@@ -301,7 +290,7 @@ def _frames(way):
                 _say(way, s, k, over, good, usual[k], int(at_home[known].sum())),
                 layers,
                 [
-                    (percent(good), "accuracy on held-out rows" if s.own else "test accuracy" if ground != "fog" else "test accuracy outside the noisy region"),
+                    (percent(good), "accuracy on held-out rows" if of_desk(s) else "test accuracy" if ground != "fog" else "test accuracy outside the noisy region"),
                     (str(k), "labels requested"),
                 ],
                 {"test accuracy, in %": {"this strategy": 100 * good, "random sampling": 100 * usual[k]}},
@@ -324,7 +313,7 @@ def _say(way, s, k, over, good, usual, home):
         )
     if not over:
         return "The ring marks the next point to be labelled."
-    if not s.own and s.ground == "island" and home == 0:
+    if not of_desk(s) and s.ground == "island" and home == 0:
         return "It has never requested a label in the upper left. It is confident there, and wrong."
     if good > usual + 0.015:
         return "With the same number of labels it is ahead of random sampling."

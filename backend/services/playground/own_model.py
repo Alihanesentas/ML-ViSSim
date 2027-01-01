@@ -13,7 +13,8 @@ from services.equations.flat import Flat
 from services.equations.notation import meet, renamed, sides_of, slope, spelled, understood
 
 MOST_WEIGHTS = 120
-CHUNK = 400_000
+# So many numbers fit next to the processor. Larger pieces take several times as long.
+CHUNK = 20_000
 MOST_PARTS = 60
 FEATURE = re.compile(r"x\d*")
 
@@ -308,6 +309,9 @@ def _squared(graph):
     return lambda w: graph.operate("^", w, graph.number(2))
 
 
+KNOWN = 3
+
+
 class OwnModel:
     """The cost over the learned weights, as the algorithms ask for it. `fixed` stay as they are."""
 
@@ -320,6 +324,8 @@ class OwnModel:
         # The longest gradient an algorithm with a learning rate gets to see. 0 is no limit.
         self.clip = clip
         self.task = "any" if formulas.learns else None
+        # The places asked for last, with their cost and slope: a walk asks twice for many of them.
+        self._known: list[tuple] = []
 
     def _values(self, data, w) -> dict:
         weights = dict(zip(self.learned, w, strict=True))
@@ -341,7 +347,13 @@ class OwnModel:
                 found.append(rows.mean(axis=1))
         return np.concatenate(found)
 
+    def _at(self, data, w) -> tuple | None:
+        name = np.asarray(w, float).tobytes()
+        return next((one for one in self._known if one[0] is data and one[1] == name), None)
+
     def calculate_cost(self, data, w) -> float:
+        if known := self._at(data, w):
+            return known[2]
         return float(self.costs_at(data, np.asarray(w)[None])[0])
 
     def calculate_parts(self, data, w) -> tuple[float, list]:
@@ -385,11 +397,16 @@ class OwnModel:
         return [float(one) for one in found]
 
     def calculate_gradient_at_point(self, data, w) -> np.ndarray:
+        if known := self._at(data, w):
+            return known[3].copy()
         with np.errstate(all="ignore"):
-            _cost, slopes = self.formulas.cost.value_and_slopes(
+            cost, slopes = self.formulas.cost.value_and_slopes(
                 self._values(data, w), {*self.learned}
             )
-            return np.array([_mean(slopes.get(n, 0.0)) for n in self.learned])
+            slope = np.array([_mean(slopes.get(n, 0.0)) for n in self.learned])
+            known = data, np.asarray(w, float).tobytes(), _mean(cost), slope
+        self._known = [known, *self._known[: KNOWN - 1]]
+        return slope.copy()
 
     def calculate_hessian(self, data, w) -> np.ndarray:
         """The exact curvature between every two weights."""

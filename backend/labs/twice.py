@@ -14,6 +14,7 @@ from labs.lab import (
     curve,
     dots,
     lines,
+    of_desk,
     percent,
     within,
     words,
@@ -167,15 +168,17 @@ def _strip(error):
 
 def _frames(s, way, much, count):
     count_of, size = s.points, SIZE
-    if s.own:
-        count_of = min(s.points, int((~s.own.held(0)).sum()))
-        size = float(np.std(s.own.curve(1.0)[1]))
+    if of_desk(s):
+        count_of = min(s.points, int((~of_desk(s).held(0)).sum()))
+        size = float(np.std(of_desk(s).curve(1.0)[1]))
     if way == "whole":
         wide = TRAINED
-        runs = [_whole(much, count_of, s.noise, s.seed + k, s.own) for k in range(count)]
+        runs = [_whole(much, count_of, s.noise, s.seed + k, of_desk(s)) for k in range(count)]
     else:
         wide = widths(count_of)
-        runs = [_straight(way, much, count_of, s.noise, s.seed + k, s.own) for k in range(count)]
+        runs = [
+            _straight(way, much, count_of, s.noise, s.seed + k, of_desk(s)) for k in range(count)
+        ]
     draw, (curves, errors, missed, sizes, ends) = runs[0]
     middle = np.median([run[1][1] for run in runs], axis=0)
     # The width goes in even steps from 1 to the largest: its logarithm.
@@ -187,7 +190,7 @@ def _frames(s, way, much, count):
     places = -1 + 2 * np.log(marks) / np.log(wide[-1])
     levels = [0.01, 0.1, 1, 10]
     ground = [
-        dots(np.column_stack([draw.at, draw.right]), "soft", size=0.8, alpha=0.7) if s.own
+        dots(np.column_stack([draw.at, draw.right]), "soft", size=0.8, alpha=0.7) if of_desk(s)
         else curve(X, right(X), "ink", width=5, alpha=0.3),
         lines([[(-1, _strip(v)), (1, _strip(v))] for v in levels], "soft", width=1, alpha=0.25),
         lines([[(edge, FOOT), (edge, FOOT + TALL + 0.15)]], "bad", width=1.5, dash=True, alpha=0.8),
@@ -222,8 +225,8 @@ def _frames(s, way, much, count):
             _say(width / enough, errors[k], peak, errors[-1], k == len(wide) - 1),
             layers,
             [
-                (percent(errors[k] / size), "error on held-out rows" if s.own else "test error"),
-                (str(width), f"neurons, for {count_of} {'training rows' if s.own else 'points'}"),
+                (percent(errors[k] / size), "error on held-out rows" if of_desk(s) else "test error"),
+                (str(width), f"neurons, for {count_of} {'training rows' if of_desk(s) else 'points'}"),
             ],
             {
                 "error (log10)": {
@@ -239,7 +242,7 @@ def _frames(s, way, much, count):
                 "Best overall": f"{wide[best]} neurons",
             },
             (-1, FOOT - 0.8, 1, HIGH),
-            _told(way, curves[k], errors[k], *ends[k], draw if s.own else None),
+            _told(way, curves[k], errors[k], *ends[k], draw if of_desk(s) else None),
         )  # fmt: skip
 
 

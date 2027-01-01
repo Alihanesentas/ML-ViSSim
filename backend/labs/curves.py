@@ -4,7 +4,20 @@ import numpy as np
 
 from core.errors import InvalidInput
 from core.told import equation, line, note, terms
-from labs.lab import Choice, Dial, Example, Frame, Lab, Method, band, curve, dots, number, shown
+from labs.lab import (
+    Choice,
+    Dial,
+    Example,
+    Frame,
+    Lab,
+    Method,
+    band,
+    curve,
+    dots,
+    number,
+    of_desk,
+    shown,
+)
 from services.borders.border_trees import answers, grow, last
 
 WIDE = 1.6
@@ -23,15 +36,15 @@ MOST_GIVEN = 80  # rows of a table, as many as the page can make by itself
 
 def _rows(s):
     """Of a table: the places and values to learn from, and those that are kept back."""
-    x, y = s.own.curve()
-    held = s.own.held(s.seed if hasattr(s, "seed") else 0)
+    x, y = of_desk(s).curve()
+    held = of_desk(s).held(s.seed if hasattr(s, "seed") else 0)
     order = np.random.default_rng(1).permutation(np.flatnonzero(~held))[:MOST_GIVEN]
     return x[order], y[order], x[held], y[held]
 
 
 def _points(s):
     """The points in the order in which they become known."""
-    if s.own:
+    if of_desk(s):
         return _rows(s)[:2]
     rng = np.random.default_rng(s.data_seed)
     x = rng.uniform(-1.5, 1.5, s.rows)
@@ -51,26 +64,26 @@ def _away(s, fit) -> float:
 
     Nobody knows the true one of a table, so there it is how far the rows kept back are from it.
     """
-    if s.own:
+    if of_desk(s):
         *_, x, y = _rows(s)
-        return s.own.unit * float(np.sqrt(np.mean((np.interp(x, LINE, fit) - y) ** 2)))
+        return of_desk(s).unit * float(np.sqrt(np.mean((np.interp(x, LINE, fit) - y) ** 2)))
     inner = np.abs(LINE) <= 1.5
     return float(np.sqrt(np.mean((fit - TRUTHS[s.truth](LINE))[inner] ** 2)))
 
 
 def _truth(s):
-    if s.own:
+    if of_desk(s):
         *_, x, y = _rows(s)
         return dots(np.column_stack([x, y]), "soft", size=0.8, alpha=0.7)
     return curve(LINE, TRUTHS[s.truth](LINE), "soft", dash=True, width=1.5)
 
 
 def _unit(s) -> float:
-    return s.own.unit if s.own else 1.0
+    return of_desk(s).unit if of_desk(s) else 1.0
 
 
 def _off(s) -> str:
-    return "RMS error on held-out rows" if s.own else "RMS error to the true function"
+    return "RMS error on held-out rows" if of_desk(s) else "RMS error to the true function"
 
 
 def _sure(s, prior, solve):
@@ -84,7 +97,7 @@ def _sure(s, prior, solve):
         # Five curves drawn from the belief itself.
         size, way = np.linalg.eigh(spread)
         some = mean[:, None] + way * np.sqrt(np.maximum(size, 0)) @ z
-        if s.own:
+        if of_desk(s):
             *_, near, there = _rows(s)
             inside = np.abs(there - np.interp(near, LINE, mean)) <= 2 * np.hypot(
                 np.interp(near, LINE, wide), s.believed
@@ -114,7 +127,7 @@ def _sure(s, prior, solve):
             {
                 "Points used": f"{k} of {count}",
                 "Held-out rows inside band and noise"
-                if s.own
+                if of_desk(s)
                 else "True function inside the band": f"{100 * inside.mean():.0f} %",
             },
             BOX,
@@ -412,7 +425,7 @@ def boosting(s):
                 ],
                 {
                     "distance": {
-                        "on held-out rows" if s.own else "to the true function": away,
+                        "on held-out rows" if of_desk(s) else "to the true function": away,
                         "to the points": error,
                     }
                 },
