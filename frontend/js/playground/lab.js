@@ -62,7 +62,7 @@ export function begin(given) {
   desk.request = page.asked;
   desk.acts = page.acts;
   ways = bringing(desk, page, { open: (id) => settings(id)(), taken: (name) => offer(name)() });
-  shelf = new Shelf(goods, desk, { data: ways.goods, example: page.example, algorithms: algorithms(),  fold: panels.fold("right"), taken: () => { if (matchMedia("(max-width: 1100px)").matches) panels.set("right", false); } });
+  shelf = new Shelf(goods, desk, { data: ways.goods, example: page.example, algorithms: algorithms(), fold: panels.fold("right"), taken: () => { if (matchMedia("(max-width: 1100px)").matches) panels.set("right", false); } });
   logs = new Logs(below, { go: page.go, point: (id) => { const one = desk.open.find((other) => other.id === id); if (one?.aside) { logs.open(one.kind.title); return; } desk.point(id); }, restore: page.restore, fold: panels.fold("bottom") });
   $("player").append(panels.foot({ left: [$("setup"), document.querySelector("#setup header")], right: [goods, goods.querySelector(".find")], bottom: [below, below.querySelector(".pane-head")] }));
   logs.onopen = () => { if (!panels.open("bottom")) panels.set("bottom", true); };
@@ -142,7 +142,7 @@ export function fitting(address) {
 export function visit(address) {
   const wanted = !alone && screenAt(address);
   if (!wanted) return false;
-  if (wanted.uses !== "data" || address.includes("#")) { location.replace(address); return false; }
+  if (wanted.uses !== "data" || /[#&]/.test(address)) { location.replace(address); return false; }
   desk.dock.enlarge(desk.add(wanted.name, { settings: wanted.settings }).id);
   return true;
 }

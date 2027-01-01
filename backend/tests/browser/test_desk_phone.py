@@ -203,9 +203,9 @@ def added(lab, name):
 def test_the_line_at_the_top_speaks_of_what_is_seen(lab):
     formula, bearer = lab.locator("#small-formula"), lab.locator("#bearer")
     expect(formula).to_be_visible()
-    added(lab, "Q-learning")
+    added(lab, "Regression and uncertainty")
     expect(formula).to_be_hidden()
-    expect(bearer).to_contain_text("Q-learning and SARSA")
+    expect(bearer).to_contain_text("Regression and uncertainty")
     lab.get_by_role("tab", name="Training", exact=True).tap()
     expect(formula).to_be_visible()
     expect(bearer).to_be_hidden()
@@ -218,12 +218,12 @@ def test_the_line_at_the_top_speaks_of_what_is_seen(lab):
 
 
 def test_a_simulation_is_played_by_the_only_button_that_is_seen(lab):
-    added(lab, "Q-learning")
-    clock = "desk.open.find(({ kind }) => kind.name === 'maze')"
+    added(lab, "Regression and uncertainty")
+    clock = "desk.open.find(({ kind }) => kind.name === 'curves')"
     lab.wait_for_function(f"{clock}.last > 5", timeout=30_000)
     expect(lab.locator("#play")).to_be_hidden()
     expect(lab.locator("#time")).to_be_hidden()
-    play = lab.locator("[data-screen=maze] .own-bar button")
+    play = lab.locator("[data-screen=curves] .own-bar button")
     play.tap()
     lab.wait_for_function(f"{clock}.clock.time > 2")
     assert lab.evaluate("page.state.time") == lab.evaluate("page.state.result.last")
@@ -235,10 +235,10 @@ def test_the_settings_say_whose_they_are_beside_a_simulation(lab):
     foot(lab, "Settings")
     expect(lab.locator("#set-note")).to_be_hidden()
     foot(lab, "Settings")
-    added(lab, "Q-learning")
+    added(lab, "Regression and uncertainty")
     foot(lab, "Settings")
     lab.locator("#set-note").tap()
-    expect(lab.locator("[data-screen=maze]")).to_have_class(re.compile("full"))
+    expect(lab.locator("[data-screen=curves]")).to_have_class(re.compile("full"))
 
 
 def test_two_fingers_do_not_enlarge_the_page(lab):
