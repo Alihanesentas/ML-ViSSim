@@ -35,7 +35,7 @@ function solid(frame, sine, rows) {
     now = part;
     const { space, turning } = scene.cameras, shape = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
     // The picture turns a little while it plays. A narrow one is seen from further away.
-    const angle = between(0.18, 0.78, part), far = 3.35 * (shape < 1.1 ? 1.38 : shape < 1.35 || canvas.clientHeight < 320 ? 1.16 : 1);
+    const angle = between(0.18, 0.78, part), far = 3.35 * (shape < 1.1 ? 1.38 : shape < 1.35 || canvas.clientHeight < 320 ? 1.27 : 1);
     turning.target.set(0, shape < 1.1 ? 0.22 : 0.3, 0);
     space.position.set(far * Math.sin(angle + 0.1), 0.78 * far, far * Math.cos(angle + 0.1));
     space.lookAt(turning.target);
