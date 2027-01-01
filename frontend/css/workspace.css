@@ -78,7 +78,7 @@
 .good.bar:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .goods .lines { padding-bottom: 12px; }
 .plan { position: relative; display: block; }
-.plan i { position: absolute; margin: 1px; background: color-mix(in srgb, var(--ink) 18%, transparent); border-radius: 2px; }
+.plan i { position: absolute; margin: 1px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
 .ours { position: relative; }
 .ours .good { width: 100%; padding-right: 0; }
 .ours .off { position: absolute; right: 2px; top: 2px; }
@@ -178,6 +178,8 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 .maths .size { position: relative; height: 3px; }
 .maths .size i { position: absolute; top: 0; bottom: 0; background: var(--soft); }
 .maths .total { border-top: 1px solid var(--line); }
+/* A fraction in an exponent is higher than a line. */
+.maths .term:has(.high .over) { min-height: 36px; }
 .maths .total b, .maths .best b { font-weight: 700; }
 .maths .best .size i { background: var(--ink); }
 .maths .term:hover:not(.total), .maths .term.lit { background: color-mix(in srgb, var(--ink) 7%, transparent); }
@@ -185,7 +187,7 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 .maths button.of[aria-expanded=true]::before { transform: rotate(90deg) translateX(3px); transform-origin: 30% 50%; }
 .maths span.of { padding-left: 12px; }
 .maths button.of { width: auto; height: auto; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
-.maths .switch { width: 14px; height: 14px; padding: 0; border: 1px solid var(--soft); border-radius: 3px; background: none; opacity: 0; }
+.maths .switch { width: 14px; height: 14px; padding: 0; border: 1px solid var(--soft); background: none; opacity: 0; }
 .maths .term:hover .switch, .maths .switch:focus-visible, .maths .off .switch { opacity: 1; }
 .maths .switch[aria-pressed=true] { background: var(--soft); box-shadow: inset 0 0 0 2px var(--stage); }
 .maths .off :is(.of, .with, b) { opacity: .45; }
@@ -202,7 +204,10 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 .checks small { color: var(--soft); font-size: 13px; }
 .checks button { width: auto; height: 28px; padding: 0 12px; font-size: 13px; }
 .checks .open { padding: 10px 0; }
-.screen .begin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: auto; padding: 0 16px; }
+.screen .begin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: auto; max-width: 100%; padding: 0 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* What is done with a finished picture stands below it. */
+.screen .begin.last { top: auto; bottom: 0; transform: translateX(-50%); }
+.body:has(> .begin.last:not([hidden])) > canvas { height: calc(100% - 46px); }
 .maths .long > * { grid-row: 2; }
 .maths .long .of { grid-row: 1; }
 .maths .with { grid-column: 2; }

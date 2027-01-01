@@ -41,7 +41,7 @@ export const interval = {
 
     /** On the line a chance of 70 % comes true in 70 % of the rows. */
     function reliability({ bins, off, brier, rows }) {
-      const sheet = axed(canvas, [0, 1], [0, 1], ["P(class 1)", "observed share"]), { pen, x, y } = sheet, most = Math.max(...bins.map((one) => one.rows)), tone = color(now.model.color);
+      const sheet = axed(canvas, [-0.03, 1.03], [-0.03, 1.03], ["P(class 1)", "observed share"]), { pen, x, y } = sheet, most = Math.max(...bins.map((one) => one.rows)), tone = color(now.model.color);
       if (!sheet.ok) return;
       Object.assign(pen, { strokeStyle: color("--soft"), lineWidth: 1, globalAlpha: 0.7 });
       pen.beginPath(); pen.moveTo(x(0), y(0)); pen.lineTo(x(1), y(1)); pen.stroke();

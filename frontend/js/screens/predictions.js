@@ -46,7 +46,7 @@ const chances = (run, { columns, y }, model) => Array.from(run.predict(columns, 
 
 /** Two classes: every row by its chance, those that are a 1 above and those that are a 0 below. */
 function sides(canvas, said, ys) {
-  const sheet = axed(canvas, [0, 1], [0, 2], ["P(class 1)"], { left: 62, ticks: [true, false] }), { pen, x, y, left, right, top, bottom } = sheet, spread = (i) => ((i * 0.618034) % 1) * 0.8 + 0.1;
+  const sheet = axed(canvas, [-0.02, 1.02], [0, 2], ["P(class 1)"], { left: 62, ticks: [true, false] }), { pen, x, y, left, right, top, bottom } = sheet, spread = (i) => ((i * 0.618034) % 1) * 0.8 + 0.1;
   if (!sheet.ok) return;
   Object.assign(pen, { strokeStyle: color("--grid"), lineWidth: 1 });
   pen.beginPath(); pen.moveTo(x(0.5), top); pen.lineTo(x(0.5), bottom); pen.moveTo(left, y(1)); pen.lineTo(right, y(1)); pen.stroke();

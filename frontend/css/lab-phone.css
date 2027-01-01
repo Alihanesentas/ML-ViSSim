@@ -55,6 +55,7 @@
   /* Where a line of deeds follows, the cross stands at its end. */
   :where([data-lab]) .screen:has(> .deeds):not(.full) > header:not(:has(.more > *)) { position: absolute; top: 0; right: 0; z-index: 1; background: none; }
   :where([data-lab]) .screen:has(> header:not(:has(.more > *))) > .deeds { padding-right: 48px; }
+  :where([data-lab]) .screen:has(> header:not(:has(.more > *)) > .link) > .deeds { padding-right: 92px; }
   :where([data-lab]) .own-bar { padding: 0 8px 0 4px; }
   :where([data-lab]) .own-bar button { width: 44px; height: 44px; }
   /* Then it is the only one that plays, and looks like it. */

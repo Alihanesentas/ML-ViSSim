@@ -67,7 +67,7 @@ export class Profiles {
     const [ink, soft, grid] = ["--ink", "--soft", "--grid"].map((name) => `rgb(${cssColor(name)})`), serif = getComputedStyle(this.canvas).getPropertyValue("--large");
     pen.font = words;
     const left = Math.max(...[low, high].map((v) => pen.measureText(short(v, 2)).width), 22) + 12;
-    const { across, down } = gridOf(columns.length, width - left, height, most), wide = (width - left + GAP) / across - GAP, tall = height / down;
+    const { across, down } = gridOf(columns.length, width - left, height, most), wide = (width - 2 - left + GAP) / across - GAP, tall = height / down;
     const large = tall > 150, foot = large ? 22 : FOOT;
     pen.font = words;
     pen.lineJoin = "round";
