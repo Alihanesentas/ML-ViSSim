@@ -2,14 +2,16 @@ name: Scratch
 on: {push: {branches: ["scratch/lab-views"]}}
 permissions: {contents: read}
 jobs:
-  site:
+  speed:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults: {run: {working-directory: backend}}
+    timeout-minutes: 15
+    strategy: {fail-fast: false, matrix: {way: [site], turn: [1]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
-      - run: pip install -q -r requirements-browser.txt pytest-timeout
+      - run: pip install -q -r backend/requirements-browser.txt
       - run: playwright install --with-deps chromium --only-shell > /dev/null 2>&1
-      - run: pytest -q --timeout 200 --tb=short tests/browser/test_site.py -k "before_python or python_agrees"
+      - run: |
+          python standalone/build.py /tmp/site > /dev/null; (cd /tmp/site; nohup python -m http.server 5012 > /dev/null 2>&1 &); sleep 2
+          BASE=http://127.0.0.1:5012/ python .github/open1.py
