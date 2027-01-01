@@ -92,12 +92,12 @@ export default async function clusters({ frame, data, chosen, redraw, renew, vie
       if (part > 0) ring(px(starts[2 * k]), py(starts[2 * k + 1]), 5, ink(colorOf(k)), 2);
     }
   }
-  function points(labels) {
-    const { px, py, bold } = room, lost = lit === "left";
+  function points(labels, sizeOf) {
+    const { px, py, bold } = room, lost = lit === "left", own = lit === "mean" ? labels[picked] : -1;
     for (let n = 0; n < count(); n++) {
       const out = labels[n] < 0;
-      pen.fillStyle = out ? ink("--soft", lost ? 1 : 0.55) : ink(colorOf(labels[n]), lost ? 0.3 : 1);
-      sheet.dot(px(x[2 * n]), py(x[2 * n + 1]), (out && lost ? 5 : 3.6) * bold);
+      pen.fillStyle = out ? ink("--soft", lost ? 1 : 0.55) : ink(colorOf(labels[n]), lost || (own >= 0 && labels[n] !== own) ? 0.3 : 1);
+      sheet.dot(px(x[2 * n]), py(x[2 * n + 1]), (sizeOf ? sizeOf(n) : out && lost ? 5 : 3.6) * bold);
     }
     if (touched || lit) ring(...here(), 8 * bold, ink("--ink"), 1.8);
   }
@@ -149,9 +149,11 @@ export default async function clusters({ frame, data, chosen, redraw, renew, vie
       if (touched || lit) {
         // A line is as thick as the part of the point that belongs to the Gaussian.
         const found = toGaussians(now), sum = found.reduce((total, { much }) => total + much, 0) || 1;
-        for (const { k, much } of found) { const share = much / sum; stroke(...here(), px(centres[2 * k]), py(centres[2 * k + 1]), share > 0.01 ? ink(colorOf(k)) : ink("--ink", 0.3), 0.8 + 3 * share); }
+        for (const { k, much } of found) { const share = much / sum; stroke(...here(), px(centres[2 * k]), py(centres[2 * k + 1]), share > 0.01 ? ink(colorOf(k)) : ink("--ink", 0.3), 0.8 + (lit === "own" ? 7 : 3) * share); }
       }
-      points(labels);
+      // The less likely a point is, the larger it is drawn while the line of the likelihood is pointed at.
+      const those = ready(now);
+      points(labels, lit === "all" && ((n) => inside(3 - Math.log(those.reduce((sum, one) => sum + Math.exp(one.lead - away(one, ...pair(n)) / 2), 0)) * 1.5, 1.5, 10)));
       for (let k = 0; k < groups; k++) centre(px(centres[2 * k]), py(centres[2 * k + 1]), k, 8);
     },
     density(part) {
@@ -224,7 +226,7 @@ export default async function clusters({ frame, data, chosen, redraw, renew, vie
         ...toCentres(centres).slice(0, 3).map(({ k, d }, place) => ({
           key: `c${k}`, text: `d${below(k + 1)}² = |x − c${below(k + 1)}|²${place ? "" : ", the smallest"}`, numbers: `(${exact(a)} − ${signed(centres[2 * k], 4)})² + (${exact(b)} − ${signed(centres[2 * k + 1], 4)})²`, value: short(d, 3),
         })),
-        { key: `c${own}`, text: `c${below(own + 1)} ← mean of its points`, numbers: `(${exact(sx, 2)}, ${exact(sy, 2)}) / ${size}`, value: `${exact(sx / size)}, ${exact(sy / size)}` },
+        { key: "mean", text: `c${below(own + 1)} ← mean of its points`, numbers: `(${exact(sx, 2)}, ${exact(sy, 2)}) / ${size}`, value: `${exact(sx / size)}, ${exact(sy / size)}` },
         { key: "all", text: "J = Σ d² to the own centre", numbers: `${short(own2, 3)} of this point + ${short(score - own2)} of the others`, value: score },
       ];
     },
@@ -265,7 +267,7 @@ export default async function clusters({ frame, data, chosen, redraw, renew, vie
       if (own >= 0) return { kind: "centre", k: own, centres };
       if (start >= 0) return { kind: "start", k: start };
     }
-    const n = nearest(x, count(), reach);
+    const n = nearest(x, count(), Math.min(reach, 16)); // A finger still has to find places between them, to turn the slide.
     return n < 0 ? {} : { kind: "point", k: n };
   }
   const pick = (n) => { picked = n; touched = true; };

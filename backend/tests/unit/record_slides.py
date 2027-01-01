@@ -99,7 +99,7 @@ def clusters() -> dict:
     return {
         "points": points.x.tolist(),
         "made": points.made.tolist(),
-        # k-means++ chooses one centre after the other: the first k of these are its start for k groups.
+        # k-means++ chooses one after the other: the first k of these are its start for k groups.
         "starts": first_centres(points.x, MOST_GROUPS, "spread", 6).tolist(),
         "means": [
             {"centres": np.round(one["centres"], 3).tolist(), "did": one["did"]}

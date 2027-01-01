@@ -1,4 +1,4 @@
-"""The clustering of the introduction is calculated in the page. It is that of the backend, step by step."""
+"""The clustering of the introduction is calculated in the page, step by step as in the backend."""
 
 import json
 import re
@@ -8,7 +8,7 @@ from math import exp, pi, sqrt
 import numpy as np
 import pytest
 from playwright.sync_api import expect
-from test_intro_page import DRAWN, go, open_at, rests  # noqa: F401
+from test_intro_page import DRAWN, PHONES, SIZES, go, rests
 from test_page import address, browser  # noqa: F401
 
 from services.clusters.cluster_service import ClusterService, Search
@@ -23,17 +23,27 @@ CLOUDS = {
     "few": Cloud(FEW, np.array([0, 0, 1, 1, -1]), 2.0),
 }
 STEPS = """async ([method, x, starts]) => {
-    const live = await import("/js/intro/live/clusters.js"), found = live[method](Float64Array.from(x), starts);
-    const plain = (one) => Object.fromEntries(Object.entries(one).map(([name, v]) => [name, v.length && v.map ? [...v] : v]));
-    return { settled: found.settled, frames: found.frames.map(plain) };
+    const live = await import("/js/intro/live/clusters.js");
+    const { settled, frames } = live[method](Float64Array.from(x), starts);
+    const lists = ([name, v]) => [name, ArrayBuffer.isView(v) ? [...v] : v];
+    const plain = (one) => Object.fromEntries(Object.entries(one).map(lists));
+    return { settled, frames: frames.map(plain) };
 }"""
-AGREES = """async ([made, labels]) => (await import("/js/intro/live/clusters.js")).agreement(made, labels)"""
+AGREES = """async ([made, labels]) =>
+    (await import("/js/intro/live/clusters.js")).agreement(made, labels)"""
+
+
+KEPT = json.loads((FOLDER / "clusters.json").read_text("utf-8"))
+
+
+def flat(frames):
+    return np.array([np.ravel(one["centres"]) for one in frames])
 
 
 @pytest.fixture(scope="module")
 def page(browser, address):  # noqa: F811
     page = browser.new_page()
-    page.goto(f"{address}intro.html")
+    page.goto(f"{address}assets/intro/sine.json")  # a small file of the same place
     yield page
     page.close()
 
@@ -91,8 +101,9 @@ def test_dbscan_is_the_same_in_every_event(page, name, near, enough):
     found = ClusterService().find(of, Search(method="density", near=near, enough=enough))
     live = page.evaluate(
         """async ([x, near, enough, made]) => {
-            const live = await import("/js/intro/live/clusters.js"), found = live.density(Float64Array.from(x), near, enough);
-            return { ...found, labels: [...found.labels], counts: [...found.counts], agreement: live.agreement(made, found.labels) };
+            const live = await import("/js/intro/live/clusters.js");
+            const { labels, counts, ...found } = live.density(Float64Array.from(x), near, enough);
+            return { ...found, counts: [...counts], agreement: live.agreement(made, labels) };
         }""",
         [of.x.ravel().tolist(), near, enough, of.made.tolist()],
     )
@@ -102,22 +113,59 @@ def test_dbscan_is_the_same_in_every_event(page, name, near, enough):
 
 
 def test_the_first_state_is_the_recorded_run(page):
-    found = page.evaluate(
+    means, mixture, density = page.evaluate(
         """async () => {
-            const live = await import("/js/intro/live/clusters.js"), all = await (await fetch("/assets/intro/clusters.json")).json();
-            const x = Float64Array.from(all.points.flat()), starts = all.starts.flat().slice(0, 8), { near, enough, events } = all.density;
-            const off = (mine, kept) => mine.length !== kept.length ? Infinity : Math.max(...mine.flatMap(({ centres }, n) => [...centres].map((v, k) => Math.abs(v - kept[n].centres.flat()[k]))));
-            return [off(live.means(x, starts).frames, all.means), off(live.mixture(x, starts).frames, all.mixture),
-                JSON.stringify(live.density(x, near, enough).events.map(([point, , group]) => [point, group])) === JSON.stringify(events)];
+            const live = await import("/js/intro/live/clusters.js");
+            const all = await (await fetch("/assets/intro/clusters.json")).json();
+            const { density } = all;
+            const x = Float64Array.from(all.points.flat()), starts = all.starts.flat().slice(0, 8);
+            const plain = ({ frames }) => frames.map(({ centres }) => [...centres]);
+            const { events } = live.density(x, density.near, density.enough);
+            return [plain(live.means(x, starts)), plain(live.mixture(x, starts)),
+                events.map(([point, , group]) => [point, group])];
         }"""
     )
-    assert found[0] < 6e-4 and found[1] < 6e-5 and found[2] is True
+    assert np.array(means) == pytest.approx(flat(KEPT["means"]), abs=6e-4)
+    assert np.array(mixture) == pytest.approx(flat(KEPT["mixture"]), abs=6e-5)
+    assert density == KEPT["density"]["events"]
 
 
 # ---- The slide
 
 PART = 3
-KEPT = json.loads((FOLDER / "clusters.json").read_text("utf-8"))
+# The first slide is then a map, which does not need a graphics chip to be there soon.
+NO_WEBGL = """const before = HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+    return kind.startsWith("webgl") ? null : before.call(this, kind, ...rest);
+};"""
+
+
+@pytest.fixture
+def slide(browser, address):  # noqa: F811
+    pages = []
+
+    def at(size="desk"):
+        touch = size in PHONES
+        page = browser.new_context(
+            viewport=dict(zip(("width", "height"), SIZES[size], strict=True)),
+            is_mobile=touch,
+            has_touch=touch,
+            reduced_motion="reduce",
+        ).new_page()
+        page.set_default_timeout(60_000)
+        page.problems = []
+        page.on("pageerror", lambda error: page.problems.append(str(error)))
+        page.add_init_script(NO_WEBGL)
+        page.goto(f"{address}intro.html")
+        page.wait_for_function("document.body.dataset.ready === ''")
+        pages.append(page)
+        go(page, PART)
+        return page
+
+    yield at
+    for page in pages:
+        assert not page.problems
+        page.context.close()
 
 
 def told(page, text):
@@ -158,9 +206,8 @@ def drag(page, start, end):
     page.mouse.up()
 
 
-def test_the_radius_decides_how_many_groups_there_are(open_at):  # noqa: F811
-    page = open_at("desk")
-    go(page, PART)
+def test_the_radius_decides_how_many_groups_there_are(slide):
+    page = slide()
     told(page, "^4 groups found, 2 points left out")
     for near, text in ((0.25, "^3 groups found"), (0.65, "^One group"), (0.01, "^Nothing is")):
         change(page, "near", near)
@@ -175,9 +222,8 @@ def test_the_radius_decides_how_many_groups_there_are(open_at):  # noqa: F811
         told(page, text)
 
 
-def test_a_click_adds_a_point_and_its_numbers_are_shown(open_at):  # noqa: F811
-    page = open_at("desk")
-    go(page, PART)
+def test_a_click_adds_a_point_and_its_numbers_are_shown(slide):
+    page = slide()
     at, lines = places(page), page.locator("[data-show=clusters] .sum .line")
     page.mouse.click(*at(0.6, 0.6))
     told(page, "3 points left out")
@@ -195,9 +241,8 @@ def test_a_click_adds_a_point_and_its_numbers_are_shown(open_at):  # noqa: F811
 
 
 @pytest.mark.parametrize("method", ["means", "mixture"])
-def test_a_dragged_centre_begins_there_as_in_the_backend(open_at, method):  # noqa: F811
-    page = open_at("desk")
-    go(page, PART)
+def test_a_dragged_centre_begins_there_as_in_the_backend(slide, method):
+    page = slide()
     choose(page, method)
     told(page, "^Settled")
     at, centres = places(page), [list(one) for one in KEPT[method][-1]["centres"]]
@@ -216,16 +261,17 @@ def test_a_dragged_centre_begins_there_as_in_the_backend(open_at, method):  # no
 
 
 @pytest.mark.parametrize("method", ["means", "mixture", "density"])
-def test_the_numbers_of_the_calculation_give_their_value(open_at, method):  # noqa: F811
-    page = open_at("desk")
-    go(page, PART)
+def test_the_numbers_of_the_calculation_give_their_value(slide, method):
+    page = slide()
     choose(page, method)
     checked, lines = 0, page.locator("[data-show=clusters] .sum .line")
     for _ in range(4):
         for line in lines.all():
             shown, value = line.locator("small").inner_text(), line.locator("b").inner_text()
             text = shown.replace("−", "-").replace("²", "**2").replace("·", "*")
-            text = re.sub(r"√([\d.]+)", r"sqrt(\1)", text.replace("2π", "2*pi").replace("√(", "sqrt("))
+            text = re.sub(
+                r"√([\d.]+)", r"sqrt(\1)", text.replace("2π", "2*pi").replace("√(", "sqrt(")
+            )
             words = set(re.findall(r"[^\W\d]+", text))
             if not words <= {"sqrt", "exp", "pi"} or re.search(r"[×,≥<]", text + value):
                 continue
@@ -236,9 +282,8 @@ def test_the_numbers_of_the_calculation_give_their_value(open_at, method):  # no
     assert checked >= 8
 
 
-def test_a_line_of_the_calculation_lights_up_what_it_is_about(open_at):  # noqa: F811
-    page = open_at("desk")
-    go(page, PART)
+def test_a_line_of_the_calculation_lights_up_what_it_is_about(slide):
+    page = slide()
     for method in ("means", "mixture", "density"):
         choose(page, method)
         page.mouse.move(5, 300)
@@ -251,9 +296,8 @@ def test_a_line_of_the_calculation_lights_up_what_it_is_about(open_at):  # noqa:
         assert page.evaluate(DRAWN, PART) == before
 
 
-def test_a_finger_adds_a_point_and_the_slide_stays(open_at):  # noqa: F811
-    page = open_at("phone")
-    go(page, PART)
+def test_a_finger_adds_a_point_and_the_slide_stays(slide):
+    page = slide("phone")
     box = page.locator(".picture").nth(PART).bounding_box()
     page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] * 0.75)
     told(page, "3 points left out")
