@@ -39,9 +39,9 @@ The results are tested against PyTorch, scikit-learn, SciPy, NIST and exact solu
 - **Simulations:** optimizers, networks, reinforcement learning, generative models, evolution and time series open in the lab too, each with
   the equations of its current step.
 
-| ![The lab in the light look](docs/images/lab-light.png) | ![A differential equation in the lab](docs/images/lab-equation.png) | ![The lab on a phone](docs/images/lab-phone.png) |
+| ![The lab in the light look](docs/images/lab-light.png) | ![A network that solves an equation wrongly, and the checks that say so](docs/images/lab-equation.png) | ![The lab on a phone](docs/images/lab-phone.png) |
 |---|---|---|
-| **Light look** | **Differential equation** | **Phone** |
+| **Light look** | **A wrong solution and the checks that find it** | **Phone** |
 
 [**Open the lab**](https://alihanesentas.github.io/ML-ViSSim/playground.html).
 
