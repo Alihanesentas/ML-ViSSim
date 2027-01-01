@@ -16,6 +16,8 @@
 - **Examples keep your table:** an example brings its model and cost to the table that is open, says which columns are missing, and can be undone.
 - **Faster:** a training asks for no cost or gradient twice, the cost surface is calculated only if a screen shows it, going back to a model
   calculates nothing again, and a calculation stops as soon as something else is asked for.
+- **Experiments:** every finished run is kept in the browser with its data, model, cost, hyperparameters, seeds and result. Runs are compared
+  side by side, opened again with the same result, and saved as a report, CSV or JSON.
 - **The lab on a phone:** one screen at a time fills the window, with the names of the others above it. The time, the settings, the library
   and the log stand at the foot, and the last three come from below and are pulled down again. The line at the top always speaks of
   the screen that is seen: the formula of the model, the data, or the name of a simulation.
