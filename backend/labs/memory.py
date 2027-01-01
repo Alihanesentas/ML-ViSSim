@@ -1,9 +1,13 @@
 """Networks that read a signal step by step and have to remember."""
 
+from copy import copy
+from functools import partial
+
 import numpy as np
 
 from core.told import equation, largest, line
 from labs.lab import (
+    Asked,
     Choice,
     Dial,
     Example,
@@ -13,6 +17,7 @@ from labs.lab import (
     cells,
     curve,
     dots,
+    lines,
     number,
     shown,
     words,
@@ -197,6 +202,61 @@ def _told(net, x, said, states, wanted, error, count):
     ]
 
 
+def _still(net):
+    """The same network with the weights of now. Learning gives it new ones and leaves these alone."""
+    kept = copy(net)
+    kept.weights, kept.out = ([Value(w.data) for w in some] for some in (net.weights, net.out))
+    if hasattr(net, "fresh"):
+        kept.fresh = kept.weights[2:]
+    return kept
+
+
+def _at_moment(net, x, said, wanted, states, cells_, u, v):
+    """The output at a moment, or the state of one neuron there if it is pointed at below."""
+    t, size = int(np.clip(round(u), 0, LONG - 1)), states.shape[2]
+    below = v < -1.95
+    h, out, shift = states[0, t], net.out[0].data[:, 0], net.out[1].data[0]
+    j = (
+        int(np.clip((-1.95 - v) / 1.55 * size, 0, size - 1))
+        if below
+        else int(np.abs(h * out).argmax())
+    )
+    old = states[:1, t - 1] if t else np.zeros((1, size))
+    was, now = (
+        (None, None) if cells_ is None else (cells_[t - 1] if t else np.zeros((1, size)), cells_[t])
+    )
+    how = net.told(x[:1, t : t + 1], old, was, j, h[j], now)
+    how[0] = how[0] | {"lead": f"Neuron {j + 1} at moment {t + 1}: {how[0]['lead'].lower()}"}
+    rows = [
+        line(f"w_{k}*h_{k}", a * b, **{f"w_{k}": a, f"h_{k}": b})
+        for k, (a, b) in enumerate(zip(out, h, strict=True), 1)
+    ]
+    answer = [
+        equation(f"Output at moment {t + 1}", rows, line("b_y", shift), total=("y", said[t])),
+        equation(
+            "Error at this moment",
+            line("e = (y - target)^2", (said[t] - wanted[t]) ** 2, y=said[t], target=wanted[t]),
+        ),
+    ]
+    high, row = 1.55 / size, -1.95 - (j + 0.5) * 1.55 / size
+    box = [
+        (t - 0.5, row - high / 2),
+        (t + 0.5, row - high / 2),
+        (t + 0.5, row + high / 2),
+        (t - 0.5, row + high / 2),
+        (t - 0.5, row - high / 2),
+    ]
+    layers = [
+        lines([box], "ink", width=2),
+        lines([[(t, 1.5), (t, -1.5)]], "soft", dash=True, width=1),
+    ]
+    layers.append(dots([(t, said[t])], "ink", size=1.3))
+    what = f"Neuron {j + 1}, moment {t + 1}" if below else f"Moment {t + 1}"
+    return Asked(
+        what, (t, row if below else said[t]), [*how, *answer] if below else [*answer, *how], layers
+    )
+
+
 SHOWN = 25  # the moment whose numbers are shown
 
 
@@ -222,6 +282,8 @@ def _learn(kind):
         for k in range(s.steps + 1):
             if k in seen:
                 said, states = net.read(new_x)
+                # Reading the training signals overwrites them.
+                kept = None if net.cells[0] is None else [one[:1].copy() for one in net.cells]
                 error = float(((said.data - new_y)[:, begin:] ** 2).mean())
                 off = (said.data - new_y)[:, begin:]
                 math = _told(net, new_x, said.data, states, (off**2).sum(), error, off.size)
@@ -254,7 +316,11 @@ def _learn(kind):
                     },
                     BOX,
                     math,
-                )
+                    partial(
+                        _at_moment, _still(net), new_x, said.data[0].copy(), new_y[0], states[:1].copy(),
+                        kept,
+                    ),
+                )  # fmt: skip
             if k < s.steps:
                 missed = (net.read(x)[0] - y)[:, begin:]
                 adam.step((missed * missed).mean(), longest=1.0)
@@ -278,18 +344,21 @@ MEMORY = Lab(
             "A cell state next to the hidden state. Input, forget and output gates control it, so values can be kept for a long time.",
             _learn(Lstm),
             OWN,
+            asks="a moment, or a neuron below: how the state and the output are made",
         ),
         "gru": Method(
             "GRU",
             "One gate blends the old state with the new one, another one resets it. Fewer weights than an LSTM.",
             _learn(Gru),
             OWN,
+            asks="a moment, or a neuron below: how the state and the output are made",
         ),
         "rnn": Method(
             "Plain RNN",
             "The whole state is overwritten at every time step. Old information fades, and so do the gradients during training.",
             _learn(Plain),
             OWN,
+            asks="a moment, or a neuron below: how the state and the output are made",
         ),
     },
     (

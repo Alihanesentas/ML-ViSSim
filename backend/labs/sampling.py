@@ -522,7 +522,7 @@ def _frames(way):
                 facts,
                 BOX,
                 [*told[k], _gap(wrong)] if k else [],
-                diverged(gone, f"{lost} of {s.walkers} chains are outside of the picture") if away else None,
+                ending=diverged(gone, f"{lost} of {s.walkers} chains are outside of the picture") if away else None,
             )  # fmt: skip
 
     return run

@@ -1,10 +1,26 @@
 """An agent in a small world, and eight ways to find out what to do in it."""
 
+from functools import partial
+
 import numpy as np
 
 from core.outcome import held
-from core.told import equation, largest, line, note
-from labs.lab import Dial, Example, Frame, Lab, Method, cells, dots, lines, number, shown, words
+from core.told import equation, inside, largest, line, note
+from labs.lab import (
+    Asked,
+    Dial,
+    Example,
+    Frame,
+    Lab,
+    Method,
+    cells,
+    dots,
+    lines,
+    nearest,
+    number,
+    shown,
+    words,
+)
 from labs.slopes import Adam, Layers, Value
 
 # . free, # wall, G goal, X pit, S start
@@ -156,6 +172,44 @@ def _expected(world, policy, worth):
     return equation(lead, rows, total=("V", worth))
 
 
+def _looked(world, policy, learned, u, v):
+    """What a cell is worth under the shown policy: every move, and every cell it may lead to."""
+    free = np.flatnonzero(~(WALLS | ENDS))
+    place = int(free[nearest(middle(free), u, v)])
+    values, rows, each = world.worth(policy), [], []
+    for move, chance in enumerate(policy[place]):
+        k, there = move + 1, np.flatnonzero(world.chances[place, move])
+        reward, later = world.reward[place, move], float(world.chances[place, move] @ values)
+        ways = [(int(n), float(world.chances[place, move, n])) for n in there]
+        cells_ = ", ".join(f"{n + 1}: {_field(n)}" for n, _ in ways)
+        below = [
+            equation(
+                f"Expected reward of the move {WAY[move]}. Cells by number, {cells_}",
+                [line(f"p_{n + 1}*g_{n + 1}", p * world.gain[n], **{f"p_{n + 1}": p, f"g_{n + 1}": world.gain[n]}) for n, p in ways],
+                total=(f"R_{k}", reward),
+            ),
+            equation(
+                "Expected value of the next cell",
+                [line(f"p_{n + 1}*V_{n + 1}", p * values[n], **{f"p_{n + 1}": p, f"V_{n + 1}": values[n]}) for n, p in ways],
+                total=(f"v_{k}", later),
+            ),
+        ]  # fmt: skip
+        names = {f"R_{k}": reward, f"v_{k}": later, "γ": LATER}
+        worth = reward + LATER * later
+        each.append(inside(line(f"q_{k} = R_{k} + γ*v_{k}", worth, **names), *below))
+        rows.append(line(f"π_{k}*q_{k}", chance * worth, **{f"π_{k}": chance, f"q_{k}": worth}))
+    what, at = f"Cell in {_field(place)}", middle(np.array([place]))[0]
+    lead = f"{what}: value of each move, the policy afterwards. 1 up, 2 right, 3 down, 4 left"
+    math = [
+        equation(lead, each, best="max"),
+        equation("Value of the cell under the policy, exact", rows, total=("V", values[place])),
+        equation("What the learner believes", note("value of the cell", learned[place])),
+    ]
+    (x, y), d = at, 0.47
+    frame = [(x - d, y - d), (x + d, y - d), (x + d, y + d), (x - d, y + d), (x - d, y - d)]
+    return Asked(what, tuple(at), math, [lines([frame], "ink", width=2.4)])
+
+
 def _says(done, text):
     return "the episode ends here" if done else text
 
@@ -195,6 +249,7 @@ def _teach(s, learner):
                 {"Steps in this episode": str(len(path) - 1), **facts},
                 BOX,
                 [*(math[0] if math else []), _expected(world, policy, worth)],
+                partial(_looked, world, np.array(policy), np.array(values)),
             )
 
 
@@ -695,6 +750,7 @@ WORLD = Lab(
                 CRITIC,
                 SEED,
             ),
+            asks="a cell: the value of every move there",
         ),
         "reinforce": Method(
             "Policy gradient (REINFORCE)",
@@ -706,6 +762,7 @@ WORLD = Lab(
                 CRITIC,
                 SEED,
             ),
+            asks="a cell: the value of every move there",
         ),
         "ppo": Method(
             "PPO",
@@ -720,6 +777,7 @@ WORLD = Lab(
                 Dial("rate", "Learning rate", 0.004, 0.0001, 0.05, fine=True, most=1),
                 SEED,
             ),
+            asks="a cell: the value of every move there",
         ),
         "deep_q": Method(
             "Deep Q-network (DQN)",
@@ -732,6 +790,7 @@ WORLD = Lab(
                 CURIOUS,
                 Dial("seed", "Seed", 1, 0, 99, whole=True),
             ),
+            asks="a cell: the value of every move there",
         ),
         "dyna": Method(
             "Dyna-Q",
@@ -753,6 +812,7 @@ WORLD = Lab(
                 CURIOUS,
                 SEED,
             ),
+            asks="a cell: the value of every move there",
         ),
         "double_q": Method(
             "Double Q-learning",
@@ -773,6 +833,7 @@ WORLD = Lab(
                 CURIOUS,
                 SEED,
             ),
+            asks="a cell: the value of every move there",
         ),
         "monte_carlo": Method(
             "Monte Carlo",
@@ -784,6 +845,7 @@ WORLD = Lab(
                 Dial("curious", "Exploration rate ε", 0.3, 0, 1),
                 SEED,
             ),
+            asks="a cell: the value of every move there",
         ),
         "tree_search": Method(
             "Monte Carlo tree search (MCTS)",

@@ -5,6 +5,7 @@ import { onContext } from "../core/context.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
 import { keyOf } from "./keys.js";
+import { inspector } from "./inspect.js";
 import { showOutcome } from "./outcome.js";
 import { LabPlane } from "./plane.js";
 import { $, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
@@ -16,12 +17,12 @@ import { plot } from "../core/plot.js";
 import { ends, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
-import { tell } from "../core/told.js";
 
 const name = new URLSearchParams(location.search).get("page") ?? "curves";
 const MOST_ADDED = 60, DRAWN = 40;  // a drawn curve is kept at 41 places
 const plane = new LabPlane($("plane"));
 const state = { lab: null, plan: null, table: null, run: null, frame: 0, playing: false, cross: null };
+let inspect;
 
 const method = () => state.lab.methods.find((m) => m.name === state.plan.method);
 const usual = (settings) => Object.fromEntries(settings.map((one) => [one.name, one.options ? Object.keys(one.options)[0] : one.value]));
@@ -42,6 +43,7 @@ const run = newest({
   ask: async (plan) => {
     const answer = await post(`run_lab/${name}`, { ...plan, ...given() });
     return () => {
+      if (state.run && state.run.plan.method !== plan.method) inspect.forget();
       state.run = { ...answer, plan };
       $("time").max = Math.max(answer.frames.length - 1, 1);
       const [left, bottom, right, top] = answer.frames.at(-1).box;
@@ -84,11 +86,11 @@ function setFrame(frame) {
     showOutcome($("outcome"), run.outcome);
   }
   state.shown = { run, k };
-  plane.draw(run, k, state.cross);
+  plane.draw(inspect.over(run, k), k, state.cross);
   showScores(now.scores);
   $("say").textContent = now.say;
   showAbout(now.facts);
-  tell(now.math, now.step);
+  inspect.tell(run, k);
   drawCharts(run, k);
 }
 
@@ -348,6 +350,7 @@ function connect() {
   $("clear").addEventListener("click", () => adopt({ ...state.plan, added: [] }, undefined));
   connectPlayer({ state, play, setFrame });
   filmButton($("film"), filmOf, say);
+  inspect = inspector({ name, state, plane, redraw, alone: !lab.clicks, hint: () => method().asks || "a place", body: () => ({ ...state.run.plan, ...given() }) });
   onTheme(redraw);
   readPlaces($("plane"));
   connectTabs(() => { redraw(); remember(); });

@@ -1,9 +1,12 @@
 """Points that do not belong to the others, found in three ways without being told which ones."""
 
+from functools import partial
+
 import numpy as np
 
-from core.told import equation, largest, line
+from core.told import equation, inside, largest, line, mean_of
 from labs.lab import (
+    Asked,
     Choice,
     Dial,
     Example,
@@ -13,6 +16,8 @@ from labs.lab import (
     cells,
     dots,
     lines,
+    nearest,
+    number,
     of_desk,
     percent,
     shown,
@@ -57,7 +62,7 @@ def order(strange, odd) -> float:
 def _frames(s, x, odd, steps):
     """steps yields: step, how strange every point is, the same for the plane, layers, a sentence, facts."""
     named = max(1, round(s.named * len(x)))
-    for step, strange, plane, layers, say, facts, math in steps:
+    for step, strange, plane, layers, say, facts, math, ask in steps:
         limit = np.sort(strange)[-named]
         found = strange >= limit
         # Blue is usual, orange is strange, and nothing is where it cannot decide.
@@ -86,7 +91,27 @@ def _frames(s, x, odd, steps):
              **facts} if known else {"Highest scores, by row": ", ".join(rows), **_usable(facts)},
             BOX,
             [*math, _sorted(strange, odd, score)] if known else math,
+            ask=partial(_met, x, strange, limit, ask),
         )  # fmt: skip
+
+
+CLOSE = 0.09  # whoever points so near to a point means the point itself
+
+
+def _met(x, strange, limit, ask, u, v):
+    """The score at a place, or of the point there, and whether it would be flagged."""
+    i = nearest(x, u, v)
+    own = i if np.hypot(*(x[i] - (u, v))) < CLOSE else None
+    place = x[i] if own is not None else np.array([u, v])
+    what = f"Point {i + 1}" if own is not None else f"Place ({number(u)}, {number(v)})"
+    score, math, layers = ask(place, own)
+    math.append(
+        equation(
+            "Flagged if its score reaches the limit, the score of the last flagged point",
+            line("g = score - limit", score - limit, score=score, limit=limit),
+        )
+    )
+    return Asked(what, tuple(place), math, [*layers, dots([place], "ink", ring=True, size=1.4)])
 
 
 def _usable(facts: dict) -> dict:
@@ -111,8 +136,10 @@ def usual_depth(count):
     return 2 * (np.log(count - 1) + EULER) - 2 * (count - 1) / count
 
 
-def _tree(sample, places, rng, most):
-    """Cuts by chance until every point is alone. Gives the depth of all places, and the cuts."""
+def _tree(sample, places, rng, most, kept=None):
+    """Cuts by chance until every point is alone. Gives the depth of all places, and the cuts.
+
+    `kept` is a list that gets every cut and every end: its box, and what stands there."""
     depth, cuts = np.zeros(len(places)), []
     waiting = [(sample, np.arange(len(places)), 0, (-R, -R, R, R))]
     while waiting:
@@ -120,10 +147,14 @@ def _tree(sample, places, rng, most):
         wide = np.ptp(points, axis=0) if len(points) else np.zeros(2)
         if level >= most or len(points) <= 1 or not wide.any():
             depth[here] = level + usual_depth(len(points))
+            if kept is not None:
+                kept.append((box, level, None, None, len(points)))
             continue
         axis = int(rng.choice(np.flatnonzero(wide)))
         at = rng.uniform(points[:, axis].min(), points[:, axis].max())
         left, right = points[:, axis] < at, places[here, axis] < at
+        if kept is not None:
+            kept.append((box, level, axis, at, len(points)))
         first, second, ends = list(box), list(box), [[at, at], [box[1 - axis], box[3 - axis]]]
         first[axis + 2] = second[axis] = at
         cuts.append(np.column_stack(ends if axis == 0 else ends[::-1]))
@@ -139,10 +170,12 @@ def forest(s):
     most = max(1, int(np.ceil(np.log2(size))))
 
     def steps():
-        total, seen = np.zeros(len(places)), shown(s.trees, 60)
+        total, seen, samples = np.zeros(len(places)), shown(s.trees, 60), []
         for tree in range(1, s.trees + 1):
             sample = x[rng.choice(len(x), size, replace=False)]
-            depth, cuts = _tree(sample, places, rng, most)
+            tree_cuts = []
+            depth, cuts = _tree(sample, places, rng, most, tree_cuts)
+            samples.append(tree_cuts)
             total += depth
             if tree not in seen:
                 continue
@@ -158,9 +191,62 @@ def forest(s):
                     "Mean depth, anomalies": f"{np.mean((total / tree)[: len(x)][odd] if odd.any() else 0):.1f}",
                 },
                 _isolated(total, tree, size, strange[: len(x)]),
+                partial(_split_off, tuple(samples), size),
             )
 
     yield from _frames(s, x, odd, steps())
+
+
+def _depth_in(tree, place):
+    """The way of a place down one tree: its cuts, and the end it arrives at."""
+    way, box = [], (-R, -R, R, R)
+    at = {one[0]: one for one in tree}
+    while True:
+        _box, level, axis, cut, left = at[box]
+        if axis is None:
+            return way, level, left
+        below = place[axis] < cut
+        way.append((axis, cut, below))
+        box = list(box)
+        box[axis + 2 if below else axis] = cut
+        box = tuple(box)
+
+
+def _split_off(trees, size, place, _own):
+    """The isolation score at a place: its depth in every tree, and every tree with its cuts."""
+    usual, rows, ways = usual_depth(size), [], []
+    for t, tree in enumerate(trees, 1):
+        way, level, left = _depth_in(tree, place)
+        depth, sign = level + usual_depth(left), ("x_1", "x_2")
+        cuts = [
+            line(
+                f"{sign[axis]} - t_{k}",
+                place[axis] - cut,
+                **{sign[axis]: place[axis], f"t_{k}": cut},
+            )
+            for k, (axis, cut, _) in enumerate(way, 1)
+        ]
+        row = line(f"d_{t}/T", depth / len(trees), **{f"d_{t}": depth, "T": len(trees)})
+        lead = f"Tree {t}: {level} splits, {left} of its points are left. Below 0: left of or below the split"
+        more = [equation(lead, *cuts)] if cuts else []
+        end = equation(
+            "Depth, and the expected rest",
+            line(f"d_{t} = q_{t} + c_{t}", depth, **{f"q_{t}": level, f"c_{t}": usual_depth(left)}),
+        )
+        rows.append(inside(row, *more, end))
+        ways = way
+    mean = sum(row["value"] for row in rows)
+    strange = 2 ** (-mean / usual)
+    drawn, box = [], [-R, -R, R, R]
+    for axis, cut, below in ways:
+        ends = [[cut, box[1]], [cut, box[3]]] if axis == 0 else [[box[0], cut], [box[2], cut]]
+        drawn.append(ends)
+        box[axis + 2 if below else axis] = cut
+    math = [
+        equation(f"Mean depth in {len(trees)} trees", largest(rows, 400, mean), total=("E", mean)),
+        equation("Anomaly score", line("s = 2^(-E/c)", strange, E=mean, c=usual)),
+    ]
+    return strange, math, [lines(drawn, 0, width=1.6, alpha=0.9)]
 
 
 def _isolated(total, trees, size, strange):
@@ -227,6 +313,79 @@ def _thin(far, near, k, top, factor):
     ]
 
 
+def _crowd(x, far, near, k, place, own):
+    """The outlier factor at a place: its density, and that of every neighbour."""
+    away = np.sqrt(((x - place) ** 2).sum(axis=1))
+    if own is not None:
+        away[own] = np.inf
+    who = np.argsort(away, kind="stable")[:k]
+    edge = far[:, k - 1]
+    reach_of = np.maximum(far[:, :k], edge[near[:, :k]]).mean(axis=1)
+    thick = 1 / (reach_of + 1e-10)
+    reach = np.maximum(away[who], edge[who])
+
+    def apart(i, name, a, b):
+        return equation(
+            f"Distance to point {i + 1}",
+            line(f"{name} = sqrt((u - U_{i + 1})^2 + (v - V_{i + 1})^2)", np.hypot(*(a - b)),
+                 u=a[0], v=a[1], **{f"U_{i + 1}": b[0], f"V_{i + 1}": b[1]}),
+        )  # fmt: skip
+
+    rows = [
+        inside(
+            line(f"max(d_{i + 1}, e_{i + 1})/k", r / k,
+                 **{f"d_{i + 1}": away[i], f"e_{i + 1}": edge[i], "k": k}),
+            apart(i, f"d_{i + 1}", place, x[i]),
+            equation(
+                f"e_{i + 1}: from point {i + 1} to its own neighbour {k}",
+                line(f"e_{i + 1}", edge[i]),
+            ),
+        )
+        for i, r in zip(who, reach, strict=True)
+    ]  # fmt: skip
+
+    def density(i):
+        """The density of one neighbour, from its own neighbours."""
+        others = near[i, :k]
+        parts = [
+            line(f"max(D_{j + 1}, e_{j + 1})/k", max(d, edge[j]) / k,
+                 **{f"D_{j + 1}": d, f"e_{j + 1}": edge[j], "k": k})
+            for d, j in zip(far[i, :k], others, strict=True)
+        ]  # fmt: skip
+        return [
+            equation(
+                f"Mean reachability distance of point {i + 1} to its {k} nearest neighbours",
+                parts,
+                total=(f"r_{i + 1}", reach_of[i]),
+            ),
+            equation(
+                "",
+                line(f"ρ_{i + 1} = 1/(r_{i + 1} + 1e-10)", thick[i], **{f"r_{i + 1}": reach_of[i]}),
+            ),
+        ]
+
+    mean, own_thick = thick[who].mean(), 1 / (reach.mean() + 1e-10)
+    others = [
+        inside(line(f"ρ_{i + 1}/k", thick[i] / k, **{f"ρ_{i + 1}": thick[i], "k": k}), *density(i))
+        for i in who
+    ]
+    factor = mean / own_thick
+    math = [
+        equation(
+            f"Mean reachability distance to the {k} nearest points", rows, total=("r", reach.mean())
+        ),
+        equation("Density here", line("ρ = 1/(r + 1e-10)", own_thick, r=reach.mean())),
+        equation("Mean density of these points", others, total=("m", mean)),
+        equation(
+            "Local outlier factor, and its logarithm as the score",
+            line("LOF = m/ρ", factor, m=mean, ρ=own_thick),
+            line("s = log(LOF)", np.log(factor), LOF=factor),
+        ),
+    ]
+    ways = [np.array([place, x[i]]) for i in who]
+    return float(np.log(factor)), math, [lines(ways, 0, alpha=0.9, width=1.4)]
+
+
 def local(s):
     x, odd = make(s)
     most = min(s.neighbours, len(x) - 1)
@@ -248,6 +407,7 @@ def local(s):
                 f"The density at every point is compared with the density at its {k} nearest neighbours. A much lower density means an anomaly.",
                 {"Highest outlier factor": f"{strange[top]:.1f}"},
                 _thin(*near[0], k, top, strange[top]),
+                partial(_crowd, x, *near[0], k),
             )
 
     yield from _frames(s, x, odd, steps())
@@ -280,6 +440,58 @@ def _far_out(x, middle, spread, strange, count):
     ]
 
 
+def _from_middle(x, used, middle, spread, place, _own):
+    """The Mahalanobis distance of a place, with the mean and the covariance down to the points."""
+    n = len(used)
+    (a, b), (_, c) = spread
+    (p, q), (_, r) = np.linalg.inv(spread)
+    u, v = place - middle
+    far = float(p * u * u + 2 * q * u * v + r * v * v)
+    off = x[used] - middle
+
+    def mean(j):
+        each = [(i + 1, x[i, j]) for i in used]
+        lead = f"μ_{j + 1}: mean of the {n} points that are used"
+        return mean_of(lead, "uv"[j], each, middle[j])
+
+    def moment(name, j, k, value):
+        rows = [
+            line(f"(a_{i + 1} - μ_{j + 1})*(b_{i + 1} - μ_{k + 1})/n", off[t, j] * off[t, k] / n,
+                 **{f"a_{i + 1}": x[i, j], f"b_{i + 1}": x[i, k], f"μ_{j + 1}": middle[j],
+                    f"μ_{k + 1}": middle[k], "n": n})
+            for t, i in enumerate(used)
+        ]  # fmt: skip
+        tiny = [line("1e-9", 1e-9)] if j == k else []
+        what = f"variance of x_{j + 1}" if j == k else "covariance"
+        return equation(f"{name}: {what} over the same points", rows, tiny, total=(name, value))
+
+    det = a * c - b * b
+    math = [
+        equation(
+            "Distance from the mean",
+            inside(line("u = x_1 - μ_1", u, x_1=place[0], μ_1=middle[0]), mean(0)),
+            inside(line("v = x_2 - μ_2", v, x_2=place[1], μ_2=middle[1]), mean(1)),
+        ),
+        equation(
+            "Inverse of the covariance matrix",
+            inside(
+                line("det = A*C - B^2", det, A=a, B=b, C=c),
+                moment("A", 0, 0, a),
+                moment("B", 0, 1, b),
+                moment("C", 1, 1, c),
+            ),
+            line("p = C/det", p, C=c, det=det),
+            line("q = -B/det", q, B=b, det=det),
+            line("r = A/det", r, A=a, det=det),
+        ),
+        equation(
+            "Squared Mahalanobis distance",
+            line("D^2 = p*u^2 + 2*q*u*v + r*v^2", far, p=p, q=q, r=r, u=u, v=v),
+        ),
+    ]
+    return far, math, [lines([[middle, place]], 0, width=1.6)]
+
+
 def gaussian(s):
     x, odd = make(s)
     kept = max(4, int(np.ceil(s.trusted * len(x))))
@@ -308,6 +520,7 @@ def gaussian(s):
                 say,
                 {"Points used for the fit": str(int(trusted.sum()))},
                 _far_out(x, middle, spread, strange, int(trusted.sum())),
+                partial(_from_middle, x, np.flatnonzero(trusted), middle, spread),
             )
             if settled:
                 break
@@ -330,20 +543,17 @@ UNUSUAL = Lab(
                 Dial("trees", "Trees", 100, 2, 300, whole=True),
                 Dial("sample", "Points per tree", 64, 4, 256, whole=True),
                 Dial("seed", "Seed of the method", 0, 0, 99, whole=True),
-            ),
-        ),
+            ), asks="a point or any place: its anomaly score"),
         "local": Method(
             "Local outlier factor",
             "Compares the density around a point with the density around its neighbours. So a point next to a tight cluster can be an outlier at a distance that is normal elsewhere.",
             local,
-            (Dial("neighbours", "Neighbours", 20, 2, 80, whole=True),),
-        ),
+            (Dial("neighbours", "Neighbours", 20, 2, 80, whole=True),), asks="a point or any place: its anomaly score"),
         "gaussian": Method(
             "Robust Gaussian (MCD)",
             "Fits one Gaussian to the subset of points with the smallest covariance determinant and ignores the rest.",
             gaussian,
-            (Dial("trusted", "Share of points used for the fit", 0.75, 0.5, 1),),
-        ),
+            (Dial("trusted", "Share of points used for the fit", 0.75, 0.5, 1),), asks="a point or any place: its anomaly score"),
     },
     (
         Choice("shape", "Normal points", {"clouds": "Tight and loose cluster", "ring": "Ring", "one": "One elongated cluster"}),
