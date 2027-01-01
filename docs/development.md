@@ -152,6 +152,10 @@ standalone/           what it takes to run both without a server
   web/                files that take the place of those with the same name in frontend/
 ```
 
+## The look
+
+Colours, typefaces, axes and the bar of the player are described in [look.md](look.md), with the steps that bring a page to them.
+
 ## Adding something
 
 - **An algorithm:** one class in `backend/algorithms/`, registered in its `__init__.py`, and the same as a short
