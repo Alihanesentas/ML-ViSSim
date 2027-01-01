@@ -145,10 +145,11 @@ def test_a_run_is_written_down_as_it_was_also_if_the_next_one_fails(lab):
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && page.state.asked.l2 === 0.3"
     )
-    page.evaluate("page.acts.dropLoss({ formula: 'w0 + nonsense(x1)' })")
+    page.evaluate("page.acts.dropLoss({ formula: 'w0 +* x1' })")
+    expect(page.locator("#problem")).not_to_be_empty()
     page.wait_for_function(f"{RUNS}.length === 2", timeout=30_000)
     assert page.evaluate(f"{RUNS}[1].plan.l2") == 0.3
-    assert "nonsense" not in page.evaluate(f"{RUNS}[1].plan.formula")
+    assert "+*" not in page.evaluate(f"{RUNS}[1].plan.formula")
 
 
 def test_the_same_seed_gives_the_same_trials_within_the_ranges(lab):

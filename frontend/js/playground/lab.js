@@ -5,7 +5,7 @@ import { prepare } from "../core/neurons.js";
 import { $ } from "../core/page.js";
 import { cssColor, onTheme } from "../core/theme.js";
 import { Desk } from "../screens/desk.js";
-import { LAYOUTS, LOWEST, SOLVING } from "../screens/index.js";
+import { LAYOUTS, LOWEST, SCREENS, SOLVING } from "../screens/index.js";
 import { goodness } from "../screens/shared.js";
 import { markOf, planOfExperiment } from "./journal.js";
 import { screenAt } from "../screens/page.js";
@@ -123,7 +123,7 @@ function showBearer(toData) {
 
 export function layOut(plan) {
   if (alone) return;
-  const own = plan.screens && (typeof plan.screens === "object" || screens.some(({ name }) => name === plan.screens)), wanted = own ? plan.screens : plan.law || plan.equations.length ? SOLVING : !plan.loss ? LOWEST : Object.values(LAYOUTS)[0];
+  const own = plan.screens && (typeof plan.screens === "object" || SCREENS.some(({ name }) => name === plan.screens)), wanted = own ? plan.screens : plan.law || plan.equations.length ? SOLVING : !plan.loss ? LOWEST : Object.values(LAYOUTS)[0];
   // Without sizes, the parts of a row are as wide as each other. The same desk stays as it is, with the view that somebody has chosen.
   const told = (node) => JSON.stringify(node, (_, part) => { const parts = part?.row ?? part?.column; return parts ? { ...part, sizes: parts.map((_, k) => part.sizes?.[k] ?? 1) } : part; });
   if (told(wanted) !== told(desk.layout)) desk.layout = structuredClone(wanted);

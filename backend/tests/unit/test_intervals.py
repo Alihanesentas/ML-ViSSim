@@ -162,7 +162,7 @@ def test_a_long_table_is_judged_by_rows_from_all_of_it():
 
 
 def test_the_page_says_what_an_interval_cannot_be_made_of(client):
-    data = {"kind": "table", "content": "", "target": "y", "share": 0.1, "scaled": False}
+    data = {"kind": "table", "content": "", "target": "price", "share": 0.1, "scaled": False}
     body = {
         "formula": "a + b*x",
         "walkers": [{"algorithm": "LBFGS", "settings": {}}],
@@ -171,7 +171,7 @@ def test_the_page_says_what_an_interval_cannot_be_made_of(client):
     }
 
     def asked(lines, **more):
-        content = "\n".join(["x,y", *lines])
+        content = "\n".join(["x,price", *lines])
         return client.post("/interval", json=body | more | {"data": data | {"content": content}})
 
     # Fifteen rows are enough for the formula, whatever the folds would need.
@@ -186,9 +186,9 @@ def test_the_page_says_what_an_interval_cannot_be_made_of(client):
 
 
 def test_new_rows_without_outliers_are_called_that(client):
-    data = {"kind": "made", "formula": "1 + 2*x1", "rows": 80, "features": 1, "noise": 0.5}
+    data = {"kind": "made", "formula": "1 + 2*x", "rows": 80, "features": 1, "noise": 0.5}
     body = {
-        "formula": "a + b*x1",
+        "formula": "a + b*x",
         "loss": "(p - y)^2 / 2",
         "walkers": [{"algorithm": "LBFGS", "settings": {}}],
         "held": {},
