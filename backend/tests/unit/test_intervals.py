@@ -176,7 +176,8 @@ def test_the_page_says_what_an_interval_cannot_be_made_of(client):
 
     # Fifteen rows are enough for the formula, whatever the folds would need.
     few = asked([f"{k},{2 * k + k % 3}" for k in range(15)], loss="(p - y)^2 / 2", way="exact")
-    assert few.status_code == 200 and few.get_json()["rows"] < 20
+    assert few.status_code == 200, few.get_json()
+    assert few.get_json()["rows"] < 20
     # The only row of the other class is a test row. A band around a score would say nothing.
     _held, rest = own_data.held_back(30, 0.1, 0)
     one = next(k for k in range(30) if k not in rest)
@@ -194,4 +195,5 @@ def test_new_rows_without_outliers_are_called_that(client):
     }
     for share in (0, 0.1):
         told = client.post("/interval", json=body | {"data": data | {"outliers": share}})
+        assert told.status_code == 200, told.get_json()
         assert told.get_json()["check"]["clean"] is (share > 0)

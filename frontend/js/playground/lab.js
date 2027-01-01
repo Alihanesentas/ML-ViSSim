@@ -123,7 +123,7 @@ function showBearer(toData) {
 
 export function layOut(plan) {
   if (alone) return;
-  const wanted = plan.screens && typeof plan.screens === "object" ? plan.screens : plan.law || plan.equations.length ? SOLVING : !plan.loss ? LOWEST : Object.values(LAYOUTS)[0];
+  const own = plan.screens && (typeof plan.screens === "object" || screens.some(({ name }) => name === plan.screens)), wanted = own ? plan.screens : plan.law || plan.equations.length ? SOLVING : !plan.loss ? LOWEST : Object.values(LAYOUTS)[0];
   // Without sizes, the parts of a row are as wide as each other. The same desk stays as it is, with the view that somebody has chosen.
   const told = (node) => JSON.stringify(node, (_, part) => { const parts = part?.row ?? part?.column; return parts ? { ...part, sizes: parts.map((_, k) => part.sizes?.[k] ?? 1) } : part; });
   if (told(wanted) !== told(desk.layout)) desk.layout = structuredClone(wanted);
@@ -194,7 +194,7 @@ function note() {
   logs.note({ sign: JSON.stringify(plan), plan: structuredClone(plan), full: structuredClone(state.plan), table: state.table, words, score: `cost ${short(run.cost.at(-1), 3)}` });
 }
 
-let settling;
+let settling, taken;
 /** How the settings were found, for the first experiment with them. Whoever changes something else first has not found it by the search. */
 function takeSearched(state, plan) {
   const { searched, sign } = state.searched ?? {};
@@ -204,8 +204,10 @@ function takeSearched(state, plan) {
 /** Puts a training down among the experiments, once nobody changes anything any more. */
 function record() {
   clearTimeout(settling);
-  // What is changed meanwhile, and may fail, is no part of this training.
-  const { state } = page, { result } = state, plan = structuredClone(state.plan), sheet = state.table;
+  const { state } = page, { result } = state;
+  // What is changed afterwards, and may fail, is no part of this training, also if its picture is drawn again.
+  if (taken?.result !== result) taken = { result, plan: structuredClone(state.plan), sheet: state.table };
+  const { plan, sheet } = taken;
   settling = setTimeout(function settled() {
     if (state.result !== result) return;
     if (document.body.hasAttribute("aria-busy")) { settling = setTimeout(settled, 300); return; }
