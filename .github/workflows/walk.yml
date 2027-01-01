@@ -1,0 +1,68 @@
+name: Look
+on: {push: {branches: ["scratch/release"]}}
+permissions: {contents: write}
+concurrency: {group: scratch-release, cancel-in-progress: true}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: {fail-fast: false, matrix: {theme: [dark, light], size: ["1440", "390"], part: [pages], which: [after]}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ matrix.which == 'before' && 'release/1.0.0' || '' }}", path: app}
+      - uses: actions/checkout@v4
+        with: {path: tools, sparse-checkout: .github}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "app/backend/requirements*.txt"}
+      - run: pip install -q -r app/backend/requirements-browser.txt pillow
+      - run: playwright install --with-deps chromium > /dev/null 2>&1
+      - env: {THEME: "${{ matrix.theme }}", SIZE: "${{ matrix.size }}", PART: "${{ matrix.part }}", WHICH: "${{ matrix.which }}", ONLY: "intro,guide,list", OUT: "${{ github.workspace }}/shots"}
+        working-directory: app
+        run: |
+          (cd backend && nohup python app.py --quiet --port 5011 > /tmp/app.log 2>&1 &)
+          for k in $(seq 60); do curl -sf http://127.0.0.1:5011/playground.html > /dev/null && break; sleep 0.5; done
+          python -u ../tools/.github/look.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "shots-${{ matrix.theme }}-${{ matrix.size }}-${{ matrix.part }}-${{ matrix.which }}", path: shots, retention-days: 3}
+  one:
+    if: contains(github.event.head_commit.message, '[one]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
+      - run: pip install -q -r backend/requirements-browser.txt
+      - run: playwright install --with-deps chromium > /dev/null 2>&1
+      - run: cd backend && pytest -q --tb=short 
+  pics:
+    if: contains(github.event.head_commit.message, '[pics]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: {fail-fast: false, matrix: {tool: [tiles2, shots]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt"}
+      - run: pip install -q -r backend/requirements-browser.txt pillow
+      - run: playwright install --with-deps chromium > /dev/null 2>&1
+      - run: sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1
+      - run: |
+          (cd backend && nohup python app.py --quiet --port 5011 > /tmp/app.log 2>&1 &)
+          for k in $(seq 60); do curl -sf http://127.0.0.1:5011/playground.html > /dev/null && break; sleep 0.5; done
+          python -u .github/${{ matrix.tool }}.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "shots-${{ matrix.tool }}", path: shots, retention-days: 3}
+  back:
+    needs: [look, one, pics]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: "shots-*", path: shots, merge-multiple: true}
+      - run: |
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git add -f shots && git commit -qm "Scratch: pictures" && git push -q origin HEAD:scratch/release
