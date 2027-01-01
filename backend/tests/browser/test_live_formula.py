@@ -30,15 +30,18 @@ WALK = """async ([kind, rows, start, rate, steps]) => {
         ("line", [1, 0.5], 0.3),
     ],
 )
-def test_the_page_walks_as_the_backend_does(open_at, kind, start, rate):  # noqa: F811
+def test_the_page_walks_as_the_backend_does(browser, address, kind, start, rate):  # noqa: F811
     x, y = record.tables()["clean"]
     rows = Rows({"x": x}, y)
     model, _ = record.model_of(record.MODELS[kind], record.COSTS["squared"])
     asked = ("Adam", {"learning_rate": rate})
     run = walks.run(model, rows, rows, [asked], np.array(start, float), 60)[0]
-    page = open_at("desk")
+    # Any small file of the page will do: only the calculation is asked.
+    page = browser.new_page()
+    page.goto(f"{address}assets/intro/sine.json")
     found = page.evaluate(WALK, [kind, np.stack([x, y], axis=1).tolist(), start, rate, 60])
     np.testing.assert_allclose(found["path"], run["path"], rtol=1e-6, atol=1e-6)
+    page.close()
     np.testing.assert_allclose(found["cost"], run["cost"], rtol=1e-6, atol=1e-6)
 
 
