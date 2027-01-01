@@ -1,4 +1,4 @@
-// What every part of the introduction shows. Both ways through it, the wide one and the one on a phone, read it here.
+// What every part shows. Both ways through it, the wide one and the one on a phone, read it here.
 import { drawing } from "../core/format.js";
 import { PAGES } from "../core/pages.js";
 import { isLight } from "../core/theme.js";

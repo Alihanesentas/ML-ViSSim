@@ -26,8 +26,11 @@
   numbers of that step. They come from the calculation itself, and a test puts them into every formula again.
 - **A wrong solution is seen:** the screen **Features** of the lab also shows a network that ended outside the heights of the solution.
 - **The library of the lab** is ordered by what one wants to do, from regression and clustering to time series.
-- **The introduction on a phone:** every part is a page with its own picture. A swipe, or **Next**, brings the next one, and a run
-  plays when its page arrives.
+- **The introduction shows the lab:** six pages with one example, a noisy sine, from the table to the comparison with other models. Model and
+  cost stand there as formulas, every screen follows when one of them is changed, and all numbers come from the lab's own calculation. A
+  swipe, a turn of the wheel, a key or **Next** brings the next page, with its screens and its words.
+- **Gradient descent, step by step:** the former introduction has a page of its own, `gradient-descent.html`, linked from the guide. On a
+  phone every part of it is a page with its own picture.
 - **No count of the simulations:** the pages and the README say what the simulations cover, not how many there are.
 - **Bees Algorithm without scouts:** it ended with an error as soon as a patch was given up.
 - **Symbolic regression:** the error under the plot is called what it is, the mean absolute error.
