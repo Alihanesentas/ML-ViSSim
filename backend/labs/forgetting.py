@@ -462,7 +462,7 @@ def _say(way, piece, pieces, lost, now, over, drawn):
 
 
 def _strength(value):
-    return Dial("strength", "Penalty strength (log10)", value, -2, 4)
+    return Dial("strength", "Penalty strength (log10)", value, -2, 4, most=8)
 
 
 WHERE = Choice(

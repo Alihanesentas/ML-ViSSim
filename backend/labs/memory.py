@@ -264,7 +264,7 @@ def _learn(kind):
 
 OWN = (
     Dial("neurons", "Neurons", 12, 2, 24, whole=True),
-    Dial("rate", "Learning rate", 0.02, 0.001, 0.1, fine=True),
+    Dial("rate", "Learning rate", 0.02, 0.001, 0.1, fine=True, most=3),
     Dial("steps", "Steps", 200, 10, 400, whole=True),
     Dial("seed", "Seed of the weights", 0, 0, 99, whole=True),
 )

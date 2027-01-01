@@ -683,9 +683,9 @@ def _members(value, low=6, high=60):
 
 
 PULLS = (
-    Dial("inertia", "Inertia weight", 0.7298, 0, 1),
-    Dial("own", "Cognitive weight (own best)", 1.4962, 0, 3),
-    Dial("others", "Social weight (best of the others)", 1.4962, 0, 3),
+    Dial("inertia", "Inertia weight", 0.7298, 0, 1, most=1.5),
+    Dial("own", "Cognitive weight (own best)", 1.4962, 0, 3, most=5),
+    Dial("others", "Social weight (best of the others)", 1.4962, 0, 3, most=5),
 )
 
 SWARMS = Lab(

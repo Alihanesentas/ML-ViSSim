@@ -257,8 +257,8 @@ TIES = Lab(
             convolution,
             (
                 Dial("neurons", "Neurons", 8, 2, 32, whole=True),
-                Dial("rate", "Learning rate", 0.03, 0.001, 0.3, fine=True),
-                Dial("price", "Weight decay", 0.0005, 0, 0.05, fine=True),
+                Dial("rate", "Learning rate", 0.03, 0.001, 0.3, fine=True, most=30),
+                Dial("price", "Weight decay", 0.0005, 0, 0.05, fine=True, most=1),
                 Dial("steps", "Steps", 150, 10, 400, whole=True),
                 Dial("seed", "Seed of the weights", 0, 0, 99, whole=True),
             ),

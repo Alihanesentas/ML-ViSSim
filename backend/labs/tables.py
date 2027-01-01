@@ -177,7 +177,7 @@ def one_by_one(s):
 
 
 NUMBERS = Dial("numbers", "Number of factors (rank)", 2, 1, 10, whole=True)
-PRICE = Dial("price", "L2 penalty", 0.05, 0, 2, fine=True)
+PRICE = Dial("price", "L2 penalty", 0.05, 0, 2, fine=True, most=100)
 SEED = Dial("seed", "Seed of the method", 1, 0, 99, whole=True)
 
 TABLES = Lab(
@@ -197,7 +197,7 @@ TABLES = Lab(
             (
                 NUMBERS,
                 PRICE,
-                Dial("rate", "Learning rate", 0.1, 0.005, 0.5, fine=True),
+                Dial("rate", "Learning rate", 0.1, 0.005, 0.5, fine=True, most=3, why="beyond it the factors overflow in the first epoch"),
                 Dial("epochs", "Epochs", 80, 1, 200, whole=True),
                 SEED,
             ),
@@ -206,7 +206,7 @@ TABLES = Lab(
     (
         Dial("tastes", "True rank of the table", 2, 1, 6, whole=True),
         Dial("known", "Share of known entries", 0.5, 0.05, 0.95),
-        Dial("noise", "Noise", 0.03, 0, 0.5),
+        Dial("noise", "Noise", 0.03, 0, 0.5, most=5),
         Dial("data_seed", "Seed of the table", 0, 0, 99, whole=True),
     ),
     (

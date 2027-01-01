@@ -361,7 +361,7 @@ PRUNING = Lab(
         ),
     },
     (
-        Dial("left", "Remaining weights at the end, in %", 2.5, 1, 50, fine=True),
+        Dial("left", "Remaining weights at the end, in %", 2.5, 1, 50, fine=True, least=0.05),
         Dial("rounds", "Pruning rounds", 12, 1, 20, whole=True),
         Dial("again", "Fine-tuning steps per round", 120, 0, 300, whole=True),
         Dial("seed", "Seed", 0, 0, 99, whole=True),

@@ -229,7 +229,7 @@ def _learn(kind, sees, does):
     return run
 
 
-RATE = Dial("rate", "Learning rate", 0.01, 0.0005, 0.1, fine=True)
+RATE = Dial("rate", "Learning rate", 0.01, 0.0005, 0.1, fine=True, most=10)
 STEPS = Dial("steps", "Training steps", 250, 10, 500, whole=True)
 SEED = Dial("seed", "Seed of the weights", 0, 0, 99, whole=True)
 

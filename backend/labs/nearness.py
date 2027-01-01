@@ -392,7 +392,7 @@ NEARNESS = Lab(
             uphill,
             (
                 Choice("window", "Kernel", {"soft": "Gaussian", "sharp": "Flat"}),
-                Dial("width", "Bandwidth", 0.3, 0.05, 2, fine=True),
+                Dial("width", "Bandwidth", 0.3, 0.05, 2, fine=True, least=0.005, most=50),
             ),
         ),
         "spectral": Method(
@@ -406,7 +406,7 @@ NEARNESS = Lab(
         Choice("kind", "Shape", SHAPES),
         Dial("rows", "Points", 150, 0, 250, whole=True),
         Dial("blobs", "Blobs (for shape blobs)", 3, 1, 8, whole=True),
-        Dial("noise", "Noise", 0.08, 0, 0.5),
+        Dial("noise", "Noise", 0.08, 0, 0.5, most=3),
         Dial("data_seed", "Seed of the points", 0, 0, 99, whole=True),
     ),
     (

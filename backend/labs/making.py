@@ -366,7 +366,7 @@ def kernels(s):
         )
 
 
-RATE = Dial("rate", "Learning rate", 0.01, 0.0005, 0.1, fine=True)
+RATE = Dial("rate", "Learning rate", 0.01, 0.0005, 0.1, fine=True, most=3)
 SEED = Dial("seed", "Seed of the method", 0, 0, 99, whole=True)
 
 MAKING = Lab(

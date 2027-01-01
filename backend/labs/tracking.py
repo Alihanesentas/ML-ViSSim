@@ -341,8 +341,8 @@ def _back(best, history, line):
     return line[np.array(path[::-1])]
 
 
-BELIEVED = Dial("believed", "Assumed measurement noise", 0.15, 0.02, 1, fine=True)
-NIMBLE = Dial("nimble", "Assumed process noise", 0.05, 0.005, 0.3, fine=True)
+BELIEVED = Dial("believed", "Assumed measurement noise", 0.15, 0.02, 1, fine=True, least=0.0001, most=100)
+NIMBLE = Dial("nimble", "Assumed process noise", 0.05, 0.005, 0.3, fine=True, least=0.000001, most=10)
 DOUBT = Dial("doubt", "Assumed share of outliers", 0.05, 0, 0.5)
 
 TRACKING = Lab(
@@ -376,7 +376,7 @@ TRACKING = Lab(
     },
     (
         Dial("moments", "Time steps", 60, 10, 100, whole=True),
-        Dial("noise", "Measurement noise", 0.15, 0, 0.6),
+        Dial("noise", "Measurement noise", 0.15, 0, 0.6, most=5),
         Dial("hidden", "Share of missing measurements", 0.1, 0, 0.8),
         Dial("wild", "Share of outliers", 0, 0, 0.4),
         Dial("gap", "Time steps without measurements", 0, 0, 30, whole=True),

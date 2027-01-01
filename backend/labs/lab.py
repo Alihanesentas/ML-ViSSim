@@ -17,7 +17,8 @@ SQUARE = (-2.0, -2.0, 2.0, 2.0)
 
 @dataclass(frozen=True)
 class Dial:
-    """A number that can be set."""
+    """A number that can be set. The slider goes from `low` to `high`. What can be typed in goes from
+    `least` to `most`, so that a method can also be run where it fails."""
 
     name: str
     label: str
@@ -26,6 +27,28 @@ class Dial:
     high: float
     whole: bool = False
     fine: bool = False  # small values get more room on the slider
+    least: float | None = None
+    most: float | None = None
+    why: str = ""  # why not further than that
+
+    @property
+    def ends(self) -> tuple[float, float]:
+        """The smallest and the largest value that is taken."""
+        return (
+            self.low if self.least is None else self.least,
+            self.high if self.most is None else self.most,
+        )
+
+    @property
+    def reason(self) -> str:
+        """Why no value beyond the ends is taken."""
+        if self.why:
+            return self.why
+        if self.name.endswith("seed"):
+            return "other seeds would only be other random numbers"
+        if self.whole:
+            return "more would take too long or has no meaning here"
+        return "the picture is only tested up to there"
 
 
 @dataclass(frozen=True)
@@ -81,6 +104,7 @@ class Frame:
     facts: dict[str, str] = field(default_factory=dict)
     box: tuple[float, float, float, float] = SQUARE  # left, bottom, right, top
     math: list[dict] = field(default_factory=list)  # the equations of the step: core/told.py
+    ending: dict | None = None  # how the run stands, if the method knows it: core/outcome.py
 
 
 def dots(places, color=0, **more) -> dict:

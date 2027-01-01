@@ -551,7 +551,7 @@ def _say(way, k, over, wrong, lost, s):
 
 
 def _size(value, high=1.5):
-    return Dial("size", "Step size", value, 0.02, high, fine=True)
+    return Dial("size", "Step size", value, 0.02, high, fine=True, least=0.0001, most=20)
 
 
 SAMPLING = Lab(

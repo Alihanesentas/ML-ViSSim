@@ -592,7 +592,7 @@ DIMENSIONS = Lab(
             through_two,
             (
                 Dial("neurons", "Neurons in encoder and decoder", 24, 2, 48, whole=True),
-                Dial("rate", "Learning rate", 0.01, 0.0001, 0.1, fine=True),
+                Dial("rate", "Learning rate", 0.01, 0.0001, 0.1, fine=True, most=10),
                 Dial("steps", "Steps", 1000, 20, 2000, whole=True),
                 SEED,
             ),
@@ -601,7 +601,7 @@ DIMENSIONS = Lab(
     (
         Choice("kind", "Data", KINDS),
         Dial("rows", "Points", 200, 30, 250, whole=True),
-        Dial("noise", "Noise", 0.05, 0, 0.5),
+        Dial("noise", "Noise", 0.05, 0, 0.5, most=3),
         Dial("data_seed", "Seed of the points", 0, 0, 99, whole=True),
     ),
     (

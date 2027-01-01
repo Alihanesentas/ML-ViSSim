@@ -676,7 +676,7 @@ def _episodes(usual, most):
 
 
 CURIOUS = Dial("curious", "Exploration rate ε", 0.15, 0, 1)
-CRITIC = Dial("critic", "Learning rate of the critic", 0.2, 0.01, 1, fine=True)
+CRITIC = Dial("critic", "Learning rate of the critic", 0.2, 0.01, 1, fine=True, most=3)
 SEED = Dial("seed", "Seed", 0, 0, 99, whole=True)
 
 WORLD = Lab(
@@ -689,7 +689,7 @@ WORLD = Lab(
             _with(actor_critic),
             (
                 _episodes(300, 600),
-                Dial("rate", "Learning rate of the actor", 0.4, 0.01, 2, fine=True),
+                Dial("rate", "Learning rate of the actor", 0.4, 0.01, 2, fine=True, most=50),
                 CRITIC,
                 SEED,
             ),
@@ -700,7 +700,7 @@ WORLD = Lab(
             _with(reinforce),
             (
                 _episodes(300, 600),
-                Dial("rate", "Learning rate", 0.3, 0.01, 2, fine=True),
+                Dial("rate", "Learning rate", 0.3, 0.01, 2, fine=True, most=50),
                 CRITIC,
                 SEED,
             ),
@@ -715,7 +715,7 @@ WORLD = Lab(
                 Dial("rounds", "Epochs per batch", 8, 1, 20, whole=True),
                 Dial("clip", "Clip range", 0.2, 0.02, 1, fine=True),
                 Dial("neurons", "Neurons per layer", 32, 4, 64, whole=True),
-                Dial("rate", "Learning rate", 0.004, 0.0001, 0.05, fine=True),
+                Dial("rate", "Learning rate", 0.004, 0.0001, 0.05, fine=True, most=1),
                 SEED,
             ),
         ),
@@ -726,7 +726,7 @@ WORLD = Lab(
             (
                 _episodes(200, 300),
                 Dial("neurons", "Neurons per layer", 32, 4, 64, whole=True),
-                Dial("rate", "Learning rate", 0.003, 0.0001, 0.05, fine=True),
+                Dial("rate", "Learning rate", 0.003, 0.0001, 0.05, fine=True, most=1),
                 CURIOUS,
                 Dial("seed", "Seed", 1, 0, 99, whole=True),
             ),
@@ -738,7 +738,7 @@ WORLD = Lab(
             (
                 _episodes(100, 400),
                 Dial("dreams", "Planning steps per real step", 10, 0, 50, whole=True),
-                Dial("rate", "Learning rate", 0.05, 0.01, 1, fine=True),
+                Dial("rate", "Learning rate", 0.05, 0.01, 1, fine=True, most=3),
                 CURIOUS,
                 SEED,
             ),
@@ -749,7 +749,7 @@ WORLD = Lab(
             _with(double_q),
             (
                 _episodes(400, 1000),
-                Dial("rate", "Learning rate", 0.2, 0.01, 1, fine=True),
+                Dial("rate", "Learning rate", 0.2, 0.01, 1, fine=True, most=3),
                 CURIOUS,
                 SEED,
             ),
@@ -760,7 +760,7 @@ WORLD = Lab(
             _with(monte_carlo),
             (
                 _episodes(400, 1000),
-                Dial("rate", "Minimum step size", 0.02, 0, 1, fine=True),
+                Dial("rate", "Minimum step size", 0.02, 0, 1, fine=True, most=3),
                 Dial("curious", "Exploration rate ε", 0.3, 0, 1),
                 SEED,
             ),
@@ -777,8 +777,8 @@ WORLD = Lab(
         ),
     },
     (
-        Dial("slip", "Slip probability", 0.1, 0, 0.6),
-        Dial("cost", "Cost per step", 0.02, 0, 0.2),
+        Dial("slip", "Slip probability", 0.1, 0, 0.6, most=1, why="it is a probability"),
+        Dial("cost", "Cost per step", 0.02, 0, 0.2, least=-1, most=5),
     ),
     (
         Example(

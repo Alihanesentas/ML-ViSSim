@@ -365,7 +365,7 @@ def counting(s):
 
 COMMON = (
     Dial("epochs", "Epochs", 15, 2, 30, whole=True),
-    Dial("rate", "Learning rate", 0.1, 0.005, 0.2, fine=True),
+    Dial("rate", "Learning rate", 0.1, 0.005, 0.2, fine=True, most=20),
     Dial("others", "Negative samples per positive one", 5, 1, 10, whole=True),
     Dial("size", "Embedding dimensions", 16, 2, 32, whole=True),
     Dial("seed", "Seed of the method", 0, 0, 99, whole=True),

@@ -12,6 +12,11 @@ main { grid-template: "setup head head" auto "setup stage stage" minmax(0, 1fr) 
 #key .line { width: 16px; height: 2px; }
 #key .dash { width: 16px; height: 0; border-top: 2px dashed var(--run); background: none; }
 #key .field { width: 12px; height: 12px; opacity: .55; }
+/* How the whole run has ended. Red only says that a limit of the theory is passed, or that the run has diverged. */
+#outcome { max-width: 92ch; margin: 6px 0 0; }
+#outcome b { color: var(--ink); font-weight: 500; }
+#outcome:is([data-kind=diverged], [data-kind=collapsed]) b, #outcome .over { color: var(--bad); }
+.setting.beyond input[type=number] { text-decoration: underline dotted; text-underline-offset: 4px; }
 #scores { display: flex; gap: 32px; margin: 0; flex: none; }
 #scores div { max-width: 172px; }
 #scores span { min-height: 2.7em; }

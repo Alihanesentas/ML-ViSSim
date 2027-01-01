@@ -5,6 +5,7 @@ import { onContext } from "../core/context.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
 import { keyOf } from "./keys.js";
+import { showOutcome } from "./outcome.js";
 import { LabPlane } from "./plane.js";
 import { $, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
@@ -12,7 +13,7 @@ import { connectPlayer, flatScene, newest, player, showTime } from "../core/play
 import { showCourse } from "../core/course.js";
 import { readPlaces } from "../core/paper.js";
 import { plot } from "../core/plot.js";
-import { slider } from "../core/slider.js";
+import { ends, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 import { tell } from "../core/told.js";
@@ -80,6 +81,7 @@ function setFrame(frame) {
   if (state.shown?.run !== run) {
     showKey(run);
     showRun(run);
+    showOutcome($("outcome"), run.outcome);
   }
   state.shown = { run, k };
   plane.draw(run, k, state.cross);
@@ -305,8 +307,8 @@ function recall() {
     if (!lab.methods.some((m) => m.name === kept.method)) return;
     const plan = planOf(kept.method);
     for (const one of [...lab.settings, ...lab.methods.find((m) => m.name === kept.method).settings]) {
-      const value = kept[one.name];
-      const fits = one.options ? Object.hasOwn(one.options, value) : Number.isFinite(value) && value >= one.low && value <= one.high && (!one.whole || Number.isInteger(value));
+      const value = kept[one.name], [least, most] = ends(one);
+      const fits = one.options ? Object.hasOwn(one.options, value) : Number.isFinite(value) && value >= least && value <= most && (!one.whole || Number.isInteger(value));
       if (fits) plan[one.name] = value;
     }
     const good = (p) => Array.isArray(p) && p.length === 2 && p.every((v) => Number.isFinite(v) && Math.abs(v) <= 5);

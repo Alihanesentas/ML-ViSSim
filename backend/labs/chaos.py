@@ -440,7 +440,7 @@ CHAOS = Lab(
         ),
     },
     (
-        Dial("heat", "Rayleigh number ρ", 28, 5, 60),
+        Dial("heat", "Rayleigh number ρ", 28, 5, 60, least=0, most=200),
         Dial("long", "Forecast time", 25, 5, 40),
         Dial("seed", "Seed", 0, 0, 99, whole=True),
     ),
