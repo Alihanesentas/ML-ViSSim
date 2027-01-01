@@ -371,6 +371,10 @@ article + article { border-top: 2px solid var(--seam); }
 /* ---- The tools below the picture, by what they do */
 #places .group { display: flex; gap: 1px; margin-right: 10px; }
 #places .group [aria-pressed=true]:hover { background: var(--part-of); }
+/* The letters of a chart on the stage are parted from its lines by the colour of the stage */
+#stage .plot { --page: var(--stage); }
+#record:has(> figure) { padding-top: 12px; }
+
 /* The colour scale as beside a figure: framed, with a tick at every number */
 #depth-scale b { box-sizing: border-box; border: 1px solid var(--soft); }
 #depth-scale span { position: relative; padding-right: 3px; }
