@@ -106,6 +106,7 @@ export default async function surface({ frame, data, chosen, redraw, renew, view
           const place = picture.place(a + off[0], b + off[1]);
           if (!place) return;
           hands();
+          probe = null;
           holds = true;
           startAt(place, what);
           // From the start it goes on by itself, as long as the hand rests.
@@ -137,22 +138,18 @@ const two = ([a, b]) => `(${short(a, 3)}, ${short(b, 3)})`;
 
 /** What the next step of the gradient method is made of, with the numbers of this moment. */
 function sumOf(method, run, step, rate, memory) {
-  const k = Math.min(step, run.path.length - 1), w = run.path[k], g = run.slope[k], { m, s, way } = run.moved[k], none = [0, 0], was = run.moved[k - 1] ?? { m: none, s: none }, next = [w[0] + way[0], w[1] + way[1]];
-  const eta = short(rate, 3), keep = short(memory, 4), rest = short(1 - memory, 3), squared = g.map((v) => v * v);
-  const first = [
-    { key: "cost", text: "C(a, b) = mean((a sin(b x) − y)²) / 2", value: run.cost[k] },
-    { key: "slope", text: "g = (∂C/∂a, ∂C/∂b)", value: two(g) },
-  ];
-  const last = { key: "next", text: method === "momentum" ? "(a, b) ← (a, b) + v" : "(a, b) ← (a, b) + Δ", numbers: `${two(w)} + ${two(way)}`, value: two(next) };
-  if (method === "descent") return [...first, { key: "way", text: "Δ = −η g", numbers: `−${eta} · ${two(g)}`, value: two(way) }, last];
-  if (method === "momentum") return [...first, { key: "way", text: "v ← μ v − η g", numbers: `${keep} · ${two(was.m)} − ${eta} · ${two(g)}`, value: two(way) }, last];
-  const t = k + 1, [lessM, lessV] = [1 - memory ** t, 1 - 0.999 ** t];
+  const k = Math.min(step, run.path.length - 1), w = run.path[k], g = run.slope[k], { m, s, way } = run.moved[k], was = run.moved[k - 1] ?? { m: [0, 0], s: [0, 0] };
+  const eta = short(rate, 3), keep = short(memory, 4), rest = short(1 - memory, 3), next = (rule, numbers) => ({ key: "next", text: `(a, b) ← (a, b) ${rule}`, numbers: `${two(w)} ${numbers}`, value: two([w[0] + way[0], w[1] + way[1]]) });
+  const cost = { key: "cost", text: "C(a, b) = mean((a sin(b x) − y)²) / 2", value: run.cost[k] }, slope = { key: "slope", text: "g = (∂C/∂a, ∂C/∂b)", value: two(g) };
+  if (method === "descent") return [cost, slope, next("− η g", `− ${eta} · ${two(g)}`)];
+  if (method === "momentum") return [cost, slope, { key: "way", text: "v ← μ v − η g", numbers: `${keep} · ${two(was.m)} − ${eta} · ${two(g)}`, value: two(m) }, next("+ v", `+ ${two(m)}`)];
+  // Both means begin at 0 and are too small at first. So much of them is there.
+  const there = [memory, 0.999].map((kept) => short(1 - kept ** (k + 1), 3));
   return [
-    ...first,
-    { key: "mean", text: "m ← β₁ m + (1 − β₁) g", numbers: `${keep} · ${two(was.m)} + ${rest} · ${two(g)}`, value: two(m) },
-    { key: "size", text: "v ← β₂ v + (1 − β₂) g²", numbers: `0.999 · ${two(was.s)} + 0.001 · ${two(squared)}`, value: two(s) },
-    { key: "way", text: "Δ = −η m̂ / √v̂", numbers: `−${eta} · ${two(m.map((v) => v / lessM))} / ${two(s.map((v) => Math.sqrt(v / lessV)))}`, value: two(way) },
-    last,
+    cost,
+    { key: "mean", text: "m ← β₁ m + (1 − β₁) ∇C", numbers: `${keep} · ${two(was.m)} + ${rest} · ${two(g)}`, value: two(m) },
+    { key: "size", text: "v ← β₂ v + (1 − β₂) (∇C)²", numbers: `0.999 · ${two(was.s)} + 0.001 · ${two(g.map((v) => v * v))}`, value: two(s) },
+    next("− η m̂ / √v̂", `− ${eta} · m̂ / √v̂ with m̂ = m / ${there[0]}, v̂ = v / ${there[1]}`),
   ];
 }
 
@@ -205,7 +202,7 @@ function marks({ pen, dot }, spot, { runs, time, step, lit, probe, before, start
     };
     const next = [w[0] + way[0], w[1] + way[1]], to = within(next) ? next : edgeOf(w, next);
     if (lit === "slope") arrow(g, "g");
-    if (lit === "mean") arrow(m, "m");
+    if (lit === "mean") { arrow(g, "∇C"); arrow(m, "m"); }
     if (lit === "size") {
       // How large the gradient has been along each weight: two bars, the longer one as long as the arrows.
       const sizes = s.map(Math.sqrt), most = Math.max(sizes[0] / REACH[0], sizes[1] / REACH[1]) || 1;
@@ -213,7 +210,7 @@ function marks({ pen, dot }, spot, { runs, time, step, lit, probe, before, start
     }
     if (lit === "way" || lit === "next") {
       const points = Array.from({ length: 25 }, (_, n) => spot([0, 1].map((i) => between(w[i], to[i], n / 24)))).filter(Boolean), [a, b] = [points[0], points.at(-1)];
-      if (points.length > 2 && Math.hypot(a[0] - b[0], a[1] - b[1]) > 16) tipped(points); else if (points.length > 1) halo(points, "--ink", 4);
+      if (points.length > 2 && Math.hypot(a[0] - b[0], a[1] - b[1]) > 16) tipped(points, lit === "way" ? "v" : ""); else if (points.length > 1) halo(points, "--ink", 4);
       if (within(next) && lit === "next") ring(spot(next), 9);
     }
     if (lit === "cost") ring(here, 15);
@@ -369,6 +366,8 @@ function fromAbove(frame, sine, rows, redraw, view) {
 
 // ---- The same moment as a curve over the rows: a place of the surface is one sine
 
+const FASTEST = 60; // radians for one of x
+
 function inset(frame, rows) {
   const canvas = element("canvas", { class: "fit" }), pen = canvas.getContext("2d");
   frame.append(canvas);
@@ -388,7 +387,12 @@ function inset(frame, rows) {
     pen.strokeStyle = ink("--soft", 0.5); pen.lineWidth = 1; pen.strokeRect(0.5, head + 0.5, wide - 1, low - head);
     pen.save();
     pen.beginPath(); pen.rect(1, head + 1, wide - 2, low - head - 1); pen.clip();
-    const answer = MODELS.sine.predict, curve = (w, color, width, dash) => line(pen, Array.from({ length: 125 }, (_, n) => { const x = -3.1 + n / 20; return [px(x), py(inside(answer(w, x), -9, 9))]; }), color, width, dash);
+    const answer = MODELS.sine.predict, curve = (w, color, width, dash) => {
+      // One that swings faster than the picture can show is a band between its highest and lowest value.
+      if (Math.abs(w[1]) > FASTEST) { const top = py(Math.min(Math.abs(w[0]), 9)); pen.globalAlpha = 0.45; pen.fillStyle = color; pen.fillRect(0, top, wide, 2 * (py(0) - top)); pen.globalAlpha = 1; return; }
+      const count = Math.ceil(Math.max(120, 14 * Math.abs(w[1])));
+      line(pen, Array.from({ length: count + 1 }, (_, n) => { const x = 6.2 * (n / count - 0.5); return [px(x), py(inside(answer(w, x), -9, 9))]; }), color, width, dash);
+    };
     if (lit === "cost" && !probe) {
       pen.strokeStyle = ink(COLORS[0], 0.9); pen.lineWidth = 1.2; pen.beginPath();
       for (const [x, y] of rows) { pen.moveTo(px(x), py(y)); pen.lineTo(px(x), py(answer(weights[0], x))); }
