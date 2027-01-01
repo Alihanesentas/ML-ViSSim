@@ -273,6 +273,7 @@ def test_every_screen_can_be_dragged_in_and_says_what_it_lacks(lab):
 def test_every_screen_offers_an_example_that_fits_it(lab):
     page = lab()
     ready(page)
+    chosen(page, 1)
     offered = page.evaluate("""async () => {
         const { SCREENS } = await import("/js/screens/index.js");
         const { EXAMPLES } = await import("/js/playground/examples.js");
@@ -280,9 +281,12 @@ def test_every_screen_offers_an_example_that_fits_it(lab):
         return SCREENS.map((one) => [one.name, desk.lacks(one)?.example])
             .filter(([, name]) => name).map(([one, name]) => [one, examples.indexOf(name)]);
     }""")
-    assert {"borders", "equation"} <= {name for name, _ in offered}
+    assert {"borders", "dimensions", "equation"} <= {name for name, _ in offered}
     for example in {at for _, at in offered}:
-        chosen(page, example)
+        with page.expect_response("**/run_playground", timeout=60_000):
+            page.select_option("#example", str(example))
+        page.wait_for_function("!document.body.hasAttribute('aria-busy')", timeout=60_000)
+        page.wait_for_timeout(500)
         still = """async (name) => desk.lacks((await import("/js/screens/index.js"))
             .SCREENS.find((one) => one.name === name))"""
         for name in [name for name, at in offered if at == example]:

@@ -126,7 +126,7 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 .without .body { visibility: hidden; }
 /* A screen that the data on the desk do not fit: what is missing, and an example that has it. */
 .lack, .lacking > .deeds, .lacking > .own-bar, .lacking header :is(.more, .link) { display: none; }
-.lacking > .body { position: absolute; inset: 32px 0 12px; }
+.screen.lacking > .body { position: absolute; inset: 32px 0 12px; }
 .lacking > .lack { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; min-height: 0; padding: 14px; overflow: auto; }
 .lack p { margin: 0; max-width: 46ch; font: 600 17px/1.35 var(--large); }
 .lack button { width: auto; height: auto; min-height: 32px; padding: 6px 12px; text-align: left; }
