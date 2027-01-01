@@ -346,3 +346,29 @@ body[data-lab]:has(.screen.full > .page) #screens { margin: 0; }
 .screen .more { flex: 0 1 auto; min-width: 0; overflow: hidden; }
 .screen .more select { min-width: 0; text-overflow: ellipsis; }
 .screen header > button { flex: none; }
+
+/* Keep the visual divider thin, but make it easier to catch with a mouse. */
+@media (any-pointer: fine) {
+  :is(.edge, .seam)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    cursor: inherit;
+  }
+  :is(.edge.at-left, .edge.at-right, .seam.beside)::before { inset-inline: -2px; }
+  :is(.edge.at-bottom, .seam.stacked)::before { inset-block: -2px; }
+  :is(.edge, .seam):is(:hover, :active, :focus-visible)::after {
+    background: var(--ink);
+    opacity: .85;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 12%, transparent);
+    pointer-events: none;
+  }
+  /* Pointer capture should keep the same direction over charts and buttons. */
+  body:has(:is(.edge.at-left, .edge.at-right, .seam.beside):active),
+  body:has(:is(.edge.at-left, .edge.at-right, .seam.beside):active) * { cursor: ew-resize !important; }
+  body:has(:is(.edge.at-bottom, .seam.stacked):active),
+  body:has(:is(.edge.at-bottom, .seam.stacked):active) * { cursor: ns-resize !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edge::after, .seam::after { transition: none; }
+}
