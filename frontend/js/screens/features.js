@@ -6,6 +6,12 @@ import { heights } from "./shared.js";
 
 const color = (name) => `rgb(${cssColor(name)})`;
 
+/** The heights of the solution, and those of the network where it ends elsewhere: a wrong answer has to be seen too, unless it is far off. */
+function bothHeights(ys, said) {
+  const low = Math.min(...ys), high = Math.max(...ys), room = high - low || 1;
+  return heights([...ys, ...said.filter(Number.isFinite).map((v) => Math.min(Math.max(v, low - room), high + room))]);
+}
+
 /** What the model says along every column, while the others are held where one row has them. */
 export const features = {
   name: "features", title: "Features", group: "Model", about: "The prediction along each feature, all others fixed.", takes: ["table", "model"], time: true, follows: ["row", "held", "marked"],
@@ -21,7 +27,7 @@ export const features = {
       const lines = [...model.at(step).map((run) => ({ color: color(run.color), predict: says(run.predict) })), ...model.before(step).map((run) => ({ color: color(run.color), predict: says(run.predict), faint: true }))];
       if (model.truth) lines.push({ color: color("--soft"), dashed: true, predict: (given, count) => model.truth({ ...held, ...given }, count) });
       if (marked?.term) lines.push({ color: color("--run-2"), predict: says(first.without(marked.term)) });
-      charts.show({ columns, at: held, lines, heights: heights(table.y), marked: marked?.name });
+      charts.show({ columns, at: held, lines, heights: board.rows ? heights(table.y) : bothHeights(table.y, Array.from(model.at(model.last)[0].predict(table.columns, table.y.length))), marked: marked?.name });
       desk.say(marked?.term ? "orange: without this term" : model.earlier ? `pale: previous model, now ${model.earlier.label}` : moved ? `row ${row + 1}, edited` : board.rows ? `others fixed at row ${row + 1}` : model.truth ? "network output. Dashed: solution" : "network output");
     },
     math({ model, held, row, moved, step, rows: rows_ }) {

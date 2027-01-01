@@ -46,6 +46,7 @@ and the results are compared with other programs, published values and exact ans
 - **Can this answer be trusted?** The playground says so when a network solves an equation: how far it is off a known solution, or, if there
   is none, whether the law is broken at some place, a condition is missed, or four more networks say something else. On laws it was
   not made with it found 84 % of the wrong answers and called no right one wrong.
+- **A wrong solution is seen:** the screen **Features** of the lab also shows a network that ended outside the heights of the solution.
 - **Equations of your own** can have functions of your own, such as `K(u) = k exp(u)`, short names, slopes of whole products,
   a flow through an edge, and a push from outside out of a column of a table. The classical solver knows them too.
 - **Differential equations:** the solution a network is compared with is now calculated on several grids. If it still

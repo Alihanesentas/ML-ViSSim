@@ -223,3 +223,31 @@ def test_the_shelf_is_ordered_by_what_somebody_wants_to_do(lab):
         )
         == everything
     )
+
+
+def test_a_network_that_solved_an_equation_wrongly_is_seen(lab):
+    """Up to t = 5 this network stays at zero, which is below all heights of the solution."""
+    page = lab()
+    ready(page)
+    page.select_option("#example", label="Logistic growth")
+    page.wait_for_function("desk.board.model.used.join() === 't'", timeout=60_000)
+    end = page.locator("#spans input").nth(2)
+    with page.expect_response("**/run_playground", timeout=60_000):
+        end.fill("5")
+        end.press("Enter")
+    page.wait_for_function("desk.board.table.spans.t[1] > 4", timeout=60_000)
+    page.wait_for_timeout(500)
+    # The line of the network is white. Without the head, the words below and the line of the slider,
+    # this part of the picture holds nothing else that is as bright.
+    bright = page.evaluate(
+        """() => {
+            const canvas = document.querySelector("[data-screen=features] canvas");
+            const wide = canvas.width, high = canvas.height;
+            const [x, y, w, h] = [0.7 * wide, 0.75 * high, 0.25 * wide, 0.2 * high].map(Math.round);
+            const { data } = canvas.getContext("2d").getImageData(x, y, w, h);
+            let count = 0;
+            for (let at = 0; at < data.length; at += 4) count += data[at] > 220 && data[at + 1] > 220;
+            return count / w;
+        }"""
+    )
+    assert bright > 0.8
