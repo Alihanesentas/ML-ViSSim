@@ -5,6 +5,7 @@ import { element, short } from "../core/format.js";
 import { $, clock, connectKeys, connectSteps, connectTabs, floats, grouped, pause, say } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { amount, fine, whole } from "../core/planform.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { slider } from "../core/slider.js";
 import { tell } from "../core/told.js";
@@ -121,6 +122,14 @@ function show(result) {
   $("gain-keys").replaceChildren();
   plot($("gain"), { x: { title: "" }, y: { title: "" } });
   setFrame(result.frames.length - 1);
+  showRun();
+}
+
+/** The bar has a strip for every method that is shown. */
+function showRun() {
+  const shown = state.result.methods.filter(({ name }) => state.shown.has(name));
+  const mean = (off) => { const there = off[kindOf(off)].filter((v) => v !== null); return there.reduce((sum, v) => sum + v, 0) / there.length; };
+  showCourse($("time"), shown.map(({ off }) => off.map(mean)), { what: `the mean error of ${shown.map(({ name }) => LABELS[name]).join(", below it ")}` });
 }
 
 function build() {
@@ -140,7 +149,7 @@ function build() {
 
 function showChosen() {
   $("chosen").replaceChildren(...state.result.methods.map(({ name }) => element("label", { style: `--run:${COLORS[name]}` },
-    element("input", { type: "checkbox", checked: state.shown.has(name), value: name, "aria-label": LABELS[name], onchange: ({ target }) => { if (target.checked) state.shown.add(name); else state.shown.delete(name); redraw(); redrawGain(); } }), element("span", { title: LABELS[name] }, element("i"), SHORT[name]))));
+    element("input", { type: "checkbox", checked: state.shown.has(name), value: name, "aria-label": LABELS[name], onchange: ({ target }) => { if (target.checked) state.shown.add(name); else state.shown.delete(name); redraw(); redrawGain(); showRun(); } }), element("span", { title: LABELS[name] }, element("i"), SHORT[name]))));
 }
 
 function setFrame(frame) {

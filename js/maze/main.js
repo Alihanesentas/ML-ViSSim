@@ -8,6 +8,7 @@ import { FREE, GOAL, MazeScene, PIT, PRIZE, WALL, WAYS } from "./scene.js";
 import { $, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, clock } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
+import { showCourse } from "../core/course.js";
 import { plot } from "../core/plot.js";
 import { fill } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
@@ -86,6 +87,7 @@ function show(run, plan) {
   for (const keys of document.querySelectorAll("#record .keys")) keys.replaceChildren(...agents.map((agent) => element("span", { style: `--run:var(${agent.color})` }, element("i"), agent.name)));
   if (agents.some(({ rule }) => rule !== "q")) document.querySelector("#panel-error .keys").append(element("span", {}, "SARSA learns the values of its own behaviour, including random moves. As long as it explores, some error remains."));
   history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify(plan))}`);
+  showCourse($("time"), agents.map((agent) => agent.frames.map(({ episode }) => agent.history.error[episode])), { what: "the RMS error of the learned values over all cells" });
   setFrame(agents[0].frames.length - 1);
 }
 
