@@ -22,7 +22,32 @@ export function slider(setting, value, onset) {
   const drag = element("input", { type: "range", min: 0, max: 1, step: whole ? 1 / (high - low) : 0.001, value: part(value), "aria-label": `${label}, slider`, "aria-valuetext": value });
   const exact = element("input", { type: "number", min: low, max: high, step: whole ? 1 : "any", required: true, value, "aria-label": label });
   const row = element("div", { class: "setting", "data-name": setting.name }, element("span", {}, label), exact, drag);
-  let last = value;
+  let last = value, committed = value;
+  function record(next) {
+    if (committed === next) return;
+    row.dispatchEvent(new CustomEvent("lab-edit", { bubbles:true,
+      detail:{ id:setting.name, label, before:committed, after:next } }));
+    committed = next;
+  }
+  drag.addEventListener("change", e => { if (e.isTrusted) record(exact.valueAsNumber); });
+  exact.ondblclick = () => exact.select();
+  exact.onpointerdown = event => {
+    if (event.button !== 0) return;
+    if (event.pointerType === "touch" && document.activeElement === exact) return;
+    const x = event.clientX, start = part(last);
+    let moved = false;
+    exact.setPointerCapture(event.pointerId);
+    exact.onpointermove = e => {
+      if (!moved && Math.abs(e.clientX-x) < 4) return;
+      moved = true;
+      drag.value = start + (e.clientX-x)/(e.shiftKey ? 1600 : 240);
+      drag.dispatchEvent(new Event("input"));
+    };
+    exact.onlostpointercapture = () => {
+      exact.onpointermove = null;
+      if (moved) record(last);
+    };
+  };
   const set = (next, live) => {
     if (next === last && live) return;
     last = next;
@@ -34,8 +59,10 @@ export function slider(setting, value, onset) {
     exact.value = valueAt(drag.valueAsNumber);
     set(exact.valueAsNumber, true);
   });
-  exact.addEventListener("change", () => {
+  exact.addEventListener("change", event => {
     if (!exact.reportValidity()) return;
+    if (event.isTrusted) record(exact.valueAsNumber);
+    else committed = exact.valueAsNumber;
     drag.value = part(exact.valueAsNumber);
     fill(drag);
     set(exact.valueAsNumber, false);

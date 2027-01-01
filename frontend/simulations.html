@@ -22,28 +22,30 @@
 </head>
 <body>
 <header class="top">
-  <h1>Machine learning simulations</h1>
-  <p class="lead">58 interactive pages that run in the browser. Change any parameter, step through the computation, and export the results.</p>
-  <p class="actions">
-    <a class="first" id="go-on" href="index.html?way=1">Introduction in ten steps</a>
-    <a href="intro.html">Introduction</a>
-    <a href="guide.html">Guide</a>
+  <h1>ML-ViSSim</h1>
+  <p class="lead">Machine learning laboratory</p>
+  <label class="finder">Find an experiment
+    <input type="search" id="find-lab" placeholder="Search by method or topic" autocomplete="off">
+  </label>
+  <div class="actions">
+    <a id="go-on" href="index.html?way=1">Start learning path</a>
     <a href="https://github.com/Alihanesentas/ML-ViSSim">Source code</a>
-  </p>
+  </div>
 </header>
 <a id="shown" href="index.html" tabindex="-1" aria-hidden="true"></a>
 
 <nav id="categories" aria-label="Categories"></nav>
 
+<div id="matches" hidden></div>
 <nav id="index" aria-label="All simulations by category"></nav>
 
 <section id="way" aria-labelledby="way-title">
-  <h2 id="way-title">Introduction in ten steps</h2>
+  <h2 id="way-title">Learning path</h2>
   <p>Ten ideas of machine learning, each with one example to run. No mathematics is required. The other pages cover each idea in more detail.</p>
   <ol></ol>
 </section>
 
-<h2 id="all">All simulations</h2>
+<h2 id="all">Simulation library</h2>
 <div id="simulations"></div>
 
 <footer>

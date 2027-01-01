@@ -1,3 +1,5 @@
+import { learn } from "./learn.js";
+import { workspace } from "./workspace.js";
 // The simulations of the web client. A new one is one more line here.
 import { element } from "./format.js";
 import "./help.js";
@@ -7,9 +9,9 @@ import "./theme.js";
 // The address, the name, the picture in the gallery, and what is to be seen.
 export const PAGES = {
   "Optimization": [
-    ["index.html", "Optimizers on a cost surface", "index", "36 optimizers on a 3D cost surface with two parameters, or an update rule you type in."],
-    ["race.html", "Optimizer comparison", "race", "All optimizers on the same surface at once, ranked by steps or by function evaluations."],
-    ["compare-surfaces.html", "Cost surface comparison", "side", "Up to four surfaces with different data, model or loss, rotated and played together."],
+    ["index.html", "Optimization lab", "index", "36 optimizers on a 3D cost surface with two parameters, or an update rule you type in."],
+    ["race.html", "Optimizer benchmark", "race", "All optimizers on the same surface at once, ranked by steps or by function evaluations."],
+    ["compare-surfaces.html", "Surface explorer", "side", "Up to four surfaces with different data, model or loss, rotated and played together."],
     ["lab.html?page=sampling", "MCMC sampling", "sampling", "Metropolis, Langevin, HMC and Gibbs samplers on a 2D density."],
   ],
   "Custom models and PINNs": [
@@ -98,10 +100,13 @@ export function showPages() {
   const all = Object.values(PAGES).flat(), [, title] = all.find(([href]) => href === open) ?? [null, "Pages"];
   const menu = element("details", {},
     element("summary", {}, element("span", {}, title), element("small", {}, `all ${all.length}`)),
-    element("div", {}, element("a", { href: "simulations.html", class: "gallery" }, "All simulations with pictures"), element("a", { href: "simulations.html#way" }, "Introduction in ten steps"), element("a", { href: `guide.html?for=${encodeURIComponent(open)}` }, "This page in the guide"), ...Object.entries(PAGES).map(([name, pages]) => element("details", { open: pages.some(([href]) => href === open) },
+    element("div", {}, element("a", { href: "simulations.html", class: "gallery" }, "Simulation library"), ...Object.entries(PAGES).map(([name, pages]) => element("details", { open: pages.some(([href]) => href === open) },
       element("summary", {}, element("span", {}, name), element("small", {}, pages.length)),
       ...pages.map(([href, label]) => element("a", { href, "aria-current": href === open ? "page" : false }, label))))));
   document.querySelector(".pages").replaceChildren(menu);
+  const header = document.querySelector("#setup > header");
+  header.append(learn(`guide.html?for=${encodeURIComponent(open)}`, document.querySelector("#tour")));
+  workspace(header, all, title);
   showWay(document.querySelector(".pages"));
   showGuide(document.querySelector(".pages"));
   document.addEventListener("click", ({ target }) => { if (!menu.contains(target)) menu.open = false; });

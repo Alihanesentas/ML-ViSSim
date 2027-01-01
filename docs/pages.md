@@ -6,9 +6,9 @@
 
 ### Optimization
 
-- [Optimizers on a cost surface](https://alihanesentas.github.io/ML-ViSSim/): 36 optimizers on a 3D cost surface with two parameters, or an update rule you type in.
-- [Optimizer comparison](https://alihanesentas.github.io/ML-ViSSim/race.html): All optimizers on the same surface at once, ranked by steps or by function evaluations.
-- [Cost surface comparison](https://alihanesentas.github.io/ML-ViSSim/compare-surfaces.html): Up to four surfaces with different data, model or loss, rotated and played together.
+- [Optimization lab](https://alihanesentas.github.io/ML-ViSSim/): 36 optimizers on a 3D cost surface with two parameters, or an update rule you type in.
+- [Optimizer benchmark](https://alihanesentas.github.io/ML-ViSSim/race.html): All optimizers on the same surface at once, ranked by steps or by function evaluations.
+- [Surface explorer](https://alihanesentas.github.io/ML-ViSSim/compare-surfaces.html): Up to four surfaces with different data, model or loss, rotated and played together.
 - [MCMC sampling](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=sampling): Metropolis, Langevin, HMC and Gibbs samplers on a 2D density.
 
 ### Custom models and PINNs
@@ -113,9 +113,9 @@
 The [list of pages](https://alihanesentas.github.io/ML-ViSSim/simulations.html#way) starts with ten steps for newcomers. Each step has one page, one example and
 one question. The step is shown above the settings, with a button that opens the example. The browser remembers the last step.
 
-1. Gradient descent and the learning rate (*Optimizers on a cost surface*)
-2. Local minima and momentum (*Optimizers on a cost surface*)
-3. Comparing optimizers (*Optimizer comparison*)
+1. Gradient descent and the learning rate (*Optimization lab*)
+2. Local minima and momentum (*Optimization lab*)
+3. Comparing optimizers (*Optimizer benchmark*)
 4. Overfitting and test error (*Decision boundaries*)
 5. Hidden neurons and decision boundaries (*Neural network (MLP)*)
 6. Learned features in a CNN (*Digit recognition (CNN)*)
@@ -134,7 +134,7 @@ to the section of the current page.
 
 ## Optimization
 
-### Optimizers on a cost surface
+### Optimization lab
 
 - Generate data from a pattern or a formula, or import a CSV table, choose a model, and compare up to four optimizers. The plus at the
   upper right of the picture adds one.
@@ -166,7 +166,7 @@ to the section of the current page.
 
 ![256 balls end in four minima, each in the colour of its minimum](images/swarm.png)
 
-### Optimizer comparison
+### Optimizer benchmark
 
 All optimizers run on the same surface from the same start, each on a small map.
 
@@ -176,7 +176,7 @@ All optimizers run on the same surface from the same start, each on a small map.
 - **Ranking** lists the number of steps and evaluations until convergence, with a link to watch a run in 3D.
 - All learning rates can be scaled together, for example by ten, or follow a schedule.
 
-### Cost surface comparison
+### Surface explorer
 
 Two to four surfaces side by side: the same model with different settings, or another algorithm on the same surface.
 

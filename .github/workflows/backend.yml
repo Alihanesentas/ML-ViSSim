@@ -11,6 +11,15 @@ permissions:
   contents: read
 
 jobs:
+  lab-js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/lab.test.mjs
+
   # Eight computers share these tests, and five the ones in a browser: every test runs in exactly one part.
   test:
     runs-on: ubuntu-latest
@@ -101,7 +110,7 @@ jobs:
   # Only what has passed every test goes online.
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [test, browser, site]
+    needs: [lab-js, test, browser, site]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
