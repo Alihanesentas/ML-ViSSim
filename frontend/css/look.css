@@ -5,19 +5,19 @@
 @font-face { font-family: "STIX Two Text"; src: url(../vendor/stix-two-italic.woff2) format("woff2"); font-weight: 400 700; font-style: italic; font-display: swap; }
 :root {
   --page: #1b1b1b;
-  --stage: #181818;
-  --panel: #272727;
-  --field: #333333;
+  --stage: #131313;
+  --panel: #292929;
+  --field: #363636;
   --part-of: #484848;
   --strip: #a4a4a4;
-  --band: #1f1f1f;
+  --band: #181818;
   --ink: #ededed;
   --soft: #aeaeae;
   --line: #494949;
   --grid: #343434;
   --press: #ededed;
   --on-press: #151515;
-  --rim: #181818;
+  --rim: #131313;
   --none: #2b2b2b;
   --low: #333333;
   --round: 0px;
