@@ -84,6 +84,10 @@ const ownColumns = () => (state.plan.data.kind === "table" ? (state.table?.colum
 const withData = (plan) => !!plan.loss && (plan.with_data ?? !(plan.law || plan.equations.length));
 const lossOf = (plan) => (withData(plan) ? plan.loss : "");
 
+/** An equation is written in the units of the table, so its columns stay as they are as long as one is in the cost. */
+const inUnits = (plan) => !!plan.law || plan.equations.length > 0 || /\bdiff\(|\bp'|\bp\(|\bat\(/.test(lossOf(plan));
+const isScaled = (plan) => plan.data.scaled && !inUnits(plan);
+
 /** What the backend gets of a plan. */
 function asked(plan) {
   const { kind, validation, ...data } = plan.data, { mode, test, screens, turn: _, with_data, clip, patience, draws, ...rest } = plan;
@@ -95,7 +99,7 @@ function asked(plan) {
   }
   // What is not asked for is not sent, so that what every page shows first is still found among the answers from beforehand.
   const checked = validation && withData(plan) ? { validation } : {}, more = { ...(clip ? { clip } : {}), ...(patience && validation && withData(plan) ? { patience } : {}) };
-  return { ...rest, loss: lossOf(plan), ...more, data: kind === "table" ? { kind, ...checked, content: state.table?.content ?? "", target: data.target, scaled: data.scaled, share: data.share, seed: data.seed, added: data.added } : { kind, ...data, ...checked } };
+  return { ...rest, loss: lossOf(plan), ...more, data: kind === "table" ? { kind, ...checked, content: state.table?.content ?? "", target: data.target, scaled: isScaled(plan), share: data.share, seed: data.seed, added: data.added } : { kind, ...data, ...checked } };
 }
 
 let working = false, again = false;
@@ -336,6 +340,7 @@ function show(result, plan) {
   state.checked = null;
   state.shownFormula = plan.formula;
   state.result = { ...result, before: old, runs: ready, last: Math.max(...ready.map((run) => run.cost.length)) - 1, predict: running(reading.program), program: reading.program, steps: worked(reading.program), cost: reading.cost, costs: worked(reading.cost), truth: result.truth && (result.truth.axes ? between(result.truth) : running(result.truth)), solution: result.truth?.axes ? "Numerical solution" : "Known solution", solves: reading.equations.length > 0 && !reading.fits, both: reading.equations.length > 0 && reading.fits, each: reading.equations.map(running), inside: prepareInside(result.inside), equations: plan.equations, begins: result.begins, grown: result.grown, made: plan.law && plan.constants, spans: plan.data.kind === "made" ? structuredClone(plan.data.columns) : null, used: reading.columns };
+  showScaled();
   showSmall();
   showKind();
   $("time").max = Math.max(state.result.last, 1);
@@ -729,7 +734,6 @@ function showAll() {
   $("table-controls").replaceChildren(...controls(HELD));
   showSplit();
   $("table-more").hidden = !state.table;
-  $("scaled").checked = plan.data.scaled;
   $("target").replaceChildren(...(state.table?.columns ?? []).map(({ name, label }) => element("option", { value: name, selected: name === plan.data.target }, label)));
   $("steps-control").replaceChildren(slider(amount("steps", "Steps", 10, 2000, { whole: true, fine: true }), plan.steps, (value) => { plan.steps = value; update(); }));
   showWeights();
@@ -966,7 +970,14 @@ function beginToSolve(before) {
   showAll();
 }
 
+function showScaled() {
+  const { plan } = state, units = inUnits(plan);
+  Object.assign($("scaled"), { checked: isScaled(plan), disabled: units });
+  $("about-scaled").hidden = !units;
+}
+
 function showEquations() {
+  showScaled();
   const { plan } = state;
   for (const name of Object.keys(editors)) if (/^eq/.test(name)) delete editors[name];
   if (/^eq/.test(state.field) && !(Number(state.field.slice(2)) < plan.equations.length)) state.field = "formula";

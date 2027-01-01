@@ -56,6 +56,8 @@ export const interval = {
         now = board;
         if (key === asked?.key && same) return draw();
         if (table !== asked?.table) found = null;
+        // Why the formula was not used is told until there is another model.
+        if (!same) desk.trouble("way", null);
         const mine = ++turn, quick = !same || !found;
         asked = { key, table, model };
         await new Promise((done) => { clearTimeout(waiting); waiting = setTimeout(done, quick ? 0 : REST); });
@@ -63,7 +65,7 @@ export const interval = {
         try { answer = await desk.ask("interval", { level: Number(level), way, held: Object.fromEntries(table.own.map((name) => [name, held[name]])) }); } catch (error) {
           asked = null;
           // The formula is for some models only. The other way is for all of them.
-          if (way === "exact" && /linear in its weights/.test(error.message)) { desk.settings.way = "cross"; desk.again(true); return; }
+          if (way === "exact" && /linear in its weights/.test(error.message)) { asked = { key: "", table, model }; desk.settings.way = "cross"; desk.trouble("way", `${error.message}. Cross-validation is used instead.`); desk.again(true); return; }
           throw error;
         }
         if (mine !== turn) return;
