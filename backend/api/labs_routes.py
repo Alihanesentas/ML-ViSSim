@@ -61,6 +61,7 @@ def create_labs_api() -> Blueprint:
 
         def make(_plan) -> Run:
             frames = list(run())
+            numbers.begin(plan, lambda _plan: jsonify(numbers_of(frames)).data)
             return Run(*(jsonify(pack(some, lab)).data for some in (frames, frames[-1:])))
 
         found = runs.begin(plan, make)
@@ -68,7 +69,9 @@ def create_labs_api() -> Blueprint:
 
     @api.post("/lab_numbers/<name>")
     def lab_numbers(name: str):
-        """What the charts of a run draw, without its pictures: for whoever compares many runs."""
+        """What the charts of a run draw, without its pictures: for whoever compares many runs.
+
+        A run that the page has shown already is not calculated again."""
         _, plan, run = _asked(name, read.json_body())
         found = numbers.begin(plan, lambda _plan: jsonify(numbers_of(list(run()))).data)
         return Response(found, mimetype="application/json")

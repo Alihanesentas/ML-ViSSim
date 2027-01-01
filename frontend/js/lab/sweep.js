@@ -18,9 +18,9 @@ const large = (text) => text[0].toUpperCase() + text.slice(1);
 /**
  * settings: the settings of the method and of the data that can be changed now, as [[name of the group, settings], ...]
  * ask: gets the numbers of a run, given a plan and a signal. about: what a run depends on besides its plan, as text
- * set: gives a setting another value
+ * set: gives a setting another value. changed: something else is asked, so the address can remember it
  */
-export function sensitivity({ host, state, settings, ask, about, set }) {
+export function sensitivity({ host, state, settings, ask, about, set, changed }) {
   const known = new Map(), running = new Map(), more = new Map(), asked = new Set();
   const now = { setting: null, outcome: null, when: "last", seeds: 1, all: false, stopped: false, trouble: "" };
   const everyOne = () => settings().flatMap(([, list]) => list), chosen = () => everyOne().find(({ name }) => name === now.setting);
@@ -116,6 +116,7 @@ export function sensitivity({ host, state, settings, ask, about, set }) {
     if (now.setting) asked.add(now.setting);
     ask_();
     go();
+    changed();
   }
   const choose = (name) => change({ setting: name });
 
@@ -218,7 +219,7 @@ export function sensitivity({ host, state, settings, ask, about, set }) {
     const line = (one, [value, y]) => {
       const from = Number.isFinite(base) ? at(base) : 0, to = Number.isFinite(y) ? at(y) : 100;
       const bar = y === undefined ? "" : element("i", { class: y === null ? "gone" : null, style: y === null ? null : `left:${Math.min(from, to)}%;width:${Math.abs(to - from)}%;background:${cssLight(depth(y))}` });
-      return [element("span", { class: "value" }, named(one, value)), element("span", { class: "bar", style: `--from:${from}%`, "aria-hidden": "true" }, bar), element("span", { class: "result" }, y === undefined ? "…" : y === null ? "diverges" : short(y))];
+      return [element("span", { class: "value", title: one.options ? named(one, value) : null }, named(one, value)), element("span", { class: "bar", style: `--from:${from}%`, "aria-hidden": "true" }, bar), element("span", { class: "result" }, y === undefined ? "…" : y === null ? "diverges" : short(y))];
     };
     const button = (one, list, name, more) => element("button", { type: "button", ...more }, ...(name ? [element("b", {}, name)] : []), ...list.map((each) => element("span", { class: "try" }, ...line(one, each))));
     if (single) return element("div", { class: "tries" }, ...rows[0][1].map((each) => button(single, [each], null, { "data-value": each[0], "aria-pressed": String(each[0] === state.plan[single.name]), onclick: () => pick(single, each[0]) })));
@@ -242,11 +243,10 @@ export function sensitivity({ host, state, settings, ask, about, set }) {
   new ResizeObserver(() => { if (open() && view.curve.clientWidth) draw(); }).observe(host);
   return {
     colour,
-    /** The run that the page shows. Its own numbers are a point of every curve. */
+    /** The run that the page shows, and its frame. */
     show(run, k) {
       if (run !== shown) {
         shown = run;
-        keep(keyOf(run.plan), { frames: run.frames.map(({ step, marks }) => ({ step, marks })) });
         ask_();
         soon();
         draw();

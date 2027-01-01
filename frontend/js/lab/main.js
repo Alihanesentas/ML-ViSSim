@@ -158,7 +158,8 @@ const sense = sensitivity({
   settings: () => [["Method", method().settings], ["Data", state.lab.settings]],
   ask: (plan, signal) => post(`lab_numbers/${name}`, { ...plan, ...given() }, signal),
   about: () => `${state.table?.at ?? ""} ${stamp()}`,
-  set: (one, value) => { adopt({ ...state.plan, [one]: value }); remember(); },
+  set: (one, value) => adopt({ ...state.plan, [one]: value }),
+  changed: remember,
 });
 
 // ---- Playback

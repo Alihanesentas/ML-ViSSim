@@ -172,7 +172,11 @@ def pack(frames: list[Frame], lab: Lab) -> dict:
 
 
 def numbers_of(frames: list[Frame]) -> dict:
-    """The numbers that the charts of a run draw, as `pack` has them, and nothing else."""
+    """The numbers that the charts of a run draw, as `pack` has them, and nothing else.
+
+    None says that the run has no number there any more, as after it has diverged. What a method
+    does not measure at a step is missing in its marks.
+    """
     return {
         "frames": [
             {"step": one.step, "marks": {name: _marks(value) for name, value in one.marks.items()}}

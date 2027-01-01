@@ -70,22 +70,27 @@ export const goodSide = (title, line) => {
 
 /** Every number that the charts of a run follow: { title, line }. `line` is null where a chart has only one. */
 export function outcomesOf(frames) {
-  const found = new Map();
+  const found = new Map(), take = (title, line, value) => { if (Number.isFinite(value)) found.set(JSON.stringify([title, line]), { title, line }); };
   for (const { marks } of frames) for (const [title, mark] of Object.entries(marks)) {
-    for (const line of mark && typeof mark === "object" ? Object.keys(mark) : mark === null || mark === undefined ? [] : [null]) found.set(JSON.stringify([title, line]), { title, line });
+    if (mark && typeof mark === "object") for (const [line, value] of Object.entries(mark)) take(title, line, value);
+    else take(title, null, mark);
   }
   return [...found.values()];
 }
 
 /**
- * One number of a run, or null where it has none.
- * when: "last" step, the "shown" one (the newest that is not after `step`), or the "low"est or "high"est of the run
+ * One number of a run, as `lab_numbers` tells them, or null where it is not finite.
+ * when: "last" time it was there, the newest one "shown" up to `step`, or the "low"est or "high"est of the run
  */
 export function readOut(frames, { title, line, when }, step = Infinity) {
-  const of = ({ marks }) => { const mark = marks[title], value = line === null ? mark : mark?.[line]; return Number.isFinite(value) ? value : null; };
-  if (when === "low" || when === "high") return frames.map(of).filter((v) => v !== null).reduce((best, v) => (best === null || (when === "low" ? v < best : v > best) ? v : best), null);
-  const frame = when === "shown" ? frames.findLast((one) => one.step <= step) : frames.at(-1);
-  return frame ? of(frame) : null;
+  const all = [];
+  for (const { step: at, marks } of frames) {
+    const mark = marks[title], value = line === null ? mark : mark?.[line];
+    if (value !== undefined && (when !== "shown" || at <= step)) all.push(value);
+  }
+  if (when === "last" || when === "shown") return all.at(-1) ?? null;
+  const finite = all.filter(Number.isFinite);
+  return finite.length ? finite.reduce((a, b) => ((when === "low") === b < a ? b : a)) : null;
 }
 
 // ---- How good a result is among others
