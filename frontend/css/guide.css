@@ -1,7 +1,7 @@
 /* The guide: three panels that touch. Its title on top, the contents at the left, and one column to read with its pictures beside it */
 html { height: auto; scroll-padding-top: 20px; }
 body { height: auto; padding: 0; background: var(--seam); font-size: 16px; line-height: 1.6; }
-main { display: grid; gap: 2px; height: auto; padding: 0; }
+main { display: grid; grid-template: none / minmax(0, 1fr); gap: 2px; height: auto; padding: 0; }
 .top { position: relative; display: block; margin: 0 0 2px; padding: 20px 28px 26px; background: var(--panel); }
 .top #theme { position: absolute; right: 20px; top: 20px; margin: 0; background: var(--field); }
 .home { margin: 0 0 30px; font-size: 14px; }

@@ -101,12 +101,18 @@ export const search = {
 
     function draw() {
       ask();
-      foot.replaceChildren();
-      if (!run?.trials.length) drawn.replaceChildren();
+      if (!run?.trials.length) { drawn.replaceChildren(); foot.replaceChildren(); }
       if (!run?.trials.length) return desk.say(run ? "training" : run === null ? "" : "");
       const good = run.trials.filter((one) => Number.isFinite(one.mean)), unit = run.classes ? "share misclassified" : "RMSE";
-      if (!good.length) return desk.say(run.wrong ?? "no trial gave a finite error");
+      if (!good.length) { foot.replaceChildren(); return desk.say(run.wrong ?? "no trial gave a finite error"); }
       const best = bestOf(run), marked = chosen ?? best, [before] = run.trials, sorted = good.map((one) => one.mean).sort((a, b) => a - b), low = sorted[0], most = Math.max(sorted[Math.floor(0.85 * (sorted.length - 1))], low * 1.2 + 1e-12);
+      const done = run.trials.length - 1;
+      desk.say(`${unit} on ${TEST.folds} validation folds, ${done} of ${run.count} trials`);
+      const gain = before.mean - marked.mean;
+      foot.replaceChildren(element("p", {}, element("b", {}, `${marked === best ? "Lowest" : "Selected"}: ${short(marked.mean, 4)} ± ${short(marked.off, 2)}`), ` with ${told(marked)}. Now: ${short(before.mean, 4)} ± ${short(before.off, 2)}.${marked !== before && gain < marked.off ? " The folds cannot tell this difference from chance." : ""}`),
+        element("p", { class: "fine" }, `The lowest of ${done + 1} results is a little too good by chance. The test rows, used once in Cross-validation, say how good it is.`),
+        ...(marked === before ? [] : [element("button", { type: "button", onclick: use }, "Use these values")]));
+      // The charts take the room that the words have left, so they are drawn after them.
       if (drawn.childElementCount !== run.on.length) drawn.replaceChildren(...run.on.map((_, k) => drawing("svg", { id: `search-${k}`, role: "img" })));
       const room = 0.06 * (most - low), pick = (trial) => () => { chosen = trial; draw(); };
       run.on.forEach((one, k) => {
@@ -116,12 +122,6 @@ export const search = {
         plot(drawn.children[k], { table: good.map((trial) => [trial.values[one.name], trial.mean]), x: { title: one.label, log: one.log, range: [one.low, one.high] }, y: { title: unit, range: [low - room, most + room] }, bars: Number.isFinite(marked.off) ? [[inside(marked.values[one.name]), marked.mean - marked.off, marked.mean + marked.off]] : [],
           dots: [...run.trials].sort((a, b) => (a === marked) - (b === marked) || (a === before) - (b === before)).map((trial) => ({ points: [spot(trial)], radius: trial === marked ? 5 : 3.5, opacity: trial === marked || trial === before ? 1 : 0.55, color: `var(${trial === marked ? "--run-2" : trial === before ? "--ink" : "--soft"})`, onpick: pick(trial) })) });
       });
-      const done = run.trials.length - 1;
-      desk.say(`${unit} on ${TEST.folds} validation folds, ${done} of ${run.count} trials`);
-      const gain = before.mean - marked.mean;
-      foot.replaceChildren(element("p", {}, element("b", {}, `${marked === best ? "Lowest" : "Selected"}: ${short(marked.mean, 4)} ± ${short(marked.off, 2)}`), ` with ${told(marked)}. Now: ${short(before.mean, 4)} ± ${short(before.off, 2)}.${marked !== before && gain < marked.off ? " The folds cannot tell this difference from chance." : ""}`),
-        element("p", { class: "fine" }, `The lowest of ${done + 1} results is a little too good by chance. The test rows, used once in Cross-validation, say how good it is.`),
-        ...(marked === before ? [] : [element("button", { type: "button", onclick: use }, "Use these values")]));
     }
 
     return { show(now) {
