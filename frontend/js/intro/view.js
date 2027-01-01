@@ -7,6 +7,7 @@ const NEAREST = 1 / 14, FURTHEST = 1.5;
 const LIFTED = 0.95; // how far a flat picture leans back as soon as somebody takes hold of it
 const STEEPEST = 1.42, LOWEST = -0.25;
 const ROOM = { z: 0.42, y: 0.3 }; // how much smaller a turned picture is, so that its corners stay inside
+const REACH = 14, FINGER = 24; // pixels around the pointer and the finger in which something is meant
 const PACE = 75; // ms in which two thirds of a movement are done
 const HOME = { turn: 0, tilt: 0, far: 1, x: 0, y: 0, z: 0 };
 const clamp = (v, low, high) => Math.min(Math.max(v, low), high);
@@ -37,6 +38,7 @@ export class View {
     this.middle = null; // of the picture, if it is not that of its frame
     this.bar = element("div", { class: "hold", role: "group", "aria-label": "View of the picture" },
       element("button", { type: "button", "aria-label": "Zoom out", onclick: () => this.closer(1 / 1.5) }, "−"), element("button", { type: "button", "aria-label": "Zoom in", onclick: () => this.closer(1.5) }, "+"), this.back, this.hint);
+    this.hand = null; // what the slide does with the hand before the picture turns: { grab(x, y), click(x, y), over(x, y), done() }
     host.after(this.bar);
     host.dataset.live = "";
     this.#listen();
@@ -99,6 +101,8 @@ export class View {
     const { clientWidth: wide, clientHeight: high } = this.host, { goal } = this, most = { x: wide / 2, y: high / 2, z: Math.min(wide, high) / 2 };
     ["x", "y", "z"].forEach((axis, k) => { goal[axis] = clamp(goal[axis] + right[k] * x + up[k] * y, -most[axis], most[axis]); });
   }
+  /** Says what else can be done with the picture. */
+  invite(hint) { this.how = `${hint} ${this.how}`; this.hint.title = this.how; this.#say(); }
   /** Says what the heights stand for. */
   tell(height) { this.height = height; this.#say(); }
   #say() { const { goal } = this; this.hint.textContent = this.height && (goal.turn || goal.tilt) ? this.height : this.how; }
@@ -132,36 +136,72 @@ export class View {
     const { left, top, width, height } = this.host.getBoundingClientRect(), [x, y] = this.middle ?? [width / 2, height / 2];
     return [clientX - left - x, clientY - top - y];
   }
+  #spot({ clientX, clientY }) { const { left, top } = this.host.getBoundingClientRect(); return [clientX - left, clientY - top]; }
   #listen() {
     const { host } = this;
-    let held = null;
+    let held = null, looked = 0;
     host.addEventListener("pointerdown", (event) => {
       if (event.pointerType === "touch" || held) return;
       event.preventDefault();
-      held = { id: event.pointerId, x: event.clientX, y: event.clientY, moves: event.button > 0 || event.shiftKey, far: 0 };
+      const spot = this.#spot(event), plain = !event.button && !event.shiftKey;
+      held = { id: event.pointerId, x: event.clientX, y: event.clientY, moves: !plain, far: 0, spot, plain, thing: plain ? this.hand?.grab?.(...spot, REACH) : null };
       host.setPointerCapture(event.pointerId);
     });
     host.addEventListener("pointermove", (event) => {
+      if (!held && event.pointerType !== "touch" && this.hand && event.timeStamp - looked > 30) {
+        looked = event.timeStamp;
+        const spot = this.#spot(event);
+        host.style.cursor = this.hand.grab?.(...spot, REACH) ? "move" : "";
+        this.hand.over?.(...spot);
+      }
       if (event.pointerId !== held?.id) return;
       const right = event.clientX - held.x, down = event.clientY - held.y;
       // A hand that only clicks trembles a little.
       if (!held.far && Math.hypot(right, down) < 4) return;
       Object.assign(held, { x: event.clientX, y: event.clientY, far: 1 });
       host.dataset.held = "";
+      if (held.thing) return held.thing.move(...this.#spot(event));
       this[held.moves ? "move" : "turn"](right, down);
     });
     for (const kind of ["pointerup", "pointercancel"]) host.addEventListener(kind, (event) => {
       if (event.pointerId !== held?.id) return;
+      const { thing, far, plain, spot } = held;
       held = null;
       delete host.dataset.held;
-      this.settle();
+      if (thing && far) thing.drop?.();
+      else if (!far && plain && kind === "pointerup") this.hand?.click?.(...spot);
+      else this.settle();
+      if (thing || !far) this.hand?.done?.();
     });
+    host.addEventListener("pointerleave", () => { if (!held) this.hand?.over?.(null, null); });
     host.addEventListener("contextmenu", (event) => event.preventDefault());
-    host.addEventListener("dblclick", () => this.home());
+    // Where a click does something already, two of them do it twice.
+    host.addEventListener("dblclick", () => { if (!this.hand?.click) this.home(); });
 
-    let pair = null;
+    let pair = null, finger = null;
     const read = ([a, b]) => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, wide: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), angle: Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) });
+    const one = (event) => {
+      const [only] = event.targetTouches;
+      if (event.type === "touchstart") {
+        const spot = this.#spot(only), thing = this.hand.grab?.(...spot, FINGER);
+        finger = { thing, spot, at: event.timeStamp, far: 0 };
+        // A thing under the finger goes with it, and the slides stay.
+        if (thing && event.cancelable) event.preventDefault();
+      } else if (event.type === "touchmove" && finger) {
+        const spot = this.#spot(only);
+        finger.far = Math.max(finger.far, Math.hypot(spot[0] - finger.spot[0], spot[1] - finger.spot[1]));
+        if (finger.thing && finger.far > 5) { if (event.cancelable) event.preventDefault(); finger.thing.move(...spot); }
+      } else if (finger) {
+        const { thing, spot, at, far } = finger;
+        finger = null;
+        if (thing && far > 5) thing.drop?.();
+        else if (event.type === "touchend" && far < 9 && event.timeStamp - at < 400) { if (event.cancelable) event.preventDefault(); this.hand.click?.(...spot); }
+        else return;
+        this.hand.done?.();
+      }
+    };
     const touch = (event) => {
+      if (this.hand && !pair && event.targetTouches.length < 2) one(event); else finger = null;
       if (event.targetTouches.length !== 2) {
         if (pair) this.settle();
         pair = null;
