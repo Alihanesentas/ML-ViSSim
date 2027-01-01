@@ -89,15 +89,17 @@ def test_a_simulation_gets_the_rows_of_the_desk_and_no_others(lab, name):
     lab.on("request", hear)
     shown(lab, ["features", name])
     lab.remove_listener("request", hear)
-    first = [json.loads(one.post_data).get("own") for one in heard]
+    first = [json.loads(one.post_data).get("given") for one in heard]
     rows = [one for one in first if one]
     assert rows and rows[0]["rows"][0][0] == lab.evaluate("desk.board.table.columns.x[0]")
     before = picture(lab, name)
     # Another model is nothing to a page that looks at the data alone.
-    asked = [one for one in change(lab, "model") if '"own"' in (one.post_data or "")]
+    asked = [one for one in change(lab, "model") if '"given"' in (one.post_data or "")]
     assert not asked
     asked = [
-        json.loads(one.post_data)["own"] for one in change(lab, "data") if '"own"' in one.post_data
+        json.loads(one.post_data)["given"]
+        for one in change(lab, "data")
+        if '"given"' in one.post_data
     ]
     assert (
         asked

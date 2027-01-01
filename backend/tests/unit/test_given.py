@@ -1,6 +1,7 @@
 """The pages on the data of the desk: what they learn is in those data, not in their own."""
 
 import json
+from base64 import b64decode
 
 import numpy as np
 import pytest
@@ -62,7 +63,7 @@ def test_a_lab_answers_other_data_with_something_else(post, name):
     if NEEDS[name] == "curve":
         other = first | {"y": (y[::-1] ** 2).tolist()}
     answers = [
-        json.dumps(post(f"/run_lab/{name}", own=one), sort_keys=True) for one in (first, other)
+        json.dumps(post(f"/run_lab/{name}", given=one), sort_keys=True) for one in (first, other)
     ]
     assert answers[0] != answers[1]
 
@@ -72,19 +73,24 @@ def test_a_lab_says_what_it_needs(client, name):
     wrong = {"curve": "plane", "classes": "plane"}.get(NEEDS[name], "curve")
     if NEEDS[name] in ("many", "series"):
         pytest.skip("one column is enough for it, or the page asks for more by itself")
-    answer = client.post(f"/run_lab/{name}", json={"own": DATA[wrong]})
+    answer = client.post(f"/run_lab/{name}", json={"given": DATA[wrong]})
     assert answer.status_code == 400 and "needs" in answer.get_json()["error"]
 
 
 def test_clusters_are_found_in_the_rows(post):
-    answer = post("/find_groups", own=DATA["plane"], method="k_means", count=2)
-    labels = np.array(answer["steps"][-1]["labels"] if "steps" in answer else answer["labels"])
-    assert len(set(labels[:60].tolist())) == 1 and labels[0] != labels[-1]
+    """The two clouds are far apart, so the two groups are the two clouds."""
+    answer = post("/find_groups", given=DATA["plane"], method="means", groups=2)
+    points = np.array(answer["points"])
+    assert len(points) == N and (np.argsort(points[:, 0]) == np.argsort(CLOUD[:, 0])).all()
+    labels = np.frombuffer(b64decode(answer["labels"]), np.uint8).reshape(-1, N)[-1]
+    assert len(set(labels[:60].tolist())) == 1 and len(set(labels[60:].tolist())) == 1
+    assert labels[0] != labels[-1]
 
 
 def test_a_border_is_learned_from_the_classes(post):
-    answer = post("/learn_border", own=DATA["classes"])
-    assert len(answer["x"]) == N
+    answer = post("/learn_border", given=DATA["classes"])
+    points = np.array(answer["points"])
+    assert len(points) == N and (np.argsort(points[:, 0]) == np.argsort(CLOUD[:, 0])).all()
 
 
 @pytest.mark.parametrize(
@@ -100,7 +106,7 @@ def test_a_border_is_learned_from_the_classes(post):
 )
 def test_wrong_data_are_refused(change, says):
     with pytest.raises(InvalidInput, match=says):
-        given_in({"own": DATA["plane"] | change}).plane()
+        given_in({"given": DATA["plane"] | change}).plane()
 
 
 def test_no_data_are_no_data():
@@ -108,13 +114,13 @@ def test_no_data_are_no_data():
 
 
 def test_every_column_fills_the_field_and_the_rows_keep_their_order():
-    plane = given_in({"own": DATA["plane"]}).plane()
+    plane = given_in({"given": DATA["plane"]}).plane()
     assert np.allclose(plane.min(axis=0), -1.5) and np.allclose(plane.max(axis=0), 1.5)
     assert (np.argsort(plane[:, 0]) == np.argsort(CLOUD[:, 0])).all()
 
 
 def test_rows_kept_back_hold_both_classes():
-    given = given_in({"own": DATA["classes"]})
+    given = given_in({"given": DATA["classes"]})
     held = given.held(0)
     assert held.sum() == 30 and set(given.answer[held]) == {0, 1}
     assert (held == given.held(0)).all()

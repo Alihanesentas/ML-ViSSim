@@ -9,7 +9,7 @@ export function context() {
   try { return window.frameElement?.given?.() ?? null; } catch { return null; /* Another site has framed this page. */ }
 }
 
-export const withContext = (path, body) => { const own = WANT.test(path) ? context() : null; return own ? { ...body, own } : body; };
+export const withContext = (path, body) => { const given = WANT.test(path) ? context() : null; return given ? { ...body, given } : body; };
 
 let count = 0;
 /** Another number for every change of the data, for whoever keeps answers. */

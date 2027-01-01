@@ -64,7 +64,9 @@ def create_labs_api() -> Blueprint:
         last, added, table = read.flag(body, "last", False), _added(body, lab), _table(body, lab)
 
         def make(_plan) -> Run:
-            settings = SimpleNamespace(added=added, table=table, own=own, **chosen)
+            settings = SimpleNamespace(
+                **({"own": own} if lab.own else {}), added=added, table=table, **chosen
+            )
             frames = list(lab.methods[method].run(settings))
             return Run(*(jsonify(pack(some, lab)).data for some in (frames, frames[-1:])))
 

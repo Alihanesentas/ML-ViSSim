@@ -46,7 +46,7 @@ with sync_playwright() as p:
     def pages(names, example, more=None):
         q = fresh(example); more and more(q)
         for name in names:
-            posts = []; q.on("request", lambda r: r.method == "POST" and posts.append((r.url.split("/")[-1], '"own"' in (r.post_data or ""))))
+            posts = []; q.on("request", lambda r: r.method == "POST" and posts.append((r.url.split("/")[-1], '"given"' in (r.post_data or ""))))
             one = lambda: (q.evaluate("(name) => { desk.layout = name; }", name), q.wait_for_timeout(2500), q.wait_for_function("() => { const f = document.querySelector('iframe'); return !f || (f.contentDocument?.body && !f.contentDocument.body.hasAttribute('aria-busy')) }", timeout=45000), q.wait_for_timeout(1200))
             try:
                 one(); say(name, q.evaluate(TOLD, name), sorted(set(posts))); shot(q, f"p-{name}{'-2' if more else ''}", {"x": 288, "y": 0, "width": 1112, "height": 870})
@@ -70,5 +70,5 @@ with sync_playwright() as p:
     def final():
         q = fresh(); q.evaluate("desk.layout = 'compare'"); q.wait_for_timeout(800); q.click(".begin:visible"); q.wait_for_function("!document.querySelector('.begin.last').hidden", timeout=90000); shot(q, "d-compare"); q.click(".begin.last"); q.wait_for_timeout(5000); say("final", q.evaluate("desk.open[1]?.said.textContent ?? ''"), q.evaluate("desk.open.map(o => o.said.textContent).join(' | ')")); shot(q, "d-final")
         q.evaluate("desk.layout = 'checks'"); q.select_option("#example", label="Linear regression with three columns"); settle(q); q.wait_for_timeout(2500); shot(q, "d-checks")
-    {"1": lambda: run("mixed", mixed), "2": lambda: (run("law", law), run("training", training), run("phone", phone), run("final", final), run("turned", turned), run("own", own)),
+    {"1": lambda: run("mixed", mixed), "2": lambda: (run("law", law), run("training", training), run("phone", phone), run("final", final), run("turned", turned), run("given", own)),
      "3": lambda: run("plane", lambda: pages(PAGES[:9], "?example=1")), "4": lambda: (run("classes", lambda: pages(PAGES[9:13], "", classes)), run("many", lambda: pages(["dimensions"], "")), run("series", lambda: pages(["forecast", "law"], "", motion)))}[os.environ["PART"]]()
