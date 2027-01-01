@@ -1,8 +1,26 @@
 # Changes
 
-## 1.0.0
+## 0.4.0
 
-The first complete version. The Playground has become a lab in which a model, its data, its training and its equations are
+- **The lab on a phone:** one screen at a time fills the window, with the names of the others above it. The time, the settings, the library
+  and the log stand at the foot, and the last three come from below and are pulled down again. The line at the top always speaks of
+  the screen that is seen: the formula of the model, the data, or the name of a simulation.
+- **Training, validation and test rows in the lab:** one bar shares them out, by its borders or by typed percentages. The screen **Loss** draws the
+  cost of the training and the validation rows side by side and marks the step with the lowest validation cost. A table of at least 50
+  rows begins with 60, 20 and 20 %. The test rows have no part in the training, the mark or the scale of the columns.
+- **Equations of every simulation in the lab:** the screen **Math** shows the equations of the selected simulation at its current step, with the
+  numbers of that step. They come from the calculation itself, and a test puts them into every formula again.
+- **A wrong solution is seen:** the screen **Features** of the lab also shows a network that ended outside the heights of the solution.
+- **The library of the lab** is ordered by what one wants to do, from regression and clustering to time series.
+- **The introduction on a phone:** every part is a page with its own picture. A swipe, or **Next**, brings the next one, and a run
+  plays when its page arrives.
+- **No count of the simulations:** the pages and the README say what the simulations cover, not how many there are.
+- **Bees Algorithm without scouts:** it ended with an error as soon as a patch was given up.
+- **Symbolic regression:** the error under the plot is called what it is, the mean absolute error.
+
+## 0.3.0
+
+The Playground has become a lab in which a model, its data and its training are
 seen side by side, and all other simulations open in it. Methods from evolution to physics-informed networks have been added,
 and the results are compared with other programs, published values and exact answers in every run of the tests.
 
@@ -12,18 +30,9 @@ and the results are compared with other programs, published values and exact ans
   marks it in the others. It begins with the prediction along every feature, the terms of the prediction with their values, and the
   trajectory on the cost surface. Screens are added with the plus or dragged in, split, stacked and closed. There are 16 of them, among
   them the loss and its terms, the residual of an equation, basins of attraction, a projection by PCA, UMAP or t-SNE, clusters, outliers,
-  baseline models, cross-validation and a formula search. The library is ordered by what one wants to do, from
-  regression and clustering to time series, and the old addresses of all pages open in the lab.
-- **The lab on a phone:** one screen at a time fills the window, with the names of the others above it. The time, the settings, the library
-  and the log stand at the foot, and the last three come from below and are pulled down again. The line at the top always speaks of
-  the screen that is seen: the formula of the model, the data, or the name of a simulation.
+  baseline models, cross-validation and a formula search. All other simulations open in the lab as well, with their old addresses.
 - **Data of your own in the lab:** drop a CSV or Excel file, paste cells, draw points or begin with a pattern. Cells can be edited. Nothing is
   uploaded.
-- **Training, validation and test rows in the lab:** one bar shares them out, by its borders or by typed percentages. The screen **Loss** draws the
-  cost of the training and the validation rows side by side and marks the step with the lowest validation cost. A table of at least 50
-  rows begins with 60, 20 and 20 %. The test rows have no part in the training, the mark or the scale of the columns.
-- **Equations of every simulation in the lab:** the screen **Math** shows the equations of the selected simulation at its current step, with the
-  numbers of that step. They come from the calculation itself, and a test puts them into every formula again.
 - **Checks:** a gradient check, convergence, generalization, other initializations, cross-validation, and for equations the error against a
   solver, the residual at new points and the agreement with other networks.
 - **The plane of the training:** with more than two weights the cost surface is the plane through the final weights in which they moved most.
@@ -46,7 +55,6 @@ and the results are compared with other programs, published values and exact ans
 - **Can this answer be trusted?** The playground says so when a network solves an equation: how far it is off a known solution, or, if there
   is none, whether the law is broken at some place, a condition is missed, or four more networks say something else. On laws it was
   not made with it found 84 % of the wrong answers and called no right one wrong.
-- **A wrong solution is seen:** the screen **Features** of the lab also shows a network that ended outside the heights of the solution.
 - **Equations of your own** can have functions of your own, such as `K(u) = k exp(u)`, short names, slopes of whole products,
   a flow through an edge, and a push from outside out of a column of a table. The classical solver knows them too.
 - **Differential equations:** the solution a network is compared with is now calculated on several grids. If it still
@@ -144,8 +152,6 @@ and the results are compared with other programs, published values and exact ans
   self-organizing map that hears of no point went to the middle, and now it stays where it is.
 - **Lowest point:** with a table that is not standardized the search could miss it, for the neuron and for powers of x with
   a robust error or an L1 penalty. In 400 neurons with random settings and data 8 were wrong, now none.
-- **Bees Algorithm without scouts:** it ended with an error as soon as a patch was given up.
-- **Symbolic regression:** the error under the plot is called what it is, the mean absolute error.
 
 ### Look and controls
 
@@ -183,8 +189,7 @@ and the results are compared with other programs, published values and exact ans
 
 - **An introduction to scroll through:** a line learns from thirty points while one scrolls: a guess, its mistake, the surface of all
   guesses, and the walk down it with different steps and algorithms. It is worked out on the page. The bare address leads there once.
-  Then it goes through all simulations, topic by topic, and says what a lab is. On a phone every part
-  is a page with its own picture: a swipe, or **Next**, brings the next one, and a run plays when its page arrives.
+  Then it goes through all simulations, topic by topic, and says what a lab is.
 - **A guide to all simulations:** ten chapters lead from the first step downhill to networks, evolution and laws of nature, in an order
   where each part needs only the ones before it. An example opens with its part of the guide beside the picture. Most parts end
   with a question to answer before looking, and a list at the end says where each word is explained. The text is short and technical, the chapters follow the order of
@@ -197,7 +202,6 @@ and the results are compared with other programs, published values and exact ans
 - **Established names for all pages:** every page, method, example and setting is called what the literature calls it, for example
   *Q-learning and SARSA*, *Kalman and particle filters* or *Network pruning*. The texts on the pages are shorter and use the usual terms.
   The addresses of the pages have not changed, so old links still work.
-- **No count of the simulations:** the pages and the README say what the simulations cover, not how many there are.
 - **A shorter README:** what the project is, how it is checked and how to run it. Everything else moved to `docs/pages.md`.
 - **Where the data come from:** the digits, the places in Berlin and the furs are named with their collectors and their terms, and
   the page with all simulations says which version it is.
