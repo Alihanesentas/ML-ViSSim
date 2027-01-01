@@ -93,8 +93,8 @@ def scale_of(x: np.ndarray, names) -> Scale:
 
 
 def given_in(body: dict) -> Given | None:
-    """`own` in the body of a request: {names, rows, target, y}."""
-    own = body.get("own")
+    """`given` in the body of a request: {names, rows, target, y}."""
+    own = body.get("given")
     if own is None:
         return None
     try:
@@ -102,15 +102,15 @@ def given_in(body: dict) -> Given | None:
         x = np.array(own["rows"], dtype=float)
         y = np.array(own.get("y") or [], dtype=float)
     except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
-        raise InvalidInput("own needs names, and rows with one number for each") from None
+        raise InvalidInput("given needs names, and rows with one number for each") from None
     if x.ndim != 2 or x.shape[1] != len(names) or not 1 <= len(names) <= MOST_COLUMNS:
-        raise InvalidInput("own needs names, and rows with one number for each")
+        raise InvalidInput("given needs names, and rows with one number for each")
     if y.size and y.shape != (len(x),):
-        raise InvalidInput("own needs one y for every row")
+        raise InvalidInput("given needs one y for every row")
     if not FEWEST <= len(x) <= MOST:
         raise InvalidInput(f"This needs {FEWEST} to {MOST} rows, and there are {len(x)}")
     if not (np.isfinite(x).all() and np.isfinite(y).all()):
-        raise InvalidInput("Every value in own has to be a number")
+        raise InvalidInput("Every value in given has to be a number")
     return Given(
         names, tuple(map(tuple, x.tolist())), str(own.get("target") or "")[:40], tuple(y.tolist())
     )
