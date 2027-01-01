@@ -1,13 +1,5 @@
 # Changes
 
-## Not released yet
-
-- **The pictures of the introduction can be held:** dragging turns them, the wheel brings them nearer to the pointer, and with the right button or
-  Shift they move. On a phone two fingers do it, and one goes on turning the slides. From the front they look as before. Turned, a third calculated number
-  stands up: the probability of a class, the distance to a centre or the density that a clustering method goes by, the pheromone on a way, the steps of a fit
-  or of a diffusion behind each other. **Front view**, a double click or the key 0 brings the first view back.
-- **Comparison of models in the introduction:** pointing at a dot tells its model, its fold and its error.
-
 ## 0.5.0
 
 All pages have one look, the introduction is a slider with live pictures, and every screen can be dragged into the lab.
@@ -19,6 +11,11 @@ This version also brings everything listed under 0.4.0, which had no release of 
   has a live picture: a cost surface with Adam and a particle swarm, a formula on its way to the data, the boundary a network learns, three
   clustering methods, PCA and UMAP of handwritten digits, a PINN, a cross-validation, diffusion, and an ant colony. All of them come from the
   lab's own calculations. The bar below has the colours of the run and moves the picture, and **Open the lab** is there on every slide.
+- **The pictures of the introduction can be held:** dragging turns them, the wheel brings them nearer to the pointer, and with the right button or
+  Shift they move. On a phone two fingers do it, and one goes on turning the slides. From the front they look as before. Turned, a third calculated number
+  stands up: the probability of a class, the distance to a centre or the density that a clustering method goes by, the pheromone on a way, the steps of a fit
+  or of a diffusion behind each other. **Front view**, a double click or the key 0 brings the first view back.
+- **Comparison of models in the introduction:** pointing at a dot tells its model, its fold and its error.
 - **Every screen can be dragged in:** a screen that the data do not fit opens all the same, says what is missing and offers an example that
   has it. The data change only when that button is pressed, and **Undo** brings them back.
 - **The time as a spectrum:** the bar of the lab and of every simulation shows its run in the colours of the cost surface, red where the cost, the error
