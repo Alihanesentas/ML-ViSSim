@@ -12,10 +12,14 @@ with sync_playwright() as p:
     q.goto(base+"playground.html"); q.wait_for_function("window.desk?.board.model && !document.body.hasAttribute('aria-busy')",timeout=120000)
     if name=="new": q.select_option("#example","1")
     else:
+        for v in q.evaluate("[...document.querySelectorAll('#example option')].map(o=>o.value).filter(Boolean)"):
+            q.select_option("#example",v); q.wait_for_timeout(400)
+            if "exp(-b" in q.evaluate("document.getElementById('formula').value"): break
+        q.wait_for_timeout(5000)
         for box,text in (("rule","2*sin(1.7*x)"),("formula","a*sin(b*x)")):
             q.evaluate("([b,t])=>{const e=document.getElementById(b); e.value=t; e.dispatchEvent(new Event('change',{bubbles:true}))}",[box,text]); q.wait_for_timeout(2500)
     q.wait_for_timeout(4000)
-    for k,one in enumerate((["diffusion","training"],["clusters","training"])):
+    for k,one in enumerate((["diffusion","training"],)):
         try:
             q.evaluate("(l)=>{desk.layout={row:l,sizes:[3,2]}}",one); q.wait_for_timeout(14000)
             q.evaluate("(n)=>{const f=document.querySelector(`[data-screen=${n}] iframe`)?.contentDocument, t=f?.getElementById('time'); if(t){t.value=t.max; t.dispatchEvent(new Event('input',{bubbles:true}))}}",one[0]); q.wait_for_timeout(2500); shot(q,str(k))
