@@ -1,7 +1,7 @@
 // What the player can do besides going on: play backwards, repeat a part of the run, and go to the moments that are
 // worth it. All of it stands behind one key of the player, and the earlier runs of `past.js` stand there as well.
 import { onMoments } from "./course.js";
-import { drawing, element, short } from "./format.js";
+import { drawing, element } from "./format.js";
 import { $, connectSteps, goTo, showPlaying } from "./page.js";
 
 const icon = (...lines) => drawing("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, ...lines.map((d) => drawing("path", { d })));
@@ -15,8 +15,9 @@ const SIGNS = "[].,";
  * what: what one of them is called
  * rate: how many of them one second shows at the chosen speed
  * begun: whether it stands at the very start, if the left end of the bar is not enough for that
+ * place: where it is on the bar, if its handle does not say it exactly
  */
-export function connectTime(go, { what = "step", rate = () => 10, begun } = {}) {
+export function connectTime(go, { what = "step", rate = () => 10, begun, place = () => $("time").valueAsNumber } = {}) {
   connectSteps(go, what);
   const bar = $("time"), low = () => Number(bar.min), high = () => Number(bar.max), at = () => Math.floor(bar.valueAsNumber + 1e-9);
   const playing = () => $("play").getAttribute("aria-label") === "Pause";
@@ -81,8 +82,8 @@ export function connectTime(go, { what = "step", rate = () => 10, begun } = {}) 
   /** Plays on from the start of the part as soon as its end is reached. */
   function watch() {
     if (!part) return;
-    const now = bar.valueAsNumber, on = playing();
-    if (!back && (on ? now >= part.to || now < part.from : was && now >= part.to && now >= high())) {
+    const now = place(), on = playing();
+    if (!back && (on ? now >= part.to || Math.ceil(now) < part.from : was && now >= part.to && now >= high())) {
       goTo(part.from);
       if (!playing()) $("play").click();
     }
@@ -94,8 +95,8 @@ export function connectTime(go, { what = "step", rate = () => 10, begun } = {}) 
   bar.addEventListener("pointerdown", (event) => {
     if (!event.shiftKey || event.button) return;
     event.preventDefault();
-    const box = bar.getBoundingClientRect(), place = ({ clientX }) => Math.round(low() + Math.min(Math.max((clientX - box.left) / box.width, 0), 1) * (high() - low())), from = place(event);
-    const move = (now) => { const to = place(now); repeat({ from: Math.min(from, to), to: Math.max(from, to) }); };
+    const box = bar.getBoundingClientRect(), under = ({ clientX }) => Math.round(low() + Math.min(Math.max((clientX - box.left) / box.width, 0), 1) * (high() - low())), from = under(event);
+    const move = (now) => { const to = under(now); repeat({ from: Math.min(from, to), to: Math.max(from, to) }); };
     bar.setPointerCapture(event.pointerId);
     bar.addEventListener("pointermove", move);
     bar.addEventListener("lostpointercapture", () => bar.removeEventListener("pointermove", move), { once: true });
@@ -104,19 +105,18 @@ export function connectTime(go, { what = "step", rate = () => 10, begun } = {}) 
   // ---- The moments of the run
 
   const marks = element("div", { id: "marks" }, range), list = element("ol", { id: "moments" });
-  const valueOf = (place) => Math.round(low() + (place / found.last) * (high() - low()));
-  const named = (place) => `${capital(found.unit)} ${(found.steps?.[place] ?? valueOf(place)).toLocaleString("en")}`;
-  const words = ({ words: text, value }) => `${text} (${short(value)})`;
+  const valueOf = (k) => Math.round(low() + (k / found.last) * (high() - low()));
+  const named = (k) => `${capital(found.unit)} ${(found.steps?.[k] ?? valueOf(k)).toLocaleString("en")}`;
   /** To the next moment, or to the one before. */
   function leap(way) {
-    const places = found.moments.map((one) => valueOf(one.at)), now = at(), to = way > 0 ? places.find((place) => place > now) : places.findLast((place) => place < now);
+    const places = found.moments.map((one) => valueOf(one.at)), now = at(), to = way > 0 ? places.find((one) => one > now) : places.findLast((one) => one < now);
     if (to !== undefined) goTo(to);
   }
   onMoments((of, moments, more) => {
     if (of !== bar) return;
     found = { moments, ...more };
     const hint = element("li", { class: "hint" }, "Nothing stands out in this run.");
-    list.replaceChildren(...(moments.length ? moments.map((one) => element("li", {}, element("button", { type: "button", onclick: () => goTo(valueOf(one.at)) }, element("b", {}, named(one.at)), element("span", {}, words(one))))) : [hint]));
+    list.replaceChildren(...(moments.length ? moments.map((one) => element("li", {}, element("button", { type: "button", onclick: () => goTo(valueOf(one.at)) }, element("b", {}, named(one.at)), element("span", {}, one.words)))) : [hint]));
     draw();
   });
 
@@ -125,7 +125,7 @@ export function connectTime(go, { what = "step", rate = () => 10, begun } = {}) 
     const room = high() - low() || 1, share = (value) => `${(100 * (value - low())) / room}%`;
     Object.assign(marks.style, { left: `${bar.offsetLeft}px`, top: `${bar.offsetTop}px`, width: `${bar.offsetWidth}px`, height: `${bar.offsetHeight}px` });
     marks.replaceChildren(range, ...found.moments.map((one) => element("button", {
-      type: "button", tabindex: -1, class: `moment ${one.kind}`, style: `left:${share(valueOf(one.at))}`, title: `${named(one.at)}: ${words(one)}`, "aria-label": `${named(one.at)}: ${words(one)}`, onclick: () => goTo(valueOf(one.at)),
+      type: "button", tabindex: -1, class: `moment ${one.kind}`, style: `left:${share(valueOf(one.at))}`, title: `${named(one.at)}: ${one.words}`, "aria-label": `${named(one.at)}: ${one.words}`, onclick: () => goTo(valueOf(one.at)),
     })));
     range.hidden = !part;
     said.textContent = part ? `${part.from} to ${part.to}` : "";

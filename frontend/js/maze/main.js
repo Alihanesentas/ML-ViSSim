@@ -5,14 +5,16 @@ import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { EXAMPLES, USUAL } from "./examples.js";
 import { FREE, GOAL, MazeScene, PIT, PRIZE, WALL, WAYS } from "./scene.js";
-import { $, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, clock } from "../core/page.js";
+import { $, say, showScores, showAbout, connectTabs, connectKeys, clock } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
 import { showCourse } from "../core/course.js";
+import { connectPast, pale } from "../core/past.js";
 import { plot } from "../core/plot.js";
 import { fill } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
+import { connectTime } from "../core/travel.js";
 import { line, tell } from "../core/told.js";
 
 const amount = (name, label, low, high, more = {}) => ({ name, label, low, high, ...more });
@@ -44,7 +46,7 @@ scene.nameOf = (cell) => {
 
 // ---- Training
 
-let working = false, again = false;
+let working = false, again = false, past;
 async function train(then) {
   again = true;
   if (then) train.then = then;
@@ -77,6 +79,7 @@ function show(run, plan) {
   const label = (rule) => state.choices.rules.find((r) => r.name === rule).label;
   for (const agent of agents) Object.assign(agent, { name: label(agent.rule), color: COLORS[agent.rule], kept: null });
   state.run = { ...run, plan, top };
+  past.note(plan, { end: `policy value ${agents.map(({ frames }) => short(frames.at(-1).worth)).join(", ")}`, run: state.run });
   state.agent = Math.min(state.agent, agents.length - 1);
   state.run.ranges = rangesOf(state.run);
   $("time").max = agents[0].frames.length - 1;
@@ -87,7 +90,8 @@ function show(run, plan) {
   for (const keys of document.querySelectorAll("#record .keys")) keys.replaceChildren(...agents.map((agent) => element("span", { style: `--run:var(${agent.color})` }, element("i"), agent.name)));
   if (agents.some(({ rule }) => rule !== "q")) document.querySelector("#panel-error .keys").append(element("span", {}, "SARSA learns the values of its own behaviour, including random moves. As long as it explores, some error remains."));
   history.replaceState(null, "", `#${encodeURIComponent(JSON.stringify(plan))}`);
-  showCourse($("time"), agents.map((agent) => agent.frames.map(({ episode }) => agent.history.error[episode])), { what: "the RMS error of the learned values over all cells" });
+  showCourse($("time"), agents.map((agent) => agent.frames.map(({ episode }) => agent.history.error[episode])), { what: "the RMS error of the learned values over all cells",
+    names: agents.map(({ name }) => (agents.length > 1 ? `RMS error of ${name}` : "RMS error")), steps: agents[0].frames.map(({ episode }) => episode), unit: "episode" });
   setFrame(agents[0].frames.length - 1);
 }
 
@@ -124,12 +128,17 @@ function setFrame(k, step = Infinity) {
   update();
 }
 
-/** One move further or back, into the next episode if this one is over. */
+/** So many moves further or back, into the next episode if this one is over. */
 function move(by) {
   const last = state.run.agents[0].frames.length - 1;
-  if (by > 0 && state.step === walkLength(state.frame)) return state.frame < last && setFrame(state.frame + 1, 1);
-  if (by < 0 && state.step === 0) return state.frame > 0 && setFrame(state.frame - 1, walkLength(state.frame - 1) - 1);
-  setFrame(state.frame, state.step + by);
+  let { frame, step } = state;
+  for (let k = 0; k < Math.abs(by); k++) {
+    if (by > 0 && step < walkLength(frame)) step++;
+    else if (by > 0 && frame < last) [frame, step] = [frame + 1, 1];
+    else if (by < 0 && step > 0) step--;
+    else if (by < 0 && frame > 0) [frame, step] = [frame - 1, walkLength(frame - 1) - 1];
+  }
+  setFrame(frame, step);
 }
 
 /** The table of an agent after so many moves: every move changed one number of it. */
@@ -268,7 +277,8 @@ function drawCharts(episode) {
   const draw = (name, spec) => $(`panel-${name}`).hidden || plot($(name), { x, cursor: episode, tooltip: true, ...spec });
   draw("reward", { y: { title: `Reward (mean of ${MEAN} episodes)` }, lines: smooth("reward") });
   draw("moves", { y: { title: `Moves (mean of ${MEAN} episodes)` }, lines: smooth("moves"), references: maze.shortest === null ? [] : [{ axis: "y", at: maze.shortest, name: "shortest path" }] });
-  draw("error", { y: { title: "RMS error over all cells" }, lines: lines("error") });
+  const old = past.before()?.agents.map((agent) => ({ color: `var(${agent.color})`, points: agent.history.error.map((value, k) => [k, value]) })) ?? [], errors = lines("error");
+  draw("error", { y: { title: "RMS error over all cells" }, lines: [...pale(old, errors, { last: x.range[1] }), ...errors] });
   draw("worth", { y: { title: "True value of the learned policy" }, references: [{ axis: "y", at: best, name: "optimal" }],
     lines: agents.map((agent) => ({ name: agent.name, color: `var(${agent.color})`, points: agent.frames.map((f) => [f.episode, f.worth]) })) });
 }
@@ -415,7 +425,10 @@ function connect() {
   $("undo").addEventListener("click", () => { state.plan.changed = []; showUndo(); changed(); });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setFrame(0, 0); });
-  connectSteps((by) => { play(false); move(by); }, "move");
+  // Backwards it goes as fast as forwards, and by whole episodes if only those are shown.
+  const rate = () => { const length = walkLength(state.frame); return ((($("speed").value === "episodes" ? length : 0) + 1) * 1000) / paceOf(state.frame, length); };
+  connectTime((by) => { play(false); move(by); }, { what: "move", rate, begun: () => !state.frame && !state.step, place: () => (state.step < walkLength(state.frame) ? state.frame - 0.5 : state.frame) });
+  past = connectPast({ back: (plan) => { state.plan = plan; showControls(); changed(); } });
   $("time").addEventListener("input", (event) => { const frame = event.target.valueAsNumber; play(false); setFrame(frame); });
   for (const radio of document.getElementsByName("view")) radio.addEventListener("change", () => { $("stage").classList.toggle("flat", radio.value === "2d"); scene.setView(radio.value); });
   for (const radio of document.getElementsByName("show")) radio.addEventListener("change", () => { state.show = radio.value; redraw(); });

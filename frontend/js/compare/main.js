@@ -5,9 +5,11 @@ import { showChecked } from "../core/checked.js";
 import { EXAMPLES } from "./examples.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
-import { say, connectKeys, connectSteps, clock } from "../core/page.js";
+import { say, connectKeys, clock } from "../core/page.js";
 import { showPages } from "../core/pages.js";
-import { paintCourse } from "../core/course.js";
+import { paintCourse, showMoments } from "../core/course.js";
+import { connectPast } from "../core/past.js";
+import { connectTime } from "../core/travel.js";
 import { plot } from "../core/plot.js";
 import { Scene } from "../surface/scene.js";
 import { choice, controlsOf, fits as fitting, menuOf, readSettings, wanted as shownOnes } from "../surface/settings.js";
@@ -84,7 +86,7 @@ async function load(plan) {
   return { plan, panes: shown, last: Math.max(...shown.map(({ run }) => run.steps)) };
 }
 
-let working = false, again = false, next = null;
+let working = false, again = false, next = null, past;
 /** Show what the settings say. While a slider moves, always the newest state, but one request at a time. */
 async function update(then) {
   again = true;
@@ -218,6 +220,8 @@ function show(result) {
   paintCourse($("time"), result.panes.map(({ run }, i) => { const { scene } = panes[i]; return (part) => scene.toneOf(run.cost[Math.min(Math.round(part * result.last), run.steps)]); }),
     { what: "Colour of the bar: the cost at every step, one strip for each surface." });
   remember();
+  showMoments($("time"), result.panes.map(({ run }) => run.cost), { names: result.panes.map(({ name }) => `cost of ${name}`), places: Math.max(result.last, 1) + 1, unit: unit() });
+  past.note(state.shown.plan, { end: `cost ${result.panes.map(({ run }) => short(run.cost.at(-1), 3)).join(", ")}` });
   state.moment = null;
   setTime(result.last);
 }
@@ -511,7 +515,8 @@ function connect() {
 
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => jump(0));
-  connectSteps((by) => jump(Math.floor(state.time) + by));
+  connectTime((by) => jump(Math.floor(state.time) + by), { rate: () => Number($("speed").value) });
+  past = connectPast({ back: (plan) => { state.plan = plan; state.chosen = Math.min(state.chosen, plan.panes.length - 1); showSettings(); changed(); } });
   $("time").addEventListener("input", (event) => jump(Math.round(event.target.valueAsNumber)));
   filmButton($("film"), walksFilm, say);
   connectKeys({ " ": () => play(!state.playing), ArrowRight: () => jump(Math.floor(state.time) + 1), ArrowLeft: () => jump(Math.floor(state.time) - 1), r: () => jump(0), 0: whole }, () => state.shown, (key, down) => {
