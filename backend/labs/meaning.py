@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from core.errors import InvalidInput
+from core.outcome import held
 from core.told import equation, line, terms
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, percent, shown, words
 
@@ -286,8 +286,7 @@ def _learn(s, bag):
                 into -= _held(rate * (company_of[part].T @ d_center))
             else:
                 into -= _held(rate * (which[near].T @ d_center))
-        if not np.abs(np.concatenate([into, out])).max() < 1e3:
-            raise InvalidInput("Training diverged. Try a smaller learning rate.")
+        held(np.concatenate([into, out]), epoch, "the largest coordinate of a word", 1e3)
         if epoch in seen:
             one, right_, wrong_ = last[3]
             own = "" if bag else names[both[one][0]]
