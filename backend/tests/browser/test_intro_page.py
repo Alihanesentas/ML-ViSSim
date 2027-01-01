@@ -91,9 +91,14 @@ def test_every_slide_fits_the_window(open_at, size):
             .evaluate(
                 """(one) => {
                 const box = (e) => e.getBoundingClientRect().toJSON();
+                const words = one.querySelector(".words");
+                // Below the sliders of a slide that calculates, the panel can be moved.
+                const bench = words.querySelector(".bench");
+                const seen = bench ? "h1, h2, .chips, .actions, .knobs" : ".words > *";
                 return {
                     picture: box(one.querySelector(".picture")),
-                    words: [...one.querySelector(".words").children].map(box),
+                    words: [...words.querySelectorAll(seen)].map(box),
+                    hidden: words.scrollHeight - words.clientHeight,
                     above: box(document.querySelector(".top")).bottom,
                     below: box(document.getElementById("turn")).top,
                     wide: document.documentElement.scrollWidth - innerWidth,
@@ -108,6 +113,7 @@ def test_every_slide_fits_the_window(open_at, size):
         assert side or min(one["top"] for one in words) >= picture["bottom"] - 1, part
         assert min(one["top"] for one in words) >= found["above"] - 1, part
         assert max(one["bottom"] for one in words) <= found["below"] + 1, part
+        assert size != "desk" or found["hidden"] <= 1, part
     expect(page.locator("#next")).to_be_disabled()
 
 
