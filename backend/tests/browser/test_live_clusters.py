@@ -1,14 +1,19 @@
 """The clustering of the introduction is calculated in the page. It is that of the backend, step by step."""
 
+import json
+import re
 from base64 import b64decode
+from math import exp, pi, sqrt
 
 import numpy as np
 import pytest
+from playwright.sync_api import expect
+from test_intro_page import DRAWN, go, open_at, rests  # noqa: F401
 from test_page import address, browser  # noqa: F401
 
 from services.clusters.cluster_service import ClusterService, Search
 from services.data.cluster_data import Cloud, Recipe, make_cloud
-from tests.unit.record_slides import cloud
+from tests.unit.record_slides import FOLDER, cloud
 
 FEW = np.array([[0.1, 0.2], [0.1, 0.2], [0.9, -0.4], [-1.0, 0.7], [0.15, 0.2]])
 CLOUDS = {
@@ -94,3 +99,162 @@ def test_dbscan_is_the_same_in_every_event(page, name, near, enough):
     assert live["events"] == [list(one) for one in found["events"]]
     assert live["counts"] == found["counts"] and live["groups"] == found["groups"]
     assert live["agreement"] == pytest.approx(found["agreements"][-1], abs=1e-12)
+
+
+def test_the_first_state_is_the_recorded_run(page):
+    found = page.evaluate(
+        """async () => {
+            const live = await import("/js/intro/live/clusters.js"), all = await (await fetch("/assets/intro/clusters.json")).json();
+            const x = Float64Array.from(all.points.flat()), starts = all.starts.flat().slice(0, 8), { near, enough, events } = all.density;
+            const off = (mine, kept) => mine.length !== kept.length ? Infinity : Math.max(...mine.flatMap(({ centres }, n) => [...centres].map((v, k) => Math.abs(v - kept[n].centres.flat()[k]))));
+            return [off(live.means(x, starts).frames, all.means), off(live.mixture(x, starts).frames, all.mixture),
+                JSON.stringify(live.density(x, near, enough).events.map(([point, , group]) => [point, group])) === JSON.stringify(events)];
+        }"""
+    )
+    assert found[0] < 6e-4 and found[1] < 6e-5 and found[2] is True
+
+
+# ---- The slide
+
+PART = 3
+KEPT = json.loads((FOLDER / "clusters.json").read_text("utf-8"))
+
+
+def told(page, text):
+    expect(page.locator("#told")).to_have_text(re.compile(text))
+
+
+def choose(page, method):
+    page.locator(f"input[value={method}] + span").click()
+
+
+def change(page, name, value):
+    field = page.locator(f"[data-show=clusters] [data-name={name}] [type=number]")
+    field.fill(str(value))
+    field.press("Tab")
+
+
+def places(page):
+    """Where a pair of numbers is on the screen, from what the picture says under the pointer."""
+    box = page.locator(".picture").nth(PART).bounding_box()
+    seen = []
+    for share in (0.3, 0.7):
+        x, y = box["x"] + box["width"] * share, box["y"] + box["height"] * share
+        page.mouse.move(x, y)
+        said = page.locator(".picture").nth(PART).locator(".place").inner_text()
+        a, b = (float(v) for v in re.findall(r"-?\d+\.?\d*", said.replace("−", "-"))[-2:])
+        seen.append(((x, y), (a, b)))
+    ((x0, y0), (a0, b0)), ((x1, y1), (a1, b1)) = seen
+    return lambda a, b: (
+        x0 + (a - a0) * (x1 - x0) / (a1 - a0),
+        y0 + (b - b0) * (y1 - y0) / (b1 - b0),
+    )
+
+
+def drag(page, start, end):
+    page.mouse.move(*start)
+    page.mouse.down()
+    page.mouse.move(*end, steps=6)
+    page.mouse.up()
+
+
+def test_the_radius_decides_how_many_groups_there_are(open_at):  # noqa: F811
+    page = open_at("desk")
+    go(page, PART)
+    told(page, "^4 groups found, 2 points left out")
+    for near, text in ((0.25, "^3 groups found"), (0.65, "^One group"), (0.01, "^Nothing is")):
+        change(page, "near", near)
+        told(page, text)
+    change(page, "near", 0.13)
+    change(page, "enough", 20)
+    told(page, "289 points left out")
+    page.keyboard.press("Escape")
+    page.locator("#play").focus()
+    for text in ("^4 groups found, 2", "^Nothing is", "^One group"):
+        page.keyboard.press("Control+z")
+        told(page, text)
+
+
+def test_a_click_adds_a_point_and_its_numbers_are_shown(open_at):  # noqa: F811
+    page = open_at("desk")
+    go(page, PART)
+    at, lines = places(page), page.locator("[data-show=clusters] .sum .line")
+    page.mouse.click(*at(0.6, 0.6))
+    told(page, "3 points left out")
+    expect(lines.first).to_contain_text("itself included")
+    expect(lines.first.locator("b")).to_have_text("1")
+    expect(lines.nth(2).locator("b")).to_have_text("noise")
+    # Dragged into an arc, it belongs to the group of this arc.
+    drag(page, at(0.6, 0.6), at(-0.5, 0.72))
+    told(page, "^4 groups found, 2 points left out")
+    expect(lines.nth(2).locator("b")).to_have_text("core")
+    page.keyboard.press("Control+z")
+    told(page, "3 points left out")
+    page.keyboard.press("Control+z")
+    told(page, "2 points left out")
+
+
+@pytest.mark.parametrize("method", ["means", "mixture"])
+def test_a_dragged_centre_begins_there_as_in_the_backend(open_at, method):  # noqa: F811
+    page = open_at("desk")
+    go(page, PART)
+    choose(page, method)
+    told(page, "^Settled")
+    at, centres = places(page), [list(one) for one in KEPT[method][-1]["centres"]]
+    goal = [-0.9, -1.25]
+    drag(page, at(*centres[0]), at(*goal))
+    centres[0] = goal
+    search = Search(method=method, start="own", centres=tuple(map(tuple, centres)))
+    frames = ClusterService().find(CLOUDS["recorded"], search)["frames"]
+    score = f"{frames[-1]['score']:.4g}".replace("-", "−")
+    told(page, f"^Settled after {len(frames) - 1} steps: .* {re.escape(score)}")
+    # The step before the last one, and the first one
+    page.locator("#less").click()
+    told(page, f"^Step {len(frames) - 2}")
+    page.keyboard.press("Control+z")
+    told(page, f"^Settled after {len(KEPT[method]) - 1} steps")
+
+
+@pytest.mark.parametrize("method", ["means", "mixture", "density"])
+def test_the_numbers_of_the_calculation_give_their_value(open_at, method):  # noqa: F811
+    page = open_at("desk")
+    go(page, PART)
+    choose(page, method)
+    checked, lines = 0, page.locator("[data-show=clusters] .sum .line")
+    for _ in range(4):
+        for line in lines.all():
+            shown, value = line.locator("small").inner_text(), line.locator("b").inner_text()
+            text = shown.replace("−", "-").replace("²", "**2").replace("·", "*")
+            text = re.sub(r"√([\d.]+)", r"sqrt(\1)", text.replace("2π", "2*pi").replace("√(", "sqrt("))
+            words = set(re.findall(r"[^\W\d]+", text))
+            if not words <= {"sqrt", "exp", "pi"} or re.search(r"[×,≥<]", text + value):
+                continue
+            result = eval(text, {"sqrt": sqrt, "exp": exp, "pi": pi})
+            assert float(value.replace("−", "-")) == pytest.approx(result, rel=0.006), shown
+            checked += 1
+        page.locator("#less").click()
+    assert checked >= 8
+
+
+def test_a_line_of_the_calculation_lights_up_what_it_is_about(open_at):  # noqa: F811
+    page = open_at("desk")
+    go(page, PART)
+    for method in ("means", "mixture", "density"):
+        choose(page, method)
+        page.mouse.move(5, 300)
+        before, seen = page.evaluate(DRAWN, PART), set()
+        for line in page.locator("[data-show=clusters] .sum .line").all():
+            line.hover()
+            seen.add(page.evaluate(DRAWN, PART))
+        assert before not in seen and len(seen) >= 4
+        page.mouse.move(5, 300)
+        assert page.evaluate(DRAWN, PART) == before
+
+
+def test_a_finger_adds_a_point_and_the_slide_stays(open_at):  # noqa: F811
+    page = open_at("phone")
+    go(page, PART)
+    box = page.locator(".picture").nth(PART).bounding_box()
+    page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] * 0.75)
+    told(page, "3 points left out")
+    rests(page, PART)
