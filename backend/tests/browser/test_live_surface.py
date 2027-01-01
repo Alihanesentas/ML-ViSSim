@@ -11,7 +11,6 @@ from playwright.sync_api import expect
 from test_intro_page import open_at, rests  # noqa: F401
 from test_page import address, browser  # noqa: F401
 
-from algorithms import ALGORITHMS
 from services.playground import walks
 from tests.unit import record_intro
 
@@ -23,18 +22,27 @@ NAMES = {
     "descent": ("GradientDescent", None),
 }
 STARTS = [(1.0, 0.5), (-2.4, 1.1), (0.3, -2.2), (2.9, 2.5), (0.0, 0.0)]
-# Every rate with whether the run is calm there. After a jump the last digit decides where the next one goes.
+# The last rate of each runs away. There b gets so large that the last digit of a sine decides where
+# the next step goes, so only its first steps can be the same on two machines.
 RATES = {
-    "adam": [(0.05, True), (0.2, True), (0.9, False), (6.0, False)],
-    "momentum": [(0.02, True), (0.1, True), (1.5, False), (9.0, False)],
-    "descent": [(0.05, True), (0.2, True), (2.0, False), (7.0, False)],
+    "adam": (0.05, 0.2, 0.9, 6.0),
+    "momentum": (0.02, 0.1, 1.5, 9.0),
+    "descent": (0.05, 0.2, 2.0, 7.0),
 }
+SAME = 5
 LIVE = """async (given) => {
-    const live = await import("/js/intro/live/surface.js"), { rowsOf } = await import("/js/intro/models.js");
-    const sine = await (await fetch("/assets/intro/sine.json")).json(), table = live.tableOf(rowsOf(sine, "clean", "t"));
-    const runs = given.follow.map(([method, rate, memory, start]) => live.descend(table, { method, rate, memory }, start));
-    const swarms = given.fly.map(([count, start]) => live.fly(table, { count }, start)).map(({ places, ...run }) => ({ ...run, places: [...places].map((v) => (Number.isNaN(v) ? null : v)) }));
-    return { runs, swarms, luck: given.luck.map(([words, count]) => [...live.randoms(words, count)]) };
+    const live = await import("/js/intro/live/surface.js");
+    const { rowsOf } = await import("/js/intro/models.js");
+    const sine = await (await fetch("/assets/intro/sine.json")).json();
+    const table = live.tableOf(rowsOf(sine, "clean", "t"));
+    const numbers = (list) => [...list].map((v) => (Number.isNaN(v) ? null : v));
+    return {
+        runs: given.follow.map(([method, rate, memory, start]) =>
+            live.descend(table, { method, rate, memory }, start)),
+        swarms: given.fly.map(([count, start]) => live.fly(table, { count }, start))
+            .map((run) => ({ ...run, places: numbers(run.places) })),
+        luck: given.luck.map(([words, count]) => [...live.randoms(words, count)]),
+    };
 }"""
 
 
@@ -50,11 +58,15 @@ def sine():
 
 @pytest.fixture(scope="module")
 def paper(browser, address):  # noqa: F811
-    """A page that only gives the modules their place."""
+    """A small file is enough for the modules. They need nothing of a page."""
     page = browser.new_page()
-    page.goto(f"{address}intro.html")
+    page.goto(f"{address}assets/intro/sine.json")
     yield page
     page.close()
+
+
+def rated():
+    return [(method, rate) for method, rates in RATES.items() for rate in rates]
 
 
 def asked(paper, follow=(), fly=(), luck=()):
@@ -67,39 +79,24 @@ def backend(sine, name, settings, start):
 
 
 def test_every_step_is_the_one_of_the_backend(paper, sine):
-    cases = [
-        (method, rate, start, calm)
-        for method in NAMES
-        for (rate, calm), start in product(RATES[method], STARTS)
-    ]
-    found = asked(
-        paper,
-        [(method, rate, 0.9 if NAMES[method][1] else 0, start) for method, rate, start, _ in cases],
-    )
+    cases = [(*one, start) for one, start in product(rated(), STARTS)]
+    given = [(method, rate, 0.9 * bool(NAMES[method][1]), start) for method, rate, start in cases]
     ends = set()
-    for (method, rate, start, calm), run in zip(cases, found["runs"], strict=True):
+    for (method, rate, start), run in zip(cases, asked(paper, given)["runs"], strict=True):
         name, memory = NAMES[method]
-        known = backend(
-            sine, name, {"learning_rate": rate} | ({memory: 0.9} if memory else {}), start
-        )
-        case = f"{method} {rate} from {start}"
-        most = len(known["path"]) if calm else min(len(known["path"]), 9)
-        path, cost = np.array(run["path"]), np.array(run["cost"])
-        np.testing.assert_allclose(
-            path[:most], known["path"][:most], rtol=1e-6, atol=1e-6, err_msg=case
-        )
-        np.testing.assert_allclose(
-            cost[:most], known["cost"][:most], rtol=1e-6, atol=1e-6, err_msg=case
-        )
-        slopes = [float(np.hypot(*one)) for one in run["slope"][:most]]
-        np.testing.assert_allclose(
-            slopes, known["slope"][:most], rtol=1e-5, atol=1e-6, err_msg=case
-        )
+        settings = {"learning_rate": rate} | ({memory: 0.9} if memory else {})
+        known, case = backend(sine, name, settings, start), f"{method} {rate} from {start}"
         assert run["stop"] == known["stop"], case
-        if calm or known["stop"] != "steps":
-            assert abs(len(path) - len(known["path"])) <= (0 if calm else 2), case
+        away = known["stop"] == "diverged"
+        assert abs(len(run["path"]) - len(known["path"])) <= (3 if away else 0), case
+        most = SAME if away else len(known["path"])
+        slopes = [float(np.hypot(*one)) for one in run["slope"]]
+        for found, name in ((run["path"], "path"), (run["cost"], "cost"), (slopes, "slope")):
+            np.testing.assert_allclose(
+                found[:most], known[name][:most], rtol=1e-6, atol=1e-6, err_msg=f"{case} {name}"
+            )
         ends.add(run["stop"])
-    # Runs that end well, one that cannot begin, and some that run away
+    # Runs of all steps, some that cannot begin because the gradient is 0, and some that run away
     assert ends == {"steps", "flat", "diverged"}
 
 
@@ -127,6 +124,9 @@ def test_the_swarm_flies_as_in_the_backend(paper, sine):
         np.testing.assert_allclose(
             run["path"], known["path"], atol=1e-4, err_msg=f"{count} {start}"
         )
+        if known["stop"] == "flat":
+            assert len(run["path"]) == 1
+            continue
         places = np.array(run["places"], float).reshape(STEPS + 1, count, 2)
         assert np.isnan(places[0]).all()
         np.testing.assert_allclose(places[1:], np.array(known["company"]["places"][1:]), atol=1e-3)
@@ -148,9 +148,6 @@ def test_the_first_runs_are_the_recorded_ones(paper):
         np.testing.assert_allclose(run["slope"], kept["slope"], atol=1e-4)
     places = np.frombuffer(b64decode(KEPT["particles"]), "<f4")[24:]
     np.testing.assert_allclose(found["swarms"][0]["places"][24:], places, atol=1e-3)
-
-
-PLACE = "document.querySelector('.slide[data-show=surface] .picture')"
 
 
 def words(page):
@@ -216,7 +213,7 @@ def test_the_start_is_set_and_dragged_on_the_surface(browser, address, flat):  #
     page.context.close()
 
 
-def test_a_rate_that_is_too_large_runs_away(open_at):
+def test_a_rate_that_is_too_large_runs_away(open_at):  # noqa: F811
     page = open_at("desk")
     slide = page.locator(".slide[data-show=surface]")
     slide.get_by_text("Gradient descent", exact=True).first.click()
@@ -240,7 +237,7 @@ def test_a_rate_that_is_too_large_runs_away(open_at):
     expect(slider).to_have_attribute("title", re.compile("a gap where it diverges"), timeout=15_000)
 
 
-def test_the_numbers_of_the_calculation_give_its_values(open_at):
+def test_the_numbers_of_the_calculation_give_its_values(open_at):  # noqa: F811
     page = open_at("desk")
     page.evaluate(
         "() => { const bar = document.getElementById('time'); bar.value = 250;"
@@ -264,10 +261,7 @@ def test_the_numbers_of_the_calculation_give_its_values(open_at):
         np.testing.assert_allclose(
             [keep * a + rest * ga, keep * b + rest * gb], value, rtol=0.02, atol=2e-3
         )
-    (a, b, eta, _, lessm, lessv), value = (
-        [[v for v in one] for one in read(3)][0][:3] + [0] + read(3)[0][-2:],
-        read(3)[1],
-    )
-    m, v = read(1)[1], read(2)[1]
-    ways = [eta * (m[i] / lessm) / np.sqrt(v[i] / lessv) for i in (0, 1)]
+    found, value = read(3)
+    (a, b, eta), (there_m, there_v), m, v = found[:3], found[-2:], read(1)[1], read(2)[1]
+    ways = [eta * (m[k] / there_m) / np.sqrt(v[k] / there_v) for k in (0, 1)]
     np.testing.assert_allclose([a + ways[0], b + ways[1]], value, atol=0.01)
