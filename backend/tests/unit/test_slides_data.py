@@ -10,7 +10,8 @@ from app import WEB_CLIENT
 from services.data.shapes import Shape
 from tests.unit import record_slides as record
 
-KEPT = {name: json.loads((record.FOLDER / f"{name}.json").read_text("utf-8")) for name in record.PARTS}
+FILES = {name: record.FOLDER / f"{name}.json" for name in record.PARTS}
+KEPT = {name: json.loads(file.read_text("utf-8")) for name, file in FILES.items()}
 PAGE = (WEB_CLIENT / "intro.html").read_text("utf-8")
 
 
@@ -23,7 +24,7 @@ def test_the_networks_learn_as_shown():
     for shape, kept in KEPT["network"].items():
         found = again[shape]
         assert all(kept[name] == found[name] for name in ("sizes", "epochs", "x", "y"))
-        # Small differences between two machines grow over hundreds of epochs, so the end may differ a little.
+        # Two machines drift apart over hundreds of epochs, so the end may differ a little.
         early = len(unpacked(kept["path"])) // len(kept["epochs"]) * 10
         np.testing.assert_allclose(
             unpacked(kept["path"])[:early], unpacked(found["path"])[:early], atol=2e-2

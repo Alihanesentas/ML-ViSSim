@@ -133,7 +133,7 @@ def digits() -> dict:
             frames.append(y)
     return {
         "digit": "".join(map(str, digit)),
-        # Two pixels in a byte: each has 17 heights, and the highest one is as good as the one below.
+        # Two pixels in a byte: of their 17 heights the highest counts as the one below.
         "pixels": b64encode(_pairs(np.minimum(pixels, 15).ravel())).decode(),
         "steps": sorted(shown),
         "path": packed(np.array(frames)),

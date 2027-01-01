@@ -1,4 +1,4 @@
-"""The introduction: a row of slides that a finger, a wheel or a key moves sideways. Each has a picture that plays and its words."""
+"""The introduction: slides that a finger, a wheel or a key moves sideways, each with a live picture."""
 
 import re
 
@@ -48,8 +48,9 @@ def rests(page, part):
     expect(page.locator("body")).to_have_attribute("data-part", str(part + 1))
     page.wait_for_function(
         """(k) => {
-            const deck = document.getElementById("deck"), { left, width } = deck.children[k].getBoundingClientRect();
-            return Math.abs(left) < 1 && Math.abs(width - innerWidth) < 1 && "drawn" in deck.children[k].dataset;
+            const slide = document.getElementById("deck").children[k];
+            const { left, width } = slide.getBoundingClientRect(), drawn = "drawn" in slide.dataset;
+            return Math.abs(left) < 1 && Math.abs(width - innerWidth) < 1 && drawn;
         }""",
         arg=part,
     )
@@ -61,7 +62,7 @@ def go(page, part):
 
 
 def swipe(page, far):
-    """A finger that moves to the left by so many pixels, or to the right if there are fewer than none."""
+    """A finger that moves to the left by so many pixels, or to the right if they are negative."""
     size, session = page.viewport_size, page.context.new_cdp_session(page)
     x, y = size["width"] * (0.85 if far > 0 else 0.15), size["height"] * 0.45
 
@@ -86,10 +87,12 @@ def test_every_slide_fits_the_window(open_at, size):
         rests(page, part)
         found = page.locator("#deck > section").nth(part).evaluate(
             """(one) => {
-                const box = (e) => e.getBoundingClientRect().toJSON(), words = one.querySelector(".words");
+                const box = (e) => e.getBoundingClientRect().toJSON();
                 return {
-                    picture: box(one.querySelector(".picture")), words: [...words.children].map(box),
-                    above: box(document.querySelector(".top")).bottom, below: box(document.getElementById("turn")).top,
+                    picture: box(one.querySelector(".picture")),
+                    words: [...one.querySelector(".words").children].map(box),
+                    above: box(document.querySelector(".top")).bottom,
+                    below: box(document.getElementById("turn")).top,
                     wide: document.documentElement.scrollWidth - innerWidth,
                 };
             }"""
@@ -151,7 +154,12 @@ def test_the_wheel_the_keys_and_the_mouse_turn_one_slide(open_at):
     expect(page.locator("#back")).to_be_disabled()
 
 
-CHOICES = {1: ("shifted", "line"), 2: ("circles", "squares"), 3: ("mixture", "means"), 4: ("pca", "umap")}
+CHOICES = {
+    1: ("shifted", "line"),
+    2: ("circles", "squares"),
+    3: ("mixture", "means"),
+    4: ("pca", "umap"),
+}
 
 
 @pytest.mark.parametrize("part", CHOICES)
@@ -176,7 +184,8 @@ def test_every_picture_has_something_on_it(open_at):
         inked = page.evaluate(
             """(k) => {
                 const sheet = document.querySelectorAll(".picture")[k].querySelector("canvas");
-                const { data } = sheet.getContext("2d").getImageData(0, 0, sheet.width, sheet.height);
+                const { width, height } = sheet;
+                const { data } = sheet.getContext("2d").getImageData(0, 0, width, height);
                 let count = 0;
                 for (let n = 3; n < data.length; n += 4) count += data[n] > 60;
                 return count / (data.length / 4);
@@ -210,6 +219,8 @@ def test_the_page_calculates_as_the_lab_does(open_at):
 def test_the_slides_turn_by_themselves_until_somebody_takes_over(open_at):
     page = open_at("phone", "no-preference")
     expect(page.locator("body")).to_have_attribute("data-part", "2", timeout=40_000)
+    rests(page, 1)
+    page.wait_for_timeout(300)
     page.locator("#play").tap()
     expect(page.locator("#play")).to_have_attribute("aria-label", "Play")
     told = page.locator("#told").inner_text()

@@ -74,7 +74,7 @@ const take = () => { auto = false; };
 
 // ---- Playing
 
-let before = 0, held = 0;
+let before = 0, held = 0, paused = -1; // the slide somebody has stopped
 function face() {
   $("play").replaceChildren(icon(running ? PAUSE : PLAY));
   $("play").setAttribute("aria-label", running ? "Pause" : "Play");
@@ -105,11 +105,12 @@ async function arrive() {
   if (k !== now || !still) return;
   put(k, calm() ? 1 : 0);
   held = 0;
-  if (!calm()) run(true);
+  if (!calm() && paused !== k) run(true);
   setTimeout(() => { if (k === now) prepare(k + 1)?.then(() => k === now && prepare(k - 1)); }, 250);
 }
 $("play").addEventListener("click", () => {
-  if (running) { take(); return run(false); }
+  if (running) { take(); paused = now; return run(false); }
+  paused = -1;
   if (parts[now] >= 1) put(now, 0);
   run(true);
 });
