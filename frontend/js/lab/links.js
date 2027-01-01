@@ -36,20 +36,44 @@ function linesOf(run) {
 }
 
 /** Places are sent with four digits after the point. A round number may be anything, and says nothing. */
-const digits = (v) => Math.round(v * 1e4), told = (v) => v !== null && Math.abs(v) < 1e6 && digits(v) % 100 !== 0;
-/** So many dots can be meant at once. More of them are a cloud that has the number by chance. */
-const MEANT = 2;
+const digits = (v) => Math.round(v * 1e4), exact = (v) => Number.isFinite(v) && Math.abs(v) < 1e6 && digits(v) % 100 !== 0;
+/** A line is about so many dots at once. More of them have the number by chance. */
+const MEANT = 2, SEEN = 3;
+/** Every number of a line, with what it is called there. */
+const numbersOf = ({ text, value, given = {} }) => [[`${text}|`, value], ...Object.entries(given).map(([name, v]) => [`${text}|${name}`, v])].filter(([, v]) => exact(v));
+const dotsOf = (run, k) => run.frames[k].layers.flatMap((number) => (run.layers[number].kind === "dots" ? run.layers[number].at : []));
+
+/** For both coordinates the dots of a frame that have it. */
+function indexOf(run, k) {
+  const sides = [new Map(), new Map()];
+  for (const dot of dotsOf(run, k)) sides.forEach((side, axis) => { const key = digits(dot[axis]); if (side.has(key)) side.get(key).push(dot); else side.set(key, [dot]); });
+  return sides;
+}
+/** The dots with a coordinate, each place once. Six digits of a large number are less than four after the point. */
+const having = (side, v) => [...new Map([-1, 0, 1].flatMap((by) => side.get(digits(v) + by) ?? []).filter((dot) => dot.some((w) => Math.abs(w - v) < 6e-5)).map((dot) => [`${dot}`, dot])).values()];
+
+const axes = new WeakMap();
+/** Which numbers of the lines are a coordinate of a dot in every step: { number: 0 across or 1 up }. Measured as well. */
+function axesOf(run, index) {
+  if (axes.has(run)) return axes.get(run);
+  const seen = new Map(), is = new Map();
+  run.frames.forEach(({ math }, k) => { for (const { rows } of math ?? []) for (const row of rows) for (const [name, v] of numbersOf(row)) (seen.get(name) ?? seen.set(name, []).get(name)).push([k, v]); });
+  for (const [name, all] of seen) if (all.length >= SEEN && new Set(all.map(([, v]) => v)).size > 1) for (const axis of [0, 1]) if (!is.has(name) && all.every(([k, v]) => { const some = having(index(k)[axis], v).length; return some && some <= MEANT; })) is.set(name, axis);
+  axes.set(run, is);
+  return is;
+}
 
 /**
- * The dots that an equation speaks of: those with both of their coordinates among its numbers. So this is measured too. A line that holds
- * one of them belongs to that dot.
+ * The dots that the lines of an equation speak of: those with both of their coordinates among its numbers, and those with a coordinate that
+ * is this number in every step.
  */
-function placesIn({ rows }, dots) {
-  const numbers = rows.map(({ value, given = {} }) => new Set([value, ...Object.values(given)].filter(told).map(digits))), all = new Set(numbers.flatMap((some) => [...some]));
-  if (all.size < 2) return rows.map(() => []);
-  const meant = dots.filter(([a, b]) => told(a) && told(b) && all.has(digits(a)) && all.has(digits(b)));
-  const places = [...new Map(meant.map((dot) => [`${dot}`, dot])).values()];
-  return numbers.map((some) => (places.length > MEANT + rows.length ? [] : places.filter(([a, b]) => some.has(digits(a)) || some.has(digits(b)))));
+function placesIn({ rows }, sides, is) {
+  const all = new Set(rows.flatMap(numbersOf).map(([, v]) => digits(v)));
+  return rows.map((row) => {
+    const found = numbersOf(row).flatMap(([name, v]) => [0, 1].flatMap((axis) => having(sides[axis], v).filter((dot) => is.get(name) === axis || (exact(dot[1 - axis]) && all.has(digits(dot[1 - axis]))))));
+    const places = [...new Map(found.map((dot) => [`${dot}`, dot])).values()];
+    return places.length > MEANT ? [] : places;
+  });
 }
 
 const linked = new WeakMap();
@@ -57,9 +81,9 @@ const linked = new WeakMap();
 export function withLinks(run, k) {
   const frame = run.frames[k];
   if (!frame.math || linked.has(frame)) return linked.get(frame);
-  const links = linesOf(run), dots = frame.layers.flatMap((number) => (run.layers[number].kind === "dots" ? run.layers[number].at : []));
+  const indexed = new Map(), index = (n) => indexed.get(n) ?? indexed.set(n, indexOf(run, n)).get(n), links = linesOf(run), is = axesOf(run, index);
   linked.set(frame, frame.math.map((one) => {
-    const places = placesIn(one, dots);
+    const places = placesIn(one, index(k), is);
     return { ...one, rows: one.rows.map((row, i) => ({ ...row, mark: { ...(links.has(row.text) ? { line: links.get(row.text) } : {}), ...(places[i].length ? { at: places[i] } : {}), ...row.mark } })), ...(one.total && links.has(one.total.text) ? { total: { ...one.total, mark: { line: links.get(one.total.text) } } } : {}) };
   }));
   return linked.get(frame);

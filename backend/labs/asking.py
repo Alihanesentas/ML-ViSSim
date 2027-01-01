@@ -5,7 +5,7 @@ from functools import lru_cache
 import numpy as np
 
 from core.losses import share
-from core.told import equation, largest, line, note, terms
+from core.told import about, equation, largest, line, note, terms
 from labs.flat import Flat, Steps
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, cells, dots, lines, of_desk, percent
 
@@ -168,7 +168,8 @@ def _told(way, model, x, y, asked, after, want, tell, own, good, many):
         away = ((x[asked] - point) ** 2).sum(axis=1).min()
         text = "d^2 = (x - a)^2 + (y - b)^2"
         lead = "Squared distance to its nearest labelled point, the largest of all"
-        found.append(equation(lead, line(text, away, x=a, y=b, a=c, b=d)))
+        row = line(text, away, x=a, y=b, a=c, b=d)
+        found.append(equation(lead, about(row, point[0], x[asked[i]])))
     elif way == "voices":
         each = tell[0][after]
         rows = [_bits(f"q_{k}", q, f"/{len(each)}", len(each)) for k, q in enumerate(each, 1)]
@@ -188,6 +189,7 @@ def _told(way, model, x, y, asked, after, want, tell, own, good, many):
     else:
         lead = "Its entropy in bits, the largest of all points"
         found.append(equation(lead, _bits("p", p, "", 1, "H = ")))
+    found = [about(one, point[0]) for one in found]
     return [*found, share(round(good * many), many, "Test accuracy")]
 
 

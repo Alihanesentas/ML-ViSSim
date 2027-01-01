@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from core.told import equation, line, note
+from core.told import about, equation, line, note
 from labs.lab import (
     Choice,
     Dial,
@@ -518,7 +518,7 @@ def _frames(way):
                 {"misplaced samples, in %": 100 * wrong if k else None},
                 facts,
                 BOX,
-                [*told[k], _gap(wrong)] if k else [],
+                [*(about(one, now[0]) for one in told[k]), _gap(wrong)] if k else [],
             )  # fmt: skip
 
     return run

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from core.told import equation, inside, largest, line
+from core.told import about, equation, inside, largest, line
 from labs import offspring, swarms
 from labs.grounds import (
     EDGE,
@@ -62,7 +62,8 @@ class Herd:
         """The rule of this round for the first coordinate of one of them, with everything it was
         calculated from. The lead is only given by those that tell about somebody else than the first."""
         lead = f"New position of {who or 'individual 1'}, first coordinate"
-        self.math.append(equation(lead, within_edge("x_new", text, float(value), **given)))
+        told = equation(lead, within_edge("x_new", text, float(value), **given))
+        self.math.append(told | {"first": not who})
 
     def also(self, lead, *rows, total=None):
         self.math.insert(0, equation(lead, *rows, total=total))
@@ -1242,8 +1243,14 @@ def _frames(name, s):
                 "Final cost, minimum at the centre": low(results["middle"][1]),
                 "Final cost, minimum elsewhere": low(results["aside"][1]),
             },
-            math=move.math(),
+            math=[_of_first(one, move.after[0, :2]) for one in move.math()],
         )
+
+
+def _of_first(told, at):
+    """An equation of individual 1 is about the dot of it."""
+    first = told.pop("first", False)
+    return about(told, at) if first else told
 
 
 def _say(ground, at, results, goal):

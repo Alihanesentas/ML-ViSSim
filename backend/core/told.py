@@ -20,7 +20,7 @@ def line(text: str, value, **given) -> dict:
 
 
 def about(told: dict, *places, line: str | None = None, **part) -> dict:
-    """A line, or an equation with all its lines, and what it speaks of: the page lights it up there.
+    """A line, or an equation with all its lines, and what it speaks of. The page lights it up.
 
     `places` are places of its picture, `line` is the name of a line in its charts, and `part` is
     what the page calls a part of the picture, such as `point=3`, counted from 0.
@@ -72,16 +72,18 @@ def largest(rows: list[dict], most: int, total: float) -> list[dict]:
 
 
 def terms(
-    lead: str, text: str, pairs: Iterable[tuple], total: tuple, most: int = 40, plus=None
+    lead: str, text: str, pairs: Iterable[tuple], total: tuple, most: int = 40, plus=None, at=None
 ) -> dict:
     """A sum of products `w*x`: `text` names both with {} for the number of the term, which is given
-    before the two values or counted from 1. `plus` is one more line that belongs to the total."""
+    before the two values or counted from 1. `plus` is one more line that belongs to the total.
+    `at` are the places in the picture that the terms come from, one for each, as a list."""
     a, b = text.split("*")
     rows = []
     for k, pair in enumerate(pairs, 1):
-        at, u, v = pair if len(pair) == 3 else (k, *pair)
-        given = {a.replace("{}", str(at)): u, b.replace("{}", str(at)): v}
-        rows.append(line(text.replace("{}", str(at)), float(u) * float(v), **given))
+        name, u, v = pair if len(pair) == 3 else (k, *pair)
+        given = {a.replace("{}", str(name)): u, b.replace("{}", str(name)): v}
+        row = line(text.replace("{}", str(name)), float(u) * float(v), **given)
+        rows.append(row if at is None else about(row, at[k - 1]))
     products = total[1] - (plus["value"] if plus else 0)
     return equation(lead, largest(rows, most, products), [plus] if plus else [], total=total)
 

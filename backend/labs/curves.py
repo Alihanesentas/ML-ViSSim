@@ -3,7 +3,7 @@
 import numpy as np
 
 from core.errors import InvalidInput
-from core.told import equation, line, note, terms
+from core.told import about, equation, line, note, terms
 from labs.lab import (
     Choice,
     Dial,
@@ -131,15 +131,21 @@ def _sure(s, prior, solve):
                 else "True function inside the band": f"{100 * inside.mean():.0f} %",
             },
             BOX,
-            [*tell(at, mean[at]), _wide(at, spread, wide)] if k else [],
+            [
+                *tell(at, mean[at]),
+                _wide(at, spread, wide, mean),
+            ]
+            if k
+            else [],
         )
 
 
-def _wide(at, spread, wide):
-    return equation(
+def _wide(at, spread, wide, mean):
+    told = equation(
         f"Standard deviation at x = {number(LINE[at])}",
         line("σ = sqrt(V)", wide[at], V=spread[at, at]),
     )
+    return about(told, (LINE[at], mean[at]))
 
 
 def bayes(s):
@@ -158,12 +164,12 @@ def bayes(s):
         def tell(at, mean):
             place = number(LINE[at])
             return [
-                terms(
+                about(terms(
                     f"Posterior mean at x = {place}",
                     "m_{}*x_{}",
                     ((j, m, v) for j, (m, v) in enumerate(zip(middle, over[at], strict=True))),
                     ("m(x)", mean),
-                ),
+                ), (LINE[at], mean)),
                 equation(
                     "Posterior precision of weight 1",
                     line("A_11 = 1/τ^2 + S/σ_n^2", 1 / s.prior**2 + (a.T @ a)[1, 1] / noise,
@@ -212,10 +218,14 @@ def gaussian_process(s):
                     ),
                     ("m(x)", mean),
                     most=11,
+                    at=np.column_stack([x, y]),
                 ),
-                equation(
-                    "Posterior variance",
-                    line("V = k_0 - r", spread[at, at], k_0=prior[at, at], r=less[at, at]),
+                about(
+                    equation(
+                        "Posterior variance",
+                        line("V = k_0 - r", spread[at, at], k_0=prior[at, at], r=less[at, at]),
+                    ),
+                    (LINE[at], mean),
                 ),
             ]
 
@@ -368,13 +378,13 @@ def tube(s):
                 {"Largest KKT violation": number(max(gap, 0)), "Points": str(n)},
                 BOX,
                 [
-                    equation(
+                    about(equation(
                         f"Next pair (SMO), points {a + 1} and {b + 1}",
                         line("g = m_i - m_j", gap, m_i=wish[i], m_j=wish[j]),
                         line("t = g/(K_ii + K_jj - 2*K_ij)", wanted, g=gap, K_ii=known[a, a],
                              K_jj=known[b, b], K_ij=known[a, b]),
                         note("t, clipped to 0 ≤ α ≤ C", move),
-                    ),
+                    ), (x[a], y[a]), (x[b], y[b])),
                     terms(
                         f"Curve at x = {number(LINE[80])}",
                         "β_{}*k_{}",
@@ -448,11 +458,14 @@ def boosting(s):
         own = own + s.rate * given
         i = int(np.abs(given).argmax())
         math = [
-            equation(
-                f"Tree {k + 1}, point {i + 1}",
-                line("r = y - F_old", rest[i], y=y[i], F_old=old[i]),
-                note("h, mean residual of its leaf", given[i]),
-                line("F = F_old + ν*h", own[i], F_old=old[i], ν=s.rate, h=given[i]),
+            about(
+                equation(
+                    f"Tree {k + 1}, point {i + 1}",
+                    line("r = y - F_old", rest[i], y=y[i], F_old=old[i]),
+                    note("h, mean residual of its leaf", given[i]),
+                    line("F = F_old + ν*h", own[i], F_old=old[i], ν=s.rate, h=given[i]),
+                ),
+                (x[i], y[i]),
             )
         ]
 

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from core.told import equation, inside, largest, line
+from core.told import about, equation, inside, largest, line
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, dots, lines, number, of_desk, shown
 from services.data.cluster_data import KINDS, Recipe, make_cloud
 
@@ -177,6 +177,7 @@ def _climb(s, x, walkers, weight, far, target):
             w * x[i - 1, 0] / whole,
             **{f"w_{i}": w, f"x_{i}": x[i - 1, 0], "W": whole},
         )
+        row = about(row, x[i - 1])
         if s.window == "soft":
             row = inside(
                 row,

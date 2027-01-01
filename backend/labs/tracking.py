@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from core.told import equation, line, note, terms
+from core.told import about, equation, line, note, terms
 from labs.lab import Dial, Example, Frame, Lab, Method, cells, dots, lines, number
 
 R = 2.0
@@ -215,24 +215,28 @@ def _weighed(sight, place, weight, guess, alive, s):
         fit, blur = float(_likely(far, s)), max(s.believed, 1e-3)
         every = float(_likely(((place - sight) ** 2).sum(axis=1), s).sum())
         math.append(
-            equation(
-                f"Likelihood and weight, particle {top + 1}",
-                line(
-                    "d = (u - z_1)^2 + (v - z_2)^2",
-                    far,
-                    u=place[top, 0],
-                    z_1=sight[0],
-                    v=place[top, 1],
-                    z_2=sight[1],
+            about(
+                equation(
+                    f"Likelihood and weight, particle {top + 1}",
+                    line(
+                        "d = (u - z_1)^2 + (v - z_2)^2",
+                        far,
+                        u=place[top, 0],
+                        z_1=sight[0],
+                        v=place[top, 1],
+                        z_2=sight[1],
+                    ),
+                    line(
+                        "L = (1 - ε)*exp(-d/(2*σ^2))/(2*pi*σ^2) + ε/16",
+                        fit,
+                        ε=s.doubt,
+                        d=far,
+                        σ=blur,
+                    ),
+                    line("w = L/S", weight[top], L=fit, S=every),
                 ),
-                line(
-                    "L = (1 - ε)*exp(-d/(2*σ^2))/(2*pi*σ^2) + ε/16",
-                    fit,
-                    ε=s.doubt,
-                    d=far,
-                    σ=blur,
-                ),
-                line("w = L/S", weight[top], L=fit, S=every),
+                place[top],
+                sight,
             )
         )
     math.append(

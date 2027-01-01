@@ -1,8 +1,13 @@
-"""Picture, charts, equations and numbers show the same step, and what is pointed at in one of them lights up in the others."""
+"""Picture, charts, equations and numbers show the same step, and what is pointed at in one of them
+lights up in the others."""
+
+import json
+import re
+from urllib.parse import quote
 
 import pytest
 from playwright.sync_api import expect
-from test_page import SEEN, address, browser  # noqa: F401
+from test_page import SEEN, address, alone, browser  # noqa: F401
 
 # Every page with a chart over its steps: its address, the tab that holds the chart, and the chart.
 CHARTS = {
@@ -33,7 +38,7 @@ def page(browser):  # noqa: F811
 
 
 def open_page(page, address, place):  # noqa: F811
-    page.goto(f"{address}{place}{'&' if '?' in place else '?'}alone")
+    page.goto(alone(f"{address}{place}"))
     page.wait_for_function(
         "!document.body.hasAttribute('aria-busy') && document.getElementById('time')?.max > 1",
         timeout=60_000,
@@ -120,3 +125,73 @@ def test_the_keys_move_along_a_chart(page, address, name):  # noqa: F811
     assert at(page) == last and control.get_attribute("aria-valuetext") != said
     page.keyboard.press("Tab")
     assert at(page) == last
+
+
+ROWS = """() => told().equations.flatMap(({ rows, total }) => [...rows, ...(total ? [total] : [])])
+    .map(({ text, mark }) => ({ text, ...mark }))"""
+
+
+def with_equations(page, address, place):  # noqa: F811
+    open_page(page, address, place)
+    still(page)
+    page.locator("#math-key").click()
+    expect(page.locator("#math-beside .term").first).to_be_visible(timeout=20_000)
+    return page.evaluate(ROWS)
+
+
+def term(page, text):
+    """The line of the equations with this formula, found by what it is called in the page."""
+    k = next(k for k, row in enumerate(page.evaluate(ROWS)) if row["text"] == text)
+    return page.locator("#math-beside .term").nth(k)
+
+
+def test_a_line_of_the_equations_shows_its_chart_and_its_place(page, address):  # noqa: F811
+    rows = with_equations(
+        page, address, "lab.html?page=unusual&alone=1#%7B%22method%22%3A%22gauss%22%7D"
+    )
+    line = next(row for row in rows if row.get("line"))
+    term(page, line["text"]).hover()
+    expect(page.locator("#chart-0.sorted path.lit").first).to_be_attached()
+    assert page.locator("#chart-0 path.lit").first.get_attribute("data-line") == line["line"]
+    about = next(row for row in rows if row.get("at"))
+    term(page, about["text"]).hover()
+    expect(page.locator(".rings i")).to_have_count(len(about["at"]))
+    page.mouse.move(2, 2)
+    expect(page.locator(".rings i")).to_have_count(0)
+    expect(page.locator(".plot.sorted")).to_have_count(0)
+
+
+def test_a_dot_of_the_picture_shows_its_line_in_the_equations(page, address):  # noqa: F811
+    rows = with_equations(page, address, "clusters.html")
+    term(page, next(row["text"] for row in rows if row.get("at"))).hover()
+    ring = page.locator(".rings i").first.bounding_box()
+    page.mouse.move(2, 2)
+    expect(page.locator("#math-beside .term.lit")).to_have_count(0)
+    page.mouse.move(ring["x"] + ring["width"] / 2, ring["y"] + ring["height"] / 2)
+    expect(page.locator("#math-beside .term.lit").first).to_be_visible()
+
+
+def test_a_neuron_and_its_term_belong_together(page, address):  # noqa: F811
+    with_equations(page, address, "network.html")
+    term(page, "w_2*h_2").hover()
+    ring = page.locator(".rings i")
+    expect(ring).to_have_count(1)
+    box = ring.bounding_box()
+    page.mouse.move(2, 2)
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    expect(page.locator(".of-dot b").first).to_have_text("Layer 2, neuron 2")
+    expect(term(page, "w_2*h_2")).to_have_class(re.compile(r"\blit\b"))
+
+
+def test_open_equations_stand_beside_the_picture_on_every_page(page, address):  # noqa: F811
+    with_equations(page, address, "lab.html?page=curves")
+    picture, math = (page.locator(one).bounding_box() for one in ("#stage", "#math-beside"))
+    assert math["x"] >= picture["x"] + picture["width"] and math["height"] > picture["height"]
+    # The next page remembers it, and a narrow window folds them up below the results again.
+    open_page(page, address, "lab.html?page=swarms")
+    expect(page.locator("main.with-math #math-beside .term").first).to_be_visible(timeout=20_000)
+    page.set_viewport_size({"width": 900, "height": 900})
+    expect(page.locator("#facts > #math-beside")).to_be_attached()
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.locator("#math-key").click()
+    expect(page.locator("main.with-math")).to_have_count(0)
