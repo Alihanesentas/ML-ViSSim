@@ -223,6 +223,12 @@ def test_a_picture_is_turned_and_brought_nearer(open_at, part):
     page = open_at("desk")
     go(page, part)
     x, y, back = held(page, part)
+    # Compare two frames drawn through the camera. The initial canvas can use
+    # different edge smoothing on the dots before the first camera redraw.
+    page.keyboard.press("0")
+    page.evaluate(
+        "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))"
+    )
     front = page.evaluate(DRAWN, part)
     expect(back).to_be_hidden()
     page.mouse.move(x, y)

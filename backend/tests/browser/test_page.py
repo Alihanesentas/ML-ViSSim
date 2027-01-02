@@ -362,7 +362,12 @@ def test_one_line_says_what_each_method_was_checked_against(page):
     link = line.locator("a").get_attribute("href")
     assert "/docs/validation.md#algorithm-" in link
     page.locator("#walkers select").first.select_option("RandomSearch")
-    expect(line).to_contain_text("Random search: not checked against anything outside the app.")
+    expect(line).to_have_text(
+        "Random search: checked against the noncentral chi-square CDF in SciPy: "
+        "one-step probabilities on a spherical quadratic."
+    )
+    link = line.locator("a").get_attribute("href")
+    assert link.endswith("/docs/validation.md#algorithm-randomsearch")
 
 
 @pytest.mark.parametrize(
