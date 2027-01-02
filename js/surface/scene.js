@@ -55,7 +55,7 @@ export function rendererOf(canvas) {
 }
 
 export class Scene {
-  constructor(canvas, labels, { onpick = () => {}, names = ["w₀", "w₁", "cost J"], bold = 1, notes = false } = {}) {
+  constructor(canvas, labels, { onpick = () => {}, names = ["w₀", "w₁", "cost J"], bold = 1, notes = false, pixelRatioLimit } = {}) {
     // bold: how much thicker the paths and larger the balls are, for a small picture
     // notes: whether a click on a step shows its numbers
     Object.assign(this, { names, bold });
@@ -64,6 +64,9 @@ export class Scene {
     this.canvas = canvas;
     this.labels = labels;
     this.renderer = rendererOf(canvas);
+    this.pixelRatioLimit = pixelRatioLimit;
+    this.pixelRatioCap = 2;
+    this.updatePixelRatio();
     this.scene = new THREE.Scene();
     lit(this.scene);
     this.world = new THREE.Group();
@@ -120,7 +123,7 @@ export class Scene {
       this.draw();
     });
     const look = (event) => {
-      this.pointer = event.type === "pointermove" && event.pointerType !== "touch" && !event.buttons ? event : null;
+      this.pointer = (event.type === "pointermove" || event.type === "wheel") && event.pointerType !== "touch" && !event.buttons ? event : null;
       this.#hover();
     };
     for (const kind of ["pointermove", "pointerleave", "pointerdown", "wheel"]) canvas.addEventListener(kind, look, { passive: true });
@@ -829,6 +832,7 @@ export class Scene {
   #resize() {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     if (!width || !height) return;
+    this.updatePixelRatio();
     this.renderer.setSize(width, height, false);
     this.covers = coversOf(this.canvas);
     this.cameras.resize(width, height, parseFloat(getComputedStyle(this.canvas).getPropertyValue("--raised")) || 0, roomOf(this.covers, width, height));
@@ -862,9 +866,21 @@ export class Scene {
     });
   }
 
+  /** Apply a screen's chosen limit while keeping the current adaptive quality level. */
+  updatePixelRatio() {
+    const cap = this.pixelRatioLimit?.() ?? 2;
+    if (cap === this.pixelRatioCap) return;
+    this.pixelRatioCap = cap;
+    this.#setPixelRatio(this.rough ?? 0);
+  }
+
+  #setPixelRatio(rough) {
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.pixelRatioCap) * ROUGH[rough]);
+  }
+
   /** A computer that cannot keep up draws fewer points while something moves. At rest the picture gets sharp again. */
   #pace(now) {
-    const passed = now - (this.before ?? -1e9), set = (rough) => { this.rough = rough; this.slow = 0; this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * ROUGH[rough]); };
+    const passed = now - (this.before ?? -1e9), set = (rough) => { this.rough = rough; this.slow = 0; this.#setPixelRatio(rough); };
     this.before = now;
     if (passed < 200) this.slow = passed > SLOW ? (this.slow ?? 0) + 1 : Math.max((this.slow ?? 0) - 1, 0);
     if (this.slow > 10 && (this.rough ?? 0) < ROUGH.length - 1) set((this.rough ?? 0) + 1);
@@ -887,7 +903,7 @@ export class Scene {
     this.#dispose();
     this.#drawLabels();
     const writing = this.#writeNote(ms);
-    if (this.pointer) this.#hover();
+    if (this.near) this.#hover();
     this.ondrawn?.(ms);
     return morphing || moving || rolling || swinging || writing;
   }
@@ -949,11 +965,38 @@ export class Scene {
   }
 
   /** The step next to the mouse: its numbers appear over it, unless a click has opened them. Right on it, its dot can be clicked. */
+  // At close range, prefer the visible active ball closest to the centre.
+  #zoomStep(width, height, zoom) {
+    if (zoom <= 1.5 || !this.grid || this.swarm || this.note.shown || this.morphing) return null;
+    let best = null, distance = Infinity;
+    for (const [i, walker] of (this.walkers ?? []).entries()) {
+      if (!walker.ball.visible || !walker.places.length) continue;
+      const k = Math.min(Math.floor(this.time), walker.steps, walker.places.length - 1);
+      if (k < 0 || !this.runs[i]) continue;
+      const at = this.#stepOnScreen(walker, k);
+      if (!at || at[0] < 0 || at[0] > width || at[1] < 0 || at[1] > height) continue;
+      const d = Math.hypot(at[0] - width / 2, at[1] - height / 2);
+      if (d < distance) {
+        distance = d;
+        best = { i, k, at, far: 0, strength: Math.min(1, (zoom - 1.5) / 0.8) };
+      }
+    }
+    return best;
+  }
+
   #hover() {
-    const { note, near, canvas, pointer } = this, next = pointer ? this.#stepAt(pointer, NEAR) : null, step = next?.far < 15 ? next : null, open = next && note.shown?.i === next.i && note.shown.k === next.k;
+    const { note, near, canvas, pointer } = this;
+    const { clientWidth: width, clientHeight: height } = canvas;
+    const zoom = this.view === "2d" ? this.camera.zoom : FAR / this.camera.position.distanceTo(this.cameras.turning.target);
+    const hit = pointer ? this.#stepAt(pointer, NEAR) : null;
+    const next = hit ?? (pointer ? this.#zoomStep(width, height, zoom) : null);
+    const step = hit?.far < 15 ? hit : null;
     canvas.classList.toggle("on-step", !!step);
     note.point(step?.at ?? null);
-    near.show(next && !open ? { ...next, run: this.runs[next.i] } : null, { width: canvas.clientWidth, covers: [...(this.covers ?? []), ...(this.said ?? [])] });
+    const open = next && note.shown?.i === next.i && note.shown.k === next.k;
+    near.show(next && !open ? { ...next, run: this.runs[next.i] } : null, {
+      width, height, zoom, covers: [...(this.covers ?? []), ...(this.said ?? [])],
+    });
   }
 
   /** Whether the surface stands between a place on it and the viewer. */

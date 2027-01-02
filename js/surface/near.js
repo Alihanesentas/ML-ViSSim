@@ -13,23 +13,42 @@ export class Near {
   }
 
   /** step: { i, k, at, far, run }, far in pixels from the mouse, or null for none. covers: boxes the numbers may not lie on. */
-  show(step, { width, covers }) {
-    if (this.shown && !(step && this.shown.run === step.run && this.shown.k === step.k)) {
-      this.shown.root.remove();
+  show(step, { width, height, zoom, covers }) {
+    if (!step) {
+      this.shown?.root.remove();
       this.shown = null;
+      return;
     }
-    if (!step) return;
-    this.shown ??= this.#draw(step);
-    const { root, wide, high } = this.shown, part = Math.min(Math.max((NEAR - step.far) / (NEAR - ON), 0), 1), [x, y] = step.at, left = Math.min(Math.max(x - wide / 2, 2), width - wide - 2);
-    // Above the step, or below it where there is no room.
-    const above = y - AWAY - high, hidden = above < 2 || covers.some((one) => left < one.right + AIR && left + wide > one.left - AIR && above < one.bottom + AIR && above + high > one.top - AIR);
+    if (!this.shown) {
+      const label = element("span", {}), values = [0, 1].map(() => element("span", {}));
+      const root = element("p", { class: "step-words near-step", "aria-hidden": "true" },
+        label, element("b", {}, ...values));
+      this.host.append(root);
+      this.shown = { root, label, values };
+    }
+    const panel = this.shown, { root } = panel, { run, k, at: [x, y] } = step;
+    if (panel.run !== run || panel.k !== k) {
+      panel.run = run;
+      panel.k = k;
+      root.style.setProperty("--run", `var(${run.color})`);
+      panel.label.textContent = `step ${k}`;
+      panel.values[0].textContent = short(run.w0[k], 4);
+      panel.values[1].textContent = short(run.w1[k], 4);
+      root.hidden = false;
+      panel.wide = root.offsetWidth;
+      panel.high = root.offsetHeight;
+    }
+    const scale = 1 + Math.min(0.35, Math.max(0, zoom - 1) * 0.18);
+    const w = panel.wide * scale, h = panel.high * scale;
+    const left = Math.max(2, Math.min(x - w / 2, width - w - 2));
+    const top = Math.max(2, Math.min(y - h / 2, height - h - 2));
+    const spots = [[left, y - h - AWAY], [left, y + AWAY], [x + AWAY, top], [x - w - AWAY, top]];
+    const spot = spots.find(([a,b]) => a >= 2 && b >= 2 && a+w <= width-2 && b+h <= height-2 &&
+      !covers.some(box => a < box.right+AIR && a+w > box.left-AIR && b < box.bottom+AIR && b+h > box.top-AIR));
+    root.hidden = !spot;
+    if (!spot) return;
+    const part = step.strength ?? Math.min(Math.max((NEAR - step.far) / (NEAR - ON), 0), 1);
     root.style.opacity = (FULL * part * part * (3 - 2 * part)).toFixed(3);
-    root.style.transform = `translate(${left.toFixed(1)}px,${(hidden ? y + AWAY : above).toFixed(1)}px)`;
-  }
-
-  #draw({ run, k }) {
-    const root = element("p", { class: "step-words near-step", "aria-hidden": "true", style: `--run:var(${run.color})` }, element("span", {}, `step ${k}`), element("b", {}, ...[run.w0[k], run.w1[k]].map((value) => element("span", {}, short(value, 3)))));
-    this.host.append(root);
-    return { root, run, k, wide: root.offsetWidth, high: root.offsetHeight };
+    root.style.transform = `translate(${spot[0].toFixed(1)}px,${spot[1].toFixed(1)}px) scale(${scale})`;
   }
 }
