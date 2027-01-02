@@ -66,9 +66,10 @@ All pages are listed by category in [docs/pages.md](docs/pages.md) and, with pic
   app, and at the end it compares its result with the page.
 - **Against PyTorch:** the same notebook repeats the run with the optimizers of PyTorch. After up to 60 steps on two surfaces the
   difference was never larger than 0.000 000 004.
-- **Against other sources:** 288 of the 331 methods are compared with something outside this project: PyTorch, pytorch-optimizer,
+- **Against other sources:** 290 of the 331 methods are compared with something outside this project: PyTorch, pytorch-optimizer,
   scikit-learn, SciPy, DEAP, mealpy, scikit-opt and pycma, or with exact results such as published formulas and the certified fits
-  of NIST. 39 are only tested inside the app, and 4 are not checked: grid search, random search, your own rule and a tree search.
+  of NIST. 41 are only tested inside the app and 0 are not checked at all. These counts describe specific checks.
+  For example, a test verifies the return of a tree search rollout, while the choice of moves still depends on the seed.
   The line under every picture says which case applies.
 
 | Agreement with PyTorch | Optimizers |

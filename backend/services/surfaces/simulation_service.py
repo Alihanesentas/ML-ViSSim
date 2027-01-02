@@ -8,6 +8,7 @@ import numpy as np
 
 from algorithms import BaseAlgorithm
 from algorithms.schedules import CONSTANT
+from algorithms.search import BruteForce, RandomSearch
 from core.errors import InvalidInput
 from models import BaseModel
 from models.base_model import newton_step
@@ -45,7 +46,7 @@ class SimulationService:
         cost = _cost(model, data, w)
         if cost is None:
             raise InvalidInput("The simulation diverged: try a lower learning rate")
-        place = arrived(model, data, w)
+        place = _stopping_point(model, algorithm, data, w)
         with np.errstate(over="ignore", invalid="ignore"):
             excess = model.excess_cost(data, w)
             slope = np.linalg.norm(model.calculate_gradient_at_point(data, w))
@@ -135,7 +136,7 @@ def walk(
     def ending(w: np.ndarray) -> str | None:
         if close_enough is not None and model.excess_cost(data, w) <= close_enough:
             return MINIMUM
-        return arrived(model, data, w)
+        return _stopping_point(model, algorithm, data, w)
 
     w, memory = start, {}
     with np.errstate(over="ignore", invalid="ignore"):
@@ -143,14 +144,19 @@ def walk(
     if not np.isfinite(cost):
         raise InvalidInput("The cost at the start is too large to calculate")
     path, costs, stopped = [w], [cost], ending(w)
-    while not stopped and len(path) <= max_steps:
+    seen = seen_by_algorithm or model
+    # Grid search only proposes a point. Its one evaluation happens here.
+    scoring = seen if isinstance(algorithm, BruteForce) else model
+    while not stopped:
         if algorithm.finished(len(path) - 1):
             stopped = FINISHED
             break
-        w = _move(seen_by_algorithm or model, algorithm, data, w, len(path) - 1, memory)
+        if len(path) > max_steps:
+            break
+        w = _move(seen, algorithm, data, w, len(path) - 1, memory)
+        cost = _cost(scoring, data, w)
         if watch:
             watch(memory)
-        cost = _cost(model, data, w)
         if cost is None:
             stopped = DIVERGED
             break
@@ -170,6 +176,14 @@ def _cost(model: BaseModel, data: Dataset, w: np.ndarray) -> float | None:
     with np.errstate(over="ignore", invalid="ignore"):
         cost = model.calculate_cost(data, w) if np.isfinite(w).all() else np.inf
     return cost if np.isfinite(cost) else None
+
+
+def _stopping_point(model, algorithm, data, w):
+    place = arrived(model, data, w)
+    # These searches can still propose a better point when the slope is zero.
+    if isinstance(algorithm, (BruteForce, RandomSearch)) and place in (SADDLE, LOCAL_MINIMUM):
+        return None
+    return place
 
 
 def arrived(model: BaseModel, data: Dataset, w: np.ndarray) -> str | None:
