@@ -6,7 +6,6 @@ import numpy as np
 
 from core.losses import share
 from core.told import equation, line, terms
-from labs.digits import SIDE, pictures
 from labs.flat import Flat, Steps
 from labs.lab import (
     Choice,
@@ -21,6 +20,7 @@ from labs.lab import (
     shown,
     words,
 )
+from labs.pictures import SIDE, pictures
 
 LEARN, ROWS, RATE, HIDDEN = 1300, 96, 0.005, 128
 SETS = {"five": (0, 1, 2, 4, 7), "four": (3, 5, 8, 9), "all": tuple(range(10))}

@@ -91,13 +91,6 @@
   ["network_choices",null],
   ["train_network",{"shape":"moons","rows":200,"noise":0.15,"wrong":0,"data_seed":0,"features":["x1","x2"],"layers":[6,6],"activation":"tanh","beginning":"xavier","seed":0,"optimizer":"adam","schedule":"constant","rate":0.01,"batch":32,"penalty":0,"epochs":200}]
  ],
- "attention.html": [
-  ["attention_choices",null],
-  ["train_attention",{"task":"reverse","length":8,"symbols":8,"layers":1,"heads":2,"network":false,"steps":300,"width":32,"positions":true,"rate":0.003,"seed":0}],
-  ["read_attention",{"id":"88479afaa06f8c7d","sequence":"badcafeh","off":[],"since":0}],
-  ["told_attention",{"id":"88479afaa06f8c7d","moment":36,"tokens":[1,0,3,2,0,5,4,7,8],"off":[]}],
-  ["heads_attention",{"id":"88479afaa06f8c7d","moment":36}]
- ],
  "diffusion.html": [
   ["diffusion_choices",null],
   ["begin_diffusion",{"shape":"spiral","text":"HELLO","thickness":0.02,"rows":4000,"data_seed":0,"kind":"ddim","walk_steps":100,"points":1000,"walk_seed":1,"schedule":"linear","noise_steps":100,"layers":3,"neurons":64,"waves":3,"steps":3000,"batch":256,"rate":0.01,"seed":0,"drawing":[]}],
@@ -113,10 +106,6 @@
   ["train_gan",{"id":"8cb84b8836c4ca09","since":2000,"frames":80}],
   ["train_gan",{"id":"8cb84b8836c4ca09","since":2000,"frames":100}],
   ["train_gan",{"id":"8cb84b8836c4ca09","since":2000,"frames":120}]
- ],
- "maze.html": [
-  ["maze_choices",null],
-  ["train_agent",{"kind":"rooms","size":11,"pits":3,"maze_seed":0,"changed":[],"slip":0,"goal":10,"pit":10,"cost":0.05,"rules":["q"],"rate":0.5,"discount":0.97,"guess":0,"explore":0.5,"explore_end":0.05,"decay":0.99,"episodes":300,"limit":300,"seed":0}]
  ],
  "playground.html?example=1": [
   ["catalog",null],

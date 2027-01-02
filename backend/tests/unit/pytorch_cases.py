@@ -63,40 +63,6 @@ def gru():
 
 
 @case
-def transformer():
-    from models.transformer import Shape, Transformer
-
-    given, answers, rng = [], [], np.random.default_rng(2)
-    for network in (True, False):
-        shape = Shape(symbols=9, places=12, layers=2, heads=2, width=16, network=network)
-        net = Transformer(shape)
-        w = net.begin(rng) + 0.05 * rng.normal(size=net.count)
-        words, asked = rng.integers(0, 9, (4, 13)), rng.random((4, 12)) < 0.6
-        loss, slope = net.slope(w, words, asked)
-        given.append((net.parts(w), words, asked, network))
-        answers += [[loss], net.read(w, words[:, :-1]).logits, *net.parts(slope).values()]
-    return given, answers
-
-
-@case
-def digits():
-    """The three networks for digits: small windows, full layers, straight borders."""
-    from labs import digits as lab
-
-    rng, given, answers = np.random.default_rng(3), [], []
-    x, y = rng.random((6, 64)), rng.integers(0, 10, 6)
-    settings = SimpleNamespace(windows=4, wide=3, neurons=7)
-    for kind in (lab.Convolution, lab.Full, lab.Straight):
-        net = kind(settings, rng)
-        _shaken(net.weights, rng)
-        out = net(x)
-        (-out.log_chances()[np.arange(6), y].mean()).back()
-        given.append((kind.__name__, x, y, [w.data for w in net.weights]))
-        answers += [out.data, *_slopes(net.weights)]
-    return given, answers
-
-
-@case
 def flat():
     """Full layers in one row of weights, as the labs that cut, hold or fool networks use them."""
     from labs.flat import Flat, chances
@@ -234,16 +200,6 @@ def maml():
 
 
 @case
-def words():
-    from labs import meaning
-
-    rng = np.random.default_rng(14)
-    word, near, others = *rng.normal(size=(2, 4, 5)), rng.normal(size=(4, 3, 5))
-    loss, *slopes = meaning.slopes(word, near, others)
-    return (word, near, others), [[loss], *slopes]
-
-
-@case
 def ties():
     """The graph network: two layers over the ties, with the slopes of its loss."""
     from labs.slopes import value
@@ -258,18 +214,6 @@ def ties():
     told = (smooth @ ((smooth @ first).tanh() @ second)).log_chances()
     (-told[np.arange(8), kind].mean()).back()
     return (tied, kind, first.data, second.data), [told.data, first.slope, second.slope]
-
-
-@case
-def ppo():
-    from labs import world
-    from labs.slopes import value
-
-    rng = np.random.default_rng(16)
-    new, old, better = value(rng.normal(size=20) / 3), rng.normal(size=20) / 3, rng.normal(size=20)
-    loss = world.clipped(new, old, better, 0.2)
-    loss.back()
-    return (new.data, old, better), [[loss.data], new.slope]
 
 
 @case

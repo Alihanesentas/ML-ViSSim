@@ -1,9 +1,8 @@
-"""Videos of a network that learns, of the sheet that it folds, and of an agent in a maze."""
+"""Videos of a network that learns, and of the sheet that it folds."""
 
 import pytest
 from playwright.sync_api import expect
 from test_film import saved
-from test_maze_page import trained as walked
 from test_network_page import trained
 from test_page import SEEN, address, alone, browser  # noqa: F401
 
@@ -14,7 +13,6 @@ from test_page import SEEN, address, alone, browser  # noqa: F401
         ("network.html", "Neurons", "#net"),
         ("network.html", "Folding", "#folds"),
         ("network.html", "Loss surface", "#surface"),
-        ("maze.html", "3D", "#surface"),
     ],
 )
 def test_every_view_can_be_filmed(browser, address, path, view, shown):  # noqa: F811
@@ -23,9 +21,7 @@ def test_every_view_can_be_filmed(browser, address, path, view, shown):  # noqa:
     problems = []
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.goto(alone(f"{address}{path}"))
-    (walked if path == "maze.html" else trained)(page)
-    if path == "maze.html":
-        page.select_option("#speed", "episodes")
+    trained(page)
     page.locator("#view label", has_text=view).first.click()
     button = page.locator("#film")
     _, video = saved(page, button.click)

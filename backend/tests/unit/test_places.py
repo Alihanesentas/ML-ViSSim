@@ -159,24 +159,6 @@ def test_an_eigenvector_has_the_shown_value_at_a_point():
     )
 
 
-def test_the_start_of_the_world_is_worth_what_the_page_says():
-    for method in ("actor_critic", "double_q", "monte_carlo"):
-        for frame in ran("world", method, episodes=40)[::9]:
-            asked = frame.ask(0.5, 0.5)
-            assert asked.what == "Cell in row 4, column 1"
-            assert total(asked, 1) == pytest.approx(frame.marks["expected return"]["now"])
-
-
-@pytest.mark.parametrize("method", ["system", "colony", "limits"])
-def test_an_ant_smells_the_pheromone_that_was_left(method):
-    frame = ran("ants", method, tours=200)[-1]
-    told = next(one for one in frame.math if one["lead"].startswith("Pheromone on the edge"))
-    a, b = (int(word) for word in told["lead"].replace(",", "").split() if word.isdigit())
-    asked = frame.ask(*layer(frame, "dots", color="ink")["at"][a - 1])
-    [row] = [row for row in asked.math[1]["rows"] if f"τ_{b}" in row["given"]]
-    assert row["given"][f"τ_{b}"] == pytest.approx(told["rows"][-1]["value"])
-
-
 @pytest.mark.parametrize("method", LABS["ties"].methods)
 def test_a_node_gets_the_class_and_the_size_it_is_drawn_with(method):
     frames = ran("ties", method)

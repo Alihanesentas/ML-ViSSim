@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import expect
 from test_page import SEEN, address, browser  # noqa: F401
-from test_told import check
 
 PAGES = (Path(__file__).parents[3] / "frontend/js/core/pages.js").read_text("utf-8")
 # The address and the name of every simulation. The Playground is the lab itself.
@@ -130,12 +129,3 @@ def test_a_page_by_itself_folds_up_its_equations(own, name):
         equations_of(page.evaluate("JSON.parse(JSON.stringify(told()))"))
     page.locator("#math-beside > summary").click()
     expect(page.locator("#math-beside .term").first).to_be_visible(timeout=20_000)
-
-
-def test_the_numbers_of_the_maze_give_what_it_shows(own):
-    """Its equations are put together on the page, from the numbers of the training."""
-    page = own("maze")
-    for part in (0.05, 0.2, 0.4, 0.6, 0.8, 0.95):
-        page.evaluate(TO, part)
-        page.wait_for_function("told()")
-        assert check(page.evaluate("JSON.parse(JSON.stringify(told()))")["equations"])

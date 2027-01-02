@@ -27,29 +27,20 @@ from core.graph import Program
 from core.script import Script
 from labs import (
     LABS,
-    bandits,
     dimensions,
     forecast,
     front,
-    genes,
-    meaning,
     memory,
     offspring,
     tables,
-    together,
     tracking,
-    world,
     zoo,
 )
-from labs.digits import Convolution
 from labs.grounds import EDGE, GROUNDS, Ground
 from labs.lab import Dial
 from labs.making import Coder
-from labs.patterns import KNOWN, Machine, shares_of, tied
 from models import MODELS
 from models.activations import ACTIVATIONS
-from services.agents.agent_service import World, best_values
-from services.agents.maze import FREE, GOAL, PIT, PRIZE, WALL, WAYS, make_maze
 from services.data.dataset import Dataset
 from services.data.distance_service import SIDES, Judge
 from services.data.shapes import Shape
@@ -574,52 +565,6 @@ def _network_steps():
 # ---- Agents
 
 
-def outcomes(world, cell, action):
-    """Chance, next cell and reward of a move, from the rules of the maze."""
-    rows, columns = world.maze.rows, world.maze.columns
-    ways = [(1 - world.slip, action)] + [(world.slip / 2, (action + k) % 4) for k in (1, 3)]
-    for chance, way in ways:
-        row, column = cell // columns + WAYS[way][0], cell % columns + WAYS[way][1]
-        there = row * columns + column if 0 <= row < rows and 0 <= column < columns else cell
-        there = cell if world.maze.cells[there] == WALL else there
-        gain = {GOAL: world.goal, PIT: -world.pit, PRIZE: world.goal / 4}
-        yield chance, there, gain.get(world.maze.cells[there], 0) - world.cost
-
-
-@check(
-    "True values of a maze",
-    "linear programming with SciPy (HiGHS): the least values that no move can beat",
-    "value of every free place, 3 mazes, slippery floor",
-    1e-6,
-    "HiGHS keeps every condition to 1e-7, and with a discount of 0.9 that adds up ten times",
-    covers=("agent q", "agent sarsa", "agent expected"),
-    short="linear programming with SciPy",
-    part="the true values of the maze",
-)
-def _maze():
-    from scipy.optimize import linprog
-
-    worst = 0.0
-    for kind in ("rooms", "field", "cliff"):
-        world = World(make_maze(kind, 7, 2, 3), slip=0.2)
-        reached = world.maze.distances()
-        free = [c for c, what in enumerate(world.maze.cells) if what == FREE and c in reached]
-        number = {c: k for k, c in enumerate(free)}
-        table, limit = [], []
-        for cell, action in product(free, range(4)):
-            row, gain = np.zeros(len(free)), 0.0
-            row[number[cell]] -= 1
-            for chance, there, reward in outcomes(world, cell, action):
-                gain += chance * reward
-                if there in number:
-                    row[number[there]] += 0.9 * chance
-            table.append(row)
-            limit.append(-gain)
-        answer = linprog(np.ones(len(free)), table, limit, bounds=(None, None), method="highs")
-        worst = max(worst, off(best_values(world, 0.9)[free].max(axis=1), answer.x))
-    return worst
-
-
 # ---- Labs
 
 
@@ -707,121 +652,6 @@ def _vae():
             epsabs=1e-11, epsrel=1e-10, limit=200, points=[middle],
         )[0]  # fmt: skip
     return off([apart], [total / 4])
-
-
-@check(
-    "Hopfield network",
-    "coins: the other pictures push a dot (p − 1)(n − 1) times by chance, a binomial distribution",
-    "how often a dot of a learned random picture wants to turn over, in 2 × 2,000 networks",
-    4.5,
-    "standard errors, from the 2,000 networks; by chance beyond it 1 time in 70,000",
-    kind=CHANCE,
-    covers=("lab patterns hopfield",),
-    short="the binomial distribution",
-    part="how often a learned dot turns over",
-    rest="Which picture it ends in is not compared.",
-)
-def _hopfield():
-    dots, rng, worst = 64, np.random.default_rng(1), 0.0
-    for count in (8, 12):
-        pushes = (count - 1) * (dots - 1)
-        # Its own picture holds a dot with n − 1 votes, so the pushes must add up to −n or less.
-        most = (pushes - dots) // 2
-        against = sum(math.comb(pushes, k) for k in range(most + 1))
-        wrong = []
-        for _ in range(2000):
-            signs = rng.choice([-1.0, 1.0], size=(count, dots))
-            wrong.append((signs * (signs @ tied(signs)) < 0).mean())
-        error = np.std(wrong, ddof=1) / math.sqrt(len(wrong))
-        worst = max(worst, abs(np.mean(wrong) - against / 2**pushes) / error)
-    return float(worst)
-
-
-@check(
-    "Modern Hopfield network",
-    "the published energy (Ramsauer and others, arXiv:2008.02217) and scipy.optimize.minimize",
-    "where it ends from a damaged picture, for 4 numbers of pictures and sharpnesses",
-    1e-6,
-    "the energy is flat at its lowest point: ε in the height is √ε in the place, times 64 dots",
-    covers=("lab patterns modern",),
-    short="SciPy",
-    part="where it ends",
-)
-def _modern():
-    from scipy.optimize import minimize
-    from scipy.special import logsumexp
-
-    worst, dots = 0.0, KNOWN.shape[1]
-    for count, sharp in ((3, 12), (8, 30), (8, 12), (5, 4)):
-        signs = 2 * KNOWN[:count] - 1
-        start = signs[0].copy()
-        start[::5] *= -1
-
-        def energy(state, signs=signs, sharp=sharp):
-            return state @ state / 2 - dots / sharp * logsumexp(sharp * signs @ state / dots)
-
-        def slope(state, signs=signs, sharp=sharp):
-            powers = sharp * signs @ state / dots
-            return state - np.exp(powers - logsumexp(powers)) @ signs
-
-        there = minimize(energy, start, jac=slope, method="BFGS", options={"gtol": 1e-12}).x
-        state = start
-        for _ in range(2000):
-            state = shares_of(signs, state, sharp) @ signs
-        worst = max(worst, off(state, there))
-    return worst
-
-
-@check(
-    "Restricted Boltzmann machine",
-    "the sum over all 2⁸ states of the hidden neurons",
-    "free energy, and the chance of every hidden neuron",
-    1e-12,
-    "sums of 64 weights inside an exponential function",
-    covers=("lab patterns boltzmann",),
-    short="the sum over all 256 hidden states",
-    part="energy and chances",
-    rest="How it learns is an approximation.",
-)
-def _boltzmann():
-    from scipy.special import logsumexp
-
-    rng = np.random.default_rng(5)
-    machine = Machine(8, rng)
-    machine.ties = rng.normal(size=machine.ties.shape) / 4
-    machine.dots, machine.neurons = rng.normal(size=64), rng.normal(size=8)
-    seen = (rng.random((5, 64)) < 0.5) * 1.0
-    every = np.array(list(product((0.0, 1.0), repeat=8)))
-    # −energy of a picture and hidden state: v·dots + h·neurons + v·ties·h
-    joint = (seen @ machine.dots)[:, None] + every @ machine.neurons + seen @ machine.ties @ every.T
-    chance = np.exp(joint - logsumexp(joint, axis=1, keepdims=True)) @ every
-    return max(off(machine.energy(seen), -logsumexp(joint, axis=1)), off(machine.up(seen), chance))
-
-
-@check(
-    "Convolutional network for digits",
-    "scipy.ndimage.correlate",
-    "maps of 4 windows over 5 digits",
-    1e-13,
-    "sums of 9 products",
-    covers=("lab digits convolution",),
-)
-def _convolution():
-    from scipy.ndimage import correlate
-
-    rng = np.random.default_rng(6)
-    net, x = Convolution(SimpleNamespace(windows=4, wide=3), rng), rng.random((5, 64))
-    net.shift.data[:] = rng.normal(size=4)
-    windows = net.look.data.reshape(3, 3, 4)
-    wanted = [
-        [
-            np.maximum(correlate(one.reshape(8, 8), windows[..., k], mode="constant") + shift, 0)
-            for k, shift in enumerate(net.shift.data)
-        ]
-        for one in x
-    ]
-    found = net.maps(x).data.reshape(5, net.places, net.places, 4).transpose(0, 3, 1, 2)
-    return off(found, np.array(wanted))
 
 
 @check(
@@ -997,28 +827,6 @@ def _regression():
     spread = left @ left / (48 - season - 1)
     wide = np.sqrt(spread * (1 + ((new @ solve) ** 2).sum(axis=1)))
     return max(off(found, new @ solve @ y), off(unsure, wide))
-
-
-@check(
-    "Machines that pay by chance",
-    "the exact expected loss of a player who chooses by lot",
-    "loss after 200 rounds, mean of 200 players",
-    4.0,
-    "standard errors; by chance beyond it 1 time in 16,000",
-    kind=CHANCE,
-    covers=("lab bandits greedy",),
-    short="the exact expected loss",
-)
-def _bandits():
-    s = settings_of("bandits", "greedy", curious=1.0, hopeful=0.0, rounds=200)
-    pays = bandits._pays(s)
-    lost = pays.max() - pays
-    last = list(bandits.greedy(s))[-1].scores
-    found = next(float(told) for told, what in last if "regret" in what)
-    # The page shows three digits, which adds at most half of the last one.
-    shown = 0.5 * 10 ** (math.floor(math.log10(found)) - 2)
-    error = np.sqrt(200 * lost.var() / bandits.GAMES)
-    return float(max(abs(found - 200 * lost.mean()) - shown, 0) / error)
 
 
 # ---- Distances
@@ -1463,20 +1271,6 @@ _torch("rnn", "Plain network with a memory", ANSWERS, _labs("memory", "rnn"), NE
 _torch("lstm", "LSTM", ANSWERS, _labs("memory", "lstm"), NET)
 _torch("gru", "GRU, as Cho and others wrote it", ANSWERS, _labs("memory", "gru"), NET)
 _torch(
-    "transformer",
-    "Transformer, with and without its small networks",
-    ANSWERS,
-    ("page attention",),
-    NET,
-)
-_torch(
-    "digits",
-    "Three networks for digits",
-    ANSWERS,
-    _labs("digits", "convolution", "full", "straight"),
-    NET,
-)
-_torch(
     "flat",
     "Networks that are cut, held, fooled, taught or asked",
     "answers, and the slope in every weight and every input",
@@ -1557,22 +1351,7 @@ _torch(
     1e-7,
     SMALL,
 )
-_torch(
-    "words",
-    "word2vec",
-    "loss with 3 words that do not fit, and its slopes",
-    _labs("meaning", "skip", "bag"),
-    "the loss and its slopes",
-)
 _torch("ties", "Graph network", ANSWERS, _labs("ties", "convolution"), NET)
-_torch(
-    "ppo",
-    "PPO: the clipped loss",
-    "loss of 20 moves, and its slope",
-    _labs("world", "ppo"),
-    "the clipped loss and its slope",
-    rest="How well it learns is not compared.",
-)
 _torch(
     "equations",
     "Networks for equations",
@@ -1606,260 +1385,6 @@ _torch(
 
 
 # ---- Agents of the lab world, and machines that pay by chance
-
-
-def rules_of_the_world(slip, cost):
-    """The chances and the mean rewards, read once more from the map as it is written."""
-    places = world.CELLS
-    chances, rows, columns = np.zeros((places, 4, places)), world.ROWS, world.COLUMNS
-    for place in range(places):
-        row, column = divmod(place, columns)
-        ways = [(row - 1, column), (row, column + 1), (row + 1, column), (row, column - 1)]
-        for move, way in product(range(4), range(4)):
-            r, c = ways[way]
-            free = 0 <= r < rows and 0 <= c < columns and world.MAP[r][c] != "#"
-            share = slip / 4 + (1 - slip) * (way == move)
-            chances[place, move, r * columns + c if free else place] += share
-    gain = [{"G": 1.0, "X": -0.5}.get(what, 0.0) - cost for what in "".join(world.MAP)]
-    return chances, chances @ np.array(gain)
-
-
-def learned(learner, name, seeds, begin=None, **changes):
-    """What an agent knows after 1500 episodes in which it moves by lot, for some seeds."""
-    usual = {"slip": 0.2, "cost": 0.02, "curious": 1.0, "rate": 0.0, "critic": 0.0}
-    found = []
-    for seed in range(seeds):
-        s = SimpleNamespace(**(usual | {"episodes": 1500, "seed": seed} | changes))
-        agent = learner(s, world.World(s), np.random.default_rng(seed))
-        next(agent)
-        known = agent.gi_frame.f_locals  # its tables, which it changes in place
-        if begin is not None:
-            known["values"][:] = begin
-        table = known[name]
-        for _ in agent:
-            pass
-        found.append(table[..., ~(world.WALLS | world.ENDS), :].copy())
-    return np.array(found)
-
-
-def errors_off(found, wanted):
-    """The largest distance of a mean over the seeds, in its own standard errors."""
-    wide = found.std(axis=0, ddof=1) / np.sqrt(len(found))
-    return float((np.abs(found.mean(axis=0) - wanted) / wide).max())
-
-
-def by_lot():
-    """All that is exact about an agent that moves by lot: how often it stands where, and what
-    comes after a move if the episode ends after so many more steps."""
-    free = ~(world.WALLS | world.ENDS)
-    chances, reward = rules_of_the_world(0.2, 0.02)
-    after, there = [np.zeros_like(reward)], [free / free.sum()]
-    for _ in range(world.LONGEST):
-        after.append(reward + world.LATER * chances @ (after[-1].mean(axis=1) * free))
-        there.append(np.einsum("p,pmn->n", there[-1] * free, chances) / 4)
-    return free, chances, reward, after, there[: world.LONGEST]
-
-
-def pulled(there, worth):
-    """The slope of the expected reward in the likes for every move (policy gradient theorem)."""
-    return there[:, None] * (worth - worth.mean(axis=1, keepdims=True)) / 4
-
-
-BY_CHANCE = "standard errors over 10 seeds; the largest of 68 numbers is above 6 once in 80 times"
-
-
-@check(
-    "Monte Carlo",
-    "the exact expected reward after every move, from the chances of the map",
-    "its table after 1500 episodes by lot, 10 seeds",
-    6.0,
-    BY_CHANCE,
-    kind=CHANCE,
-    covers=("lab world monte_carlo",),
-    short="the exact expected reward after every move",
-)
-def _monte_carlo():
-    free, _, _, after, there = by_lot()
-    longest = world.LONGEST
-    wanted = sum(share[:, None] * after[longest - t] for t, share in enumerate(there))
-    wanted = wanted[free] / sum(there)[free, None]
-    return errors_off(learned(world.monte_carlo, "q", 10), wanted)
-
-
-@check(
-    "REINFORCE and the actor of the actor-critic",
-    "the exact slope of the expected reward (policy gradient theorem), from the chances of the map",
-    "the push on every like, 1500 episodes, 10 seeds",
-    6.0,
-    BY_CHANCE,
-    kind=CHANCE,
-    covers=("lab world reinforce", "lab world actor_critic"),
-    short="the exact slope of the expected reward",
-    part="the way it pushes",
-    rest="How well it learns is not compared.",
-)
-def _policy_gradient():
-    free, chances, reward, after, there = by_lot()
-    rate = 1e-6  # so small that it goes on moving by lot
-    longest = world.LONGEST
-    wanted = sum(pulled(share, after[longest - t]) for t, share in enumerate(there))[free]
-    found = learned(world.reinforce, "likes", 10, rate=rate) / rate / 1500
-    first = errors_off(found, wanted)
-
-    moves = chances.mean(axis=1) * free
-    worth = np.linalg.solve(np.eye(len(free)) - world.LATER * moves, reward.mean(axis=1)) * free
-    wanted = pulled(sum(there), reward + world.LATER * chances @ worth)[free]
-    found = learned(world.actor_critic, "likes", 10, begin=worth, rate=rate) / rate / 1500
-    return max(first, errors_off(found, wanted))
-
-
-def true_worth():
-    """The best worth of every field and of every move, where the ground does not slip."""
-    from scipy.optimize import linprog
-
-    free = ~(world.WALLS | world.ENDS)
-    chances, reward = rules_of_the_world(0, 0.02)
-    # The smallest values that no move can beat.
-    least = np.eye(len(free))[:, None] - world.LATER * chances * free
-    limits = [(None, None) if one else (0, 0) for one in free]
-    answer = linprog(
-        np.ones(len(free)), -least[free].reshape(-1, len(free)), -reward[free].ravel(),
-        bounds=limits,
-    )  # fmt: skip
-    return answer.x[free], (reward + world.LATER * chances @ answer.x)[free]
-
-
-@check(
-    "Double Q-learning and Dyna-Q",
-    "linear programming (SciPy), with the rules read from the map once more",
-    "both tables, where the ground does not slip",
-    1e-6,
-    "every visit halves the error; 3000 episodes",
-    covers=("lab world double_q", "lab world dyna"),
-    short="linear programming with SciPy",
-    part="the true values of the world",
-)
-def _double_and_dyna():
-    _, wanted = true_worth()
-    how = {"slip": 0.0, "rate": 0.5}
-    (double,) = learned(world.double_q, "tables", 1, episodes=3000, **how)
-    (dreamt,) = learned(world.dyna, "q", 1, episodes=300, dreams=5, **how)
-    return max(off(table, wanted) for table in (*double, dreamt))
-
-
-@check(
-    "Deep Q-network",
-    "linear programming (SciPy), with the rules read from the map once more",
-    "what it expects of every field after 200 episodes, mean of 3 seeds",
-    0.05,
-    "a network with 32 neurons in a layer comes near the table, but is none",
-    kind=METHOD,
-    covers=("lab world deep_q",),
-    short="linear programming with SciPy",
-    how="to within 0.05",
-    part="what it expects of every field",
-)
-def _deep_q():
-    (wanted, _), wrong = true_worth(), []
-    for seed in range(3):
-        s = settings_of("world", "deep_q", slip=0.0, curious=0.5, seed=seed)
-        *_, last = world.deep_q(s, world.World(s), np.random.default_rng(seed))
-        wrong.append(np.abs(last[1][~(world.WALLS | world.ENDS)] - wanted).mean())
-    return float(np.mean(wrong))
-
-
-def player(method, **changes):
-    """How a rule of the lab chooses and learns, without the playing."""
-    kept, usual = {}, bandits._run
-
-    def keep(s, choose, learn=None, belief=None):
-        kept.update(choose=choose, learn=learn)
-        yield
-
-    bandits._run = keep
-    try:
-        s = settings_of("bandits", method, **changes)
-        next(getattr(bandits, method)(s))
-    finally:
-        bandits._run = usual
-    return s, kept["choose"], kept["learn"]
-
-
-@check(
-    "Thompson sampling",
-    "Bayes' rule and the chance to be the best one, by numerical integration",
-    "how often each of 5 machines is chosen, 200,000 draws",
-    4.5,
-    "standard errors; the largest of 5 is above 4.5 once in 30,000 times",
-    kind=CHANCE,
-    covers=("lab bandits thompson",),
-    short="Bayes' rule, integrated numerically",
-)
-def _thompson():
-    count, mean = np.array([0, 1, 3, 8, 20]), np.array([0, 0.4, 0.7, 0.5, 0.45])
-    s, choose, _ = player("thompson", machines=5, prior=0.8, noise=0.5)
-    many = 200_000
-    table = SimpleNamespace(
-        count=np.tile(count, (many, 1)), mean=np.tile(mean, (many, 1)), noise=s.noise,
-        rng=np.random.default_rng(4),
-    )  # fmt: skip
-    found = np.bincount(choose(table, 0), minlength=5) / many
-    at = np.linspace(-6, 6, 24_001)[:, None]
-    told = np.exp(-(at**2) / 2 / 0.8**2 - count * (at - mean) ** 2 / 2 / 0.5**2)
-    told /= told.sum(axis=0)
-    below = told.cumsum(axis=0) - told / 2
-    wanted = np.array([(told[:, k] * np.delete(below, k, 1).prod(axis=1)).sum() for k in range(5)])
-    return float((np.abs(found - wanted) / np.sqrt(wanted * (1 - wanted) / many)).max())
-
-
-@check(
-    "Gradient bandit",
-    "the exact slope of the expected win",
-    "the mean push on every like",
-    1e-12,
-    "a few sums; what is usual must cancel",
-    covers=("lab bandits gradient",),
-    short="the exact slope of the expected win",
-)
-def _gradient_bandit():
-    s, _, learn = player("gradient", machines=5, rate=0.3)
-    inside = dict(zip(learn.__code__.co_freevars, learn.__closure__, strict=True))
-    likes, usual = inside["likes"].cell_contents, inside["average"].cell_contents
-    rng = np.random.default_rng(6)
-    begin, pays, push = rng.normal(size=5), rng.normal(size=5), np.zeros(5)
-    chances = np.exp(begin) / np.exp(begin).sum()
-    for machine, chance in enumerate(chances):
-        likes[:], usual[:] = begin, 0.7
-        learn(
-            SimpleNamespace(), np.full(len(likes), machine), np.full(len(likes), pays[machine]), 3
-        )
-        push += chance * (likes[0] - begin)
-    return off(push, 0.3 * chances * (pays - chances @ pays))
-
-
-@check(
-    "Upper bounds (UCB)",
-    "the loss that Auer, Cesa-Bianchi and Fischer (2002) promise at most",
-    "loss of 200 players after 2000 rounds, as a share of it",
-    1.0,
-    "a promise and no value: it only has to stay below",
-    kind=METHOD,
-    covers=("lab bandits bounds",),
-    short="the loss that its inventors promise at most",
-    how="never above it",
-    rest="That is a wide limit.",
-)
-def _upper_bounds():
-    worst = 0.0
-    for seed in range(3):
-        # Their bonus is that of numbers between 0 and 1, as wide as a bell of 0.5 and a size of 2.
-        s = settings_of("bandits", "bounds", bold=2.0, noise=0.5, rounds=2000, data_seed=seed)
-        lost = list(bandits.bounds(s))[-1].marks["regret"]
-        less = bandits._pays(s).max() - bandits._pays(s)
-        less = less[less > 0]
-        most = 8 * np.log(2000) * (1 / less).sum() + (1 + np.pi**2 / 3) * less.sum()
-        worst = max(worst, float(lost / most))
-    return worst
 
 
 @check(
@@ -1941,81 +1466,6 @@ for _name, _title in (("jaya", "Jaya"), ("salps", "Salp swarm")):
         short="the program mealpy",
         part="where everybody goes",
     )(lambda name=_name: from_mealpy(name))
-
-
-@check(
-    "Cooling a row of bits",
-    "the law of Boltzmann, over all 256 rows",
-    "how often each worth is seen while the warmth stays, 400,000 tries",
-    0.01,
-    "one try depends on the one before, so chance is larger here than for so many draws",
-    kind=CHANCE,
-    covers=("lab genes cooling",),
-    short="the law of Boltzmann",
-    part="while the warmth stays",
-)
-def _cooling():
-    task = genes.Task("trap", 2, True, 3)
-    search = genes.Search(task, np.random.default_rng(5), 1e12)
-    task.most += 1  # so that it does not stop at the best one
-    s = settings_of("genes", "cooling", warm=1.0, together=1000)
-    warm = task.most / task.bits
-    run = genes.cooling(search, s)
-    tall = np.concatenate([next(run).values for _ in range(400)])
-    every = task.values(np.array(list(product((0, 1), repeat=task.bits)), dtype=bool))
-    chances = np.exp(every / warm)
-    chances /= chances.sum()
-    return max(abs((tall == v).mean() - chances[every == v].sum()) for v in np.unique(every))
-
-
-@check(
-    "Crossing rows of bits",
-    "the chance of every child, over all pairs of parents, cuts and changes (after Vose, 1999)",
-    "how often each of 16 children is born, 300,000 births",
-    4.8,
-    "standard errors; the largest of 48 is above 4.8 once in 13,000 times",
-    kind=CHANCE,
-    covers=("lab genes genetic", "lab genes memetic"),
-    short="the chance of every child, counted over all pairs",
-    part="who is born",
-)
-def _bit_children():
-    rows = np.array([[1, 0, 0, 1], [0, 1, 1, 1], [1, 1, 0, 0], [0, 0, 1, 0], [1, 1, 1, 0]], bool)
-    values, bits, many, worst = np.array([3.0, 1, 5, 2, 4]), 4, 300_000, 0.0
-    # The better of two drawn at random: the r-th worst of n wins 2r - 1 of n^2 draws.
-    lot = (2 * np.argsort(np.argsort(values)) + 1) / len(rows) ** 2
-    change, all_ = 1.0 / bits, np.array(list(product((0, 1), repeat=bits)), dtype=bool)
-    masks = {
-        "one": [np.arange(bits) >= cut for cut in range(1, bits)],
-        "even": list(all_),
-        "none": [np.zeros(bits, dtype=bool)],
-    }
-    for cut, some in masks.items():
-        wanted = np.zeros(len(all_))
-        for (i, a), (j, b), mask in product(enumerate(rows), enumerate(rows), some):
-            away = (np.where(mask, b, a) != all_).sum(axis=1)
-            chance = change**away * (1 - change) ** (bits - away)
-            wanted += lot[i] * lot[j] / len(some) * chance
-        found = _first_children(rows, values, cut, many)
-        seen = np.bincount(found @ (1 << np.arange(bits)[::-1]), minlength=len(all_)) / many
-        worst = max(worst, told_by(seen, wanted, np.sqrt(wanted * (1 - wanted)), many))
-    return worst
-
-
-def _first_children(rows, values, cut, many):
-    """What the lab makes of these parents: its own loop, with a group that is given."""
-    born = []
-
-    def ask(some):
-        born.append(some.copy())
-        return np.tile(values, len(some) // len(values) + 1)[: len(some)]
-
-    search = SimpleNamespace(
-        rng=np.random.default_rng(6), task=SimpleNamespace(bits=rows.shape[1]), ask=ask,
-        any_=lambda count: np.tile(rows, (count // len(rows), 1)),
-    )  # fmt: skip
-    next(genes.genetic(search, settings_of("genes", "genetic", members=many, change=1.0, cut=cut)))
-    return born[1]
 
 
 @check(
@@ -2201,66 +1651,6 @@ def _anywhere():
         wanted = 1 - (1 - share) ** tries
         worst = max(worst, told_by(hits / runs, wanted, math.sqrt(wanted * (1 - wanted)), runs))
     return worst
-
-
-@check(
-    "Order and noise (Vicsek)",
-    "the mean of a cosine over the noise, as a formula",
-    "order of 200,000 birds that all see each other",
-    0.005,
-    "the noise of 200 groups of 1000 birds",
-    kind=CHANCE,
-    covers=("lab together noisy",),
-    short="the mean of a cosine over the noise",
-    part="how much order the noise leaves",
-)
-def _vicsek():
-    rng, worst = np.random.default_rng(10), 0.0
-    for noise in (0.1, 0.35, 0.7):
-        found = []
-        for _ in range(40):
-            at, turn = rng.uniform(-2, 2, (1000, 2)), rng.normal(1.0, 0.3, 1000)
-            turn = together.noisy_step(rng, at, turn, SimpleNamespace(sight=9, noise=noise))[1]
-            found.append(together.order(np.column_stack([np.cos(turn), np.sin(turn)])))
-        half = noise * math.pi
-        worst = max(worst, abs(np.mean(found) - math.sin(half) / half))
-    return float(worst)
-
-
-@check(
-    "Counting and folding words",
-    "a table counted word by word, and the best narrow table there is (Eckart and Young)",
-    "surprise of all pairs of words, and what folding it to 16 numbers loses",
-    1e-9,
-    "a table of a few dozen words, folded",
-    covers=("lab meaning counting",),
-    short="a table counted word by word",
-)
-def _counting():
-    s = settings_of("meaning", "counting", sentences=400)
-    kept, usual = [], meaning._frames
-    meaning._frames = lambda s, steps: iter([kept.extend(steps)])
-    try:
-        next(meaning.counting(s))
-    finally:
-        meaning._frames = usual
-    vectors = kept[-1][1]
-    names, text = meaning.read(s)
-    meets, seen, total = {}, {}, 0
-    for line in ([names[k] for k in one] for one in text):
-        for i, word in enumerate(line):
-            for j, other in enumerate(line):
-                if i != j and abs(i - j) <= s.window:
-                    meets[word, other] = meets.get((word, other), 0) + 1
-                    seen[word], total = seen.get(word, 0) + 1, total + 1
-    table = np.zeros((len(names), len(names)))
-    for (a, b), times in meets.items():
-        likely = Fraction(times * total, seen[a] * seen[b])
-        table[names.index(a), names.index(b)] = max(math.log(likely), 0)
-    # The vectors times themselves are the strongest part of the root of table x table.
-    strong, ways = np.linalg.eigh(table @ table.T)
-    ways, strong = ways[:, -s.size :], np.sqrt(strong[-s.size :])
-    return off(vectors @ vectors.T, (ways * strong) @ ways.T)
 
 
 @check(

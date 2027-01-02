@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from sklearn.datasets import load_digits
 
-from labs.digits import FILE, pictures
+from labs.pictures import FILE, pictures
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "standalone"))
@@ -25,7 +25,7 @@ def test_every_page_brings_its_first_answers():
     assert len(set(names)) == len(names)
 
 
-@pytest.mark.parametrize("page", ["index.html", "attention.html", "lab.html?page=ties"])
+@pytest.mark.parametrize("page", ["index.html", "lab.html?page=ties"])
 def test_the_answers_can_be_read_again(tmp_path, page):
     asked = opening.pages()[page]
     opening.write(str(tmp_path), page, asked)
@@ -35,7 +35,7 @@ def test_the_answers_can_be_read_again(tmp_path, page):
         content = one.get("content") or json.loads((tmp_path / one["file"]).read_text("utf-8"))
         assert content.get("state", "done") == "done"
     again = [path for one in kept for path, _body in one.get("again", [])]
-    left = {"index.html": ["generate_data"], "attention.html": ["train_attention"]}
+    left = {"index.html": ["generate_data"]}
     assert again == left.get(page, [])
 
 

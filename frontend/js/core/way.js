@@ -7,16 +7,14 @@ export const WAY = [
   ["race.html", "Learning rate ten times too high", "Comparing optimizers", "All optimizers run on the same surface with ten times their usual learning rate. Which ones diverge, and which ones still converge?"],
   ["borders.html", "Overfitting with k = 1", "Overfitting and test error", "All training points are classified correctly. Compare the test points (squares), then increase the number of neighbours."],
   ["network.html", "XOR needs hidden neurons", "Hidden neurons and decision boundaries", "One neuron draws a single straight line, which cannot separate XOR. Add neurons to the layer and watch the training loss."],
-  ["lab.html?page=digits", "Training the CNN", "Learned features in a CNN", "The filters start as random noise. What do they respond to after a few hundred digits?"],
   ["clusters.html", "Choosing k with the elbow", "Clustering without labels", "The points have no labels, and the number of clusters is unknown. Where does the curve of the inertia bend?"],
-  ["maze.html", "Value propagation in a maze", "Reinforcement learning", "The agent finds the goal by chance at first. Watch the values spread backwards from the goal, then place a wall in its path."],
   ["diffusion.html", "Generating a heart", "Generative models: diffusion", "The network has only learned to predict noise. Watch a sample form as the predicted noise is removed step by step, then choose another shape."],
   ["playground.html", "A neural network as a formula", "Writing your own model", "Three neurons as a formula. Change the 3 above the ∑, type a different formula, or load your own table."],
 ];
 // After which step the pages of a group are easy to follow. A group without a number gets no hint.
 export const AFTER = {
-  "Optimization": 3, "Supervised learning": 4, "Neural networks": 6, "Forgetting, attacks and pruning": 6, "Unsupervised and graph learning": 7, "Reinforcement learning and control": 8,
-  "Generative models": 9, "Time series and state estimation": 4, "Evolutionary and swarm algorithms": 3, "Custom models and PINNs": 10, "Scientific machine learning": 10,
+  "Optimization": 3, "Supervised learning": 4, "Neural networks": 5, "Forgetting, attacks and pruning": 5, "Unsupervised and graph learning": 6,
+  "Generative models": 7, "Time series and state estimation": 4, "Evolutionary and swarm algorithms": 3, "Custom models and PINNs": 8, "Scientific machine learning": 8,
 };
 
 /** The address of a step, counted from 1. */
@@ -38,7 +36,7 @@ export function showWay(pages) {
     list.value = [...list.options].find((one) => one.textContent === example).value;
     list.dispatchEvent(new Event("change", { bubbles: true }));
   };
-  pages.after(element("section", { class: "way", "aria-label": "Introduction in ten steps" },
+  pages.after(element("section", { class: "way", "aria-label": "Introduction in eight steps" },
     element("small", {}, `Step ${at} of ${WAY.length}`),
     element("h2", {}, idea),
     element("p", {}, look),

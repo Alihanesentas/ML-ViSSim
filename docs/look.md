@@ -64,7 +64,7 @@ chart as its data.
 - `readPlaces(canvas)`, called once, shows the coordinates under the pointer. `withoutAxes(canvas)` turns them off.
 - `axed(canvas, across, up, names, options)` in `js/screens/shared.js` does all of this for a screen of the lab: it leaves room for the numbers, and its `axes()` is called last.
   With `scale` it puts the spectrum beside the frame. A screen with several small charts calls `drawAxes` with `alone: false`.
-- Only for pictures with real coordinates. A maze, a network or an attention matrix has no axes.
+- Only for pictures with real coordinates. A network has no axes.
 
 ### The bar of the player: `js/core/course.js`
 
@@ -99,6 +99,6 @@ A framed strip with a tick at every number. It is shown wherever a picture uses 
 
 | Page | State |
 | --- | --- |
-| The cost surface, race, comparison of surfaces, maze, network, attention, GAN, diffusion, clusters, decision boundaries, physics, all labs | done |
+| The cost surface, race, comparison of surfaces, network, GAN, diffusion, clusters, decision boundaries, physics, all labs | done |
 | The lab (`playground.html`, `js/playground/`, `js/screens/`) | done. The test of models that only `?alone` shows (`js/playground/test.js`) still draws its rows by hand |
 | Guide, list of simulations, introduction | done |

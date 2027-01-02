@@ -24,9 +24,9 @@ def finished(page):
     )
 
 
-PAGES = ["race", "network", "maze", "compare-surfaces", "borders", "clusters", "diffusion", "gan"]
-PAGES += ["attention", "playground", "physics"]
-LABS = ["lab.html?page=curves", "lab.html?page=world"]
+PAGES = ["race", "network", "compare-surfaces", "borders", "clusters", "diffusion", "gan"]
+PAGES += ["playground", "physics"]
+LABS = ["lab.html?page=curves", "lab.html?page=newness"]
 
 
 @pytest.mark.parametrize(
@@ -62,17 +62,17 @@ def test_the_tour_shows_every_part_it_speaks_of(visitor, address, path, steps): 
 def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F811
     page = visitor.new_page()
     page.goto(f"{address}simulations.html")
-    expect(page.locator("#way li")).to_have_count(10)
+    expect(page.locator("#way li")).to_have_count(8)
     page.wait_for_load_state("networkidle")  # the server does not like half a picture
-    page.get_by_role("link", name="Introduction in ten steps").click()
+    page.get_by_role("link", name="Introduction in eight steps").click()
     # Every page of the way comes with its own example, and at the end it is the turn of the lab.
     here, wide = page, page.viewport_size["width"]
     way = page.locator(".way")
     # Every example is opened once by somebody with a large window, the first three also on a phone.
-    last = 10 if wide > 640 else 3
+    last = 8 if wide > 640 else 3
     for step in range(1, last + 1):
         # It stands there once the scripts of the next page have come, on a busy machine later.
-        expect(way).to_contain_text(f"Step {step} of 10", timeout=20_000)
+        expect(way).to_contain_text(f"Step {step} of 8", timeout=20_000)
         idle = (
             "!document.body.hasAttribute('aria-busy') && document.querySelector('#example option')"
         )
@@ -83,8 +83,8 @@ def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F81
         here.wait_for_function(idle)
         assert here.evaluate("document.documentElement.scrollWidth") <= wide
         way.locator(".next").click()
-    if last < 10:
-        expect(way).to_contain_text("Step 4 of 10")
+    if last < 8:
+        expect(way).to_contain_text("Step 4 of 8")
         page.goto(f"{address}simulations.html")
         expect(page.locator("#way .seen")).to_have_count(4)
         expect(page.locator("#go-on")).to_have_text("Continue with step 5")

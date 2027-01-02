@@ -9,15 +9,15 @@ This version also brings everything listed under 0.4.0, which had no release of 
   touch, numbers stand in tables, and colour belongs to the data. The rules are written down in [docs/look.md](docs/look.md).
 - **The introduction is a slider about the lab:** full-screen slides that a finger, the mouse, a wheel or the arrow keys move sideways. Each
   has a live picture: a cost surface with Adam and a particle swarm, a formula on its way to the data, the boundary a network learns, three
-  clustering methods, PCA and UMAP of handwritten digits, a PINN, a cross-validation, diffusion, and an ant colony. All of them come from the
+  clustering methods, PCA and UMAP of handwritten digits, a PINN, a cross-validation and diffusion. All of them come from the
   lab's own calculations. The bar below has the colours of the run and moves the picture, and **Open the lab** is there on every slide.
 - **The pictures of the introduction can be held:** dragging turns them, the wheel brings them nearer to the pointer, and with the right button or
   Shift they move. On a phone two fingers do it, and one goes on turning the slides. From the front they look as before. Turned, a third calculated number
-  stands up: the probability of a class, the distance to a centre or the density that a clustering method goes by, the pheromone on a way, the steps of a fit
+  stands up: the probability of a class, the distance to a centre or the density that a clustering method goes by, the steps of a fit
   or of a diffusion behind each other. **Front view**, a double click or the key 0 brings the first view back.
-- **Seven slides of the introduction are experiments:** they calculate in the page what the backend calculates, and the tests compare the two. Set the start on
-  the cost surface, drag a point of the formula, the network or the clusters, add one with a click, write a digit, move a row of the comparison, or drag a
-  place of the ant colony. The picture, the numbers in the equations, the chart and the result change at once. Every slider shows in colours where its values lead, and some of them lead to
+- **Six slides of the introduction are experiments:** they calculate in the page what the backend calculates, and the tests compare the two. Set the start on
+  the cost surface, drag a point of the formula, the network or the clusters, add one with a click, write a digit, or move a row
+  of the comparison. The picture, the numbers in the equations, the chart and the result change at once. Every slider shows in colours where its values lead, and some of them lead to
   runs that diverge. The run goes forward and back step by step, and **Undo** and **Start over** take changes back.
 - **Every screen can be dragged in:** a screen that the data do not fit opens all the same, says what is missing and offers an example that
   has it. The data change only when that button is pressed, and **Undo** brings them back.
@@ -55,14 +55,19 @@ This version also brings everything listed under 0.4.0, which had no release of 
   the numbers behind them, and the equations follow when the step changes.
 - **Symbolic regression finds the same on every computer:** two formulas of equal value could count as different because of the last digit of a sine, so a seed
   led to another search on a Mac than on Linux. The errors are rounded to ten digits now.
+- **Fewer simulations, and only those that fit the lab:** thirteen simulations that could not use the data or the model of the lab were
+  taken out: the learning agent, attention, digits, words as places, remembering pictures, the world of the agents, cart-pole control, bandits,
+  the ant colony, genetic algorithms, the flock, the robot arm and the learned rules. Their addresses lead to the playground. The code as it was
+  is kept in the branch `archive/all-simulations`.
+- **The introduction to the simulations has eight steps** in place of ten.
 - **Rows of the whole table:** simulations that use only some rows of a table took the first ones. Now they take them evenly from the whole table and say how
   many they use. **Noise** now also moves the rows of the groups.
 
 ## 0.4.0
 
 - **One context in the lab:** data, model, cost and hyperparameters are set once, and every screen is calculated from them. Each screen says
-  at its top what it uses. Simulations of clustering, decision boundaries, diffusion, GANs and more run on the data of the lab. The others,
-  such as a maze, stay pages of their own, with the equations of their steps.
+  at its top what it uses. Simulations of clustering, decision boundaries, diffusion, GANs and more run on the data of the lab. The others
+  stay pages of their own, with the equations of their steps.
 - **One cost:** a term for the data, differential equations and conditions with their weights, and penalties are added up. An equation is added
   to any model, and the data term can be switched off. The line at the top always shows the model and its cost. A table is not
   standardized as long as an equation is in the cost, because the derivatives are in the units of the table.

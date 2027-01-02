@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ML-ViSSim: the guide</title>
-<meta name="description" content="How machines learn, explained next to interactive simulations: from the first step downhill to attention, diffusion and evolution.">
+<meta name="description" content="How machines learn, explained next to interactive simulations: from the first step downhill to diffusion and evolution.">
 <meta name="theme-color" content="#1b1b1b">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ML-ViSSim: the guide">
-<meta property="og:description" content="How machines learn, explained next to interactive simulations: from the first step downhill to attention, diffusion and evolution.">
+<meta property="og:description" content="How machines learn, explained next to interactive simulations: from the first step downhill to diffusion and evolution.">
 <meta property="og:url" content="https://alihanesentas.github.io/ML-ViSSim/guide.html">
 <meta property="og:image" content="https://alihanesentas.github.io/ML-ViSSim/assets/preview.png">
 <meta property="og:image:alt" content="Two optimizers on a cost surface">
@@ -47,7 +47,7 @@
     <li>The numbers quoted here belong to the example next to them. Where a median over several seeds is given, a single run can differ.</li>
   </ul>
   <p>Most sections end with a question. Try to answer it before opening it.</p>
-  <p>Short on time? <a href="simulations.html#way">The ten steps</a> cover the main ideas in the same order.</p>
+  <p>Short on time? <a href="simulations.html#way">The eight steps</a> cover the main ideas in the same order.</p>
 </article>
 
 <article id="downhill">
@@ -316,20 +316,6 @@
     </details>
   </section>
 
-  <section id="digits">
-    <h3>Convolutional networks</h3>
-    <p>A fully connected network has to learn a pattern separately for every position. A <dfn>convolutional network</dfn> slides small filters over the image and uses the same weights everywhere. The eight 3 × 3 filters here have 80 weights together. The other 1,290 of the 1,370 belong to the output layer.</p>
-    <ul class="open">
-      <li><a href="lab.html?page=digits">Training the CNN</a> The filters start as noise and become edge detectors.</li>
-      <li><a href="lab.html?page=digits">Softmax regression</a> A linear classifier, whose weights can be read as images.</li>
-      <li><a href="lab.html?page=digits">Digits shifted by one pixel</a> Test digits shifted by one pixel.</li>
-    </ul>
-    <details>
-      <summary>Is this convolutional network robust to the shift?</summary>
-      <p>No. The filters are, but the output layer still depends on position. Accuracy drops from about 97 % to about 50 %, a little better than the fully connected network. Shifted training images would help.</p>
-    </details>
-  </section>
-
   <section id="memory">
     <h3>Recurrent networks</h3>
     <p>A <dfn>recurrent network</dfn> processes a sequence one step at a time and carries a hidden state along. A plain RNN overwrites its state at every step, so old information and its gradient fade. An <dfn>LSTM</dfn> adds a cell whose gates control what is written, kept and read. A GRU does the same with fewer weights.</p>
@@ -341,52 +327,6 @@
     <details>
       <summary>Why do gates also help training?</summary>
       <p>An open gate passes the state on unchanged, so the gradient flows back through many steps without shrinking.</p>
-    </details>
-  </section>
-
-  <section id="attention">
-    <h3>Attention and transformers</h3>
-    <p><dfn>Attention</dfn> does not compress the past into one state. Every position sends a query, compares it with the keys of all positions up to its own, and takes a weighted average of their values. A <dfn>transformer</dfn> is a stack of such layers. Large language models are built this way.</p>
-    <p class="formula">attention = softmax(Q · Kᵀ / √d) · V</p>
-    <p>Some tasks need two layers. An induction head continues repeated patterns: the first layer stores what preceded each symbol, the second one looks it up.</p>
-    <ul class="open">
-      <li><a href="attention.html">Reversing a sequence</a> One head reverses a sequence. The attention pattern is a mirror.</li>
-      <li><a href="attention.html">Induction head</a> Turn off the heads of layer 2 one at a time.</li>
-      <li><a href="attention.html">One layer is not enough</a> The same task with one layer.</li>
-      <li><a href="attention.html">Without positional encoding</a> Without position information the order is lost.</li>
-    </ul>
-    <details>
-      <summary>How does a language model learn without labelled data?</summary>
-      <p>It predicts the next token, and the text itself supplies the answer. The example Learn a text does this with characters.</p>
-    </details>
-  </section>
-
-  <section id="words-as-places">
-    <h3>Word embeddings</h3>
-    <p>An <dfn>embedding</dfn> represents each word as a vector. word2vec learns the vectors by predicting neighbouring words, so words used in similar contexts get similar vectors. Differences between vectors also carry meaning: king − man + woman lands near queen.</p>
-    <ul class="open">
-      <li><a href="lab.html?page=meaning">king − man + woman = queen</a> All 24 analogies are solved at the end.</li>
-      <li><a href="lab.html?page=meaning">Too little text</a> After 100 sentences the word classes are there, most analogies are not.</li>
-      <li><a href="lab.html?page=meaning">Counting instead of training</a> Co-occurrence counts and an SVD solve most of them too.</li>
-    </ul>
-    <details>
-      <summary>Does the model know what a king is?</summary>
-      <p>It knows how the word is used in its training text, nothing else.</p>
-    </details>
-  </section>
-
-  <section id="pictures-kept">
-    <h3>Associative memory</h3>
-    <p>A <dfn>Hopfield network</dfn> stores patterns as minima of an energy function. Every unit is connected to all others and updated in turn, and no update can raise the energy. Starting from a damaged pattern, the state falls into the nearest stored one.</p>
-    <p class="formula">E = −½ · Σ wᵢⱼ · sᵢ · sⱼ</p>
-    <ul class="open">
-      <li><a href="lab.html?page=patterns">Restoring a pattern</a> A pattern with a fifth of its pixels flipped.</li>
-      <li><a href="lab.html?page=patterns">Over capacity</a> Eight patterns exceed the capacity of 64 units here. It ends in a mixture.</li>
-      <li><a href="lab.html?page=patterns">The same eight, modern Hopfield network</a> A modern Hopfield network, whose update is an attention step.</li>
-    </ul>
-    <details>
-      <summary>In optimization local minima were a problem. Why not here?</summary>
-      <p>The nearest minimum is the wanted answer, not the lowest one.</p>
     </details>
   </section>
 
@@ -578,71 +518,6 @@
   </section>
 </article>
 
-<article id="acting">
-  <h2>Reinforcement learning</h2>
-  <p>In <dfn>reinforcement learning</dfn> an agent collects its own data. Its actions determine what it sees next, and the reward for an action may come much later.</p>
-
-  <section id="bandits">
-    <h3>Exploration and exploitation</h3>
-    <p>A <dfn>multi-armed bandit</dfn> has several machines with unknown average payouts. Playing the best one so far uses what is known, playing another one gathers information. The loss compared with always playing the best machine is called <dfn>regret</dfn>. <dfn>Thompson sampling</dfn> draws a value from its belief about each machine and plays the highest, so uncertain machines still get tried.</p>
-    <ul class="open">
-      <li><a href="lab.html?page=bandits">Posteriors that narrow</a> Beliefs about bad machines stay wide.</li>
-      <li><a href="lab.html?page=bandits">No exploration</a> Greedy play often locks on to the wrong machine.</li>
-      <li><a href="lab.html?page=bandits">Constant exploration</a> A fixed 10 % of random plays keeps costing.</li>
-    </ul>
-    <details>
-      <summary>Why do the beliefs about bad machines stay wide?</summary>
-      <p>They are no longer played. Measuring them precisely would cost plays and change no decision.</p>
-    </details>
-  </section>
-
-  <section id="maze">
-    <h3>Q-learning</h3>
-    <p>The <dfn>value</dfn> of a state is the total discounted reward that can still be collected from it. <dfn>Q-learning</dfn> estimates it for every pair of state and action and corrects the estimate after each move. The value spreads backwards from the goal.</p>
-    <p class="formula">Q(s, a) ← Q(s, a) + α · (r + γ · max Q(s′, a′) − Q(s, a))</p>
-    <ul class="open">
-      <li><a href="maze.html">Value propagation in a maze</a> Nothing is learned until the goal is found once.</li>
-      <li><a href="maze.html">No exploration gets stuck</a> The agent settles for a small nearby reward.</li>
-      <li><a href="maze.html">Optimistic initial values</a> Optimistic initial values make it explore without random moves.</li>
-      <li><a href="maze.html">Cliff walking: Q-learning and SARSA</a> Off-policy and on-policy learning choose different paths.</li>
-    </ul>
-    <details>
-      <summary>Which path at the cliff is right?</summary>
-      <p>Both, for different objectives. Q-learning finds the best path without random moves. SARSA includes the random moves it makes, and with those the edge is risky.</p>
-    </details>
-  </section>
-
-  <section id="actors">
-    <h3>Policy gradients, actor-critic and planning</h3>
-    <p>Large state spaces need a function instead of a table. A network can estimate the values, as in a deep Q-network, or represent the policy itself. A <dfn>policy gradient</dfn> makes actions that did better than expected more likely. An <dfn>actor-critic</dfn> method learns both: the critic estimates values, and its error trains the actor.</p>
-    <ul class="open">
-      <li><a href="lab.html?page=world">Actor-critic</a> Colour is the critic, arrows are the actor.</li>
-      <li><a href="lab.html?page=world">PPO</a> PPO limits how far one update can change the policy.</li>
-      <li><a href="lab.html?page=world">Dyna-Q</a> Dyna-Q replays 30 stored transitions per real step.</li>
-      <li><a href="lab.html?page=world">Planning instead of learning</a> Monte Carlo tree search plans with a known model.</li>
-    </ul>
-    <details>
-      <summary>When can an agent plan instead of learn?</summary>
-      <p>When it knows what each action leads to, as in a board game. Otherwise it has to learn from experience, or learn a model first and plan with that.</p>
-    </details>
-  </section>
-
-  <section id="balance">
-    <h3>Optimal control</h3>
-    <p>If the equations of motion are known, there is often no need to learn. Near the upright position the pole is almost linear, and the <dfn>linear-quadratic regulator</dfn> (LQR) gives the optimal force directly. Further away learned controllers are useful.</p>
-    <ul class="open">
-      <li><a href="lab.html?page=balance">Balancing after training</a> A network trained by differentiating through the physics.</li>
-      <li><a href="lab.html?page=balance">The limits of LQR</a> LQR holds from 30° and fails from 40°.</li>
-      <li><a href="lab.html?page=balance">Swing-up</a> A controller found by evolution, without gradients.</li>
-      <li><a href="lab.html?page=balance">When the gradient fails</a> Gradient training from a hanging start fails.</li>
-    </ul>
-    <details>
-      <summary>Why does the gradient fail when the pole starts hanging?</summary>
-      <p>Over a long swing a tiny change of the force changes the whole motion, so the gradient becomes useless. Evolution only compares outcomes.</p>
-    </details>
-  </section>
-</article>
-
 <article id="new">
   <h2>Generative models</h2>
   <p>A generative model learns the distribution of the training data and draws new samples from it.</p>
@@ -713,21 +588,6 @@
     </details>
   </section>
 
-  <section id="bits">
-    <h3>Binary genetic algorithms</h3>
-    <p>The original <dfn>genetic algorithm</dfn> works on bit strings. <dfn>Crossover</dfn> cuts two parents at one point and joins the pieces, so it keeps good combinations only if related bits are close together. Estimation-of-distribution algorithms replace crossover: they learn from the best strings which bits belong together and sample new strings from that model.</p>
-    <ul class="open">
-      <li><a href="lab.html?page=genes">A simple problem</a> Every correct bit counts. All methods solve it.</li>
-      <li><a href="lab.html?page=genes">Deceptive blocks</a> Blocks of four bits where single flips lead away from the optimum.</li>
-      <li><a href="lab.html?page=genes">Loose linkage</a> The same problem with related bits far apart.</li>
-      <li><a href="lab.html?page=genes">Linkage learning with ECGA</a> ECGA learns the blocks and solves it with 10 of 10 seeds.</li>
-    </ul>
-    <details>
-      <summary>Is a population always necessary?</summary>
-      <p>No. In the first example a single string with one mutated child is the fastest method.</p>
-    </details>
-  </section>
-
   <section id="swarms">
     <h3>Particle swarm optimization</h3>
     <p>In <dfn>particle swarm optimization</dfn> each particle keeps its velocity and is pulled towards its own best point and the best point it knows of from others. The communication topology matters: if everyone sees the global best, the swarm converges quickly to one minimum. If particles only see two neighbours, it is slower and explores more.</p>
@@ -755,36 +615,6 @@
     <details>
       <summary>How should a new optimizer be tested?</summary>
       <p>On shifted and rotated functions, with several seeds, and against random search with the same number of evaluations.</p>
-    </details>
-  </section>
-
-  <section id="nobody">
-    <h3>Self-organization</h3>
-    <p>In <dfn>self-organization</dfn> global order comes from local rules without central control. Ants deposit pheromone, and ants on the shorter path return sooner, so its trail grows faster and attracts more ants. Slime mould and bird flocks work with similar feedback.</p>
-    <ul class="open">
-      <li><a href="lab.html?page=together">Double bridge</a> With 13 of 20 other seeds. The long way wins with 6.</li>
-      <li><a href="lab.html?page=together">The short branch opens late</a> An established trail keeps the ants on the long path.</li>
-      <li><a href="lab.html?page=together">Slime mould in a maze</a> Tubes with more flow grow thicker.</li>
-      <li><a href="lab.html?page=together">Boids</a> Reynolds' boids.</li>
-    </ul>
-    <details>
-      <summary>When does this feedback fail?</summary>
-      <p>When an early lead comes from chance or timing. Positive feedback amplifies any lead, right or wrong.</p>
-    </details>
-  </section>
-
-  <section id="ants">
-    <h3>Travelling salesman and ant colonies</h3>
-    <p>The <dfn>travelling salesman problem</dfn> asks for the shortest round trip through all cities. <dfn>Ant colony optimization</dfn> builds tours at random, preferring short edges and edges with much pheromone, and reinforces the edges of good tours. The baseline is 2-opt: reverse a section of the tour whenever that shortens it.</p>
-    <ul class="open">
-      <li><a href="lab.html?page=ants">Ant system</a> 0.4 % above the best known tour (median of 20 maps).</li>
-      <li><a href="lab.html?page=ants">Early stagnation</a> Too much reinforcement: early convergence to a worse tour.</li>
-      <li><a href="lab.html?page=ants">The 2-opt baseline</a> 2-opt alone ends 2 % above it.</li>
-      <li><a href="lab.html?page=ants">Crossover with 2-opt</a> Evolution with 2-opt finds the best known tour on 18 of 20 maps.</li>
-    </ul>
-    <details>
-      <summary>Why is evolution so much better with 2-opt?</summary>
-      <p>Crossover produces a few bad edges, and local search repairs exactly those.</p>
     </details>
   </section>
 
@@ -844,33 +674,6 @@
     </details>
   </section>
 
-  <section id="arms">
-    <h3>Coevolution</h3>
-    <p>In <dfn>coevolution</dfn> two populations are scored against each other, so the difficulty rises with their skill. The dynamics resemble a <a href="#rivals">GAN</a>: they can cycle, and skills against old opponents get lost. An archive of past opponents, a hall of fame, reduces this.</p>
-    <ul class="open">
-      <li><a href="lab.html?page=arms">Predator and prey</a> The table plays every hunter against every prey.</li>
-      <li><a href="lab.html?page=arms">A hall of fame helps the predator</a> With an archive the last hunter catches 77 % of all earlier prey instead of 54 % (over 24 seeds).</li>
-      <li><a href="lab.html?page=arms">Test cases as parasites</a> Sorting networks against tests that try to break them.</li>
-    </ul>
-    <details>
-      <summary>One side beats its current opponent more and more often. Has it improved?</summary>
-      <p>Not necessarily. It may be specialised on that opponent. Only the full table shows it.</p>
-    </details>
-  </section>
-
-  <section id="rules">
-    <h3>Learning classifier systems</h3>
-    <p>A <dfn>learning classifier system</dfn> evolves a set of if-then rules, each covering a region of the input space. What counts as fitness decides the outcome. ZCS uses the reward, so large, mostly correct rules take over. XCS uses the accuracy of the predicted reward, so exact rules survive.</p>
-    <ul class="open">
-      <li><a href="lab.html?page=rules">Checkerboard with XCS</a> XCS starts with many rules and ends with a few accurate ones.</li>
-      <li><a href="lab.html?page=rules">Where ZCS fails</a> ZCS ends with the same answer everywhere.</li>
-      <li><a href="lab.html?page=rules">Negative selection</a> Negative selection: detectors trained on normal data only.</li>
-    </ul>
-    <details>
-      <summary>What is the advantage over a neural network?</summary>
-      <p>The rules can be read. Each decision comes from a box with visible limits.</p>
-    </details>
-  </section>
 </article>
 
 <article id="time">

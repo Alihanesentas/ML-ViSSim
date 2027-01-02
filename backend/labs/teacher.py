@@ -6,7 +6,6 @@ import numpy as np
 
 from core.losses import share
 from core.told import equation, line
-from labs.digits import SIDE, pictures
 from labs.flat import Flat, Steps, chances
 from labs.lab import (
     Choice,
@@ -21,6 +20,7 @@ from labs.lab import (
     shown,
     words,
 )
+from labs.pictures import SIDE, pictures
 
 LEARN, ROWS, RATE = 1300, 48, 0.01
 LARGE = 64  # neurons of the teacher

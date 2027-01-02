@@ -42,11 +42,7 @@ export const PAGES = {
   ],
   "Neural networks": [
     ["network.html", "Neural network (MLP)", "network", "The output of every neuron, epoch by epoch, and how the layers transform the input plane."],
-    ["lab.html?page=digits", "Digit recognition (CNN)", "digits", "Filters, feature maps and class scores of a small CNN on handwritten digits."],
     ["lab.html?page=memory", "Recurrent networks (RNN, LSTM, GRU)", "memory", "Hidden states at every time step while the network solves a memory task."],
-    ["attention.html", "Transformer attention", "attention", "A small transformer trained from scratch, with the attention weights of every head."],
-    ["lab.html?page=meaning", "Word embeddings", "meaning", "word2vec trained on a small text, with analogies such as king and queen."],
-    ["lab.html?page=patterns", "Associative memory (Hopfield)", "patterns", "Hopfield networks and an RBM restore corrupted 8 × 8 patterns."],
     ["lab.html?page=flow", "Neural ODE and ResNet", "flow", "A neural ODE moves points along continuous paths, a residual network in discrete jumps."],
     ["lab.html?page=quick", "Meta-learning (MAML)", "quick", "MAML, FOMAML and Reptile learn an initialization that fits a new sine wave from five points."],
     ["lab.html?page=teacher", "Knowledge distillation", "teacher", "A small network trained on the soft labels of a large one, including for a digit it never saw."],
@@ -61,25 +57,14 @@ export const PAGES = {
     ["gan.html", "Generative adversarial network (GAN)", "gan", "Generator and discriminator trained against each other in 2D, with mode collapse and WGAN."],
     ["lab.html?page=making", "Normalizing flow, VAE and KDE", "making", "Three models fitted to 2D points, and new samples drawn from them."],
   ],
-  "Reinforcement learning and control": [
-    ["maze.html", "Q-learning and SARSA", "maze", "Tabular agents in a maze. Click to place walls and see the value function change."],
-    ["lab.html?page=world", "Reinforcement learning algorithms", "world", "Monte Carlo, actor-critic, REINFORCE, PPO, DQN, Dyna-Q, double Q-learning and MCTS on a grid world."],
-    ["lab.html?page=balance", "Cart-pole control", "balance", "Two learned controllers and LQR balance a pole on a cart, recover from a push, and swing it up."],
-    ["lab.html?page=bandits", "Multi-armed bandits", "bandits", "Thompson sampling, UCB, epsilon-greedy and a gradient bandit on six arms."],
-  ],
   "Evolutionary and swarm algorithms": [
     ["lab.html?page=offspring", "Evolutionary algorithms", "offspring", "Fifteen algorithms from the genetic algorithm to CMA-ES: selection, crossover, mutation and replacement, step by step."],
-    ["lab.html?page=ants", "Ant colony optimization (TSP)", "ants", "The travelling salesman problem with ant colonies, a genetic algorithm, simulated annealing and 2-opt."],
     ["lab.html?page=swarms", "Swarm optimization", "swarms", "Particle swarm, bee colony, bacterial foraging and others, and how shared information changes the search."],
     ["lab.html?page=zoo", "Nature-inspired metaheuristics", "zoo", "Grey wolf, whale, bat and 29 others. Many are close variants of a few methods, and many are biased towards the centre of the search space."],
-    ["lab.html?page=genes", "Genetic algorithms on bit strings", "genes", "Genetic algorithm, PBIL, UMDA, BOA, tabu search and others on binary problems."],
-    ["lab.html?page=together", "Swarm intelligence", "together", "Ants on a double bridge, slime mould and flocking birds: global order from local rules."],
     ["lab.html?page=formula", "Symbolic regression", "formula", "Genetic programming in five encodings searches for a formula that fits the points."],
     ["lab.html?page=growing", "Neuroevolution", "growing", "NEAT, HyperNEAT and evolution strategies train networks without gradients."],
     ["lab.html?page=front", "Multi-objective optimization", "front", "NSGA-II, SPEA2, MOEA/D and others approximate the Pareto front of two conflicting objectives."],
     ["lab.html?page=newness", "Novelty search", "newness", "Robots in a deceptive maze: objective-based search gets stuck, novelty search and MAP-Elites do not."],
-    ["lab.html?page=arms", "Coevolution", "arms", "Two populations evolve against each other: sorting networks against test cases, predators against prey."],
-    ["lab.html?page=rules", "Learning classifier systems", "rules", "XCS and ZCS evolve sets of readable rules. Negative selection as an immune-inspired detector."],
   ],
   "Time series and state estimation": [
     ["lab.html?page=tracking", "Kalman and particle filters", "tracking", "State estimation from noisy measurements, also with a hidden Markov model."],
@@ -98,7 +83,7 @@ export function showPages() {
   const all = Object.values(PAGES).flat(), [, title] = all.find(([href]) => href === open) ?? [null, "Pages"];
   const menu = element("details", {},
     element("summary", {}, element("span", {}, title), element("small", {}, "all pages")),
-    element("div", {}, element("a", { href: "simulations.html", class: "gallery" }, "All simulations with pictures"), element("a", { href: "simulations.html#way" }, "Introduction in ten steps"), element("a", { href: `guide.html?for=${encodeURIComponent(open)}` }, "This page in the guide"), ...Object.entries(PAGES).map(([name, pages]) => element("details", { open: pages.some(([href]) => href === open) },
+    element("div", {}, element("a", { href: "simulations.html", class: "gallery" }, "All simulations with pictures"), element("a", { href: "simulations.html#way" }, "Introduction in eight steps"), element("a", { href: `guide.html?for=${encodeURIComponent(open)}` }, "This page in the guide"), ...Object.entries(PAGES).map(([name, pages]) => element("details", { open: pages.some(([href]) => href === open) },
       element("summary", {}, element("span", {}, name)),
       ...pages.map(([href, label]) => element("a", { href, "aria-current": href === open ? "page" : false }, label))))));
   document.querySelector(".pages").replaceChildren(menu);

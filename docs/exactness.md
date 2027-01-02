@@ -72,8 +72,7 @@
   naive Bayes, LDA, QDA and neighbours, the same errors for AdaBoost and the same loss for gradient boosting. The
   support vectors agree with libsvm to the accuracy at which the search stops. The test points are never learned from.
 - The labs are checked in another way wherever there is one: against scikit-learn, SciPy and libsvm for curves, groups
-  and densities, against one large Gaussian for the Kalman filter, against the eigenvector for PageRank, against
-  thousands of walks for the worth of an agent's way. The slopes of every network agree with measured ones
+  and densities, against one large Gaussian for the Kalman filter, and against the eigenvector for PageRank. The slopes of every network agree with measured ones
   (`tests/unit/test_lab_methods.py`, `tests/unit/test_lab_models.py`). The outlier factor and the isolation forest are
   compared with scikit-learn, ARIMA with a search by SciPy, and the bands of the forecasts with 20,000 futures of the
   same model (`tests/unit/test_new_labs.py`).
@@ -87,10 +86,6 @@
   pendulum stays the same to a few millionths, and the time of a swing agrees with the elliptic integral.
 - In the lab *Neural ODE and ResNet* the picture and the counts of the neural ODE come from 60 steps of Runge–Kutta, whatever
   number of steps it had in its training. Both counts are shown. Carried back from the end, every point arrives where it began.
-- In the lab *Cart-pole control* cart and pole move in steps of 0.04 s with the midpoint rule, and in every step
-  the motor gets a new order. Without a force the energy stays the same to 0.05 of 10 in ten seconds. The pole is a
-  weight at the end of a rod of 1 m without weight, nothing rubs, and at the end of the rail the test is over. "Hours of practice"
-  are the simulated time of all movements that a training used, not the time you wait for it.
 - In the lab *PINN uncertainty* the band of the Bayesian PINN is exact for its network: 200 neurons that stay as they began,
   and a last layer whose chances are calculated. The band is twice the standard deviation to both sides. With a law that holds,
   the truth lay in it nearly every time, so it is a little too careful. The swing and the greenhouse are made up, not measured.
@@ -106,10 +101,6 @@
 - In the lab *Evolutionary algorithms* every place asked for its height counts as one try, also those of the first group, and a
   generation that has begun is finished. "Arrived" means closer than 0.05 to a lowest place, on a square from −2 to 2. With
   several pairs of numbers every pair has to be that close. The 20 other seeds are really run, for every setting.
-- In the lab *Ant colony optimization (TSP)* "the shortest way known" comes from a long search of its own: untie, cut into four pieces, untie
-  again, from three starts. With 11 cities it is always the exact one, and for the 52 places in Berlin it is the published one. With 60 cities
-  it may be a few thousandths too long. If a method finds a shorter way, that one counts. The nearest city and 2-opt stand
-  beside the ants because they need no learning and only a moment.
 - In the lab *Swarm optimization* the constants are those of the papers, for a ground from −2 to 2. Particles may fly over the edge, and out
   there nothing is tried. The bees of the *Bees Algorithm* search a patch that shrinks, which its authors added a few years later.
   Bacteria do not call each other: that part of the paper is left out. Stochastic diffusion was made for finding
@@ -120,11 +111,6 @@
 - Which of them are drawn to the middle agrees with the list of Kudela (2023) for 25 of the 29 that are in it. Salps, dragonflies
   and Jaya are on his list, and here the difference is small. The fireworks are not on it, and here they are drawn to the middle, as others
   have found.
-- In the lab *Genetic algorithms on bit strings* the best row is always known: the one for the bag is calculated over all choices (dynamic programming). The groups of ECGA
-  have at most six bits, and a bit of BOA depends on at most three others. Of large groups sixty rows are drawn, evenly from the best to the worst.
-- In the lab *Swarm intelligence* the ants use the chance that was measured in the experiment, but they do not turn back half way, as real ones sometimes do.
-  With two places the tubes of the slime mould grow as fast as their flow, and it is proven that only the shortest way is left then. It takes
-  forever, so a way within half a percent counts as the shortest. With more places the growth has a limit.
 - In the lab *Symbolic regression* a formula has found the points when it is closer than 0.01 to every one of them, the usual limit for these tests.
   Whatever is divided by nothing is one, as Koza had it. The numbers 1 and 2 are given, all others have to be built from them.
 - In the lab *Neuroevolution* one look means that one network answers for all points once. A step along the slope is one look too, though
@@ -136,11 +122,6 @@
 - In the lab *Novelty search* a robot makes 80 steps, has five eyes that see at most as far as the maze is wide, and stops a little
   before a wall. The network has four hidden nodes and is not grown, other than in the paper on novelty search, where NEAT makes it. What
   the eyes see is worked out before, for a grid of 128 by 128 places and 128 directions.
-- In the lab *Coevolution* a chase takes at most 90 moves and always begins at the same two places. Small differences between two computers grow
-  in it, so the percentages for hunters and prey can differ by some points from one computer to another. The sorting networks stop at
-  the first one that sorts everything and are not made shorter after that.
-- In the lab *Learning classifier systems* XCS and ZCS follow the published formulas, with boxes in place of patterns of zeros and ones. XCS swallows
-  smaller rules in both of the ways that are described. Rules that are always wrong are of use to it too, but they are not drawn.
 - In the lab *Catastrophic forgetting* the springs of EWC come from the squared slopes of the cost (Fisher), those of the table from their full products.
   Both take the network to be straight near its weights, so they are exact only without hidden neurons. For digits the table is made from 60 examples of each pair.
 - In the lab *Adversarial examples* the pictures have only 8 by 8 dots, so the changes can be seen. The well-known pictures in which nobody sees a
@@ -167,10 +148,6 @@
   their even share of points. The slope of the WGAN penalty is exact and agrees with measured slopes for every
   single number. The game itself is chaotic: the last digits of another processor lead to another game after a
   few hundred steps, on the same computer it is always the same.
-- The transformer is tested on up to 400 sequences that its training never draws, or on the last fifth
-  of a text. An answer counts only if every symbol of it is right. Its slopes agree with measured
-  ones for every single number, and a second, slow version written from the formula gives the same
-  attention. It learns with 4-byte numbers; the weights shown are calculated with 8 bytes.
 - `GET /get_cost_surface?resolution=20&bound=10` also returns `accuracy`: how far the flat triangles
   lie from the true surface. With 20 points per side that is up to 0.28, three times the lowest cost
   of the default data; with 100 points it is 0.01.

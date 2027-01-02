@@ -6,7 +6,6 @@ import numpy as np
 
 from core.losses import cross_entropy, mean_square
 from core.told import equation, line, note
-from labs.digits import SIDE, pictures
 from labs.flat import Flat, Steps, chances
 from labs.lab import (
     Choice,
@@ -25,6 +24,7 @@ from labs.lab import (
     within,
     words,
 )
+from labs.pictures import SIDE, pictures
 
 BOX = (0, 0, 16, 9)
 X = np.linspace(-1, 1, 241)

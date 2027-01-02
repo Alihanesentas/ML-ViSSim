@@ -28,6 +28,9 @@ def test_every_page_is_in_the_list_and_has_a_picture():
         "guide.html",
         "intro.html",
         "gradient-descent.html",
+        # These two only lead to the playground.
+        "maze.html",
+        "attention.html",
     }
     assert {href for href, _ in LINES} == pages | {"playground.html?goal=solve"} | {
         f"lab.html?page={name}" for name in LABS
@@ -79,7 +82,7 @@ def test_the_numbers_on_the_page_are_right():
 def test_every_step_of_the_way_leads_to_an_example_that_is_there():
     way = (WEB_CLIENT / "js" / "core" / "way.js").read_text("utf-8")
     steps = re.findall(r'^  \["([^"]+)", "([^"]+)", "[^"]+", "[^"]+"\],$', way, re.M)
-    assert len(steps) == 10 and "Ten concepts" in PAGE
+    assert len(steps) == 8 and "Eight concepts" in PAGE
     folders = {"index": "surface"}
     for href, example in steps:
         assert href in {line[0] for line in LINES}
@@ -92,7 +95,7 @@ def test_every_step_of_the_way_leads_to_an_example_that_is_there():
     pages = (WEB_CLIENT / "js" / "core" / "pages.js").read_text("utf-8")
     groups = re.findall(r'^  "([^"]+)": \[$', pages, re.M)
     hints = dict(re.findall(r'"([^"]+)": (\d+),', way))
-    assert set(hints) <= set(groups) and all(1 <= int(step) <= 10 for step in hints.values())
+    assert set(hints) <= set(groups) and all(1 <= int(step) <= 8 for step in hints.values())
 
 
 def test_the_line_of_adam_is_a_real_one():
@@ -123,4 +126,4 @@ def test_the_version_on_the_page_is_the_newest_one():
 
 def test_everything_that_others_collected_is_named():
     notices = (WEB_CLIENT.parent / "THIRD_PARTY_NOTICES.md").read_text("utf-8")
-    assert all(name in notices for name in ("Alpaydin", "CC BY 4.0", "TSPLIB", "Hewitt"))
+    assert all(name in notices for name in ("Alpaydin", "CC BY 4.0", "Hewitt"))

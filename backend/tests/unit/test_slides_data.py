@@ -99,12 +99,3 @@ def test_the_noise_ends_in_the_heart():
         return float((heart.away(points) < 0.1).mean())
 
     assert near(path[-1]) > 0.9 > 0.4 > near(path[0])
-
-
-def test_the_ants_come_close_to_the_shortest_tour():
-    kept = KEPT["ants"]
-    assert len(kept["cities"]) == 52 and "52 places" in PAGE
-    for frame in kept["frames"]:
-        assert sorted(frame["tour"][:52]) == list(range(52))
-    first, last = (float(kept["frames"][k]["longer"].split()[0]) for k in (0, -1))
-    assert last < 1 < first

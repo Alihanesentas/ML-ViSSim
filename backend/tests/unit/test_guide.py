@@ -97,12 +97,12 @@ def test_links_inside_the_guide_lead_somewhere_and_words_are_explained_once(guid
     assert len(words) == len(set(words)) and all(words)
 
 
-def test_the_ten_steps_come_in_the_order_of_the_guide(guide):
+def test_the_eight_steps_come_in_the_order_of_the_guide(guide):
     way = (WEB_CLIENT / "js" / "core" / "way.js").read_text("utf-8")
     steps = re.findall(r'^  \["([^"]+)", "([^"]+)", "[^"]+", "[^"]+"\],$', way, re.M)
     parts = [[tuple(one) for one in part["examples"]] for part in guide.parts.values()]
     places = [next(k for k, examples in enumerate(parts) if step in examples) for step in steps]
-    assert len(places) == 10 and places == sorted(places)
+    assert len(places) == 8 and places == sorted(places)
 
 
 def test_the_numbers_of_the_first_chapter_are_right():

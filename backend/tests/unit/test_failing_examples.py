@@ -7,7 +7,7 @@ import pytest
 
 from core.outcome import DIVERGED, PLATEAU, radius
 from labs import LABS
-from labs.endings import closed_loop, ending, moments, until
+from labs.endings import ending, moments, until
 from labs.lab import Choice, Dial
 
 
@@ -53,13 +53,6 @@ def test_factors_that_overflow():
     assert marks(frames, "error", "known entries (training)")[-1] < 0.3
 
 
-def test_digits_with_steps_of_one():
-    frames, _ = play("digits", "Learning rate a hundred times larger")
-    assert marks(frames, "accuracy, in %", "test")[-1] < 15
-    frames, _ = play("digits", method="straight", rate=1)
-    assert marks(frames, "accuracy, in %", "test")[-1] > 90
-
-
 def test_a_flow_that_gets_worse():
     frames, told = play("making", "Learning rate too high")
     likely = marks(frames, "log-likelihood", "training points")
@@ -71,39 +64,9 @@ def test_weight_decay_ends_at_guessing():
     assert marks(frames, "loss")[-1] == pytest.approx(np.log(3), abs=0.01)
 
 
-def test_word_vectors_with_large_steps():
-    frames, _ = play("meaning", "Learning rate fifty times larger")
-    usual, _ = play("meaning", method="skip")
-    solved, all_ = (int(one[-1].scores[0][0].split(" of ")[0]) for one in (frames, usual))
-    assert (solved, all_) == (9, 24)
-    ends = [marks(one, "loss per example")[-1] for one in (frames, usual)]
-    assert ends == pytest.approx([2.6, 1.5], abs=0.05)
-
-
-def test_hopfield_finds_the_negative():
-    frames, _ = play("patterns", "Three quarters of the pixels flipped")
-    usual, _ = play("patterns", method="hopfield")
-    assert frames[-1].scores[0][0] == "0.0 %" and usual[-1].scores[0][0] == "100.0 %"
-    assert marks(frames, "energy")[-1] == marks(usual, "energy")[-1]
-
-
-def test_a_policy_that_decides_too_early():
-    frames, _ = play("bandits", "Learning rate too high")
-    usual, _ = play("bandits", method="gradient")
-    ends = [marks(one, "runs playing the best arm, in %")[-1] for one in (frames, usual)]
-    assert ends[0] < 33 and ends[1] > 75
-
-
 def test_one_mode_is_left():
     frames, _ = play("nearness", "Bandwidth too large")
     assert frames[-1].scores[0] == ("1", "clusters found")
-
-
-def test_a_controller_that_sees_too_late():
-    frames, told = play("balance", "LQR with a delay of 0.12 seconds")
-    assert not told["limit"]["inside"] and radius(closed_loop(3, 0.1)) > 1
-    assert float(frames[-1].scores[0][0].split()[0]) < 1
-    assert radius(closed_loop(0, 0.1)) < 1
 
 
 def test_a_swarm_without_damping():
@@ -121,13 +84,6 @@ def test_a_filter_that_ignores_what_it_sees():
     frames, _ = play("tracking", "An overconfident filter")
     own, plain = (float(one[0]) for one in frames[-1].scores)
     assert own > 2 * plain
-
-
-def test_values_that_never_settle():
-    frames, told = play("world", "Learning rate above one")
-    now, lines = marks(frames, "expected return", "now"), frames[-1].marks["expected return"]
-    assert now[-1] < lines["random policy"] and not told["limit"]["inside"]
-    assert told["limit"]["most"] == pytest.approx(2 / 1.95, rel=0.02)
 
 
 def test_a_recurrent_network_that_learns_nothing():

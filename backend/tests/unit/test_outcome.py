@@ -8,7 +8,7 @@ import pytest
 from core import outcome
 from core.outcome import Diverged, Watched, collapsed, judged, radius, stable_leapfrog, stable_rate
 from labs import LABS
-from labs.endings import LIMITS, WATCHED, closed_loop, ending, moments, until
+from labs.endings import LIMITS, WATCHED, ending, moments, until
 from labs.lab import Choice, Dial, Frame, dots
 
 COST = Watched("cost", None, "the cost")
@@ -151,19 +151,6 @@ def test_the_swarm_turns_where_poli_says(inertia):
     edge = 24 * (1 - inertia**2) / (7 - 5 * inertia) / 2
     assert radius(moments(inertia, 0.999 * edge, 0.999 * edge)) < 1
     assert radius(moments(inertia, 1.001 * edge, 1.001 * edge)) > 1
-
-
-def test_the_controller_stands_as_long_as_the_spectral_radius_is_below_one():
-    from labs.balance import Driver, ride
-
-    for late in range(6):
-        edge = radius(closed_loop(late, 0.1))
-        _, told = run_of("balance", "formula", late=late)
-        assert told["limit"]["inside"] == (edge < 1)
-        # A pole that is hardly tilted comes back, or the tilt grows.
-        start = np.array([[0.0], [0.0], [1e-6], [0.0]])
-        path, _ = ride(Driver(), start, 8.0, late)
-        assert (abs(path[-1, 2, 0]) < 1e-6) == (edge < 1), late
 
 
 def test_every_watched_number_is_there():

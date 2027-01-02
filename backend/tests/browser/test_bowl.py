@@ -2,8 +2,7 @@
 
 import pytest
 from playwright.sync_api import expect
-from test_flow import comes_to_rest
-from test_page import address, browser, page, ready, shows  # noqa: F401
+from test_page import address, browser, comes_to_rest, page, ready, shows  # noqa: F401
 
 
 def test_the_bowl_is_the_one_of_the_formula(page):  # noqa: F811

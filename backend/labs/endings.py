@@ -35,13 +35,7 @@ SEARCH = Watched(
     near=6,
     best="0 is the minimum",
 )
-ACCURACY = Watched("accuracy, in %", "training", "the training accuracy", low=False)
 TESTED = Watched("test accuracy, in %", "this method", "the test accuracy", low=False)
-FAILS = Watched("test cases the best network fails", None, "the number of failed tests", goal=0)
-RETURN = Watched(
-    "expected return", "now", "the expected return", low=False, near=0.02, best_line="optimal"
-)
-TUBES = Watched("tubes left", None, "the number of tubes")
 
 # The number that is judged, by the name of the lab, or of the lab and one of its methods.
 WATCHED = {
@@ -57,11 +51,7 @@ WATCHED = {
     "memory": Watched("error", "training", "the training error"),
     "making/flow": Watched("log-likelihood", "training points", "the log-likelihood", low=False),
     "making/vae": Watched("loss per point (ELBO)", "together", LOSS),
-    "patterns/boltzmann": Watched("reconstruction error", None, "the reconstruction error"),
     "tables": Watched("error", "known entries (training)", "the training error"),
-    "genes": Watched(
-        "percent of the optimum", "best so far", "the best fitness", low=False, goal=100
-    ),
     "formula": Watched(
         "error (log)",
         "best",
@@ -78,37 +68,15 @@ WATCHED = {
     "newness": Watched(
         "smallest distance to the goal so far", None, "the smallest distance", goal=0, near=0.03
     ),
-    "arms/foes": FAILS,
-    "arms/store": FAILS,
-    "arms/sample": FAILS,
-    "arms/all": FAILS,
-    "arms/chance": FAILS,
-    "rules": Watched("accuracy over the plane, in %", None, "the accuracy", low=False),
-    "ants": Watched(
-        "above the best known, in %", "best so far", "the best tour", goal=0, near=0.01
-    ),
-    "ants/system": Watched(
-        "above the best known, in %", "best ant so far", "the best tour", goal=0, near=0.01
-    ),
-    "ants/colony": Watched(
-        "above the best known, in %", "best ant so far", "the best tour", goal=0, near=0.01
-    ),
-    "ants/limits": Watched(
-        "above the best known, in %", "best ant so far", "the best tour", goal=0, near=0.01
-    ),
     "offspring": SEARCH,
     "swarms": SEARCH,
     "zoo": SEARCH,
-    "together/slime": TUBES,
-    "world": RETURN,
     "ties/convolution": Watched("loss", None, LOSS),
     "ties/spreading": Watched("largest change", None, "the largest change", goal=0, near=1e-3),
     "ties/importance": Watched("change per step", None, "the change per step", goal=0, near=1e-3),
     "sampling": Watched("misplaced samples, in %", None, "the share of misplaced samples"),
     "alike": Watched("cost", None, "the cost"),
     "teacher": TESTED,
-    "digits": ACCURACY,
-    "meaning": Watched("loss per example", None, LOSS),
 }
 
 
@@ -229,45 +197,6 @@ def _swarm(s):
     )
 
 
-def closed_loop(late: int, tip: float) -> np.ndarray:
-    """One step of cart, pole and controller around the upright pole, as a matrix. The controller sees
-    what was `late` steps ago, so the states since then belong to the state."""
-    from labs.balance import gains, moved
-
-    small, size = 1e-6, 4 * (late + 1)
-
-    def slope(way, push=0.0):
-        return (np.array(moved(way, push, tip)) - np.array(moved(-way, -push, tip))) / (2 * small)
-
-    whole = np.eye(size, k=-4)
-    whole[:4, :4] = np.stack([slope(one) for one in small * np.eye(4)], axis=1)
-    whole[:4, -4:] -= np.outer(slope(np.zeros(4), small), gains())
-    return whole
-
-
-def _standing(s):
-    return limit(
-        "ρ(A) < 1",
-        1,
-        "ρ",
-        radius(closed_loop(s.late, s.tip)),
-        "A is the linearized step of cart, pole and controller around the upright position, with the delay.",
-    )
-
-
-def _table(s):
-    from labs.world import LATER
-
-    return limit(
-        "α < 2/(1 + γ)",
-        2 / (1 + LATER),
-        "α",
-        s.rate,
-        f"Up to there an update never makes the largest error larger, γ = {LATER:g}.",
-        "Contraction for",
-    )
-
-
 def _lorenz(s):
     return limit(
         "ρ < σ(σ + β + 3)/(σ − β − 1)",
@@ -286,9 +215,6 @@ LIMITS: dict[str, Callable[[SimpleNamespace], dict]] = {
     "sampling/rolling": _leapfrog,
     "swarms/flock": _swarm,
     "swarms/ring": _swarm,
-    "balance/formula": _standing,
-    "world/double_q": _table,
-    "world/dyna": _table,
     "chaos/law": _lorenz,
     "chaos/echo": _lorenz,
     "chaos/powers": _lorenz,

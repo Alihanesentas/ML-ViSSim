@@ -9,7 +9,6 @@ from test_page import SEEN, address, alone, browser  # noqa: F401
 PAGES = {
     "index.html": 2,
     "race.html": 1,
-    "maze.html": 1,
     "network.html": 2,
     "diffusion.html": 1,
     "clusters.html": 1,

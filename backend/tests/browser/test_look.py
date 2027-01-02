@@ -47,7 +47,7 @@ def test_a_button_changes_the_look_and_the_choice_stays(browser, address, place,
     assert lightness(page.evaluate(BACKGROUND)) > 200
     if picture:
         assert page.evaluate(LIGHT, picture) > 150
-    page.goto(alone(f"{address}maze.html"))
+    page.goto(alone(f"{address}clusters.html"))
     assert lightness(page.evaluate(BACKGROUND)) > 200
     page.get_by_role("button", name="Light theme").click()
     assert lightness(page.evaluate(BACKGROUND)) < 40

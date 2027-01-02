@@ -41,7 +41,7 @@ SENSITIVE = {
     "physics.html",
     "playground.html",
     "playground.html?goal=solve",
-    *(f"lab.html?page={name}" for name in "ants curves dimensions family front making".split()),
+    *(f"lab.html?page={name}" for name in "curves dimensions family front making".split()),
 }
 # The first page has to load Python. A slow computer takes its time.
 PATIENCE = 120_000
@@ -264,7 +264,6 @@ OWN = {
         ("begin_diffusion", {"shape": "text", "text": "HI"}),
         ("gan_choices", None),
         ("train_algorithms", {"epochs": 10, "layers": [4]}),
-        ("attention_choices", None),
         ("read_rule", {"rule": "theta -= lr * grad", "settings": {"lr": 0.2}}),
         (
             "read_function",
@@ -277,8 +276,6 @@ OWN = {
         ),
         ("train_network", {"epochs": 20}),
         ("train_splits", {"epochs": 20, "layers": [6]}),
-        ("maze_choices", None),
-        ("train_agent", {"rules": ["q", "sarsa", "expected"], "slip": 0.1, "episodes": 100}),
         ("run_simulation", WALK | {"start": "here"}),
         ("search_hyperparameter", {"model": "decision_tree", "data_id": "default_data"}),
         ("search_trial", OWN | {"test": {"folds": 5, "rounds": 1, "starts": 1}}),
@@ -349,22 +346,6 @@ def test_the_page_of_the_whole_network(page, site):
     page.locator("#view label:has([name=show][value=split])").click()
     expect(page.locator("#scores div")).to_have_count(4, timeout=60000)
     expect(page.locator("#message")).to_be_empty()
-
-
-def test_the_page_of_the_learning_agent(page, site):
-    loaded = []
-    page.on("request", lambda request: loaded.append(request.url))
-    page.goto(alone(f"{site}maze.html"))
-    options = page.locator("#example option:not([disabled])")
-    for example in [None, *range(options.count())]:
-        if example is not None:
-            page.select_option("#example", str(example))
-        page.wait_for_function(
-            "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
-        )
-        expect(page.locator("#message")).to_be_empty()
-    # It needs no more than the first page.
-    assert not any("scipy" in url or "scikit" in url for url in loaded)
 
 
 def test_the_page_with_several_surfaces(page, site):
@@ -505,40 +486,6 @@ def test_the_page_of_the_two_rivals(page, site):
     for pair, wanted in zip(losses, right[0], strict=True):
         assert pair == pytest.approx(wanted, abs=1e-2)
     assert distances == pytest.approx(right[1], rel=1e-2)
-    assert not any("scipy" in url or "scikit" in url for url in loaded)
-
-
-def test_the_page_of_attention(page, site):
-    loaded = []
-    page.on("request", lambda request: loaded.append(request.url))
-    page.goto(alone(f"{site}attention.html"))
-    page.wait_for_function(
-        "!document.body.hasAttribute('aria-busy') && document.querySelector('#scores strong')"
-    )
-    expect(page.locator("#message")).to_be_empty()
-    # The same training as with a server, cut into other pieces.
-    plan = {"length": 4, "symbols": 5, "steps": 40, "layers": 2, "network": True}
-    client = create_app().test_client()
-
-    def here(path, body):
-        status, content = ask(page, path, body)
-        assert status == 200, content
-        return content
-
-    def there(path, body):
-        return client.post(path, json=body).get_json()
-
-    ends = []
-    for send in (here, there):
-        job, loss = send("train_attention", plan), []
-        while job["state"] == "running":
-            job = send("continue_attention", {"id": job["id"], "since": len(loss)})
-            loss += job["loss"]
-        ends.append((job["state"], job["examples"], loss))
-    (state, examples, loss), right = ends
-    assert (state, examples) == right[:2]
-    # It learns with 4-byte numbers, so the last digits depend on the processor.
-    assert loss == pytest.approx(right[2], rel=1e-2)
     assert not any("scipy" in url or "scikit" in url for url in loaded)
 
 

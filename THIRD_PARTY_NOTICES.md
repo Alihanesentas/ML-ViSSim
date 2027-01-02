@@ -18,8 +18,7 @@ All other data is made by the app itself, by chance and from a seed.
 
 | Data | Where | From | Terms |
 |---|---|---|---|
-| 1797 handwritten digits of 8 × 8 dots | *Digit recognition (CNN)* and five more pages, in `backend/services/data/digits.npz`. Only the file format is another one | E. Alpaydin and C. Kaynak (1998), [Optical Recognition of Handwritten Digits](https://doi.org/10.24432/C50P49), UCI Machine Learning Repository | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app divides the values by 16 and shuffles the rows |
-| 52 places in Berlin | *Ant colony optimization (TSP)*, in `backend/labs/ants.py` | `berlin52` by M. Grötschel in [TSPLIB](https://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/), collected by G. Reinelt | The library states none |
+| 1797 handwritten digits of 8 × 8 dots | *Adversarial examples* and other pages, in `backend/services/data/digits.npz`. Only the file format is another one | E. Alpaydin and C. Kaynak (1998), [Optical Recognition of Handwritten Digits](https://doi.org/10.24432/C50P49), UCI Machine Learning Repository | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app divides the values by 16 and shuffles the rows |
 | Furs of hares and lynx, 1900 to 1920 | *Equation discovery (SINDy)*, in `backend/labs/law.py` | Records of the Hudson's Bay Company after C. G. Hewitt, *The Conservation of the Wild Life of Canada* (1921), as in a [case study of Stan](https://mc-stan.org/learn-stan/case-studies/lotka-volterra-predator-prey.html) | Counts from 1921. Nothing else was taken from the study |
 
 ## Loaded, but not in this repository
