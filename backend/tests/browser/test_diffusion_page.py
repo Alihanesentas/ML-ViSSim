@@ -204,7 +204,9 @@ def test_the_examples_show_what_they_say(page, example, says):
 
 def test_keys_step_through_the_walk(page):
     go_to(page, 10)
-    page.locator("#facts").click()
+    # A click beside the charts. In a chart the arrow keys follow its own axis, here t.
+    page.locator("#facts").click(position={"x": 4, "y": 4})
+    expect(page.locator("#now")).to_contain_text("t = 30 ")
     page.keyboard.press("ArrowRight")
     expect(page.locator("#now")).to_contain_text("t = 29 ")
     page.keyboard.press("r")
