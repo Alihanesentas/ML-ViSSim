@@ -213,6 +213,39 @@ DRAWN = "(k) => document.querySelectorAll('.picture')[k].querySelector('canvas')
 LIVE = [0, 1, 2, 3, 4, 5, 7, 8]
 
 
+# The part of the pixels that look different from a picture before, and where they lie.
+UNLIKE = """async ([k, url]) => {
+    const canvas = document.querySelectorAll('.picture')[k].querySelector('canvas');
+    const { width, height } = canvas, before = new Image();
+    before.src = url;
+    await before.decode();
+    const pixels = (one) => {
+        const pen = new OffscreenCanvas(width, height).getContext('2d');
+        pen.drawImage(one, 0, 0);
+        return pen.getImageData(0, 0, width, height).data;
+    };
+    const a = pixels(before), b = pixels(canvas), x = [], y = [];
+    for (let i = 0; i < a.length; i += 4) {
+        if ([0, 1, 2, 3].every((j) => Math.abs(a[i + j] - b[i + j]) <= 48)) continue;
+        x.push((i / 4) % width);
+        y.push(Math.floor(i / 4 / width));
+    }
+    const ends = (all) => all.reduce(([a, b], v) => [Math.min(a, v), Math.max(b, v)], [1e9, 0]);
+    return { share: x.length / width / height, across: ends(x), down: ends(y) };
+}"""
+
+
+def looks_like(page, part, before):
+    """Waits until a picture looks as it did before. A browser may draw the edges of the dots with
+    another shade the next time, so the two are not always the same file."""
+    for _ in range(50):
+        found = page.evaluate(UNLIKE, [part, before])
+        if found["share"] < 0.001:
+            return
+        page.wait_for_timeout(200)
+    raise AssertionError(f"The picture is another one: {found}")
+
+
 def drawn_anew(page, part, *before):
     """The picture, as soon as it is none of those before. A slow machine draws it later."""
     page.wait_for_function(f"([k, old]) => !old.includes(({DRAWN})(k))", arg=[part, before])
@@ -239,14 +272,15 @@ def test_a_picture_is_turned_and_brought_nearer(open_at, part):
     page.mouse.up()
     expect(back).to_be_visible()
     turned = drawn_anew(page, part, front)
+    assert page.evaluate(UNLIKE, [part, front])["share"] > 0.01
     page.mouse.wheel(0, -200)
     drawn_anew(page, part, front, turned)
-    # The slide stays, and the front view is exactly the picture from before.
+    # The slide stays, and the front view is the picture from before.
     rests(page, part)
     back.click()
     expect(back).to_be_hidden()
     page.mouse.move(5, 300)
-    page.wait_for_function(f"([k, front]) => ({DRAWN})(k) === front", arg=[part, front])
+    looks_like(page, part, front)
 
 
 def test_the_surface_is_held_with_the_mouse_and_the_keys(open_at):
