@@ -60,6 +60,62 @@ with sync_playwright() as p:
         sys.path.insert(0, str(root / "backend")); os.chdir(root / "backend"); import json
         from tests.unit import record_slides as r
         r.HEART = {"shape": what[6:]}; d = r.noise(); print("CHECK", what, d["trained"]); put(what + ".json", json.dumps(d).encode())
+    elif what == "pace-hands":
+        import re as _re
+        HANDLE = _re.search(r'HANDLE = """(.*?)"""', (root / "backend/tests/browser/test_intro_live.py").read_text(), _re.S)[1]
+        g = open_(412, 780, motion="no-preference", touch=True, sharp=2.6); c = g.context.new_cdp_session(g)
+        START = "() => { window.gaps = []; let last = performance.now(); window.on = true; const t = (ms) => { gaps.push(ms - last); last = ms; if (on) requestAnimationFrame(t); }; requestAnimationFrame(t); }"
+        STOP = "() => { on = false; const s = gaps.slice(1).sort((a, b) => a - b); return `frames ${s.length} middle ${s[s.length >> 1].toFixed(1)} ms, slowest tenth ${s[Math.floor(s.length * .9)].toFixed(1)} ms, worst ${s.at(-1).toFixed(0)} ms`; }"
+        f = lambda kind, *xs: c.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": q, "y": w} for q, w in xs]})
+        for k in (1, 3, 5, 8, 2, 7):
+            c.send("Emulation.setCPUThrottlingRate", {"rate": 1}); g.evaluate("(k) => document.querySelectorAll('#marks button')[k].click()", k); g.wait_for_timeout(1500)
+            if k == 3: g.locator("input[value=means] + span").click()
+            g.wait_for_timeout(8500)
+            if k in (2, 7):
+                b_ = g.locator(".picture").nth(k).bounding_box(); c.send("Emulation.setCPUThrottlingRate", {"rate": 4}); g.touchscreen.tap(b_["x"] + 250, b_["y"] + 230); g.evaluate(START); g.wait_for_timeout(3500); print("CHECK after a tap", k, g.evaluate(STOP)); continue
+            x, y = g.evaluate(HANDLE, k); c.send("Emulation.setCPUThrottlingRate", {"rate": 4}); f("touchStart", (x, y)); g.wait_for_timeout(300); g.evaluate(START)
+            for n in range(60): f("touchMove", (x - n, y + 40 * ((n % 20) / 20))); g.wait_for_timeout(16)
+            print("CHECK drag", k, g.evaluate(STOP)); f("touchEnd"); g.evaluate(START); g.wait_for_timeout(2500); print("CHECK after", k, g.evaluate(STOP))
+    elif what.startswith("film-hands"):
+        import re as _re
+        HANDLE = _re.search(r'HANDLE = """(.*?)"""', (root / "backend/tests/browser/test_intro_live.py").read_text(), _re.S)[1]
+        small = "phone" in what; size = (412, 780) if small else (1280, 760)
+        g = open_(*size, motion="no-preference", touch=small, sharp=1, record_video_dir="/tmp/v", record_video_size={"width": size[0], "height": size[1]})
+        # The film shows where the pointer is.
+        g.evaluate("""() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;z-index:99;width:22px;height:22px;margin:-11px;border-radius:50%;border:2px solid #fff;background:rgb(255 255 255/.25);pointer-events:none;left:-50px;top:0;box-shadow:0 0 0 1px #0008'; document.body.append(d);
+          const at = (e) => { if (!e.isTrusted) return; d.style.left = e.clientX + 'px'; d.style.top = e.clientY + 'px'; }; for (const n of ['pointermove', 'pointerdown']) addEventListener(n, at, true);
+          addEventListener('pointerdown', () => { d.style.background = 'rgb(255 255 255/.8)'; }, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { d.style.background = 'rgb(255 255 255/.25)'; }, true); }""")
+        c = g.context.new_cdp_session(g); f = lambda kind, *xs: c.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": q, "y": w} for q, w in xs]})
+        last = [size[0] * .6, size[1] * .5]
+        def press(k, r, d):
+            b_ = g.locator(".picture").nth(k).bounding_box(); x, y = b_["x"] + b_["width"] * r, b_["y"] + b_["height"] * d
+            if small: g.touchscreen.tap(x, y)
+            else: g.mouse.move(x, y, steps=18); g.wait_for_timeout(150); g.mouse.down(); g.wait_for_timeout(80); g.mouse.up()
+        def drag(k, *ways):
+            x, y = g.evaluate(HANDLE, k)
+            if small: f("touchStart", (x, y)); g.wait_for_timeout(260)
+            else: g.mouse.move(x, y, steps=18); g.wait_for_timeout(150); g.mouse.down()
+            for dx, dy in ways:
+                for n in range(1, 31):
+                    a, b2 = x + dx * n / 30, y + dy * n / 30
+                    f("touchMove", (a, b2)) if small else g.mouse.move(a, b2); g.wait_for_timeout(22)
+                x, y = x + dx, y + dy
+            f("touchEnd") if small else g.mouse.up()
+        def turn(): swipe(g, 250, 14) if small else g.keyboard.press("ArrowRight"); 
+        def skip(k): g.wait_for_timeout(700); g.evaluate("() => { const b = document.getElementById('time'); b.value = 1000; b.dispatchEvent(new Event('input')); }"); g.wait_for_timeout(300)
+        h = .6 if small else 1
+        press(0, .52, .5); g.wait_for_timeout(5000); turn(); skip(1)
+        drag(1, (0, 130 * h), (-60 * h, -230 * h), (20, 60)); g.wait_for_timeout(900); turn(); skip(2)
+        press(2, .36, .6); g.wait_for_timeout(3300); press(2, .62, .3); g.wait_for_timeout(4200); turn(); skip(3)
+        press(3, .45, .62); g.wait_for_timeout(4500); g.locator("input[value=means] + span").click(); g.wait_for_timeout(300); skip(3); drag(3, (-180 * h, 130 * h)); g.wait_for_timeout(4200); turn(); skip(4)
+        if small: press(4, .55, .45)
+        else:
+            b_ = g.locator(".picture").nth(4).bounding_box()
+            for n in range(50): g.mouse.move(b_["x"] + b_["width"] * (.3 + n * .009), b_["y"] + b_["height"] * (.42 + n * .004)); g.wait_for_timeout(40)
+        g.wait_for_timeout(1500); turn(); skip(5)
+        drag(5, (0, 120 * h), (0, -200 * h), (-10, 60)); g.wait_for_timeout(900); turn(); g.wait_for_timeout(1800); turn(); g.wait_for_timeout(1500)
+        press(7, .3, .35); g.wait_for_timeout(7000); turn(); skip(8)
+        drag(8, (-150 * h, -60 * h)); g.wait_for_timeout(6500); done(what[5:] + ".mp4", g)
     elif what.startswith("hands"):
         import re as _re
         HANDLE = _re.search(r'HANDLE = """(.*?)"""', (root / "backend/tests/browser/test_intro_live.py").read_text(), _re.S)[1]
