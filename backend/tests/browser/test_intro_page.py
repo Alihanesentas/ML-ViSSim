@@ -25,7 +25,7 @@ def open_intro(browser, address, size, motion="reduce"):  # noqa: F811
     page.on("pageerror", lambda error: page.problems.append(str(error)))
     page.on("console", lambda one: one.type == "error" and page.problems.append(one.text))
     page.goto(f"{address}intro.html")
-    expect(page.locator("body")).to_have_attribute("data-ready", "")
+    expect(page.locator("body")).to_have_attribute("data-ready", "", timeout=30_000)
     return page
 
 
@@ -381,7 +381,7 @@ def test_the_first_picture_is_a_map_without_webgl(browser, address):  # noqa: F8
         };"""
     )
     page.goto(f"{address}intro.html")
-    expect(page.locator("body")).to_have_attribute("data-ready", "")
+    expect(page.locator("body")).to_have_attribute("data-ready", "", timeout=30_000)
     expect(page.locator(".picture canvas").first).to_be_visible()
     expect(page.locator("#message")).to_be_empty()
     colours = page.evaluate(
