@@ -283,7 +283,7 @@ function showCost(step) {
     x: { title: epochs ? "Epoch" : "Step", range: [0, Math.max(...all.map(({ run }) => at(run, run.steps)), 1e-9)] }, y: { title: "Cost", log },
     lines: all.map(({ run }, i) => ({ name: LETTERS[i], color: `var(${COLORS[i]})`, points: run.cost.map((cost, k) => [at(run, k), cost]) })),
     dots: all.map(({ run }, i) => { const k = Math.min(step, run.steps); return { points: [[at(run, k), run.cost[k]]], color: `var(${COLORS[i]})`, radius: 4.5 }; }),
-    cursor: epochs ? undefined : step, tooltip: true, time: epochs ? undefined : lead(Array.from({ length: state.shown.last + 1 }, (_, k) => k)),
+    cursor: epochs ? undefined : step, tooltip: true, time: epochs ? undefined : chartSteps(Array.from({ length: state.shown.last + 1 }, (_, k) => k)),
   });
 }
 
@@ -331,7 +331,7 @@ function play(on) {
 }
 
 const jump = (step) => { play(false); setTime(step); };
-const lead = chartTime({ state, play, setFrame: setTime, now: () => [state.time], run: () => state.shown });
+const chartSteps = chartTime({ state, play, setFrame: setTime, now: () => [state.time], run: () => state.shown });
 
 // ---- Settings
 
