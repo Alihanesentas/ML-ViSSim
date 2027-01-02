@@ -124,6 +124,8 @@ playground ends after at most 1500 steps, from both starts of NIST: *found* mean
 
 | What | With what | Test in `backend/tests/unit` |
 | --- | --- | --- |
+| <a id="algorithm-bruteforce"></a>Grid search: points, costs and best grid point on Rosenbrock's surface | `scipy.optimize.brute` without polishing | `test_search_accuracy.py::test_grid_against_scipy` |
+| <a id="algorithm-randomsearch"></a>Random search: one-step probabilities on a spherical quadratic | the noncentral chi-square CDF in SciPy | `test_search_accuracy.py::test_random_search_against_noncentral_chi_square` |
 | Cost, slope and curvature of the models with data | 60 digits (`decimal`), fractions | `test_exact.py::test_every_step_is_measured_exactly` |
 | Lowest point of the neuron | scan and Nelder–Mead of SciPy | `test_lowest_point.py::test_one_neuron` |
 | Lowest point of two terms, also with a robust error or an L1 penalty | `least_squares` of SciPy, KKT conditions, `ElasticNet` | `test_lowest_point.py::test_two_terms` |
@@ -235,6 +237,8 @@ Counts by hand, promises that must hold, and the same calculation done a second 
 
 | What | How | Test in `backend/tests/unit` |
 | --- | --- | --- |
+| <a id="algorithm-ownrule"></a>Custom rule: a time-dependent update with memory | six steps in exact fractions on Rosenbrock's surface | `test_search_accuracy.py::test_typed_rule_against_fractions` |
+| <a id="lab-world-tree-search"></a>Tree search: one rollout into a pit and the optimal return without slip | discounted rewards on a three-move and an eight-move path | `test_search_accuracy.py::test_tree_rollout_and_optimum` |
 | Evolutionary algorithms: the rule of one fifth | the share of better children it has to hold | `test_offspring_lab.py::test_one_fifth_of_the_children_are_better` |
 | Evolutionary algorithms: JADE | how far its settings may move at most | `test_offspring_lab.py::test_jade_remembers_what_worked` |
 | <a id="lab-offspring-clones"></a>Evolutionary algorithms: the immune system | the best copies change least, as published | `test_offspring_lab.py::test_the_best_clones_change_least` |
@@ -299,14 +303,12 @@ Counts by hand, promises that must hold, and the same calculation done a second 
 
 | What | What is known |
 | --- | --- |
-| <a id="algorithm-bruteforce"></a>Brute force, random search, own rule | simple enough to be tested by their promises: it never climbs, a typed rule walks like the built-in one |
 | Bayesian optimisation: which place is chosen | the guess and the doubt are checked, the choice from fixed places is a decision of this app |
 | Plans for the learning rate | the shapes are our own; only their range and direction are tested |
 | The moves of t-SNE and UMAP on the plane | the chances, the ties and the curve are checked, the picture is not. UMAP pushes every pair instead of a few that are drawn, so it differs from the published program on purpose |
 | How a self-organizing map begins and how fast it draws in | each step is checked, but the plan from half a side to 0.4 ties is our own |
 | Which picture a Hopfield network ends in | the ties are checked and the energy only falls, but the known pictures are drawn and not random, so no formula says how many fit |
 | Learning of the Boltzmann machine | contrastive divergence is no exact slope. Energy and chances are checked, not the way it learns |
-| <a id="lab-world-tree-search"></a>Tree search in the lab *world* | the tests ask whether it reaches the goal, on ground that slips and on ground that does not |
 | Graph network, full and straight network for digits | slopes come from the same tested rules; what they learn has no reference |
 | What trained networks end with | it depends on the seed. Slopes and steps are checked, the end is not comparable with another program |
 | Built-in tables | where they come from is in THIRD_PARTY_NOTICES.md. The 52 places in Berlin were compared with a published copy once, by hand. No test looks at the others |

@@ -23,6 +23,12 @@ LINES = Path(__file__).parents[3] / "frontend" / "js" / "core" / "references.js"
 
 # Comparisons with something outside the app that have a test of their own: what, with what, where.
 ELSEWHERE = [
+    ("Grid search: points, costs and best grid point on Rosenbrock's surface",
+     "`scipy.optimize.brute` without polishing",
+     "test_search_accuracy.py::test_grid_against_scipy", ("algorithm BruteForce",)),
+    ("Random search: one-step probabilities on a spherical quadratic",
+     "the noncentral chi-square CDF in SciPy",
+     "test_search_accuracy.py::test_random_search_against_noncentral_chi_square", ("algorithm RandomSearch",)),
     ("Cost, slope and curvature of the models with data", "60 digits (`decimal`), fractions",
      "test_exact.py::test_every_step_is_measured_exactly", ("model neuron", "model curve_regression")),
     ("Lowest point of the neuron", "scan and Nelder–Mead of SciPy",
@@ -350,6 +356,12 @@ ELSEWHERE = [
 
 # Counts by hand, promises, and the same calculation done a second way: nothing comes from outside.
 INSIDE = [
+    ("Custom rule: a time-dependent update with memory",
+     "six steps in exact fractions on Rosenbrock's surface",
+     "test_search_accuracy.py::test_typed_rule_against_fractions", ("algorithm OwnRule",)),
+    ("Tree search: one rollout into a pit and the optimal return without slip",
+     "discounted rewards on a three-move and an eight-move path",
+     "test_search_accuracy.py::test_tree_rollout_and_optimum", ("lab world tree_search",)),
     ("Evolutionary algorithms: the rule of one fifth",
      "the share of better children it has to hold",
      "test_offspring_lab.py::test_one_fifth_of_the_children_are_better",
@@ -588,9 +600,6 @@ INSIDE = [
 
 # What has no reference from outside, and what is known about it all the same.
 OPEN = [
-    ("Brute force, random search, own rule",
-     "simple enough to be tested by their promises: it never climbs, a typed rule walks like the built-in one",
-     tuple(f"algorithm {n}" for n in ("BruteForce", "RandomSearch", "OwnRule"))),
     ("Bayesian optimisation: which place is chosen",
      "the guess and the doubt are checked, the choice from fixed places is a decision of this app", ()),
     ("Plans for the learning rate", "the shapes are our own; only their range and direction are tested", ()),
@@ -604,9 +613,6 @@ OPEN = [
      "says how many fit", ()),
     ("Learning of the Boltzmann machine",
      "contrastive divergence is no exact slope. Energy and chances are checked, not the way it learns", ()),
-    ("Tree search in the lab *world*",
-     "the tests ask whether it reaches the goal, on ground that slips and on ground that does not",
-     ("lab world tree_search",)),
     ("Graph network, full and straight network for digits",
      "slopes come from the same tested rules; what they learn has no reference",
      ("lab ties convolution", "lab digits full", "lab digits straight")),
@@ -619,12 +625,7 @@ OPEN = [
 ]  # fmt: skip
 
 # What the line on the page of the app says about those of them that a person can choose.
-UNCHECKED = {
-    "algorithm BruteForce": "It tries every place of a grid, and the tests only ask that it misses none.",
-    "algorithm RandomSearch": "The tests only ask that it never climbs and that its seed repeats it.",
-    "algorithm OwnRule": "It is your own rule. The built-in rules, typed in, walk as they do on their own.",
-    "lab world tree_search": "The tests only ask whether it reaches the goal.",
-}
+UNCHECKED = {}
 
 CONVENTIONS = [
     "The cost of a line is the mean of ½ (prediction − y)², so it is the sum of squares divided by 2 n.",
