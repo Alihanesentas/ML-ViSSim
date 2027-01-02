@@ -28,6 +28,7 @@ import { drawMaps } from "./map.js";
 import { Palette } from "./palette.js";
 import { LEAST, changes, plain, sheetFrom, sheetOf } from "./sheet.js";
 import { textOfExcel } from "./xlsx.js";
+import { branches } from "./branches.js";
 import { Journal, markOf, planOfExperiment } from "./journal.js";
 import { alone, begin, fitting, forTable, grounded, layOut, showLab, showSheet, showWay, stepLab, unfolded, visit } from "./lab.js";
 import { phone } from "../screens/phone.js";
@@ -1514,6 +1515,7 @@ const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
 begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, addAlgorithm, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, refresh: () => { if (state.result && state.ground === "none" && grounded()) update(); }, asked: (earlier) => (earlier ? asked(state.earlier.plan) : state.asked ?? asked(state.plan)), remember, stepIn, takeBack, acts: { journal: new Journal(), reopen, fitting: useExample, plan: () => state.plan, algorithm: (name) => state.catalog.algorithms.find((one) => one.name === name), search: useSearch, addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet, goTo: (step) => { play(false); setTime(step); } }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
 connect();
+if (!alone) branches($("example-text"), state, asked, restore);
 // The page list leads here twice: to the models, and to the equations.
 const picked = new URLSearchParams(location.search).get("example"), fits = called && fitting(whole), first = fits ? EXAMPLES.findIndex(([name]) => name === fits) : picked && EXAMPLES[picked] ? Number(picked) : new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;
 const readFailure = alone ? null : failureLab($("example-text"), (name, plan, goal) => replaced(name, planOf(plan), goal));
