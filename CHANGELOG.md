@@ -26,6 +26,22 @@ This version also brings everything listed under 0.4.0, which had no release of 
 - **Colours of values in the lab:** the projection of the rows by *y* and the outlier scores have the spectrum and its scale beside the picture.
 - **Saving a chart:** pointing at it brings **CSV** for its numbers in full and **SVG** for the picture.
 - **Equations in the lab on a phone:** the formula and the whole bar of the time are seen again. Another rule for the rows of the page had won.
+- **Linked views in every simulation:** a chart reads all its lines at the step under the pointer, and a click or the arrow keys go there. A line of the
+  equations rings the point, the cluster or the neuron that it is about, and the other way round. The equations can stand beside the picture.
+- **Control of the time:** a run plays backwards, a part of it is repeated, and marks on the bar lead to its moments, such as the lowest validation loss or
+  the step where a cost begins to grow. Changes are undone and done again. The last runs stand in a list with what was changed and how they ended, and the
+  chart shows the run before in a pale line.
+- **Sensitivity of a result:** a new tab beside the charts of the simulations runs a setting over its whole range and draws how the result depends on it. Other seeds show
+  how much of that is chance. **All settings** compares how much each one changes the result. A click on a point uses its value.
+- **How a run has ended:** every search and training among the simulations says whether it has converged, is still moving, oscillates, is stuck or has
+  diverged, with the number that shows it. Where theory knows a limit, it stands beside it with its formula.
+- **Beyond the sliders:** the number beside a slider takes values beyond its range, so learning rates, step sizes and noise can be set where a method
+  fails. A refused value says the limit and why.
+- **Experiments that fail:** 17 new examples fail on purpose, from boosting with a learning rate above two to an overconfident Kalman filter.
+- **Inspect a place:** in eight simulations **Inspect** shows how the value at a place of one's choice was calculated at the present step. Lines open into
+  the numbers behind them, and the equations follow when the step changes.
+- **Rows of the whole table:** simulations that use only some rows of a table took the first ones. Now they take them evenly from the whole table and say how
+  many they use. **Noise** now also moves the rows of the groups.
 
 ## 0.4.0
 
