@@ -222,6 +222,26 @@ def nearest(places, x, y) -> int:
     return int(((np.asarray(places, float)[:, :2] - (x, y)) ** 2).sum(axis=1).argmin())
 
 
+def numbers_of(frames: list[Frame], broke: Exception | None = None) -> dict:
+    """The numbers that the charts of a run draw, as `pack` has them, and nothing else.
+
+    None says that the run has no number there any more, as after it has diverged: `broke` is what
+    ended it before its last step. What a method does not measure at a step is missing in its marks.
+    """
+    told = [
+        {"step": one.step, "marks": {name: _marks(value) for name, value in one.marks.items()}}
+        for one in frames
+    ]
+    if broke:
+        told.append({"step": told[-1]["step"] + 1, "marks": _nothing(told[-1]["marks"])})
+    return {"frames": told}
+
+
+def _nothing(marks):
+    """The same charts and lines without a number."""
+    return {name: _nothing(one) for name, one in marks.items()} if isinstance(marks, dict) else None
+
+
 def _marks(value):
     if isinstance(value, dict):
         return {name: _marks(one) for name, one in value.items()}

@@ -17,6 +17,7 @@
 <script src="js/theme-first.js"></script>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/lab.css">
+<link rel="stylesheet" href="css/sensitivity.css">
 <link rel="stylesheet" href="css/look.css">
 <script type="module" src="js/lab/main.js"></script>
 </head>
@@ -71,11 +72,13 @@
     <div role="tablist" class="tabs">
       <button type="button" role="tab" id="tab-progress" aria-controls="panel-progress" aria-selected="true">Every step</button>
       <button type="button" role="tab" id="tab-all" aria-controls="panel-all" aria-selected="false" tabindex="-1">All methods</button>
+      <button type="button" role="tab" id="tab-sense" aria-controls="panel-sense" aria-selected="false" tabindex="-1">Sensitivity</button>
     </div>
     <div id="panel-progress" role="tabpanel" aria-labelledby="tab-progress"><div id="charts"></div></div>
     <div id="panel-all" role="tabpanel" aria-labelledby="tab-all" hidden>
       <div id="ends" role="group" aria-label="All methods on the same data"></div>
     </div>
+    <div id="panel-sense" role="tabpanel" aria-labelledby="tab-sense" hidden></div>
   </section>
 
   <aside id="facts" inert aria-label="More numbers">
