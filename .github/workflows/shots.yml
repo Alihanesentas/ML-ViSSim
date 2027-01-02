@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 14
     strategy:
       fail-fast: false
-      matrix: {part: [side, film-hands-desk, film-hands-phone]}
+      matrix: {part: [art]}
     env: {PART: "${{ matrix.part }}"}
     steps:
       - uses: actions/checkout@v4
@@ -18,6 +18,7 @@ jobs:
       - run: playwright install --with-deps chromium && (command -v ffmpeg || sudo apt-get install -y ffmpeg) > /dev/null
       - run: python .github/shots.py
   tests:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:

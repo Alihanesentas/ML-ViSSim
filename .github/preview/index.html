@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What the lab does – ML-ViSSim</title>
+<meta name="claude:search" content="Slides that introduce a lab for fitting and comparing models. Each slide has a live picture that can be played with: click a cost surface to start a descent, drag points and the curve follows, add points to a neural network or to clusters, move the cities of an ant colony.">
+<meta name="description" content="The lab in pictures that run: your own formulas, networks, clustering, projections, differential equations, and a comparison of models on the same rows.">
+<meta name="theme-color" content="#1b1b1b">
+<link rel="icon" href="assets/icon.svg">
+<script src="js/theme-first.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/look.css">
+<link rel="stylesheet" href="css/intro.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
+<script type="module" src="js/intro/main.js"></script>
+</head>
+<body>
+<header class="top"><a class="home" href="playground.html">ML-ViSSim</a><a class="open" href="playground.html?example=1">Open the lab</a></header>
+<main id="deck" tabindex="-1">
+  <section class="slide" data-show="surface" data-name="Overview" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h1>A lab for fitting and comparing models</h1>
+      <p>Bring a table, write the model and its cost as formulas, and follow the fit on linked screens. All of it runs in the browser.</p>
+      <p class="actions"><a class="first" href="playground.html?example=1">Open the lab</a></p>
+    </div>
+  </section>
+  <section class="slide" data-show="formula" data-name="Your formula" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>Your formula, fitted to your data</h2>
+      <p>Names that are not columns become weights. The gradient comes from the formula itself.</p>
+      <fieldset class="chips"><legend>Model</legend><label><input type="radio" name="formula" value="sine" checked><span><i>a</i> sin(<i>b x</i>)</span></label><label><input type="radio" name="formula" value="shifted"><span><i>a</i> sin(<i>b x</i>) + <i>c</i></span></label><label><input type="radio" name="formula" value="line"><span><i>a x</i> + <i>b</i></span></label></fieldset>
+    </div>
+  </section>
+  <section class="slide" data-show="network" data-name="Classification" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>The boundary a network learns</h2>
+      <p>Set its layers, activation and optimizer. The colours show its answer at every place.</p>
+      <fieldset class="chips"><legend>Data</legend><label><input type="radio" name="network" value="spirals" checked><span>Spirals</span></label><label><input type="radio" name="network" value="circles"><span>Circles</span></label><label><input type="radio" name="network" value="squares"><span>XOR</span></label></fieldset>
+    </div>
+  </section>
+  <section class="slide" data-show="clusters" data-name="Clustering" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>Groups without labels</h2>
+      <p>Three methods on the same points. Only DBSCAN keeps both arcs whole here.</p>
+      <fieldset class="chips"><legend>Method</legend><label><input type="radio" name="clusters" value="means"><span>k-means</span></label><label><input type="radio" name="clusters" value="mixture"><span>Gaussian mixture</span></label><label><input type="radio" name="clusters" value="density" checked><span>DBSCAN</span></label></fieldset>
+    </div>
+  </section>
+  <section class="slide" data-show="digits" data-name="Projection" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>64 columns on one plane</h2>
+      <p>Every handwritten digit is a row of 64 pixels. PCA turns them to their widest directions, UMAP keeps neighbours together.</p>
+      <fieldset class="chips"><legend>Method</legend><label><input type="radio" name="digits" value="pca"><span>PCA</span></label><label><input type="radio" name="digits" value="umap" checked><span>UMAP</span></label></fieldset>
+    </div>
+  </section>
+  <section class="slide" data-show="spring" data-name="Equations" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>A differential equation as part of the cost</h2>
+      <p>Two equal networks, twelve measurements. One also has to satisfy <i class="nowrap">u″ + 0.6 u′ + 4 u = 0</i>.</p>
+    </div>
+  </section>
+  <section class="slide" data-show="rivals" data-name="Comparison" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>Compared on rows no model has seen</h2>
+      <p>Your formula and ready models, on the same five folds. The test rows stay out of the choice.</p>
+    </div>
+  </section>
+  <section class="slide" data-show="noise" data-name="Diffusion" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>From noise to a shape</h2>
+      <p>At every step a network predicts the noise in each point, and part of it is removed.</p>
+    </div>
+  </section>
+  <section class="slide" data-show="ants" data-name="Ant colony" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>A short round trip through Berlin</h2>
+      <p>52 places. Short tours leave more pheromone, and later ants follow it.</p>
+    </div>
+  </section>
+  <section class="slide" data-show="wall" data-name="Start" aria-roledescription="slide">
+    <div class="picture" aria-hidden="true"></div>
+    <div class="words">
+      <h2>Start with your own data</h2>
+      <p>Or begin with a ready example. The simulations have pages of their own.</p>
+      <p class="actions"><a class="first" href="playground.html?example=1">Open the lab</a><a href="simulations.html">All simulations</a><a href="guide.html">Guide</a></p>
+      <p class="maker">made by <a href="https://github.com/Alihanesentas">relatone</a></p>
+    </div>
+  </section>
+</main>
+<nav id="turn" aria-label="Slides">
+  <div id="marks" role="group" aria-label="All slides"></div>
+  <button id="play" type="button"></button>
+  <output id="told"></output>
+  <input id="time" type="range" min="0" max="1000" value="0" step="1" aria-label="Time of the picture">
+  <span id="count"></span>
+  <button id="back" type="button" aria-label="Previous slide"></button>
+  <button id="next" type="button" aria-label="Next slide"></button>
+</nav>
+<p id="message" role="status"></p>
+<script type="module">
+// The viewer may change the look after the pictures are drawn.
+import { isLight, setTheme } from "./js/core/theme.js";
+let last = isLight();
+new MutationObserver(() => { if (isLight() !== last) { last = isLight(); setTheme(last); } }).observe(document.documentElement, { attributeFilter: ["data-theme"] });
+</script>
+</body>
+</html>

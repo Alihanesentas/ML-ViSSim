@@ -129,6 +129,30 @@ with sync_playwright() as p:
                 for i, d in zip(r["samples"], r["timeDeltas"]):
                     f = names[i]["callFrame"]; key = f["functionName"] + " " + f["url"].split("/")[-1] + ":" + str(f["lineNumber"]); took[key] = took.get(key, 0) + d / 1000
                 print("CHECK prof", k, v, fresh, [(a, round(b)) for a, b in sorted(took.items(), key=lambda x: -x[1])[:9]])
+    elif what == "art":
+        import http.server, threading
+        # The preview as a viewer shows it: in a sandboxed frame, with a policy that lets in only its own files.
+        class H(http.server.SimpleHTTPRequestHandler):
+            def __init__(self, *a, **k): super().__init__(*a, directory=str(root / ".github/preview"), **k)
+            def end_headers(self):
+                self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'"); super().end_headers()
+            def log_message(self, *a):
+                if " 404 " in " ".join(map(str, a)): print("CHECK missing", a)
+            def do_GET(self):
+                if self.path == "/frame":
+                    self.send_response(200); http.server.BaseHTTPRequestHandler.send_header(self, "Content-Type", "text/html"); http.server.BaseHTTPRequestHandler.end_headers(self)
+                    self.wfile.write(b"<body style='margin:0'><iframe src='/index.html' sandbox='allow-scripts allow-same-origin allow-popups' style='border:0;width:100vw;height:100vh'></iframe>"); return
+                super().do_GET()
+        threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 5050), H).serve_forever, daemon=True).start()
+        for touch, (w, h) in ((True, (412, 740)), (False, (1280, 760))):
+            c = b.new_context(viewport={"width": w, "height": h}, is_mobile=touch, has_touch=touch, reduced_motion="reduce"); g = c.new_page()
+            g.on("pageerror", lambda e: print("CHECK ERROR", e)); g.on("console", lambda m: print("CHECK CONSOLE", m.text[:300]) if m.type == "error" else None)
+            g.goto("http://127.0.0.1:5050/frame"); f = g.frames[1]; f.wait_for_selector("body[data-ready]", timeout=40000)
+            for k in range(10):
+                f.evaluate("(k) => document.querySelectorAll('#marks button')[k].click()", k); g.wait_for_timeout(1300)
+                if k in (0, 2, 3, 7): (g.touchscreen.tap if touch else g.mouse.click)(w * (.55 if touch else .68), h * (.32 if touch else .45)); g.wait_for_timeout(900)
+                print("CHECK art", w, k, f.locator("#told").inner_text(), "reset", f.locator("#deck > section").nth(k).get_by_role("button", name="Reset").count())
+                if k in (0, 7, 9): keep(f"art-{w}-{k}", g)
     elif what.startswith("hands"):
         import re as _re
         HANDLE = _re.search(r'HANDLE = """(.*?)"""', (root / "backend/tests/browser/test_intro_live.py").read_text(), _re.S)[1]
