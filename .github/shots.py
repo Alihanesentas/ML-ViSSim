@@ -102,13 +102,13 @@ with sync_playwright() as p:
                 x, y = x + dx, y + dy
             f("touchEnd") if small else g.mouse.up()
         def turn(): swipe(g, 250, 14) if small else g.keyboard.press("ArrowRight"); 
-        def skip(k): g.wait_for_timeout(700); g.evaluate("() => { const b = document.getElementById('time'); b.value = 1000; b.dispatchEvent(new Event('input')); }"); g.wait_for_timeout(300)
+        def skip(k): g.wait_for_function("(k) => { const s = document.getElementById('deck').children[k]; return 'drawn' in s.dataset && Math.abs(s.getBoundingClientRect().left) < 1; }", arg=k); g.wait_for_timeout(1100); g.evaluate("() => { const b = document.getElementById('time'); b.value = 1000; b.dispatchEvent(new Event('input')); }"); g.wait_for_timeout(300)
         h = .6 if small else 1
-        press(0, .52, .5); g.wait_for_timeout(5000); turn(); skip(1)
+        press(0, .52, .5); g.wait_for_timeout(5000 if small else 9000); turn(); skip(1)
         drag(1, (0, 130 * h), (-60 * h, -230 * h), (20, 60)); g.wait_for_timeout(900); turn(); skip(2)
         press(2, .36, .6); g.wait_for_timeout(3300); press(2, .62, .3); g.wait_for_timeout(4200); turn(); skip(3)
         press(3, .45, .62); g.wait_for_timeout(4500); g.locator("input[value=means] + span").click(); g.wait_for_timeout(300); skip(3); drag(3, (-180 * h, 130 * h)); g.wait_for_timeout(4200); turn(); skip(4)
-        if small: press(4, .55, .45)
+        if small: press(4, .53, .66)
         else:
             b_ = g.locator(".picture").nth(4).bounding_box()
             for n in range(50): g.mouse.move(b_["x"] + b_["width"] * (.3 + n * .009), b_["y"] + b_["height"] * (.42 + n * .004)); g.wait_for_timeout(40)

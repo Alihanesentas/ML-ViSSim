@@ -150,7 +150,7 @@ body > .top:not(#none) { pointer-events: none; position: absolute; z-index: 2; i
   .slide { grid-template: minmax(0, 1fr) / 43% minmax(0, 1fr); }
   .picture, .hold { grid-area: 1 / 2; }
   .picture:has(+ .hold) { --over: 38px; }
-  .hold { margin: 0 130px 0 0; padding-left: 8px; flex-direction: row; justify-content: flex-start; height: var(--over); }
+  .hold { margin: 0 172px 0 0; padding-left: 8px; flex-direction: row; justify-content: flex-start; height: var(--over); }
   .words { grid-area: 1 / 1; min-height: 0; padding: var(--over) 16px 14px 24px; border: 0; border-right: 2px solid var(--seam); justify-content: flex-end; }
   .words h1, .words h2 { margin-bottom: 7px; font-size: 28px; }
   .words .actions { margin-top: 9px; gap: 8px 16px; } .words .maker { margin-top: 6px; }
