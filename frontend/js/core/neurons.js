@@ -1,5 +1,6 @@
 // Draws the network with what every neuron answers, and the answer of the whole network.
 import { FEATURES, bytesOf } from "../network/features.js";
+import { drawMine } from "./mine.js";
 import { glowing } from "./paper.js";
 import { cssColor, onTheme } from "./theme.js";
 
@@ -38,8 +39,11 @@ export function prepare(canvas) {
   return { pen, width, height };
 }
 
-/** Where the network cannot decide, both colours fade into the background. */
-export function drawAnswer(canvas, output, points, reach) {
+const onto = (reach, x, y, width, height = width) => ([a, b]) => [x + ((a + reach) / (2 * reach)) * width, y + ((reach - b) / (2 * reach)) * height];
+const INK = { get ink() { return cssColor("--ink"); }, get stage() { return TONES[1]; } };
+
+/** Where the network cannot decide, both colours fade into the background. mine: the border of the model in the lab. */
+export function drawAnswer(canvas, output, points, reach, mine) {
   const { pen, width, height } = prepare(canvas);
   if (!width) return;
   const side = Math.sqrt(output.length), [low, none, high] = TONES.map((c) => `rgb(${c})`);
@@ -53,6 +57,7 @@ export function drawAnswer(canvas, output, points, reach) {
     pen.fill();
     pen.stroke();
   });
+  drawMine(pen, mine, onto(reach, 0, 0, width, height), INK);
 }
 
 /** Where everything of the network stands: every neuron, and every place of a connection between two. */
@@ -79,7 +84,7 @@ export function layoutOf({ clientWidth: width, clientHeight: height }, sizes) {
   return { top, side, last, named, across, at, ends, wire };
 }
 
-export function drawNet(canvas, run, k) {
+export function drawNet(canvas, run, k, mine) {
   const { pen, width, height } = prepare(canvas);
   if (width < 200 || height < 220) return;
   const { sizes } = run, { neurons, weights, output } = run.frames[k], { top, side, last, named, across, at, ends } = layoutOf(canvas, sizes);
@@ -133,6 +138,7 @@ export function drawNet(canvas, run, k) {
   });
   const [x, y] = at(sizes.length - 1, 0);
   tile(picture(output, Math.sqrt(output.length), 0.8), x, y, last);
+  drawMine(pen, mine, onto(run.reach, x, y - last / 2, last), INK);
   pen.fillStyle = ink;
   pen.font = `13px ${style.fontFamily}`;
   pen.textAlign = "center";

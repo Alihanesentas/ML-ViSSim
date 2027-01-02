@@ -48,6 +48,20 @@ def test_a_method_shows_steps_that_can_be_drawn(client, lab, method):
     assert len(end) == 1 and end[0]["scores"] == frames[-1]["scores"]
 
 
+@pytest.mark.parametrize("lab", LABS)
+def test_the_numbers_alone_are_those_of_the_run(lab):
+    """Asked for before and after the run itself, which leaves them behind."""
+    method = next(iter(LABS[lab].methods))
+    for first in (True, False):
+        client = create_app().test_client()
+        whole = None if first else run(client, lab, method=method).get_json()
+        answer = client.post(f"/lab_numbers/{lab}", json={"method": method})
+        assert answer.status_code == 200 and len(answer.data) < 100_000
+        whole = whole or run(client, lab, method=method).get_json()
+        kept = [{"step": one["step"], "marks": one["marks"]} for one in whole["frames"]]
+        assert answer.get_json()["frames"] == kept
+
+
 @pytest.mark.parametrize(("lab", "method"), ALL)
 @pytest.mark.parametrize("side", ["low", "high"])
 def test_the_ends_of_all_sliders_work(client, lab, method, side):
@@ -90,6 +104,7 @@ def test_wrong_requests_are_refused(client):
     assert client.get("/lab_choices/nothing").status_code == 400
     for body in ({"method": "nothing"}, {"rows": 0.5}, {"added": [[9, 9]]}, {"rows": 0}):
         assert client.post("/run_lab/curves", json=body).status_code == 400
+        assert client.post("/lab_numbers/curves", json=body).status_code == 400
 
 
 def test_the_first_and_the_last_step_are_shown():

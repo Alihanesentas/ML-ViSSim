@@ -23,6 +23,8 @@ number was calculated.
 7. **Both looks count.** Every page is checked in the dark and in the light look.
 8. **Words are those of the literature:** iterate, trajectory, gap to the minimum, validation loss. No slogans on controls,
    no count of the simulations, and nothing that starts by itself to explain.
+9. **A dashed ink line is the model of the lab.** In a simulation the colours belong to its own methods, and `js/core/mine.js` draws the model
+   that somebody has written beside them: dashes of 9 with gaps of 6, in `--ink`, with a rim in the colour of the stage.
 
 ## Colours
 

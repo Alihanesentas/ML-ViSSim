@@ -29,6 +29,34 @@ This version also brings everything listed under 0.4.0, which had no release of 
 - **Colours of values in the lab:** the projection of the rows by *y* and the outlier scores have the spectrum and its scale beside the picture.
 - **Saving a chart:** pointing at it brings **CSV** for its numbers in full and **SVG** for the picture.
 - **Equations in the lab on a phone:** the formula and the whole bar of the time are seen again. Another rule for the rows of the page had won.
+- **Linked views in every simulation:** a chart reads all its lines at the step under the pointer, and a click or the arrow keys go there. A line of the
+  equations rings the point, the cluster or the neuron that it is about, and the other way round. The equations can stand beside the picture.
+- **Control of the time:** a run plays backwards, a part of it is repeated, and marks on the bar lead to its moments, such as the lowest validation loss or
+  the step where a cost begins to grow. Changes are undone and done again. The last runs stand in a list with what was changed and how they ended, and the
+  chart shows the run before in a pale line.
+- **Your model inside the simulations:** a simulation that learns *y* draws the model of the lab as a dashed line over its own, at the step and with
+  the cost that the lab shows. **From the lab** beside its settings names the data, the model, the cost and the step, and another example can be opened right
+  there. Simulations that work on the rows alone, such as the clusters, say that the model has no part in them.
+- **An example keeps your screens:** once a screen has been added, closed or moved, an example brings its data and its model and leaves the screens where they
+  are. **Show its screens** brings those of the example, and **Undo** brings back both the model and the screens of before.
+- **A ball apart from the surface is joined to it:** with more than two weights the surface is the cost in a plane, and the ball has the cost of all weights.
+  Where the two differ, a line joins the ball with its place on the surface, and **Math** shows both costs. The surface over two weights has a finer grid.
+- **Sensitivity of a result:** a new tab beside the charts of the simulations runs a setting over its whole range and draws how the result depends on it. Other seeds show
+  how much of that is chance. **All settings** compares how much each one changes the result. A click on a point uses its value.
+- **Sensitivity of the cost to every weight:** a new screen of the lab lists for each weight the derivative and the curvature of the cost and how the cost
+  changes when the weight moves by 1 % or 10 %. Below it stands how far the predictions move with the chosen weight, and **Math** splits the change into
+  its first, second and higher orders.
+- **How a run has ended:** every search and training among the simulations says whether it has converged, is still moving, oscillates, is stuck or has
+  diverged, with the number that shows it. Where theory knows a limit, it stands beside it with its formula.
+- **Beyond the sliders:** the number beside a slider takes values beyond its range, so learning rates, step sizes and noise can be set where a method
+  fails. A refused value says the limit and why.
+- **Experiments that fail:** 17 new examples fail on purpose, from boosting with a learning rate above two to an overconfident Kalman filter.
+- **Inspect a place:** in eight simulations **Inspect** shows how the value at a place of one's choice was calculated at the present step. Lines open into
+  the numbers behind them, and the equations follow when the step changes.
+- **Symbolic regression finds the same on every computer:** two formulas of equal value could count as different because of the last digit of a sine, so a seed
+  led to another search on a Mac than on Linux. The errors are rounded to ten digits now.
+- **Rows of the whole table:** simulations that use only some rows of a table took the first ones. Now they take them evenly from the whole table and say how
+  many they use. **Noise** now also moves the rows of the groups.
 
 ## 0.4.0
 

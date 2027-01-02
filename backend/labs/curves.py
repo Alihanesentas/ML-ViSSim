@@ -1,10 +1,13 @@
 """Curves through noisy points, and how sure they are."""
 
+from functools import partial
+
 import numpy as np
 
 from core.errors import InvalidInput
-from core.told import equation, line, note, terms
+from core.told import about, equation, inside, line, mean_of, note, terms
 from labs.lab import (
+    Asked,
     Choice,
     Dial,
     Example,
@@ -14,6 +17,7 @@ from labs.lab import (
     band,
     curve,
     dots,
+    lines,
     number,
     of_desk,
     shown,
@@ -86,13 +90,33 @@ def _off(s) -> str:
     return "RMS error on held-out rows" if of_desk(s) else "RMS error to the true function"
 
 
+def _asked(x, value, math, points=None, strong=()):
+    """The place x of a curve: the point of the curve, and the points that count most for it."""
+    layers = [lines([[[x, BOX[1]], [x, BOX[3]]]], "soft", dash=True, width=1, alpha=0.8)]
+    if len(strong):
+        layers.append(dots(points[list(strong)], "ink", ring=True))
+    layers.append(dots([[x, value]], "ink", size=1.3))
+    return Asked(f"x = {number(x)}", (x, value), math, layers)
+
+
+def _strongest(parts, most=3) -> list[int]:
+    return [int(k) for k in np.argsort(-np.abs(parts), kind="stable")[:most]]
+
+
+def _row(x, y, i) -> dict:
+    """The numbers of one point, as they stand in the data."""
+    return equation(f"Point {i}", line(f"x_{i}", x[i - 1]), line(f"y_{i}", y[i - 1]))
+
+
 def _sure(s, prior, solve):
     """Curves that know how sure they are: one more point in every frame."""
     x, y = _points(s)
     truth, z = _truth(s), np.random.default_rng(s.seed).normal(size=(len(LINE), 5))
     count = len(x)
     for k in sorted(shown(count, 60)):
-        mean, spread, tell = solve(x[:k], y[:k]) if k else (np.zeros(len(LINE)), prior, None)
+        mean, spread, tell, ask = (
+            solve(x[:k], y[:k]) if k else (np.zeros(len(LINE)), prior, None, None)
+        )
         wide = np.sqrt(np.maximum(np.diag(spread), 0))
         # Five curves drawn from the belief itself.
         size, way = np.linalg.eigh(spread)
@@ -131,15 +155,30 @@ def _sure(s, prior, solve):
                 else "True function inside the band": f"{100 * inside.mean():.0f} %",
             },
             BOX,
-            [*tell(at, mean[at]), _wide(at, spread, wide)] if k else [],
+            [*tell(at, mean[at]), _wide(at, spread, wide, mean)] if k else [],
+            ask,
         )
 
 
-def _wide(at, spread, wide):
-    return equation(
+def _band(mean, variance) -> list[dict]:
+    """The credible band at a place, from its mean and its variance."""
+    wide = np.sqrt(max(variance, 0))
+    return [
+        equation("Standard deviation", line("σ = sqrt(V)", wide, V=max(variance, 0))),
+        equation(
+            "95 % credible band",
+            line("u = m + 2*σ", mean + 2 * wide, m=mean, σ=wide),
+            line("l = m - 2*σ", mean - 2 * wide, m=mean, σ=wide),
+        ),
+    ]
+
+
+def _wide(at, spread, wide, mean):
+    told = equation(
         f"Standard deviation at x = {number(LINE[at])}",
         line("σ = sqrt(V)", wide[at], V=spread[at, at]),
     )
+    return about(told, (LINE[at], mean[at]))
 
 
 def bayes(s):
@@ -158,12 +197,12 @@ def bayes(s):
         def tell(at, mean):
             place = number(LINE[at])
             return [
-                terms(
+                about(terms(
                     f"Posterior mean at x = {place}",
                     "m_{}*x_{}",
                     ((j, m, v) for j, (m, v) in enumerate(zip(middle, over[at], strict=True))),
                     ("m(x)", mean),
-                ),
+                ), (LINE[at], mean)),
                 equation(
                     "Posterior precision of weight 1",
                     line("A_11 = 1/τ^2 + S/σ_n^2", 1 / s.prior**2 + (a.T @ a)[1, 1] / noise,
@@ -171,9 +210,70 @@ def bayes(s):
                 ),
             ]  # fmt: skip
 
-        return over @ middle, over @ spread @ over.T, tell
+        ask = partial(_powers_at, x, y, a, spread, middle, noise)
+        return over @ middle, over @ spread @ over.T, tell, ask
 
     yield from _sure(s, s.prior**2 * over @ over.T, solve)
+
+
+def _powers_at(points, y, a, spread, middle, noise, x, _):
+    """Bayesian regression at x: every power with its weight, and every weight from the points."""
+    x = float(np.clip(x, -WIDE, WIDE))
+    power, pull = x ** np.arange(len(middle)), a.T @ y / noise
+    mean, wide = float(power @ middle), spread @ power
+
+    def rows_of(j):
+        sums = terms(
+            f"b_{j}, sum over the points",
+            "a_{}*t_{}",
+            ((i, a[i - 1, j], y[i - 1] / noise) for i in range(1, len(y) + 1)),
+            (f"b_{j}", pull[j]),
+            most=400,
+            below=lambda i: [
+                equation(
+                    f"Point {i}",
+                    line(f"a_{i} = X_{i}^{j}", a[i - 1, j], **{f"X_{i}": points[i - 1]}),
+                    line(f"t_{i} = Y_{i}/σ_n^2", y[i - 1] / noise,
+                         **{f"Y_{i}": y[i - 1], "σ_n": np.sqrt(noise)}),
+                )
+            ],
+        )  # fmt: skip
+        return sums
+
+    def weight(j):
+        return [
+            equation("", line(f"x_{j} = x^{j}", power[j], x=x)),
+            terms(
+                f"Posterior weight {j}: row {j} of the posterior covariance times b",
+                f"C_{j}_{{}}*b_{{}}",
+                ((k, spread[j, k], pull[k]) for k in range(len(middle))),
+                (f"m_{j}", middle[j]),
+                below=lambda k: [rows_of(k)] if k == j else [],
+            ),
+        ]
+
+    pairs = ((j, m, v) for j, (m, v) in enumerate(zip(middle, power, strict=True)))
+    math = [
+        terms(
+            f"Posterior mean at x = {number(x)}", "m_{}*x_{}", pairs, ("m(x)", mean), below=weight
+        ),
+        terms(
+            "Posterior variance",
+            "x_{}*v_{}",
+            ((j, p, v) for j, (p, v) in enumerate(zip(power, wide, strict=True))),
+            ("V", float(power @ wide)),
+            below=lambda j: [
+                terms(
+                    "",
+                    f"C_{j}_{{}}*x_{{}}",
+                    ((k, spread[j, k], power[k]) for k in range(len(middle))),
+                    (f"v_{j}", wide[j]),
+                )
+            ],
+        ),
+        *_band(mean, float(power @ wide)),
+    ]
+    return _asked(x, mean, math)
 
 
 def _smooth(far, s):
@@ -212,20 +312,88 @@ def gaussian_process(s):
                     ),
                     ("m(x)", mean),
                     most=11,
+                    at=np.column_stack([x, y]),
                 ),
-                equation(
-                    "Posterior variance",
-                    line("V = k_0 - r", spread[at, at], k_0=prior[at, at], r=less[at, at]),
+                about(
+                    equation(
+                        "Posterior variance",
+                        line("V = k_0 - r", spread[at, at], k_0=prior[at, at], r=less[at, at]),
+                    ),
+                    (LINE[at], mean),
                 ),
             ]
 
-        return cross @ weights, spread, tell
+        ask = partial(_kernel_at, s, kernel, x, y, known, weights)
+        return cross @ weights, spread, tell, ask
 
     yield from _sure(s, prior, solve)
 
 
-def _path(s, solve, least):
-    """The same curve with a weaker and weaker penalty."""
+KERNEL_TEXTS = {
+    "smooth": ("A^2*exp(-{d}^2/(2*l^2))", ("A", "l")),
+    "rough": ("A^2*exp(-{d}/l)", ("A", "l")),
+    "again": ("A^2*exp(-2*sin(pi*{d}/P)^2/l^2)", ("A", "l", "P")),
+}
+
+
+def _kernel_at(s, kernel, points, y, known, weights, x, _):
+    """A Gaussian process at x: how near every point is, and what weight it has."""
+    x = float(np.clip(x, -WIDE, WIDE))
+    near = kernel(np.array([x]), points)[0]
+    away, mean = np.linalg.solve(known, near), float(near @ weights)
+    at_points = known @ weights - (s.believed**2 + 1e-8) * weights
+    text, names = KERNEL_TEXTS[s.kernel]
+    numbers = {name: {"A": s.height, "l": s.length, "P": s.period}[name] for name in names}
+
+    def nearness(i):
+        d = f"d_{i}"
+        return [
+            equation(
+                f"Kernel between x and point {i}",
+                line(f"{d} = abs(x - X_{i})", abs(x - points[i - 1]), x=x, **{f"X_{i}": points[i - 1]}),
+                line(f"k_{i} = " + text.format(d=d), near[i - 1],
+                     **{d: abs(x - points[i - 1])}, **numbers),
+            )
+        ]  # fmt: skip
+
+    def both(i):
+        return [
+            *nearness(i),
+            equation(
+                f"Weight of point {i}: how far its value is from the curve there",
+                line(f"α_{i} = (Y_{i} - m_{i})/(σ_n^2 + 1e-8)", weights[i - 1],
+                     **{f"Y_{i}": y[i - 1], f"m_{i}": at_points[i - 1], "σ_n": s.believed}),
+            ),
+        ]  # fmt: skip
+
+    count = range(1, len(points) + 1)
+    less = float(near @ away)
+    math = [
+        terms(
+            f"Posterior mean at x = {number(x)}, sum over the points",
+            "k_{}*α_{}",
+            ((i, near[i - 1], weights[i - 1]) for i in count),
+            ("m(x)", mean),
+            most=400,
+            below=both,
+        ),
+        terms(
+            "What the points take away from the variance",
+            "k_{}*β_{}",
+            ((i, near[i - 1], away[i - 1]) for i in count),
+            ("r", less),
+            most=400,
+            below=nearness,
+        ),
+        equation("Posterior variance", line("V = A^2 - r", s.height**2 - less, A=s.height, r=less)),
+        *_band(mean, s.height**2 - less),
+    ]
+    strong = _strongest(near * weights)
+    return _asked(x, mean, math, np.column_stack([points, y]), strong)
+
+
+def _path(s, solve, least, why):
+    """The same curve with a weaker and weaker penalty. `why` tells where a weight comes from."""
     x, y = _points(s)
     powers = np.arange(1, s.degree + 1)
     table, over = x[:, None] ** powers, LINE[:, None] ** powers
@@ -255,7 +423,44 @@ def _path(s, solve, least):
             {"Penalty λ": number(price), "Norm of the weights": number(np.abs(weights).sum())},
             BOX,
             math,
+            partial(
+                _weighted_at, x, y, table, middle, wide, weights, why(table, y, price, weights)
+            ),
         )
+
+
+def _weighted_at(x_, y, table, middle, wide, weights, why, x, _):
+    """A penalized polynomial at x: every power, scaled as in the fit, with its weight."""
+    x = float(np.clip(x, -WIDE, WIDE))
+    powers = np.arange(1, len(weights) + 1)
+    scaled = (x**powers - middle) / wide
+    value = float(y.mean() + scaled @ weights)
+
+    def below(j):
+        names = {"x": x, f"μ_{j}": middle[j - 1], f"s_{j}": wide[j - 1]}
+        return [
+            equation(
+                f"The power {j} of x, scaled to mean 0 and standard deviation 1",
+                line(f"z_{j} = (x^{j} - μ_{j})/s_{j}", scaled[j - 1], **names),
+            ),
+            *why(j - 1),
+        ]
+
+    mean = inside(
+        line("mean(y)", y.mean()),
+        mean_of("", "Y", enumerate(y, 1), y.mean(), below=lambda i: [_row(x_, y, i)]),
+    )
+    math = [
+        terms(
+            f"Curve at x = {number(x)}",
+            "w_{}*z_{}",
+            zip(powers, weights, scaled, strict=True),
+            ("f(x)", value),
+            plus=mean,
+            below=below,
+        )
+    ]
+    return _asked(x, value, math)
 
 
 def ridge(s):
@@ -278,14 +483,41 @@ def ridge(s):
             ),
         ]
 
-    yield from _path(s, solve, 1e-4)
+    def why(table, y, price, weights):
+        """A weight of ridge with the others fixed: a sum over the points."""
+        mean, n = y.mean(), len(y)
+        rest = y - mean - table @ weights
+
+        def of(j):
+            left = rest + table[:, j] * weights[j]
+            own, k = table[:, j] @ left, j + 1
+            return [
+                equation(
+                    f"Weight {k} with the others fixed",
+                    line(f"w_{k} = ρ_{k}/(n + λ)", weights[j], **{f"ρ_{k}": own}, n=n, λ=price),
+                ),
+                terms(
+                    f"ρ_{k}: column {k} times what the other weights leave over",
+                    "c_{}*e_{}",
+                    ((i + 1, table[i, j], left[i]) for i in range(n)),
+                    (f"ρ_{k}", own),
+                    most=400,
+                ),
+            ]
+
+        return of
+
+    yield from _path(s, solve, 1e-4, why)
 
 
 def lasso(s):
     """Least squares with a price on the size of the weights: one weight after the other."""
 
+    wished = {}
+
     def solve(table, y, price, weights):
         weights, rest, wishes = weights.copy(), y - table @ weights, np.zeros(len(weights))
+        wished["now"] = wishes
         for _ in range(3000):
             most = 0.0
             for j in range(len(weights)):
@@ -315,7 +547,24 @@ def lasso(s):
             ),
         ]  # fmt: skip
 
-    yield from _path(s, solve, 1e-2)
+    def why(table, y, price, _weights):
+        """A weight of the lasso as its last update has set it."""
+        wishes, n = wished["now"], len(y)
+
+        def of(j):
+            k, wish = j + 1, wishes[j]
+            new = np.sign(wish) * max(abs(wish) - price / n, 0.0)
+            text = f"w_{k} = sign(ρ_{k})*max(abs(ρ_{k}) - λ/n, 0)"
+            return [
+                equation(
+                    f"Weight {k}, last update of coordinate descent",
+                    line(text, new, **{f"ρ_{k}": wish}, λ=price, n=n),
+                )
+            ]
+
+        return of
+
+    yield from _path(s, solve, 1e-2, why)
 
 
 def tube(s):
@@ -368,13 +617,13 @@ def tube(s):
                 {"Largest KKT violation": number(max(gap, 0)), "Points": str(n)},
                 BOX,
                 [
-                    equation(
+                    about(equation(
                         f"Next pair (SMO), points {a + 1} and {b + 1}",
                         line("g = m_i - m_j", gap, m_i=wish[i], m_j=wish[j]),
                         line("t = g/(K_ii + K_jj - 2*K_ij)", wanted, g=gap, K_ii=known[a, a],
                              K_jj=known[b, b], K_ij=known[a, b]),
                         note("t, clipped to 0 ≤ α ≤ C", move),
-                    ),
+                    ), (x[a], y[a]), (x[b], y[b])),
                     terms(
                         f"Curve at x = {number(LINE[80])}",
                         "β_{}*k_{}",
@@ -390,6 +639,7 @@ def tube(s):
                         line("g = m_i - m_j", gap, m_i=wish[i], m_j=wish[j]),
                     )
                 ],
+                partial(_tube_at, s, x, y, weights, pull.copy(), float(shift)),
             )  # fmt: skip
         if done:
             return
@@ -398,13 +648,51 @@ def tube(s):
         slope += side * move * (known[a] - known[b])[rows]
 
 
+def _tube_at(s, points, y, weights, pull, shift, x, _):
+    """The curve of support vector regression at x: every support vector, and how near it is."""
+    x, n = float(np.clip(x, -WIDE, WIDE)), len(points)
+    near = np.exp(-s.narrow * (x - points) ** 2)
+    held = np.flatnonzero(np.abs(weights) > 0)
+    value = float(near @ weights + shift)
+
+    def below(i):
+        p = i - 1
+        return [
+            equation(
+                f"Point {i}",
+                line(f"k_{i} = exp(-γ*(x - X_{i})^2)", near[p], γ=s.narrow, x=x, **{f"X_{i}": points[p]}),
+                line(f"β_{i} = a_{i} - b_{i}", weights[p], **{f"a_{i}": pull[p], f"b_{i}": pull[n + p]}),
+                line(f"Y_{i}", y[p]),
+            )
+        ]  # fmt: skip
+
+    math = [
+        terms(
+            f"Curve at x = {number(x)}, sum over the support vectors",
+            "β_{}*k_{}",
+            ((p + 1, weights[p], near[p]) for p in held),
+            ("f(x)", value),
+            most=400,
+            plus=line("b", shift),
+            below=below,
+        ),
+        equation(
+            "Edges of the tube",
+            line("u = f + ε", value + s.tube, f=value, ε=s.tube),
+            line("l = f - ε", value - s.tube, f=value, ε=s.tube),
+        ),
+    ]
+    strong = [p for p in _strongest(near * weights) if weights[p]]
+    return _asked(x, value, math, np.column_stack([points, y]), strong)
+
+
 def boosting(s):
     """Small trees in a row, each for what is still missing."""
     x, y = _points(s)
     flat, over = np.column_stack([x, 0 * x]), np.column_stack([LINE, 0 * LINE])
     fit, own = np.full(len(LINE), y.mean()), np.full(len(x), y.mean())
     truth, cloud, seen = _truth(s), dots(np.column_stack([x, y]), 1), shown(s.trees, 70)
-    math = []
+    math, grown = [], []
     for k in range(s.trees + 1):
         rest = y - own
         if k in seen:
@@ -438,6 +726,7 @@ def boosting(s):
                         line("MSE = S/n", np.mean(rest**2), S=rest @ rest, n=len(x)),
                     )
                 ],
+                partial(_boosted_at, s, x, y, tuple(grown)),
             )
         if k == s.trees:
             return
@@ -445,21 +734,82 @@ def boosting(s):
         value = lambda leaf: rest[leaf].mean()  # noqa: B023, E731 - used in this round only
         fit = fit + s.rate * answers(tree, over, WIDE, value)
         given, old = answers(tree, flat, WIDE, value), own
+        grown.append((tree, rest))
         own = own + s.rate * given
         i = int(np.abs(given).argmax())
         math = [
-            equation(
-                f"Tree {k + 1}, point {i + 1}",
-                line("r = y - F_old", rest[i], y=y[i], F_old=old[i]),
-                note("h, mean residual of its leaf", given[i]),
-                line("F = F_old + ν*h", own[i], F_old=old[i], ν=s.rate, h=given[i]),
+            about(
+                equation(
+                    f"Tree {k + 1}, point {i + 1}",
+                    line("r = y - F_old", rest[i], y=y[i], F_old=old[i]),
+                    note("h, mean residual of its leaf", given[i]),
+                    line("F = F_old + ν*h", own[i], F_old=old[i], ν=s.rate, h=given[i]),
+                ),
+                (x[i], y[i]),
             )
         ]
 
 
-DEGREE = Dial("degree", "Polynomial degree", 9, 1, 12, whole=True)
-BELIEVED = Dial("believed", "Assumed noise", 0.2, 0.01, 1, fine=True)
-MOST = Dial("most", "Initial penalty λ", 300, 1, 1000, fine=True)
+OPENED = 40  # so many trees can be opened down to the points
+
+
+def _boosted_at(s, points, y, grown, x, _):
+    """Boosted trees at x: the leaf of every tree that x falls into, and the points in it."""
+    x = float(np.clip(x, -WIDE, WIDE))
+    leaves = []
+    for tree, rest in grown:
+        met = []
+
+        def note_leaf(leaf, met=met):
+            met.append(np.arange(len(points))[leaf])
+            return len(met) - 1
+
+        which = int(answers(tree, np.array([[x, 0.0]]), WIDE, note_leaf)[0])
+        leaves.append((met[which], rest))
+    heights = np.array([rest[leaf].mean() for leaf, rest in leaves])
+    value = float(y.mean() + s.rate * heights.sum())
+    open_ = set(_strongest(heights, OPENED))
+
+    def below(t):
+        if t - 1 not in open_:
+            return []
+        leaf, rest = leaves[t - 1]
+        lead = f"Leaf of tree {t}: mean residual of its {len(leaf)} point{'s' * (len(leaf) > 1)}"
+        each = [(int(i) + 1, rest[i]) for i in leaf]
+        return [mean_of(lead, f"r_{t}", each, heights[t - 1])]
+
+    mean = inside(
+        line("mean(y)", y.mean()),
+        mean_of("", "Y", enumerate(y, 1), y.mean(), below=lambda i: [_row(points, y, i)]),
+    )
+    pairs = ((t, s.rate, h) for t, h in enumerate(heights, 1))
+    math = [
+        terms(
+            f"Curve at x = {number(x)}, sum over {len(grown)} trees",
+            "ν*h_{}",
+            pairs,
+            ("F(x)", value),
+            most=400,
+            plus=mean,
+            below=below,
+        )
+    ]
+    strong = leaves[-1][0] if leaves else ()
+    return _asked(x, value, math, np.column_stack([points, y]), strong)
+
+
+DEGREE = Dial(
+    "degree",
+    "Polynomial degree",
+    9,
+    1,
+    12,
+    whole=True,
+    most=25,
+    why="beyond it the powers of x cannot be told apart in 16 digits",
+)
+BELIEVED = Dial("believed", "Assumed noise", 0.2, 0.01, 1, fine=True, least=0.0001, most=10)
+MOST = Dial("most", "Initial penalty λ", 300, 1, 1000, fine=True, most=100000)
 DRAWS = Dial("seed", "Seed of the five samples", 0, 0, 99, whole=True)
 
 CURVES = Lab(
@@ -480,12 +830,13 @@ CURVES = Lab(
                         "again": "Periodic",
                     },
                 ),
-                Dial("length", "Length scale", 0.4, 0.05, 3, fine=True),
+                Dial("length", "Length scale", 0.4, 0.05, 3, fine=True, least=0.005, most=100),
                 Dial("period", "Period", 2.1, 0.2, 4),
                 Dial("height", "Signal amplitude", 1, 0.1, 3),
                 BELIEVED,
                 DRAWS,
             ),
+            asks="the curve at any x",
         ),
         "bayes": Method(
             "Bayesian regression",
@@ -497,18 +848,21 @@ CURVES = Lab(
                 BELIEVED,
                 DRAWS,
             ),
+            asks="the curve at any x",
         ),
         "ridge": Method(
             "Ridge",
             "Polynomial regression with an L2 penalty. The penalty decreases from step to step, so the fit goes from underfitting to overfitting.",
             ridge,
             (DEGREE, MOST),
+            asks="the curve at any x",
         ),
         "lasso": Method(
             "Lasso",
             "The same with an L1 penalty. Most weights are exactly zero and enter the model one by one.",
             lasso,
             (DEGREE, MOST),
+            asks="the curve at any x",
         ),
         "tube": Method(
             "Support vector regression",
@@ -516,9 +870,10 @@ CURVES = Lab(
             tube,
             (
                 Dial("tube", "Tube half-width ε", 0.2, 0, 1),
-                Dial("cost", "Penalty C", 10, 0.1, 100, fine=True),
-                Dial("narrow", "Kernel width γ", 3, 0.1, 50, fine=True),
+                Dial("cost", "Penalty C", 10, 0.1, 100, fine=True, least=0.001, most=100000),
+                Dial("narrow", "Kernel width γ", 3, 0.1, 50, fine=True, least=0.0001, most=5000),
             ),
+            asks="the curve at any x",
         ),
         "boosting": Method(
             "Gradient boosting",
@@ -527,8 +882,9 @@ CURVES = Lab(
             (
                 Dial("trees", "Trees", 60, 1, 200, whole=True),
                 Dial("depth", "Tree depth", 2, 1, 6, whole=True),
-                Dial("rate", "Learning rate", 0.2, 0.01, 1, fine=True),
+                Dial("rate", "Learning rate", 0.2, 0.01, 1, fine=True, most=3),
             ),
+            asks="the curve at any x",
         ),
     },
     (
@@ -538,7 +894,7 @@ CURVES = Lab(
             {"wave": "Sine", "line": "Line", "bump": "Bump", "step": "Step"},
         ),
         Dial("rows", "Points", 25, 0, 80, whole=True),
-        Dial("noise", "Noise", 0.2, 0, 1),
+        Dial("noise", "Noise", 0.2, 0, 1, most=5),
         Dial("gap", "Gap without points", 0.6, 0, 1.2),
         Dial("data_seed", "Seed of the points", 0, 0, 99, whole=True),
     ),
@@ -571,6 +927,12 @@ CURVES = Lab(
             "The red lines are the residuals. Trees fit a step well and approximate everything else with stairs.",
             "boosting",
             {"truth": "step", "gap": 0, "rows": 60},
+        ),
+        Example(
+            "Learning rate above two",
+            "Every tree leaves (1 − ν) times the residual it explains. With ν = 2.1 that part grows by a tenth with every tree instead of shrinking, and the fit leaves the picture.",
+            "boosting",
+            {"rate": 2.1},
         ),
     ),
     clicks="Click to add a point",

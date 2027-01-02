@@ -73,11 +73,11 @@ export function fillTerms({ names, weights, used, parts, pulls, step, dragged })
 }
 
 /** Every term and its pull, over the steps. */
-export function drawTerms({ names, method, frames, weighted, step, used }) {
+export function drawTerms({ names, method, frames, weighted, step, used, time }) {
   const some = names.flatMap((_, k) => (weighted && !(used[k] && method.weights[k]) ? [] : [k]));
   const much = (k) => (weighted ? method.weights[k] : 1), x = { title: "Step", range: [0, frames.at(-1)] };
   $("curve-keys").replaceChildren(...some.map((k) => element("span", { style: `--run:${colorOfTerm(k)}` }, element("i"), names[k])));
   const lines = (list, of) => list.map((k) => ({ name: names[k], color: colorOfTerm(k), points: frames.map((at, i) => [at, of(k, i)]).filter(([, v]) => v > 0) }));
-  plot($("sizes"), { x, y: { title: weighted ? "Weighted loss terms" : "Unweighted loss terms", log: true }, cursor: step, tooltip: true, lines: lines(some, (k, i) => much(k) * method.parts[i][k]) });
-  plot($("pulls"), { x, y: { title: "Gradient norm of each term", log: true }, cursor: step, tooltip: true, lines: lines(some.filter((k) => used[k] && method.weights[k]), (k, i) => method.pulls[i][k]) });
+  plot($("sizes"), { x, y: { title: weighted ? "Weighted loss terms" : "Unweighted loss terms", log: true }, cursor: step, tooltip: true, time, lines: lines(some, (k, i) => much(k) * method.parts[i][k]) });
+  plot($("pulls"), { x, y: { title: "Gradient norm of each term", log: true }, cursor: step, tooltip: true, time, lines: lines(some.filter((k) => used[k] && method.weights[k]), (k, i) => method.pulls[i][k]) });
 }

@@ -1,17 +1,21 @@
 // The page on which a whole network is trained, with all its numbers.
 import { ApiError, get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
-import { onContext, stamp } from "../core/context.js";
+import { context, onContext, stamp } from "../core/context.js";
+import { myBorder, onMine, wordsOfMine } from "../core/mine.js";
 import { Fold } from "./fold.js";
 import { FEATURES, MOST, PLANE, addFeature, bytesOf } from "./features.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { drawAnswer, drawNet, layoutOf, picture, unpack } from "../core/neurons.js";
+import { chartTime } from "../core/linked.js";
+import { linkNeurons } from "./links.js";
 import { $, say, showScores, showAbout, connectTabs } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
 import { connectPlayer, player } from "../core/player.js";
 import { showCourse } from "../core/course.js";
+import { connectPast, pale } from "../core/past.js";
 import { plot } from "../core/plot.js";
 import { Scene } from "../surface/scene.js";
 import { Board, chooseColumns } from "./own.js";
@@ -62,11 +66,13 @@ const EXAMPLES = [
 
 const state = { plan: structuredClone(USUAL), view: "net", vary: "split", many: undefined, algorithms: undefined, split: undefined, choices: null, run: null, frame: 0, playing: false };
 const scene = new Scene($("surface"), $("labels"), { names: ["main direction", "second direction", "loss"] });
-const signals = new Signals($("signals"), () => {
+const netNow = () => {
   const { run, frame } = state;
   if (!run || state.view !== "net" || $("net").clientWidth < 200 || $("net").clientHeight < 220) return null;
   return { run, frame: run.frames[Math.floor(frame)], layout: layoutOf($("net"), run.sizes) };
-});
+};
+const signals = new Signals($("signals"), netNow);
+linkNeurons({ canvas: $("net"), now: netNow, names: (k) => FEATURES[state.run.features[k]]?.[0] ?? state.run.features[k] });
 
 /** The neurons and the sheet have no labels, but a video wants to know where they would be. */
 const bare = $("stage").appendChild(element("div"));
@@ -92,7 +98,7 @@ function showStage(stage, wider) {
 
 // ---- Training
 
-let working = false, again = false;
+let working = false, again = false, past;
 async function train(then) {
   again = true;
   if (then) train.then = then;
@@ -105,6 +111,7 @@ async function train(then) {
       const run = state.run?.key === key ? state.run : await post("train_network", plan);
       if (again && `${stamp()} ${JSON.stringify(SIXTEEN.many.ask(state.plan)[0])}` !== key) continue;
       if (run !== state.run) show(run, key);
+      else past.note(state.plan, { end: endOf(run), run, beside: state.table });
       remember();
       await loadSixteen();
     }
@@ -190,16 +197,18 @@ function show(run, key) {
   state.run = Object.assign(run, { key, sizes: [state.plan.features.length, ...state.plan.layers, 1], features: state.plan.features, activation: state.plan.activation });
   const { surface, frames } = run;
   $("time").max = frames.length - 1;
+  past.note(state.plan, { end: endOf(run), run, beside: state.table });
   const lowest = Math.min(...[...surface.path_cost, ...surface.cost.flat()].filter((cost) => cost !== null));
   scene.setSurface(surface, { places: [], cost: lowest }, null, true);
   const none = surface.path0.map(() => 0);
   scene.setRuns([{ color: "--way-1", w0: surface.path0, w1: surface.path1, cost: surface.path_cost, slope0: none, slope1: none }]);
   $("slope-keys").replaceChildren(...run.history.slopes.map((_, k) => element("span", { style: `--run:${layerColor(k)}` }, element("i"), layerName(k))));
   const { loss_seen: seen, loss_unseen: unseen } = run.history;
-  showCourse($("time"), [seen, unseen].map((list) => frames.map(({ epoch }) => list[epoch])), { what: "the training loss above, and the validation loss below it" });
+  showCourse($("time"), [seen, unseen].map((list) => frames.map(({ epoch }) => list[epoch])), { what: "the training loss above, and the validation loss below it", names: ["training loss", "validation loss"], held: 1, steps: frames.map(({ epoch }) => epoch), unit: "epoch" });
   setFrame(frames.length - 1);
 }
 
+const endOf = ({ stopped, history }) => (stopped === "diverged" ? "diverged" : `validation accuracy ${percent(history.right_unseen.at(-1))}`);
 const layerName = (k) => (k === state.run.history.slopes.length - 1 ? "output" : `layer ${k + 1}`);
 /** The layers have an order, so their colours go in one line from blue to ink. */
 const layerColor = (k) => `color-mix(in oklab, var(--ink) ${(80 * k) / Math.max(state.run.history.slopes.length - 1, 1)}%, var(--run-1))`;
@@ -220,9 +229,8 @@ function setFrame(frame) {
   state.shown = { run, k };
   tell(run.frames[k].math, `epoch ${epoch}`);
   if (state.view === "split") return showSplit(epoch);
-  drawAnswer($("answer"), run.frames[k].output, run.points, run.reach);
-  if (state.view === "net") drawNet($("net"), run, k);
-  else if (state.view === "many") drawWall($("wall"), state.many, state.many && frameAt(state.many, epoch), state.plan.seed % 16);
+  drawOutput(run, k);
+  if (state.view === "many") drawWall($("wall"), state.many, state.many && frameAt(state.many, epoch), state.plan.seed % 16);
   else if (state.view === "algorithms") drawWall($("wall"), state.algorithms, state.algorithms && frameAt(state.algorithms, epoch), state.algorithms?.algorithms.indexOf(state.plan.optimizer), "Training the same network with every optimizer …");
   else if (state.view === "fold") fold.set(run, run.frames[k]);
   else scene.setTime(k);
@@ -239,7 +247,8 @@ function setFrame(frame) {
 }
 
 /** What stands for the world: new points of the same rule, or own ones that no network learns from. */
-const newOnes = () => (state.plan.points ? `${state.split.sizes.world} held-out points` : "2,000 new points");
+const keptBack = (count, others) => (context() ? `${count} held-out rows` : state.plan.points ? `${count} held-out points` : others);
+const newOnes = () => keptBack(state.split.sizes.world, "2,000 new points");
 const showShares = (scores) => showScores(scores.map(([share, text]) => [percent(share), text]));
 
 /** The view of the three parts. All numbers next to it are those of the network it shows. */
@@ -257,7 +266,7 @@ function showSplit(epoch) {
   $("say").textContent = split.ended[i] ? "The weights diverged here. Try a lower learning rate." : meaning(split, i, k);
   const x = { title: "Epoch", range: [0, split.epochs.at(-1)] };
   const lines = (of) => PARTS.map(({ name, label, color }) => ({ name: label.toLowerCase(), color: `var(${color})`, points: of[name].map((row, n) => [split.epochs[n], row[i]]), faded: name === "world" ? 0.45 : undefined }));
-  const more = { cursor: epoch, tooltip: true };
+  const more = { cursor: epoch, tooltip: true, time: epochs() };
   keys(PARTS.map(({ name, label, color }) => [color, name === "world" ? newOnes() : label]));
   if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: lines(loss), references: [{ axis: "x", at: split.epochs[at], name: "early stopping: epoch" }], ...more });
   if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Accuracy" }, lines: lines(right), references: [{ axis: "x", at: split.epochs[at], name: "early stopping: epoch" }], ...more });
@@ -282,16 +291,26 @@ const line = (name, color, list) => ({ name, color, points: list.map((value, k) 
 
 function drawSlopes(epoch) {
   const { history: past, frames } = state.run;
-  if (!$("panel-slopes").hidden) plot($("slopes"), { x: { title: "Epoch", range: [0, frames.at(-1).epoch] }, y: { title: "Gradient norm", log: true }, lines: past.slopes.map((list, k) => line(layerName(k), layerColor(k), list)), cursor: epoch, tooltip: true });
+  if (!$("panel-slopes").hidden) plot($("slopes"), { x: { title: "Epoch", range: [0, frames.at(-1).epoch] }, y: { title: "Gradient norm", log: true }, lines: past.slopes.map((list, k) => line(layerName(k), layerColor(k), list)), cursor: epoch, tooltip: true, time: epochs() });
 }
 
 function drawCharts(epoch) {
-  const { history: past, frames } = state.run, x = { title: "Epoch", range: [0, frames.at(-1).epoch] };
-  const pair = (name) => [line("training", "var(--run-1)", past[`${name}_seen`]), line("validation", "var(--run-2)", past[`${name}_unseen`])];
-  keys([["--run-1", "training points"], ["--run-2", state.plan.points ? `${state.run.new} held-out points` : "1,000 validation points"]]);
-  if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: pair("loss"), references: [{ axis: "x", at: past.best_epoch, name: "lowest validation loss: epoch" }], cursor: epoch, tooltip: true });
-  if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Accuracy" }, lines: pair("right"), cursor: epoch, tooltip: true });
+  const { history: run, frames } = state.run, x = { title: "Epoch", range: [0, frames.at(-1).epoch] };
+  const pairOf = (name, of) => [line("training", "var(--run-1)", of[`${name}_seen`]), line("validation", "var(--run-2)", of[`${name}_unseen`])];
+  const old = past.before()?.history, pair = (name) => { const now = pairOf(name, run); return [...(old ? pale(pairOf(name, old), now, { last: x.range[1], log: name === "loss" }) : []), ...now]; };
+  keys([["--run-1", "training points"], ["--run-2", keptBack(state.run.new, "1,000 validation points")]]);
+  if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: pair("loss"), references: [{ axis: "x", at: run.best_epoch, name: "lowest validation loss: epoch" }], cursor: epoch, tooltip: true, time: epochs() });
+  if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Accuracy" }, lines: pair("right"), cursor: epoch, tooltip: true, time: epochs() });
   drawSlopes(epoch);
+}
+
+/** What the network says over the plane, with the border of the model in the lab. */
+function drawOutput(run, k) {
+  const mine = myBorder({ edge: 1.5, reach: run.reach });
+  drawAnswer($("answer"), run.frames[k].output, run.points, run.reach, mine);
+  $("mine").hidden = !mine;
+  if (mine) $("mine").lastChild.textContent = wordsOfMine();
+  if (state.view === "net") drawNet($("net"), run, k, mine);
 }
 
 function redraw() {
@@ -299,7 +318,8 @@ function redraw() {
   setFrame(state.frame);
 }
 
-const play = player({ state, setFrame, last: () => state.run.frames.length - 1, pace: () => 80 });
+const play = player({ state, setFrame, last: () => state.run.frames.length - 1, pace: () => 80 / Number($("speed").value) });
+const time = chartTime({ state, play, setFrame }), epochs = () => time(state.run.frames.map((f) => f.epoch));
 
 // The neurons and the lights lie on two canvases, and the wall on one. They draw themselves.
 const wall = { canvas: $("wall"), labels: bare, draw() { this.ondrawn?.(); } };
@@ -534,6 +554,7 @@ function connect() {
     setFrame(run.frames.findLastIndex((f) => f.epoch <= best));
   });
   connectPlayer({ state, play, setFrame, fly: (key, down) => (!down || state.view === "space") && scene.cameras.press(key, down) });
+  past = connectPast({ back: (plan, table) => { Object.assign(state, { plan, table, mine: plan.points ?? state.mine }); showControls(); changed(); } });
   for (const radio of document.getElementsByName("show")) {
     radio.addEventListener("change", () => {
       const view = (state.view = radio.value), bar = $("view");
@@ -618,6 +639,7 @@ if (location.hash.length > 1) await recall();
 showControls();
 connect();
 onContext(() => train());
+onMine(() => { if (state.shown && state.view !== "split") drawOutput(state.shown.run, state.shown.k); });
 train(() => {
   offerTour("whole-network", TOUR, !shared);
 });

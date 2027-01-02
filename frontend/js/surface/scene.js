@@ -25,6 +25,8 @@ const ARROW = 0.2;
 const BALL = 0.021;
 // The dark rim around a ball, as a part of its size, and the shadow around both.
 const RING = 1.12, SHADE = 4.6;
+/** From so many radii on, a line joins a ball with its place on the ground. */
+const APART = 1.5;
 // A ball glides to a step nobody waits for. After this many milliseconds a third of the way is left.
 const GLIDE = 55;
 // Pictures slower than this, in milliseconds, get fewer points while they move, and the full number at rest.
@@ -656,6 +658,9 @@ export class Scene {
       if (hidden) for (const part of [shadow, ring, core]) part.onBeforeRender = () => { part.material.depthTest = this.#between(this.camera.position, ball.position.toArray(), 0); };
       if (hidden) ball.add(Object.assign(new THREE.Mesh(core.geometry, only(veil(color, 0.35))), { renderOrder: 1 }));
       const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 1, 6), veil(this.#color("--ink"), 0.35));
+      // The ground is the cost over two directions. With more weights the ball has the cost of all of them, so it can hang above or below its place there.
+      const stem = new THREE.Group(), rod = new THREE.CylinderGeometry(0.0026, 0.0026, 1, 8), foot = new THREE.SphereGeometry(BALL * 0.4, 20, 14), shown = veil(color, 1), behind = only(veil(color, 0.5));
+      for (const [shape, look] of [[rod, shown], [foot, shown], [rod, behind], [foot, behind]]) stem.add(Object.assign(new THREE.Mesh(shape, look), { renderOrder: 5 }));
       for (const mesh of [line, edge, dots]) mesh.frustumCulled = false;
       // Points down the steepest way. It is laid out along y and turned into place for every step.
       const arrow = new THREE.Group(), shaft = new THREE.CylinderGeometry(0.0022, 0.0022, 0.87, 8), tip = new THREE.ConeGeometry(0.0095, 0.13, 18);
@@ -669,11 +674,11 @@ export class Scene {
       const bowl = new Bowl(color, 12 + 2 * order);
       const ground = run.ground && new Ground(color, 40 + 2 * order);
       if (ground) this.paths.add(ground.group);
-      this.paths.add(line, edge, dots, ball, pin, arrow, bowl.group);
+      this.paths.add(line, edge, dots, ball, pin, stem, arrow, bowl.group);
       if (hidden) this.paths.add(hidden);
       const company = run.company && new Company(run, color, 60 + 2 * order);
       if (company) this.paths.add(company.group);
-      return { run, bowl, ground, company, arrow, ways, places, costs: run.cost, color: bytes(color), until, age, lines: hidden ? [line, edge, hidden] : [line, edge], middles, dots, part, ball, pin, steps: places.length - 1 };
+      return { run, bowl, ground, company, arrow, ways, places, costs: run.cost, color: bytes(color), until, age, lines: hidden ? [line, edge, hidden] : [line, edge], middles, dots, part, ball, pin, stem, off: 0, steps: places.length - 1 };
     });
   }
 
@@ -708,7 +713,7 @@ export class Scene {
   /** Every ball at this time, which may lie between two steps, and its path up to there. */
   #lay(time) {
     for (const walker of this.walkers ?? []) {
-      const { steps, places, costs, until, lines, age, ball, pin, ways } = walker;
+      const { steps, places, costs, until, lines, age, ball, pin, stem, ways } = walker;
       const step = Math.min(Math.floor(time), steps), next = Math.min(step + 1, steps), part = step < steps && !calm() ? time - step : 0;
       const along = part * part * (3 - 2 * part), from = places[step], to = places[next], [u, v] = from.map((at, k) => at + along * (to[k] - at));
       const pieces = Math.round(until[step] + along * (until[next] - until[step]));
@@ -719,6 +724,8 @@ export class Scene {
       const ahead = step === steps ? null : ways[step];
       // The arrow turns with the ball, and never through nothing.
       walker.way = ahead && ways[next] ? unit(ahead.map((v, k) => v + along * (ways[next][k] - v))) ?? ahead : ahead;
+      stem.visible = false;
+      walker.off = 0;
       if (!ball.visible) { this.#aim(walker); continue; }
       // At a step it lies at its exact cost, and between two of them on the ground that is drawn.
       const off = ([a, b], k) => { const ground = this.#ground(a, b); return ground === null ? 0 : this.#lying([a, b], costs[k]) - ground; };
@@ -726,6 +733,10 @@ export class Scene {
       ball.position.set(u, height + this.#under(), -v);
       pin.position.set(u, (height + BASE) / 2, -v);
       pin.scale.y = height - BASE;
+      const below = this.#ground(u, v);
+      walker.off = below === null ? 0 : (height - below) / BALL;
+      stem.visible = this.clear && Math.abs(walker.off) > APART;
+      if (stem.visible) stem.children.forEach((part, k) => { const isRod = k % 2 === 0; part.position.set(u, isRod ? (height + below) / 2 : below, -v); if (isRod) part.scale.y = Math.abs(height - below); });
       this.#aim(walker);
     }
   }

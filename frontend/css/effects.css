@@ -1,0 +1,19 @@
+/* The screen "Sensitivity": a row for every weight, and below it how the predictions move */
+.effects { position: absolute; inset: 0; display: flex; flex-direction: column; font-size: 13px; }
+.effects .listed { container-type: inline-size; flex: 3 1 0; min-height: 90px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.effects table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.effects :is(th, td) { padding: 4px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.effects thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); color: var(--soft); font-weight: 400; font-size: 12px; }
+.effects th:first-child { text-align: left; }
+.effects tbody button { min-height: 0; height: 22px; padding: 0 4px; margin-left: -4px; background: none; font: italic 15px/1 var(--large); }
+.effects tbody button:hover { background: var(--part-of); }
+.effects .now { background: var(--field); }
+.effects .lit { background: color-mix(in srgb, var(--field) 55%, transparent); }
+.effects figure { flex: 4 1 0; min-height: 130px; margin: 0; display: flex; flex-direction: column; }
+.effects figcaption { flex: none; padding: 6px 8px 4px; font: 400 14px/1.3 var(--large); }
+.effects .moved { flex: 1; min-height: 0; position: relative; }
+@container (max-width: 600px) {
+  .effects :is(th, td) { padding-inline: 4px; }
+  .effects thead span { display: none; }
+}
+@container (max-width: 460px) { .effects .slight { display: none; } }

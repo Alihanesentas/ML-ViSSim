@@ -1,4 +1,5 @@
 // Draws the layers of a lab: dots, lines, bands, tables of colours and words. It knows no method.
+import { drawMine } from "../core/mine.js";
 import { blend, drawAxes, glowing, readColor, rgba, withoutAxes } from "../core/paper.js";
 import { isLight } from "../core/theme.js";
 
@@ -16,6 +17,8 @@ const WIDE = 620, LEAST = 9;
 const LEVELS = 9;
 /** How many frames a trail goes back. */
 const TRAIL = 9;
+/** From so many pixels on, no dot is meant. */
+const REACH = 10;
 
 function ramp(part) {
   const RAMP = RAMPS[isLight() ? "light" : "dark"], at = Math.min(Math.max(part, 0), 1) * (RAMP.length - 1), low = Math.min(Math.floor(at), RAMP.length - 2);
@@ -53,7 +56,8 @@ export class LabPlane {
     return room[0] > 20 && room[1] > 20;
   }
 
-  draw(run, k, cross = null) {
+  /** mine: the lines of the model in the lab, where the method learns the same y */
+  draw(run, k, cross = null, mine = null) {
     const frame = run.frames[k];
     if (!this.#prepare(frame.box, run.equal)) return;
     const colors = palette(this.canvas.parentElement);
@@ -63,11 +67,33 @@ export class LabPlane {
       if (layer.trail && !this.small) this.#trail(run, k, i, layer, colors);
       this[`_${layer.kind}`](layer, colors);
     });
+    drawMine(this.pen, mine, this.at, colors);
     if (!this.small && run.rules) this.#axes(colors);
     else withoutAxes(this.canvas);
     this.#write();
     if (cross) this.#cross(cross, colors);
   }
+
+  /**
+   * The dot that is nearest to a place of the canvas, if it is near enough: { layer, i, at }. Of dots that are the same ones in every
+   * frame it also says how far this one has moved since the frame before.
+   */
+  near(run, k, x, y) {
+    let best = null, least = REACH;
+    run.frames[k].layers.forEach((number, l) => {
+      const layer = run.layers[number];
+      if (layer.kind !== "dots") return;
+      layer.at.forEach((place, i) => {
+        const [a, b] = this.at(place), away = Math.hypot(a - x, b - y);
+        if (away > least) return;
+        least = away;
+        const before = layer.trail && k ? run.layers[run.frames[k - 1].layers[l]] : null;
+        best = { layer, i, at: place, ...(before?.at?.length === layer.at.length ? { moved: Math.hypot(...before.at[i].map((v, n) => v - place[n])) } : {}) };
+      });
+    });
+    return best;
+  }
+
 
   /** The colour of one part: a number of the palette, a name, a shade from 0 to 1, or a tone from -1 to 1. */
   #color(layer, i, colors) {

@@ -206,8 +206,10 @@ def test_every_example_runs_on_a_phone(browser, address, example):  # noqa: F811
     stop(page)
     expect(page.locator("#problem")).to_be_empty()
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    # The moments above the bar are no keys here: behind the three dots they have rows for a finger.
     small = page.evaluate(
         "[...document.querySelectorAll('button')].filter((b) => b.offsetParent"
+        " && getComputedStyle(b).pointerEvents !== 'none'"
         " && b.getBoundingClientRect().height < 40).map((b) => b.outerHTML)"
     )
     assert not small

@@ -21,7 +21,7 @@ export const EXAMPLES = [
   }],
   ["Sine model, Adam and particle swarm", "One model, one cost, two algorithms on the same rows. From these initial weights Adam ends in a local minimum, and the swarm finds the sine. The third screen is a decision tree on the same rows, for comparison.", {
     formula: "a * sin(b * x)", loss: SQUARED, weights: { a: 1, b: 0.5 }, data: { formula: "2 sin(1.7 x)", features: 1, rows: 120, noise: 0.25 },
-    walkers: [adam(0.05), plain("ParticleSwarm")], steps: 200, axes: ["a", "b"], show: "fit", screens: { row: ["training", { column: ["features", ["ready", { kind: "tree" }]] }], sizes: [3, 2] },
+    walkers: [adam(0.05), plain("ParticleSwarm")], steps: 200, axes: ["a", "b"], show: "fit", screens: { row: ["training", { column: ["features", "ready"] }], sizes: [3, 2] },
   }],
   ["Linear regression with three columns", "Four weights. L-BFGS converges in a few steps, Adam takes longer. The data was generated from 1 + 2 x1 − 3 x2 + 0.5 x3: compare this with the weights on the right.", {
     formula: "w0 + w1*x1 + w2*x2 + w3*x3", loss: SQUARED, weights: { w0: 0, w1: 0, w2: 0, w3: 0 },

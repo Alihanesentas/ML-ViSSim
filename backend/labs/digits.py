@@ -229,7 +229,7 @@ def _learn(kind, sees, does):
     return run
 
 
-RATE = Dial("rate", "Learning rate", 0.01, 0.0005, 0.1, fine=True)
+RATE = Dial("rate", "Learning rate", 0.01, 0.0005, 0.1, fine=True, most=10)
 STEPS = Dial("steps", "Training steps", 250, 10, 500, whole=True)
 SEED = Dial("seed", "Seed of the weights", 0, 0, 99, whole=True)
 
@@ -297,6 +297,12 @@ DIGITS = Lab(
             "All thirty training digits are classified correctly, the test digits much worse.",
             "convolution",
             {"rows": 30},
+        ),
+        Example(
+            "Learning rate a hundred times larger",
+            "Adam moves every weight by about the learning rate. With steps of 1 the accuracy falls back to about 10 %, which is guessing. Softmax regression still learns with the same rate.",
+            "full",
+            {"rate": 1},
         ),
     ),
     rules=False,

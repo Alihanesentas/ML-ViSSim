@@ -315,7 +315,7 @@ TWICE = Lab(
             "Ridge regression",
             "An L2 penalty on the output weights. The points no longer have to be fitted exactly.",
             penalty,
-            (Dial("much", "Penalty (log10)", -2, -8, 1),),
+            (Dial("much", "Penalty (log10)", -2, -8, 1, least=-14, most=6),),
         ),
         "descent": Method(
             "Gradient descent",
@@ -332,7 +332,7 @@ TWICE = Lab(
     },
     (
         Dial("points", "Points", 20, 8, 40, whole=True),
-        Dial("noise", "Noise", 0.1, 0, 0.5),
+        Dial("noise", "Noise", 0.1, 0, 0.5, most=5),
         Dial("seed", "Seed", 17, 0, 99, whole=True),
     ),
     (

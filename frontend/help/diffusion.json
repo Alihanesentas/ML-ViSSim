@@ -68,7 +68,7 @@
   "#player": {
     "name": "Playback",
     "text": "Moves through sampling steps that are already computed. Space plays, ← and → move one step, R returns to the start.",
-    "covers": "#moment",
+    "covers": "#moment, #speed",
     "also": {
       "Training step": "Selects the network after fewer training steps. The sampling is computed again with it."
     }

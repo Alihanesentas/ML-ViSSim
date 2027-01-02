@@ -360,7 +360,7 @@ PATTERNS = Lab(
             "Modern Hopfield network",
             "Averages all stored patterns, weighted by a softmax of their similarity to the input. Much higher capacity, and equivalent to attention.",
             modern,
-            (Dial("sharp", "Inverse temperature β", 12, 1, 60, fine=True),),
+            (Dial("sharp", "Inverse temperature β", 12, 1, 60, fine=True, least=0.01, most=1000),),
         ),
         "boltzmann": Method(
             "Restricted Boltzmann machine (RBM)",
@@ -368,7 +368,7 @@ PATTERNS = Lab(
             boltzmann,
             (
                 Dial("hidden", "Hidden neurons", 24, 2, 64, whole=True),
-                Dial("rate", "Learning rate", 0.2, 0.01, 1, fine=True),
+                Dial("rate", "Learning rate", 0.2, 0.01, 1, fine=True, most=50),
                 Dial("rounds", "Gibbs steps (CD-k)", 1, 1, 10, whole=True),
                 Dial("steps", "Training steps", 600, 10, 1500, whole=True),
                 SEED,
@@ -378,7 +378,7 @@ PATTERNS = Lab(
     (
         Dial("count", "Patterns to store", 3, 1, len(KNOWN), whole=True),
         Dial("wanted", "Corrupted pattern", 1, 1, len(KNOWN), whole=True),
-        Dial("damage", "Flipped pixels", 0.2, 0, 0.5),
+        Dial("damage", "Flipped pixels", 0.2, 0, 0.5, most=1, why="it is a share of the pixels"),
         Dial("data_seed", "Seed of the corruption", 0, 0, 99, whole=True),
     ),
     (
@@ -403,6 +403,12 @@ PATTERNS = Lab(
             "Training an RBM",
             "Before training the reconstruction is random. The better the RBM models the patterns, the better it restores the corrupted one.",
             "boltzmann",
+        ),
+        Example(
+            "Three quarters of the pixels flipped",
+            "A pattern and its negative have the same energy. With more than half of the pixels flipped the negative is closer, so the network converges to it and not one pixel is correct.",
+            "hopfield",
+            {"damage": 0.75},
         ),
     ),
     rules=False,

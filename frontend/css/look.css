@@ -142,11 +142,34 @@ button:hover:not(:disabled) { border-color: transparent; background: var(--part-
 #player button:hover:not(:disabled) { background: var(--part-of); }
 #player #play, #player #play:hover:not(:disabled) { width: 56px; background: var(--press); }
 #player #film { width: auto; margin: 0; padding: 0 14px; color: var(--ink); }
+#player #math-key { width: auto; margin: 0; padding: 0 14px; color: var(--ink); }
+#player #math-key[aria-pressed=true] { background: var(--part-of); }
 #time { height: 40px; margin: 0; background: repeating-linear-gradient(90deg, var(--panel) 0 1px, transparent 1px 10%), linear-gradient(90deg, var(--part-of) var(--fill), var(--band) var(--fill)); }
 #now { min-width: 104px; margin: 0; padding: 0 12px; }
 #player select { height: 40px; padding: 0 24px 0 10px; background-position: right 9px center; }
 #player > .info { margin: 0 12px 0 4px; }
 #labels { background: linear-gradient(var(--stage) 40%, transparent) top / 100% var(--shade, 58px) no-repeat; }
+
+/* ---- The equations of a step: a fold below the results, or a panel beside the picture. The page keeps its own columns and gets one more. */
+main.with-math { grid-auto-columns: 360px; }
+main.with-math > #math-beside { grid-column: -1 / span 1; grid-row: 1 / -1; position: sticky; top: 0; max-height: 100vh; margin: 0; padding: 14px 16px; border: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; background: var(--panel); }
+main.with-math > #math-beside > summary { margin-top: 0; color: var(--ink); }
+#math-beside > summary { font: 600 17px/1.3 var(--large); }
+#math-beside > summary span { margin-left: 8px; color: var(--soft); font: 400 13px Barlow, sans-serif; }
+
+/* ---- What belongs together lights up in every view */
+.plot.timed { cursor: ew-resize; touch-action: pan-y; }
+.plot.timed:focus-visible { outline-offset: -2px; }
+.plot.by-hand:focus-visible { outline: 0; }
+.plot.sorted path[data-line] { opacity: .18; }
+.plot.sorted path[data-line].lit { opacity: 1; stroke-width: 3; }
+.plot .tip .lit { font-weight: 700; }
+.rings { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rings i { position: absolute; width: var(--wide); height: var(--wide); margin: calc(var(--wide) / -2) 0 0 calc(var(--wide) / -2); border: 2px solid var(--ink); border-radius: 50%; box-shadow: 0 0 0 2px var(--stage), inset 0 0 0 2px var(--stage); }
+.of-dot { position: absolute; z-index: 2; max-width: 190px; padding: 5px 9px; background: var(--panel); box-shadow: 0 0 0 1px var(--seam); font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; pointer-events: none; }
+.of-dot :is(b, span) { display: block; }
+.of-dot b { font-weight: 600; }
+.of-dot i { color: var(--soft); font-family: var(--large); font-size: 14px; }
 
 /* ---- Numbers and lists */
 .pairs strong { font-weight: 500; }
@@ -189,7 +212,11 @@ button:hover:not(:disabled) { border-color: transparent; background: var(--part-
   #player { gap: 1px; }
   #time { order: -2; flex: 1 0 100%; width: 100%; height: 40px; }
   #player:has(> .info) #time { flex: 1 0 calc(100% - 44px) !important; width: calc(100% - 44px); }
+  /* The key with three dots stands beside the bar: below it there is no room for a sixth key. */
+  #player:has(> :where(#more-time)) #time { flex: 1 0 calc(100% - 45px) !important; width: calc(100% - 45px); }
+  #player:has(> .info):has(> :where(#more-time)) #time { flex: 1 0 calc(100% - 90px) !important; width: calc(100% - 90px); }
   #player button, #player button:has(+ :not(button)), #player #reset { width: 44px; height: 46px; }
+  #player #more-time { order: -1; height: 40px; }
   #player #play { width: 58px; }
   #speed { order: 0; flex: 1 1 84px !important; width: 84px; margin: 0; }
   #player select { height: 46px; }
@@ -382,6 +409,32 @@ body:has(#strip) #places { bottom: 84px; }
 #time.course::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--stage); }
 #time.course::-moz-range-thumb { box-shadow: 0 0 0 2px var(--stage); }
 
+/* ---- More about time: the moments above the bar, and what stands behind the key with three dots */
+/* Only in the player: the slides of the introduction have their own #marks. */
+#player #marks { position: absolute; z-index: 1; pointer-events: none; }
+#player #marks .moment { position: absolute; top: -8px; width: 11px; height: 8px; margin-left: -5px; padding: 0; background: var(--soft); clip-path: polygon(0 0, 100% 0, 50% 100%); pointer-events: auto; cursor: pointer; }
+#player #marks .moment:is(:hover, :focus-visible) { background: var(--ink); }
+/* A finger needs more room than the drawing has, but the picture above the bar needs it as well. So there they only mark the bar: behind
+   the key with three dots they have rows for a finger. */
+@media (max-width: 640px), (max-width: 950px) and (max-height: 480px) { #player #marks .moment { pointer-events: none; } }
+#player #marks .part { position: absolute; top: 0; bottom: 0; border: solid var(--ink); border-width: 0 2px; box-shadow: inset 0 3px var(--ink); }
+#player #marks .part[hidden] { display: none; }
+#player #more-time path { stroke-width: 3.5; }
+#time-panel { position: fixed; inset: auto; box-sizing: border-box; width: 380px; max-width: 100vw; margin: 0; padding: 0 16px 16px; border: 0; background: var(--panel); color: var(--ink); box-shadow: 0 0 0 2px var(--seam); overflow: auto; }
+#time-panel h2 { margin: 14px 0 8px; font: 600 16px/1.3 var(--large); }
+#time-panel .row-of { display: flex; flex-wrap: wrap; align-items: center; gap: 1px; }
+#time-panel .row-of button { height: 32px; padding: 0 12px; border: 0; background: var(--field); color: var(--ink); font-size: 14px; }
+#time-panel .row-of button:hover:not(:disabled), #time-panel .row-of [aria-pressed=true] { background: var(--part-of); }
+#time-panel .row-of button:disabled { color: var(--soft); opacity: .55; }
+#time-panel output { margin-left: 10px; color: var(--soft); font-variant-numeric: tabular-nums; }
+#time-panel ol { margin: 6px 0 0; padding: 0; list-style: none; }
+#time-panel li button { display: flex; align-items: baseline; gap: 12px; width: 100%; height: auto; min-height: 32px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--grid); background: none; color: var(--ink); font-size: 14px; line-height: 1.3; text-align: left; }
+#time-panel li button:hover { background: var(--field); }
+#time-panel li b { flex: none; min-width: 78px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--soft); }
+#time-panel #earlier b { flex: 1; color: var(--ink); overflow-wrap: anywhere; }
+#time-panel #earlier span { flex: none; max-width: 45%; color: var(--soft); font-variant-numeric: tabular-nums; text-align: right; }
+#time-panel [aria-current=true] { background: var(--field); box-shadow: -8px 0 var(--field), 8px 0 var(--field); }
+
 /* ---- The tools below the picture, by what they do */
 #places .group { display: flex; gap: 1px; margin-right: 10px; }
 #places .group [aria-pressed=true]:hover { background: var(--part-of); }
@@ -460,3 +513,8 @@ i .upright { font-style: normal; margin-right: .04em; }
 
 /* The last line of the introduction */
 .motto { font: italic 400 19px/1.4 var(--large); margin: 34px 0 4px; }
+
+/* ---- The model of the lab beside the method of a page: js/core/mine.js */
+#mine { display: flex; align-items: center; gap: 9px; margin: 6px 0 0; }
+#mine[hidden] { display: none; }
+#mine .of-mine { flex: none; width: 18px; height: 0; border-top: 2px dashed var(--ink); background: none; }

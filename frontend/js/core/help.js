@@ -7,7 +7,7 @@ import { drawing, element } from "./format.js";
 const ROOT = new URL("../../help/", import.meta.url);
 const CONTROLS = "input, select, textarea, button, [role=textbox]";
 /** What says itself what it does, or says it already in its title. */
-const PLAIN = "#tour, #theme, #no-table, .words *, .pages *, .way *, #company *, .remove, .leave, #time, #play, #reset, #back, #step, #cancel, .info, #ends *, #log *, #maps *, #plan *, #strip *, #tiles *";
+const PLAIN = "#tour, #theme, #no-table, .words *, .pages *, .way *, #company *, .remove, .leave, #time, #play, #reset, #back, #step, #more-time, #marks *, #time-panel *, #cancel, .info, #asked *, #ends *, #log *, #maps *, #plan *, #strip *, #tiles *";
 /** The desk of the lab has more controls than signs could stand beside. There every one has to say it by its words or its title. */
 const DESK = "#screens, #shelf, #below, #timeline, .rail, .edge, .fold, #plus, #bring-back";
 const told = (control) => !!(control.title || control.getAttribute("aria-label") || control.closest("label")?.textContent.trim() || (control.matches("button") && control.textContent.trim()));

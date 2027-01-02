@@ -10,23 +10,25 @@ import { drawing, element, printed, short } from "../core/format.js";
 import { unpack } from "../core/neurons.js";
 import { connectOwn, defineOwn, isOwn, readOwn, showOwn } from "./own.js";
 import { showCompany } from "../core/company.js";
-import { connectTabs, connectKeys, connectSteps, clock, say as tell } from "../core/page.js";
+import { connectTabs, connectKeys, clock, say as tell } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { connectLog } from "./log.js";
-import { showFacts, showStep } from "./readings.js";
+import { leadBy, showFacts, showStep } from "./readings.js";
 import { ruleOf } from "./rule.js";
 import { Scene } from "./scene.js";
 import { choice, configured, fits as fitting, keptSettings, kind, menuOf, readSettings, showSettings, wanted } from "./settings.js";
 import { fill } from "../core/slider.js";
 import { $, COLORS, algorithm, chosen, hasRate, lastStep, nameOf, state } from "./state.js";
 import { showSlices } from "./slices.js";
-import { paintCourse } from "../core/course.js";
+import { paintCourse, showMoments } from "../core/course.js";
+import { connectPast } from "../core/past.js";
+import { connectTime } from "../core/travel.js";
 import { cssLight, wavelengthAt } from "../core/spectrum.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
 import { saveNotebook, showWorked, tellWorked } from "./worked.js";
 
-let nextId = 1;
+let nextId = 1, past;
 
 const scene = new Scene($("surface"), $("labels"), { onpick: (w) => startAt(w), notes: true });
 
@@ -349,6 +351,8 @@ function jump(change) {
   if (along) scene.openStep(open.i, Math.min(Math.floor(state.time), state.runs[open.i].steps));
 }
 
+leadBy({ state, play, setFrame: setTime, now: () => [state.time], run: () => state.runs });
+
 /** From the table: the picture shows this step, with its numbers at the ball. */
 function goToStep(step, i) {
   play(false);
@@ -424,6 +428,8 @@ function showCourse() {
   const last = Math.max(lastStep(), 1), on = $("depth").checked && !state.swarm;
   paintCourse($("time"), on ? state.runs.map((run) => (part) => scene.toneOf(run.cost[Math.min(Math.round(part * last), run.steps)])) : [],
     { what: "Colour of the bar: the cost at every step, as on the surface." });
+  const walkers = state.runs.map((run) => run.walker);
+  showMoments($("time"), state.swarm ? [] : state.runs.map((run) => run.cost), { names: walkers.map((walker) => (walkers.length > 1 ? `cost of ${nameOf(walker, walkers)}` : "cost")), places: last + 1 });
 }
 
 /** How many have come to rest in every valley, and how many have not: [{ color, text }]. */
@@ -477,6 +483,9 @@ const FIELDS = ["pattern", "data-formula", "samples", "noise", "outliers", "seed
 function remember() {
   // Any change of the settings makes them something else than the example.
   if (state.example && (source() !== "generate" || state.example !== settingsKey())) showExample(null);
+  const own = source() !== "generate";
+  if (state.runs.length) past.note({ ...JSON.parse(settingsKey()), ...(own && { columns: [$("x-column").value, $("y-column").value, $("standardize").checked] }) },
+    { end: `cost ${state.runs.map((run) => short(run.cost.at(-1), 3)).join(", ")}`, beside: own ? state.table : null });
   if (source() !== "generate") return history.replaceState(null, "", location.pathname);
   history.replaceState(null, "", `#${encodeURIComponent(settingsKey())}`);
 }
@@ -486,6 +495,21 @@ function settingsKey() {
     fields: Object.fromEntries(FIELDS.map((id) => [id, $(id).value])), model: isOwn() ? "own" : state.model.kind, own: isOwn() ? state.own : undefined, settings: isOwn() ? undefined : keptSettings(), start: state.start,
     walkers: state.walkers.map(({ color, algorithm: name, settings, touched }) => ({ color, algorithm: name, settings, touched })),
   });
+}
+
+/** An earlier run: its settings, and its table if it had one. */
+function putBack({ columns, ...kept }, table) {
+  play(false);
+  if (table) {
+    readTable(table.name, table.content);
+    state.table = table;
+    [$("x-column").value, $("y-column").value, $("standardize").checked] = columns;
+  }
+  document.querySelector(`[name=source][value=${table ? "import" : "generate"}]`).checked = true;
+  showExample(null);
+  apply(kept);
+  state.moved = false;
+  refresh(makeData);
 }
 
 function recall() {
@@ -522,6 +546,22 @@ function apply(kept) {
     }
     return Object.assign(walker, { touched: w.touched === true });
   });
+}
+
+/** What was changed about the algorithms, which stand in a list: one more, one less, or a setting of one of them. */
+function wordsOf(changes) {
+  const [[name, from, to] = []] = changes, label = (one) => state.catalog.algorithms.find((a) => a.name === one.algorithm).label;
+  if (changes.length !== 1 || name !== "walkers") return null;
+  const more = to.filter((one) => !from.some((other) => other.color === one.color)), less = from.filter((one) => !to.some((other) => other.color === one.color));
+  if (more.length || less.length) return [...more.map((one) => `${label(one)} added`), ...less.map((one) => `${label(one)} removed`)].join(", ");
+  return to.flatMap((one) => {
+    const before = from.find((other) => other.color === one.color);
+    if (before.algorithm !== one.algorithm) return [`${label(before)} → ${label(one)}`];
+    return Object.keys(one.settings).filter((key) => before.settings[key] !== one.settings[key]).map((key) => {
+      const said = (v) => (typeof v === "number" ? short(v) : v ?? "none"), setting = algorithm(one).hyperparameters.find((h) => h.name === key);
+      return `${label(one)}, ${(setting?.label ?? key).toLowerCase()} ${said(before.settings[key])} → ${said(one.settings[key])}`;
+    });
+  }).slice(0, 2).join(", ") || null;
 }
 
 // ---- Examples
@@ -640,7 +680,8 @@ function connect() {
   });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setTime(0); });
-  connectSteps(jump);
+  connectTime(jump, { rate: () => Number($("speed").value) });
+  past = connectPast({ back: putBack, words: (changes) => wordsOf(changes) });
   connectLog(goToStep);
   $("time").addEventListener("input", (event) => { const step = Math.round(event.target.valueAsNumber); play(false); setTime(step); });
 

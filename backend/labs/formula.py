@@ -144,7 +144,9 @@ class Search:
         with np.errstate(all="ignore"):
             away = np.abs(values - self.y)
             far = float(away.sum()) / len(away)
-        far = far if math.isfinite(far) and far < 1e6 else 1e6
+        # Formulas that are equal in mathematics differ in the last digits of a sine, and not on every
+        # computer in the same way. Rounded they are equal, so that a seed leads to the same search.
+        far = float(f"{far:.10g}") if math.isfinite(far) and far < 1e6 else 1e6
         if far < self.best:
             self.best = far
             if away.max() < CLOSE and self.found is None:
@@ -938,7 +940,7 @@ FORMULA = Lab(
     (
         Example(
             "Genetic programming",
-            "21 points on sin x + sin(x + x²), a standard benchmark. Every child gets a subtree from the other parent, shown in orange. With 5000 evaluations 2 of 8 seeds fit exactly, and the others end close.",
+            "21 points on sin x + sin(x + x²), a standard benchmark. Every child gets a subtree from the other parent, shown in orange. With 5000 evaluations 1 of 8 seeds fits exactly, and the others end close.",
             "trees",
             {"data": "waves"},
         ),

@@ -1,11 +1,15 @@
 """The pages on the data of the desk: what they learn is in those data, not in their own."""
 
 import json
+import re
 from base64 import b64decode
+from importlib import import_module
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
+from app import WEB_CLIENT
 from core.errors import InvalidInput
 from labs import LABS
 from services.data.given import given_in
@@ -124,3 +128,46 @@ def test_rows_kept_back_hold_both_classes():
     held = given.held(0)
     assert held.sum() == 30 and set(given.answer[held]) == {0, 1}
     assert (held == given.held(0)).all()
+
+
+def sorted_table(rows=1200):
+    """Three groups below each other: whoever takes the first rows sees only one."""
+    rng, side = np.random.default_rng(1), np.arange(rows) * 3 // rows
+    x = np.array([[0, 0], [5, 0], [0, 5]])[side] + rng.normal(0, 0.3, (rows, 2))
+    return {"names": ["u", "v"], "rows": x.tolist(), "target": "y", "y": (side > 0).tolist()}
+
+
+@pytest.mark.parametrize("lab", ["nearness", "dimensions", "unusual", "flow"])
+def test_a_sorted_table_is_used_from_its_first_to_its_last_row(lab):
+    own = given_in({"given": sorted_table()})
+    module = import_module(f"labs.{lab}")
+    if lab == "flow":
+        x = module.of_table(own, 0)[0]
+    else:
+        usual = {one.name: getattr(one, "value", None) for one in LABS[lab].settings}
+        found = (module._cloud if lab == "nearness" else module.make)(
+            SimpleNamespace(**usual, given=own, added=[], table=None)
+        )
+        x = np.asarray(found[0])
+    assert len(x) == module.MOST_GIVEN
+    # Every one of the three groups is there with about a third of the rows.
+    left, low = x[:, 0] < x[:, 0].mean(), x[:, 1] < x[:, 1].mean()
+    for share in (np.mean(~left), np.mean(~low), np.mean(left & low)):
+        assert 0.25 < share < 0.42
+
+
+def test_the_page_says_how_many_rows_are_used():
+    """The numbers in uses.js are those of the backend."""
+    told = (WEB_CLIENT / "js/screens/uses.js").read_text("utf-8")
+    limits = dict(re.findall(r"(\w+): (\d+)", re.search(r"const LIMITS = \{(.*?)\}", told)[1]))
+    modules = {name: f"labs.{name}" for name in limits} | {"clusters": "api.clusters_routes"}
+    assert {name: import_module(at).MOST_GIVEN for name, at in modules.items()} == {
+        name: int(most) for name, most in limits.items()
+    }
+
+
+def test_noise_moves_the_points_of_blobs_too(client):
+    def last(**settings):
+        return client.post("/run_lab/nearness", json={"last": True, **settings}).json
+
+    assert last(kind="blobs", noise=0.08) != last(kind="blobs", noise=0.2)

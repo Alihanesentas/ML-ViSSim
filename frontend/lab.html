@@ -17,6 +17,7 @@
 <script src="js/theme-first.js"></script>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/lab.css">
+<link rel="stylesheet" href="css/sensitivity.css">
 <link rel="stylesheet" href="css/look.css">
 <script type="module" src="js/lab/main.js"></script>
 </head>
@@ -49,6 +50,7 @@
     <div>
       <p id="say"></p>
       <ul id="key" aria-label="Legend"></ul>
+      <p id="outcome" class="hint" aria-label="Outcome of the run" hidden></p>
     </div>
     <div class="pairs" id="scores"></div>
   </section>
@@ -61,7 +63,7 @@
       <button type="button" id="play" title="Play or pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
       <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Step">
       <output id="now"></output>
-      <select id="speed" aria-label="Speed"><option value="0.3">Slow</option><option value="1" selected>Normal</option><option value="3">Fast</option></select>
+      <select id="speed" aria-label="Speed"><option value="0.1">0.1×</option><option value="0.3">0.3×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="3">3×</option><option value="10">10×</option></select>
       <button type="button" id="film" title="Plays the run once and saves it as a video.">Save video</button>
     </div>
   </section>
@@ -70,11 +72,13 @@
     <div role="tablist" class="tabs">
       <button type="button" role="tab" id="tab-progress" aria-controls="panel-progress" aria-selected="true">Every step</button>
       <button type="button" role="tab" id="tab-all" aria-controls="panel-all" aria-selected="false" tabindex="-1">All methods</button>
+      <button type="button" role="tab" id="tab-sense" aria-controls="panel-sense" aria-selected="false" tabindex="-1">Sensitivity</button>
     </div>
     <div id="panel-progress" role="tabpanel" aria-labelledby="tab-progress"><div id="charts"></div></div>
     <div id="panel-all" role="tabpanel" aria-labelledby="tab-all" hidden>
       <div id="ends" role="group" aria-label="All methods on the same data"></div>
     </div>
+    <div id="panel-sense" role="tabpanel" aria-labelledby="tab-sense" hidden></div>
   </section>
 
   <aside id="facts" inert aria-label="More numbers">

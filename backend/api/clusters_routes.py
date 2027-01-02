@@ -14,7 +14,7 @@ from services.clusters.cluster_service import (
 )
 from services.clusters.cluster_steps import SHAPES, STARTS
 from services.data.cluster_data import KINDS, Cloud, Recipe, make_cloud
-from services.data.given import given_in
+from services.data.given import given_in, spread
 
 MOST_ADDED = 200
 MOST_GIVEN = 600  # rows of a table, as many as the page can make by itself
@@ -93,7 +93,10 @@ def _cloud(body: dict) -> Cloud:
 
 def _given(body: dict) -> tuple:
     own = given_in(body)
-    return tuple(map(tuple, own.plane()[:MOST_GIVEN].round(4).tolist())) if own else ()
+    if not own:
+        return ()
+    some = own.plane()[spread(len(own.rows), MOST_GIVEN)]
+    return tuple(map(tuple, some.round(4).tolist()))
 
 
 def _search(body: dict) -> Search:

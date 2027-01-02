@@ -12,12 +12,29 @@ main { grid-template: "setup head head" auto "setup stage stage" minmax(0, 1fr) 
 #key .line { width: 16px; height: 2px; }
 #key .dash { width: 16px; height: 0; border-top: 2px dashed var(--run); background: none; }
 #key .field { width: 12px; height: 12px; opacity: .55; }
+/* How the whole run has ended. Red only says that a limit of the theory is passed, or that the run has diverged. */
+#outcome { max-width: 92ch; margin: 6px 0 0; }
+#outcome b { color: var(--ink); font-weight: 500; }
+#outcome:is([data-kind=diverged], [data-kind=collapsed]) b, #outcome .over { color: var(--bad); }
+.setting.beyond input[type=number] { border-bottom: 1px dotted var(--ink); }
 #scores { display: flex; gap: 32px; margin: 0; flex: none; }
 #scores div { max-width: 172px; }
 #scores span { min-height: 2.7em; }
 #plane { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
 #plane:focus-visible { outline-offset: -3px; }
 #clicks { position: absolute; right: 46px; top: 30px; margin: 0; pointer-events: none; }
+#asked { position: absolute; left: 46px; top: 30px; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0; max-width: calc(100% - 92px); padding: 4px 8px; background: var(--panel); color: var(--soft); font-size: 13px; pointer-events: none; }
+#asked[hidden] { display: none; }
+#asked.open { color: var(--ink); font-variant-numeric: tabular-nums; }
+#asked button { display: none; padding: 0 5px; border: 0; background: none; color: var(--soft); font-size: 17px; line-height: 1; pointer-events: auto; }
+#asked.open button { display: block; }
+#asked button:hover { color: var(--ink); }
+#player #inspect { width: auto; margin-left: 20px; padding: 0 10px; border: 0; border-radius: 0; color: var(--soft); }
+#player #inspect:hover { color: var(--ink); background: none; }
+#player #inspect[aria-pressed="true"] { background: var(--part-of); color: var(--ink); }
+#player #inspect[hidden] { display: none; }
+#plane.inspecting { cursor: crosshair; }
+#plane.inspecting ~ #clicks { visibility: hidden; }
 #player #film { width: auto; margin-left: 20px; border: 0; border-radius: 0; color: var(--soft); }
 #player #film:hover { color: var(--ink); background: none; }
 #setup .row { grid-template-columns: 1fr 142px; }

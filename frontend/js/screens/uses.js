@@ -60,6 +60,14 @@ const KINDS = {
 
 const PAGES = { curves: "curve", twice: "curve", formula: "curve", borders: "classes", network: "classes", asking: "classes", flow: "classes", clusters: "plane", nearness: "plane", unusual: "plane", making: "plane", diffusion: "plane", gan: "plane", dimensions: "many", forecast: "series", law: "motion" };
 
+/** So many rows at most are learned from by those that cannot take all: MOST_GIVEN of each in the backend, which spreads them over the whole table. */
+const LIMITS = { clusters: 600, nearness: 300, dimensions: 500, unusual: 500, formula: 60, forecast: 240 };
+/** How many of `all` rows a page uses, in words, if it is not every one of them. */
+export function shareOf(name, sent, all) {
+  const used = Math.min(sent, LIMITS[name] ?? Infinity);
+  return used < all ? `, ${name === "forecast" ? "the newest " : ""}${used.toLocaleString("en")} of ${all.toLocaleString("en")} rows` : "";
+}
+
 /** What each of them measures, in a line for the library. */
 export const ABOUT = {
   curves: "Gaussian process, Bayesian regression, ridge, lasso, SVR or boosting, with the error on held-out rows.", twice: "Training and held-out error against the number of neurons.", formula: "Genetic programming: the formula with the lowest error.",
@@ -69,6 +77,9 @@ export const ABOUT = {
   dimensions: "t-SNE, UMAP, PCA, a self-organizing map or an autoencoder, with the share of neighbours kept.", forecast: "ARIMA, exponential smoothing or regression, with the error of every forecast.", law: "Sparse regression on derivatives: the differential equation behind a series.",
 };
 const FITS = { classes: "Logistic regression", many: "Friedman function, ten features", series: "Damped oscillation", motion: "Damped oscillation" };
+/** Those whose method learns y from the features, as the model of the lab does. They show its line beside their own: core/mine.js. */
+export const LEARNS = ["curves", "twice", "formula", "borders", "network", "asking"];
+
 /** The example with data for a page, for whoever opens the page before there are any, or with others than it needs. */
 export const exampleFor = (name) => FITS[PAGES[name]] ?? "Sine model, Adam and particle swarm";
 

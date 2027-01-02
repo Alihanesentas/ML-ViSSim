@@ -13,6 +13,10 @@ STARTS = 6
 MOST_BENT = 200
 # So many numbers tell two answers apart.
 MARKS = 6
+# By these parts of its own value every weight is moved.
+MOVES = (-0.1, -0.01, 0.01, 0.1)
+# For more weights than this nobody reads a list.
+MOST_MOVED = 500
 
 
 def slope(model: OwnModel, data: Rows, at: np.ndarray) -> dict:
@@ -92,6 +96,35 @@ def bend(model: OwnModel, data: Rows, at: np.ndarray, directions=None) -> dict:
         size, ways = np.linalg.eigh(plane @ whole @ plane.T)
         found["plane"] = {"values": size[::-1].tolist(), "ways": ways[:, ::-1].T.tolist()}
     return found
+
+
+def effects(model: OwnModel, data: Rows, at: np.ndarray) -> dict:
+    """What every weight alone does to the cost: its slope, its bend, and the change of the cost
+    when it moves by a part of its own value. None where that is no number."""
+    count = len(at)
+    if count > MOST_MOVED:
+        raise InvalidInput(f"The effects are calculated for up to {MOST_MOVED} weights")
+    if count * len(MOVES) * data.size * max(model.formulas.work, 1) > walks.MOST_WORK:
+        raise InvalidInput("This is too much work: use fewer rows or weights")
+    cost = model.calculate_cost(data, at)
+    steps = (
+        np.array(MOVES)[None, :, None] * at[:, None, None] * np.eye(count)[:, None, :]
+    ).reshape(-1, count)
+    changes = (model.costs_at(data, at + steps) - cost).reshape(count, len(MOVES))
+    # The matrix of all weights is only made where it is quick enough, as for its eigenvalues.
+    bends = np.diag(model.calculate_hessian(data, at)) if count <= MOST_BENT else [np.nan] * count
+    return {
+        "weights": list(model.learned),
+        "cost": _finite([cost])[0],
+        "moves": list(MOVES),
+        "slope": _finite(model.calculate_gradient_at_point(data, at)),
+        "bend": _finite(bends) if count <= MOST_BENT else None,
+        "changes": [_finite(one) for one in changes],
+    }
+
+
+def _finite(values) -> list[float | None]:
+    return [float(v) if np.isfinite(v) else None for v in values]
 
 
 def pulls(model: OwnModel, seen: Rows, places: np.ndarray) -> list[list[float | None]]:

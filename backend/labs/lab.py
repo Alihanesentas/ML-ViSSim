@@ -17,7 +17,8 @@ SQUARE = (-2.0, -2.0, 2.0, 2.0)
 
 @dataclass(frozen=True)
 class Dial:
-    """A number that can be set."""
+    """A number that can be set. The slider goes from `low` to `high`. What can be typed in goes from
+    `least` to `most`, so that a method can also be run where it fails."""
 
     name: str
     label: str
@@ -26,6 +27,28 @@ class Dial:
     high: float
     whole: bool = False
     fine: bool = False  # small values get more room on the slider
+    least: float | None = None
+    most: float | None = None
+    why: str = ""  # why not further than that
+
+    @property
+    def ends(self) -> tuple[float, float]:
+        """The smallest and the largest value that is taken."""
+        return (
+            self.low if self.least is None else self.least,
+            self.high if self.most is None else self.most,
+        )
+
+    @property
+    def reason(self) -> str:
+        """Why no value beyond the ends is taken."""
+        if self.why:
+            return self.why
+        if self.name.endswith("seed"):
+            return "other seeds would only be other random numbers"
+        if self.whole:
+            return "more would take too long or has no meaning here"
+        return "the picture is only tested up to there"
 
 
 @dataclass(frozen=True)
@@ -43,6 +66,7 @@ class Method:
     about: str
     run: Callable[[SimpleNamespace], Iterator["Frame"]]
     settings: tuple[Dial | Choice, ...] = ()
+    asks: str = ""  # what a place of the picture can be asked for, if its frames can be asked
 
 
 @dataclass(frozen=True)
@@ -71,6 +95,16 @@ class Lab:
 
 
 @dataclass
+class Asked:
+    """How the value at a place of the picture is calculated, or why an object is where it is."""
+
+    what: str  # "Point 12", or "x = 0.35"
+    at: tuple[float, float]  # the place it is about, such as that of the nearest point
+    math: list[dict]  # its equations: core/told.py
+    layers: list[dict] = field(default_factory=list)  # what decides there, drawn over the frame
+
+
+@dataclass
 class Frame:
     step: int
     say: str
@@ -81,6 +115,11 @@ class Frame:
     facts: dict[str, str] = field(default_factory=dict)
     box: tuple[float, float, float, float] = SQUARE  # left, bottom, right, top
     math: list[dict] = field(default_factory=list)  # the equations of the step: core/told.py
+    # The same for a place that somebody chooses. It is asked long after the method has gone on, so it
+    # holds the numbers of its own step: a `partial` of a function, and copies of what is changed in place.
+    ask: Callable[[float, float], Asked] | None = None
+    # How the run stands, if the method knows it: core/outcome.py
+    ending: dict | None = field(default=None, kw_only=True)
 
 
 def dots(places, color=0, **more) -> dict:
@@ -167,8 +206,40 @@ def pack(frames: list[Frame], lab: Lab) -> dict:
                 "box": frame.box,
                 "math": packed(frame.math),
             }
+            | ({"asks": True} if frame.ask else {})
         )
     return {"frames": told, "layers": layers, "equal": lab.equal, "rules": lab.rules}
+
+
+def answered(asked: Asked) -> dict:
+    """What the page gets about a place."""
+    at = _short(asked.at)
+    return {"what": asked.what, "at": at, "layers": asked.layers, "math": packed(asked.math)}
+
+
+def nearest(places, x, y) -> int:
+    """Which of some places somebody means who points at (x, y)."""
+    return int(((np.asarray(places, float)[:, :2] - (x, y)) ** 2).sum(axis=1).argmin())
+
+
+def numbers_of(frames: list[Frame], broke: Exception | None = None) -> dict:
+    """The numbers that the charts of a run draw, as `pack` has them, and nothing else.
+
+    None says that the run has no number there any more, as after it has diverged: `broke` is what
+    ended it before its last step. What a method does not measure at a step is missing in its marks.
+    """
+    told = [
+        {"step": one.step, "marks": {name: _marks(value) for name, value in one.marks.items()}}
+        for one in frames
+    ]
+    if broke:
+        told.append({"step": told[-1]["step"] + 1, "marks": _nothing(told[-1]["marks"])})
+    return {"frames": told}
+
+
+def _nothing(marks):
+    """The same charts and lines without a number."""
+    return {name: _nothing(one) for name, one in marks.items()} if isinstance(marks, dict) else None
 
 
 def _marks(value):

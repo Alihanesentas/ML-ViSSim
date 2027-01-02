@@ -94,7 +94,8 @@ def test_both_are_seen_learning_step_by_step(lab):
     lab.locator("[name=view][value=errors]").evaluate("radio => radio.click()")
     lab.click("[data-model=linear]")
     watched(lab)
-    assert "one step" in lab.inner_text("#watch-rival .at")
+    # The sums of the model before stand there until the new one has learned.
+    expect(lab.locator("#watch-rival .at")).to_contain_text("one step", timeout=SLOW)
     assert lab.locator("#rival-course").is_hidden() and lab.locator("#own-course").is_visible()
 
 

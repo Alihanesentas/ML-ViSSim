@@ -204,7 +204,8 @@ def test_the_formula_says_where_it_is_seen_beside_a_simulation(lab):
     bearer = page.locator("#bearer")
     expect(bearer).to_be_hidden()
     page.evaluate("desk.add('curves')")
-    expect(bearer).to_have_text("Shown in Features, Math, Training")
+    # The simulation draws the model beside its own line: js/core/mine.js.
+    expect(bearer).to_have_text("Shown in Features, Math, Training, Regression and uncertainty")
     expect(page.locator("#small-formula")).to_be_visible()
     page.evaluate("desk.close(desk.open.find(({ kind }) => kind.name === 'curves'))")
     expect(bearer).to_be_hidden()

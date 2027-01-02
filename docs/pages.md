@@ -106,6 +106,13 @@
 - **Tour** gives an overview of the page in half a minute. A note on the first visit says that it is there.
 - The address stores all settings, so a reload or a copied link shows the same picture. Imported tables are not part of it and stay on
   your computer.
+- Charts, equations and the picture belong together. Pointing at a chart reads all its lines at that step, and a click goes there. Pointing at a line
+  of the equations marks the point, the cluster or the neuron that it is about.
+- The key with the three dots in the player plays a run backwards, repeats a part of it, and lists its moments and the earlier runs with what was
+  changed. Every change can be undone.
+- **Inspect**, in the simulations that have it, shows how the value at a chosen place was calculated. **Sensitivity** runs a setting over its range and
+  draws how the result depends on it, with other seeds if one likes.
+- The number beside a slider also takes values beyond the slider. A run that has diverged, oscillates or is stuck says so, with the number that shows it.
 - Between two steps the picture moves in a straight line, for readability only. All values shown belong to computed steps.
 
 ### Introduction in ten steps
@@ -956,4 +963,18 @@ These pages share one layout: a picture for every step, charts below it, and **A
 
 ## Keys
 
-On the pages with a surface, space plays, the arrow keys step, and R returns to the start. W A S D move the camera, Q and E go down and up, F follows the ball, and 0 shows the whole surface.
+In the player of a simulation:
+
+| Key | What it does |
+| --- | --- |
+| Space | Play and pause |
+| ← → | One step back or on, with Shift ten |
+| Home, End | To the first and to the last step |
+| B | Play backwards |
+| [ and ] | Begin and end a part that is repeated. Shift and the pointer choose it on the bar |
+| L | Repeat the run, or the chosen part |
+| , and . | To the moment before and to the next one |
+| Ctrl+Z, Ctrl+Shift+Z | Undo a change of the settings, and do it again |
+| I | Inspect a place, where a simulation has it. The arrow keys move the place, Enter chooses it, Escape ends it |
+
+On the pages with a surface, R returns to the start. W A S D move the camera, Q and E go down and up, F follows the ball, and 0 shows the whole surface.

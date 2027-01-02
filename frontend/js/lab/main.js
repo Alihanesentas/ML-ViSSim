@@ -1,26 +1,33 @@
 // The page of all labs. What there is to set, to see and to say comes from the backend: backend/labs.
 import { ApiError, get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
-import { onContext } from "../core/context.js";
+import { onContext, stamp } from "../core/context.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
+import { mine, myBorder, myCurve, onMine, wordsOfMine } from "../core/mine.js";
+import { chartTime } from "../core/linked.js";
 import { keyOf } from "./keys.js";
+import { inspector } from "./inspect.js";
+import { showOutcome } from "./outcome.js";
+import { lineKey, linkPlane } from "./links.js";
 import { LabPlane } from "./plane.js";
+import { sensitivity } from "./sweep.js";
 import { $, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { showCourse } from "../core/course.js";
 import { readPlaces } from "../core/paper.js";
+import { connectPast, pale } from "../core/past.js";
 import { plot } from "../core/plot.js";
-import { slider } from "../core/slider.js";
+import { ends, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
 import { onTheme } from "../core/theme.js";
-import { tell } from "../core/told.js";
 
 const name = new URLSearchParams(location.search).get("page") ?? "curves";
 const MOST_ADDED = 60, DRAWN = 40;  // a drawn curve is kept at 41 places
 const plane = new LabPlane($("plane"));
 const state = { lab: null, plan: null, table: null, run: null, frame: 0, playing: false, cross: null };
+let inspect, past;
 
 const method = () => state.lab.methods.find((m) => m.name === state.plan.method);
 const usual = (settings) => Object.fromEntries(settings.map((one) => [one.name, one.options ? Object.keys(one.options)[0] : one.value]));
@@ -41,7 +48,9 @@ const run = newest({
   ask: async (plan) => {
     const answer = await post(`run_lab/${name}`, { ...plan, ...given() });
     return () => {
+      if (state.run && state.run.plan.method !== plan.method) inspect.forget();
       state.run = { ...answer, plan };
+      past.note(plan, { end: answer.frames.at(-1).scores[0].join(" "), run: state.run, beside: state.table });
       $("time").max = Math.max(answer.frames.length - 1, 1);
       const [left, bottom, right, top] = answer.frames.at(-1).box;
       if (answer.equal) $("stage").style.setProperty("--shape", (right - left) / (top - bottom));
@@ -54,20 +63,25 @@ const run = newest({
 const lastFrame = () => state.run.frames.length - 1;
 
 function remember() {
-  const tab = $("panel-all").hidden ? undefined : "all";
-  history.replaceState(null, "", state.table ? location.pathname + location.search : `#${encodeURIComponent(JSON.stringify({ ...state.plan, tab }))}`);
+  const tab = ["all", "sense"].find((one) => !$(`panel-${one}`).hidden), asks = tab === "sense" ? sense.asked() : undefined;
+  history.replaceState(null, "", state.table ? location.pathname + location.search : `#${encodeURIComponent(JSON.stringify({ ...state.plan, tab, sense: asks }))}`);
 }
+
+/** How far the rows of the lab reach in the pictures that learn their y: services/data/given.py and the modules in backend/labs. */
+const MINE = { curves: () => myCurve({ across: 1.5, up: 1.5, from: -1.6, to: 1.6 }), twice: () => myCurve({ across: 1, up: 1 }), formula: () => myCurve({ across: 2, up: 1.7 }), asking: () => myBorder({ edge: 1.5, reach: 2.2 }) };
 
 /** What the colours of this run say. */
 function showKey(run) {
-  $("key").replaceChildren(...keyOf(name, run).map(({ sign, color, words }) => element("li", {}, element("i", { class: sign, style: `--run:var(${typeof color === "number" ? `--run-${color + 1}` : `--${color}`})` }), words)));
+  const own = MINE[name] && mine() ? [{ sign: "dash", color: "ink", words: wordsOfMine() }] : [];
+  $("key").replaceChildren(...[...keyOf(name, run), ...own].map(({ sign, color, words }) => element("li", {}, element("i", { class: sign, style: `--run:var(${typeof color === "number" ? `--run-${color + 1}` : `--${color}`})` }), words)));
 }
 
 /** The bar has the colours of the first number that the charts below follow. */
 function showRun(run) {
   const title = run.frames.flatMap((f) => Object.keys(f.marks))[0], marks = run.frames.map((f) => f.marks[title]), several = marks.find((mark) => mark && typeof mark === "object");
   const names = several ? Object.keys(several) : [title], values = (name) => marks.map((mark) => (several ? mark?.[name] : mark) ?? NaN);
-  showCourse($("time"), title ? names.slice(0, 3).map(values) : [], { what: several ? `${title}: ${names.slice(0, 3).join(", below it ")}` : title });
+  showCourse($("time"), title ? names.slice(0, 3).map(values) : [], { what: several ? `${title}: ${names.slice(0, 3).join(", below it ")}` : title,
+    names: several ? names.map((one) => `${title}, ${one}`) : [title], either: true, steps: run.frames.map((f) => f.step) });
 }
 
 function setFrame(frame) {
@@ -80,14 +94,21 @@ function setFrame(frame) {
   if (state.shown?.run !== run) {
     showKey(run);
     showRun(run);
+    showOutcome($("outcome"), run.outcome);
   }
   state.shown = { run, k };
-  plane.draw(run, k, state.cross);
+  drawPicture();
   showScores(now.scores);
   $("say").textContent = now.say;
   showAbout(now.facts);
-  tell(now.math, now.step);
+  inspect.tell(run, k);
   drawCharts(run, k);
+}
+
+/** The picture alone, for another step of the model in the lab: nothing else speaks of it. */
+function drawPicture() {
+  const { run, k } = state.shown;
+  plane.draw(inspect.over(run, k), k, state.cross, MINE[name]?.());
 }
 
 function redraw() {
@@ -101,18 +122,20 @@ const COLORS = ["var(--run-1)", "var(--run-2)", "var(--run-3)", "var(--run-4)", 
 
 function drawCharts(run, k) {
   if (!$("panel-all").hidden) return showAll(run);
+  if (!$("panel-sense").hidden) return sense.show(run, k);
   const names = [...new Set(run.frames.flatMap((f) => Object.keys(f.marks)))], host = $("charts");
   while (host.children.length > names.length) host.lastChild.remove();
   while (host.children.length < names.length) host.append(drawing("svg", { id: `chart-${host.children.length}`, role: "img" }));
   names.forEach((title, c) => {
-    const kept = run.frames.filter((f) => f.marks[title] !== null && f.marks[title] !== undefined);
-    const several = typeof kept[0]?.marks[title] === "object";
-    const lines = (several ? Object.keys(kept[0].marks[title]) : [title]).map((one, i) => ({
-      name: one, color: COLORS[(several ? i : c) % COLORS.length],
+    const marked = (of) => of?.frames.filter((f) => f.marks[title] !== null && f.marks[title] !== undefined) ?? [], kept = marked(run), old = marked(past.before());
+    const several = typeof kept[0]?.marks[title] === "object", last = Math.max(run.frames.at(-1).step, 1);
+    const linesOf = (kept) => (several ? Object.keys(kept[0].marks[title]) : [title]).map((one, i) => ({
+      name: one, key: lineKey(title, several ? one : undefined), color: COLORS[(several ? i : c) % COLORS.length],
       points: kept.map((f) => [f.step, several ? f.marks[title][one] : f.marks[title]]).filter(([, v]) => v !== null),
     }));
+    const now = linesOf(kept), lines = [...(old.length && (typeof old[0].marks[title] === "object") === several ? pale(linesOf(old), now, { last }) : []), ...now];
     host.children[c].setAttribute("aria-label", `${title} after every step`);
-    plot(host.children[c], { x: { title: "Step", range: [0, Math.max(run.frames.at(-1).step, 1)] }, y: { title: title[0].toUpperCase() + title.slice(1) }, lines, cursor: run.frames[k].step, tooltip: true, legend: several && lines.length < 4 });
+    plot(host.children[c], { x: { title: "Step", range: [0, last] }, y: { title: title[0].toUpperCase() + title.slice(1) }, lines, cursor: run.frames[k].step, tooltip: true, legend: several && now.length < 4, time: time(run.frames.map((f) => f.step)) });
   });
 }
 
@@ -149,10 +172,23 @@ async function showAll(run) {
   }
 }
 
+// ---- What every setting does to the result
+
+const sense = sensitivity({
+  host: $("panel-sense"), state,
+  settings: () => [["Method", method().settings], ["Data", state.lab.settings]],
+  ask: (plan, signal) => post(`lab_numbers/${name}`, { ...plan, ...given() }, signal),
+  about: () => `${state.table?.at ?? ""} ${stamp()}`,
+  set: (one, value) => adopt({ ...state.plan, [one]: value }),
+  changed: remember,
+});
+
 // ---- Playback
 
 // A few frames are shown slowly, many of them in about twelve seconds.
 const play = player({ state, setFrame, last: lastFrame, pace: () => Math.min(900, 12000 / state.run.frames.length) / Number($("speed").value) });
+
+const time = chartTime({ state, play, setFrame });
 
 const flat = flatScene($("plane"));
 
@@ -185,6 +221,7 @@ function control(one) {
     $("example-text").textContent = "";
     play(false);
     plan[one.name] = value;
+    sense.colour();
     run();
   };
   if (!one.options) return slider(one, plan[one.name], set);
@@ -199,6 +236,7 @@ function showControls() {
   showChecked({ subject: `lab ${name} ${plan.method}` });
   $("method-controls").replaceChildren(...method().settings.map(control));
   $("data-controls").replaceChildren(...lab.settings.map(control));
+  sense.colour();
   $("clear").hidden = !plan.added.length;
   $("clear").textContent = lab.draws ? "Remove my drawing" : `Remove my ${plan.added.length === 1 ? "point" : `${plan.added.length} points`}`;
 }
@@ -305,14 +343,18 @@ function recall() {
     if (!lab.methods.some((m) => m.name === kept.method)) return;
     const plan = planOf(kept.method);
     for (const one of [...lab.settings, ...lab.methods.find((m) => m.name === kept.method).settings]) {
-      const value = kept[one.name];
-      const fits = one.options ? Object.hasOwn(one.options, value) : Number.isFinite(value) && value >= one.low && value <= one.high && (!one.whole || Number.isInteger(value));
+      const value = kept[one.name], [least, most] = ends(one);
+      const fits = one.options ? Object.hasOwn(one.options, value) : Number.isFinite(value) && value >= least && value <= most && (!one.whole || Number.isInteger(value));
       if (fits) plan[one.name] = value;
     }
     const good = (p) => Array.isArray(p) && p.length === 2 && p.every((v) => Number.isFinite(v) && Math.abs(v) <= 5);
     if (lab.clicks && Array.isArray(kept.added) && kept.added.length <= MOST_ADDED && kept.added.every(good)) plan.added = kept.added;
     state.plan = plan;
     if (kept.tab === "all") openTab($("tab-all"));
+    if (kept.tab === "sense") {
+      if (Array.isArray(kept.sense)) sense.recall(kept.sense);
+      openTab($("tab-sense"));
+    }
   } catch {
     // An address from elsewhere, or none.
   }
@@ -345,10 +387,13 @@ function connect() {
   $("no-table").addEventListener("click", () => takeTable(null));
   $("clear").addEventListener("click", () => adopt({ ...state.plan, added: [] }, undefined));
   connectPlayer({ state, play, setFrame });
+  past = connectPast({ back: (plan, table) => { state.table = table; showTable(); adopt(plan); } });
   filmButton($("film"), filmOf, say);
+  inspect = inspector({ name, state, plane, redraw, alone: !lab.clicks, hint: () => method().asks || "a place", body: () => ({ ...state.run.plan, ...given() }) });
   onTheme(redraw);
   readPlaces($("plane"));
-  connectTabs(() => { redraw(); remember(); });
+  linkPlane({ canvas: $("plane"), plane, name, now: () => state.shown });
+  connectTabs(() => { if (!$("panel-sense").hidden) sense.opened(); redraw(); remember(); });
   if (lab.clicks) connectPlane();
   const watcher = new ResizeObserver(redraw);
   for (const id of ["stage", "record"]) watcher.observe($(id));
@@ -358,6 +403,7 @@ showPages();
 // A link to certain settings is there to show them, not the tour.
 const shared = location.hash.length > 1;
 onContext(() => { all.key = null; run(); });
+if (MINE[name]) onMine(() => { if (state.shown) { showKey(state.run); drawPicture(); } });
 state.lab = await get(`lab_choices/${name}`).catch((error) => { say(error.message); throw error; });
 state.plan = planOf(state.lab.methods[0].name);
 connect();

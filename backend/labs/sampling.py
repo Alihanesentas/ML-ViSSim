@@ -5,7 +5,8 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from core.told import equation, line, note
+from core.outcome import diverged
+from core.told import about, equation, line, note
 from labs.lab import (
     Choice,
     Dial,
@@ -476,7 +477,7 @@ def _frames(way):
         wanted, middle = right(s.hill)
         first = max(moves // 10, 1)  # on the way from the start they do not count
         rng = np.random.default_rng(0)
-        ground = _ground(s.hill)
+        ground, gone = _ground(s.hill), None
         for k in sorted(shown(moves, 70)):
             now = places[k]
             seen = places[min(first, k) : k + 1].reshape(-1, 2)
@@ -494,7 +495,11 @@ def _frames(way):
                 dots(now[here], 1, size=1.1),
                 curve(MIDDLES, _strip(found, s.hill), "ink", width=2),
             ]
+            # The equations are those of chain 1, which may be outside of the picture.
+            math = [about(one, now[0]) for one in told[k]] if here[0] else told[k]
             lost = int((~here).sum())
+            away = lost > s.walkers / 5
+            gone = gone or (k if away else None)
             share = float(moved[1 : k + 1].mean()) if k else 1.0
             facts = {
                 "Evaluations of the density or its gradient": f"{k * looks(way, s)} per walker",
@@ -518,7 +523,8 @@ def _frames(way):
                 {"misplaced samples, in %": 100 * wrong if k else None},
                 facts,
                 BOX,
-                [*told[k], _gap(wrong)] if k else [],
+                [*math, _gap(wrong)] if k else [],
+                ending=diverged(gone, f"{lost} of {s.walkers} chains are outside of the picture") if away else None,
             )  # fmt: skip
 
     return run
@@ -551,7 +557,7 @@ def _say(way, k, over, wrong, lost, s):
 
 
 def _size(value, high=1.5):
-    return Dial("size", "Step size", value, 0.02, high, fine=True)
+    return Dial("size", "Step size", value, 0.02, high, fine=True, least=0.0001, most=20)
 
 
 SAMPLING = Lab(
@@ -641,6 +647,12 @@ SAMPLING = Lab(
             "Without an accept/reject step the chains diverge on the steep sides. MALA uses the same proposals, rejects the bad ones, and stays stable.",
             "langevin",
             {"size": 0.3},
+        ),
+        Example(
+            "Leapfrog step too large",
+            "On this ridge the leapfrog method is stable for steps below 0.4. With 0.45 the energy grows along every trajectory and no proposal is accepted, with 0.35 two thirds are.",
+            "rolling",
+            {"hill": "ridge", "size": 0.45},
         ),
     ),
     rules=False,

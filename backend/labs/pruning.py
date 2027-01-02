@@ -361,7 +361,7 @@ PRUNING = Lab(
         ),
     },
     (
-        Dial("left", "Remaining weights at the end, in %", 2.5, 1, 50, fine=True),
+        Dial("left", "Remaining weights at the end, in %", 2.5, 1, 50, fine=True, least=0.05),
         Dial("rounds", "Pruning rounds", 12, 1, 20, whole=True),
         Dial("again", "Fine-tuning steps per round", 120, 0, 300, whole=True),
         Dial("seed", "Seed", 0, 0, 99, whole=True),
@@ -399,6 +399,12 @@ PRUNING = Lab(
             "All weights are removed at once, without training afterwards, so both lines are identical. A fifth of the weights is no longer enough.",
             "size",
             {"again": 0, "left": 5, "rounds": 8},
+        ),
+        Example(
+            "One weight in a thousand",
+            "So few weights are left that hardly any path leads from the image to an output. The accuracy falls to that of guessing.",
+            "size",
+            {"left": 0.1},
         ),
     ),
     rules=False,

@@ -5,11 +5,14 @@ import { onContext } from "../core/context.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { EXAMPLES, USUAL } from "./examples.js";
-import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, clock } from "../core/page.js";
+import { chartTime } from "../core/linked.js";
+import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, clock } from "../core/page.js";
 import { connectPad } from "../core/pad.js";
 import { showPages } from "../core/pages.js";
 import { TEXT, amount, fine, pick, recall, remember, showForm, whole } from "../core/planform.js";
 import { showCourse } from "../core/course.js";
+import { connectPast } from "../core/past.js";
+import { connectTime } from "../core/travel.js";
 import { plot } from "../core/plot.js";
 import { RivalScene } from "./scene.js";
 import { fill } from "../core/slider.js";
@@ -41,7 +44,9 @@ const unpacked = (frame) => ({ ...frame, ...Object.fromEntries(DRAWN.map((name) 
 
 // ---- The game. Every change begins a new turn; what an older turn still gets is thrown away.
 
-let turn = 0;
+let turn = 0, past;
+/** In the list of earlier runs, with its strokes if somebody has drawn the shape. */
+const note = (run, end) => past.note({ ...run.plan, ...(run.plan.shape === "drawing" && { drawing: run.drawing }) }, { end, run });
 /** Ends the game: nothing goes on that the page does not ask for. */
 function drop() {
   $("cancel").hidden = true;
@@ -57,8 +62,9 @@ async function learn({ wait = 0, then } = {}) {
   try {
     const { plan, drawing } = state, begun = await post("begin_gan", { ...plan, drawing });
     if (mine !== turn) return;
-    const run = { ...begun, real: floats(begun.real), frames: begun.frames.map(unpacked), losses: begun.losses, plan: { ...plan }, stopped: false };
+    const run = { ...begun, real: floats(begun.real), frames: begun.frames.map(unpacked), losses: begun.losses, plan: { ...plan }, drawing, stopped: false };
     state.run = run;
+    note(run, "");
     remember(plan, drawing);
     say("");
     sketch.setPlaces(run.real);
@@ -69,6 +75,7 @@ async function learn({ wait = 0, then } = {}) {
     // Whoever presses Play already now sees the game while it is played, everybody else its end.
     await goOn(run, mine);
     if (mine !== turn) return;
+    note(run, run.state === "diverged" ? "diverged" : `distance ${run.frames.at(-1).distance.toFixed(3)}`);
     if (!state.playing && !state.frame) setFrame(run.frames.length - 1);
     redraw();
     document.body.removeAttribute("aria-busy");
@@ -116,7 +123,7 @@ function showTime() {
   $("now").textContent = `Step ${grouped(step)} of ${grouped(run.steps)}`;
 }
 
-const showRun = () => showCourse($("time"), [state.run.frames.map(({ distance }) => distance)], { what: "the distance between the generated and the real points", places: Number($("time").max) + 1 });
+const showRun = () => showCourse($("time"), [state.run.frames.map(({ distance }) => distance)], { what: "the distance between the generated and the real points", places: Number($("time").max) + 1, names: ["distance to the real points"], steps: state.run.frames.map(({ step }) => step) });
 
 function setFrame(frame) {
   const { run } = state;
@@ -179,7 +186,7 @@ function verdict(run, now, close) {
 function drawCharts() {
   const { run, frame } = state;
   if (!run) return;
-  const cursor = run.frames[frame].step, x = { title: "Step", range: [0, run.steps] };
+  const cursor = run.frames[frame].step, more = { cursor, tooltip: true, time: time(run.frames.map(({ step }) => step)) }, x = { title: "Step", range: [0, run.steps] };
   if (!$("panel-loss").hidden) {
     const lines = [["discriminator", "var(--run-1)", 0], ["generator", "var(--run-2)", 1]].flatMap(([name, color, i]) => {
       const every = run.losses.map((pair) => pair[i]);
@@ -188,13 +195,13 @@ function drawCharts() {
       return [{ name: `${name}, this step`, color, points: every.map((value, k) => [k + 1, value]), faded: true }, { name: `${name}, mean of ${MEAN} steps`, color, points: mean }];
     });
     const same = run.plan.loss === "wgan" ? [] : [{ axis: "y", at: 2 * Math.log(2), name: "discriminator output 0.5" }];
-    plot($("loss"), { x, y: { title: "Loss" }, lines, references: same, cursor, tooltip: true });
+    plot($("loss"), { x, y: { title: "Loss" }, lines, references: same, ...more });
   }
   if (!$("panel-distance").hidden) {
-    plot($("distance"), { x, y: { title: "Sliced Wasserstein distance", log: true }, lines: [{ name: "generated points", color: "var(--run-2)", points: run.frames.map(({ step, distance }) => [step, distance]) }], references: [{ axis: "y", at: run.floor, name: "real points" }], cursor, tooltip: true });
+    plot($("distance"), { x, y: { title: "Sliced Wasserstein distance", log: true }, lines: [{ name: "generated points", color: "var(--run-2)", points: run.frames.map(({ step, distance }) => [step, distance]) }], references: [{ axis: "y", at: run.floor, name: "real points" }], ...more });
   }
   if (!$("panel-shares").hidden) {
-    plot($("covered"), { x, y: { title: run.dots ? "Modes covered" : "Parts covered", range: [0, run.parts] }, lines: [{ name: "covered", color: "var(--run-2)", points: run.frames.map(({ step, covered }) => [step, covered]) }], cursor, tooltip: true });
+    plot($("covered"), { x, y: { title: run.dots ? "Modes covered" : "Parts covered", range: [0, run.parts] }, lines: [{ name: "covered", color: "var(--run-2)", points: run.frames.map(({ step, covered }) => [step, covered]) }], ...more });
     drawShares(run, run.frames[frame]);
   }
 }
@@ -233,6 +240,8 @@ function play(on) {
   due = 0;
   moving(true);
 }
+
+const time = chartTime({ state, play, setFrame });
 
 function goTo(frame) {
   play(false);
@@ -298,7 +307,8 @@ function connect() {
   $("cancel").addEventListener("click", () => { state.run.stopped = true; $("cancel").hidden = true; });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => goTo(0));
-  connectSteps((by) => goTo(state.frame + by));
+  connectTime((by) => goTo(state.frame + by), { rate: () => Number($("speed").value) });
+  past = connectPast({ back: ({ drawing = state.drawing, ...plan }) => { Object.assign(state, { plan, drawing }); sketch.strokes = drawing; sketch.draw(); showControls(); changed({ wait: 0 }); } });
   $("time").addEventListener("input", (event) => goTo(event.target.valueAsNumber));
   $("whole").addEventListener("click", () => scene.whole());
   for (const radio of document.getElementsByName("look")) radio.addEventListener("change", () => setLook(radio.value));

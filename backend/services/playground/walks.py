@@ -11,7 +11,7 @@ from core.packing import packed
 from services.playground.own_data import NOTHING, Rows
 from services.playground.own_model import OwnModel
 
-SIDE = 45
+SIDE = 61
 MOST_WORK = 8e8
 # What a step of a formula costs besides its rows, counted in rows.
 EXTRA = 500
