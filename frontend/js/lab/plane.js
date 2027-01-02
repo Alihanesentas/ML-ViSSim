@@ -1,4 +1,5 @@
 // Draws the layers of a lab: dots, lines, bands, tables of colours and words. It knows no method.
+import { drawMine } from "../core/mine.js";
 import { blend, drawAxes, glowing, readColor, rgba, withoutAxes } from "../core/paper.js";
 import { isLight } from "../core/theme.js";
 
@@ -55,7 +56,8 @@ export class LabPlane {
     return room[0] > 20 && room[1] > 20;
   }
 
-  draw(run, k, cross = null) {
+  /** mine: the lines of the model in the lab, where the method learns the same y */
+  draw(run, k, cross = null, mine = null) {
     const frame = run.frames[k];
     if (!this.#prepare(frame.box, run.equal)) return;
     const colors = palette(this.canvas.parentElement);
@@ -65,6 +67,7 @@ export class LabPlane {
       if (layer.trail && !this.small) this.#trail(run, k, i, layer, colors);
       this[`_${layer.kind}`](layer, colors);
     });
+    drawMine(this.pen, mine, this.at, colors);
     if (!this.small && run.rules) this.#axes(colors);
     else withoutAxes(this.canvas);
     this.#write();

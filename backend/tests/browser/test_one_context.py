@@ -93,7 +93,7 @@ def test_a_simulation_gets_the_rows_of_the_desk_and_no_others(lab, name):
     rows = [one for one in first if one]
     assert rows and rows[0]["rows"][0][0] == lab.evaluate("desk.board.table.columns.x[0]")
     before = picture(lab, name)
-    # Another model is nothing to a page that looks at the data alone.
+    # Another model asks the backend for nothing: what a page shows of it, it calculates itself.
     asked = [one for one in change(lab, "model") if '"given"' in (one.post_data or "")]
     assert not asked
     asked = [

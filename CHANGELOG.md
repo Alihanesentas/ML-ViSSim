@@ -34,6 +34,13 @@ This version also brings everything listed under 0.4.0, which had no release of 
 - **Control of the time:** a run plays backwards, a part of it is repeated, and marks on the bar lead to its moments, such as the lowest validation loss or
   the step where a cost begins to grow. Changes are undone and done again. The last runs stand in a list with what was changed and how they ended, and the
   chart shows the run before in a pale line.
+- **Your model inside the simulations:** a simulation that learns *y* draws the model of the lab as a dashed line over its own, at the step and with
+  the cost that the lab shows. **From the lab** beside its settings names the data, the model, the cost and the step, and another example can be opened right
+  there. Simulations that work on the rows alone, such as the clusters, say that the model has no part in them.
+- **An example keeps your screens:** once a screen has been added, closed or moved, an example brings its data and its model and leaves the screens where they
+  are. **Show its screens** brings those of the example, and **Undo** brings back both the model and the screens of before.
+- **A ball apart from the surface is joined to it:** with more than two weights the surface is the cost in a plane, and the ball has the cost of all weights.
+  Where the two differ, a line joins the ball with its place on the surface, and **Math** shows both costs. The surface over two weights has a finer grid.
 - **Sensitivity of a result:** a new tab beside the charts of the simulations runs a setting over its whole range and draws how the result depends on it. Other seeds show
   how much of that is chance. **All settings** compares how much each one changes the result. A click on a point uses its value.
 - **How a run has ended:** every search and training among the simulations says whether it has converged, is still moving, oscillates, is stuck or has

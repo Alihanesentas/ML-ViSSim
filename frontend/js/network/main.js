@@ -1,7 +1,8 @@
 // The page on which a whole network is trained, with all its numbers.
 import { ApiError, get, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
-import { onContext, stamp } from "../core/context.js";
+import { context, onContext, stamp } from "../core/context.js";
+import { myBorder, onMine, wordsOfMine } from "../core/mine.js";
 import { Fold } from "./fold.js";
 import { FEATURES, MOST, PLANE, addFeature, bytesOf } from "./features.js";
 import { filmButton } from "../core/film.js";
@@ -228,9 +229,8 @@ function setFrame(frame) {
   state.shown = { run, k };
   tell(run.frames[k].math, `epoch ${epoch}`);
   if (state.view === "split") return showSplit(epoch);
-  drawAnswer($("answer"), run.frames[k].output, run.points, run.reach);
-  if (state.view === "net") drawNet($("net"), run, k);
-  else if (state.view === "many") drawWall($("wall"), state.many, state.many && frameAt(state.many, epoch), state.plan.seed % 16);
+  drawOutput(run, k);
+  if (state.view === "many") drawWall($("wall"), state.many, state.many && frameAt(state.many, epoch), state.plan.seed % 16);
   else if (state.view === "algorithms") drawWall($("wall"), state.algorithms, state.algorithms && frameAt(state.algorithms, epoch), state.algorithms?.algorithms.indexOf(state.plan.optimizer), "Training the same network with every optimizer …");
   else if (state.view === "fold") fold.set(run, run.frames[k]);
   else scene.setTime(k);
@@ -247,7 +247,8 @@ function setFrame(frame) {
 }
 
 /** What stands for the world: new points of the same rule, or own ones that no network learns from. */
-const newOnes = () => (state.plan.points ? `${state.split.sizes.world} held-out points` : "2,000 new points");
+const keptBack = (count, others) => (context() ? `${count} held-out rows` : state.plan.points ? `${count} held-out points` : others);
+const newOnes = () => keptBack(state.split.sizes.world, "2,000 new points");
 const showShares = (scores) => showScores(scores.map(([share, text]) => [percent(share), text]));
 
 /** The view of the three parts. All numbers next to it are those of the network it shows. */
@@ -297,10 +298,19 @@ function drawCharts(epoch) {
   const { history: run, frames } = state.run, x = { title: "Epoch", range: [0, frames.at(-1).epoch] };
   const pairOf = (name, of) => [line("training", "var(--run-1)", of[`${name}_seen`]), line("validation", "var(--run-2)", of[`${name}_unseen`])];
   const old = past.before()?.history, pair = (name) => { const now = pairOf(name, run); return [...(old ? pale(pairOf(name, old), now, { last: x.range[1], log: name === "loss" }) : []), ...now]; };
-  keys([["--run-1", "training points"], ["--run-2", state.plan.points ? `${state.run.new} held-out points` : "1,000 validation points"]]);
+  keys([["--run-1", "training points"], ["--run-2", keptBack(state.run.new, "1,000 validation points")]]);
   if (!$("panel-loss").hidden) plot($("loss"), { x, y: { title: "Loss", log: true }, lines: pair("loss"), references: [{ axis: "x", at: run.best_epoch, name: "lowest validation loss: epoch" }], cursor: epoch, tooltip: true, time: epochs() });
   if (!$("panel-right").hidden) plot($("right"), { x, y: { title: "Accuracy" }, lines: pair("right"), cursor: epoch, tooltip: true, time: epochs() });
   drawSlopes(epoch);
+}
+
+/** What the network says over the plane, with the border of the model in the lab. */
+function drawOutput(run, k) {
+  const mine = myBorder({ edge: 1.5, reach: run.reach });
+  drawAnswer($("answer"), run.frames[k].output, run.points, run.reach, mine);
+  $("mine").hidden = !mine;
+  if (mine) $("mine").lastChild.textContent = wordsOfMine();
+  if (state.view === "net") drawNet($("net"), run, k, mine);
 }
 
 function redraw() {
@@ -629,6 +639,7 @@ if (location.hash.length > 1) await recall();
 showControls();
 connect();
 onContext(() => train());
+onMine(() => { if (state.shown && state.view !== "split") drawOutput(state.shown.run, state.shown.k); });
 train(() => {
   offerTour("whole-network", TOUR, !shared);
 });

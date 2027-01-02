@@ -4,6 +4,7 @@ import { showChecked } from "../core/checked.js";
 import { onContext, stamp } from "../core/context.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
+import { mine, myBorder, myCurve, onMine, wordsOfMine } from "../core/mine.js";
 import { chartTime } from "../core/linked.js";
 import { keyOf } from "./keys.js";
 import { inspector } from "./inspect.js";
@@ -66,9 +67,13 @@ function remember() {
   history.replaceState(null, "", state.table ? location.pathname + location.search : `#${encodeURIComponent(JSON.stringify({ ...state.plan, tab, sense: asks }))}`);
 }
 
+/** How far the rows of the lab reach in the pictures that learn their y: services/data/given.py and the modules in backend/labs. */
+const MINE = { curves: () => myCurve({ across: 1.5, up: 1.5, from: -1.6, to: 1.6 }), twice: () => myCurve({ across: 1, up: 1 }), formula: () => myCurve({ across: 2, up: 1.7 }), asking: () => myBorder({ edge: 1.5, reach: 2.2 }) };
+
 /** What the colours of this run say. */
 function showKey(run) {
-  $("key").replaceChildren(...keyOf(name, run).map(({ sign, color, words }) => element("li", {}, element("i", { class: sign, style: `--run:var(${typeof color === "number" ? `--run-${color + 1}` : `--${color}`})` }), words)));
+  const own = MINE[name] && mine() ? [{ sign: "dash", color: "ink", words: wordsOfMine() }] : [];
+  $("key").replaceChildren(...[...keyOf(name, run), ...own].map(({ sign, color, words }) => element("li", {}, element("i", { class: sign, style: `--run:var(${typeof color === "number" ? `--run-${color + 1}` : `--${color}`})` }), words)));
 }
 
 /** The bar has the colours of the first number that the charts below follow. */
@@ -92,12 +97,18 @@ function setFrame(frame) {
     showOutcome($("outcome"), run.outcome);
   }
   state.shown = { run, k };
-  plane.draw(inspect.over(run, k), k, state.cross);
+  drawPicture();
   showScores(now.scores);
   $("say").textContent = now.say;
   showAbout(now.facts);
   inspect.tell(run, k);
   drawCharts(run, k);
+}
+
+/** The picture alone, for another step of the model in the lab: nothing else speaks of it. */
+function drawPicture() {
+  const { run, k } = state.shown;
+  plane.draw(inspect.over(run, k), k, state.cross, MINE[name]?.());
 }
 
 function redraw() {
@@ -392,6 +403,7 @@ showPages();
 // A link to certain settings is there to show them, not the tour.
 const shared = location.hash.length > 1;
 onContext(() => { all.key = null; run(); });
+if (MINE[name]) onMine(() => { if (state.shown) { showKey(state.run); drawPicture(); } });
 state.lab = await get(`lab_choices/${name}`).catch((error) => { say(error.message); throw error; });
 state.plan = planOf(state.lab.methods[0].name);
 connect();

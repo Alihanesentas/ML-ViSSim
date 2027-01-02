@@ -1,10 +1,12 @@
 // Draws two classes of points and the border that a method has learned. Everything is calculated.
+import { contour } from "../core/contour.js";
+import { drawMine } from "../core/mine.js";
 import { Paper, glowing, readColor, rgba } from "../core/paper.js";
 
 const palette = (host) => ({
   classes: [readColor(host, "--class-0"), readColor(host, "--class-1")],
   tables: ["--class-0", "--class-1"].map((name) => glowing(readColor(host, name), readColor(host, "--stage"))),
-  soft: readColor(host, "--soft"), ink: readColor(host, "--ink"), rim: readColor(host, "--rim"), bad: readColor(host, "--run-5"),
+  soft: readColor(host, "--soft"), ink: readColor(host, "--ink"), stage: readColor(host, "--stage"), rim: readColor(host, "--rim"), bad: readColor(host, "--run-5"),
 });
 /** Methods that cut straight through the plane, or count: their picture has steps, not slopes. */
 const STEPPED = ["tree", "forest", "ada", "gradient", "nearest"];
@@ -28,24 +30,8 @@ function spread(pen, sheet, side, [x, y], unit, reach, smooth) {
   pen.drawImage(sheet, x - size / 2, y - size / 2, size, size);
 }
 
-/** Pieces of the line on which the scores have one value, between the places of the picture. */
-export function contour(scores, side, level) {
-  const pieces = [], cut = (a, b) => (level - a) / (b - a);
-  for (let row = 0; row < side - 1; row++) {
-    for (let column = 0; column < side - 1; column++) {
-      const i = row * side + column, [a, b, c, d] = [scores[i], scores[i + 1], scores[i + side + 1], scores[i + side]], ends = [];
-      if (a > level !== b > level) ends.push([column + cut(a, b), row]);
-      if (b > level !== c > level) ends.push([column + 1, row + cut(b, c)]);
-      if (d > level !== c > level) ends.push([column + cut(d, c), row + 1]);
-      if (a > level !== d > level) ends.push([column, row + cut(a, d)]);
-      for (let e = 0; e + 1 < ends.length; e += 2) pieces.push([ends[e], ends[e + 1]]);
-    }
-  }
-  return pieces;
-}
-
 export class BorderPlane extends Paper {
-  /** more: { cross: a place, asked: the numbers of the points that answer there } */
+  /** more: { cross: a place, asked: the numbers of the points that answer there, mine: the border of the model in the lab } */
   draw(run, k, more = {}) {
     this.reach = run.reach;
     if (!this.prepare()) return;
@@ -56,6 +42,7 @@ export class BorderPlane extends Paper {
     if (frame?.spreads) this.clouds(frame.centres.map((centre, c) => ({ centre, spread: frame.spreads[c], color: colors.classes[c], strong: 0.7 })));
     if (frame && run.method === "tree") this.#cuts(run, k, colors);
     if (frame && run.method === "ada") this.#stump(frame.cut, colors);
+    drawMine(pen, more.mine, (place) => this.at(place), colors);
     if (more.asked) this.#threads(run, more, colors);
     this.#points(run, k, colors);
     this.axes(colors);

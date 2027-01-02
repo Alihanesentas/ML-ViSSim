@@ -8,6 +8,7 @@ import { forget, showTrials } from "./trials.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { chartTime, point, ringsOver } from "../core/linked.js";
+import { myBorder, onMine, wordsOfMine } from "../core/mine.js";
 import { $, bytes, connectTabs, floats, openTab, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
@@ -133,7 +134,10 @@ function draw(k = Math.floor(state.frame)) {
   const { run, cross, over } = state;
   if (!run) return;
   const from = over ?? cross;
-  plane.draw(run, k, { cross, from, asked: from && run.method === "nearest" ? nearest(run, k, from) : null });
+  const mine = myBorder({ edge: 1.5, reach: run.reach }), words = wordsOfMine();
+  $("mine").hidden = !mine;
+  if (mine) $("mine").lastChild.textContent = words;
+  plane.draw(run, k, { cross, from, mine, asked: from && run.method === "nearest" ? nearest(run, k, from) : null });
 }
 
 /** The points that are asked about a place: the nearest of those that are remembered so far. */
@@ -420,6 +424,7 @@ connect();
 if (shared) recall();
 showControls();
 onContext(() => learn());
+onMine(() => { if (state.shown) draw(); });
 learn(() => {
   setFrame(lastFrame());
   offerTour("drawing-borders", TOUR, !shared);

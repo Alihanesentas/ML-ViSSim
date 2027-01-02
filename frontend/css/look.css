@@ -506,3 +506,8 @@ i .upright { font-style: normal; margin-right: .04em; }
 
 /* The last line of the introduction */
 .motto { font: italic 400 19px/1.4 var(--large); margin: 34px 0 4px; }
+
+/* ---- The model of the lab beside the method of a page: js/core/mine.js */
+#mine { display: flex; align-items: center; gap: 9px; margin: 6px 0 0; }
+#mine[hidden] { display: none; }
+#mine .of-mine { flex: none; width: 18px; height: 0; border-top: 2px dashed var(--ink); background: none; }

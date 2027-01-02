@@ -77,6 +77,9 @@ export const ABOUT = {
   dimensions: "t-SNE, UMAP, PCA, a self-organizing map or an autoencoder, with the share of neighbours kept.", forecast: "ARIMA, exponential smoothing or regression, with the error of every forecast.", law: "Sparse regression on derivatives: the differential equation behind a series.",
 };
 const FITS = { classes: "Logistic regression", many: "Friedman function, ten features", series: "Damped oscillation", motion: "Damped oscillation" };
+/** Those whose method learns y from the features, as the model of the lab does. They show its line beside their own: core/mine.js. */
+export const LEARNS = ["curves", "twice", "formula", "borders", "network", "asking"];
+
 /** The example with data for a page, for whoever opens the page before there are any, or with others than it needs. */
 export const exampleFor = (name) => FITS[PAGES[name]] ?? "Sine model, Adam and particle swarm";
 

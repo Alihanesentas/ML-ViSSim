@@ -14,6 +14,7 @@ import { phone } from "../screens/phone.js";
 import { summands, written } from "../core/algebra.js";
 import { backCloses } from "./back.js";
 import { bringing } from "./bring.js";
+import { EXAMPLES } from "./examples.js";
 import { Logs } from "./logs.js";
 import { Panels, icon, stripOf } from "./panels.js";
 import { middleRow } from "./profile.js";
@@ -94,6 +95,8 @@ function troubled() {
 
 /** Whether a screen shows the model of this page. One that only counts its own rounds shows others. */
 const ofModel = ({ kind }) => !kind.whole && !kind.counts && ["model", "training"].some((name) => kind.takes.includes(name) || kind.follows?.includes(name));
+/** Or a simulation that draws it beside its own method. */
+const withModel = ({ kind }) => !!kind.whole && !!kind.follows?.includes("model");
 
 /**
  * The formula at the top belongs to some screens only. On a phone, where one is seen at a time, the line says what that one shows: the
@@ -104,9 +107,9 @@ function showBearer(toData) {
   const { seen, board, dock } = desk, line = $("bearer"), narrow = dock.narrow.matches, other = seen.map(({ source }) => source).find(({ kind }) => kind.whole), [only] = narrow ? seen : [];
   const kind = only && !ofModel(only.source) && !only.source.kind.reads ? (only.source.kind.whole ? "simulation" : board.table ? "data" : "") : "", rows = board.sheet?.sheet.rows.length ?? board.table?.y.length;
   let words = [], title = "";
-  if (kind === "simulation") [words, title] = [[only.source.host.querySelector("h2").textContent, only.source.kind.uses === "data" ? "your data" : "own example"], "Tap for all of its settings"];
+  if (kind === "simulation") [words, title] = [[only.source.host.querySelector("h2").textContent, withModel(only.source) ? "your data and model" : only.source.kind.uses === "data" ? "your data" : "own example"], "Tap for all of its settings"];
   else if (kind === "data") [words, title] = [["Data", `${rows} rows, ${Object.keys(board.table.columns).length} features`], "Open the data in the settings"];
-  else if (!narrow && other) { const names = [...new Set(seen.filter(({ source }) => ofModel(source)).map((one) => one.kind.title))]; words = ["", names.length ? `Shown in ${names.join(", ")}` : "Shown on no open screen"]; }
+  else if (!narrow && other) { const names = [...new Set(seen.filter(({ source }) => ofModel(source) || withModel(source)).map((one) => one.kind.title))]; words = ["", names.length ? `Shown in ${names.join(", ")}` : "Shown on no open screen"]; }
   const said = JSON.stringify([kind, words]);
   // With a clock of its own a screen is not moved by the bar at the foot.
   document.body.toggleAttribute("data-own-time", !!only?.source.clock);
@@ -120,9 +123,37 @@ function showBearer(toData) {
   line.replaceChildren(...words.filter(Boolean).map((text, k) => element(k || !words[0] ? "span" : "b", {}, text)));
 }
 
+/** The screens that a plan brings: its own, or those of its kind. */
+const screensOf = (plan) => (plan.screens && (typeof plan.screens === "object" || SCREENS.some(({ name }) => name === plan.screens)) ? plan.screens : plan.law || plan.equations.length ? SOLVING : !plan.loss ? LOWEST : LAYOUTS.Start);
+/** What lies where, whatever the sizes and whichever tab is in front. */
+const shape = (layout) => JSON.stringify(layout ?? null, (name, part) => (name === "sizes" || name === "front" ? undefined : part));
+/** The desks that the lab lays out by itself. Every other one is somebody's own. */
+const MADE = new Set([LAYOUTS.Start, LAYOUTS["Own data"], SOLVING, LOWEST, ...EXAMPLES.flatMap(([, , { screens }]) => screens ?? [])].map(shape));
+const arranged = () => !!desk.layout && (!!desk.dock.full || !MADE.has(shape(desk.layout)));
+
+/**
+ * An example lays out a desk that nobody has touched. Screens that somebody has arranged stay where they are, as does one that fills the
+ * window, and the example only brings them other data, another model and another cost. Gives the screens it would have brought, if they are others.
+ */
+export function keepScreens(plan, own) {
+  if (alone || !(own || arranged())) return null;
+  const brought = screensOf(plan);
+  plan.screens = structuredClone(desk.layout);
+  return [LAYOUTS.Start, desk.layout].some((one) => shape(one) === shape(brought)) ? null : brought;
+}
+/** The screens of an example after all. Undo brings back those of before. */
+export function takeScreens(layout) {
+  const { earlier } = page.state;
+  if (earlier) Object.assign(earlier, { plan: { ...earlier.plan, screens: desk.layout }, laid: shape(layout) });
+  desk.layout = structuredClone(layout);
+}
+/** Whether an example has laid out the desk, and nobody has changed it since. */
+export const laidOut = ({ laid }) => !alone && !!laid && laid === shape(desk.layout);
+export const noteLaid = (earlier) => { if (!alone && earlier && shape(earlier.plan.screens) !== shape(desk.layout)) earlier.laid = shape(desk.layout); };
+
 export function layOut(plan) {
   if (alone) return;
-  const own = plan.screens && (typeof plan.screens === "object" || SCREENS.some(({ name }) => name === plan.screens)), wanted = own ? plan.screens : plan.law || plan.equations.length ? SOLVING : !plan.loss ? LOWEST : Object.values(LAYOUTS)[0];
+  const wanted = screensOf(plan);
   // Without sizes, the parts of a row are as wide as each other. The same desk stays as it is, with the view that somebody has chosen.
   const told = (node) => JSON.stringify(node, (_, part) => { const parts = part?.row ?? part?.column; return parts ? { ...part, sizes: parts.map((_, k) => part.sizes?.[k] ?? 1) } : part; });
   if (told(wanted) !== told(desk.layout)) desk.layout = structuredClone(wanted);
@@ -158,8 +189,7 @@ export function showScreen(name, settings) {
 /** Whoever brings a table wants to see it. Only a desk that nobody has arranged yet makes room for it by itself. */
 export function forTable() {
   if (alone) return null;
-  const names = (layout) => JSON.stringify(layout).match(/"[a-z]+"/g).filter((one) => !/row|column|sizes|tabs|front/.test(one)).sort().join(), there = desk.layout && names(desk.layout);
-  return there === names(Object.values(LAYOUTS)[0]) || there === names(SOLVING) || there === names(LOWEST) ? structuredClone(LAYOUTS["Own data"]) : null;
+  return desk.layout && !arranged() ? structuredClone(LAYOUTS["Own data"]) : null;
 }
 
 /** On a phone: opens this panel and closes the others, or with "none" all of them. */

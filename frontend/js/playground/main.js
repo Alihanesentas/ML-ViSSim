@@ -30,7 +30,7 @@ import { LEAST, changes, plain, sheetFrom, sheetOf } from "./sheet.js";
 import { textOfExcel } from "./xlsx.js";
 import { branches } from "./branches.js";
 import { Journal, markOf, planOfExperiment } from "./journal.js";
-import { alone, begin, fitting, forTable, grounded, layOut, showLab, showSheet, showWay, stepLab, unfolded, visit } from "./lab.js";
+import { alone, begin, fitting, forTable, grounded, keepScreens, laidOut, layOut, noteLaid, showLab, showSheet, showWay, stepLab, takeScreens, unfolded, visit } from "./lab.js";
 import { phone } from "../screens/phone.js";
 import { connectTest, leaveTest, showTest, testOf } from "./test.js";
 
@@ -251,22 +251,23 @@ function another(label, change) {
 }
 
 function takeBack() {
-  const { plan, table } = state.earlier;
+  const { earlier } = state, { plan, table } = earlier, screens = laidOut(earlier) ? plan.screens : state.plan.screens;
   state.earlier = null;
   if (table !== undefined) { state.table = table; if (table) { noteTable(); showSheet(); } }
   $("example").value = "";
   $("example-text").textContent = "";
-  open({ ...plan, screens: state.plan.screens });
+  open({ ...plan, screens });
   changed();
 }
 
 /** An example in place of what is there. What stood there before is one click away. */
 function replaced(name, plan, text) {
-  const { table, plan: was, result } = state;
+  const { table, plan: was, result } = state, others = keepScreens(plan, was.data.kind === "table" && table);
   state.earlier = result ? { label: name, plan: structuredClone(was), result, table, replaced: true } : null;
   state.title = name;
   open(plan);
-  $("example-text").textContent = text;
+  noteLaid(state.earlier);
+  $("example-text").replaceChildren(text, ...(others ? [element("button", { type: "button", id: "its-screens", onclick: ({ currentTarget }) => { currentTarget.remove(); takeScreens(others); } }, "Show its screens")] : []));
   play(false);
   changed(() => setTime(state.result.last));
 }
@@ -1513,7 +1514,7 @@ const called = new URLSearchParams(location.search).get("show"), whole = called 
 if (called) history.replaceState(null, "", location.pathname);
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
-begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, addAlgorithm, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, refresh: () => { if (state.result && state.ground === "none" && grounded()) update(); }, asked: (earlier) => (earlier ? asked(state.earlier.plan) : state.asked ?? asked(state.plan)), remember, stepIn, takeBack, acts: { journal: new Journal(), reopen, fitting: useExample, plan: () => state.plan, algorithm: (name) => state.catalog.algorithms.find((one) => one.name === name), search: useSearch, addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet, goTo: (step) => { play(false); setTime(step); } }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
+begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, addAlgorithm, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, refresh: () => { if (state.result && state.ground === "none" && grounded()) update(); }, asked: (earlier) => (earlier ? asked(state.earlier.plan) : state.asked ?? asked(state.plan)), remember, stepIn, takeBack, acts: { journal: new Journal(), reopen, fitting: useExample, examples: EXAMPLES.filter(([, , { law, loss }]) => loss && !law).map(([name]) => name), example: () => EXAMPLES[$("example").value]?.[0] ?? "", plan: () => state.plan, algorithm: (name) => state.catalog.algorithms.find((one) => one.name === name), search: useSearch, addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet, goTo: (step) => { play(false); setTime(step); } }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
 connect();
 if (!alone) branches($("example-text"), state, asked, restore);
 // The page list leads here twice: to the models, and to the equations.

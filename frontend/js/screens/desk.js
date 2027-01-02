@@ -10,6 +10,7 @@
 //             Or { name, label, sign }: a button that is on or off, with its picture
 //   acts:     [{ label, act(does, settings, screen) }], buttons with words above it. `does` is what the page can do to the model
 //   about:    what is to be seen, in a sentence
+//   from:     what its head says it is calculated from, and `why` in a sentence, if that does not follow from `takes`
 //   lacks(board): what the data on the desk have not, as [in two words, in a sentence], or null. It can be put there all the same,
 //             says so, and offers its `example`: the name of one that has it
 //   reads:    true if it shows what another screen says, and not something of its own
@@ -48,7 +49,8 @@ function packed(list) {
 }
 
 /** What a screen is calculated from, for its head. */
-const usesOf = ({ uses, takes, reads }) => uses ?? (reads ? "" : ["model", "training"].some((name) => takes.includes(name)) ? "data, model, cost" : takes.length ? "data" : "");
+const usesOf = ({ uses, from, takes, reads }) => from ?? uses ?? (reads ? "" : ["model", "training"].some((name) => takes.includes(name)) ? "data, model, cost" : takes.length ? "data only" : "");
+const WHY = "What this screen is calculated from";
 
 export class Desk {
   /**
@@ -186,10 +188,10 @@ export class Desk {
 
   #lastOf(one) { return one.last ?? (one.kind.takes.length || one.kind.follows?.includes("model") ? this.board.last ?? 0 : 0); }
 
-  /** The board with the step a screen has to show. One that has fewer steps than the training waits at its end. */
+  /** The board with the step a screen has to show. One that has fewer steps than the training waits at its end. `trained` is the step of the shared bar. */
   #seenBy(one) {
     const { time = 0, playing = false } = one.clock ?? this.board, now = Math.min(time, this.#lastOf(one));
-    return { ...this.board, time: now, step: Math.floor(now), playing };
+    return { ...this.board, time: now, step: Math.floor(now), playing, trained: this.board.step ?? 0 };
   }
 
   #free(one, on) {
@@ -272,7 +274,7 @@ export class Desk {
     const id = `${name}-${++this.latest}`, button = (label, d, onclick) => element("button", { type: "button", "aria-label": `${label} ${kind.title}`, title: label, onclick }, icon(d));
     const one = { id, kind, seen: true, missed: new Set(["table", "model", "training", "given"]), settings: { ...Object.fromEntries((kind.settings ?? []).map((one) => [one.name, one.usual])), ...settings }, said: element("p", { class: "said" }), more: element("div", { class: "more" }), lack: element("div", { class: "lack" }) };
     one.body = element("div", { class: "body" });
-    const head = element("header", { tabindex: 0, title: "Drag to move. Keyboard: Alt and an arrow" }, element("h2", {}, kind.title), element("small", { class: "uses", title: "What this screen is calculated from" }, usesOf(kind)), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Linked to the timeline. Click to unlink", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), ...(kind.whole ? [element("button", { type: "button", class: "text to-lab", onclick: () => this.dock.enlarge(id) }, "Back to the lab")] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.dock.enlarge(id)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
+    const head = element("header", { tabindex: 0, title: "Drag to move. Keyboard: Alt and an arrow" }, element("h2", {}, kind.title), element("small", { class: "uses", title: kind.why ?? WHY }, usesOf(kind)), kind.acts ? element("p", {}) : one.said, one.more, ...(kind.time ? [one.link = element("button", { type: "button", class: "link", "aria-label": `${kind.title} follows the shared bar`, "aria-pressed": "true", title: "Linked to the timeline. Click to unlink", onclick: () => this.#free(one, !one.clock) }, icon(LINKED))] : []), ...(kind.whole ? [element("button", { type: "button", class: "text to-lab", onclick: () => this.dock.enlarge(id) }, "Back to the lab")] : []), button("Enlarge", "M14 4h6v6M10 20H4v-6", () => this.dock.enlarge(id)), button("Close", "M6 6l12 12M18 6 6 18", () => this.close(one)));
     one.host = element("section", { class: "screen", "data-screen": name, "aria-label": kind.title }, head, ...(kind.acts ? [one.strip = element("div", { class: "deeds" }, one.said)] : []), one.body, one.lack, ...(kind.time ? [one.bar = this.#barOf(one)] : []));
     head.addEventListener("pointerdown", (event) => { if (!event.target.closest("button, select")) this.dock.drag(event, { id, title: kind.title }); });
     // On a phone a finger that is drawn along the head goes to the next screen.
