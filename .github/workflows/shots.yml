@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 12
     strategy:
       fail-fast: false
-      matrix: {part: [map]}
+      matrix: {part: [hands, hands-phone]}
     env: {PART: "${{ matrix.part }}"}
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: {what: ["tests/unit/test_features.py tests/unit/test_gallery.py tests/unit/test_guide.py tests/unit/test_help.py tests/unit/test_opening.py tests/unit/test_playground.py tests/unit/test_preview.py tests/unit/test_slides_data.py tests/unit/test_validation.py tests/unit/test_web_client.py  -n 4"]}
+      matrix: {what: ["tests/browser/test_intro_page.py tests/browser/test_intro_in_lab.py", "tests/browser/test_intro_live.py", "tests/unit/test_slides_data.py tests/unit/test_intro_example.py tests/unit/test_web_client.py tests/unit/test_opening.py"]}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -250,7 +250,7 @@ body:not([data-tested]) #test-record { visibility: hidden; }
 @media (max-width: 1300px) { #bench { grid-template-columns: minmax(0, 1fr) 340px; } }
 @media (max-width: 1100px) {
   main { grid-template: "bench bench" auto "stage stage" min(62vh, 560px) "setup facts" auto "record record" 300px / minmax(0, 1fr) minmax(0, 1fr); }
-  main:has(#stage.open) { grid-template-rows: auto 690px auto 300px; }
+  body:not([data-lab]) main:has(#stage.open) { grid-template-rows: auto 690px auto 300px; }
   [data-mode=test] main { grid-template-rows: auto auto auto 300px; }
 }
 @media (max-width: 760px), (max-width: 950px) and (max-height: 480px) { #bench { grid-template-columns: minmax(0, 1fr); } .palette { border-left: 0; border-top: 1px solid var(--line); } }

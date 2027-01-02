@@ -19,7 +19,12 @@ from models.own_activation import activation_of
 from services.clusters.cluster_service import ClusterService, Search
 from services.data.cluster_data import Cloud
 from services.data.plane_data import make_points
+from services.data.shapes import Shape
+from services.diffusion import diffusion_service as diffusion
 from services.networks.training_service import Net, Plan, walk
+from services.physics.loss import STRIDES
+from services.physics.network import Network
+from services.physics.plan import LAW_POINTS
 
 BACKEND = Path(__file__).parents[2]
 FOLDER = BACKEND.parent / "frontend" / "assets" / "intro"
@@ -169,6 +174,15 @@ def floats(text) -> np.ndarray:
     return np.frombuffer(b64decode(text), dtype="<f4")
 
 
+def spring_start() -> dict:
+    """What the page needs to train both networks again: first weights and places of the law."""
+    own, ((low, high),) = SPRING["network"], [(one["low"], one["high"]) for one in SPRING["columns"]]
+    (begin,) = np.random.default_rng([own["seed"], 7]).uniform(size=1)
+    places = low + (high - low) * ((begin + STRIDES[1][0] * np.arange(LAW_POINTS)) % 1)
+    net = Network(1, own["neurons"], own["layers"], 1)
+    return {"start": net.start(own["seed"]).round(9).tolist(), "places": places.round(9).tolist()}
+
+
 def spring() -> dict:
     """The same network with and without the equation, and its error after the last measurement."""
     run = post("/compare_physics", **SPRING)
@@ -185,6 +199,21 @@ def spring() -> dict:
             name: packed(floats(methods[name]["guess"]).reshape(count, -1)) for name in both
         },
         "off": {name: [round(at["truth"][2], 4) for at in methods[name]["off"]] for name in both},
+    } | spring_start()
+
+
+def noise_network() -> dict:
+    """The trained network itself, so that the page can send other points on the same way."""
+    plan = diffusion.Plan(shape=Shape(HEART["shape"]))
+    *_, (_step, _loss, numbers) = diffusion.train(plan)
+    stands = diffusion.levels(plan.noise_steps, WALK["walk_steps"])
+    return {
+        "sizes": list(plan.net().sizes),
+        "numbers": packed(numbers),
+        "levels": stands.tolist(),
+        "left": diffusion.kept(plan.schedule, plan.noise_steps)[stands].tolist(),
+        "steps": plan.noise_steps,
+        "most": float(np.abs(plan.points()).max()),
     }
 
 
@@ -199,6 +228,7 @@ def noise() -> dict:
         "kept": np.round(walk["kept"], 4).tolist(),
         "trained": job["steps"],
         "path": packed(floats(walk["path"])),
+        "network": noise_network(),
     }
 
 

@@ -60,6 +60,8 @@ chart as its data.
 - `drawAxes(pen, { left, top, right, bottom, width, height, at, place, font, serif, soft, names })` draws the frame, the ticks and the numbers
   outside it. Call it last: it clears what reaches beyond the frame.
 - `readPlaces(canvas)`, called once, shows the coordinates under the pointer. `withoutAxes(canvas)` turns them off.
+- `axed(canvas, across, up, names, options)` in `js/screens/shared.js` does all of this for a screen of the lab: it leaves room for the numbers, and its `axes()` is called last.
+  With `scale` it puts the spectrum beside the frame. A screen with several small charts calls `drawAxes` with `alone: false`.
 - Only for pictures with real coordinates. A maze, a network or an attention matrix has no axes.
 
 ### The bar of the player: `js/core/course.js`
@@ -74,6 +76,7 @@ showCourse($("time"), [training, validation], { what: "the training loss above, 
 - Every row must be **low when it is good**: a likelihood or an accuracy is turned around first.
 - `what` ends up in the `title` of the bar and says what the colour stands for. `places` is the full length while a run still grows.
   An empty list empties the bar.
+- `--cut` is the place at which a run was changed in its middle. The bar has a gap there.
 - `paintCourse` takes functions in place of values, for a page that has a scale of its own, as the cost surface has.
 
 ### The colour scale: `#depth-scale`
@@ -95,5 +98,5 @@ A framed strip with a tick at every number. It is shown wherever a picture uses 
 | Page | State |
 | --- | --- |
 | The cost surface, race, comparison of surfaces, maze, network, attention, GAN, diffusion, clusters, decision boundaries, physics, all labs | done |
-| The lab (`playground.html`, `js/playground/`, `js/screens/`) | greys, typefaces and every chart made with `plot` are done. Open: the bar of the timeline is a curve (`drawWay` in `js/playground/lab.js`) and not a spectrum, and pictures drawn by hand have no such axes |
-| Introduction, guide, list of simulations | the shared colours and typefaces. Not looked at again since the charts changed |
+| The lab (`playground.html`, `js/playground/`, `js/screens/`) | done. The test of models that only `?alone` shows (`js/playground/test.js`) still draws its rows by hand |
+| Guide, list of simulations, introduction | done |

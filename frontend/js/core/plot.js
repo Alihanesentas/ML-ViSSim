@@ -32,6 +32,7 @@ function folded(text, width) {
  *   lines: [{ name, color, points: [[x, y], ...], faded: true or how much is left of the colour, dashed: also without its name in the legend }],
  *   dots: [{ points: [[x, y, note?, hollow?], ...], color, radius, above?, onpick? }],
  *   bars: [[x, low, high], ...],
+ *   table: [[x, y], ...], what is saved in place of the points that are drawn
  *   references: [{ axis: "x" | "y", at, name, top? }],
  *   legend: whether the names of the lines stand above them
  *   cursor, tooltip: whether hovering reads the lines out

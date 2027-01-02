@@ -97,3 +97,29 @@ def test_a_flat_picture_tells_the_place_under_the_pointer(browser, address, name
     page.mouse.move(box["x"] + 3, box["y"] + 200)
     expect(told).to_be_hidden()
     page.close()
+
+
+# What is drawn by hand in the lab: where the frame is, as the picture itself says it.
+def test_the_screens_of_the_lab_tell_the_place_under_the_pointer(browser, address):  # noqa: F811
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.add_init_script(SEEN)
+    page.goto(f"{address}playground.html?example=2")
+    ready = "!document.body.hasAttribute('aria-busy') && window.desk?.board.model"
+    page.wait_for_function(ready, timeout=60_000)
+    page.evaluate("desk.layout = { row: ['predictions', 'data', 'basins'] }")
+    for name, names in (("predictions", ["true y", "predicted"]), ("data", ["PC 1", "PC 2"])):
+        screen = page.locator(f"[data-screen={name}]")
+        told = screen.locator("output.place")
+        box = screen.locator("canvas").bounding_box()
+        page.wait_for_timeout(800)
+        places = []
+        for part in (0.4, 0.5, 0.6):
+            page.mouse.move(box["x"] + part * box["width"], box["y"] + box["height"] / 2)
+            expect(told).to_be_visible()
+            assert all(one in told.inner_text() for one in names)
+            numbers = re.findall(r"−?\d+\.?\d*$", told.locator("span").first.inner_text())
+            places.append(float(numbers[0].replace("−", "-")))
+        assert places[0] < places[1] < places[2]
+        page.mouse.move(box["x"] + 2, box["y"] + box["height"] / 2)
+        expect(told).to_be_hidden()
+    page.close()

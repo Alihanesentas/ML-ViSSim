@@ -1,6 +1,7 @@
 import { element, short } from "../core/format.js";
 import { prepare } from "../core/neurons.js";
 import { cssColor } from "../core/theme.js";
+import { axed, spots } from "./shared.js";
 
 const color = (name) => `rgb(${cssColor(name)})`, TEST = { folds: 5, rounds: 1, hold: "random", starts: 1, tuned: true };
 
@@ -40,19 +41,22 @@ export const compare = {
       const done = !!run && run.done === run.splits;
       final.hidden = !done || !!run.final;
       if (done) final.textContent = `Evaluate your model and ${bestOf(run).label} on the test rows${asked ? `, used ${asked} ${asked === 1 ? "time" : "times"} before` : ""}`;
-      const { pen, width, height } = prepare(canvas);
-      if (!run?.done) return desk.say(run ? "training" : "");
-      const rows = [...run.models].sort((a, b) => a.mean - b.mean).slice(0, Math.max(3, Math.floor(height / 22))), tall = Math.min(height / rows.length, 34), most = Math.max(...rows.flatMap((one) => one.errors)) * 1.04, left = Math.min(width * 0.46, 160);
-      pen.font = "13px Barlow, system-ui, sans-serif";
+      if (!run?.done) { prepare(canvas); return desk.say(run ? "training" : ""); }
+      const unit = board.model.classes ? "share misclassified" : "RMSE", rows = [...run.models].sort((a, b) => a.mean - b.mean).slice(0, Math.max(3, Math.floor((canvas.clientHeight - 48) / 20))), most = Math.max(...rows.flatMap((one) => one.errors)) * 1.04;
+      const sheet = axed(canvas, [0, most], [0, rows.length], [unit], { left: Math.min(canvas.clientWidth * 0.46, 168), after: 56, ticks: [true, false] }), { pen, x, left, right } = sheet, y = (k) => sheet.y(rows.length - k - 0.5), isOwn = ({ name }) => name === "own" || name === "earlier";
       rows.forEach((one, k) => {
-        const own = one.name === "own" || one.name === "earlier", y = tall * (k + 0.5), x = (v) => left + ((width - left - 48) * v) / most, tone = own ? color(model.color) : color("--soft");
-        pen.fillStyle = own ? color("--ink") : color("--soft"); pen.textAlign = "left"; pen.fillText(one.label, 0, y + 4, left - 8);
-        pen.textAlign = "right"; pen.fillText(short(one.mean, 3), width - 2, y + 4);
-        Object.assign(pen, { fillStyle: tone, globalAlpha: 0.55 });
-        for (const v of one.errors) { pen.beginPath(); pen.arc(x(v), y, 3, 0, 7); pen.fill(); }
-        pen.globalAlpha = 1; pen.fillStyle = color("--ink"); pen.fillRect(x(one.mean) - 1, y - 8, 2, 16);
+        Object.assign(pen, { strokeStyle: color("--grid"), lineWidth: 1 });
+        pen.beginPath(); pen.moveTo(left, Math.round(y(k)) + 0.5); pen.lineTo(right, Math.round(y(k)) + 0.5); pen.stroke();
+        spots(pen, one.errors.map((v) => [x(v), y(k)]), isOwn(one) ? color(model.color) : color("--soft"), 3, 0.7);
+        pen.fillStyle = color("--ink"); pen.fillRect(x(one.mean) - 1, y(k) - 7, 2, 14);
       });
-      const unit = board.model.classes ? "share misclassified" : "RMSE";
+      sheet.axes();
+      pen.font = `13px ${getComputedStyle(canvas).fontFamily}`;
+      rows.forEach((one, k) => {
+        pen.fillStyle = color(isOwn(one) ? "--ink" : "--soft");
+        pen.textAlign = "left"; pen.fillText(one.label, 2, y(k) + 4, left - 12);
+        pen.textAlign = "right"; pen.fillText(short(one.mean, 3), sheet.width - 2, y(k) + 4);
+      });
       desk.say(run.done < run.splits ? `fold ${run.done} of ${run.splits}` : run.final ? `${unit} on ${run.final.unseen} test rows: ${run.final.all.map(([name, error]) => `${name}: ${short(error, 3)}`).join(", ")}${run.final.asked > 1 ? `. Used ${run.final.asked} times, so no longer unseen` : ""}` : `${unit} on validation folds, ${run.splits} folds${same(board.model) ? ". Linear regression is the same model as yours" : ""}`);
     } };
   },

@@ -60,6 +60,42 @@ with sync_playwright() as p:
         sys.path.insert(0, str(root / "backend")); os.chdir(root / "backend"); import json
         from tests.unit import record_slides as r
         r.HEART = {"shape": what[6:]}; d = r.noise(); print("CHECK", what, d["trained"]); put(what + ".json", json.dumps(d).encode())
+    elif what.startswith("hands"):
+        import re as _re
+        HANDLE = _re.search(r'HANDLE = """(.*?)"""', (root / "backend/tests/browser/test_intro_live.py").read_text(), _re.S)[1]
+        small = "phone" in what; light = "light" in what
+        g = open_(412, 780, light, touch=True, sharp=2, motion="no-preference") if small else open_(1440, 900, light, motion="no-preference")
+        def spot(k, r, d): b_ = g.locator(".picture").nth(k).bounding_box(); return b_["x"] + b_["width"] * (.5 + r), b_["y"] + b_["height"] * (.5 + d)
+        def press(x, y): g.touchscreen.tap(x, y) if small else g.mouse.click(x, y)
+        def tell(k): print("CHECK", what, k, g.locator("#told").inner_text(), "|", g.locator("#deck > section").nth(k).locator(".hold span").inner_text() if k < 9 else "")
+        def drag(k, dx, dy, name):
+            g.wait_for_timeout(7500)
+            x, y = g.evaluate(HANDLE, k)
+            if small:
+                c = g.context.new_cdp_session(g); f = lambda kind, *xs: c.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": q, "y": w} for q, w in xs]})
+                f("touchStart", (x, y)); g.wait_for_timeout(250)
+                for n in range(1, 13): f("touchMove", (x + dx * n / 12, y + dy * n / 12)); g.wait_for_timeout(16)
+                g.wait_for_timeout(200); keep(name + "-held", g); tell(k); f("touchEnd"); c.detach()
+            else:
+                g.mouse.move(x, y); g.wait_for_timeout(100); g.mouse.down(); g.mouse.move(x + dx, y + dy, steps=12); g.wait_for_timeout(200); keep(name + "-held", g); tell(k); g.mouse.up()
+        for k in range(9):
+            if k: g.evaluate("(k) => document.querySelectorAll('#marks button')[k].click()", k); g.wait_for_timeout(1500)
+            n = f"{what}-{k}"
+            if k in (0, 2, 3, 7):
+                g.wait_for_timeout(1000 if k != 2 else 7500); press(*spot(k, -.12, .1))
+                if k == 2: g.wait_for_timeout(400); keep(n + "-a", g); press(*spot(k, .2, -.1))
+                g.wait_for_timeout(2600); keep(n + "-b", g); tell(k); g.wait_for_timeout(6500); keep(n + "-c", g); tell(k)
+            if k == 1: drag(k, 20, -120 if small else -190, n)
+            if k == 3: drag(k, 90, -60, n + "d")
+            if k == 5: drag(k, 0, 90, n)
+            if k == 8: drag(k, -80, 60, n)
+            if k in (4, 6):
+                g.wait_for_timeout(9000); b_ = spot(k, .08, .12)
+                for dx in range(0, 200, 7):
+                    press(b_[0] + dx, b_[1]) if small else g.mouse.move(b_[0] + dx, b_[1] + (dx if k == 6 else 0))
+                    if k == 4 or dx > 60: break
+                g.wait_for_timeout(200); keep(n, g); tell(k)
+            if k in (1, 3, 5, 8): g.wait_for_timeout(2500); keep(n + "-e", g); tell(k); g.wait_for_timeout(5500); keep(n + "-f", g); tell(k)
     elif what == "why":
         g = open_(412, 780, motion="no-preference", touch=True, sharp=2.6); c = g.context.new_cdp_session(g); c.send("Emulation.setCPUThrottlingRate", {"rate": 4}); c.send("Profiler.enable")
         for k in range(1, 5): swipe(g, 250); g.wait_for_timeout(900)

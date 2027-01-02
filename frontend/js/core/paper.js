@@ -1,5 +1,5 @@
 // The plane as a sheet with rules: where a place is on the picture, and what several pages draw on it.
-import { element } from "./format.js";
+import { element, short } from "./format.js";
 import { isLight } from "./theme.js";
 
 const EDGE = { top: 60, side: 18 };
@@ -37,8 +37,25 @@ export function glowing(color, base) {
 
 /** Numbers as far apart as they can be read, for a distance that is `wide` from one end to the other: 1, 2 or 5 times a power of ten. */
 const gapOf = (wide, most) => { const power = 10 ** Math.floor(Math.log10(wide / most)); return power * [1, 2, 5, 10].find((n) => n * power * most >= wide); };
+/** The next smaller one. */
+const finer = (gap) => gap / (Math.round(gap / 10 ** Math.floor(Math.log10(gap) + 1e-9)) === 5 ? 2.5 : 2);
 /** How many short ticks lie between two long ones: every one of them stands at a round number too. */
 const partsOf = (gap) => (Math.round(gap / 10 ** Math.floor(Math.log10(gap) + 1e-9)) === 2 ? 4 : 5);
+
+/** The round numbers between two ends, at most so many gaps of them, and the places of the short ticks between them. */
+export function marksOf(from, to, most) {
+  if (!(to > from)) return [];
+  let gap = gapOf(to - from, most);
+  // One number alone says nothing about the distances.
+  while (Math.floor(to / gap + 1e-9) - Math.ceil(from / gap - 1e-9) < 1) gap = finer(gap);
+  const parts = partsOf(gap), found = [];
+  for (let k = Math.ceil((from * parts) / gap - 1e-6); (k * gap) / parts <= to + 1e-9 * gap; k++) found.push({ value: (k * gap) / parts, long: k % parts === 0 });
+  return found;
+}
+
+/** How many gaps there are on a side that is so many pixels long. */
+export const ACROSS = (wide) => Math.max(wide / 90, 3), UP = (high) => Math.max(high / 60, 3);
+const text = (v) => (Math.abs(v) >= 1e5 ? short(v, 3) : String(Number(v.toPrecision(6))).replace("-", "−"));
 
 /**
  * The axes of a figure around a flat picture: a closed frame with ticks that point inwards, the numbers outside it, and
@@ -47,18 +64,20 @@ const partsOf = (gap) => (Math.round(gap / 10 ** Math.floor(Math.log10(gap) + 1e
  * frame: { left, top, right, bottom } on the picture
  * at, place: from the plane to the picture, and back
  * names: what stands at the ends of both axes
+ * ticks, numbers: whether the axis across and the one that goes up have them
+ * size: of the numbers
+ * alone: whether the picture has only these axes. Otherwise nothing around them is cleared
  */
-export function drawAxes(pen, { left, top, right, bottom, width, height, at, place, font, serif, soft, names = [] }) {
-  for (const box of [[0, 0, width, top], [0, bottom, width, height - bottom], [0, 0, left, height], [right, 0, width - right, height]]) pen.clearRect(...box);
-  const [low, up] = place(left, top), [high, down] = place(right, bottom), text = (v) => String(Number(v.toPrecision(6))).replace("-", "−");
-  const ends = [[low, high, gapOf(high - low, Math.max((right - left) / 90, 3)), (v) => at([v, down])[0]], [down, up, gapOf(up - down, Math.max((bottom - top) / 60, 3)), (v) => at([low, v])[1]]];
-  const marks = ends.map(([from, to, gap, where]) => {
-    const parts = partsOf(gap), found = [];
-    for (let k = Math.ceil((from * parts) / gap - 1e-6); (k * gap) / parts <= to + 1e-9 * gap; k++) found.push({ value: (k * gap) / parts, long: k % parts === 0, x: where((k * gap) / parts) });
-    return found;
-  });
+export function drawAxes(pen, { left, top, right, bottom, width, height, at, place, font, serif, soft, names = [], ticks = [true, true], numbers = ticks, alone = true, size = 12 }) {
+  if (alone) for (const box of [[0, 0, width, top], [0, bottom, width, height - bottom], [0, 0, left, height], [right, 0, width - right, height]]) pen.clearRect(...box);
+  const [low, up] = place(left, top), [high, down] = place(right, bottom);
+  const marks = [
+    marksOf(low, high, ACROSS(right - left)).map((one) => ({ ...one, x: at([one.value, down])[0] })),
+    marksOf(down, up, UP(bottom - top)).map((one) => ({ ...one, x: at([low, one.value])[1] })),
+  ].map((found, k) => (ticks[k] ? found : []));
   pen.save();
   pen.setLineDash([]);
+  pen.globalAlpha = 1;
   pen.lineWidth = 1;
   pen.lineCap = "butt";
   pen.strokeStyle = rgba(soft, 0.75);
@@ -68,20 +87,25 @@ export function drawAxes(pen, { left, top, right, bottom, width, height, at, pla
   for (const { x, long } of marks[0]) for (const [y, way] of [[bottom, -1], [top, 1]]) if (x > left + 2 && x < right - 2) tick(Math.round(x) + 0.5, y, 0, way * (long ? 7 : 4));
   for (const { x: y, long } of marks[1]) for (const [x, way] of [[left, 1], [right, -1]]) if (y > top + 2 && y < bottom - 2) tick(x, Math.round(y) + 0.5, way * (long ? 7 : 4), 0);
   pen.stroke();
-  pen.font = `12px ${font}`;
+  pen.font = `italic 15px ${serif}`;
+  // A name that is longer than the numbers stands above the frame, or takes the place of the last numbers.
+  const [end, start] = [0, 1].map((k) => (names[k] ? pen.measureText(names[k]).width : 0)), above = start > left - 9;
   pen.fillStyle = rgba(soft, 0.95);
+  pen.textAlign = "right";
+  if (names[0]) pen.fillText(names[0], right, bottom + 17);
+  if (names[1] && !above) pen.fillText(names[1], left - 7, top + 12);
+  pen.textAlign = "left";
+  if (names[1] && above) pen.fillText(names[1], 2, top - 8);
+  pen.font = `${size}px ${font}`;
   pen.textAlign = "center";
-  for (const { value, x, long } of marks[0]) {
+  if (numbers[0]) for (const { value, x, long } of marks[0]) {
     const half = pen.measureText(text(value)).width / 2;
-    if (long && x - half > left - 12 && x + half < (names[0] ? right - 22 : width - 2)) pen.fillText(text(value), x, bottom + 16);
+    if (long && x - half > left - 12 && x + half < (names[0] ? right - end - 6 : Math.min(right + 14, width - 2))) pen.fillText(text(value), x, bottom + 16);
   }
   pen.textAlign = "right";
-  for (const { value, x: y, long } of marks[1]) if (long && y > top + (names[1] ? 24 : -2) && y < bottom + 2) pen.fillText(text(value), Math.max(left - 7, pen.measureText(text(value)).width + 2), y + 4);
-  pen.font = `italic 15px ${serif}`;
-  if (names[0]) pen.fillText(names[0], right, bottom + 17);
-  if (names[1]) pen.fillText(names[1], left - 7, top + 12);
+  if (numbers[1]) for (const { value, x: y, long } of marks[1]) if (long && y > top + (names[1] && !above ? 24 : -2) && y < bottom + 2) pen.fillText(text(value), Math.max(left - 7, pen.measureText(text(value)).width + 2), y + 4);
   pen.restore();
-  framed.set(pen.canvas, { left, top, right, bottom, width, height, place, names });
+  if (alone) framed.set(pen.canvas, { left, top, right, bottom, width, height, place, names });
 }
 
 /** The axes that every picture has at this moment. */

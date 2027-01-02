@@ -1,8 +1,8 @@
 import { element, short } from "../core/format.js";
-import { prepare } from "../core/neurons.js";
+import { readPlaces } from "../core/paper.js";
 import { cssColor } from "../core/theme.js";
 import { Profiles } from "../playground/profile.js";
-import { heights } from "./shared.js";
+import { axed, heights, spots } from "./shared.js";
 
 const color = (name) => `rgb(${cssColor(name)})`, REST = 160, part = (v) => `${(100 * v).toFixed(1)} %`;
 const LEVELS = { 0.5: "50 %", 0.8: "80 %", 0.9: "90 %", 0.95: "95 %", 0.99: "99 %" }, WAYS = { cross: "Cross-validated (CV+)", exact: "Least squares formula" };
@@ -14,6 +14,7 @@ export const interval = {
   open(host, desk) {
     const plots = element("div", { class: "around" }), canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Predicted probability against the observed share", hidden: true });
     host.append(plots, canvas);
+    readPlaces(canvas);
     const charts = new Profiles(plots, { onmove: (name, value) => desk.put({ held: { ...now.held, [name]: value }, moved: true }), onpoint: (name) => desk.put({ marked: name && { name } }) });
     let now, found, asked, turn = 0, waiting;
 
@@ -40,18 +41,16 @@ export const interval = {
 
     /** On the line a chance of 70 % comes true in 70 % of the rows. */
     function reliability({ bins, off, brier, rows }) {
-      const { pen, width, height } = prepare(canvas), left = 44, x = (v) => left + (width - left - 14) * v, y = (v) => 10 + (height - 48) * (1 - v), most = Math.max(...bins.map((one) => one.rows));
-      if (width < 80 || height < 80) return;
-      Object.assign(pen, { font: "12px Barlow, system-ui, sans-serif", lineWidth: 1, strokeStyle: color("--grid"), fillStyle: color("--soft") });
-      for (const v of [0, 0.25, 0.5, 0.75, 1]) { pen.beginPath(); pen.moveTo(x(0), y(v)); pen.lineTo(x(1), y(v)); pen.stroke(); pen.textAlign = "right"; pen.fillText(String(v), left - 8, y(v) + 4); pen.textAlign = "center"; pen.fillText(String(v), x(v), height - 22); }
-      pen.fillText("predicted probability", x(0.5), height - 6);
-      pen.strokeStyle = color("--line"); pen.beginPath(); pen.moveTo(x(0), y(0)); pen.lineTo(x(1), y(1)); pen.stroke();
-      const tone = color(now.model.color);
+      const sheet = axed(canvas, [-0.03, 1.03], [-0.03, 1.03], ["P(class 1)", "observed share"]), { pen, x, y } = sheet, most = Math.max(...bins.map((one) => one.rows)), tone = color(now.model.color);
+      if (!sheet.ok) return;
+      Object.assign(pen, { strokeStyle: color("--soft"), lineWidth: 1, globalAlpha: 0.7 });
+      pen.beginPath(); pen.moveTo(x(0), y(0)); pen.lineTo(x(1), y(1)); pen.stroke();
       for (const one of bins) {
-        Object.assign(pen, { strokeStyle: tone, fillStyle: tone, globalAlpha: 0.55 });
+        Object.assign(pen, { strokeStyle: tone, globalAlpha: 0.7 });
         pen.beginPath(); pen.moveTo(x(one.said), y(one.low)); pen.lineTo(x(one.said), y(one.high)); pen.stroke();
-        pen.globalAlpha = 1; pen.beginPath(); pen.arc(x(one.said), y(one.true), 3 + 5 * Math.sqrt(one.rows / most), 0, 7); pen.fill();
+        spots(pen, [[x(one.said), y(one.true)]], tone, 3 + 5 * Math.sqrt(one.rows / most), 1);
       }
+      sheet.axes();
       desk.say(`Mean gap ${part(off)}, Brier score ${short(brier, 3)}, ${rows} rows, each judged by a model that has not seen it`);
     }
 

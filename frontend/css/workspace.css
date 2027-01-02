@@ -69,16 +69,17 @@
 .goods summary { position: sticky; top: 0; z-index: 1; padding: 7px 0; background: var(--page); color: var(--ink); font: 600 16px/1.3 var(--large); cursor: pointer; }
 .goods .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px 8px; padding: 2px 0 12px; }
 .good { height: auto; padding: 0; border: 0; background: none; text-align: left; font-size: 13px; line-height: 1.25; cursor: grab; touch-action: manipulation; }
-.good:disabled { opacity: .45; cursor: default; }
+.good small { color: var(--soft); font-size: 12px; }
+.good small:empty { display: none; }
 .good.tile { display: flex; flex-direction: column; gap: 5px; }
 .good.tile :is(img, .plan) { width: 100%; aspect-ratio: 8 / 5; object-fit: cover; background: var(--stage); border-radius: var(--round); }
-.good:hover:not(:disabled) :is(img, .plan), .good:focus-visible :is(img, .plan) { box-shadow: 0 0 0 1px var(--soft); }
+.good:hover :is(img, .plan), .good:focus-visible :is(img, .plan) { box-shadow: 0 0 0 1px var(--soft); }
 .good img.gone { visibility: hidden; }
 .good.bar { display: block; width: 100%; padding: 6px 0; font-size: 14px; border-bottom: 1px solid var(--grid); }
 .good.bar:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .goods .lines { padding-bottom: 12px; }
 .plan { position: relative; display: block; }
-.plan i { position: absolute; margin: 1px; background: color-mix(in srgb, var(--ink) 18%, transparent); border-radius: 2px; }
+.plan i { position: absolute; margin: 1px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
 .ours { position: relative; }
 .ours .good { width: 100%; padding-right: 0; }
 .ours .off { position: absolute; right: 2px; top: 2px; }
@@ -123,6 +124,13 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 #plus svg { width: 18px; }
 .screen header { cursor: grab; user-select: none; }
 .without .body { visibility: hidden; }
+/* A screen that the data on the desk do not fit: what is missing, and an example that has it. */
+.lack, .lacking > .deeds, .lacking > .own-bar, .lacking header :is(.more, .link) { display: none; }
+.screen.lacking > .body { position: absolute; inset: 32px 0 12px; }
+.lacking > .lack { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; min-height: 0; padding: 14px; overflow: auto; }
+.lack p { margin: 0; max-width: 46ch; font: 600 17px/1.35 var(--large); }
+.lack button { width: auto; height: auto; min-height: 32px; padding: 6px 12px; text-align: left; }
+.lack small { max-width: 52ch; color: var(--soft); font-size: 13px; }
 .screen header { display: flex; align-items: center; justify-content: flex-start; margin: 0; gap: 10px; padding: 0 6px 0 14px; min-height: 32px; background: var(--head); }
 .screen h2 { margin: 0; font-size: 15px; white-space: nowrap; }
 .screen header p { flex: 1; min-width: 0; margin: 0; color: var(--soft); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -150,9 +158,8 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 .profiles input::-moz-range-thumb { width: 1px; box-shadow: none; }
 .begin { position: absolute; left: 0; top: 4px; }
 #timeline { grid-area: timeline; position: relative; background: var(--stage); border-radius: var(--round); }
-#way { position: absolute; inset: 0; width: 100%; height: 100%; }
 #timeline #player { position: absolute; inset: 0; }
-#timeline #time { height: 100%; background: none; }
+#timeline #time { height: 100%; }
 #timeline #time::-webkit-slider-runnable-track { height: 100%; }
 #timeline #time::-webkit-slider-thumb { height: 100%; width: 2px; margin: 0; }
 #timeline #player { border: 0; background: none; }
@@ -179,6 +186,8 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 .maths .size { position: relative; height: 3px; }
 .maths .size i { position: absolute; top: 0; bottom: 0; background: var(--soft); }
 .maths .total { border-top: 1px solid var(--line); }
+/* A fraction in an exponent is higher than a line. */
+.maths .term:has(.high .over) { min-height: 36px; }
 .maths .total b, .maths .best b { font-weight: 700; }
 .maths .best .size i { background: var(--ink); }
 .maths .term:hover:not(.total), .maths .term.lit { background: color-mix(in srgb, var(--ink) 7%, transparent); }
@@ -186,7 +195,7 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 .maths button.of[aria-expanded=true]::before { transform: rotate(90deg) translateX(3px); transform-origin: 30% 50%; }
 .maths span.of { padding-left: 12px; }
 .maths button.of { width: auto; height: auto; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
-.maths .switch { width: 14px; height: 14px; padding: 0; border: 1px solid var(--soft); border-radius: 3px; background: none; opacity: 0; }
+.maths .switch { width: 14px; height: 14px; padding: 0; border: 1px solid var(--soft); background: none; opacity: 0; }
 .maths .term:hover .switch, .maths .switch:focus-visible, .maths .off .switch { opacity: 1; }
 .maths .switch[aria-pressed=true] { background: var(--soft); box-shadow: inset 0 0 0 2px var(--stage); }
 .maths .off :is(.of, .with, b) { opacity: .45; }
@@ -203,7 +212,10 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 .checks small { color: var(--soft); font-size: 13px; }
 .checks button { width: auto; height: 28px; padding: 0 12px; font-size: 13px; }
 .checks .open { padding: 10px 0; }
-.screen .begin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: auto; padding: 0 16px; }
+.screen .begin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: auto; max-width: 100%; padding: 0 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* What is done with a finished picture stands below it. */
+.screen .begin.last { top: auto; bottom: 0; transform: translateX(-50%); }
+.body:has(> .begin.last:not([hidden])) > canvas { height: calc(100% - 46px); }
 .maths .long > * { grid-row: 2; }
 .maths .long .of { grid-row: 1; }
 .maths .with { grid-column: 2; }
@@ -244,12 +256,13 @@ button.entry-row:hover { background: color-mix(in srgb, var(--ink) 6%, transpare
 .start-hint { margin: 0; color: var(--soft); }
 .more-ways { display: flex; gap: 2px; }
 .source { display: grid; place-items: center; width: 100%; aspect-ratio: 8 / 5; background: var(--stage); }
-.good:hover:not(:disabled) .source, .good:focus-visible .source { box-shadow: 0 0 0 1px var(--soft); }
+.good:hover .source, .good:focus-visible .source { box-shadow: 0 0 0 1px var(--soft); }
 .dots { width: 100%; height: 100%; fill: var(--soft); }
 .dots .class-0 { fill: var(--run-1); }
 .dots .class-1 { fill: var(--run-2); }
-.drawing { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: calc(100% - 84px) !important; cursor: crosshair; touch-action: none; }
-.body:has(> .drawing) { margin: 0; }
+.body > .drawn { position: absolute; inset: 8px 12px 90px 10px; }
+.drawing { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+.body:has(> .drawn) { margin: 0; }
 .draw-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; padding: 6px 12px 8px; background: var(--panel); }
 .patterns { display: flex; gap: 1px; overflow-x: auto; scrollbar-width: none; }
 .patterns button { flex: none; height: 28px; padding: 0 10px; font-size: 13px; }
@@ -333,3 +346,29 @@ body[data-lab]:has(.screen.full > .page) #screens { margin: 0; }
 .screen .more { flex: 0 1 auto; min-width: 0; overflow: hidden; }
 .screen .more select { min-width: 0; text-overflow: ellipsis; }
 .screen header > button { flex: none; }
+
+/* Keep the visual divider thin, but make it easier to catch with a mouse. */
+@media (any-pointer: fine) {
+  :is(.edge, .seam)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    cursor: inherit;
+  }
+  :is(.edge.at-left, .edge.at-right, .seam.beside)::before { inset-inline: -2px; }
+  :is(.edge.at-bottom, .seam.stacked)::before { inset-block: -2px; }
+  :is(.edge, .seam):is(:hover, :active, :focus-visible)::after {
+    background: var(--ink);
+    opacity: .85;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 12%, transparent);
+    pointer-events: none;
+  }
+  /* Pointer capture should keep the same direction over charts and buttons. */
+  body:has(:is(.edge.at-left, .edge.at-right, .seam.beside):active),
+  body:has(:is(.edge.at-left, .edge.at-right, .seam.beside):active) * { cursor: ew-resize !important; }
+  body:has(:is(.edge.at-bottom, .seam.stacked):active),
+  body:has(:is(.edge.at-bottom, .seam.stacked):active) * { cursor: ns-resize !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edge::after, .seam::after { transition: none; }
+}

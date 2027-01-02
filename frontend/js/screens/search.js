@@ -1,11 +1,10 @@
 import { ApiError } from "../core/api.js";
-import { element, short } from "../core/format.js";
-import { prepare } from "../core/neurons.js";
-import { cssColor } from "../core/theme.js";
+import { drawing, element, short } from "../core/format.js";
+import { plot } from "../core/plot.js";
 import { planOfExperiment } from "../playground/journal.js";
 
 const TEST = { folds: 5, rounds: 1, hold: "random", starts: 1, tuned: false }, TRIALS = [12, 24, 48, 96], PRIMES = [2, 3, 5, 7, 11, 13, 17, 19];
-const color = (name) => `rgb(${cssColor(name)})`, words = (name) => name.replaceAll("_", " ");
+const words = (name) => name.replaceAll("_", " ");
 /** Settings of the training that are no part of the algorithm. */
 const ALSO = [
   { name: "l2", label: "L2 penalty", low: 1e-6, high: 1, of: (plan) => plan.l2 }, { name: "l1", label: "L1 penalty", low: 1e-6, high: 1, of: (plan) => plan.l1 },
@@ -39,7 +38,7 @@ export function judged(errors) {
 export const search = {
   name: "search", title: "Hyperparameter search", uses: "data, model, cost", group: "Validation", about: "Trains your model with many sets of hyperparameters and measures each on five validation folds. The test rows take no part.", takes: ["table", "model", "target"],
   open(host, desk) {
-    const form = element("div", { class: "asked" }), canvas = element("canvas", { role: "img", "aria-label": "Validation error of every trial" }), foot = element("div", { class: "found" }), box = element("div", { class: "search" }, form, element("div", { class: "drawn" }, canvas), foot);
+    const form = element("div", { class: "asked" }), drawn = element("div", { class: "drawn" }), foot = element("div", { class: "found" }), box = element("div", { class: "search" }, form, drawn, foot);
     host.append(box);
     let board, ranges = [], run = null, sign = "", chosen = null, count = 24, seed = 0;
 
@@ -102,46 +101,29 @@ export const search = {
 
     function draw() {
       ask();
-      foot.replaceChildren();
-      const { pen, width, height } = prepare(canvas);
+      if (!run?.trials.length) { drawn.replaceChildren(); foot.replaceChildren(); }
       if (!run?.trials.length) return desk.say(run ? "training" : run === null ? "" : "");
       const good = run.trials.filter((one) => Number.isFinite(one.mean)), unit = run.classes ? "share misclassified" : "RMSE";
-      if (!good.length) return desk.say(run.wrong ?? "no trial gave a finite error");
-      const best = bestOf(run), marked = chosen ?? best, [before] = run.trials, sorted = good.map((one) => one.mean).sort((a, b) => a - b), low = sorted[0], most = Math.max(sorted[Math.floor(0.85 * (sorted.length - 1))], low * 1.2 + 1e-12), across = run.on.length, left = 48, gap = 16, wide = (width - left - gap * across) / across;
-      pen.font = "12px Barlow, system-ui, sans-serif";
-      const y = (v) => 24 + (height - 62) * (1 - (Math.min(v, most) - low) / (most - low || 1));
-      pen.fillStyle = color("--soft"); pen.textAlign = "right";
-      for (const v of [low, (low + most) / 2, most]) pen.fillText(short(v, 3), left - 8, y(v) + 4);
-      canvas.at = [];
-      run.on.forEach((one, k) => {
-        const from = left + k * (wide + gap), x = (v) => from + 6 + (wide - 12) * (one.log ? Math.log(Math.max(v, one.low) / one.low) / Math.log(one.high / one.low) : (v - one.low) / (one.high - one.low || 1)), inside = (v) => Math.min(Math.max(x(v), from), from + wide);
-        pen.strokeStyle = color("--grid"); pen.lineWidth = 1;
-        for (const v of [low, (low + most) / 2, most]) { pen.beginPath(); pen.moveTo(from, y(v)); pen.lineTo(from + wide, y(v)); pen.stroke(); }
-        pen.fillStyle = color("--ink"); pen.textAlign = "left"; pen.fillText(one.label, from, 13);
-        pen.fillStyle = color("--soft"); pen.fillText(short(one.low, 2), from, height - 8); pen.textAlign = "right"; pen.fillText(short(one.high, 2), from + wide, height - 8);
-        for (const trial of run.trials) {
-          const spot = [inside(trial.values[one.name]), Number.isFinite(trial.mean) ? y(trial.mean) : 20], top = trial === marked, first = trial === before;
-          canvas.at.push([...spot, trial]);
-          pen.globalAlpha = top || first ? 1 : 0.55;
-          pen.strokeStyle = pen.fillStyle = color(top ? "--run-2" : first ? "--ink" : "--soft");
-          if (top && Number.isFinite(trial.off)) { pen.beginPath(); pen.moveTo(spot[0], y(trial.mean - trial.off)); pen.lineTo(spot[0], y(trial.mean + trial.off)); pen.stroke(); }
-          pen.beginPath(); pen.arc(...spot, top ? 5 : 3.5, 0, 7);
-          if (Number.isFinite(trial.mean) && trial.mean <= most) pen.fill(); else pen.stroke();
-        }
-        pen.globalAlpha = 1;
-      });
+      if (!good.length) { foot.replaceChildren(); return desk.say(run.wrong ?? "no trial gave a finite error"); }
+      const best = bestOf(run), marked = chosen ?? best, [before] = run.trials, sorted = good.map((one) => one.mean).sort((a, b) => a - b), low = sorted[0], most = Math.max(sorted[Math.floor(0.85 * (sorted.length - 1))], low * 1.2 + 1e-12);
       const done = run.trials.length - 1;
       desk.say(`${unit} on ${TEST.folds} validation folds, ${done} of ${run.count} trials`);
       const gain = before.mean - marked.mean;
       foot.replaceChildren(element("p", {}, element("b", {}, `${marked === best ? "Lowest" : "Selected"}: ${short(marked.mean, 4)} ± ${short(marked.off, 2)}`), ` with ${told(marked)}. Now: ${short(before.mean, 4)} ± ${short(before.off, 2)}.${marked !== before && gain < marked.off ? " The folds cannot tell this difference from chance." : ""}`),
         element("p", { class: "fine" }, `The lowest of ${done + 1} results is a little too good by chance. The test rows, used once in Cross-validation, say how good it is.`),
         ...(marked === before ? [] : [element("button", { type: "button", onclick: use }, "Use these values")]));
+      // The charts take the room that the words have left, so they are drawn after them.
+      if (drawn.childElementCount !== run.on.length) drawn.replaceChildren(...run.on.map((_, k) => drawing("svg", { id: `search-${k}`, role: "img" })));
+      const room = 0.06 * (most - low), pick = (trial) => () => { chosen = trial; draw(); };
+      run.on.forEach((one, k) => {
+        const inside = (v) => Math.min(Math.max(v, one.low), one.high), spot = (trial) => [inside(trial.values[one.name]), Math.min(trial.mean, most), `${told(trial)}: ${short(trial.mean, 4)}`, !(trial.mean <= most)];
+        drawn.children[k].setAttribute("aria-label", `Validation error of every trial over ${one.label}`);
+        // The best one and the settings of now lie on top of the others.
+        plot(drawn.children[k], { table: good.map((trial) => [trial.values[one.name], trial.mean]), x: { title: one.label, log: one.log, range: [one.low, one.high] }, y: { title: unit, range: [low - room, most + room] }, bars: Number.isFinite(marked.off) ? [[inside(marked.values[one.name]), marked.mean - marked.off, marked.mean + marked.off]] : [],
+          dots: [...run.trials].sort((a, b) => (a === marked) - (b === marked) || (a === before) - (b === before)).map((trial) => ({ points: [spot(trial)], radius: trial === marked ? 5 : 3.5, opacity: trial === marked || trial === before ? 1 : 0.55, color: `var(${trial === marked ? "--run-2" : trial === before ? "--ink" : "--soft"})`, onpick: pick(trial) })) });
+      });
     }
 
-    canvas.addEventListener("click", ({ offsetX, offsetY }) => {
-      const [near] = (canvas.at ?? []).map(([x, y, trial]) => [Math.hypot(x - offsetX, y - offsetY), trial]).sort(([a], [b]) => a - b);
-      if (near?.[0] < 14) { chosen = near[1]; draw(); }
-    });
     return { show(now) {
       // Another model or other data make the trials of before useless. Other hyperparameters do not.
       const plan = desk.does.plan(), { walkers: [{ algorithm }], formula, loss, equations } = plan, next = JSON.stringify([algorithm, formula, loss, equations]);

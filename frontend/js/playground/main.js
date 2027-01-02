@@ -28,7 +28,7 @@ import { Palette } from "./palette.js";
 import { LEAST, changes, plain, sheetFrom, sheetOf } from "./sheet.js";
 import { textOfExcel } from "./xlsx.js";
 import { Journal, markOf, planOfExperiment } from "./journal.js";
-import { alone, begin, fitting, forTable, grounded, layOut, showLab, showSheet, stepLab, unfolded, visit } from "./lab.js";
+import { alone, begin, fitting, forTable, grounded, layOut, showLab, showSheet, showWay, stepLab, unfolded, visit } from "./lab.js";
 import { phone } from "../screens/phone.js";
 import { connectTest, leaveTest, showTest, testOf } from "./test.js";
 
@@ -233,6 +233,7 @@ function showTurn() {
   showWeights();
   showWalkers();
   stepLab();
+  if (state.result) showWay(state);
 }
 
 // ---- One model against the one before: a column that another screen has found, or a term that is switched off
@@ -255,6 +256,24 @@ function takeBack() {
   $("example-text").textContent = "";
   open({ ...plan, screens: state.plan.screens });
   changed();
+}
+
+/** An example in place of what is there. What stood there before is one click away. */
+function replaced(name, plan, text) {
+  const { table, plan: was, result } = state;
+  state.earlier = result ? { label: name, plan: structuredClone(was), result, table, replaced: true } : null;
+  state.title = name;
+  open(plan);
+  $("example-text").textContent = text;
+  play(false);
+  changed(() => setTime(state.result.last));
+}
+
+/** An example with its own rows, also in place of a table of one's own, for a screen that needs such rows. The screens stay where they are. */
+function useExample(wanted) {
+  const at = EXAMPLES.findIndex(([name]) => name === wanted), [name, text, given] = EXAMPLES[at];
+  $("example").value = at;
+  replaced(name, { ...planOf(given), screens: structuredClone(state.plan.screens) }, text);
 }
 
 /** Back to an entry of the history. The screens stay where they are. */
@@ -346,6 +365,7 @@ function show(result, plan) {
   showSmall();
   showKind();
   $("time").max = Math.max(state.result.last, 1);
+  showWay(state);
   for (const id of ["stage", "facts", "record"]) $(id).inert = false;
   const { surface, axes } = result;
   if (surface && axes) {
@@ -1237,15 +1257,9 @@ function connect() {
   const groups = [["Models", ([, , plan]) => !plan.law], ["Equations, solved by a network", ([, , plan]) => plan.law]];
   $("example").append(...groups.map(([label, fits]) => element("optgroup", { label }, ...EXAMPLES.flatMap((one, i) => (fits(one) ? [element("option", { value: i }, one[0])] : [])))));
   $("example").addEventListener("change", (event) => {
-    const [name, text, given] = EXAMPLES[event.target.value], plan = planOf(given), { table, plan: was, result } = state, lack = was.data.kind === "table" && table ? fitted(plan, was.data) : "";
+    const [name, text, given] = EXAMPLES[event.target.value], plan = planOf(given), { table, plan: was } = state, lack = was.data.kind === "table" && table ? fitted(plan, was.data) : "";
     if (lack) { event.target.value = ""; return say(`${name} ${lack}. Your data and your model are as they were.`); }
-    // What stood there before is one click away.
-    state.earlier = result ? { label: name, plan: structuredClone(was), result, table, replaced: true } : null;
-    state.title = name;
-    open(plan);
-    $("example-text").textContent = was.data.kind === "table" && table ? "Model, cost and algorithms of the example, on your own table." : text;
-    play(false);
-    changed(() => setTime(state.result.last));
+    replaced(name, plan, was.data.kind === "table" && table ? "Model, cost and algorithms of the example, on your own table." : text);
   });
   $("losses").append(...catalog.losses.map(({ label, formula }) => element("option", { value: formula }, label)));
   connectFormulas();
@@ -1475,7 +1489,7 @@ const TOUR = alone ? [
   ["#example", "Examples", "Neural network, Fourier series, differential equations and more."],
 ] : phone.matches ? [
   ["#screens", "Screens", "Prediction, equations and cost surface of the same model, one at a time. Tap a name to change to it, or draw a finger along the line below the names."],
-  ["#timeline", "Time", "Play the training, go step by step, or draw a finger along the curve of the cost.", () => unfolded("none")],
+  ["#timeline", "Time", "Play the training, go step by step, or draw a finger along the bar. Its colours are the cost: red is the highest, violet the lowest.", () => unfolded("none")],
   ["#shelf", "More screens", "Screens for your model and for other jobs, from regression to time series, with new data, layouts and examples. A tap adds one.", () => unfolded("right")],
   ["#setup", "Settings", "Examples, the data and the training. Files stay on this device.", () => unfolded("left")],
   ["#below", "Log, checks, history", "Values of every step, checks of the model, problems, and all changes. A tap on a change restores it.", () => unfolded("bottom")],
@@ -1486,7 +1500,7 @@ const TOUR = alone ? [
   ["#below", "Log, checks, history", "Values of every step, checks of the model, problems, and all changes. Click a change to restore it. Keys 1, 2 and 3 fold the panels, 0 hides all."],
   ["#bench", "Model", "Open this line and edit the formula. Every new name becomes a trainable weight. The cost can be edited as well, including differential equations."],
   ["#data-part, #rail-left", "Data", "Drop a CSV or Excel file anywhere, paste cells, draw points, or generate rows from a formula. Files stay on this computer."],
-  ["#timeline", "Time", "Play the training or select a step. The chain icon unlinks a screen from this bar. Change from here edits a run in the middle."],
+  ["#timeline", "Time", "Play the training or select a step. The colours of the bar are the cost: red is the highest, violet the lowest. The chain icon unlinks a screen from this bar. Change from here edits a run in the middle."],
   ["#example, #rail-left", "Examples", "Neural network, physics-informed loss, differential equations and more."],
 ];
 
@@ -1496,7 +1510,7 @@ const called = new URLSearchParams(location.search).get("show"), whole = called 
 if (called) history.replaceState(null, "", location.pathname);
 const linked = location.hash.length > 1;
 state.catalog = shared.catalog = await get("catalog").catch((error) => { say(error.message); throw error; });
-begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, addAlgorithm, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, refresh: () => { if (state.result && state.ground === "none" && grounded()) update(); }, asked: (earlier) => (earlier ? asked(state.earlier.plan) : state.asked ?? asked(state.plan)), remember, stepIn, takeBack, acts: { journal: new Journal(), reopen, plan: () => state.plan, algorithm: (name) => state.catalog.algorithms.find((one) => one.name === name), search: useSearch, addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet, goTo: (step) => { play(false); setTime(step); } }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
+begin({ state, valuesOf, restore, go: (step) => { play(false); setTime(step); }, addAlgorithm, example: (i) => { $("example").value = i; $("example").dispatchEvent(new Event("change")); }, refresh: () => { if (state.result && state.ground === "none" && grounded()) update(); }, asked: (earlier) => (earlier ? asked(state.earlier.plan) : state.asked ?? asked(state.plan)), remember, stepIn, takeBack, acts: { journal: new Journal(), reopen, fitting: useExample, plan: () => state.plan, algorithm: (name) => state.catalog.algorithms.find((one) => one.name === name), search: useSearch, addGroups, switchTerm, switchEquation, weighEquation, dropLoss, useFormula, useSheet, changeSheet, ownSheet, goTo: (step) => { play(false); setTime(step); } }, takeFile, takeText, nameColumns: () => { state.plan.data.kind = "made"; nameColumns(); if (!state.plan.data.formula) state.plan.data.formula = ownColumns()[0]; showAll(); changed(); } });
 connect();
 // The page list leads here twice: to the models, and to the equations.
 const picked = new URLSearchParams(location.search).get("example"), fits = called && fitting(whole), first = fits ? EXAMPLES.findIndex(([name]) => name === fits) : picked && EXAMPLES[picked] ? Number(picked) : new URLSearchParams(location.search).get("goal") === "solve" ? EXAMPLES.findIndex(([, , plan]) => plan.law) : 0;

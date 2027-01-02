@@ -234,6 +234,66 @@ def test_the_shelf_is_ordered_by_what_somebody_wants_to_do(lab):
     )
 
 
+def test_every_screen_can_be_dragged_in_and_says_what_it_lacks(lab):
+    """A screen that the data do not fit opens all the same, and nobody's data change unasked."""
+    page = lab()
+    ready(page)
+    page.locator("#plus").click()
+    shelf = page.locator("#shelf")
+    assert not shelf.locator(".good:disabled").count()
+    shelf.get_by_role("searchbox").fill("decision")
+    tile = shelf.locator(".good:visible", has_text="Decision boundaries")
+    expect(tile.locator("small")).to_have_text("needs two classes")
+    start = tile.bounding_box()
+    goal = page.locator("[data-screen=features] .body").bounding_box()
+    page.mouse.move(start["x"] + 30, start["y"] + 20)
+    page.mouse.down()
+    page.mouse.move(goal["x"] + goal["width"] / 2, goal["y"] + goal["height"] / 2, steps=8)
+    page.mouse.up()
+    screen = page.locator("[data-screen=borders]")
+    lack = screen.locator(".lack")
+    expect(lack).to_contain_text("Needs a target y of 0 and 1")
+    expect(screen.locator("iframe")).to_have_count(0)
+    names = "Object.keys(desk.board.table.columns).length"
+    layout = "desk.open.map(({ kind }) => kind.name).sort().join()"
+    opened = page.evaluate(layout)
+    assert page.evaluate(names) == 10
+    with page.expect_response("**/run_playground", timeout=60_000):
+        lack.get_by_role("button").click()
+    expect(lack).to_be_hidden(timeout=60_000)
+    expect(screen.locator("iframe")).to_be_visible()
+    ready(page)
+    # The screens stay where they are, and what was there before is one click away.
+    assert (page.evaluate(names), page.evaluate(layout)) == (2, opened)
+    page.get_by_role("button", name="Undo:").click()
+    expect(lack).to_be_visible(timeout=60_000)
+    assert (page.evaluate(names), page.evaluate(layout)) == (10, opened)
+
+
+def test_every_screen_offers_an_example_that_fits_it(lab):
+    page = lab()
+    ready(page)
+    chosen(page, 1)
+    offered = page.evaluate("""async () => {
+        const { SCREENS } = await import("/js/screens/index.js");
+        const { EXAMPLES } = await import("/js/playground/examples.js");
+        const examples = EXAMPLES.map(([name]) => name);
+        return SCREENS.map((one) => [one.name, desk.lacks(one)?.example])
+            .filter(([, name]) => name).map(([one, name]) => [one, examples.indexOf(name)]);
+    }""")
+    assert {"borders", "dimensions", "equation"} <= {name for name, _ in offered}
+    for example in {at for _, at in offered}:
+        # One that was there before comes back without a new calculation.
+        page.select_option("#example", str(example))
+        page.wait_for_timeout(500)
+        page.wait_for_function("!document.body.hasAttribute('aria-busy')", timeout=60_000)
+        page.wait_for_timeout(500)
+        still = """async (name) => desk.lacks((await import("/js/screens/index.js"))
+            .SCREENS.find((one) => one.name === name))"""
+        for name in [name for name, at in offered if at == example]:
+            assert page.evaluate(still, name) is None
+
+
 def test_a_network_that_solved_an_equation_wrongly_is_seen(lab):
     """Up to t = 5 this network stays at zero, which is below all heights of the solution."""
     page = lab()

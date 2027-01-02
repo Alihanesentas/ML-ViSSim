@@ -1,7 +1,7 @@
 import { element, short } from "../core/format.js";
-import { prepare } from "../core/neurons.js";
+import { readPlaces } from "../core/paper.js";
 import { cssColor } from "../core/theme.js";
-import { goodness, goodnessOf, heights } from "./shared.js";
+import { againstTruth, axed, goodness, goodnessOf, heights, spots } from "./shared.js";
 
 const color = (name) => `rgb(${cssColor(name)})`;
 
@@ -11,31 +11,21 @@ export const predictions = {
   open(host, desk) {
     const canvas = element("canvas", { class: "whole", role: "img", "aria-label": "Predicted against true y" });
     host.append(canvas);
+    readPlaces(canvas);
     return { show({ table: all, model, row, moved, step }) {
       const table = { ...all, fresh: all.valid ?? all.fresh };
-      const { pen, width, height } = prepare(canvas), [low, high] = heights(table.y), [run] = model.at(step), told = (one) => goodness(table.fresh.y, chances(one, table.fresh, model), model.classes).share;
-      if (width < 60 || height < 60) return;
+      const [run] = model.at(step), told = (one) => goodness(table.fresh.y, chances(one, table.fresh, model), model.classes).share;
       desk.say(`${goodnessOf(told(run), model.classes)}${model.earlier ? `, before ${goodnessOf(told(model.earlier.at(step)[0]), model.classes).replace("R² ", "").replace(" right", "")}` : ` on ${all.valid ? "validation" : "test"} rows`}`);
-      if (model.classes) return sides(pen, width, height, chances(run, table.fresh, model), table.fresh.y);
-      const left = 38, x = (v) => left + ((width - left - 8) * (v - low)) / (high - low), y = (v) => height - 24 - ((height - 32) * (v - low)) / (high - low);
-      Object.assign(pen, { font: "12px Barlow, system-ui, sans-serif", strokeStyle: color("--line"), lineWidth: 1 });
-      pen.beginPath(); pen.moveTo(x(low), y(low)); pen.lineTo(x(high), y(high)); pen.stroke();
-      const dots = ({ columns, y: ys }, tone, radius, alpha) => {
-        const said = run.predict(columns, ys.length);
-        Object.assign(pen, { fillStyle: tone, globalAlpha: alpha });
-        ys.forEach((v, i) => { pen.beginPath(); pen.arc(x(v), Math.min(Math.max(y(said[i]), 4), height - 22), radius, 0, 7); pen.fill(); });
-        pen.globalAlpha = 1;
-      };
-      const many = 300 / table.fresh.y.length, fresh = many >= 1 ? table.fresh : { y: table.fresh.y.slice(0, 300), columns: Object.fromEntries(Object.entries(table.fresh.columns).map(([name, xs]) => [name, xs.slice(0, 300)])) };
-      dots(fresh, color(run.color), 2.25, 0.8);
-      if (!moved && row !== undefined) {
-        const said = run.predict(Object.fromEntries(Object.entries(table.columns).map(([name, xs]) => [name, xs[row]])), 1)[0];
-        pen.beginPath(); pen.arc(x(table.y[row]), y(said), 6, 0, 7);
+      if (model.classes) return sides(canvas, chances(run, table.fresh, model), table.fresh.y);
+      const some = table.fresh.y.length > 300 ? { y: table.fresh.y.slice(0, 300), columns: Object.fromEntries(Object.entries(table.fresh.columns).map(([name, xs]) => [name, xs.slice(0, 300)])) } : table.fresh;
+      againstTruth(canvas, heights(table.y), ({ pen, x, y, within }) => {
+        const said = run.predict(some.columns, some.y.length);
+        spots(pen, some.y.map((v, i) => [x(v), within(said[i])]), color(run.color), 2.25);
+        if (moved || row === undefined) return;
+        const own = run.predict(Object.fromEntries(Object.entries(table.columns).map(([name, xs]) => [name, xs[row]])), 1)[0];
+        pen.beginPath(); pen.arc(x(table.y[row]), y(own), 6, 0, 7);
         Object.assign(pen, { strokeStyle: color("--ink"), fillStyle: color("--stage"), lineWidth: 1.75 }); pen.fill(); pen.stroke();
-      }
-      pen.fillStyle = color("--soft");
-      pen.textAlign = "right"; pen.fillText(short(high, 2), left - 6, y(high) + 8); pen.fillText(short(low, 2), left - 6, y(low)); pen.fillText("true y", width - 8, height - 5);
-      pen.textAlign = "left"; pen.fillText("predicted", left + 4, 12);
+      });
     },
     math({ table: { fresh: test, valid, columns, y }, model, row, moved, step }) {
       const fresh = valid ?? test, kind = valid ? "validation" : "test";
@@ -55,13 +45,13 @@ export const predictions = {
 const chances = (run, { columns, y }, model) => Array.from(run.predict(columns, y.length), model.chance);
 
 /** Two classes: every row by its chance, those that are a 1 above and those that are a 0 below. */
-function sides(pen, width, height, said, ys) {
-  const x = (v) => 8 + (width - 16) * v, tall = (height - 26) / 2, spread = (i) => ((i * 0.618034) % 1) * 0.8 + 0.1;
-  Object.assign(pen, { font: "12px Barlow, system-ui, sans-serif", strokeStyle: color("--line"), lineWidth: 1, globalAlpha: 1 });
-  pen.beginPath(); pen.moveTo(x(0.5), 0); pen.lineTo(x(0.5), height - 22); pen.moveTo(x(0), tall); pen.lineTo(x(1), tall); pen.stroke();
-  pen.globalAlpha = 0.8;
-  said.forEach((v, i) => { pen.fillStyle = color((v > 0.5) === (ys[i] === 1) ? "--run-1" : "--run-2"); pen.beginPath(); pen.arc(x(v), tall * ((ys[i] === 1 ? 0 : 1) + spread(i)), 2.5, 0, 7); pen.fill(); });
-  Object.assign(pen, { globalAlpha: 1, fillStyle: color("--soft"), textAlign: "left" });
-  pen.fillText("class 1", 8, 12); pen.textAlign = "right"; pen.fillText("class 0", x(1), height - 28); pen.textAlign = "left"; pen.fillText("0", x(0), height - 5);
-  pen.textAlign = "center"; pen.fillText("P(class 1)", x(0.5), height - 5); pen.textAlign = "right"; pen.fillText("1", x(1), height - 5);
+function sides(canvas, said, ys) {
+  const sheet = axed(canvas, [-0.02, 1.02], [0, 2], ["P(class 1)"], { left: 62, ticks: [true, false] }), { pen, x, y, left, right, top, bottom } = sheet, spread = (i) => ((i * 0.618034) % 1) * 0.8 + 0.1;
+  if (!sheet.ok) return;
+  Object.assign(pen, { strokeStyle: color("--grid"), lineWidth: 1 });
+  pen.beginPath(); pen.moveTo(x(0.5), top); pen.lineTo(x(0.5), bottom); pen.moveTo(left, y(1)); pen.lineTo(right, y(1)); pen.stroke();
+  for (const right of [true, false]) spots(pen, [...said].flatMap((v, i) => (((v > 0.5) === (ys[i] === 1)) === right ? [[x(v), y((ys[i] === 1 ? 1 : 0) + spread(i))]] : [])), color(right ? "--run-1" : "--run-2"), 2.5);
+  sheet.axes();
+  Object.assign(pen, { fillStyle: color("--soft"), textAlign: "right" });
+  for (const one of [0, 1]) pen.fillText(`class ${one}`, left - 8, y(one + 0.5) + 4);
 }

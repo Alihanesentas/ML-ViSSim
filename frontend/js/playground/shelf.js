@@ -37,8 +37,8 @@ export class Shelf {
       if (event.key === "Enter") {
         event.preventDefault();
         // New data takes the place of what is on the desk, so a word that means a screen as well means the screen.
-        const able = this.#shown().filter((one) => !one.disabled);
-        (able.find((one) => !one.closest("[data-part=data]")) ?? able[0])?.dispatchEvent(new CustomEvent("take"));
+        const all = this.#shown(), others = all.filter((one) => !one.closest("[data-part=data]"));
+        (others.find((one) => !one.lack?.textContent) ?? others[0] ?? all[0])?.dispatchEvent(new CustomEvent("take"));
       }
       if (event.key === "Escape" && this.search.value) { event.stopPropagation(); this.search.value = ""; this.#find(); }
     });
@@ -60,8 +60,8 @@ export class Shelf {
     const node = element("button", { type: "button", class: `good ${picture ? "tile" : "bar"}`, title: about ? `${about} Drag it in, or double-click.` : "Drag it in, or double-click.", ...more }, ...(picture ? [picture] : []), element("span", {}, title));
     let touched = false;
     node.words = `${title} ${about} ${words ?? ""}`.toLowerCase();
-    const taken = () => { if (!node.disabled) { take(); this.taken(); } };
-    node.addEventListener("pointerdown", (event) => { touched = event.pointerType === "touch"; if (!node.disabled) this.desk.dock.drag(event, { title, drop }); });
+    const taken = () => { take(); this.taken(); };
+    node.addEventListener("pointerdown", (event) => { touched = event.pointerType === "touch"; this.desk.dock.drag(event, { title, drop }); });
     node.addEventListener("click", ({ detail }) => { if (detail === 0 || touched) taken(); });
     node.addEventListener("dblclick", () => { if (!touched) taken(); });
     node.addEventListener("take", taken);
@@ -73,6 +73,7 @@ export class Shelf {
     const picture = element("img", { src: isLight() ? light : dark, "data-dark": dark, "data-light": light, alt: "", loading: "lazy", draggable: "false", onerror: ({ target }) => target.classList.add("gone") });
     const node = this.#good({ title: kind.title, about: kind.about, words: `${job} ${kind.group}`, picture, drop: (place) => { const one = this.desk.add(kind.name, { place }); this.desk.point(one.id); }, take: () => this.desk.point(this.desk.add(kind.name).id) });
     node.kind = kind;
+    node.append(node.lack = element("small", {}));
     return node;
   }
 
@@ -110,9 +111,9 @@ export class Shelf {
     this.mine.lastElementChild.replaceChildren(...given, ...mine, save);
   }
 
-  /** What does not fit the model on the desk stays, but says what it lacks. */
+  /** Whatever the data on the desk are, every screen can be put there. One that they do not fit says what it lacks. */
   fresh() {
-    for (const one of this.list.querySelectorAll(".good")) if (one.kind) { const lack = this.desk.lacks(one.kind); one.disabled = !!lack; one.title = lack ? `${one.kind.title} ${lack}.` : `${one.kind.about ?? ""} Drag it in, or double-click.`.trim(); }
+    for (const one of this.list.querySelectorAll(".good")) if (one.kind) { const lack = this.desk.lacks(one.kind); one.lack.textContent = lack ? `needs ${lack.short}` : ""; one.title = `${one.kind.about ?? ""} ${lack ? `Needs ${lack.text}. ` : ""}Drag it in, or double-click.`.trim(); }
   }
 
   #find() {

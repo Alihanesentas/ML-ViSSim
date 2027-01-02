@@ -273,3 +273,61 @@ def test_the_way_back_closes_what_lies_over_the_desk(lab):
     lab.evaluate("history.back()")
     expect(lab.locator("#formula-field")).to_be_hidden()
     assert lab.url.split("#")[0] == there
+
+
+@pytest.mark.parametrize(
+    ("width", "height", "mobile", "rotate"),
+    [
+        (920, 430, True, False),
+        (430, 920, True, True),
+        (1440, 900, False, False),
+        (920, 430, False, False),
+    ],
+    ids=["landscape", "rotate", "desktop", "narrow-mouse"],
+)
+def test_training_canvas_pixel_ratio(browser, address, width, height, mobile, rotate):  # noqa: F811
+    context = browser.new_context(
+        viewport={"width": width, "height": height},
+        is_mobile=mobile,
+        has_touch=mobile,
+        device_scale_factor=3,
+    )
+    try:
+        context.add_init_script(SEEN)
+        page = context.new_page()
+        page.goto(f"{address}playground.html")
+        page.wait_for_function(READY, timeout=60_000)
+        if width <= 950:
+            page.get_by_role("tab", name="Training", exact=True).click()
+        canvas = page.locator("[data-screen=training] canvas").first
+        expect(canvas).to_be_visible()
+        quality = page.get_by_role("combobox", name="Rendering quality")
+        if mobile:
+            expect(quality).to_have_value("1.25")
+        else:
+            expect(quality).to_be_hidden()
+        ratio = 1.25 if mobile else 2
+        sized = """([canvas, ratio]) =>
+            canvas.clientWidth > 0 && canvas.clientHeight > 0
+            && canvas.width === Math.floor(canvas.clientWidth * ratio)
+            && canvas.height === Math.floor(canvas.clientHeight * ratio)"""
+        page.wait_for_function(sized, arg=[canvas.element_handle(), ratio])
+        if mobile:
+            for name, limit in [("Performance", 1), ("Quality", 2), ("Balanced", 1.25)]:
+                quality.select_option(label=f"{name} · {limit}×")
+                page.wait_for_function(sized, arg=[canvas.element_handle(), limit])
+        if rotate:
+            portrait_width = canvas.evaluate("canvas => canvas.clientWidth")
+            page.set_viewport_size({"width": 920, "height": 430})
+            page.wait_for_function(
+                "([canvas, width]) => canvas.clientWidth > width",
+                arg=[canvas.element_handle(), portrait_width],
+            )
+            page.wait_for_function(sized, arg=[canvas.element_handle(), ratio])
+            # Cross the phone layout breakpoint in both directions.
+            page.set_viewport_size({"width": 960, "height": 430})
+            page.wait_for_function(sized, arg=[canvas.element_handle(), 2])
+            page.set_viewport_size({"width": 920, "height": 430})
+            page.wait_for_function(sized, arg=[canvas.element_handle(), ratio])
+    finally:
+        context.close()

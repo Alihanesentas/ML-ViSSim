@@ -17,6 +17,7 @@ PAGES = {
     "compare-surfaces.html": 2,
     "physics.html": 2,
     "lab.html?page=curves": 1,
+    "playground.html": 1,
 }
 STRIPS = """() => {
   const strips = document.querySelector('#time').style.getPropertyValue('--course');
@@ -61,3 +62,21 @@ def test_the_colours_follow_the_look(page, address):  # noqa: F811
     dark = strips(page, f"{address}clusters.html")
     page.locator("#theme").click()
     assert page.evaluate(STRIPS) != dark
+
+
+def test_the_bar_of_the_lab_is_the_cost_of_its_runs(page, address):  # noqa: F811
+    page.goto(f"{address}playground.html?example=1")
+    bar = page.locator("#timeline #time")
+    expect(bar).to_have_class(re.compile("course"), timeout=60_000)
+    found = page.evaluate(STRIPS)
+    assert len(found) == 2, "Adam and the particle swarm"
+    assert "Adam, Particle swarm" in bar.get_attribute("title")
+    # Each colour is that of the cost at its place, and the swarm ends lower.
+    assert found[0][-1] != found[1][-1]
+    assert found[1][-1][2] > found[1][-1][0]
+    # A run that is changed in its middle cuts the bar, and the one without the change is below.
+    page.evaluate("page.go(80)")
+    page.locator("#step-in").click()
+    assert bar.evaluate("(bar) => bar.style.getPropertyValue('--cut')") == "40%"
+    page.locator("#weights input[type=range]").first.press("ArrowRight")
+    page.wait_for_function(f"({STRIPS})().length === 4", timeout=60_000)

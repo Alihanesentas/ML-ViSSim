@@ -23,17 +23,20 @@ export const data = {
     const map = new RowMap(canvas, { onpick: (row) => desk.put({ row }) });
     let turn = 0, lead, of;
     return { async show({ table, model, row, given, step }, { large }) {
-      const mine = ++turn, { places, ways, names } = await placesOf(desk, table, desk.settings.map);
+      const mine = ++turn, { places, ways, names, plain } = await placesOf(desk, table, desk.settings.map);
       if (mine !== turn) return;
       [lead, of] = [ways, table];
       const { colour } = desk.settings, { y } = table;
-      let parts, groups;
-      if (given[colour]?.scale) { const { values } = given[colour], sorted = [...values].sort((a, b) => a - b), low = sorted[0], high = sorted[Math.floor(0.995 * (sorted.length - 1))]; parts = values.map((v) => (v - low) / (high - low || 1)); }
+      let parts, groups, scale;
+      const spread = (values, low, high) => { scale = { low, high }; parts = values.map((v) => (v - low) / (high - low || 1)); };
+      if (given[colour]?.scale) { const { values } = given[colour], sorted = [...values].sort((a, b) => a - b); spread(values, sorted[0], sorted[Math.floor(0.995 * (sorted.length - 1))]); }
       else if (given[colour]) groups = given[colour].values;
       else if (colour === "off") { const said = model.at(step)[0].predict(table.columns, y.length); parts = y.map((v, i) => 0.5 + (0.5 * (said[i] - v)) / model.much); }
-      else { const low = Math.min(...y), high = Math.max(...y); parts = y.map((v) => (v - low) / (high - low || 1)); }
-      map.show({ places, names, parts, groups, chosen: row, ways: large ? ways : null, curve: names && model && Object.keys(table.columns).length === 1 ? { color: model.color, points: alongOf(model.at(step)[0], names[0], table.spans[names[0]]) } : null });
-      desk.say(names ? `${names[1]} over ${names[0]}` : "");
+      // Two classes are two colours and no scale.
+      else if (y.every((v) => v === 0 || v === 1)) groups = y;
+      else spread(y, Math.min(...y), Math.max(...y));
+      map.show({ places, names, plain, parts, groups, scale, chosen: row, ways: large ? ways : null, curve: plain && model && Object.keys(table.columns).length === 1 ? { color: model.color, points: alongOf(model.at(step)[0], names[0], table.spans[names[0]]) } : null });
+      desk.say(plain ? `${names[1]} over ${names[0]}` : "");
     },
     math({ table, row }) {
       if (!lead || of !== table) return null;

@@ -1,10 +1,37 @@
 # Changes
 
+## 0.5.0
+
+All pages have one look, the introduction is a slider with live pictures, and every screen can be dragged into the lab.
+This version also brings everything listed under 0.4.0, which had no release of its own.
+
+- **One look for all pages:** the lab, the guide, the list of simulations and the simulations share their greys, typefaces and parts. Panels
+  touch, numbers stand in tables, and colour belongs to the data. The rules are written down in [docs/look.md](docs/look.md).
+- **The introduction is a slider about the lab:** full-screen slides that a finger, the mouse, a wheel or the arrow keys move sideways. Each
+  has a live picture: a cost surface with Adam and a particle swarm, a formula on its way to the data, the boundary a network learns, three
+  clustering methods, PCA and UMAP of handwritten digits, a PINN, a cross-validation, diffusion, and an ant colony. All of them come from the
+  lab's own calculations. The bar below has the colours of the run and moves the picture, and **Open the lab** is there on every slide.
+- **The pictures of the introduction can be held:** dragging turns them, the wheel brings them nearer to the pointer, and with the right button or
+  Shift they move. On a phone two fingers do it, and one goes on turning the slides. From the front they look as before. Turned, a third calculated number
+  stands up: the probability of a class, the distance to a centre or the density that a clustering method goes by, the pheromone on a way, the steps of a fit
+  or of a diffusion behind each other. **Front view**, a double click or the key 0 brings the first view back.
+- **Comparison of models in the introduction:** pointing at a dot tells its model, its fold and its error.
+- **Every screen can be dragged in:** a screen that the data do not fit opens all the same, says what is missing and offers an example that
+  has it. The data change only when that button is pressed, and **Undo** brings them back.
+- **The time as a spectrum:** the bar of the lab and of every simulation shows its run in the colours of the cost surface, red where the cost, the error
+  or the measure of that method is highest and violet where it is lowest. Several optimizers, or training and validation, stand one above the other. Pointing at
+  the bar says what its colours stand for. Below them is a ruler with the steps.
+- **Charts as in a paper:** they have a closed frame with long and short ticks on all sides, and so have the flat pictures of the
+  clusters, the decision boundaries, the lab simulations and the screens of the lab. There the corner also says which place the pointer is at.
+- **Colours of values in the lab:** the projection of the rows by *y* and the outlier scores have the spectrum and its scale beside the picture.
+- **Saving a chart:** pointing at it brings **CSV** for its numbers in full and **SVG** for the picture.
+- **Equations in the lab on a phone:** the formula and the whole bar of the time are seen again. Another rule for the rows of the page had won.
+
 ## 0.4.0
 
 - **One context in the lab:** data, model, cost and hyperparameters are set once, and every screen is calculated from them. Each screen says
-  at its top what it uses. 16 simulations, among them clustering, decision boundaries, a diffusion model and a GAN, run on the data of the lab
-  and say what is missing if these do not fit. The others, such as a maze, stay pages of their own, with the equations of their steps.
+  at its top what it uses. Simulations of clustering, decision boundaries, diffusion, GANs and more run on the data of the lab. The others,
+  such as a maze, stay pages of their own, with the equations of their steps.
 - **One cost:** a term for the data, differential equations and conditions with their weights, and penalties are added up. An equation is added
   to any model, and the data term can be switched off. The line at the top always shows the model and its cost. A table is not
   standardized as long as an equation is in the cost, because the derivatives are in the units of the table.
@@ -34,19 +61,8 @@
   numbers of that step. They come from the calculation itself, and a test puts them into every formula again.
 - **A wrong solution is seen:** the screen **Features** of the lab also shows a network that ended outside the heights of the solution.
 - **The library of the lab** is ordered by what one wants to do, from regression and clustering to time series.
-- **The introduction is a slider about the lab:** full-screen slides that a finger, the mouse, a wheel or the arrow keys move sideways. Each
-  has a live picture: a cost surface with Adam and a particle swarm, a formula on its way to the data, the boundary a network learns, three
-  clustering methods, PCA and UMAP of handwritten digits, a PINN, a cross-validation, diffusion, and an ant colony. All of them come from the
-  lab's own calculations. The bar below has the colours of the run and moves the picture, and **Open the lab** is there on every slide.
 - **Gradient descent, step by step:** the former introduction has a page of its own, `gradient-descent.html`, linked from the guide. On a
   phone every part of it is a page with its own picture.
-- **The time as a spectrum:** the bar of every simulation shows its run in the colours of the cost surface, red where the cost, the error
-  or the measure of that method is highest and violet where it is lowest. Several optimizers, or training and validation, stand one above the other. Pointing at
-  the bar says what its colours stand for. Below them is a ruler with the steps.
-- **Charts as in a paper:** they have a closed frame with long and short ticks on all sides, and so have the flat pictures of the
-  clusters, the decision boundaries and the lab simulations. There the corner also says which place the pointer is at.
-- **Saving a chart:** pointing at it brings **CSV** for its numbers in full and **SVG** for the picture.
-- **One look:** the simulations have the same greys as the lab, their numbers stand in tables, and the colour scale has a frame and ticks.
 - **No count of the simulations:** the pages and the README say what the simulations cover, not how many there are.
 - **Bees Algorithm without scouts:** it ended with an error as soon as a patch was given up.
 - **Symbolic regression:** the error under the plot is called what it is, the mean absolute error.
