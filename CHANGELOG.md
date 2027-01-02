@@ -53,6 +53,8 @@ This version also brings everything listed under 0.4.0, which had no release of 
 - **Experiments that fail:** 17 new examples fail on purpose, from boosting with a learning rate above two to an overconfident Kalman filter.
 - **Inspect a place:** in eight simulations **Inspect** shows how the value at a place of one's choice was calculated at the present step. Lines open into
   the numbers behind them, and the equations follow when the step changes.
+- **Symbolic regression finds the same on every computer:** two formulas of equal value could count as different because of the last digit of a sine, so a seed
+  led to another search on a Mac than on Linux. The errors are rounded to ten digits now.
 - **Rows of the whole table:** simulations that use only some rows of a table took the first ones. Now they take them evenly from the whole table and say how
   many they use. **Noise** now also moves the rows of the groups.
 

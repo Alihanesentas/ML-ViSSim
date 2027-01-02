@@ -124,6 +124,13 @@ def test_a_branch_changes_its_place():
     assert (formula.size(new), formula.depth(new)) == (7, 4)
 
 
+def test_the_last_digits_of_a_sine_do_not_change_the_order():
+    """They differ from one computer to the next. The search has to be the same on all of them."""
+    search = Search(X, DATA["waves"][1](X), np.random.default_rng(0), 100)
+    here = value(("sin", ("x",)), search.given)
+    assert search.far(here) == search.far(here * (1 + 2e-16)) == search.far(here * (1 - 2e-16))
+
+
 def test_a_formula_is_found_when_every_point_is_hit():
     y = DATA["three"][1](X)
     search = Search(X, y, np.random.default_rng(0), 100)
@@ -134,7 +141,7 @@ def test_a_formula_is_found_when_every_point_is_hit():
 
 
 ENDS = [
-    ("trees", "waves", 2),
+    ("trees", "waves", 1),
     ("rows", "four", 7),
     ("grammar", "four", 0),
     ("chance", "four", 0),
