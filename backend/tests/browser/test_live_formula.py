@@ -9,40 +9,49 @@ from playwright.sync_api import expect
 from test_intro_page import go, open_at, rests  # noqa: F401
 from test_page import address, browser  # noqa: F401
 
-from services.playground import walks
-from services.playground.own_data import Rows
 from tests.unit import record_intro as record
 
 SLIDE = ".slide[data-show=formula]"
-WALK = """async ([kind, rows, start, rate, steps]) => {
+WALK = """async ([kind, sample, loss, start, rate]) => {
     const { fit } = await import("/js/intro/live/formula.js");
-    return fit({ kind, rows, start, rate, steps });
+    const { rowsOf } = await import("/js/intro/models.js");
+    const sine = await (await fetch("/assets/intro/sine.json")).json();
+    const [rows, held] = ["t", "v"].map((part) => rowsOf(sine, sample, part));
+    return fit({ kind, rows, held, start, rate, steps: 60, loss });
 }"""
 
 
 @pytest.mark.parametrize(
-    ("kind", "start", "rate"),
+    ("kind", "sample", "loss", "start", "rate"),
     [
-        ("sine", [1, 1.2], 0.05),
-        ("sine", [1, 0.5], 0.05),
-        ("sine", [-2, 4], 1.5),
-        ("shifted", [1, 1.2, 0], 0.05),
-        ("line", [1, 0.5], 0.3),
+        ("sine", "clean", "squared", [1, 1.2], 0.05),
+        ("sine", "clean", "squared", [1, 0.5], 0.05),
+        ("sine", "clean", "squared", [-2, 4], 1.5),
+        ("shifted", "clean", "squared", [1, 1.2, 0], 0.05),
+        ("line", "clean", "squared", [1, 0.5], 0.3),
+        ("sine", "outliers", "squared", [1, 1.2], 0.05),
+        ("sine", "outliers", "absolute", [1, 1.2], 0.05),
+        ("shifted", "outliers", "absolute", [1, 1.2, 0], 0.05),
+        ("line", "clean", "absolute", [1, 0.5], 0.05),
     ],
 )
-def test_the_page_walks_as_the_backend_does(browser, address, kind, start, rate):  # noqa: F811
-    x, y = record.tables()["clean"]
-    rows = Rows({"x": x}, y)
-    model, _ = record.model_of(record.MODELS[kind], record.COSTS["squared"])
-    asked = ("Adam", {"learning_rate": rate})
-    run = walks.run(model, rows, rows, [asked], np.array(start, float), 60)[0]
+def test_the_page_walks_as_the_backend_does(
+    browser,  # noqa: F811
+    address,  # noqa: F811
+    kind,
+    sample,
+    loss,
+    start,
+    rate,
+):
+    run = record.fitted(sample, kind, loss, start, rate)
     # Any small file of the page will do: only the calculation is asked.
     page = browser.new_page()
     page.goto(f"{address}assets/intro/sine.json")
-    found = page.evaluate(WALK, [kind, np.stack([x, y], axis=1).tolist(), start, rate, 60])
-    np.testing.assert_allclose(found["path"], run["path"], rtol=1e-6, atol=1e-6)
+    found = page.evaluate(WALK, [kind, sample, loss, start, rate])
     page.close()
-    np.testing.assert_allclose(found["cost"], run["cost"], rtol=1e-6, atol=1e-6)
+    for name in ("path", "cost", "valid"):
+        np.testing.assert_allclose(found[name], run[name], rtol=1e-6, atol=1e-6)
 
 
 def cost(page) -> float:

@@ -6,6 +6,8 @@ import pytest
 from playwright.sync_api import expect
 from test_page import address, browser  # noqa: F401
 
+from tests.unit.record_intro import fitted
+
 DESKS = {"desk": (1440, 900), "low": (1180, 680)}
 PHONES = {"tablet": (820, 1100), "phone": (412, 780), "small": (360, 640), "side": (844, 390)}
 SIZES = DESKS | PHONES
@@ -275,6 +277,7 @@ def test_what_is_under_the_pointer_stays_there(open_at):
     page.mouse.move(x + 150, y - 90)
     place = page.locator(".picture").nth(1).locator(".place")
     before = [float(one) for one in re.findall(r"-?[0-9.]+", place.inner_text().replace("−", "-"))]
+    assert len(before) == 2
     page.mouse.wheel(0, -250)
     page.wait_for_timeout(100)
     page.mouse.move(x + 151, y - 90)
@@ -415,3 +418,48 @@ def test_the_bare_address_leads_there_once(browser, address):  # noqa: F811
     expect(page).to_have_url(re.compile(r"/playground\.html(#.*)?$"))
     page.wait_for_function("!document.body.hasAttribute('aria-busy')")
     page.context.close()
+
+
+@pytest.mark.parametrize("size", ["desk", "phone"])
+def test_first_visit_experiment_controls(browser, address, size):  # noqa: F811
+    width, height = SIZES[size]
+    with browser.new_context(
+        viewport={"width": width, "height": height},
+        has_touch=size == "phone",
+        is_mobile=size == "phone",
+        reduced_motion="reduce",
+    ) as context:
+        page = context.new_page()
+        page.goto(address)
+        expect(page).to_have_url(re.compile("intro.html$"))
+        page.locator("#next").click()
+        rests(page, 1)
+        sample = page.locator('select[name="sample"]')
+        loss = page.locator('select[name="loss"]')
+        pictures = set()
+        for kind, cost in [("clean", "squared"), ("outliers", "squared"), ("outliers", "absolute")]:
+            sample.select_option(kind)
+            loss.select_option(cost)
+            page.locator("#time").focus()
+            page.keyboard.press("End")
+            expected = fitted(kind, "sine", cost, [1, 1.2])["cost"][-1]
+            shown = page.locator("#told").inner_text().split("cost ")[-1]
+            assert float(shown) == pytest.approx(expected, rel=0.01, abs=0.0005)
+            pictures.add(
+                page.locator('[data-show="formula"] canvas').evaluate("c => c.toDataURL()")
+            )
+        assert len(pictures) == 3
+
+        go(page, 5)
+        errors = context.request.get(f"{address}assets/intro/spring.json").json()["off"]
+        pictures.clear()
+        for mode in ["plain", "physics"]:
+            page.get_by_label("Equation constraint").select_option(mode)
+            page.locator("#time").focus()
+            page.keyboard.press("End")
+            shown = page.locator("#told").inner_text().split(": ")[-1]
+            assert float(shown) == pytest.approx(errors[mode][-1], rel=0.05)
+            pictures.add(page.locator('[data-show="spring"] canvas').evaluate("c => c.toDataURL()"))
+        assert len(pictures) == 2
+        page.locator(".top .open").click()
+        expect(page).to_have_url(re.compile(r"playground\.html"))

@@ -1,21 +1,24 @@
 // A formula on its way to the data: the curve, and how far every row is from it. The rows can be dragged, and every change is fitted again at once.
 import { short } from "../../core/format.js";
 import { cssLight } from "../../core/spectrum.js";
-import { fit, FORMULAS } from "../live/formula.js";
+import { fit, FORMULAS, LOSSES } from "../live/formula.js";
 import { MODELS, rowsOf } from "../models.js";
 import { axes, between, flat, ink, line } from "../picture.js";
 
-const REACH = 3.1, HIGH = 3, STEPS = 60, EARLY = 2.2; // most of it happens in the first steps, so these have more of the time
+const REACH = 3.1, STEPS = 60, EARLY = 2.2; // most of it happens in the first steps, so these have more of the time
 // From here Adam finds the sine. With b at 0.5 it runs into another valley, which the colours of that slider show.
 const START = { sine: [1, 1.2], shifted: [1, 1.2, 0], line: [1, 0.5] }, RATE = 0.05;
 const MOVED = 0.35; // how far a weight is moved to show what it does
 
 export const hold = { up: "y", height: "Behind it: every step before, in the colour of its cost" };
 
-export default async function formula({ frame, data, chosen, redraw, renew, view }) {
-  const sine = await data("sine"), given = rowsOf(sine, "clean", "t"), held = rowsOf(sine, "clean", "v"), sheet = flat(frame, redraw, view);
-  let model = chosen(), rows = given.map((row) => [...row]), start = { ...START }, rate = RATE, picked = nearest([0.92, 2]), lit = null, room = null, before = null;
-  const fitted = (other = {}) => fit({ kind: model, rows, held, start: start[model], rate, steps: STEPS, ...other });
+export default async function formula({ frame, data, chosen, menu, redraw, renew, view }) {
+  const sine = await data("sine"), sheet = flat(frame, redraw, view);
+  // The table and what an error costs are chosen in two menus. The rows that are learned from belong to the visitor: they can be dragged.
+  const table = (sample) => ({ rows: rowsOf(sine, sample, "t"), held: rowsOf(sine, sample, "v"), high: Math.max(3, Math.ceil(Math.max(...rowsOf(sine, sample, "t").map(([, y]) => Math.abs(y))))) });
+  let sample = menu("sample"), loss = menu("loss"), { rows, held, high } = table(sample);
+  let model = chosen(), start = { ...START }, rate = RATE, picked = nearest([0.92, 2]), lit = null, room = null, before = null;
+  const fitted = (other = {}) => fit({ kind: model, rows, held, start: start[model], rate, steps: STEPS, loss, ...other });
   let run = fitted(), step = 0;
   const last = () => run.path.length - 1, timeOf = (part) => last() * part ** EARLY;
   function nearest([x, y]) { return rows.reduce((best, [a, b], k) => { const far = Math.hypot(a - x, (b - y)); return far < best[1] ? [k, far] : best; }, [0, Infinity])[0]; }
@@ -32,11 +35,17 @@ export default async function formula({ frame, data, chosen, redraw, renew, view
     const [k, far] = rows.reduce((best, [a, b], n) => { const off = Math.hypot(room.px(a) - x, room.py(b) - y); return off < best[1] ? [n, off] : best; }, [-1, near]);
     return far < near ? k : -1;
   };
-  const inside = ([x, y]) => Math.abs(x) <= REACH && Math.abs(y) <= HIGH;
+  const inside = ([x, y]) => Math.abs(x) <= REACH && Math.abs(y) <= high;
 
   return {
     seconds: 6.5, hint: "Drag a point, or click to add one.",
-    choose(name) { model = name; before = null; run = fitted(); },
+    choose() {
+      // Runs of one cost can be compared, those of two cannot.
+      before = loss === menu("loss") && model === chosen() ? run.cost : null;
+      if (sample !== menu("sample")) { sample = menu("sample"); ({ rows, held, high } = table(sample)); picked = nearest([0.92, 2]); }
+      [model, loss] = [chosen(), menu("loss")];
+      run = fitted();
+    },
     get steps() { return last(); }, stepOf: timeOf, partOf: (k) => (k / Math.max(last(), 1)) ** (1 / EARLY),
     get knobs() {
       const names = model === "line" ? ["a", "b"] : ["b", "a"];
@@ -59,9 +68,9 @@ export default async function formula({ frame, data, chosen, redraw, renew, view
       step = Math.round(time);
       sheet.clear();
       const { pen } = sheet, end = Math.max(last(), 1);
-      room = axes(sheet, { x: [-REACH, REACH], y: [-HIGH, HIGH], names: ["x", "y"], tall: { name: "step", marks: [20, 40, 60].map((n) => [n / end, n]) } });
+      room = axes(sheet, { x: [-REACH, REACH], y: [-high, high], names: ["x", "y"], tall: { name: "step", marks: [20, 40, 60].map((n) => [n / end, n]) } });
       const { at, bold, lift, flat: front, frame: close } = room, now = time / end;
-      const curve = (weights, depth, count) => Array.from({ length: count + 1 }, (_, n) => { const x = REACH * ((2 * n) / count - 1), y = answer(weights, x); return front ? at(x, Math.min(Math.max(y, -40), 40), depth) : Math.abs(y) <= HIGH ? at(x, y, depth) : null; });
+      const curve = (weights, depth, count) => Array.from({ length: count + 1 }, (_, n) => { const x = REACH * ((2 * n) / count - 1), y = answer(weights, x); return front ? at(x, Math.min(Math.max(y, -40), 40), depth) : Math.abs(y) <= high ? at(x, y, depth) : null; });
       if (!front) {
         // From the side, every step before this one stands behind it, in the colour of its cost.
         const costs = run.cost.map((v) => Math.log(Math.max(v, 1e-9))), low = Math.min(...costs), wide = Math.max(...costs) - low || 1;
@@ -104,8 +113,8 @@ export default async function formula({ frame, data, chosen, redraw, renew, view
       return [
         { key: "p", text, numbers: put, value: p },
         { key: "r", text: "r = p − y", numbers: `${short(p, 3)} − ${n(y)}`, value: p - y },
-        { key: "C", text: "C = mean(r² / 2)", numbers: `over ${rows.length} rows, this one has ${short((p - y) ** 2 / 2, 3)}`, value: run.cost[k] },
-        ...names.slice(0, 2).map((name, i) => ({ key: name, text: `∂C/∂${name} = mean(r ${said[i] === "1" ? "" : `· ${said[i]}`})`.replace(" )", ")"), numbers: `${name} ← ${short(w[i], 3)} − ${short(rate, 3)} · ${n(run.mean[k][i])} / √${short(run.size[k][i], 3)}`, value: run.slope[k][i] })),
+        { key: "C", text: loss === "squared" ? "C = mean(r² / 2)" : "C = mean(|r|)", numbers: `over ${rows.length} rows, this one has ${short(LOSSES[loss].of(p - y), 3)}`, value: run.cost[k] },
+        ...names.slice(0, 2).map((name, i) => ({ key: name, text: `∂C/∂${name} = mean(${loss === "squared" ? "r" : "sign(r)"}${said[i] === "1" ? "" : ` · ${said[i]}`})`, numbers: `${name} ← ${short(w[i], 3)} − ${short(rate, 3)} · ${n(run.mean[k][i])} / √${short(run.size[k][i], 3)}`, value: run.slope[k][i] })),
       ];
     },
     lit(key) { lit = key; redraw(); },
@@ -118,7 +127,7 @@ export default async function formula({ frame, data, chosen, redraw, renew, view
     grab(x, y, near) {
       const k = under(x, y, near);
       return k < 0 ? null : {
-        move(a, b) { const to = room.place(a, b); if (!to) return; picked = k; rows[k] = [Math.min(Math.max(to[0], -REACH), REACH), Math.min(Math.max(to[1], -HIGH), HIGH)].map((v) => Number(v.toFixed(3))); again(); renew(); },
+        move(a, b) { const to = room.place(a, b); if (!to) return; picked = k; rows[k] = [Math.min(Math.max(to[0], -REACH), REACH), Math.min(Math.max(to[1], -high), high)].map((v) => Number(v.toFixed(3))); again(); renew(); },
         drop() {},
       };
     },
@@ -131,7 +140,13 @@ export default async function formula({ frame, data, chosen, redraw, renew, view
       again();
       renew();
     },
-    state: () => ({ rows, start, rate, picked }),
-    restore(kept) { before = run.cost; ({ rows, start, rate, picked } = structuredClone(kept)); run = fitted(); },
+    state: () => ({ sample, loss, rows, start, rate, picked }),
+    restore(kept) {
+      before = loss === kept.loss ? run.cost : null;
+      ({ sample, loss, rows, start, rate, picked } = structuredClone(kept));
+      ({ held, high } = table(menu("sample", sample)));
+      menu("loss", loss);
+      run = fitted();
+    },
   };
 }

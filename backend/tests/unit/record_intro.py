@@ -54,6 +54,14 @@ def model_of(formula: str, loss: str, equations=()) -> tuple[OwnModel, np.ndarra
     return model, np.array([START[name] for name in model.learned])
 
 
+def fitted(sample: str, formula: str, loss: str, start, rate: float = 0.05) -> dict:
+    """What the slide "Your formula" calculates: Adam on the rows to learn from."""
+    seen, valid, _ = split(*tables()[sample])
+    model, _ = model_of(MODELS[formula], COSTS[loss])
+    asked, first = ("Adam", {"learning_rate": rate}), np.array(start, float)
+    return walks.run(model, seen, seen, [asked], first, STEPS, valid=valid)[0]
+
+
 def rounded(values, digits=4) -> list:
     return np.asarray(values, float).round(digits).tolist()
 

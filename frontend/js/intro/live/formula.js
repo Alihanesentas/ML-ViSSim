@@ -10,25 +10,31 @@ export const FORMULAS = {
   line: { names: ["a", "b"], answer: ([a, b], x) => a * x + b, pulls: (_, x) => [x, 1], said: ["x", "1"] },
 };
 
-/** Half the mean of the squared errors. */
-export const costOf = ({ answer }, weights, rows) => rows.reduce((sum, [x, y]) => sum + (answer(weights, x) - y) ** 2 / 2, 0) / rows.length;
+/** What an error costs, and how that cost changes with it. */
+export const LOSSES = {
+  squared: { of: (off) => (off * off) / 2, pull: (off) => off },
+  absolute: { of: Math.abs, pull: Math.sign },
+};
+
+/** The mean of what the errors cost. */
+export const costOf = ({ answer }, weights, rows, { of } = LOSSES.squared) => rows.reduce((sum, [x, y]) => sum + of(answer(weights, x) - y), 0) / rows.length;
 
 /** The gradient of that cost. */
-export function gradientOf({ answer, pulls, names }, weights, rows) {
+export function gradientOf({ answer, pulls, names }, weights, rows, { pull } = LOSSES.squared) {
   const sum = names.map(() => 0);
-  for (const [x, y] of rows) { const off = answer(weights, x) - y, by = pulls(weights, x); for (let k = 0; k < sum.length; k++) sum[k] += off * by[k]; }
+  for (const [x, y] of rows) { const off = pull(answer(weights, x) - y), by = pulls(weights, x); for (let k = 0; k < sum.length; k++) sum[k] += off * by[k]; }
   return sum.map((v) => v / rows.length);
 }
 
-/** All steps of Adam from `start`: { path, cost, valid, slope, moments }. It ends where the cost gets out of hand. */
-export function fit({ kind, rows, held = [], start, rate, steps }) {
-  const formula = FORMULAS[kind], run = { path: [], cost: [], valid: [], slope: [], mean: [], size: [] };
+/** All steps of Adam from `start`: { path, cost, valid, slope, mean, size }. It ends where the cost gets out of hand. */
+export function fit({ kind, rows, held = [], start, rate, steps, loss = "squared" }) {
+  const formula = FORMULAS[kind], paid = LOSSES[loss], run = { path: [], cost: [], valid: [], slope: [], mean: [], size: [] };
   let w = [...start], m = w.map(() => 0), s = w.map(() => 0);
   for (let t = 0; t <= steps; t++) {
-    const cost = costOf(formula, w, rows), g = gradientOf(formula, w, rows);
+    const cost = costOf(formula, w, rows, paid), g = gradientOf(formula, w, rows, paid);
     if (!(cost < FAR)) break;
     run.path.push(w); run.cost.push(cost); run.slope.push(g);
-    if (held.length) run.valid.push(costOf(formula, w, held));
+    if (held.length) run.valid.push(costOf(formula, w, held, paid));
     m = m.map((v, k) => ONE * v + (1 - ONE) * g[k]);
     s = s.map((v, k) => TWO * v + (1 - TWO) * g[k] ** 2);
     run.mean.push(m.map((v) => v / (1 - ONE ** (t + 1)))); run.size.push(s.map((v) => v / (1 - TWO ** (t + 1))));

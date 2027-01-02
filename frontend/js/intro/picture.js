@@ -21,7 +21,7 @@ export const GROUPS = ["--run-1", "--run-2", "--run-3", "--run-4", "--run-5", "-
 export function flat(frame, draw, view = null) {
   const canvas = document.createElement("canvas"), pen = canvas.getContext("2d"), sheet = { canvas, pen, view, redraw: draw, wide: 0, high: 0, top: 0 };
   frame.append(canvas);
-  readPlaces(canvas);
+  readPlaces(canvas, frame);
   sheet.fit = () => {
     const { clientWidth: wide, clientHeight: high } = frame, sharp = Math.min(devicePixelRatio || 1, MOST);
     if (wide === sheet.wide && high === sheet.high) return;

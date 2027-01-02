@@ -30,10 +30,11 @@ $("more").append(icon(MORE));
 const shows = slides.map(() => null), views = slides.map(() => null), benches = slides.map(() => null), asked = slides.map(() => null);
 const data = {};
 const host = (k) => ({
-  frame: slides[k].querySelector(".picture"), view: views[k], chosen: () => chip(k),
+  frame: slides[k].querySelector(".picture"), view: views[k], chosen: (selector) => (selector ? slides[k].querySelector(selector)?.value : chip(k)),
   data: (name) => (data[name] ??= fetch(`assets/intro/${name}.json`).then((answer) => answer.json())),
   redraw: () => shows[k]?.at(parts[k]),
   renew: (how) => renew(k, how),
+  menu: (name, value) => menu(k, name, value),
 });
 /** The run of a slide is another one. However often that is said, everything is drawn once for every picture of the screen. */
 const fresh = new Map();
@@ -55,6 +56,12 @@ function renew(k, { from } = {}) {
 function chip(k, value) {
   if (value !== undefined) for (const one of slides[k].querySelectorAll(".chips input")) one.checked = one.value === value;
   return slides[k].querySelector(".chips :checked")?.value;
+}
+/** The same for one of its menus. */
+function menu(k, name, value) {
+  const one = slides[k].querySelector(`select[name=${name}]`);
+  if (value !== undefined) one.value = value;
+  return one.value;
 }
 const parts = slides.map(() => 0);
 function prepare(k) {
@@ -175,9 +182,10 @@ bar.addEventListener("input", () => {
   if (shows[now]) stand(bar.value / bar.max);
 });
 deck.addEventListener("change", async ({ target }) => {
-  if (!target.closest(".chips")) return;
+  // The sliders speak for themselves, see bench.js.
+  if (target.closest(".bench")) return;
   // After a finger or the mouse, the arrow keys go on turning the slides. Whoever came here with the Tab key goes on choosing with them.
-  if (pressed) target.blur();
+  if (pressed && !target.matches("select")) target.blur();
   await prepare(now);
   shows[now].choose?.(target.value);
   benches[now]?.renew({ sliders: true });
@@ -199,7 +207,7 @@ deck.addEventListener("scroll", () => {
 
 let pull = null;
 deck.addEventListener("pointerdown", (event) => {
-  if (event.pointerType !== "mouse" || event.button || event.target.closest("a, button, label, input, [data-live], .bench")) return;
+  if (event.pointerType !== "mouse" || event.button || event.target.closest("a, button, label, select, input, [data-live], .bench")) return;
   pull = { x: event.clientX, left: deck.scrollLeft, from: now, moved: 0 };
 });
 addEventListener("pointermove", (event) => {
@@ -244,7 +252,7 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     return benches[now][event.shiftKey ? "forth" : "back"]();
   }
-  if (event.altKey || event.ctrlKey || event.metaKey || target.matches?.("input")) return;
+  if (event.altKey || event.ctrlKey || event.metaKey || target.matches?.("input, select")) return;
   const view = views[now], turns = event.shiftKey && { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[key];
   if (view && (turns || "+=-0".includes(key))) {
     event.preventDefault();
