@@ -116,6 +116,19 @@ with sync_playwright() as p:
         drag(5, (0, 120 * h), (0, -200 * h), (-10, 60)); g.wait_for_timeout(900); turn(); g.wait_for_timeout(1800); turn(); g.wait_for_timeout(1500)
         press(7, .3, .35); g.wait_for_timeout(7000); turn(); skip(8)
         drag(8, (-150 * h, -60 * h)); g.wait_for_timeout(6500); done(what[5:] + ".mp4", g)
+    elif what == "prof":
+        g = open_(412, 780, motion="no-preference", touch=True, sharp=2.6); c = g.context.new_cdp_session(g); c.send("Profiler.enable")
+        for k, v in ((3, "means"), (3, "mixture"), (3, "density"), (2, None), (7, None)):
+            g.evaluate("(k) => document.querySelectorAll('#marks button')[k].click()", k); g.wait_for_timeout(1500)
+            if v: g.locator(f"input[value={v}] + span").click()
+            g.wait_for_timeout(500)
+            for fresh in (False, True):
+                if fresh: b_ = g.locator(".picture").nth(k).bounding_box(); g.touchscreen.tap(b_["x"] + 250, b_["y"] + 230)
+                else: g.evaluate("() => { const b = document.getElementById('time'); b.value = 0; b.dispatchEvent(new Event('input')); document.getElementById('play').click(); }")
+                c.send("Emulation.setCPUThrottlingRate", {"rate": 4}); g.wait_for_timeout(300); c.send("Profiler.start"); g.wait_for_timeout(2500); r = c.send("Profiler.stop")["profile"]; names = {n["id"]: n for n in r["nodes"]}; took = {}; c.send("Emulation.setCPUThrottlingRate", {"rate": 1})
+                for i, d in zip(r["samples"], r["timeDeltas"]):
+                    f = names[i]["callFrame"]; key = f["functionName"] + " " + f["url"].split("/")[-1] + ":" + str(f["lineNumber"]); took[key] = took.get(key, 0) + d / 1000
+                print("CHECK prof", k, v, fresh, [(a, round(b)) for a, b in sorted(took.items(), key=lambda x: -x[1])[:9]])
     elif what.startswith("hands"):
         import re as _re
         HANDLE = _re.search(r'HANDLE = """(.*?)"""', (root / "backend/tests/browser/test_intro_live.py").read_text(), _re.S)[1]
