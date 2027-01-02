@@ -6,6 +6,7 @@ from test_page import SEEN, address, browser  # noqa: F401
 
 # A line joins the two from this many radii on.
 APART = 1.5
+TRAINING = "desk.open.find(({ kind }) => kind.name === 'training')"
 # Every step of the first walk: how far its ball is from the ground that is drawn, in radii, and the
 # lower and the upper end of the line between them.
 WALK = """() => {
@@ -39,7 +40,7 @@ def shown(page, address, example):  # noqa: F811
     settle(page)
     page.evaluate("() => { desk.layout = { row: ['training', 'maths'] }; }")
     settle(page)
-    page.wait_for_function("desk.open[0].screen.scene.walkers?.length")
+    page.wait_for_function(f"{TRAINING}.screen?.scene.walkers?.length")
     return page.evaluate(WALK)
 
 
@@ -62,7 +63,7 @@ def test_the_screen_and_math_say_why_they_are_apart(page, address):  # noqa: F81
     shown(page, address, "")
     page.evaluate("page.go(0)")
     page.wait_for_timeout(300)
-    said = page.evaluate("desk.open.find(({ kind }) => kind.name === 'training').said.textContent")
+    said = page.evaluate(f"{TRAINING}.said.textContent")
     assert "the line joins them" in said
     words = page.evaluate(GROUPS)
     assert "all 97 weights (ball)" in words and "their part in the plane (surface)" in words
@@ -70,9 +71,7 @@ def test_the_screen_and_math_say_why_they_are_apart(page, address):  # noqa: F81
     assert float(words[words.index("all 97 weights (ball)") + 1]) == pytest.approx(cost, rel=1e-3)
     page.evaluate("page.go(page.state.result.last)")
     page.wait_for_timeout(300)
-    assert "of the trajectory" in page.evaluate(
-        "desk.open.find(({ kind }) => kind.name === 'training').said.textContent"
-    )
+    assert "of the trajectory" in page.evaluate(f"{TRAINING}.said.textContent")
 
 
 def test_over_two_weights_every_ball_lies_on_the_surface(page, address):  # noqa: F811

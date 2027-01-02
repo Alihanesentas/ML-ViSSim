@@ -195,6 +195,10 @@ def test_a_phone_shows_first_what_this_is(phone):
 
 def test_a_finger_finds_every_button(phone):
     for button in phone.locator("button:visible").all():
+        # The moments above the bar only mark it on a phone: behind #more-time they have rows.
+        if button.evaluate("(one) => getComputedStyle(one).pointerEvents") == "none":
+            assert button.evaluate("(one) => one.matches('#marks .moment')")
+            continue
         box = button.bounding_box()
         # The small signs are drawn narrower than the place around them that takes a finger.
         around = button.evaluate("(one) => parseFloat(getComputedStyle(one, '::before').width)")
