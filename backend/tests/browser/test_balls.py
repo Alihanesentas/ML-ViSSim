@@ -6,6 +6,8 @@ from test_page import SEEN, address, browser  # noqa: F401
 
 # A line joins the two from this many radii on.
 APART = 1.5
+# BALL with its rim, in js/surface/scene.js.
+RADIUS = 0.021 * 1.12
 TRAINING = "desk.open.find(({ kind }) => kind.name === 'training')"
 # Every step of the first walk: how far its ball is from the ground that is drawn, in radii, and the
 # lower and the upper end of the line between them.
@@ -52,7 +54,8 @@ def test_a_line_joins_a_ball_with_its_place_on_the_surface(page, address):  # no
     for one in walk:
         assert one["stem"] == (abs(one["off"]) > APART), one["step"]
     for one in apart:
-        low, high = sorted([one["ball"][1], one["foot"][1]])
+        # The ball lies on its cost, so the line ends at its lowest point and not in its middle.
+        low, high = sorted([one["ball"][1] - RADIUS, one["foot"][1]])
         assert one["ends"] == pytest.approx([low, high], abs=1e-6)
         assert one["foot"][0] == one["ball"][0] and one["foot"][2] == one["ball"][2]
     # The plane goes through the last weights, so there the two are one.
