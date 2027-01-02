@@ -58,7 +58,7 @@ export function begin(given) {
   const acts = element("div", { id: "run-acts" }), seat = () => { if (phone.matches) { $("example-text").after(acts); acts.append(undo, stepIn); } else { acts.remove(); $("now").after(undo, stepIn); } };
   seat();
   phone.addEventListener("change", seat);
-  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row === undefined || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { page.refresh(); state.plan.screens = desk.layout; ways?.empty(!desk.dock.tree); page.remember(); }, troubled: () => troubled(), looked: () => { showBearer(settings("data-part")); opened(); } });
+  desk = new Desk(screens, { along: ({ row, held }, { table }) => (row == null || held ? {} : { held: rowOf(table, row), moved: false }), changed: () => { page.refresh(); state.plan.screens = desk.layout; ways?.empty(!desk.dock.tree); page.remember(); }, troubled: () => troubled(), looked: () => { showBearer(settings("data-part")); opened(); } });
   desk.request = page.asked;
   desk.acts = page.acts;
   ways = bringing(desk, page, { open: (id) => settings(id)(), taken: (name) => offer(name)() });
