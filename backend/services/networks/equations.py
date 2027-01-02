@@ -6,7 +6,7 @@ was calculated with (`Steps.kept`). Nothing is trained or estimated for the page
 
 import numpy as np
 
-from core.told import equation, inside, line, note, terms
+from core.told import about, equation, inside, line, note, terms
 from models.activations import sigmoid
 from services.networks.features import seen as features_of
 
@@ -35,6 +35,7 @@ def _forward(net, w, seen) -> list[dict]:
             weights[j, 0] * hidden[j],
             **{f"w_{j + 1}": weights[j, 0], f"h_{j + 1}": hidden[j]},
         )
+        row = about(row, layer=len(net.sizes) - 2, neuron=j)
         rows.append((j, inside(row, *_neuron(net, j, before, into[:, j], shift[j], hidden[j]))))
     rows = [row for _, row in sorted(rows, key=lambda one: one[0])]
     rest = float(z - shifts[0] - sum(row["value"] for row in rows))
@@ -77,6 +78,11 @@ def _step(net, plan, last) -> dict:
     """The last step of the epoch for one weight: that of the neuron whose weight is largest."""
     into = net.sizes[-2]
     k = int(np.abs(last["w"][-into - 1 : -1]).argmax())
+    return about(_moved(net, plan, last, k), layer=len(net.sizes) - 2, neuron=k)
+
+
+def _moved(net, plan, last, k) -> dict:
+    into = net.sizes[-2]
     at = net.count - into - 1 + k
     old, new, slope = (float(last[name][at]) for name in ("w", "new", "slope"))
     rate = last["rate"]

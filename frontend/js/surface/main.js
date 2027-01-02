@@ -13,7 +13,7 @@ import { showCompany } from "../core/company.js";
 import { connectTabs, connectKeys, clock, say as tell } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { connectLog } from "./log.js";
-import { showFacts, showStep } from "./readings.js";
+import { leadBy, showFacts, showStep } from "./readings.js";
 import { ruleOf } from "./rule.js";
 import { Scene } from "./scene.js";
 import { choice, configured, fits as fitting, keptSettings, kind, menuOf, readSettings, showSettings, wanted } from "./settings.js";
@@ -350,6 +350,8 @@ function jump(change) {
   setTime(at + change);
   if (along) scene.openStep(open.i, Math.min(Math.floor(state.time), state.runs[open.i].steps));
 }
+
+leadBy({ state, play, setFrame: setTime, now: () => [state.time], run: () => state.runs });
 
 /** From the table: the picture shows this step, with its numbers at the ball. */
 function goToStep(step, i) {

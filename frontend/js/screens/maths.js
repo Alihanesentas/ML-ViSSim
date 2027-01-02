@@ -1,6 +1,7 @@
 import { element, short } from "../core/format.js";
 import { read } from "../playground/boxes.js";
 import { draw } from "../playground/draw.js";
+import { belongs } from "../core/linked.js";
 
 // More terms than this are a list nobody reads. The largest stay, and the others are one row until somebody opens it.
 const MOST = 11;
@@ -93,9 +94,13 @@ export const maths = {
       }
     }
 
-    /** What is pointed at elsewhere, by the key of a row or by a name that a row needs. */
+    /**
+     * What is pointed at elsewhere, by the key of a row or by a name that a row needs. A chart and a picture point at a line or a place. From
+     * one row to others only the letter leads, as many of them are about the same place.
+     */
     function light(marked) {
-      for (const { node, row } of nodes.values()) if (row) node.classList.toggle("lit", !!marked && ((!!marked.key && row.key === marked.key) || (!row.below && !!row.uses?.has(marked.name))));
+      const lit = (row) => (marked.key && row.key === marked.key) || (!row.below && row.uses?.has(marked.name ?? marked.symbol)) || (!marked.row && belongs(row.mark, marked));
+      for (const { node, row } of nodes.values()) if (row) node.classList.toggle("lit", !!marked && !!lit(row));
     }
 
     return { show({ marked }, { changed }) {

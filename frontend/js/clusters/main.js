@@ -8,6 +8,7 @@ import { Plane } from "./plane.js";
 import { ClusterSpace } from "./space.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
+import { chartTime, onPointed, point, ringsOver } from "../core/linked.js";
 import { $, bytes, floats, say, box, showAbout, openTab, connectTabs } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { fits, row } from "../core/planform.js";
@@ -201,7 +202,7 @@ function showGroups(run, k) {
   // The rows stay, so that a group remains marked while the steps go on.
   while (list.children.length > shown.length) list.lastChild.remove();
   shown.forEach(({ share, where }, g) => {
-    const row = list.children[g]?.matches(".group") ? list.children[g] : element("div", { class: "group", onpointerenter: () => mark(g), onpointerleave: () => mark(undefined) }, element("i"), element("span", {}, `Cluster ${g + 1}`), element("span", { class: "where" }), element("span", { class: "share" }), element("span", { class: "bar" }));
+    const row = list.children[g]?.matches(".group") ? list.children[g] : element("div", { class: "group", onpointerenter: () => { mark(g); point({ part: { group: g } }, "list"); }, onpointerleave: () => { mark(undefined); point(null, "list"); } }, element("i"), element("span", {}, `Cluster ${g + 1}`), element("span", { class: "where" }), element("span", { class: "share" }), element("span", { class: "bar" }));
     row.style.setProperty("--of", `var(--group-${(g % 8) + 1})`);
     row.style.setProperty("--part", `${100 * share}%`);
     row.children[2].textContent = where;
@@ -210,6 +211,9 @@ function showGroups(run, k) {
   });
   if (groups.length > MOST_LISTED) list.lastChild.after(element("p", { class: "hint" }, `and ${groups.length - MOST_LISTED} more`));
 }
+
+// A line of the equations that speaks of one cluster shows it in the picture.
+onPointed((marked, from) => { if (from === "equations" || (!marked && state.only !== undefined)) mark(marked?.part?.group); });
 
 function mark(group) {
   state.only = group;
@@ -247,7 +251,7 @@ function drawProgress(run, k) {
   // Few steps are shown one by one.
   const dots = run.count <= 60 ? spec.lines.map(({ points, color }) => ({ points, color, radius: 2.5 })) : [];
   if (old?.method === run.method && old.frames) spec.lines.unshift(...pale([line("", old.frames.map((f) => f.score))], spec.lines, { last: x.range[1] }));
-  plot($("progress"), { ...spec, x, dots, cursor: k, tooltip: true });
+  plot($("progress"), { ...spec, x, dots, cursor: k, tooltip: true, time: time(Array.from({ length: run.count }, (_, i) => i)) });
 }
 
 function redraw() {
@@ -261,6 +265,8 @@ function redraw() {
 const play = player({ state, setFrame, last: lastFrame, pace: () => Math.min(600, 10000 / state.run.count) / Number($("speed").value) });
 
 // ---- The video
+
+const time = chartTime({ state, play, setFrame });
 
 const flat = flatScene($("plane"));
 
@@ -392,6 +398,7 @@ function connectPlane() {
     if (move) moveCentre(g, plane.place(...at), () => setFrame(0));
   });
   readPlaces(canvas);
+  ringsOver(canvas, (place) => (inSpace() ? null : plane.at?.(place)));
   canvas.addEventListener("pointermove", (event) => {
     const at = where(event);
     if (!held || held.g < 0) return showTip(at);
@@ -413,7 +420,7 @@ function connectPlane() {
     canvas.classList.remove("dragging");
   });
   // A finger leaves as soon as it is lifted, and what it has asked for should stay.
-  canvas.addEventListener("pointerleave", ({ pointerType }) => { if (pointerType !== "touch") $("tip").hidden = true; });
+  canvas.addEventListener("pointerleave", ({ pointerType }) => { if (pointerType !== "touch") { $("tip").hidden = true; point(null, "picture"); } });
   canvas.addEventListener("blur", () => { state.cross = null; draw(); });
   canvas.addEventListener("keydown", (event) => {
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
@@ -438,9 +445,10 @@ function connectPlane() {
 
 /** What the point under the pointer is, and to which groups it belongs. */
 function showTip([x, y]) {
-  const { run } = state, tip = $("tip"), i = nearestPoint([x, y], 9), k = Math.floor(state.frame);
+  const { run } = state, tip = $("tip"), i = nearestPoint([x, y], 9), k = Math.floor(state.frame), g = run.frames?.[k] ? nearestCentre([x, y], 12) : -1;
   tip.hidden = i < 0;
   showTip.at = [x, y];
+  point(g >= 0 ? { at: [run.frames[k].centres[g]], part: { group: g } } : i >= 0 ? { at: [run.points[i]] } : null, "picture");
   if (i < 0) return;
   const lines = [], name = (g) => [element("i", { style: `--of:var(--group-${(g % 8) + 1})` }), `Cluster ${g + 1}`];
   if (run.method === "mixture") {

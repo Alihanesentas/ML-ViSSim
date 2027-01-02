@@ -19,6 +19,20 @@ def line(text: str, value, **given) -> dict:
     return row | {"given": {name: float(one) for name, one in given.items()}} if given else row
 
 
+def about(told: dict, *places, line: str | None = None, **part) -> dict:
+    """A line, or an equation with all its lines, and what it speaks of. The page lights it up.
+
+    `places` are places of its picture, `line` is the name of a line in its charts, and `part` is
+    what the page calls a part of the picture, such as `point=3`, counted from 0.
+    """
+    mark = {"at": [[float(v) for v in place] for place in places]} if places else {}
+    mark |= {"line": line} if line else {}
+    mark |= {"part": {name: int(k) for name, k in part.items()}} if part else {}
+    if "rows" in told:
+        return told | {"rows": [row | {"mark": mark | row.get("mark", {})} for row in told["rows"]]}
+    return told | {"mark": mark | told.get("mark", {})}
+
+
 def note(text: str, value) -> dict:
     """A number that is told in words, such as how many were accepted."""
     return {"text": text, "value": float(value), "words": True}
@@ -65,17 +79,20 @@ def terms(
     most: int = 40,
     plus=None,
     below: Callable[..., list[dict]] | None = None,
+    at=None,
 ) -> dict:
     """A sum of products `w*x`: `text` names both with {} for the number of the term, which is given
     before the two values or counted from 1. `plus` is one more line that belongs to the total.
-    `below` gives the equations that a term opens into, by the number of the term."""
+    `below` gives the equations that a term opens into, by the number of the term. `at` are the
+    places in the picture that the terms come from, one for each, as a list."""
     a, b = text.split("*")
     rows = []
     for k, pair in enumerate(pairs, 1):
-        at, u, v = pair if len(pair) == 3 else (k, *pair)
-        given = {a.replace("{}", str(at)): u, b.replace("{}", str(at)): v}
-        row = line(text.replace("{}", str(at)), float(u) * float(v), **given)
-        rows.append(inside(row, *below(at)) if below else row)
+        name, u, v = pair if len(pair) == 3 else (k, *pair)
+        given = {a.replace("{}", str(name)): u, b.replace("{}", str(name)): v}
+        row = line(text.replace("{}", str(name)), float(u) * float(v), **given)
+        row = row if at is None else about(row, at[k - 1])
+        rows.append(inside(row, *below(name)) if below else row)
     products = total[1] - (plus["value"] if plus else 0)
     return equation(lead, largest(rows, most, products), [plus] if plus else [], total=total)
 

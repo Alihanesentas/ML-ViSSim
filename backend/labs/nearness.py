@@ -4,7 +4,7 @@ from functools import partial
 
 import numpy as np
 
-from core.told import equation, inside, largest, line, note
+from core.told import about, equation, inside, largest, line, note
 from labs.lab import (
     Asked,
     Choice,
@@ -286,6 +286,7 @@ def _climb(s, x, walkers, weight, far, target):
             w * x[i - 1, 0] / whole,
             **{f"w_{i}": w, f"x_{i}": x[i - 1, 0], "W": whole},
         )
+        row = about(row, x[i - 1])
         if s.window == "soft":
             row = inside(
                 row,

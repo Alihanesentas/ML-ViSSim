@@ -59,3 +59,9 @@ export function keyOf(name, { plan, layers }) {
   const holds = (sign, color) => layers.some((layer) => IS[sign](layer) && (layer.kind === "cells" ? inTable(layer, color) : Array.isArray(layer.color) ? layer.color.includes(color) : layer.color === color));
   return (KEYS[name] ?? []).filter(([sign, color, , methods]) => (!methods || methods.includes(plan.method)) && holds(sign, color)).map(([sign, color, words]) => ({ sign, color, words }));
 }
+
+/** What one dot of a picture is called in that line, or nothing. */
+export function wordsFor(name, { plan }, layer, i) {
+  const color = Array.isArray(layer.color) ? layer.color[i] : layer.color;
+  return (KEYS[name] ?? []).find(([sign, one, , methods]) => (!methods || methods.includes(plan.method)) && one === color && IS[sign](layer))?.[2];
+}

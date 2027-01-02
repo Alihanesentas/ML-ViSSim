@@ -6,7 +6,7 @@ is.
 
 import numpy as np
 
-from core.told import equation, largest, line, note
+from core.told import about, equation, largest, line, note
 from services.borders import border_trees as trees
 
 CLASS = ("orange", "blue")
@@ -30,7 +30,7 @@ def turned(name, point, sign, old, new):
         for j in range(2)
     ]
     return [
-        equation(lead, note("y", sign), score),
+        about(equation(lead, note("y", sign), score), point),
         equation("The new line", *moves, line("b = b_old + y", new[2], b_old=old[2], y=sign)),
     ]
 
@@ -62,14 +62,14 @@ def moved_pair(learner, x, signs, names, i, j, alike, away, before, after, gap):
     return [
         equation(
             f"Points {a} and {b} violate the conditions most: their kernel value",
-            _kernel(learner, x[i], x[j], alike[i, j]),
+            about(_kernel(learner, x[i], x[j], alike[i, j]), x[i], x[j]),
             line("η = K_a + K_b - 2*K", bend, K_a=alike[i, i], K_b=alike[j, j], K=alike[i, j]),
         ),
         equation("Step size t, r is the room up to the limits 0 and C", line(text, step, **given)),
         equation(
             "Their new weights α",
-            line("α_a = β_a + y_a*t", after[i], β_a=before[i], y_a=signs[i], t=step),
-            line("α_b = β_b - y_b*t", after[j], β_b=before[j], y_b=signs[j], t=step),
+            about(line("α_a = β_a + y_a*t", after[i], β_a=before[i], y_a=signs[i], t=step), x[i]),
+            about(line("α_b = β_b - y_b*t", after[j], β_b=before[j], y_b=signs[j], t=step), x[j]),
         ),
         equation("Largest violation that is left", line("gap", gap)),
     ]
@@ -116,7 +116,7 @@ def two_shapes(place, name, parts, middles, spreads, naive):
         found.append(
             equation(
                 lead,
-                line(text, far, **names),
+                about(line(text, far, **names), place, middle),
                 line(
                     f"L_{c} = log(N_{c}) - (log(V_{c}) + D_{c})/2",
                     logs[-1],
@@ -134,15 +134,19 @@ def asked_nearest(place, name, x, y, names, squares, count):
     """The nearest stored points and their vote."""
     near = np.argsort(squares, kind="stable")[:count]
     rows = [
-        line(
-            f"d_{names[i]} = sqrt((x_1 - a_{names[i]})^2 + (x_2 - b_{names[i]})^2)",
-            np.sqrt(squares[i]),
-            **{
-                "x_1": place[0],
-                "x_2": place[1],
-                f"a_{names[i]}": x[i, 0],
-                f"b_{names[i]}": x[i, 1],
-            },
+        about(
+            line(
+                f"d_{names[i]} = sqrt((x_1 - a_{names[i]})^2 + (x_2 - b_{names[i]})^2)",
+                np.sqrt(squares[i]),
+                **{
+                    "x_1": place[0],
+                    "x_2": place[1],
+                    f"a_{names[i]}": x[i, 0],
+                    f"b_{names[i]}": x[i, 1],
+                },
+            ),
+            place,
+            x[i],
         )
         for i in near[:5]
     ]

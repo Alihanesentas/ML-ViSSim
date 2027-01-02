@@ -4,9 +4,11 @@ import { showChecked } from "../core/checked.js";
 import { onContext, stamp } from "../core/context.js";
 import { filmButton } from "../core/film.js";
 import { drawing, element } from "../core/format.js";
+import { chartTime } from "../core/linked.js";
 import { keyOf } from "./keys.js";
 import { inspector } from "./inspect.js";
 import { showOutcome } from "./outcome.js";
+import { lineKey, linkPlane } from "./links.js";
 import { LabPlane } from "./plane.js";
 import { sensitivity } from "./sweep.js";
 import { $, connectTabs, openTab, say, showAbout, showScores } from "../core/page.js";
@@ -117,12 +119,12 @@ function drawCharts(run, k) {
     const marked = (of) => of?.frames.filter((f) => f.marks[title] !== null && f.marks[title] !== undefined) ?? [], kept = marked(run), old = marked(past.before());
     const several = typeof kept[0]?.marks[title] === "object", last = Math.max(run.frames.at(-1).step, 1);
     const linesOf = (kept) => (several ? Object.keys(kept[0].marks[title]) : [title]).map((one, i) => ({
-      name: one, color: COLORS[(several ? i : c) % COLORS.length],
+      name: one, key: lineKey(title, several ? one : undefined), color: COLORS[(several ? i : c) % COLORS.length],
       points: kept.map((f) => [f.step, several ? f.marks[title][one] : f.marks[title]]).filter(([, v]) => v !== null),
     }));
     const now = linesOf(kept), lines = [...(old.length && (typeof old[0].marks[title] === "object") === several ? pale(linesOf(old), now, { last }) : []), ...now];
     host.children[c].setAttribute("aria-label", `${title} after every step`);
-    plot(host.children[c], { x: { title: "Step", range: [0, last] }, y: { title: title[0].toUpperCase() + title.slice(1) }, lines, cursor: run.frames[k].step, tooltip: true, legend: several && now.length < 4 });
+    plot(host.children[c], { x: { title: "Step", range: [0, last] }, y: { title: title[0].toUpperCase() + title.slice(1) }, lines, cursor: run.frames[k].step, tooltip: true, legend: several && now.length < 4, time: time(run.frames.map((f) => f.step)) });
   });
 }
 
@@ -174,6 +176,8 @@ const sense = sensitivity({
 
 // A few frames are shown slowly, many of them in about twelve seconds.
 const play = player({ state, setFrame, last: lastFrame, pace: () => Math.min(900, 12000 / state.run.frames.length) / Number($("speed").value) });
+
+const time = chartTime({ state, play, setFrame });
 
 const flat = flatScene($("plane"));
 
@@ -376,6 +380,7 @@ function connect() {
   inspect = inspector({ name, state, plane, redraw, alone: !lab.clicks, hint: () => method().asks || "a place", body: () => ({ ...state.run.plan, ...given() }) });
   onTheme(redraw);
   readPlaces($("plane"));
+  linkPlane({ canvas: $("plane"), plane, name, now: () => state.shown });
   connectTabs(() => { if (!$("panel-sense").hidden) sense.opened(); redraw(); remember(); });
   if (lab.clicks) connectPlane();
   const watcher = new ResizeObserver(redraw);

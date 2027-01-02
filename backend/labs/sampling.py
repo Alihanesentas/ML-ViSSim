@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from core.outcome import diverged
-from core.told import equation, line, note
+from core.told import about, equation, line, note
 from labs.lab import (
     Choice,
     Dial,
@@ -495,6 +495,8 @@ def _frames(way):
                 dots(now[here], 1, size=1.1),
                 curve(MIDDLES, _strip(found, s.hill), "ink", width=2),
             ]
+            # The equations are those of chain 1, which may be outside of the picture.
+            math = [about(one, now[0]) for one in told[k]] if here[0] else told[k]
             lost = int((~here).sum())
             away = lost > s.walkers / 5
             gone = gone or (k if away else None)
@@ -521,7 +523,7 @@ def _frames(way):
                 {"misplaced samples, in %": 100 * wrong if k else None},
                 facts,
                 BOX,
-                [*told[k], _gap(wrong)] if k else [],
+                [*math, _gap(wrong)] if k else [],
                 ending=diverged(gone, f"{lost} of {s.walkers} chains are outside of the picture") if away else None,
             )  # fmt: skip
 

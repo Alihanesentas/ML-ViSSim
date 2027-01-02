@@ -2,9 +2,15 @@
 import { ApiError, post } from "../core/api.js";
 import { element, short } from "../core/format.js";
 import { showAbout } from "../core/page.js";
+import { chartTime } from "../core/linked.js";
 import { plot } from "../core/plot.js";
 import { showLog } from "./log.js";
 import { $, ENDINGS, algorithm, lastStep, nameOf, state } from "./state.js";
+
+let time;
+/** The charts lead to a step: see core/linked.js. */
+export function leadBy(page) { time = chartTime(page); }
+const steps = () => time?.(Array.from({ length: lastStep() + 1 }, (_, k) => k));
 
 export function showStep(step) {
   showNumbers(step);
@@ -45,13 +51,13 @@ function showCost(step) {
     y: { title: "Gap to minimum", log: true },
     lines: state.runs.map((run) => ({ name: nameOf(run.walker), color: `var(${run.walker.color})`, points: run.excess_cost.map((cost, k) => [at(run, k), cost]) })),
     references: state.facts.uncertainty ? [{ axis: "y", at: state.facts.uncertainty.cost, name: "sampling error:" }] : [],
-    cursor: epochs ? undefined : step, tooltip: true,
+    cursor: epochs ? undefined : step, tooltip: true, time: epochs ? undefined : steps(),
   });
 }
 
 /** How far every step went, and the learning rate it was taken with. Not every algorithm has one. */
 function showSizes(step) {
-  const x = { title: "Step", range: [0, Math.max(lastStep(), 1)] }, more = { cursor: step, tooltip: true };
+  const x = { title: "Step", range: [0, Math.max(lastStep(), 1)] }, more = { cursor: step, tooltip: true, time: steps() };
   const line = (run, points) => ({ name: nameOf(run.walker), color: `var(${run.walker.color})`, points });
   plot($("lengths"), {
     x, y: { title: "Step length", log: true }, ...more,

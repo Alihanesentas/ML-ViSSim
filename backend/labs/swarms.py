@@ -6,7 +6,7 @@ from functools import partial
 
 import numpy as np
 
-from core.told import equation, line, note
+from core.told import about, equation, line, note
 from labs.grounds import (
     EDGE,
     GROUND,
@@ -82,7 +82,7 @@ def flock(search, s, ring):
             lambda known=known: [dots(known[:, :2], 4, size=0.6, alpha=0.8)],
             colors=np.where(news, 2, 1),
             facts={"Know the global best": f"{news.sum()} of {count}", "Velocity, median": low(float(np.median(np.linalg.norm(speed, axis=1))))},
-            math=math,
+            math=lambda math=math, at=here[0, :2]: [about(one, at) for one in math()],
         )  # fmt: skip
 
 

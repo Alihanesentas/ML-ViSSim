@@ -4,7 +4,7 @@ from functools import partial
 
 import numpy as np
 
-from core.told import equation, inside, largest, line, mean_of
+from core.told import about, equation, inside, largest, line, mean_of
 from labs.lab import (
     Asked,
     Choice,
@@ -190,7 +190,7 @@ def forest(s):
                     "Mean depth, normal points": f"{(total / tree)[: len(x)][~odd].mean():.1f}",
                     "Mean depth, anomalies": f"{np.mean((total / tree)[: len(x)][odd] if odd.any() else 0):.1f}",
                 },
-                _isolated(total, tree, size, strange[: len(x)]),
+                _isolated(total, tree, size, strange[: len(x)], x),
                 partial(_split_off, tuple(samples), size),
             )
 
@@ -249,19 +249,23 @@ def _split_off(trees, size, place, _own):
     return strange, math, [lines(drawn, 0, width=1.6, alpha=0.9)]
 
 
-def _isolated(total, trees, size, strange):
+def _isolated(total, trees, size, strange, x):
     """The score of the strangest point, from its mean depth in all trees so far."""
     top, usual = int(strange.argmax()), usual_depth(size)
+    at = x[top]
     text = "c = 2*(log(n - 1) + 0.5772156649) - 2*(n - 1)/n"
     return [
         equation(
             "Expected depth in a random tree of n points",
             line(text, usual, n=size) if size > 2 else line("c", usual),
         ),
-        equation(
-            f"Highest anomaly score, point {top + 1}: D is the sum of its depths in T trees",
-            line("E = D/T", total[top] / trees, D=total[top], T=trees),
-            line("s = 2^(-E/c)", strange[top], E=total[top] / trees, c=usual),
+        about(
+            equation(
+                f"Highest anomaly score, point {top + 1}: D is the sum of its depths in T trees",
+                line("E = D/T", total[top] / trees, D=total[top], T=trees),
+                line("s = 2^(-E/c)", strange[top], E=total[top] / trees, c=usual),
+            ),
+            at,
         ),
     ]
 
@@ -293,23 +297,29 @@ def neighbours(x, places, most):
     return pairs
 
 
-def _thin(far, near, k, top, factor):
+def _thin(far, near, k, top, factor, x):
     """The outlier factor of one point: its density against that of its neighbours."""
     edge, who = far[:, k - 1], near[top, :k]
     reach = np.maximum(far[:, :k], edge[near[:, :k]]).mean(axis=1)
     thick = 1 / (reach + 1e-10)
     rows = [
-        line(f"max(d_{i + 1}, e_{i + 1})/k", max(d, edge[i]) / k, **{f"d_{i + 1}": d, f"e_{i + 1}": edge[i], "k": k})
+        about(line(f"max(d_{i + 1}, e_{i + 1})/k", max(d, edge[i]) / k, **{f"d_{i + 1}": d, f"e_{i + 1}": edge[i], "k": k}), x[top], x[i])
         for d, i in zip(far[top, :k], who, strict=True)
     ]  # fmt: skip
-    others = [line(f"ρ_{i + 1}/k", thick[i] / k, **{f"ρ_{i + 1}": thick[i], "k": k}) for i in who]
+    others = [
+        about(line(f"ρ_{i + 1}/k", thick[i] / k, **{f"ρ_{i + 1}": thick[i], "k": k}), x[i])
+        for i in who
+    ]
     mean = thick[who].mean()
     lead = f"Point {top + 1} has the highest factor. Mean reachability distance to its {k} nearest neighbours"
     return [
         equation(lead, largest(rows, 5, reach[top]), total=("r", reach[top])),
-        equation("Its density", line("ρ = 1/r", thick[top], r=reach[top])),
+        about(equation("Its density", line("ρ = 1/r", thick[top], r=reach[top])), x[top]),
         equation("Mean density of these neighbours", largest(others, 5, mean), total=("m", mean)),
-        equation("Local outlier factor", line("LOF = m/ρ", factor, m=mean, ρ=thick[top])),
+        about(
+            equation("Local outlier factor", line("LOF = m/ρ", factor, m=mean, ρ=thick[top])),
+            x[top],
+        ),
     ]
 
 
@@ -406,7 +416,7 @@ def local(s):
                 [lines(ways, 0, alpha=0.5, width=1)],
                 f"The density at every point is compared with the density at its {k} nearest neighbours. A much lower density means an anomaly.",
                 {"Highest outlier factor": f"{strange[top]:.1f}"},
-                _thin(*near[0], k, top, strange[top]),
+                _thin(*near[0], k, top, strange[top], x),
                 partial(_crowd, x, *near[0], k),
             )
 
@@ -431,11 +441,14 @@ def _far_out(x, middle, spread, strange, count):
     lead = f"Largest squared Mahalanobis distance, point {top + 1}. p, q and r are the inverse covariance"
     return [
         equation(f"Mean of the {count} points that are used", *mean),
-        equation(
-            lead,
-            line("u = x_1 - μ_1", u, x_1=x[top, 0], μ_1=middle[0]),
-            line("v = x_2 - μ_2", v, x_2=x[top, 1], μ_2=middle[1]),
-            line("D^2 = p*u^2 + 2*q*u*v + r*v^2", strange[top], p=p, q=q, r=r, u=u, v=v),
+        about(
+            equation(
+                lead,
+                line("u = x_1 - μ_1", u, x_1=x[top, 0], μ_1=middle[0]),
+                line("v = x_2 - μ_2", v, x_2=x[top, 1], μ_2=middle[1]),
+                line("D^2 = p*u^2 + 2*q*u*v + r*v^2", strange[top], p=p, q=q, r=r, u=u, v=v),
+            ),
+            x[top],
         ),
     ]
 

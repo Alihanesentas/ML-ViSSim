@@ -4,6 +4,7 @@ import { ApiError, post } from "../core/api.js";
 import { element } from "../core/format.js";
 import { $, say } from "../core/page.js";
 import { tell } from "../core/told.js";
+import { withLinks } from "./links.js";
 
 /** How far an arrow key moves the cross, as a part of the width, and with Shift. */
 const STEP = 80, FINE = 400;
@@ -123,7 +124,7 @@ export function inspector({ name, state, plane, body, redraw, hint, alone }) {
     /** The equations of the frame: those of the chosen place, or those of the step. */
     tell(run, k) {
       const frame = run.frames[k];
-      if (!now.at || !asks(k)) tell(frame.math, frame.step);
+      if (!now.at || !asks(k)) tell(withLinks(run, k), frame.step);
       else if (fits(run, k)) tell(now.answer.math, frame.step);
       if (now.at) ask();
       showHint();
