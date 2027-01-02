@@ -16,7 +16,8 @@ sys.path.insert(0, str(Path(__file__).parents[2]))
 
 from labs import dimensions
 from models.own_activation import activation_of
-from services.clusters.cluster_service import ClusterService, Search
+from services.clusters.cluster_service import MOST_GROUPS, ClusterService, Search
+from services.clusters.cluster_steps import first_centres
 from services.data.cluster_data import Cloud
 from services.data.plane_data import Points, make_points
 from services.networks.training_service import Net, Plan, walk
@@ -139,6 +140,9 @@ def clusters() -> dict:
     )
     return {
         "points": points.x.tolist(),
+        "made": points.made.tolist(),
+        # k-means++ chooses one after the other: the first k of these are its start for k groups.
+        "starts": first_centres(points.x, MOST_GROUPS, "spread", 6).tolist(),
         "means": [
             {"centres": np.round(one["centres"], 3).tolist(), "did": one["did"]}
             for one in means["frames"]
