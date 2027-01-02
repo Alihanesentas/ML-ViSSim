@@ -15,6 +15,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parents[2]))
 
 from labs import dimensions
+from labs.ants import shortest as shortest_tour
 from models.own_activation import activation_of
 from services.clusters.cluster_service import ClusterService, Search
 from services.data.cluster_data import Cloud
@@ -230,7 +231,13 @@ def ants() -> dict:
                 "tour": [number[tuple(city)] for city in best["paths"][0]],
             }
         )
-    return {"cities": cities, "box": run["frames"][0]["box"], "frames": frames}
+    shortest, _tour = shortest_tour(tuple(map(tuple, cities)))
+    return {
+        "cities": cities,
+        "box": run["frames"][0]["box"],
+        "shortest": round(shortest, 9),
+        "frames": frames,
+    }
 
 
 # The comparison: which ready models the page calculates itself, and with which settings it begins.
