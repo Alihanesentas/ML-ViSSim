@@ -22,15 +22,15 @@ from app import create_app
 
 # Somebody who has been here before. The tour of a first visit has its own tests.
 SEEN = """localStorage.setItem("intro", "seen");
-for (const page of ["two-numbers", "whole-network", "learning-agent",
-    "side-by-side", "finding-groups", "diffusion", "two-rivals", "attention",
+for (const page of ["two-numbers", "whole-network", 
+    "side-by-side", "finding-groups", "diffusion", "two-rivals",
     "all-algorithms", "drawing-borders", "playground", "physics"])
     localStorage.setItem(`tour-${page}`, "seen");
-for (const lab of ["curves", "nearness", "dimensions", "memory", "making", "patterns", "tables",
-    "tracking", "bandits", "world", "ties", "digits", "unusual", "meaning", "forecast",
-    "astray", "family", "law", "energy", "flow", "balance", "doubt", "operator", "chaos",
-    "twice", "offspring", "ants", "swarms", "zoo", "genes", "together", "formula",
-    "growing", "front", "newness", "arms", "rules", "forgetting", "fooled", "pruning",
+for (const lab of ["curves", "nearness", "dimensions", "memory", "making", "tables",
+    "tracking", "ties", "unusual", "forecast",
+    "astray", "family", "law", "energy", "flow", "doubt", "operator", "chaos",
+    "twice", "offspring", "swarms", "zoo", "formula",
+    "growing", "front", "newness", "forgetting", "fooled", "pruning",
     "sampling", "quick", "asking", "alike", "teacher"])
     localStorage.setItem(`tour-lab-${lab}`, "seen");"""
 
@@ -39,6 +39,17 @@ def alone(place):
     """The address at which a page shows itself. Without this the lab opens and shows the page."""
     front, mark, plan = place.partition("#")
     return f"{front}{'&' if '?' in front else '?'}alone{mark}{plan}"
+
+
+def comes_to_rest(canvas):
+    """Wait until the same picture is seen three times in a row. A slow machine takes its time."""
+    seen = []
+    for _ in range(50):
+        seen.append(canvas.screenshot())
+        if len(seen) > 2 and seen[-1] == seen[-2] == seen[-3]:
+            return
+        canvas.page.wait_for_timeout(300)
+    raise AssertionError("Something still moves")
 
 
 def inside(page):
@@ -370,12 +381,11 @@ def test_one_line_says_what_each_method_was_checked_against(page):
     [
         ("lab.html?page=memory", "PyTorch"),
         ("lab.html?page=swarms", "Clerc and Kennedy"),
-        ("lab.html?page=bandits", "checked against"),
+        ("lab.html?page=tracking", "checked against"),
         ("clusters.html", "scikit-learn"),
         ("borders.html", "libsvm"),
         ("diffusion.html", "PyTorch"),
         ("race.html", "exact fractions"),
-        ("maze.html", "linear programming"),
     ],
 )
 def test_the_other_pages_say_it_too(page, address, place, words):
@@ -890,7 +900,7 @@ def test_depth_colours_can_be_switched_off(page):
     shows(canvas, coloured)
 
 
-@pytest.mark.parametrize("path", ["", "network.html", "maze.html", "diffusion.html", "gan.html"])
+@pytest.mark.parametrize("path", ["", "network.html", "diffusion.html", "gan.html"])
 def test_a_browser_without_3d_pictures_says_so(browser, address, path):
     page = browser.new_page()
     page.add_init_script(

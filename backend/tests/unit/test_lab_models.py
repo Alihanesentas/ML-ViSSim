@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from test_lab_methods import frames, settings
 
-from labs import LABS, bandits, digits, making, memory, patterns, tables, ties, tracking, world
+from labs import LABS, making, memory, tables, ties, tracking
 from labs.slopes import Adam, Layers, Value, joined
 
 
@@ -55,16 +55,13 @@ def test_the_slopes_through_time_are_right(kind):
     right_slopes(lambda: (net.read(x)[0] ** 2).mean(), net.weights + net.out)
 
 
-def test_the_slopes_of_a_flow_a_coder_and_a_window_are_right():
+def test_the_slopes_of_a_flow_and_a_coder_are_right():
     rng = np.random.default_rng(0)
     x = rng.normal(size=(5, 2))
     flow = making.Flow(3, 4, rng)
     right_slopes(lambda: (flow.to_noise(x)[0] ** 2).sum() - flow.to_noise(x)[1].sum(), flow.weights)
     coder, noise = making.Coder(2, 3, rng), rng.normal(size=(5, 2))
     right_slopes(lambda: sum(coder.loss(x, noise, 0.5)[:2], Value(0)), coder.weights)
-    s = settings("digits", "convolution", windows=2, wide=3)
-    net, pictures = digits.Convolution(s, rng), rng.random((3, 64))
-    right_slopes(lambda: net(pictures).log_chances()[[0, 1, 2], [1, 2, 3]].mean(), net.weights[:2])
 
 
 def test_adam_makes_its_first_step_as_long_as_the_rate():
@@ -95,29 +92,6 @@ def test_kernel_density_is_that_of_scikit_learn():
             reference = KernelDensity(bandwidth=wide).fit(x).score_samples(new).mean()
             mark = all_frames[k].marks["log-likelihood"]["test points"]
             assert mark == pytest.approx(reference, abs=1e-6)
-
-
-def test_the_energy_of_a_hopfield_network_only_falls():
-    for count in (3, 8):
-        for seed in range(5):
-            _, all_frames = frames("patterns", "hopfield", count=count, data_seed=seed)
-            assert np.all(np.diff([frame.marks["energy"] for frame in all_frames]) <= 1e-12)
-
-
-def test_the_machine_learns_less_energy_for_its_pictures():
-    rng = np.random.default_rng(0)
-    machine = patterns.Machine(3, rng)
-    machine.ties += rng.normal(size=machine.ties.shape)
-    machine.dots += rng.normal(size=64)
-    machine.neurons += rng.normal(size=3)
-    v = patterns.KNOWN[0]
-    # The free energy is what is left when all states of the hidden neurons are added up.
-    every = np.array(list(np.ndindex(2, 2, 2)), dtype=float)
-    energies = -(v @ machine.dots) - every @ machine.neurons - every @ (v @ machine.ties)
-    assert machine.energy(v) == pytest.approx(-np.log(np.exp(-energies).sum()))
-    _, all_frames = frames("patterns", "boltzmann")
-    gaps = [frame.marks["energy gap to random patterns"] for frame in all_frames]
-    assert gaps[-1] > 10 > abs(gaps[0])
 
 
 def test_the_kalman_filter_is_the_exact_answer():
@@ -215,57 +189,6 @@ def test_a_table_without_noise_is_filled_exactly():
     assert tables.ROWS * tables.COLUMNS == len(unlucky[0].layers[0]["values"]) and s.tastes == 2
 
 
-def test_the_worth_of_a_way_is_what_walking_brings():
-    """The exact worth against many walks, and the best way against value iteration."""
-    s = settings("world", "dyna")
-    one, rng = world.World(s), np.random.default_rng(0)
-    best, q = one.best()
-    policy = world.greedy(q)
-    assert one.worth(policy) == pytest.approx(best, abs=1e-9)
-    mixed = 0.7 * policy + 0.3 / 4
-    total = []
-    for _ in range(3000):
-        place, done, share, sum_of = world.START, False, 1.0, 0.0
-        while not done and share > 1e-3:
-            place, gain, done = one.step(place, rng.choice(4, p=mixed[place]), rng)
-            sum_of, share = sum_of + share * gain, share * world.LATER
-        total.append(sum_of)
-    near = 4 * np.std(total) / np.sqrt(len(total))
-    assert np.mean(total) == pytest.approx(one.worth(mixed)[world.START], abs=near)
-
-
-@pytest.mark.parametrize("method", [m for m in LABS["world"].methods if m != "tree_search"])
-def test_every_agent_finds_a_good_way(method):
-    _, all_frames = frames("world", method)
-    mark = all_frames[-1].marks["expected return"]
-    assert mark["now"] > 0.5 * mark["optimal"] > 0
-    assert mark["now"] <= mark["optimal"] + 1e-9
-
-
-def test_thinking_ahead_reaches_the_goal():
-    # Where nothing slips it once ran into the wall for ever: a thought that came back to a field
-    # counted there again and again.
-    for slip, least in ((0.1, 4), (0, 3)):
-        ends = [
-            [*world.tree_search(settings("world", "tree_search", seed=seed, slip=slip))][-1].say
-            for seed in range(4)
-        ]
-        assert ends.count("Goal reached.") >= least
-
-
-def test_what_the_examples_of_the_bandits_say():
-    lost = "regret"
-    usual = frames("bandits", "greedy")[1][-1].marks
-    never = frames("bandits", "greedy", curious=0)[1][-1].marks
-    best = "runs playing the best arm, in %"
-    assert never[best] < usual[best]
-    thompson = [frame.marks[lost] for frame in frames("bandits", "thompson", rounds=2000)[1]]
-    greedy = [frame.marks[lost] for frame in frames("bandits", "greedy", rounds=2000)[1]]
-    assert greedy[-1] > 2 * thompson[-1]
-    s = settings("bandits", "bounds")
-    assert len(bandits._pays(s)) == s.machines
-
-
 def test_what_the_examples_of_the_memory_say():
     def end(method, **other):
         return frames("memory", method, **other)[1][-1].marks["error"]
@@ -277,16 +200,6 @@ def test_what_the_examples_of_the_memory_say():
     assert far["training"] < 0.5 < far["always answering 0"] <= far["test"] + 1e-9
 
 
-def test_what_the_examples_of_the_pictures_say():
-    def end(method, **other):
-        return frames("patterns", method, **other)[1][-1]
-
-    assert end("hopfield").scores[0][0] == "100.0 %"
-    assert "spurious state" in end("hopfield", count=8).say
-    assert end("modern", count=8, sharp=30).scores[0][0] == "100.0 %"
-    assert end("boltzmann").scores[0][0] == "100.0 %"
-
-
 def test_what_the_examples_of_the_other_labs_say():
     def right(lab, method, **other):
         mark = frames(lab, method, **other)[1][-1].marks["accuracy, in %"]
@@ -294,9 +207,6 @@ def test_what_the_examples_of_the_other_labs_say():
 
     assert right("ties", "convolution") > 75 and right("ties", "spreading") > 75
     assert right("ties", "convolution", mixed=0.65) < 50
-    assert min(right("digits", method) for method in LABS["digits"].methods) > 90
-    assert right("digits", "full", push=1) < 60
-    assert right("digits", "convolution", rows=30) < 85
 
     def away(method, **other):
         mark = frames("tracking", method, **other)[1][-1].scores

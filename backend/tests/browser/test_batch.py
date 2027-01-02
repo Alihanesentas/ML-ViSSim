@@ -2,8 +2,7 @@
 
 import pytest
 from playwright.sync_api import expect
-from test_flow import comes_to_rest
-from test_page import address, browser, page, ready, shows  # noqa: F401
+from test_page import address, browser, comes_to_rest, page, ready, shows  # noqa: F401
 
 MARKED = "#fit circle[r='4']"
 

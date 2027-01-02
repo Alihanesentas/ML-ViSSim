@@ -6,9 +6,9 @@ import numpy as np
 
 from core.losses import share, softmax
 from core.told import equation, line
-from labs.digits import SIDE, pictures
 from labs.flat import Flat, Steps, chances
 from labs.lab import Choice, Dial, Example, Frame, Lab, Method, cells, lines, percent, words
+from labs.pictures import SIDE, pictures
 
 NAMES = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
 SHADES = 16  # how many steps there are from black to white in these pictures

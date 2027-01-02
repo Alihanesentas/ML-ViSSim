@@ -17,10 +17,8 @@ CHARTS = {
     "network": ("network.html", None, "#loss"),
     "clusters": ("clusters.html", None, "#progress"),
     "borders": ("borders.html", None, "#progress"),
-    "maze": ("maze.html", None, "#reward"),
     "gan": ("gan.html", None, "#loss"),
     "diffusion": ("diffusion.html", "tab-distance", "#distance"),
-    "attention": ("attention.html", None, "#right"),
     "physics": ("physics.html", "tab-curves", "#sizes"),
     "race": ("race.html", None, "#cost"),
     "side": ("compare-surfaces.html", None, "#cost"),
@@ -115,7 +113,7 @@ def test_a_chart_leads_the_page_to_a_step(page, address, name):  # noqa: F811
     assert shown < dragged < last
 
 
-@pytest.mark.parametrize("name", ["curves", "network", "diffusion", "maze"])
+@pytest.mark.parametrize("name", ["curves", "network", "diffusion", "clusters"])
 def test_the_keys_move_along_a_chart(page, address, name):  # noqa: F811
     chart = open_chart(page, address, name)
     last, control = at(page), page.locator(chart)

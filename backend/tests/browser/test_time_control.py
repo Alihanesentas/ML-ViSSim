@@ -192,7 +192,6 @@ CHANGES = {
     "race.html": ("#race-controls", None),
     "compare-surfaces.html": ("#data-controls", None),
     "physics.html": ("#network-controls", None),
-    "maze.html": ("#reward-controls", None),
 }
 
 
@@ -264,7 +263,7 @@ def test_the_run_before_is_pale_in_the_chart(page, address):  # noqa: F811
     assert page.evaluate(now) != before
 
 
-@pytest.mark.parametrize("name", [*PAGES, "maze.html", "gan.html", "attention.html"])
+@pytest.mark.parametrize("name", [*PAGES, "gan.html"])
 def test_nothing_is_wider_than_a_phone(browser, address, name):  # noqa: F811
     phone = browser.new_page(viewport={"width": 412, "height": 915}, has_touch=True)
     phone.add_init_script(SEEN)

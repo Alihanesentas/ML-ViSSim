@@ -9,8 +9,7 @@ from sklearn.metrics import roc_auc_score
 from sklearn.neighbors import LocalOutlierFactor
 from test_lab_methods import frames, settings
 
-from labs import forecast, meaning, unusual, world
-from labs.slopes import Value
+from labs import forecast, unusual
 
 # ---- Odd ones out
 
@@ -73,49 +72,6 @@ def test_what_the_examples_of_the_odd_points_say():
 
 
 # ---- Words
-
-
-def test_the_slopes_of_a_word_are_the_measured_ones():
-    rng = np.random.default_rng(0)
-    parts = [rng.normal(size=shape) for shape in ((4, 5), (4, 5), (4, 3, 5))]
-    _, *found = meaning.slopes(*parts)
-    for k, part in enumerate(parts):
-        for place in [(0, 0), (3, 4)] if part.ndim == 2 else [(0, 0, 0), (3, 2, 4)]:
-            ends = []
-            for step in (1e-6, -1e-6):
-                moved = [one.copy() for one in parts]
-                moved[k][place] += step
-                ends.append(meaning.slopes(*moved)[0])
-            # The cost is an average over the examples, the slope that of each one.
-            measured = (ends[0] - ends[1]) / 2e-6 * len(part)
-            assert found[k][place] == pytest.approx(measured, abs=1e-7)
-
-
-def test_pairs_and_surprise_are_what_counting_by_hand_gives():
-    text = [np.array([0, 1, 2]), np.array([1, 0])]
-    found = sorted(map(tuple, meaning.pairs(text, 1).tolist()))
-    assert found == [(0, 1), (0, 1), (1, 0), (1, 0), (1, 2), (2, 1)]
-    counts = np.array([[0, 2.0], [2, 4]])
-    assert meaning.surprise(counts)[0, 1] == pytest.approx(np.log(2 * 8 / (2 * 6)))
-    assert meaning.surprise(counts)[1, 1] == 0
-
-
-def test_the_riddles_do_not_solve_themselves():
-    rng = np.random.default_rng(0)
-    assert len(meaning.RIDDLES) == 24
-    by_lot = [meaning.solved(rng.normal(size=(20, 16))).mean() for _ in range(50)]
-    assert np.mean(by_lot) < 0.15
-
-
-def test_what_the_examples_of_the_words_say():
-    def last(method, **other):
-        return frames("meaning", method, **other)[1][-1].marks["right"]
-
-    assert last("skip")["riddles"] == 1
-    little = last("skip", sentences=100)
-    assert little["riddles"] < 0.4 and little["same category"] > 0.6
-    assert last("skip", size=2)["riddles"] < 0.5
-    assert last("counting")["riddles"] > 0.6
 
 
 # ---- Forecasts
@@ -205,26 +161,3 @@ def test_what_the_examples_of_the_forecasts_say():
 
 
 # ---- PPO
-
-
-@pytest.mark.parametrize("clip", [0.05, 0.2, 1])
-def test_the_clipped_loss_has_the_measured_slope(clip):
-    rng = np.random.default_rng(0)
-    new, old, better = Value(rng.normal(size=9)), rng.normal(size=9), rng.normal(size=9)
-    loss = world.clipped(new, old, better, clip)
-    loss.back()
-    ratio = np.exp(new.data - old)
-    known = np.minimum(ratio * better, np.clip(ratio, 1 - clip, 1 + clip) * better)
-    assert loss.data == pytest.approx(-known.mean())
-    for k in range(9):
-        ends = [
-            world.clipped(Value(new.data + step * (np.arange(9) == k)), old, better, clip).data
-            for step in (1e-6, -1e-6)
-        ]
-        assert new.slope[k] == pytest.approx((ends[0] - ends[1]) / 2e-6, abs=1e-6)
-
-
-def test_ppo_finds_a_good_way_from_several_seeds():
-    for seed in range(4):
-        mark = frames("world", "ppo", seed=seed)[1][-1].marks["expected return"]
-        assert mark["now"] > 0.6 * mark["optimal"]

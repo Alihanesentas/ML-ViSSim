@@ -46,11 +46,7 @@
 ### Neural networks
 
 - [Neural network (MLP)](https://alihanesentas.github.io/ML-ViSSim/network.html): The output of every neuron, epoch by epoch, and how the layers transform the input plane.
-- [Digit recognition (CNN)](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=digits): Filters, feature maps and class scores of a small CNN on handwritten digits.
 - [Recurrent networks (RNN, LSTM, GRU)](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=memory): Hidden states at every time step while the network solves a memory task.
-- [Transformer attention](https://alihanesentas.github.io/ML-ViSSim/attention.html): A small transformer trained from scratch, with the attention weights of every head.
-- [Word embeddings](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=meaning): word2vec trained on a small text, with analogies such as king and queen.
-- [Associative memory (Hopfield)](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=patterns): Hopfield networks and an RBM restore corrupted 8 × 8 patterns.
 - [Neural ODE and ResNet](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=flow): A neural ODE moves points along continuous paths, a residual network in discrete jumps.
 - [Meta-learning (MAML)](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=quick): MAML, FOMAML and Reptile learn an initialization that fits a new sine wave from five points.
 - [Knowledge distillation](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=teacher): A small network trained on the soft labels of a large one, including for a digit it never saw.
@@ -67,27 +63,15 @@
 - [Generative adversarial network (GAN)](https://alihanesentas.github.io/ML-ViSSim/gan.html): Generator and discriminator trained against each other in 2D, with mode collapse and WGAN.
 - [Normalizing flow, VAE and KDE](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=making): Three models fitted to 2D points, and new samples drawn from them.
 
-### Reinforcement learning and control
-
-- [Q-learning and SARSA](https://alihanesentas.github.io/ML-ViSSim/maze.html): Tabular agents in a maze. Click to place walls and see the value function change.
-- [Reinforcement learning algorithms](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=world): Monte Carlo, actor-critic, REINFORCE, PPO, DQN, Dyna-Q, double Q-learning and MCTS on a grid world.
-- [Cart-pole control](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=balance): Two learned controllers and LQR balance a pole on a cart, recover from a push, and swing it up.
-- [Multi-armed bandits](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=bandits): Thompson sampling, UCB, epsilon-greedy and a gradient bandit on six arms.
-
 ### Evolutionary and swarm algorithms
 
 - [Evolutionary algorithms](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=offspring): Fifteen algorithms from the genetic algorithm to CMA-ES: selection, crossover, mutation and replacement, step by step.
-- [Ant colony optimization (TSP)](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=ants): The travelling salesman problem with ant colonies, a genetic algorithm, simulated annealing and 2-opt.
 - [Swarm optimization](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=swarms): Particle swarm, bee colony, bacterial foraging and others, and how shared information changes the search.
 - [Nature-inspired metaheuristics](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=zoo): Grey wolf, whale, bat and 29 others. Many are close variants of a few methods, and many are biased towards the centre of the search space.
-- [Genetic algorithms on bit strings](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=genes): Genetic algorithm, PBIL, UMDA, BOA, tabu search and others on binary problems.
-- [Swarm intelligence](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=together): Ants on a double bridge, slime mould and flocking birds: global order from local rules.
 - [Symbolic regression](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=formula): Genetic programming in five encodings searches for a formula that fits the points.
 - [Neuroevolution](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=growing): NEAT, HyperNEAT and evolution strategies train networks without gradients.
 - [Multi-objective optimization](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=front): NSGA-II, SPEA2, MOEA/D and others approximate the Pareto front of two conflicting objectives.
 - [Novelty search](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=newness): Robots in a deceptive maze: objective-based search gets stuck, novelty search and MAP-Elites do not.
-- [Coevolution](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=arms): Two populations evolve against each other: sorting networks against test cases, predators against prey.
-- [Learning classifier systems](https://alihanesentas.github.io/ML-ViSSim/lab.html?page=rules): XCS and ZCS evolve sets of readable rules. Negative selection as an immune-inspired detector.
 
 ### Time series and state estimation
 
@@ -115,9 +99,9 @@
 - The number beside a slider also takes values beyond the slider. A run that has diverged, oscillates or is stuck says so, with the number that shows it.
 - Between two steps the picture moves in a straight line, for readability only. All values shown belong to computed steps.
 
-### Introduction in ten steps
+### Introduction in eight steps
 
-The [list of pages](https://alihanesentas.github.io/ML-ViSSim/simulations.html#way) starts with ten steps for newcomers. Each step has one page, one example and
+The [list of pages](https://alihanesentas.github.io/ML-ViSSim/simulations.html#way) starts with eight steps for newcomers. Each step has one page, one example and
 one question. The step is shown above the settings, with a button that opens the example. The browser remembers the last step.
 
 1. Gradient descent and the learning rate (*Optimizers on a cost surface*)
@@ -125,17 +109,15 @@ one question. The step is shown above the settings, with a button that opens the
 3. Comparing optimizers (*Optimizer comparison*)
 4. Overfitting and test error (*Decision boundaries*)
 5. Hidden neurons and decision boundaries (*Neural network (MLP)*)
-6. Learned features in a CNN (*Digit recognition (CNN)*)
-7. Clustering without labels (*Clustering*)
-8. Reinforcement learning (*Q-learning and SARSA*)
-9. Generative models: diffusion (*Diffusion model*)
-10. Writing your own model (*Playground*)
+6. Clustering without labels (*Clustering*)
+7. Generative models: diffusion (*Diffusion model*)
+8. Writing your own model (*Playground*)
 
 A step is one line in `frontend/js/core/way.js`, and so is the hint after which step a category is easy to follow.
 
 ### Guide
 
-[`guide.html`](https://alihanesentas.github.io/ML-ViSSim/guide.html) covers all pages in ten chapters, in the order of the ten steps. An example opened
+[`guide.html`](https://alihanesentas.github.io/ML-ViSSim/guide.html) covers all pages in nine chapters, in the order of the eight steps. An example opened
 from the guide shows its section beside the picture, with a link to the next one. **This page in the guide**, in the list of pages, leads
 to the section of the current page.
 
@@ -524,26 +506,6 @@ A network with up to 8 layers of 32 neurons, trained with backpropagation.
 
 ![A sheet with two spirals, folded by three layers until a flat cut separates them](images/folding.png)
 
-### Digit recognition (CNN)
-
-The filters, feature maps and class scores of a small convolutional network, compared with a fully connected network and softmax regression.
-
-![A convolutional network with a handwritten five, its filters and feature maps](images/digits.png)
-
-### Transformer attention
-
-A small transformer with up to 4 layers of 4 heads each, trained in a few seconds.
-
-- Tasks: reverse, copy or sort a sequence, continue a pattern, count brackets, or predict the next character of your own text.
-- The attention of each head as lines or heat maps, with the exact weights in a table. Play the training to see the pattern form.
-- Generate the answer symbol by symbol, with the probability of every symbol.
-- Switch off a head and everything is recomputed without it, which shows how important it was.
-- With two layers an induction head forms. The example with one layer shows the difference.
-
-Space plays the training, W generates the answer, left and right move through the answer, up and down through the training.
-
-![Two layers of a transformer that continues a pattern](images/attention.png)
-
 ### Neural ODE and ResNet
 
 The task is to separate a disc from the ring around it. A flow is continuous and cannot tear the plane, so in two dimensions it cannot separate them completely. Of 4000 test points,
@@ -665,33 +627,6 @@ A generator and a discriminator are trained against each other. Both, their grad
 - The distance to the real points, and the number of modes covered, which measures mode collapse.
 - Both networks have their own layers, neurons and learning rates. The examples show mode collapse, a vanishing gradient and oscillation.
 
-## Reinforcement learning and control
-
-### Q-learning and SARSA
-
-Agents learn to cross a maze. The height of a cell is its learned value.
-
-- Compare Q-learning, SARSA and expected SARSA in rooms, narrow mazes, an area with obstacles or along a cliff, with pits, step costs and random slips.
-- A light from every cell can follow the greedy policy. Its colour shows whether it leads to the goal, into a pit or in circles.
-- Click a cell to add or remove a wall, and the agents are trained again.
-- The learned values, the true ones from value iteration, and the error between them.
-- The expected return of the learned policy is computed exactly, not estimated from episodes.
-
-![The learned value of every cell of a maze as its height, and the way to the goal](images/maze.png)
-
-### Cart-pole control
-
-A cart balances a pole and is pushed twice. The same controller is shown at four stages of its training. With 20 seeds:
-
-| | Simulated training time | Balances a nearly upright pole and recovers from the pushes | Swings up a hanging pole | Share of initial states it can recover, median |
-|---|---|---|---|---|
-| Gradients through the simulator | 55 minutes | **17** of 20 | 0 | 11 % |
-| Evolution strategy | 160 hours | 15 of 20 | **12** of 20 | **78 %** |
-| LQR (no training) | none | yes, up to about 35° | no | 10 % |
-
-With known equations training is 170 times faster, but it only works near the upright position. Trained from all initial angles, that method learns nothing. A controller counts as successful if it succeeds from
-nearly all of 200 initial states (95 % for balancing, 80 % for the swing-up).
-
 ## Evolutionary and swarm algorithms
 
 None of these methods uses a gradient. Many are named after animals, and some are the same method under another name. The pages say which.
@@ -717,23 +652,6 @@ How many of 20 seeds reach the minimum with 600 evaluations, on four test functi
 
 In the deceptive function a wide basin leads away from a deep, small hole. Methods that learn from their samples move into the basin, and random search wins. Only clonal selection, which keeps adding random points,
 does as well. With eight variables instead of two, random search ends 5 above the minimum of the narrow valley, a genetic algorithm 0.4, and CMA-ES converges with 20 of 20 seeds.
-
-### Ant colony optimization (TSP)
-
-How much longer than the shortest known tour the results are, median of 20 maps with 30 cities and of 12 runs on berlin52:
-
-| | 30 cities | Shortest tour found | berlin52 | Tours |
-|---|---|---|---|---|
-| Ant system | 0.4 % | 6 of 20 | 0.9 % | 3000 |
-| Ant colony system | 0.0 % | 11 of 20 | 2.3 % | 3000 |
-| Max-min ant system | 0.0 % | 11 of 20 | 1.7 % | 3000 |
-| Genetic algorithm | 14 % | 0 | 76 % | 12 000 |
-| Memetic algorithm (2-opt on every child) | **0.0 %** | **18** of 20 | **0.0 %** | 300 |
-| Simulated annealing | 0.1 % | 10 of 20 | 2.4 % | 60 000 moves |
-| Nearest neighbour, then 2-opt | 1.9 % | 4 of 20 | 3.9 % | one |
-| Random tours | 146 % | 0 | 225 % | 3000 |
-
-Without the distance information, with pheromone only, ants end 67 % above the shortest tour. Click into the picture to add a city.
 
 ### Swarm optimization
 
@@ -774,29 +692,6 @@ search space and when it does not:
 
 Most test functions in these papers have their minimum at the centre. A method with a bias towards the centre looks excellent there and fails when the minimum is shifted.
 [Kudela (2023)](https://arxiv.org/abs/2301.01984) found this bias in 47 of 90 methods. Hundreds more such methods have been published.
-
-### Genetic algorithms on bit strings
-
-In the trap function every block of four bits is best when all are ones, but every small step leads to zeros. How many of 10 seeds find the best string of 32 bits with 10 000 evaluations, and the median result:
-
-| | Bits of a block adjacent | Scattered |
-|---|---|---|
-| Genetic algorithm, one-point crossover | 1 of 10, 94 % | 0, 89 % |
-| Memetic algorithm | 0, 88 % | 0, 84 % |
-| (1+1) evolutionary algorithm | 0, 78 % | 0, 78 % |
-| PBIL | 0, 88 % | 0, 84 % |
-| UMDA | 0, 75 % | 0, 75 % |
-| ECGA, learns groups of bits | **10 of 10** | **10 of 10** |
-| BOA, learns a Bayesian network | **10 of 10** | **10 of 10** |
-| Tabu search | **10 of 10** | 9 of 10 |
-| Random search | 0, 75 % | 0, 72 % |
-
-If every bit counts independently, as in the image task, it is the other way round: the (1+1) algorithm needs 720 evaluations, a genetic algorithm 2600, and BOA 7200.
-
-### Swarm intelligence
-
-Simulations of the systems that inspired these methods. Nothing is optimized here. Ants choose between two bridges by pheromone: with 20 seeds they settle on the short one 13 times and on the long one 6 times. If the
-short bridge opens 500 seconds late, they stay on the long one every time. A network of tubes that widen with the flow finds the shortest path, and birds that only see their neighbours fly in one direction.
 
 ### Symbolic regression
 
@@ -859,36 +754,6 @@ Robots drive through a maze. How many of 5 seeds reach the goal within 5000 eval
 
 A search that only follows the goal covers less of the maze than random search. Without a deceptive wall none of this is needed.
 
-### Coevolution
-
-Two populations evolve against each other. Million test evaluations until a sorting network sorts every input, median of 5 seeds. All seeds succeed unless a number is given in brackets:
-
-| | Six inputs | Eight inputs | Ten inputs |
-|---|---|---|---|
-| Evolving test cases | 0.22 | 0.87 | 8.6 |
-| Evolving test cases, with archive | 0.14 | 0.96 | **5.0** |
-| Random test cases | **0.08** | **0.85** | 6.3 |
-| All test cases | 0.10 | 1.7 | 13.3 |
-| Random networks | more than 4 (2 of 5) | never | never |
-
-Hillis reported that parasites help. Here they save evaluations compared with testing everything, but random test cases are about as good. Predators that are also evaluated against earlier prey catch about 77 percent of
-all earlier prey, without the archive 54 (24 seeds). For the prey it makes little difference.
-
-### Learning classifier systems
-
-Sets of readable rules, each an axis-parallel box. Share of the plane classified correctly, median of 3 seeds. The last row is the result of always predicting the more frequent class:
-
-| | 3 × 3 checkerboard | Diagonal line | Ring | One box |
-|---|---|---|---|---|
-| XCS | 95 % | 93 % | 89 % | **99 %** |
-| ZCS | 68 % | 93 % | 70 % | 80 % |
-| Pittsburgh approach | **97 %** | **96 %** | **90 %** | 98 % |
-| Negative selection, normal examples only | 87 % | 95 % | 89 % | 93 % |
-| Random rule sets | 71 % | 87 % | 74 % | 95 % |
-| Always the same class | 55 % | 51 % | 62 % | 80 % |
-
-The Pittsburgh approach is ahead on tasks as small as these, but it uses the same 300 examples again and again, while XCS and ZCS see every example once. In ZCS general rules that are mostly right displace the accurate ones.
-
 ## Time series and state estimation
 
 ### Forecasting chaos (Lorenz)
@@ -931,10 +796,7 @@ These pages share one layout: a picture for every step, charts below it, and **A
 | Anomaly detection | Isolation forest; Local outlier factor; Robust Gaussian (MCD) |
 | Learning on graphs | Graph convolutional network (GCN); Label spreading; PageRank |
 | Self-supervised learning | Contrastive, Euclidean (t-SimCNE); Contrastive, on the unit circle (SimCLR); VICReg; Positive pairs only; PCA (no training) |
-| Digit recognition (CNN) | Convolutional network (CNN); Fully connected network; Softmax regression |
 | Recurrent networks (RNN, LSTM, GRU) | LSTM; GRU; Plain RNN |
-| Word embeddings | word2vec (skip-gram); word2vec (CBOW); PMI and SVD |
-| Associative memory (Hopfield) | Hopfield network; Modern Hopfield network; Restricted Boltzmann machine (RBM) |
 | Neural ODE and ResNet | Neural ODE; Residual network |
 | Meta-learning (MAML) | MAML; First-order MAML (FOMAML); Reptile; Joint training; No meta-training |
 | Knowledge distillation | Soft targets; Logit matching; Distillation on unlabelled images; Labels only |
@@ -942,21 +804,13 @@ These pages share one layout: a picture for every step, charts below it, and **A
 | Adversarial examples | Projected gradient descent (PGD); Fast gradient sign method (FGSM); DeepFool; Few-pixel attack; Transfer attack; Random noise |
 | Network pruning | Magnitude pruning; Weight times gradient (SNIP); Optimal brain damage (OBD); Neuron pruning; Lottery ticket (rewind); Lottery ticket mask, new weights; Random pruning |
 | Normalizing flow, VAE and KDE | Normalizing flow; Variational autoencoder; Kernel density |
-| Reinforcement learning algorithms | Actor-critic; Policy gradient (REINFORCE); PPO; Deep Q-network (DQN); Dyna-Q; Double Q-learning; Monte Carlo; Monte Carlo tree search (MCTS) |
-| Cart-pole control | Gradients through the simulator; Evolution strategy; LQR (no training) |
-| Multi-armed bandits | Thompson sampling; Upper confidence bound (UCB); Epsilon-greedy; Gradient bandit |
 | Evolutionary algorithms | Genetic algorithm; Genetic algorithm with fitness sharing; (1+1) evolution strategy; Evolution strategy (μ/2, λ); Evolutionary programming; Differential evolution; JADE (self-adapting DE); SHADE; L-SHADE; CMA-ES; Natural evolution strategy (xNES); Cross-entropy method; Cultural algorithm; Island model; Clonal selection (CLONALG); Random search |
-| Ant colony optimization (TSP) | Ant system; Ant colony system; Max-min ant system; Genetic algorithm; Memetic algorithm; Simulated annealing; 2-opt local search; Random tours |
 | Swarm optimization | Particle swarm (global best); Particle swarm (ring topology); Ant colony for continuous domains (ACO_R); Artificial bee colony; Bees Algorithm; Bacterial foraging; Glowworm swarm; Fish school search; Stochastic diffusion search; Random search |
 | Nature-inspired metaheuristics | Harmony search (2001); Firefly algorithm (2009); Bat algorithm (2010); Cuckoo search (2009); Grey wolf optimizer (2014); Whale optimization (2016); Moth-flame optimization (2015); Ant lion optimizer (2015); Salp swarm (2017); Sine cosine algorithm (2016); Harris hawks (2019); Gravitational search (2009); Teaching and learning (2011); Biogeography (2008); Jaya (2016); Flower pollination (2012); Black hole (2013); Invasive weeds (2006); Imperialist competition (2007); Cat swarm (2006); Multi-verse optimizer (2016); Fireworks algorithm (2010); Brain storm (2011); Dragonfly algorithm (2016); Grasshopper optimization (2017); Slime mould algorithm (2020); Arithmetic optimization (2021); Equilibrium optimizer (2020); Marine predators (2020); Sparrow search (2020); Butterfly optimization (2019); Elephant herding (2015); Particle swarm (1995); Genetic algorithm; Differential evolution (1997); Random search |
-| Genetic algorithms on bit strings | Genetic algorithm; Memetic algorithm; (1+1) evolutionary algorithm; Simulated annealing; Tabu search; PBIL; UMDA; Compact genetic algorithm (cGA); ECGA; Bayesian optimization algorithm (BOA); Random search |
-| Swarm intelligence | Ants, double bridge experiment; Slime mould, flow model; Slime mould, particle model; Boids; Vicsek model |
 | Symbolic regression | Genetic programming; Cartesian genetic programming; Linear genetic programming; Gene expression programming; Grammatical evolution; Random search |
 | Neuroevolution | NEAT; HyperNEAT; Genetic algorithm on the weights; Evolution strategy; Architecture search (aging evolution); Gradient descent (Adam); Random search |
 | Multi-objective optimization | NSGA-II; SPEA2; MOEA/D; SMS-EMOA; Multi-objective particle swarm (MOPSO); Weighted sum; Random search |
 | Novelty search | Objective-based search; Novelty search; Weighted sum of novelty and goal; Novelty search with local competition; MAP-Elites; Random search |
-| Coevolution | Networks against test cases; Networks against test cases, with archive; Networks, random test cases; Networks, all test cases; Random networks; Predator and prey; Predator and prey, with archive |
-| Learning classifier systems | XCS; ZCS; Pittsburgh approach; Negative selection; Random rule sets |
 | Kalman and particle filters | Kalman filter; Particle filter; Hidden Markov model |
 | Time series forecasting | ARIMA; Exponential smoothing (Holt–Winters); Trend and Fourier terms (least squares) |
 | Forecasting chaos (Lorenz) | Exact equations; Echo state network; Next-generation reservoir (polynomial) |

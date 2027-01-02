@@ -68,8 +68,6 @@ files can serve it.
 | `POST /compare_physics` | the same network trained with and without the equations: predictions, every term, every pull and the errors in each region at up to 48 steps |
 | `POST /measure_physics` | the errors of all methods at one `value` of an `axis` (`count`, `noise`, `weight` or `number`), for `repeats` sets of measurements |
 | `POST /read_physics_table` | the columns with numbers in the `content` of a CSV and their ranges. Empty cells are allowed |
-| `GET /maze_choices` | kinds of mazes and learning rules for `/train_agent` |
-| `POST /train_agent` | agents in a maze: every episode, exact walks and tables of up to 80 of them, and the true values |
 | `GET /border_choices` | kinds of points, methods and kernels for `/learn_border` |
 | `POST /learn_border` | one classifier on two classes: up to 100 of its steps, each with a picture of its answers |
 | `POST /judge_border` | only how it ends: a small picture and the share of right answers |
@@ -88,13 +86,6 @@ files can serve it.
 | `GET /gan_choices` | shapes and losses for the two rivals |
 | `POST /begin_gan` | a game as far as it is; a new one has not begun to learn. Its `id` is used below |
 | `POST /train_gan` | goes on with it for a quarter of a second, and sends the losses after step `since` and the kept moments after the first `frames` |
-| `GET /attention_choices` | the tasks for the transformer |
-| `POST /train_attention` | prepares a training, or finds the one with the same settings. Its `id` is used below |
-| `POST /continue_attention` | trains for a moment and tells how far it is: losses, and scores on sequences it has never seen |
-| `POST /told_attention` | the equations of one `moment` of a training at the last of some `tokens`, for the lab |
-| `POST /read_attention` | what it writes behind a `sequence` at every moment, all attention weights and chances; `off` lists heads to leave out |
-| `POST /heads_attention` | where every head looks at one `moment`, and the scores without it |
-| `POST /symbols_attention` | symbols and places as points on their two main directions |
 | `POST /read_rule` | the parameters of a typed-in algorithm. It runs as `OwnRule`, with `rule` and the parameters as `hyperparameters` |
 | `POST /generate_data` | a new dataset; `pattern` (`own` with a `formula` of x), `samples`, `noise`, `outliers`, `seed` |
 | `POST /import_data` | a dataset from CSV text; `content`, `x_column`, `y_column`, `standardize` |
@@ -123,7 +114,7 @@ backend/              Python and NumPy, behind a small HTTP interface
   algorithms/         the ways down a surface
   models/             the models and their slopes
   services/           the calculations of the pages, one folder for each kind
-    data/ surfaces/ networks/ agents/ attention/ borders/ clusters/ diffusion/ gan/
+    data/ surfaces/ networks/ borders/ clusters/ diffusion/ gan/
     playground/
     equations/        typed-in differential equations: `notation.py` reads them, `set_up.py` makes the network,
                       `flat.py` takes their slopes, `reference.py` solves them without one

@@ -60,7 +60,6 @@ def by_hand(page, rule):  # noqa: F811
     ("lab", "method", "setting", "title", "line"),
     [
         ("curves", "gp", "length", RMS, None),
-        ("bandits", "thompson", "machines", "regret", None),
         # Its orbit leaves the picture with some numbers of points. Those runs have no number.
         ("energy", "ordinary", "rows", "position error", None),
     ],
@@ -256,7 +255,7 @@ def test_a_phone_shows_it_without_scrolling_sideways(browser, address):  # noqa:
         viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True
     )
     page.add_init_script(SEEN)
-    open_lab(page, address, "bandits")
+    open_lab(page, address, "curves")
     sweep(page)
     page.get_by_role("button", name="All settings").click()
     page.wait_for_function(DONE, timeout=60_000)

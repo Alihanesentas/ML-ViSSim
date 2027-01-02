@@ -48,10 +48,10 @@ def test_an_address_may_hold_a_value_beyond_the_slider(page, address):  # noqa: 
     assert page.locator(".setting[data-name=size] input[type=number]").input_value() == "2"
     expect(page.locator("#outcome .over")).to_contain_text("2/√λ_max = 0.4, here ε = 2.")
     # One that no run takes is left out.
-    open_lab(page, address, "digits", method="straight", rate=99)
+    open_lab(page, address, "tables", method="one_by_one", rate=99)
     page.reload()
     ready(page)
-    assert page.locator(".setting[data-name=rate] input[type=number]").input_value() == "0.01"
+    assert page.locator(".setting[data-name=rate] input[type=number]").input_value() == "0.1"
 
 
 def test_an_example_that_fails_is_shown_up_to_where_it_ends(page, address):  # noqa: F811

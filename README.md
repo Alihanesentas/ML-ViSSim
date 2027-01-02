@@ -1,6 +1,6 @@
 <h1 align="center">ML-ViSSim</h1>
 
-<p align="center">Interactive machine learning simulations that run in the browser: optimizers, neural networks, clustering, reinforcement learning, generative models and physics-informed networks.</p>
+<p align="center">Interactive machine learning simulations that run in the browser: optimizers, neural networks, clustering, generative models and physics-informed networks.</p>
 
 <p align="center">
   <a href="https://github.com/Alihanesentas/ML-ViSSim/actions/workflows/backend.yml"><img alt="Tests" src="https://github.com/Alihanesentas/ML-ViSSim/actions/workflows/backend.yml/badge.svg?branch=main"></a>
@@ -13,7 +13,7 @@
   &nbsp;·&nbsp;
   <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html"><b>All simulations</b></a>
   &nbsp;·&nbsp;
-  <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html#way"><b>Introduction in ten steps</b></a>
+  <a href="https://alihanesentas.github.io/ML-ViSSim/simulations.html#way"><b>Introduction in eight steps</b></a>
   &nbsp;·&nbsp;
   <a href="https://alihanesentas.github.io/ML-ViSSim/guide.html"><b>Guide</b></a>
 </p>
@@ -52,8 +52,8 @@ The results are tested against PyTorch, scikit-learn, SciPy, NIST and exact solu
 | [![Optimizers on a cost surface](frontend/assets/gallery/index.webp)](https://alihanesentas.github.io/ML-ViSSim/index.html) | [![Neural network (MLP)](frontend/assets/gallery/network.webp)](https://alihanesentas.github.io/ML-ViSSim/network.html) | [![PINN equation solver](frontend/assets/gallery/equations.webp)](https://alihanesentas.github.io/ML-ViSSim/playground.html?goal=solve) |
 |---|---|---|
 | **[Optimizers on a cost surface](https://alihanesentas.github.io/ML-ViSSim/index.html)**<br>36 optimizers on a 3D cost surface, from gradient descent to CMA-ES, or an update rule you type in. | **[Neural network (MLP)](https://alihanesentas.github.io/ML-ViSSim/network.html)**<br>The output of every neuron at every epoch, and how the layers transform the input plane. | **[PINN equation solver](https://alihanesentas.github.io/ML-ViSSim/playground.html?goal=solve)**<br>Type a differential equation. A physics-informed network solves it and is compared with a numerical solver. |
-| [![Diffusion model](frontend/assets/gallery/diffusion.webp)](https://alihanesentas.github.io/ML-ViSSim/diffusion.html) | [![Transformer attention](frontend/assets/gallery/attention.webp)](https://alihanesentas.github.io/ML-ViSSim/attention.html) | [![Q-learning and SARSA](frontend/assets/gallery/maze.webp)](https://alihanesentas.github.io/ML-ViSSim/maze.html) |
-| **[Diffusion model](https://alihanesentas.github.io/ML-ViSSim/diffusion.html)**<br>A denoising network generates a shape, a word or your own drawing from noise. | **[Transformer attention](https://alihanesentas.github.io/ML-ViSSim/attention.html)**<br>A small transformer trained in the browser, with the attention weights of every head. | **[Q-learning and SARSA](https://alihanesentas.github.io/ML-ViSSim/maze.html)**<br>Agents learn a maze. Click to place walls and see the values change. |
+| [![Diffusion model](frontend/assets/gallery/diffusion.webp)](https://alihanesentas.github.io/ML-ViSSim/diffusion.html) | [![Decision boundaries](frontend/assets/gallery/borders.webp)](https://alihanesentas.github.io/ML-ViSSim/borders.html) | [![Clustering](frontend/assets/gallery/clusters.webp)](https://alihanesentas.github.io/ML-ViSSim/clusters.html) |
+| **[Diffusion model](https://alihanesentas.github.io/ML-ViSSim/diffusion.html)**<br>A denoising network generates a shape, a word or your own drawing from noise. | **[Decision boundaries](https://alihanesentas.github.io/ML-ViSSim/borders.html)**<br>Ten classifiers on two classes, from the perceptron to gradient boosting. | **[Clustering](https://alihanesentas.github.io/ML-ViSSim/clusters.html)**<br>k-means, Gaussian mixture (EM) and DBSCAN, one iteration at a time. |
 
 All pages are listed by category in [docs/pages.md](docs/pages.md) and, with pictures, on the
 [website](https://alihanesentas.github.io/ML-ViSSim/simulations.html).
@@ -66,9 +66,9 @@ All pages are listed by category in [docs/pages.md](docs/pages.md) and, with pic
   app, and at the end it compares its result with the page.
 - **Against PyTorch:** the same notebook repeats the run with the optimizers of PyTorch. After up to 60 steps on two surfaces the
   difference was never larger than 0.000 000 004.
-- **Against other sources:** 288 of the 331 methods are compared with something outside this project: PyTorch, pytorch-optimizer,
+- **Against other sources:** 238 of the 267 methods are compared with something outside this project: PyTorch, pytorch-optimizer,
   scikit-learn, SciPy, DEAP, mealpy, scikit-opt and pycma, or with exact results such as published formulas and the certified fits
-  of NIST. 39 are only tested inside the app, and 4 are not checked: grid search, random search, your own rule and a tree search.
+  of NIST. 26 are only tested inside the app, and 3 are not checked: grid search, random search and your own rule.
   The line under every picture says which case applies.
 
 | Agreement with PyTorch | Optimizers |

@@ -3,10 +3,10 @@ import { element } from "../../core/format.js";
 import { isLight } from "../../core/theme.js";
 
 const ROWS = [
-  ["index", "physics", "gan", "maze", "digits", "swarms"],
-  ["network", "race", "attention", "curves", "doubt", "genes"],
+  ["index", "physics", "gan", "sampling", "dimensions", "swarms"],
+  ["network", "race", "equations", "curves", "doubt", "offspring"],
   ["clusters", "diffusion", "forecast", "borders", "front", "chaos"],
-  ["energy", "memory", "ants", "flow", "tables", "zoo"],
+  ["energy", "memory", "fooled", "flow", "tables", "zoo"],
 ];
 
 export default async function wall({ frame }) {

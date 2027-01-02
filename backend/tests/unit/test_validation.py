@@ -16,7 +16,6 @@ from core.expressions import FUNCTIONS
 from labs import LABS
 from models import MODELS
 from models.activations import ACTIVATIONS
-from services.agents.agent_service import RULES
 from services.borders.border_steps import METHODS as BORDERS
 from services.clusters.cluster_service import METHODS as GROUPS
 from services.networks.optimizers import OPTIMIZERS
@@ -55,8 +54,7 @@ def test_the_line_on_the_page_of_the_app_says_the_same():
     wanted = {f"algorithm {a.name}" for a in ALGORITHMS} | {f"optimizer {n}" for n in OPTIMIZERS}
     wanted |= {f"border {n}" for n in BORDERS} | {f"groups {n}" for n in GROUPS}
     wanted |= {f"lab {lab} {method}" for lab in LABS for method in LABS[lab].methods}
-    wanted |= {f"agent {n}" for n in RULES}
-    wanted |= {"page attention", "page diffusion", "page gan", "page physics"}
+    wanted |= {"page diffusion", "page gan", "page physics"}
     assert set(page.said()) == wanted
     for place in set(re.findall(r', "([a-z-]+)"\],', text)):
         assert TEXT.count(f'<a id="{place}"></a>') == 1
@@ -69,13 +67,13 @@ def test_a_page_that_is_wrong_is_noticed():
 
 def test_everything_has_a_place_on_the_page():
     there = {f"algorithm {a.name}" for a in ALGORITHMS}
-    there |= {f"model {m.name}" for m in MODELS} | {f"agent {n}" for n in RULES}
+    there |= {f"model {m.name}" for m in MODELS}
     there |= {f"function {n}" for n in FUNCTIONS} | {f"activation {n}" for n in ACTIVATIONS}
     there |= {f"border {n}" for n in BORDERS} | {f"groups {n}" for n in GROUPS}
     there |= {f"lab {lab} {method}" for lab in LABS for method in LABS[lab].methods}
     # Most optimizers of the networks are the algorithms of the first page.
     there |= {f"optimizer {name}" for name, one in OPTIMIZERS.items() if not one.algorithm}
-    there |= {"page attention", "page diffusion", "page gan", "page physics"}
+    there |= {"page diffusion", "page gan", "page physics"}
     rows = (*page.ELSEWHERE, *page.INSIDE, *page.OPEN)
     named = [one.covers for one in CHECKS] + [row[-1] for row in rows]
     told = {subject for covers in named for subject in covers}

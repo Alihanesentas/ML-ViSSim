@@ -3,15 +3,11 @@
 As in test_told.py: the numbers in a formula give its result, which is the one of the calculation.
 """
 
-import numpy as np
 import pytest
 from test_told import check
 
 from api import physics_routes
 from core.told import packed
-from services.attention.attention_equations import told as told_attention
-from services.attention.attention_service import Course
-from services.attention.attention_service import Plan as Reading
 from services.borders import border_service
 from services.borders.border_steps import METHODS, Learner
 from services.clusters import cluster_service
@@ -63,26 +59,6 @@ def test_the_numbers_of_a_grouping(method, shape, groups):
     every(found["math"] if method == "density" else [step["math"] for step in found["frames"]])
 
 
-TEXT = "the cat sat on the mat and the dog sat on the log. " * 20
-
-
-@pytest.mark.parametrize(
-    "plan",
-    [
-        Reading(steps=12),
-        Reading(task="text", text=TEXT, length=16, layers=2, heads=4, network=True, steps=6),
-        Reading(task="brackets", symbols=2, layers=2, steps=6, positions=False),
-    ],
-    ids=lambda plan: plan.task,
-)
-def test_the_numbers_of_a_transformer(plan):
-    course = Course(plan)
-    tokens, on = course.lessons.kept_back.tokens[0].tolist(), np.ones((plan.layers, plan.heads))
-    for _step, network in course.train():
-        for count in (1, 3, course.task.places):
-            assert check(told_attention(course, network, tokens[:count], on))
-
-
 def test_the_numbers_of_a_diffusion():
     plan = diffusion_service.Plan(steps=30, noise_steps=40, rows=300)
     network = [one for *_, one in diffusion_service.train(plan) if one is not None][-1]
@@ -127,12 +103,3 @@ def test_the_numbers_of_the_losses_with_physics(body):
     found = comparing.compare(plan, truth, seen, asked.shown())
     for k in range(len(found["methods"])):
         every([step[k] for step in found["math"]])
-
-
-def test_the_numbers_of_a_place_in_a_text(post):
-    """The page asks for them when somebody points at a place."""
-    job = post("/train_attention", task="copy", steps=12)["id"]
-    while post("/continue_attention", id=job)["state"] == "running":
-        pass
-    math = post("/told_attention", id=job, moment=0, tokens=[1, 2, 1], off=[])["math"]
-    assert math and all(one["lead"] and one["rows"] for one in math)

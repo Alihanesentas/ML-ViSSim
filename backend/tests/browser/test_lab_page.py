@@ -161,13 +161,13 @@ def test_a_push_is_drawn_and_answered(page, address):  # noqa: F811
 
 
 def test_an_example_brings_its_settings_and_its_text(page, address):  # noqa: F811
-    open_lab(page, address, "patterns")
-    page.get_by_label("Examples").select_option(label="Over capacity")
-    expect(page.locator("#example-text")).to_contain_text("Eight patterns are too many")
-    expect(page.get_by_label("Patterns to store", exact=True)).to_have_value("8")
-    page.wait_for_function("decodeURIComponent(location.hash).includes('\"count\":8')")
+    open_lab(page, address, "tables")
+    page.get_by_label("Examples").select_option(label="Rank too high")
+    expect(page.locator("#example-text")).to_contain_text("With eight factors per row")
+    expect(page.get_by_label("Number of factors (rank)", exact=True)).to_have_value("8")
+    page.wait_for_function("decodeURIComponent(location.hash).includes('\"numbers\":8')")
     ready(page)
-    expect(page.locator("#say")).to_contain_text("not a stored pattern")
+    expect(page.locator("#message")).to_be_empty()
 
 
 def test_a_slider_changes_the_solution_without_training(page, address):  # noqa: F811
@@ -221,10 +221,10 @@ def test_the_list_leads_to_every_page(page, address):  # noqa: F811
     page.keyboard.press("Escape")
     expect(links.first).to_be_hidden()
     page.locator(".pages > details > summary").click()
-    page.locator(".pages details summary", has_text="Reinforcement learning").click()
-    links.get_by_text("Multi-armed bandits").click()
-    page.wait_for_url("**/lab.html?page=bandits")
-    expect(page).to_have_title(re.compile("Multi-armed bandits"))
+    page.locator(".pages details summary", has_text="Generative models").click()
+    links.get_by_text("Normalizing flow, VAE and KDE").click()
+    page.wait_for_url("**/lab.html?page=making")
+    expect(page).to_have_title(re.compile("Normalizing flow, VAE and KDE"))
 
 
 def test_a_lab_is_saved_as_a_video(page, address):  # noqa: F811
@@ -237,31 +237,23 @@ def test_a_lab_is_saved_as_a_video(page, address):  # noqa: F811
 @pytest.mark.parametrize(
     "lab",
     [
-        "digits",
-        "world",
         "dimensions",
         "astray",
         "family",
         "law",
         "energy",
         "flow",
-        "balance",
         "doubt",
         "operator",
         "chaos",
         "twice",
         "offspring",
-        "ants",
         "swarms",
         "zoo",
-        "genes",
-        "together",
         "formula",
         "growing",
         "front",
         "newness",
-        "arms",
-        "rules",
         "forgetting",
         "fooled",
         "pruning",

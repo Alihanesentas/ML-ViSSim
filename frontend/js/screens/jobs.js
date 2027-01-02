@@ -5,17 +5,16 @@ export const JOBS = {
   "Validation": ["predictions", "checks", "compare", "ready", "interval", "search", "experiments", "twice"],
   "Data": ["table", "data", "draw"],
   "Regression": ["finder", "curves", "formula"],
-  "Classification": ["borders", "digits", "asking", "ties"],
+  "Classification": ["borders", "asking", "ties"],
   "Clustering": ["groups", "clusters", "nearness"],
   "Outlier detection": ["odd", "unusual"],
-  "Dimensionality reduction": ["dimensions", "alike", "meaning", "tables"],
+  "Dimensionality reduction": ["dimensions", "alike", "tables"],
   "Time series": ["forecast", "tracking", "chaos", "memory"],
   "Differential equations": ["equation", "physics", "astray", "family", "doubt", "operator", "law", "energy"],
-  "Optimization": ["index", "race", "side", "front", "ants", "swarms", "offspring", "genes", "zoo"],
+  "Optimization": ["index", "race", "side", "front", "swarms", "offspring", "zoo"],
   "Generation and sampling": ["diffusion", "gan", "making", "sampling"],
-  "Neural networks": ["network", "attention", "flow", "patterns", "quick", "teacher", "forgetting", "fooled", "pruning"],
-  "Reinforcement learning": ["maze", "world", "balance", "bandits"],
-  "Evolution and swarms": ["growing", "newness", "arms", "rules", "together"],
+  "Neural networks": ["network", "flow", "quick", "teacher", "forgetting", "fooled", "pruning"],
+  "Evolution and swarms": ["growing", "newness"],
 };
 /** These are open at the beginning. */
 export const FIRST = ["Model", "Validation", "Data"];

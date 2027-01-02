@@ -99,47 +99,6 @@ def gru(given):
     return [said, states, *with_slopes(F.mse_loss(said, plain(y)), *values)]
 
 
-def transformer(given):
-    answers = []
-    for parts, words, asked, network in given:
-        p = {name: free(part) for name, part in parts.items()}
-
-        def even(x, name, p=p):
-            return F.layer_norm(x, (16,), p[name][0], p[name][1], 1e-5)
-
-        def full(x, name, p=p):
-            return F.linear(x, p[name][:-1].T, p[name][-1])
-
-        z = p["symbols"][torch.tensor(words[:, :-1])] + p["places"][:12]
-        for k in range(2):
-            asks = (even(z, f"even {k}") @ p[f"ask {k}"]).reshape(4, 12, 3, 2, 8)
-            seen = F.scaled_dot_product_attention(*asks.permute(2, 0, 3, 1, 4), is_causal=True)
-            z = z + seen.transpose(1, 2).reshape(4, 12, 16) @ p[f"tell {k}"]
-            if network:
-                z = z + full(F.relu(full(even(z, f"even network {k}"), f"in {k}")), f"out {k}")
-        said = even(z, "even end") @ p["read"]
-        loss = F.cross_entropy(said[torch.tensor(asked)], torch.tensor(words[:, 1:][asked]))
-        slopes = with_slopes(loss, *p.values())
-        answers += [loss[None], said, *slopes]
-    return answers
-
-
-def digits(given):
-    answers = []
-    for kind, x, y, values in given:
-        x, values = plain(x), [free(one) for one in values]
-        if kind == "Convolution":
-            maps, shift, *values = values
-            seen = F.conv2d(x.reshape(-1, 1, 8, 8), maps.T.reshape(4, 1, 3, 3), shift, padding=1)
-            x = F.max_pool2d(F.relu(seen), 2).permute(0, 2, 3, 1).flatten(1)
-            said = tables(values, x)
-            values = [maps, shift, *values]
-        else:
-            said = tables(values, x)
-        answers += [said, *with_slopes(F.cross_entropy(said, torch.tensor(y)), *values)]
-    return answers
-
-
 def flat(given):
     shapes, w, x, y = given
     w, x = free(w), free(x)
@@ -294,15 +253,6 @@ def maml(given):
     return [torch.stack(after), torch.stack(through)]
 
 
-def words(given):
-    word, near, others = given = [free(one) for one in given]
-    known = F.logsigmoid((word * near).sum(1))
-    strange = F.logsigmoid(-torch.einsum("ik,ijk->ij", word, others)).sum(1)
-    loss = -(known + strange)
-    slopes = with_slopes(loss.sum(), *given)
-    return [loss.mean()[None], *slopes]
-
-
 def ties(given):
     tied, kind, first, second = given
     first, second, many = free(first), free(second), plain(tied).sum(1) ** -0.5
@@ -310,13 +260,6 @@ def ties(given):
     said = smooth @ torch.tanh(smooth @ first) @ second
     slopes = with_slopes(F.cross_entropy(said, torch.tensor(kind)), first, second)
     return [F.log_softmax(said, 1), *slopes]
-
-
-def ppo(given):
-    new, old, better = free(given[0]), plain(given[1]), plain(given[2])
-    ratio = torch.exp(new - old)
-    loss = -torch.min(ratio * better, torch.clamp(ratio, 0.8, 1.2) * better).mean()
-    return [loss[None], *with_slopes(loss, new)]
 
 
 def equations(given):

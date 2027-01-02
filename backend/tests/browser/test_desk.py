@@ -119,7 +119,7 @@ def test_an_old_address_opens_its_page_in_the_lab(lab, old, title):
     expect(page.locator("#screens .screen.full h2")).to_have_text(title)
 
 
-@pytest.mark.parametrize("old", ["maze.html", "lab.html?page=chaos", "index.html"])
+@pytest.mark.parametrize("old", ["race.html", "lab.html?page=chaos", "index.html"])
 def test_a_page_without_use_for_a_table_stays_a_page(lab, old):
     page = lab(old)
     expect(page.locator("#time")).to_be_visible()
