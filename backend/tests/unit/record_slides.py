@@ -176,7 +176,8 @@ def floats(text) -> np.ndarray:
 
 def spring_start() -> dict:
     """What the page needs to train both networks again: first weights and places of the law."""
-    own, ((low, high),) = SPRING["network"], [(one["low"], one["high"]) for one in SPRING["columns"]]
+    own, (time,) = SPRING["network"], SPRING["columns"]
+    low, high = time["low"], time["high"]
     (begin,) = np.random.default_rng([own["seed"], 7]).uniform(size=1)
     places = low + (high - low) * ((begin + STRIDES[1][0] * np.arange(LAW_POINTS)) % 1)
     net = Network(1, own["neurons"], own["layers"], 1)

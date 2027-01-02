@@ -20,7 +20,7 @@ LOADED = """
 # Something in a picture that can be taken: the first place where the pointer shows it.
 HANDLE = """(k) => {
     const frame = document.querySelectorAll(".picture")[k], box = frame.getBoundingClientRect();
-    for (let y = 0.25; y < 0.9; y += 0.01) for (let x = 0.2; x < 0.9; x += 0.01) {
+    for (let y = 0.25; y < 0.9; y += 0.01) for (let x = 0.94; x > 0.1; x -= 0.01) {
         const at = { clientX: box.left + x * box.width, clientY: box.top + y * box.height };
         frame.dispatchEvent(new PointerEvent("pointermove", { ...at, pointerType: "mouse" }));
         if (frame.hasAttribute("data-over")) return [at.clientX, at.clientY];
@@ -36,6 +36,14 @@ def middle(page, part, right=0.0, down=0.0):
     """A place of a picture, so many parts of its size away from its middle."""
     box = page.locator(".picture").nth(part).bounding_box()
     return box["x"] + box["width"] * (0.5 + right), box["y"] + box["height"] * (0.5 + down)
+
+
+def choose(page, part):
+    """Goes to a slide. The centres that can be dragged belong to k-means."""
+    go(page, part)
+    if part == CLUSTERS:
+        page.locator("input[value=means] + span").click()
+        page.wait_for_timeout(200)
 
 
 def drawn(page, part):
@@ -161,12 +169,13 @@ def test_both_methods_start_where_the_surface_is_pressed(open_at, size):  # noqa
 @pytest.mark.parametrize("part", DRAGS)
 def test_a_thing_is_dragged_and_the_result_follows(open_at, part):  # noqa: F811
     page = open_at("desk")
-    go(page, part)
+    choose(page, part)
+    page.mouse.move(3, 300)
     before, told = drawn(page, part), page.locator("#told").inner_text()
     x, y = page.evaluate(HANDLE, part)
     page.mouse.move(x, y)
     page.mouse.down()
-    page.mouse.move(x + 70, y + 60, steps=6)
+    page.mouse.move(x - 70, y + 60, steps=6)
     held = drawn(page, part)
     page.mouse.up()
     expect(reset_of(page, part)).to_be_visible()
@@ -187,7 +196,8 @@ def test_a_digit_shows_its_nearest_ones(open_at):  # noqa: F811
     before = drawn(page, DIGITS)
     place = page.evaluate(
         """(k) => {
-            const canvas = document.querySelectorAll(".picture canvas")[k], { width, height } = canvas;
+            const canvas = document.querySelectorAll(".picture")[k].querySelector("canvas");
+            const { width, height } = canvas;
             const all = canvas.getContext("2d").getImageData(0, 0, width, height).data;
             const box = canvas.getBoundingClientRect();
             for (let n = Math.floor(height / 2) * width; n < width * height; n++)
@@ -223,19 +233,17 @@ def finger(page, *places, rest=0):
 
 @pytest.mark.parametrize("part", DRAGS)
 def test_a_finger_takes_a_thing_but_a_swipe_turns_the_slide(open_at, part):  # noqa: F811
-    page = open_at("phone", "no-preference")
-    go(page, part)
-    page.locator("#play").tap()  # so that nothing moves by itself
+    page = open_at("phone")
+    choose(page, part)
     x, y = page.evaluate(HANDLE, part)
     # Sideways over the same thing: the next slide.
-    way = -1 if x > 200 else 1
-    finger(page, (x, y), (x + way * 190, y))
-    rests(page, part - way)
+    finger(page, (x, y), (10, y))
+    rests(page, part + 1)
     expect(reset_of(page, part)).to_be_hidden()
     go(page, part)
     page.wait_for_timeout(300)
     x, y = page.evaluate(HANDLE, part)
-    finger(page, (x, y), (x + 4, y + 70))
+    finger(page, (x, y), (x - 4, y + 70))
     expect(reset_of(page, part)).to_be_visible()
     rests(page, part)
     # After a short rest the thing also goes sideways.
@@ -243,7 +251,7 @@ def test_a_finger_takes_a_thing_but_a_swipe_turns_the_slide(open_at, part):  # n
     expect(reset_of(page, part)).to_be_hidden()
     page.wait_for_timeout(300)
     x, y = page.evaluate(HANDLE, part)
-    finger(page, (x, y), (x + way * 120, y), rest=260)
+    finger(page, (x, y), (x - 120, y), rest=260)
     expect(reset_of(page, part)).to_be_visible()
     rests(page, part)
 
@@ -270,7 +278,7 @@ def test_a_turned_picture_takes_points_too(open_at):  # noqa: F811
 
 
 def test_every_picture_says_what_can_be_done(open_at):  # noqa: F811
-    words = ["Click a place", "Drag a point", "Click to add", "Drag a centre", "Point at a digit"]
+    words = ["Click a place", "Drag the points", "Click to add", "Click to add points", "Point at a digit"]
     words += ["Drag a measurement", "Point at a dot", "Click to drop", "Drag a city"]
     page = open_at("desk")
     for part, said in enumerate(words):

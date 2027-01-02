@@ -7,12 +7,13 @@ import { MODELS, rowsOf } from "../models.js";
 import { axes, between, flat, ink, inside, line } from "../picture.js";
 
 const REACH = 3.1, HIGH = 3;
+const BESIDE = 0.5; // so far to both sides the other points come along
 
-export const hold = { up: "y", height: "Behind it: every step before, in the colour of its cost", does: "Drag a point, the curve follows", taps: "Hold a point and move it" };
+export const hold = { up: "y", height: "Behind it: every step before, in the colour of its cost", does: "Drag the points, the curve follows", taps: "Hold a point and move it" };
 
 export default async function formula({ frame, data, chosen, redraw, show, replay, view }) {
   const sine = await data("sine"), kept = rowsOf(sine, "clean", "t"), sheet = flat(frame, redraw, view);
-  let model = chosen(), step = 0, rows = kept, runs = {}, spots = [], seen = null, now = 0;
+  let model = chosen(), step = 0, rows = kept, runs = {}, spots = [], seen = null, now = 0, held = null;
   const first = () => sine.bench[`clean ${model} squared`];
   // Once a point has been moved, the swarm of the lab runs here: from the same start, with as many steps.
   const run = () => (rows === kept ? first() : (runs[model] ??= swarm(rows, model, MODELS[model].predict, first().path[0], first().path.length - 1)));
@@ -22,10 +23,14 @@ export default async function formula({ frame, data, chosen, redraw, show, repla
     move(k, x, y) {
       const place = placeOf(seen, x, y, now);
       if (!place) return;
-      moved(rows.map((row, n) => (n === k ? [inside(place[0], -REACH, REACH), inside(place[1], -HIGH, HIGH)] : row)));
+      // The points beside it come along, the less the further away they are. One alone would hardly bend the curve.
+      held ??= rows;
+      const [x0, y0] = held[k];
+      moved(held.map(([a, b]) => { const much = Math.exp(-(((a - x0) / BESIDE) ** 2)); return [inside(a + much * (place[0] - x0), -REACH, REACH), inside(b + much * (place[1] - y0), -HIGH, HIGH)]; }));
       view.changed(() => { moved(kept); replay(); });
       show();
     },
+    drop() { held = null; },
   });
   // Most of it happens in the first steps, so these have more of the time.
   const timeOf = (part) => (run().path.length - 1) * part ** 2.2;

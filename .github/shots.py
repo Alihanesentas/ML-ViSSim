@@ -17,7 +17,7 @@ def swipe(page, far, ms=12, hold=False, steps=12):
     if hold: return lambda: f("touchEnd")
     f("touchEnd"); c.detach()
 def keep(name, page, q=82):
-    im = Image.open(io.BytesIO(page.screenshot())).convert("RGB"); out = io.BytesIO(); im.save(out, "WEBP", quality=q); put(name + ".webp", out.getvalue())
+    im = Image.open(io.BytesIO(page.screenshot(timeout=60000))).convert("RGB"); out = io.BytesIO(); im.save(out, "WEBP", quality=q); put(name + ".webp", out.getvalue())
 LOOK = """() => { const s = document.querySelectorAll('.slide')[document.body.dataset.part - 1], w = s.querySelector('.words'), p = s.querySelector('.picture');
  return `part ${document.body.dataset.part} words ${w.scrollHeight}/${w.clientHeight} top ${Math.round(w.getBoundingClientRect().top)} picture ${p.clientWidth}x${p.clientHeight} wide ${document.documentElement.scrollWidth} told "${document.getElementById('told').textContent}"`; }"""
 with sync_playwright() as p:
@@ -86,9 +86,9 @@ with sync_playwright() as p:
                 if k == 2: g.wait_for_timeout(400); keep(n + "-a", g); press(*spot(k, .2, -.1))
                 g.wait_for_timeout(2600); keep(n + "-b", g); tell(k); g.wait_for_timeout(6500); keep(n + "-c", g); tell(k)
             if k == 1: drag(k, 20, -120 if small else -190, n)
-            if k == 3: drag(k, 90, -60, n + "d")
+            if k == 3: g.locator("input[value=means] + span").click(); drag(k, -90, 60, n + "d")
             if k == 5: drag(k, 0, 90, n)
-            if k == 8: drag(k, -80, 60, n)
+            if k == 8: drag(k, -80, -60, n)
             if k in (4, 6):
                 g.wait_for_timeout(9000); b_ = spot(k, .08, .12)
                 for dx in range(0, 200, 7):
@@ -96,6 +96,14 @@ with sync_playwright() as p:
                     if k == 4 or dx > 60: break
                 g.wait_for_timeout(200); keep(n, g); tell(k)
             if k in (1, 3, 5, 8): g.wait_for_timeout(2500); keep(n + "-e", g); tell(k); g.wait_for_timeout(5500); keep(n + "-f", g); tell(k)
+    elif what == "hit":
+        g = open_(1440, 900)
+        print("CHECK hit", g.evaluate("""async () => { const T = await import('three'); window.log = [];
+          const old = T.Raycaster.prototype.intersectObject; T.Raycaster.prototype.intersectObject = function (o, ...r) { const a = old.call(this, o, ...r); log.push(['ray', this.ray.origin.toArray(), this.ray.direction.toArray(), a.length, o.type, o.geometry?.attributes?.position?.count]); return a; };
+          const f = document.querySelector('.picture'); for (const n of ['pointerdown', 'pointerup', 'pointercancel']) f.addEventListener(n, (e) => log.push([n, e.timeStamp, e.button, e.target.className]), true);
+          f.querySelector('canvas').addEventListener('dblclick', (e) => log.push(['dbl', e.clientX, e.clientY])); return 1; }"""))
+        b_ = g.locator(".picture").nth(0).bounding_box(); g.mouse.click(b_["x"] + b_["width"] * .38, b_["y"] + b_["height"] * .6); g.wait_for_timeout(800)
+        print("CHECK hit", g.evaluate("JSON.stringify(log)")); print("CHECK hit", g.locator("#told").inner_text())
     elif what == "why":
         g = open_(412, 780, motion="no-preference", touch=True, sharp=2.6); c = g.context.new_cdp_session(g); c.send("Emulation.setCPUThrottlingRate", {"rate": 4}); c.send("Profiler.enable")
         for k in range(1, 5): swipe(g, 250); g.wait_for_timeout(900)

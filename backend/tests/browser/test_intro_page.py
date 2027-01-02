@@ -220,6 +220,10 @@ def test_a_picture_is_turned_and_brought_nearer(open_at, part):
     front = page.evaluate(DRAWN, part)
     expect(back).to_be_hidden()
     page.mouse.move(x, y)
+    # Where nothing lies that could be taken.
+    while page.locator(".picture").nth(part).get_attribute("data-over") is not None:
+        x += 9
+        page.mouse.move(x, y)
     page.mouse.down()
     page.mouse.move(x + 90, y + 20, steps=5)
     page.mouse.up()
