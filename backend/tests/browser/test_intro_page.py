@@ -206,7 +206,7 @@ LIVE = [0, 1, 2, 3, 4, 5, 7, 8]
 
 
 def drawn_anew(page, part, *before):
-    """The picture, as soon as it is none of those before. A slow machine draws it a little later."""
+    """The picture, as soon as it is none of those before. A slow machine draws it later."""
     page.wait_for_function(f"([k, old]) => !old.includes(({DRAWN})(k))", arg=[part, before])
     return page.evaluate(DRAWN, part)
 
