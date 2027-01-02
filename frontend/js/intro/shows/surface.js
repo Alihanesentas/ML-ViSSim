@@ -54,7 +54,7 @@ export default async function surface({ frame, data, chosen, redraw, renew, view
 
   return {
     seconds: 8, steps: STEPS,
-    hint: matchMedia("(hover: none)").matches ? "Tap to set the start, or drag it." : "Click to set the start, or drag it.",
+    hint: "Click to set the start, or drag it.",
     at(part) {
       time = part * STEPS;
       if (Math.abs(time - Math.round(time)) < 1e-6) time = Math.round(time);

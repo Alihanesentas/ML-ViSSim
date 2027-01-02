@@ -13,8 +13,11 @@ const WIDE = 50; // from this ratio on the colours follow the powers of ten, as 
 const NARROW = matchMedia("(max-width: 760px), (max-width: 1000px) and (orientation: portrait), (max-height: 480px) and (orientation: landscape)");
 const idle = () => new Promise((go) => (globalThis.requestIdleCallback ? requestIdleCallback(go, { timeout: 120 }) : setTimeout(go, 24)));
 
-/** A formula as it is printed: single letters lean, and the names of functions stand upright. */
-const printed = (text) => text.split(/(?<!\p{L})(\p{L})(?!\p{L})/u).map((part, k) => (k % 2 ? element("i", {}, part) : part));
+/** Single letters lean, and the names of functions stand upright. */
+const leaning = (text) => text.split(/(?<!\p{L})(\p{L})(?!\p{L})/u).map((part, k) => (k % 2 ? element("i", {}, part) : part));
+/** A formula as it is printed. The fonts have no small letters that stand low, so these are written as what they are. */
+const LOW = { ᵢ: "i", ⱼ: "j" };
+const printed = (text) => text.split(/([ᵢⱼ]+)/).flatMap((part, k) => (k % 2 ? element("sub", {}, element("i", {}, [...part].map((one) => LOW[one]).join(""))) : leaning(part)));
 
 /** A depth from 0 (red, the worst) to 1 (violet) for every outcome, and null where the run diverges. */
 function depthsOf(found) {

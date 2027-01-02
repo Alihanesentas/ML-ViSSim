@@ -32,7 +32,7 @@ export class View {
     Object.assign(this, { host, up, onmove, height, now: { ...HOME }, goal: { ...HOME }, touched: false });
     this.ways = directions(up, this.now);
     this.back = element("button", { type: "button", class: "back", "aria-label": "Front view", hidden: true, onclick: () => this.home() }, "Front view");
-    const fingers = matchMedia("(hover: none)").matches, turns = up ? "turn" : "move";
+    const fingers = (this.fingers = matchMedia("(hover: none)").matches), turns = up ? "turn" : "move";
     this.how = fingers ? `Two fingers ${turns} and zoom` : `Drag to ${turns}, scroll to zoom`;
     this.hint = element("span", {}, this.how);
     this.middle = null; // of the picture, if it is not that of its frame
@@ -101,8 +101,13 @@ export class View {
     const { clientWidth: wide, clientHeight: high } = this.host, { goal } = this, most = { x: wide / 2, y: high / 2, z: Math.min(wide, high) / 2 };
     ["x", "y", "z"].forEach((axis, k) => { goal[axis] = clamp(goal[axis] + right[k] * x + up[k] * y, -most[axis], most[axis]); });
   }
-  /** Says what else can be done with the picture. */
-  invite(hint) { this.how = `${hint} ${this.how}`; this.hint.title = this.how; this.#say(); }
+  /** Says what else can be done with the picture. One clicks with a mouse, and taps with a finger. */
+  invite(hint) {
+    const said = this.fingers ? hint.replace(/click/gi, (one) => (one === "Click" ? "Tap" : "tap")) : hint;
+    this.how = `${said} ${this.how}`;
+    this.hint.title = this.how;
+    this.#say();
+  }
   /** Says what the heights stand for. */
   tell(height) { this.height = height; this.#say(); }
   #say() { const { goal } = this; this.hint.textContent = this.height && (goal.turn || goal.tilt) ? this.height : this.how; }

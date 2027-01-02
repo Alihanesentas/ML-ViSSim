@@ -276,7 +276,7 @@ export default async function clusters({ frame, data, chosen, redraw, renew, vie
   view?.tell(HEIGHTS[method]);
   return {
     get seconds() { return hand ? Infinity : 7; }, // The time stands while something is held.
-    hint: "Drag a point or a centre, click to add a point.",
+    hint: "Drag points or centres, click to add.",
     choose(one) { method = one; before = null; fresh(); view?.tell(HEIGHTS[one]); },
     get steps() { return last(); },
     at(part) {

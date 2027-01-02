@@ -5,7 +5,7 @@ import { along, between as amid, drawn, FULL, nearest, ties, vote } from "../liv
 import { between, cage, flat, gentle, GROUPS, ink, inside, line, rgb, spaceOf, unpacked } from "../picture.js";
 import { Pad } from "./digits-pad.js";
 
-const SIDE = 8, PIXELS = SIDE * SIDE, ROW = 25, NEAR = 5, MOST = 15, TERMS = 2;
+const SIDE = 8, CELL = SIDE + 2, PIXELS = SIDE * SIDE, ROW = 25, NEAR = 5, MOST = 15, TERMS = 2;
 const BEGINS = 0.38, LASTS = 0.58; // the part of the time in which UMAP moves the digits
 const SETTLES = 0.06; // and the part of this way after which a new digit lies between its neighbours
 const LARGE = 64, REACH = 16, BESIDE = 44; // pixels: of a digit that is pointed at, around the pointer, and from a place to its picture
@@ -84,12 +84,12 @@ export default async function digits({ frame, data, chosen, redraw, renew, view 
     pen.putImageData(image, 0, 0);
     return one;
   }
-  /** All digits side by side on one small canvas, each in the colour of its number. */
+  /** All digits side by side on one small canvas, each in the colour of its number. Without an empty border each would take on the colours of the next one. */
   function look() {
-    sprites = Object.assign(document.createElement("canvas"), { width: SIDE * ROW, height: SIDE * Math.ceil(count / ROW) });
+    sprites = Object.assign(document.createElement("canvas"), { width: CELL * ROW, height: CELL * Math.ceil(count / ROW) });
     const pen = sprites.getContext("2d"), image = pen.createImageData(sprites.width, sprites.height), tones = GROUPS.map(rgb);
     for (let n = 0; n < count; n++) for (let p = 0; p < PIXELS; p++) {
-      const pair = pixels[(PIXELS * n + p) >> 1], much = p % 2 ? pair & 15 : pair >> 4, x = (n % ROW) * SIDE + (p % SIDE), y = Math.floor(n / ROW) * SIDE + Math.floor(p / SIDE), at = 4 * (y * sprites.width + x);
+      const pair = pixels[(PIXELS * n + p) >> 1], much = p % 2 ? pair & 15 : pair >> 4, x = (n % ROW) * CELL + 1 + (p % SIDE), y = Math.floor(n / ROW) * CELL + 1 + Math.floor(p / SIDE), at = 4 * (y * sprites.width + x);
       image.data.set([...tones[+digit[n]], much * 17], at);
     }
     pen.putImageData(image, 0, 0);
@@ -128,7 +128,7 @@ export default async function digits({ frame, data, chosen, redraw, renew, view 
     for (const [n, a, b] of spots) { const d = (a - x) ** 2 + (b - y) ** 2; if (d < far) [best, far] = [n, d]; }
     return best;
   };
-  const shape = (pen, n, x, y, size) => pen.drawImage(sprites, (n % ROW) * SIDE, Math.floor(n / ROW) * SIDE, SIDE, SIDE, x - size / 2, y - size / 2, size, size);
+  const shape = (pen, n, x, y, size) => { const all = (size * CELL) / SIDE; pen.drawImage(sprites, (n % ROW) * CELL, Math.floor(n / ROW) * CELL, CELL, CELL, x - all / 2, y - all / 2, all, all); };
   /** The 8 × 8 pixels of a digit beside its dot, as large as they can be told apart. */
   function closeUp(pen, n, x, y) {
     const right = x + 18 + LARGE < sheet.wide - pad.room(frame).right, a = right ? x + 18 : x - 18 - LARGE, b = inside(y - LARGE / 2, sheet.top + 2, sheet.high - LARGE - 20);

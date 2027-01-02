@@ -82,6 +82,7 @@ main#deck:not(#none) { position: absolute; inset: 0 0 var(--foot); display: flex
 .sum .line:is(:hover, :focus-visible) { background: var(--field); }
 .sum .of { font: 16px/1.25 var(--large); }
 .sum .of i { font-style: italic; }
+.sum sub { font-size: 0.68em; line-height: 0; vertical-align: -0.28em; }
 .sum .said { font-size: 15px; }
 .sum b { font-weight: 500; font-size: 15px; font-variant-numeric: tabular-nums; }
 .sum small { grid-column: 1 / -1; color: var(--soft); font-size: 13px; line-height: 1.2; font-variant-numeric: tabular-nums; }
