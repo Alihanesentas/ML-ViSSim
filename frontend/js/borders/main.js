@@ -13,6 +13,7 @@ import { fits, row } from "../core/planform.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { showCourse } from "../core/course.js";
 import { readPlaces } from "../core/paper.js";
+import { connectPast, pale } from "../core/past.js";
 import { plot } from "../core/plot.js";
 import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
@@ -58,6 +59,8 @@ const CLASSES = ["orange", "blue"];
 const state = { plan: structuredClone({ ...USUAL, ...FIRST }), choices: null, run: null, frame: 0, playing: false, cross: null, over: null };
 const plane = new BorderPlane($("plane"));
 
+let past;
+
 // ---- One training
 
 /** Asks the backend for all steps with the present settings, then shows them. */
@@ -98,9 +101,10 @@ function take(answer, plan) {
     if (method === "gradient") run.sizeAt = (k, i) => (run.test[i] || !k ? 1 : 0.5 + 1.3 * Math.sqrt(run.weightAt(k, i)));
   }
   state.run = run;
+  past.note(plan, { end: answer ? `test accuracy ${percent(run.frames.at(-1).test)}` : "", run });
   $("time").max = Math.max(run.count - 1, 1);
   const wrong = (key) => (run.frames ?? []).map((frame) => (frame[key] === null ? NaN : 1 - frame[key]));
-  showCourse($("time"), [wrong("train"), wrong("test")], { what: "the share of wrong training points above, and of wrong test points below it" });
+  showCourse($("time"), [wrong("train"), wrong("test")], { what: "the share of wrong training points above, and of wrong test points below it", names: ["training error", "test error"], held: 1, steps: run.frames?.map((f) => f.step) });
 }
 
 function remember() {
@@ -196,9 +200,9 @@ function drawCharts(k) {
 }
 
 function drawProgress(run, k) {
-  const frames = run.frames ?? [], line = (key, name, color) => ({ name, color, points: frames.filter((f) => f[key] !== null).map((f) => [f.step, 100 * f[key]]) });
-  const lines = [line("train", "training points", "var(--run-5)"), line("test", "test", "var(--run-3)")].filter((l) => l.points.length);
-  plot($("progress"), { x: { title: "Step", range: [0, Math.max(run.steps ?? 1, 1)] }, y: { title: "Accuracy in %" }, lines, dots: frames.length <= 60 ? lines.map(({ points, color }) => ({ points, color, radius: 2.5 })) : [], cursor: frames[k]?.step ?? 0, tooltip: true, legend: true });
+  const linesOf = (frames = []) => [["train", "training points", "var(--run-5)"], ["test", "test", "var(--run-3)"]].map(([key, name, color]) => ({ name, color, points: frames.filter((f) => f[key] !== null).map((f) => [f.step, 100 * f[key]]) })).filter((l) => l.points.length);
+  const frames = run.frames ?? [], lines = linesOf(frames), before = pale(linesOf(past.before()?.frames), lines, { last: Math.max(run.steps ?? 1, 1) });
+  plot($("progress"), { x: { title: "Step", range: [0, Math.max(run.steps ?? 1, 1)] }, y: { title: "Accuracy in %" }, lines: [...before, ...lines], dots: frames.length <= 60 ? lines.map(({ points, color }) => ({ points, color, radius: 2.5 })) : [], cursor: frames[k]?.step ?? 0, tooltip: true, legend: true });
 }
 
 function redraw() {
@@ -386,6 +390,7 @@ function connect() {
   });
   $("clear").addEventListener("click", () => adopt({ added: [] }));
   connectPlayer({ state, play, setFrame });
+  past = connectPast({ back: (plan) => adopt(plan) });
   filmButton($("film"), filmOf, say);
   onTheme(() => { forget(); redraw(); });
   connectTabs(() => { redraw(); remember(); });

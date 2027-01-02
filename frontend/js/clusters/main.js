@@ -14,6 +14,7 @@ import { fits, row } from "../core/planform.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { showCourse } from "../core/course.js";
 import { readPlaces } from "../core/paper.js";
+import { connectPast, pale } from "../core/past.js";
 import { plot } from "../core/plot.js";
 import { tell } from "../core/told.js";
 import { offerTour } from "../core/tour.js";
@@ -46,7 +47,7 @@ const METHODS = {
 
 const state = { plan: structuredClone({ ...USUAL, ...FIRST }), choices: null, run: null, frame: 0, playing: false, only: undefined, cross: null };
 const plane = new Plane($("plane"));
-let space = null;
+let space = null, past;
 
 // ---- One search
 
@@ -85,13 +86,16 @@ function take(answer, plan) {
   const { method: before } = state.run ?? {};
   state.run = run;
   $("time").max = Math.max(run.count - 1, 1);
+  past.note(plan, { end: endOf(run), run });
   if (before !== run.method) $("groups").replaceChildren();
   const score = run.frames?.map((frame) => frame.score);
-  if (run.method === "means") showCourse($("time"), [score], { what: "the inertia" });
-  else if (run.method === "mixture") showCourse($("time"), [score.map((value) => -value)], { what: "the negative log-likelihood" });
-  else if (run.method === "density") showCourse($("time"), [[run.points.length, ...assigned(run).map((count) => run.points.length - count)]], { what: "the number of points without a cluster" });
+  if (run.method === "means") showCourse($("time"), [score], { what: "the inertia", names: ["inertia"] });
+  else if (run.method === "mixture") showCourse($("time"), [score.map((value) => -value)], { what: "the negative log-likelihood", names: ["negative log-likelihood"] });
+  else if (run.method === "density") showCourse($("time"), [[run.points.length, ...assigned(run).map((count) => run.points.length - count)]], { what: "the number of points without a cluster", names: ["number of points without a cluster"] });
   else showCourse($("time"), []);
 }
+
+const endOf = (run) => ({ means: () => `inertia ${short(run.frames.at(-1).score)}`, mixture: () => `log-likelihood ${short(run.frames.at(-1).score)}`, density: () => `${run.groups} clusters`, none: () => "" })[run.method]();
 
 /** How many points DBSCAN has put into a cluster after every step. */
 function assigned(run) {
@@ -239,8 +243,10 @@ function drawProgress(run, k) {
     density: () => ({ y: { title: "Points assigned to a cluster" }, lines: [line("points", [0, ...assigned(run)])] }),
     none: () => ({ y: { title: "" }, lines: [] }),
   }[run.method]();
+  const old = past.before();
   // Few steps are shown one by one.
   const dots = run.count <= 60 ? spec.lines.map(({ points, color }) => ({ points, color, radius: 2.5 })) : [];
+  if (old?.method === run.method && old.frames) spec.lines.unshift(...pale([line("", old.frames.map((f) => f.score))], spec.lines, { last: x.range[1] }));
   plot($("progress"), { ...spec, x, dots, cursor: k, tooltip: true });
 }
 
@@ -495,6 +501,7 @@ function connect() {
   });
   $("clear").addEventListener("click", () => adopt({ added: [] }));
   connectPlayer({ state, play, setFrame, fly: (key, down) => (!down || inSpace()) && space?.cameras.press(key, down) });
+  past = connectPast({ back: (plan) => adopt(plan) });
   for (const radio of document.getElementsByName("show")) {
     radio.addEventListener("change", () => {
       openView(radio.value);

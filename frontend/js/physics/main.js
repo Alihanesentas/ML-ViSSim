@@ -2,10 +2,12 @@
 import { ApiError, post } from "../core/api.js";
 import { showChecked } from "../core/checked.js";
 import { element, short } from "../core/format.js";
-import { $, clock, connectKeys, connectSteps, connectTabs, floats, grouped, pause, say } from "../core/page.js";
+import { $, clock, connectKeys, connectTabs, floats, grouped, pause, say } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { amount, fine, whole } from "../core/planform.js";
 import { showCourse } from "../core/course.js";
+import { connectPast } from "../core/past.js";
+import { connectTime } from "../core/travel.js";
 import { plot } from "../core/plot.js";
 import { slider } from "../core/slider.js";
 import { tell } from "../core/told.js";
@@ -38,7 +40,7 @@ function body() {
   };
 }
 
-let turn = 0;
+let turn = 0, past;
 /** `anew` makes the loss again from the text. Otherwise the terms stay as they are on the page. */
 async function update({ anew = false, wait = 0, then } = {}) {
   const mine = ++turn;
@@ -111,6 +113,7 @@ function show(result) {
   $("shown").hidden = unknowns.length < 2;
   $("shown").replaceChildren(...unknowns.map((name) => element("option", { value: name, selected: name === result.shown }, `Show ${name}`)));
   for (const id of ["stage", "facts", "record"]) { $(id).inert = false; $(id).classList.remove("old"); }
+  past.note(inShort(), { end: `mean error ${short(meanOf((result.methods.find(({ name }) => name === "physics") ?? result.methods.at(-1)).off.at(-1)), 3)}`, beside: state.plan.data.kind === "table" ? state.table : null });
   $("time").max = result.frames.length - 1;
   const wide = result.axes.length > 1;
   $("lines").toggleAttribute("hidden", wide);
@@ -125,11 +128,36 @@ function show(result) {
   showRun();
 }
 
+const meanOf = (off) => { const there = off[kindOf(off)].filter((v) => v !== null); return there.reduce((sum, v) => sum + v, 0) / there.length; };
+
 /** The bar has a strip for every method that is shown. */
 function showRun() {
   const shown = state.result.methods.filter(({ name }) => state.shown.has(name));
-  const mean = (off) => { const there = off[kindOf(off)].filter((v) => v !== null); return there.reduce((sum, v) => sum + v, 0) / there.length; };
-  showCourse($("time"), shown.map(({ off }) => off.map(mean)), { what: `the mean error of ${shown.map(({ name }) => LABELS[name]).join(", below it ")}` });
+  showCourse($("time"), shown.map(({ off }) => off.map(meanOf)), { what: `the mean error of ${shown.map(({ name }) => LABELS[name]).join(", below it ")}`,
+    names: shown.map(({ name }) => `mean error of “${LABELS[name]}”`), steps: state.result.frames });
+}
+
+/** An earlier experiment: its equations are read first, and then its own terms and ranges take the place of the suggested ones. */
+async function putBack(plan, table) {
+  const mine = ++turn;
+  play(false);
+  stop();
+  $("example").value = "";
+  $("example-text").textContent = "";
+  Object.assign(state, { plan: structuredClone(plan), table });
+  document.body.setAttribute("aria-busy", "true");
+  try {
+    await setUp(mine);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return say(error.message);
+  }
+  if (mine !== turn) return;
+  update.anew = false;
+  state.plan = plan;
+  showForm();
+  showRoles();
+  return update();
 }
 
 function build() {
@@ -250,7 +278,7 @@ function drawCurves(at) {
 
 const run = clock((passed) => {
   const last = state.result.frames.length - 1;
-  setFrame(state.frame + (passed * last) / LASTS);
+  setFrame(state.frame + (passed * last * Number($("speed").value)) / LASTS);
   if (state.frame >= last) state.playing = false;
   return state.playing;
 });
@@ -378,9 +406,19 @@ function askForGain() {
 
 // ---- The address keeps everything but a table
 
+/** The plan without what the backend adds to it. */
+const inShort = () => ({ ...state.plan, terms: state.plan.terms?.map(({ name, equation, weight, points, own }) => ({ name, equation, weight, points, own })) });
+
 function remember() {
-  const { plan } = state;
-  history.replaceState(null, "", plan.data.kind === "table" ? location.pathname : `#${encodeURIComponent(JSON.stringify({ ...plan, terms: plan.terms?.map(({ name, equation, weight, points, own }) => ({ name, equation, weight, points, own })) }))}`);
+  history.replaceState(null, "", state.plan.data.kind === "table" ? location.pathname : `#${encodeURIComponent(JSON.stringify(inShort()))}`);
+}
+
+/** What was changed about the terms of the loss, which stand in a list. */
+function wordsOf(changes) {
+  const [[name, from, to] = []] = changes;
+  if (changes.length !== 1 || name !== "terms" || !from || !to) return null;
+  if (from.length !== to.length) return `${Math.abs(to.length - from.length)} ${Math.abs(to.length - from.length) === 1 ? "term" : "terms"} ${to.length > from.length ? "added" : "removed"}`;
+  return to.flatMap((one, k) => (one.weight === from[k].weight ? [] : [`Weight of “${one.name}” ${short(from[k].weight)} → ${short(one.weight)}`])).slice(0, 2).join(", ") || null;
 }
 
 const planned = (change) => ({ ...structuredClone(USUAL), ...structuredClone(change), data: { ...USUAL.data, ...structuredClone(change.data ?? {}) }, network: { ...USUAL.network, ...change.network } });
@@ -457,7 +495,8 @@ function connect() {
   $("measure").addEventListener("click", askForGain);
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setFrame(0); });
-  connectSteps(step);
+  connectTime(step, { rate: () => (state.result ? (1000 * (state.result.frames.length - 1) * Number($("speed").value)) / LASTS : 0) });
+  past = connectPast({ back: putBack, words: wordsOf });
   $("time").addEventListener("input", ({ target }) => { play(false); setFrame(target.valueAsNumber); });
   onTheme(() => { redraw(); redrawGain(); });
   connectTabs(() => { redraw(); redrawGain(); });

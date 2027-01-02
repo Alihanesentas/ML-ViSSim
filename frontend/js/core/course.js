@@ -1,5 +1,6 @@
 // The bar of the player as a spectrum of the run: every step has the colour of its cost, as on the surface. Red is the
 // highest value of the run and violet the lowest. Below it stands a ruler with the steps.
+import { momentsOf } from "./moments.js";
 import { cssLight } from "./spectrum.js";
 import { onTheme } from "./theme.js";
 
@@ -31,17 +32,36 @@ export function paintCourse(bar, rows, { what = "", ruler = true } = {}) {
   bar.style.setProperty("--short", ruler && steps / short <= 130 ? `${(100 * short) / steps}%` : "200%");
 }
 
+let told = null;
+/** The one who shows the moments of a run that are worth going to, see `travel.js`. */
+export const onMoments = (show) => { told = show; };
+
+/**
+ * Finds the moments of a run and hands them on, see `moments.js`.
+ * steps: the number of the step at every place, if it is another one than the number of the place
+ * unit: what such a step is called
+ */
+export function showMoments(bar, rows, { places = Math.max(0, ...rows.map((row) => row.length)), steps, unit = "step", scale = scaleOf(rows).f, ...how } = {}) {
+  told?.(bar, rows.length ? momentsOf(rows, { scale, ...how }) : [], { last: Math.max(places - 1, 1), steps, unit });
+}
+
+/** One scale for all rows, which is logarithmic when they span much: the function, the lowest value that it tells apart, and the highest. */
+function scaleOf(rows) {
+  const all = rows.flat().filter(Number.isFinite), high = all.reduce((a, b) => Math.max(a, b), -Infinity), least = all.reduce((a, b) => Math.min(a, b), Infinity);
+  // A gap that has become zero has no logarithm. It is as good as the smallest one that is told apart.
+  const above = Math.max(all.reduce((a, b) => (b > 0 ? Math.min(a, b) : a), Infinity), high * FINEST), powers = least >= 0 && high / above > WIDE, low = powers ? above : least;
+  return { f: powers ? (v) => Math.log(Math.max(v, low)) : (v) => v, low, high };
+}
+
 /**
  * rows: for every strip its values, one for each place of the bar. All strips share one scale.
  * what: what the colour stands for
  * places: how many places the bar has, if some of them are still to come
+ * names, held, steps, unit: for the moments of the run, see `showMoments`
  */
-export function showCourse(bar, rows, { what, places, ruler } = {}) {
-  const kept = rows.filter((row) => row.some(Number.isFinite)), all = kept.flat().filter(Number.isFinite);
-  const high = all.reduce((a, b) => Math.max(a, b), -Infinity), least = all.reduce((a, b) => Math.min(a, b), Infinity);
-  // A gap that has become zero has no logarithm. It is as good as the smallest one that is told apart.
-  const above = Math.max(all.reduce((a, b) => (b > 0 ? Math.min(a, b) : a), Infinity), high * FINEST), powers = least >= 0 && high / above > WIDE;
-  const low = powers ? above : least, f = powers ? (v) => Math.log(Math.max(v, low)) : (v) => v, room = f(high) - f(low) || 1;
+export function showCourse(bar, rows, { what, places, ruler, ...moments } = {}) {
+  const kept = rows.filter((row) => row.some(Number.isFinite)), { f, low, high } = scaleOf(kept), room = f(high) - f(low) || 1;
+  showMoments(bar, rows, { places, scale: f, ...moments });
   paintCourse(bar, kept.map((row) => {
     const last = Math.max((places ?? row.length) - 1, 1);
     return (part) => {

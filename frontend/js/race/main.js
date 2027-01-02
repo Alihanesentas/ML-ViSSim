@@ -4,12 +4,14 @@ import { showChecked } from "../core/checked.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
 import { drawMaps, groundOf, layOut, placeAt } from "./maps.js";
-import { $, clock, connectKeys, connectSteps, connectTabs, floats, say, showAbout, showScores } from "../core/page.js";
+import { $, clock, connectKeys, connectTabs, floats, say, showAbout, showScores } from "../core/page.js";
 import { showPages } from "../core/pages.js";
 import { amount, fine, fits, pick, showForm, whole } from "../core/planform.js";
 import { showCourse } from "../core/course.js";
+import { connectPast } from "../core/past.js";
 import { plot } from "../core/plot.js";
 import { fill } from "../core/slider.js";
+import { connectTime } from "../core/travel.js";
 import { tellStep } from "../core/worked.js";
 import { ENDINGS } from "../surface/state.js";
 import { offerTour } from "../core/tour.js";
@@ -37,6 +39,7 @@ const state = { plan: structuredClone(USUAL), catalog: null, race: null, time: 0
 // ---- The race
 
 const OWN_LOSS = "";
+let past;
 let working = false, again = false, then = null;
 /** Only one race is calculated at a time, and always the newest one next. */
 async function run(next) {
@@ -102,6 +105,7 @@ function settingsOf(algorithm, plan, facts) {
 function show(race) {
   state.race = race;
   state.plan.start = [...race.start];
+  past.note(state.plan, { end: `${race.runs.filter((run) => arrivalOf(run, closeOf(race)) >= 0).length} of ${race.runs.length} converged`, run: race });
   if (!race.runs.some((r) => r.algorithm.name === state.chosen)) state.chosen = race.runs[0].algorithm.name;
   $("problem").textContent = "";
   $("start0").value = race.start[0];
@@ -230,8 +234,9 @@ function choose(name) {
 
 /** The bar has the colours of the run that is chosen. */
 function showRun() {
-  const run = state.race.runs.find((one) => one.algorithm.name === state.chosen), count = 200;
-  showCourse($("time"), [Array.from({ length: count + 1 }, (_, i) => run.excess_cost[stepOf(run, (i / count) * end())])], { what: `the gap to the minimum of ${run.algorithm.label}`, ruler: state.by === "steps" });
+  const run = state.race.runs.find((one) => one.algorithm.name === state.chosen), count = end(), steps = state.by === "steps";
+  showCourse($("time"), [Array.from({ length: count + 1 }, (_, i) => run.excess_cost[stepOf(run, (i / count) * end())])], { what: `the gap to the minimum of ${run.algorithm.label}`, ruler: steps,
+    names: [`gap to the minimum of ${run.algorithm.label}`], steps: steps ? undefined : Array.from({ length: count + 1 }, (_, time) => Math.round(looksAt(time))), unit: steps ? "step" : "evaluation" });
 }
 
 // ---- Settings
@@ -317,7 +322,8 @@ function connect() {
   }
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => { play(false); setTime(0); });
-  connectSteps((by) => jump(by));
+  connectTime((by) => jump(by), { rate: () => (state.race ? end() / Number($("speed").value) : 0) });
+  past = connectPast({ back: (plan) => { state.plan = plan; showSettings(); changed(); } });
   $("time").addEventListener("input", (event) => { const time = Math.round(event.target.valueAsNumber); play(false); setTime(time); });
   filmButton($("film"), raceFilm, say);
   connectTabs(draw);

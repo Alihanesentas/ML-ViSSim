@@ -7,8 +7,10 @@ import { Cloud, colours } from "./cloud.js";
 import { EXAMPLES, USUAL } from "./examples.js";
 import { filmButton } from "../core/film.js";
 import { element, short } from "../core/format.js";
-import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, connectSteps, showPlaying } from "../core/page.js";
+import { $, grouped, pause, floats, say, showScores, showAbout, connectTabs, connectKeys, showPlaying } from "../core/page.js";
 import { showCourse } from "../core/course.js";
+import { connectPast } from "../core/past.js";
+import { connectTime } from "../core/travel.js";
 import { plot } from "../core/plot.js";
 import { connectPad } from "../core/pad.js";
 import { showPages } from "../core/pages.js";
@@ -44,7 +46,9 @@ const pad = connectPad({ state, drop, play, showControls, changed, begins: "trai
 
 // ---- Training. Every change begins a new turn; what an older turn still gets is thrown away.
 
-let turn = 0;
+let turn = 0, past;
+/** In the list of earlier runs, with its strokes if somebody has drawn the shape. */
+const note = (end) => { const { plan, drawing, walk } = state; past.note({ ...plan, ...(plan.shape === "drawing" && { drawing }) }, { end, run: end && { walk } }); };
 /** Ends the training: nothing goes on that the page does not ask for. */
 function drop() {
   $("learning").hidden = true;
@@ -64,6 +68,7 @@ async function learn({ wait = 0, then, same = false } = {}) {
     walks.clear();
     Object.assign(state, { job, loss: job.loss, moment: -1, shown: null, stopped: same && state.stopped && job.id === state.job?.id });
     remember(plan, drawing);
+    note("");
     say("");
     const noise = await post("noise_diffusion", { id: job.id, points: plan.points });
     if (mine !== turn) return;
@@ -118,6 +123,7 @@ async function finish(mine) {
   const last = state.job.moments.length - 1;
   await showMoment(last, mine, true);
   if (mine !== turn) return;
+  note(state.job.state === "diverged" ? "diverged" : `distance ${state.walk.distance.at(-1).toFixed(3)}`);
   document.body.removeAttribute("aria-busy");
   const { then } = learn;
   learn.then = null;
@@ -192,7 +198,8 @@ function setFrame(frame) {
   $("time").max = last;
   if (state.painted !== walk) {
     state.painted = walk;
-    showCourse($("time"), [walk.distance ?? walk.kept.map((kept) => 1 - kept)], { what: walk.distance ? "the distance between the generated and the real points" : "how much of the points is noise" });
+    showCourse($("time"), [walk.distance ?? walk.kept.map((kept) => 1 - kept)], { what: walk.distance ? "the distance between the generated and the real points" : "how much of the points is noise",
+      names: [walk.distance ? "distance to the real points" : "share of noise"] });
   }
   $("time").value = k;
   $("time").setAttribute("aria-valuetext", `Step ${k} of ${last}`);
@@ -291,6 +298,8 @@ function redraw() {
 // ---- Playback
 
 let moving;
+/** Steps per second. */
+const rate = () => Math.min(Math.max(((played()?.levels.length ?? 1) - 1) / 3.4, 4), 60) * Number($("speed").value);
 function play(on, then) {
   state.playing = on;
   cancelAnimationFrame(moving);
@@ -299,7 +308,7 @@ function play(on, then) {
   if (state.frame >= played().levels.length - 1) setFrame(0);
   const from = state.frame, begun = performance.now();
   const tick = (now) => {
-    const last = played().levels.length - 1, pace = Math.min(Math.max(last / 3.4, 4), 60); // steps per second
+    const last = played().levels.length - 1, pace = rate();
     const k = Math.min(from + Math.max(Math.floor(((now - begun) / 1000) * pace), 0), last);
     if (k !== state.frame) setFrame(k);
     if (k < last) return void (moving = requestAnimationFrame(tick));
@@ -360,7 +369,8 @@ function connect() {
   $("cancel").addEventListener("click", () => { state.stopped = true; $("learning").hidden = true; });
   $("play").addEventListener("click", () => play(!state.playing));
   $("reset").addEventListener("click", () => goTo(0));
-  connectSteps((by) => goTo(state.frame + by));
+  connectTime((by) => goTo(state.frame + by), { rate });
+  past = connectPast({ back: ({ drawing = state.drawing, ...plan }) => { Object.assign(state, { plan, drawing }); sketch.strokes = drawing; sketch.draw(); showControls(); changed({ wait: 0 }); } });
   $("time").addEventListener("input", (event) => goTo(event.target.valueAsNumber));
   $("moment").addEventListener("input", (event) => { fill($("moment")); play(false); turnless(event.target.valueAsNumber); });
   for (const radio of document.getElementsByName("way")) radio.addEventListener("change", () => setWay(radio.value));

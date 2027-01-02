@@ -14,6 +14,7 @@ import { showPages } from "../core/pages.js";
 import { connectPlayer, flatScene, newest, player, showTime } from "../core/player.js";
 import { showCourse } from "../core/course.js";
 import { readPlaces } from "../core/paper.js";
+import { connectPast, pale } from "../core/past.js";
 import { plot } from "../core/plot.js";
 import { ends, slider } from "../core/slider.js";
 import { offerTour } from "../core/tour.js";
@@ -23,7 +24,7 @@ const name = new URLSearchParams(location.search).get("page") ?? "curves";
 const MOST_ADDED = 60, DRAWN = 40;  // a drawn curve is kept at 41 places
 const plane = new LabPlane($("plane"));
 const state = { lab: null, plan: null, table: null, run: null, frame: 0, playing: false, cross: null };
-let inspect;
+let inspect, past;
 
 const method = () => state.lab.methods.find((m) => m.name === state.plan.method);
 const usual = (settings) => Object.fromEntries(settings.map((one) => [one.name, one.options ? Object.keys(one.options)[0] : one.value]));
@@ -46,6 +47,7 @@ const run = newest({
     return () => {
       if (state.run && state.run.plan.method !== plan.method) inspect.forget();
       state.run = { ...answer, plan };
+      past.note(plan, { end: answer.frames.at(-1).scores[0].join(" "), run: state.run, beside: state.table });
       $("time").max = Math.max(answer.frames.length - 1, 1);
       const [left, bottom, right, top] = answer.frames.at(-1).box;
       if (answer.equal) $("stage").style.setProperty("--shape", (right - left) / (top - bottom));
@@ -71,7 +73,8 @@ function showKey(run) {
 function showRun(run) {
   const title = run.frames.flatMap((f) => Object.keys(f.marks))[0], marks = run.frames.map((f) => f.marks[title]), several = marks.find((mark) => mark && typeof mark === "object");
   const names = several ? Object.keys(several) : [title], values = (name) => marks.map((mark) => (several ? mark?.[name] : mark) ?? NaN);
-  showCourse($("time"), title ? names.slice(0, 3).map(values) : [], { what: several ? `${title}: ${names.slice(0, 3).join(", below it ")}` : title });
+  showCourse($("time"), title ? names.slice(0, 3).map(values) : [], { what: several ? `${title}: ${names.slice(0, 3).join(", below it ")}` : title,
+    names: several ? names.map((one) => `${title}, ${one}`) : [title], either: true, steps: run.frames.map((f) => f.step) });
 }
 
 function setFrame(frame) {
@@ -111,14 +114,15 @@ function drawCharts(run, k) {
   while (host.children.length > names.length) host.lastChild.remove();
   while (host.children.length < names.length) host.append(drawing("svg", { id: `chart-${host.children.length}`, role: "img" }));
   names.forEach((title, c) => {
-    const kept = run.frames.filter((f) => f.marks[title] !== null && f.marks[title] !== undefined);
-    const several = typeof kept[0]?.marks[title] === "object";
-    const lines = (several ? Object.keys(kept[0].marks[title]) : [title]).map((one, i) => ({
+    const marked = (of) => of?.frames.filter((f) => f.marks[title] !== null && f.marks[title] !== undefined) ?? [], kept = marked(run), old = marked(past.before());
+    const several = typeof kept[0]?.marks[title] === "object", last = Math.max(run.frames.at(-1).step, 1);
+    const linesOf = (kept) => (several ? Object.keys(kept[0].marks[title]) : [title]).map((one, i) => ({
       name: one, color: COLORS[(several ? i : c) % COLORS.length],
       points: kept.map((f) => [f.step, several ? f.marks[title][one] : f.marks[title]]).filter(([, v]) => v !== null),
     }));
+    const now = linesOf(kept), lines = [...(old.length && (typeof old[0].marks[title] === "object") === several ? pale(linesOf(old), now, { last }) : []), ...now];
     host.children[c].setAttribute("aria-label", `${title} after every step`);
-    plot(host.children[c], { x: { title: "Step", range: [0, Math.max(run.frames.at(-1).step, 1)] }, y: { title: title[0].toUpperCase() + title.slice(1) }, lines, cursor: run.frames[k].step, tooltip: true, legend: several && lines.length < 4 });
+    plot(host.children[c], { x: { title: "Step", range: [0, last] }, y: { title: title[0].toUpperCase() + title.slice(1) }, lines, cursor: run.frames[k].step, tooltip: true, legend: several && now.length < 4 });
   });
 }
 
@@ -367,6 +371,7 @@ function connect() {
   $("no-table").addEventListener("click", () => takeTable(null));
   $("clear").addEventListener("click", () => adopt({ ...state.plan, added: [] }, undefined));
   connectPlayer({ state, play, setFrame });
+  past = connectPast({ back: (plan, table) => { state.table = table; showTable(); adopt(plan); } });
   filmButton($("film"), filmOf, say);
   inspect = inspector({ name, state, plane, redraw, alone: !lab.clicks, hint: () => method().asks || "a place", body: () => ({ ...state.run.plan, ...given() }) });
   onTheme(redraw);
