@@ -1,12 +1,19 @@
 // Handwritten digits: first as a sheet, then where PCA puts them, and then where UMAP moves them.
 import { bytes } from "../../core/page.js";
-import { between, flat, gentle, GROUPS, ink, inside, rgb, unpacked } from "../picture.js";
+import { between, cage, flat, gentle, GROUPS, inside, rgb, spaceOf, unpacked } from "../picture.js";
 
-const SIDE = 8, ROW = 25;
+const SIDE = 8, ROW = 25, NEAR = 5;
 
-export default async function digits({ frame, data, chosen, redraw }) {
-  const kept = await data("digits"), { digit, steps } = kept, path = unpacked(kept.path), count = digit.length, pixels = bytes(kept.pixels), sheet = flat(frame, redraw);
+export const hold = { up: "z", height: "Height: share of the five nearest that are another digit" };
+
+export default async function digits({ frame, data, chosen, redraw, view }) {
+  const kept = await data("digits"), { digit, steps } = kept, path = unpacked(kept.path), count = digit.length, pixels = bytes(kept.pixels), sheet = flat(frame, redraw, view);
   const places = (k) => path.subarray(2 * count * k, 2 * count * (k + 1)), reach = steps.map((_, k) => places(k).reduce((most, v) => Math.max(most, Math.abs(v)), 0));
+  /** For every digit, how many of those nearest to it on the map show another one. */
+  const strays = [], straysAt = (k) => (strays[k] ??= Float32Array.from({ length: count }, (_, n) => {
+    const now = places(k), near = Array.from({ length: count }, (_, m) => [(now[2 * m] - now[2 * n]) ** 2 + (now[2 * m + 1] - now[2 * n + 1]) ** 2, m]).sort((a, b) => a[0] - b[0]).slice(1, NEAR + 1);
+    return near.filter(([, m]) => digit[m] !== digit[n]).length / NEAR;
+  }));
   const movedAt = (part) => inside((part - 0.38) / 0.58);
   let method = "umap", sprites = null, told = "";
   if (chosen() === "pca") method = "pca";
@@ -28,13 +35,19 @@ export default async function digits({ frame, data, chosen, redraw }) {
       // The sheet opens in the first part of the time, and UMAP has the rest.
       const open = gentle(part / (method === "pca" ? 0.6 : 0.3)), moved = method === "pca" ? 0 : movedAt(part), time = moved * (steps.length - 1), k = Math.min(Math.floor(time), steps.length - 2), rest = time - k;
       const from = places(k), to = places(k + 1), most = between(reach[k], reach[k + 1], rest), rows = Math.ceil(count / ROW), cell = Math.min((2 * room[0]) / ROW, (2 * room[1]) / rows), size = between(cell * 0.86, Math.max(Math.min(wide, high - top) / 27, 13), open);
+      const space = spaceOf(sheet, middle), { flat: front } = space, shown = [], sharp = size * space.size ** 0.55;
+      const [before, after] = front ? [] : [straysAt(k), straysAt(k + 1)];
       sheet.clear();
+      if (!front) cage(sheet, space, [{ ends: [-room[0], room[0]], marks: [] }, { ends: [-room[1], room[1]], marks: [] }, { ends: [0, 1], marks: [[0, "0"], [0.5, "0.5"], [1, "1"]] }]);
       pen.imageSmoothingEnabled = true;
       for (let n = 0; n < count; n++) {
         const x = (between(from[2 * n], to[2 * n], rest) / most) * room[0], y = (-between(from[2 * n + 1], to[2 * n + 1], rest) / most) * room[1];
         const sx = ((n % ROW) - (ROW - 1) / 2) * cell, sy = (Math.floor(n / ROW) - (rows - 1) / 2) * cell;
-        pen.drawImage(sprites, (n % ROW) * SIDE, Math.floor(n / ROW) * SIDE, SIDE, SIDE, middle[0] + between(sx, x, open) - size / 2, middle[1] + between(sy, y, open) - size / 2, size, size);
+        shown.push([n, ...space.at(between(sx, x, open), -between(sy, y, open), front ? 0 : open * between(before[n], after[n], rest))]);
       }
+      // What is nearer lies over the rest.
+      if (!front) shown.sort((a, b) => a[3] - b[3]);
+      for (const [n, x, y] of shown) pen.drawImage(sprites, (n % ROW) * SIDE, Math.floor(n / ROW) * SIDE, SIDE, SIDE, x - sharp / 2, y - sharp / 2, sharp, sharp);
       told = open < 0.5 ? `${count} digits, 64 pixels each` : moved ? `UMAP, step ${steps[Math.round(time)]}` : "PCA, the two main directions";
     },
     course: () => (method === "pca" ? {} : { what: "how often a near neighbour is another digit", rows: [(part) => kept.apart[Math.round(movedAt(part) * (steps.length - 1))]] }),
