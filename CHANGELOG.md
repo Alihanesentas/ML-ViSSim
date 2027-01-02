@@ -15,9 +15,9 @@ This version also brings everything listed under 0.4.0, which had no release of 
   Shift they move. On a phone two fingers do it, and one goes on turning the slides. From the front they look as before. Turned, a third calculated number
   stands up: the probability of a class, the distance to a centre or the density that a clustering method goes by, the pheromone on a way, the steps of a fit
   or of a diffusion behind each other. **Front view**, a double click or the key 0 brings the first view back.
-- **Six slides of the introduction are experiments:** they calculate in the page what the backend calculates, and the tests compare the two. Set the start on
-  the cost surface, drag a point of the formula, the network or the clusters, add one with a click, write a digit, or move a row of the comparison. The
-  picture, the numbers in the equations, the chart and the result change at once. Every slider shows in colours where its values lead, and some of them lead to
+- **Seven slides of the introduction are experiments:** they calculate in the page what the backend calculates, and the tests compare the two. Set the start on
+  the cost surface, drag a point of the formula, the network or the clusters, add one with a click, write a digit, move a row of the comparison, or drag a
+  place of the ant colony. The picture, the numbers in the equations, the chart and the result change at once. Every slider shows in colours where its values lead, and some of them lead to
   runs that diverge. The run goes forward and back step by step, and **Undo** and **Start over** take changes back.
 - **Every screen can be dragged in:** a screen that the data do not fit opens all the same, says what is missing and offers an example that
   has it. The data change only when that button is pressed, and **Undo** brings them back.

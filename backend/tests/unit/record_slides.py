@@ -15,6 +15,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parents[2]))
 
 from labs import dimensions
+from labs.ants import places
 from labs.ants import shortest as shortest_tour
 from models.own_activation import activation_of
 from services.clusters.cluster_service import MOST_GROUPS, ClusterService, Search
@@ -278,8 +279,8 @@ def ants() -> dict:
     """An ant colony on 52 places in Berlin: the pheromone on the ways, and the best tour so far."""
     run = post("/run_lab/ants", **BERLIN)
     layers = run["layers"]
-    cities = layers[run["frames"][0]["layers"][-1]]["at"]
-    number = {tuple(city): k for k, city in enumerate(cities)}
+    drawn = layers[run["frames"][0]["layers"][-1]]["at"]
+    number = {tuple(city): k for k, city in enumerate(drawn)}
     frames = []
     for frame in run["frames"]:
         parts = [layers[k] for k in frame["layers"]]
@@ -298,9 +299,11 @@ def ants() -> dict:
                 "tour": [number[tuple(city)] for city in best["paths"][0]],
             }
         )
+    # The places as the lab has them. With rounded ones the ants of the page soon choose other ways.
+    cities = places(BERLIN["map"], len(drawn), 0, [])
     shortest, _tour = shortest_tour(tuple(map(tuple, cities)))
     return {
-        "cities": cities,
+        "cities": cities.tolist(),
         "box": run["frames"][0]["box"],
         "shortest": round(shortest, 9),
         "frames": frames,
