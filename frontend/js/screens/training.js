@@ -9,6 +9,19 @@ const QUALITY = [["Performance", 1], ["Balanced", 1.25], ["Quality", 2]];
 
 const AROUND = 72, REST = 160, FEW = 6;
 
+/** The cost of the drawn surface at a place, between the four of the grid around it. */
+function groundAt({ w0, w1, cost }, a, b) {
+  const on = (axis, v) => { const at = Math.min(Math.max(((v - axis[0]) / (axis.at(-1) - axis[0])) * (axis.length - 1), 0), axis.length - 1), low = Math.min(Math.floor(at), axis.length - 2); return [low, at - low]; };
+  const [j, x] = on(w0, a), [i, y] = on(w1, b);
+  return (1 - y) * ((1 - x) * cost[i][j] + x * cost[i][j + 1]) + y * ((1 - x) * cost[i + 1][j] + x * cost[i + 1][j + 1]);
+}
+
+/** With more than two weights the surface is the cost in a plane through the last ones. So it says what the ball has, which is the cost of all of them, and what the plane has below it. */
+function apartOf({ ground }, { costs, weights, last }, step) {
+  const [way] = ground.ways, k = Math.min(step, way.w0.length - 1);
+  return ground.held && { ball: costs[Math.min(k, costs.length - 1)], plane: groundAt(ground, way.w0[k], way.w1[k]), count: weights.length, last };
+}
+
 /** The cost surface with the trajectory. */
 export const training = {
   name: "training", title: "Training", group: "Model", about: "The trajectory of the weights on the cost surface.", takes: ["training", "model"], time: true,
@@ -64,15 +77,17 @@ export const training = {
         scene.setTime(time, !playing);
         bend(board);
         const { values } = bent ?? {}, down = values?.filter((v) => v < 0).length;
-        desk.say(values ? (down ? `${down} of ${values.length} eigenvalues negative` : "all eigenvalues positive") : now.ground.held ? `${(100 * now.ground.held[0]).toFixed(0)} % of the trajectory` : "both weights");
+        desk.say(values ? (down ? `${down} of ${values.length} eigenvalues negative` : "all eigenvalues positive") : now.ground.held ? (Math.abs(scene.walkers?.[0]?.off ?? 0) > 1.5 ? `C = ${short(board.model.costs[Math.min(board.step, board.model.costs.length - 1)], 3)}, drawn plane ${short(apartOf(now, board.model, board.step).plane, 3)}: the line joins them` : `plane through the last weights, ${(100 * now.ground.held[0]).toFixed(0)} % of the trajectory`) : "both weights");
       },
       math({ training: now, model, step, table }) {
         const [{ kept, program }] = table ? [{}] : model.at(step);
         const cost = program ? { lead: `Function value, step ${step}`, rows: terms(program, kept({}, 1)), total: { text: "J", value: model.costs[Math.min(step, model.costs.length - 1)] } } : { lead: `Cost, step ${step}`, rows: [], total: { text: "C", value: model.costs[Math.min(step, model.costs.length - 1)] } };
-        if (!bent) return [cost];
+        const apart = table && apartOf(now, model, step);
+        const drawn = apart ? [{ lead: `Ball and surface, step ${step}. The surface is the cost in the plane through the weights of step ${apart.last}`, rows: [{ key: "ball", words: true, text: `all ${apart.count} weights (ball)`, numbers: "", value: apart.ball }, { key: "plane", words: true, text: "their part in the plane (surface)", numbers: "", value: apart.plane }], total: { text: "difference", value: apart.ball - apart.plane } }] : [];
+        if (!bent) return [cost, ...drawn];
         const { values, plane } = bent, ends = values.length > 2 * FEW ? [...values.slice(0, FEW).map((v, k) => [k, v]), ...values.slice(-FEW).map((v, k) => [values.length - FEW + k, v])] : values.map((v, k) => [k, v]);
         const least = values.at(-1), size = { text: "lambda1/lambdan", numbers: `${short(values[0], 3)} / ${short(least, 3)}`, value: values[0] / least };
-        return [cost,
+        return [cost, ...drawn,
           { lead: `Eigenvalues of the Hessian, ${values.length} weights${ends.length < values.length ? `, ${FEW} largest and ${FEW} smallest` : ""}`, rows: ends.map(([k, value]) => ({ key: `value ${k}`, text: `lambda${k + 1}`, numbers: "", value })), ...(least > 0 ? { total: { ...size, text: `lambda1/lambda${values.length}` } } : {}) },
           ...(now.names ? [] : [{ lead: "Eigenvalues within the drawn plane", rows: plane.values.map((value, k) => ({ key: `plane ${k}`, text: `mu${k + 1}`, numbers: "", value })) }])];
       },
