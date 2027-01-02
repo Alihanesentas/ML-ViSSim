@@ -112,12 +112,12 @@ export function drawAxes(pen, { left, top, right, bottom, width, height, at, pla
 const framed = new WeakMap();
 export const withoutAxes = (canvas) => framed.delete(canvas);
 
-/** Says in the corner of the axes which place the pointer is at, as exactly as a pixel can tell it. */
-export function readPlaces(canvas) {
+/** Says in the corner of the axes which place the pointer is at, as exactly as a pixel can tell it. The pointer may belong to what lies around the canvas. */
+export function readPlaces(canvas, host = canvas) {
   const told = element("output", { class: "place", hidden: true, "aria-hidden": "true" });
   canvas.after(told);
-  canvas.addEventListener("pointerleave", () => { told.hidden = true; });
-  canvas.addEventListener("pointermove", ({ clientX, clientY, pointerType }) => {
+  host.addEventListener("pointerleave", () => { told.hidden = true; });
+  host.addEventListener("pointermove", ({ clientX, clientY, pointerType }) => {
     const axes = framed.get(canvas), box = canvas.getBoundingClientRect(), x = clientX - box.left, y = clientY - box.top;
     told.hidden = !axes || pointerType === "touch" || x < axes.left || x > axes.right || y < axes.top || y > axes.bottom;
     if (told.hidden) return;

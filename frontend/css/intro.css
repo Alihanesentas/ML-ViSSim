@@ -30,10 +30,12 @@ main#deck:not(#none) { position: absolute; inset: 0 0 var(--foot); display: flex
 .hold span { overflow: hidden; margin-left: 4px; padding: 3px 8px; background: color-mix(in srgb, var(--stage) 72%, transparent); color: var(--soft); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
 
 /* ---- The words */
-.words { grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; padding: var(--over) clamp(20px, 2.4vw, 40px) clamp(24px, 5vh, 56px); border-right: 2px solid var(--seam); background: var(--panel); }
+.words { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; padding: var(--over) clamp(20px, 2.4vw, 40px) clamp(20px, 3.4vh, 44px); overflow: hidden auto; scrollbar-width: thin; border-right: 2px solid var(--seam); background: var(--panel); }
 .words h1 { margin: 0 0 24px; font: 500 clamp(40px, 4.3vw, 76px)/1 var(--large); letter-spacing: -.024em; text-wrap: balance; }
 .words h2 { margin: 0 0 20px; font: 500 clamp(34px, 3.6vw, 64px)/1.02 var(--large); letter-spacing: -.02em; text-wrap: balance; }
 .words p { max-width: 27em; margin: 0; }
+.words > * { flex: none; }
+.words > :first-child { margin-top: auto; }
 .words i { font-family: var(--large); }
 .nowrap { white-space: nowrap; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; }
@@ -49,6 +51,52 @@ main#deck:not(#none) { position: absolute; inset: 0 0 var(--foot); display: flex
 .chips label:hover span, .chips :checked + span { background: var(--part-of); color: var(--ink); }
 .chips :focus-visible + span, a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
+/* Menus beside the chips */
+.words > .fit-options { gap: 2px 28px; margin-top: 2px; }
+.fit-options label, .spring-option { display: inline-flex; align-items: center; gap: 8px; color: var(--soft); font-size: 14px; }
+.spring-option { margin-top: 10px; }
+.fit-options select, .spring-option select { min-height: 30px; width: auto; }
+
+/* ---- The bench of a slide that calculates: sliders, the way back, the calculation of this moment, and a small chart */
+.words:has(.bench) :is(h1, h2) { margin-bottom: 12px; font-size: clamp(26px, min(3vw, 5vh), 52px); }
+.words:has(.bench) p { font-size: 17px; line-height: 1.38; }
+.words:has(.bench) .chips { margin-top: 16px; }
+.bench { display: flex; flex-direction: column; margin-top: 12px; font-size: 15px; line-height: 1.3; }
+.bench :is(button, b, small) { font-family: inherit; }
+.bench:empty, .bench > :empty { display: none; }
+.bench .setting { min-height: 34px; margin-top: 2px; padding-inline: 2px; }
+/* What would come out with every value, in the colours of the surface */
+.bench .setting > input[type=range][data-known] { background: var(--effect) 0 100% / 100% 5px no-repeat; }
+.bench .setting > input[type=range][data-known]::-webkit-slider-thumb { background: linear-gradient(0deg, var(--ink) 13px, transparent 13px); }
+.bench .setting > input[type=range][data-known]::-moz-range-thumb { background: linear-gradient(0deg, var(--ink) 13px, transparent 13px); }
+.past { display: flex; gap: 1px; }
+.bench .past { margin-top: 10px; }
+.past button { height: 30px; padding: 0 12px; border: 0; border-radius: var(--round); background: var(--field); color: var(--ink); font-size: 14px; }
+.past button:hover:not(:disabled) { background: var(--part-of); }
+.past button:disabled { color: var(--soft); opacity: .6; }
+/* The window of a small notebook: the experiment comes first, and the words follow it. */
+@media (max-height: 830px) {
+  .words:has(.bench) { padding-bottom: 14px; }
+  .words:has(.bench) > p:not(.actions) { order: 1; margin-top: 14px; font-size: 16px; }
+  .words:has(.bench) :is(h1, h2) { order: -2; }
+  .words:has(.bench) .chips:not(#none) { order: -1; margin-top: 4px; }
+  .words:has(.bench) .chips span { min-height: 36px; }
+}
+.sum { display: grid; margin-top: 12px; border-top: 1px solid var(--line); }
+.sum[hidden] { display: none; }
+.sum .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-items: baseline; width: 100%; height: auto; min-height: 0; margin: 0; padding: 2px 2px 3px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); text-align: left; cursor: default; }
+.sum .line:is(:hover, :focus-visible) { background: var(--field); }
+.sum .of { font: 16px/1.25 var(--large); }
+.sum .of i { font-style: italic; }
+.sum sub { font-size: 0.68em; line-height: 0; vertical-align: -0.28em; }
+.sum .said { font-size: 15px; }
+.sum b { font-weight: 500; font-size: 15px; font-variant-numeric: tabular-nums; }
+.sum small { grid-column: 1 / -1; color: var(--soft); font-size: 13px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.trace { position: relative; height: clamp(104px, 15vh, 160px); margin-top: 10px; cursor: col-resize; touch-action: pan-x; user-select: none; -webkit-user-select: none; }
+.trace[hidden] { display: none; }
+.trace svg { display: block; width: 100%; height: 100%; --page: var(--panel); }
+.trace .at { position: absolute; left: 0; top: 26px; bottom: 34px; width: 1px; background: var(--ink); pointer-events: none; }
+
 /* ---- Above */
 body > .top > * { pointer-events: auto; }
 body > .top:not(#none) { pointer-events: none; position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; gap: 10px; min-height: 0; height: var(--over); margin: 0; padding: 0 12px 0 clamp(20px, 2.4vw, 40px); border: 0; background: none; font-size: 16px; }
@@ -58,21 +106,23 @@ body > .top:not(#none) { pointer-events: none; position: absolute; z-index: 2; i
 .top #theme { position: static; width: 40px; height: 36px; margin: 0; background: none; border: 0; }
 
 /* ---- Below: a tab for every slide, and the player of its picture. The bar has the colours of the run. */
-#turn { position: absolute; z-index: 2; inset: auto 0 0; display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 21em) minmax(0, 1fr) auto auto auto; align-items: center; height: var(--foot); border-top: 2px solid var(--seam); background: var(--panel); }
+#turn { position: absolute; z-index: 2; inset: auto 0 0; display: grid; grid-template: auto minmax(0, 1fr) / auto auto auto minmax(0, 21em) minmax(0, 1fr) auto auto auto; align-items: center; height: var(--foot); border-top: 2px solid var(--seam); background: var(--panel); }
 #marks { grid-column: 1 / -1; display: flex; gap: 1px; background: var(--seam); }
 #marks button { flex: 1; min-width: 0; height: 34px; padding: 0 8px; overflow: hidden; border: 0; border-radius: 0; background: var(--band); color: var(--soft); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
 #marks button:hover { color: var(--ink); }
 #marks [aria-current] { background: var(--panel); color: var(--ink); }
 #turn > button { width: 48px; height: 40px; margin-left: 1px; padding: 0; border: 0; border-radius: 0; background: var(--field); color: var(--ink); }
 #turn > button:hover:not(:disabled) { background: var(--part-of); }
-#turn > #play { margin-left: clamp(8px, 1.9vw, 32px); }
+#turn > #less { margin-left: clamp(8px, 1.9vw, 32px); }
+#turn > :is(#less, #more) { width: 40px; }
+#turn > :is(#less, #more):disabled { color: var(--line); }
 #turn > #next { width: 68px; margin-right: clamp(8px, .6vw, 32px); }
 #turn svg { display: block; width: 22px; margin: auto; }
 #turn path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #told { overflow: hidden; padding: 0 14px; color: var(--soft); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 #turn #time { width: 100%; height: 22px; margin: 0; }
 #count { padding: 0 14px; color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
-#turn[data-still] :is(#play, #time, #told) { visibility: hidden; }
+#turn[data-still] :is(#less, #play, #more, #time, #told) { visibility: hidden; }
 
 /* ---- The simulations that pass by */
 .slide[data-show=wall] .picture { overflow: clip; }
@@ -108,7 +158,20 @@ body > .top:not(#none) { pointer-events: none; position: absolute; z-index: 2; i
   .hold span { margin: 0 0 0 -8px; font-size: 13px; }
   /* The axes begin below the line that says how to hold the picture. */
   .picture[data-live] { --over: 78px; }
-  .words { grid-area: 2 / 1; justify-content: flex-start; min-height: 244px; padding: 16px 20px 18px; border: 0; border-top: 2px solid var(--seam); }
+  .words { grid-area: 2 / 1; min-height: 244px; max-height: calc((100dvh - var(--foot)) * .5); padding: 16px 20px 18px; border: 0; border-top: 2px solid var(--seam); overscroll-behavior: auto contain; touch-action: pan-x pan-y; }
+  .words > :first-child { margin-top: 0; }
+  /* The sliders come right below the title, and who wants to read more moves the panel up. */
+  .words:has(.bench) { padding-top: 12px; }
+  .words:has(.bench) :is(h1, h2) { margin-bottom: 4px; font-size: clamp(24px, 6.6vw, 40px); }
+  /* "Open the lab" stands above the picture all the time. */
+  .words:has(.bench) > p { order: 1; margin-top: 12px; font-size: 16px; }
+  .words:has(.bench) :is(h1, h2) { order: -2; }
+  .words:has(.bench) .chips:not(#none) { order: -1; margin-top: 8px; }
+  .words:has(.bench) .chips span { min-height: 38px; }
+  .bench { margin-top: 4px; font-size: 16px; }
+  .bench .setting { min-height: 42px; }
+  .past button { height: 36px; padding: 0 16px; }
+  .trace { height: 150px; }
   .words h1 { margin-bottom: 12px; font-size: clamp(33px, 9.4vw, 62px); }
   .words h2 { margin-bottom: 10px; font-size: clamp(30px, 8.2vw, 54px); }
   .words p { max-width: 34em; }
@@ -125,6 +188,7 @@ body > .top:not(#none) { pointer-events: none; position: absolute; z-index: 2; i
   #marks .seen { background-image: linear-gradient(var(--ink) 0 0); }
   #marks span { display: none; }
   #turn > button { grid-row: 2 / 4; height: 46px; }
+  #turn > :is(#less, #more) { display: none; }
   #turn > #play { margin-left: 10px; } #turn > #next { width: 60px; margin-right: 10px; }
   #told { grid-area: 2 / 2; padding: 0 12px; font-size: 13px; }
   #turn #time { grid-area: 3 / 2; align-self: start; width: auto; height: 18px; margin: 0 12px; }
@@ -141,6 +205,10 @@ body > .top:not(#none) { pointer-events: none; position: absolute; z-index: 2; i
   .words .actions { margin-top: 12px; }
   .words .maker { margin-top: 10px; }
   .actions a:not(#none) { padding: 9px 14px; }
+  .words:has(.bench) { max-height: calc((100dvh - var(--foot)) * .54); padding-top: 8px; }
+  .words:has(.bench) .chips span { min-height: 36px; }
+  .bench .setting { min-height: 36px; }
+  .fit-options select, .spring-option select { height: 36px; }
   body { --foot: 76px; }
 }
 /* A phone on its side */
@@ -149,8 +217,15 @@ body > .top:not(#none) { pointer-events: none; position: absolute; z-index: 2; i
   .slide { grid-template: minmax(0, 1fr) / 43% minmax(0, 1fr); }
   .picture, .hold { grid-area: 1 / 2; }
   .picture[data-live] { --over: 38px; }
-  .hold { margin: 0 130px 0 0; padding-left: 8px; flex-direction: row; justify-content: flex-start; height: var(--over); }
-  .words { grid-area: 1 / 1; min-height: 0; padding: var(--over) 16px 14px 24px; border: 0; border-right: 2px solid var(--seam); justify-content: flex-end; }
+  .hold { margin: 0 160px 0 0; padding-left: 8px; flex-direction: row; justify-content: flex-start; height: var(--over); }
+  .words { grid-area: 1 / 1; min-height: 0; max-height: none; padding: var(--over) 16px 14px 24px; border: 0; border-right: 2px solid var(--seam); }
+  .words:has(.bench) > p { font-size: 15px; }
+  .words:has(.bench) :is(h1, h2) { margin-bottom: 4px; font-size: 24px; }
+  .words:has(.bench) .chips span { min-height: 34px; }
+  .bench { margin-top: 2px; }
+  .bench .setting { min-height: 34px; }
+  .fit-options select, .spring-option select { height: 32px; }
+  #turn > :is(#less, #more) { display: none; }
   .words h1, .words h2 { margin-bottom: 7px; font-size: 28px; }
   .words .actions { margin-top: 9px; gap: 8px 16px; } .words .maker { margin-top: 6px; }
   .actions .first { padding: 9px 18px; }
@@ -170,7 +245,3 @@ body > .top:not(#none) { pointer-events: none; position: absolute; z-index: 2; i
 }
 @media (prefers-reduced-motion: reduce) { .wall div { animation: none; } }
 
-.fit-options { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }
-.fit-options label, .spring-option { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
-.spring-option { margin-top: 10px; }
-.fit-options select, .spring-option select { min-height: 36px; width: auto; }

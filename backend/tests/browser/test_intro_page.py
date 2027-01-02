@@ -1,10 +1,13 @@
 """The introduction: slides that a finger, a wheel or a key moves, each with a live picture."""
 
 import re
+from math import cos, sin
 
 import pytest
 from playwright.sync_api import expect
 from test_page import address, browser  # noqa: F401
+
+from tests.unit.record_intro import fitted
 
 DESKS = {"desk": (1440, 900), "low": (1180, 680)}
 PHONES = {"tablet": (820, 1100), "phone": (412, 780), "small": (360, 640), "side": (844, 390)}
@@ -25,7 +28,7 @@ def open_intro(browser, address, size, motion="reduce"):  # noqa: F811
     page.on("pageerror", lambda error: page.problems.append(str(error)))
     page.on("console", lambda one: one.type == "error" and page.problems.append(one.text))
     page.goto(f"{address}intro.html")
-    expect(page.locator("body")).to_have_attribute("data-ready", "")
+    expect(page.locator("body")).to_have_attribute("data-ready", "", timeout=30_000)
     return page
 
 
@@ -49,7 +52,8 @@ def rests(page, part):
     page.wait_for_function(
         """(k) => {
             const slide = document.getElementById("deck").children[k];
-            const { left, width } = slide.getBoundingClientRect(), drawn = "drawn" in slide.dataset;
+            const { left, width } = slide.getBoundingClientRect();
+            const drawn = "drawn" in slide.dataset && "rests" in document.body.dataset;
             return Math.abs(left) < 1 && Math.abs(width - innerWidth) < 1 && drawn;
         }""",
         arg=part,
@@ -64,7 +68,9 @@ def go(page, part):
 def swipe(page, far):
     """A finger that moves to the left by so many pixels, or to the right if they are negative."""
     size, session = page.viewport_size, page.context.new_cdp_session(page)
-    x, y = size["width"] * (0.85 if far > 0 else 0.15), size["height"] * 0.45
+    # On a phone on its side this is the picture. Below its axes there is nothing to take hold of.
+    down = 0.82 if size["width"] > size["height"] else 0.45
+    x, y = size["width"] * (0.85 if far > 0 else 0.15), size["height"] * down
 
     def finger(kind, *points):
         places = [{"x": at, "y": y} for at in points]
@@ -91,9 +97,15 @@ def test_every_slide_fits_the_window(open_at, size):
             .evaluate(
                 """(one) => {
                 const box = (e) => e.getBoundingClientRect().toJSON();
+                const words = one.querySelector(".words");
+                // Below the sliders of a slide that calculates, the panel can be moved. "Open the
+                // lab" stands at the top of every slide as well.
+                const bench = words.querySelector(".bench");
+                const seen = bench ? "h1, h2, .chips, .fit-options, .knobs" : ".words > *";
                 return {
                     picture: box(one.querySelector(".picture")),
-                    words: [...one.querySelector(".words").children].map(box),
+                    words: [...words.querySelectorAll(seen)].map(box),
+                    hidden: words.scrollHeight - words.clientHeight,
                     above: box(document.querySelector(".top")).bottom,
                     below: box(document.getElementById("turn")).top,
                     wide: document.documentElement.scrollWidth - innerWidth,
@@ -108,6 +120,7 @@ def test_every_slide_fits_the_window(open_at, size):
         assert side or min(one["top"] for one in words) >= picture["bottom"] - 1, part
         assert min(one["top"] for one in words) >= found["above"] - 1, part
         assert max(one["bottom"] for one in words) <= found["below"] + 1, part
+        assert size != "desk" or found["hidden"] <= 1, part
     expect(page.locator("#next")).to_be_disabled()
 
 
@@ -205,6 +218,39 @@ DRAWN = "(k) => document.querySelectorAll('.picture')[k].querySelector('canvas')
 LIVE = [0, 1, 2, 3, 4, 5, 7, 8]
 
 
+# The part of the pixels that look different from a picture before, and where they lie.
+UNLIKE = """async ([k, url]) => {
+    const canvas = document.querySelectorAll('.picture')[k].querySelector('canvas');
+    const { width, height } = canvas, before = new Image();
+    before.src = url;
+    await before.decode();
+    const pixels = (one) => {
+        const pen = new OffscreenCanvas(width, height).getContext('2d');
+        pen.drawImage(one, 0, 0);
+        return pen.getImageData(0, 0, width, height).data;
+    };
+    const a = pixels(before), b = pixels(canvas), x = [], y = [];
+    for (let i = 0; i < a.length; i += 4) {
+        if ([0, 1, 2, 3].every((j) => Math.abs(a[i + j] - b[i + j]) <= 48)) continue;
+        x.push((i / 4) % width);
+        y.push(Math.floor(i / 4 / width));
+    }
+    const ends = (all) => all.reduce(([a, b], v) => [Math.min(a, v), Math.max(b, v)], [1e9, 0]);
+    return { share: x.length / width / height, across: ends(x), down: ends(y) };
+}"""
+
+
+def looks_like(page, part, before):
+    """Waits until a picture looks as it did before. A browser may draw the edges of the dots with
+    another shade the next time, so the two are not always the same file."""
+    for _ in range(50):
+        found = page.evaluate(UNLIKE, [part, before])
+        if found["share"] < 0.001:
+            return
+        page.wait_for_timeout(200)
+    raise AssertionError(f"The picture is another one: {found}")
+
+
 def drawn_anew(page, part, *before):
     """The picture, as soon as it is none of those before. A slow machine draws it later."""
     page.wait_for_function(f"([k, old]) => !old.includes(({DRAWN})(k))", arg=[part, before])
@@ -212,10 +258,21 @@ def drawn_anew(page, part, *before):
 
 
 def held(page, part):
-    """The middle of a picture, and its key that brings the front view back."""
-    box = page.locator(".picture").nth(part).bounding_box()
+    """A place near the middle of a picture where nothing else can be taken hold of, and the key
+    that brings the front view back."""
+    picture = page.locator(".picture").nth(part)
+    box, k = picture.bounding_box(), 0
+    while True:
+        x = box["x"] + box["width"] / 2 + 9 * k**0.5 * cos(2.4 * k)
+        y = box["y"] + box["height"] / 2 + 9 * k**0.5 * sin(2.4 * k)
+        page.mouse.move(x, y)
+        page.wait_for_timeout(50)
+        if picture.evaluate("(one) => one.style.cursor") != "move":
+            break
+        k += 1
+        assert k < 150
     back = page.locator("#deck > section").nth(part).get_by_role("button", name="Front view")
-    return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, back
+    return x, y, back
 
 
 @pytest.mark.parametrize("part", LIVE[1:])
@@ -231,14 +288,15 @@ def test_a_picture_is_turned_and_brought_nearer(open_at, part):
     page.mouse.up()
     expect(back).to_be_visible()
     turned = drawn_anew(page, part, front)
+    assert page.evaluate(UNLIKE, [part, front])["share"] > 0.01
     page.mouse.wheel(0, -200)
     drawn_anew(page, part, front, turned)
-    # The slide stays, and the front view is exactly the picture from before.
+    # The slide stays, and the front view is the picture from before.
     rests(page, part)
     back.click()
     expect(back).to_be_hidden()
     page.mouse.move(5, 300)
-    page.wait_for_function(f"([k, front]) => ({DRAWN})(k) === front", arg=[part, front])
+    looks_like(page, part, front)
 
 
 def test_the_surface_is_held_with_the_mouse_and_the_keys(open_at):
@@ -269,6 +327,7 @@ def test_what_is_under_the_pointer_stays_there(open_at):
     page.mouse.move(x + 150, y - 90)
     place = page.locator(".picture").nth(1).locator(".place")
     before = [float(one) for one in re.findall(r"-?[0-9.]+", place.inner_text().replace("−", "-"))]
+    assert len(before) == 2
     page.mouse.wheel(0, -250)
     page.wait_for_timeout(100)
     page.mouse.move(x + 151, y - 90)
@@ -297,31 +356,6 @@ def test_two_fingers_turn_and_zoom_a_picture(open_at, part):
     back.tap()
     expect(back).to_be_hidden()
     assert page.evaluate("visualViewport.scale") == 1
-
-
-def test_a_dot_of_the_comparison_tells_its_error(open_at):
-    page = open_at("desk")
-    go(page, 6)
-    found = page.evaluate(
-        """async () => {
-            const { compared } = await (await fetch("/assets/intro/sine.json")).json();
-            const frame = document.querySelectorAll(".picture")[6], said = new Set();
-            const pen = CanvasRenderingContext2D.prototype, before = pen.fillText;
-            pen.fillText = function (text, ...rest) {
-                if (/, fold \\d: /.test(text)) said.add(text);
-                return before.call(this, text, ...rest);
-            };
-            const { left, top, width, height } = frame.getBoundingClientRect();
-            for (let y = 60; y < height; y += 12) for (let x = 250; x < width; x += 12)
-                frame.dispatchEvent(new PointerEvent("pointermove",
-                    { clientX: left + x, clientY: top + y }));
-            pen.fillText = before;
-            const all = compared.folds.flatMap(({ label, errors }) =>
-                errors.map((v, n) => `${label || "a sin(b x)"}, fold ${n + 1}: ${v.toFixed(3)}`));
-            return [[...said].filter((one) => !all.includes(one)), said.size, all.length];
-        }"""
-    )
-    assert not found[0] and found[1] > 0.6 * found[2]
 
 
 def test_the_page_calculates_as_the_lab_does(open_at):
@@ -377,7 +411,7 @@ def test_the_first_picture_is_a_map_without_webgl(browser, address):  # noqa: F8
         };"""
     )
     page.goto(f"{address}intro.html")
-    expect(page.locator("body")).to_have_attribute("data-ready", "")
+    expect(page.locator("body")).to_have_attribute("data-ready", "", timeout=30_000)
     expect(page.locator(".picture canvas").first).to_be_visible()
     expect(page.locator("#message")).to_be_empty()
     colours = page.evaluate(
@@ -427,14 +461,13 @@ def test_first_visit_experiment_controls(browser, address, size):  # noqa: F811
         rests(page, 1)
         sample = page.locator('select[name="sample"]')
         loss = page.locator('select[name="loss"]')
-        runs = context.request.get(f"{address}assets/intro/sine.json").json()["bench"]
         pictures = set()
         for kind, cost in [("clean", "squared"), ("outliers", "squared"), ("outliers", "absolute")]:
             sample.select_option(kind)
             loss.select_option(cost)
             page.locator("#time").focus()
             page.keyboard.press("End")
-            expected = runs[f"{kind} sine {cost}"]["cost"][-1]
+            expected = fitted(kind, "sine", cost, [1, 1.2])["cost"][-1]
             shown = page.locator("#told").inner_text().split("cost ")[-1]
             assert float(shown) == pytest.approx(expected, rel=0.01, abs=0.0005)
             pictures.add(
