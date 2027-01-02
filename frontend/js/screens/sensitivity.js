@@ -6,8 +6,10 @@ import { heights } from "./shared.js";
 
 const REST = 160, PLACES = 61, BETWEEN = 8;
 const color = (name) => `rgb(${cssColor(name)})`, percent = (part) => `${part < 0 ? "−" : "+"}${short(100 * Math.abs(part))} %`;
+// The derivative and the curvature nearly say what a move of 1 % does, so a narrow window leaves those columns out.
+const slight = (part) => (Math.abs(part) < 0.05 ? "slight" : null);
 const MOVES = { 0.01: "1 %", 0.1: "10 %", 0.5: "50 %" };
-const ORDERS = { change: "Change of the cost at ±10 %", slope: "Derivative", bend: "Curvature" };
+const ORDERS = { change: "ΔC at ±10 %", slope: "Derivative", bend: "Curvature" };
 const sizes = { change: ({ changes }) => Math.max(...changes.map((v) => (v === null ? Infinity : Math.abs(v)))), slope: ({ slope }) => (slope === null ? Infinity : Math.abs(slope)), bend: ({ bend }) => (bend === null ? -1 : Math.abs(bend)) };
 
 /** What each weight does, all others held: to the cost, and to the predictions. */
@@ -41,8 +43,8 @@ export const sensitivity = {
       const { rows, moves, bends } = found, most = Math.max(...rows.flatMap(({ changes }) => changes).map((v) => (v === null ? 0 : Math.abs(v))), 1e-300), name = current(), marked = now.marked?.name;
       // Red is a higher cost and violet a lower one, as on the surface. What changes nothing is in the middle.
       const shade = (v) => (v === null ? "none" : `linear-gradient(0deg, ${cssLight(0.5 - v / most / 2)} 0 3px, transparent 3px)`);
-      const held = list.contains(document.activeElement), cell = (v) => element("td", { style: `background:${shade(v)}` }, v === null ? "no value" : v === 0 ? "0" : `${v > 0 ? "+" : ""}${short(v, 3)}`);
-      list.replaceChildren(element("thead", {}, element("tr", {}, ...["Weight", "Value", "∂C/∂w", "∂²C/∂w²", ...moves.map((part) => `ΔC at ${percent(part)}`)].map((text) => element("th", { scope: "col" }, text)))),
+      const held = list.contains(document.activeElement), cell = (v, k) => element("td", { class: slight(moves[k]), style: `background:${shade(v)}` }, v === null ? "no value" : v === 0 ? "0" : `${v > 0 ? "+" : ""}${short(v, 3)}`);
+      list.replaceChildren(element("thead", {}, element("tr", {}, ...["Weight", "Value", "∂C/∂w", "∂²C/∂w²"].map((text) => element("th", { scope: "col" }, text)), ...moves.map((part) => element("th", { scope: "col", class: slight(part) }, "ΔC", element("span", {}, " at"), ` ${percent(part)}`)))),
         element("tbody", {}, ...rows.map((row) => element("tr", { class: row.name === name ? "now" : row.name === marked ? "lit" : null },
           element("th", { scope: "row" }, element("button", { type: "button", "aria-pressed": String(row.name === name), title: "Shows how the predictions move with this weight", onclick: () => choose(row.name) }, row.name)),
           element("td", {}, short(row.value)), element("td", {}, short(row.slope)), element("td", {}, bends ? short(row.bend) : "–"), ...row.changes.map(cell)))));

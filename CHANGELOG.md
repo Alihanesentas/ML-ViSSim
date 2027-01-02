@@ -43,6 +43,9 @@ This version also brings everything listed under 0.4.0, which had no release of 
   Where the two differ, a line joins the ball with its place on the surface, and **Math** shows both costs. The surface over two weights has a finer grid.
 - **Sensitivity of a result:** a new tab beside the charts of the simulations runs a setting over its whole range and draws how the result depends on it. Other seeds show
   how much of that is chance. **All settings** compares how much each one changes the result. A click on a point uses its value.
+- **Sensitivity of the cost to every weight:** a new screen of the lab lists for each weight the derivative and the curvature of the cost and how the cost
+  changes when the weight moves by 1 % or 10 %. Below it stands how far the predictions move with the chosen weight, and **Math** splits the change into
+  its first, second and higher orders.
 - **How a run has ended:** every search and training among the simulations says whether it has converged, is still moving, oscillates, is stuck or has
   diverged, with the number that shows it. Where theory knows a limit, it stands beside it with its formula.
 - **Beyond the sliders:** the number beside a slider takes values beyond its range, so learning rates, step sizes and noise can be set where a method

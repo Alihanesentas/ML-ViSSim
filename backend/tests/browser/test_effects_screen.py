@@ -56,3 +56,17 @@ def test_the_list_is_sorted_and_a_weight_can_be_chosen(lab):  # noqa: F811
         "step 1,", timeout=15_000
     )
     assert page.evaluate(ROWS) != rows
+
+
+@pytest.mark.parametrize("wide, columns", [(1440, 8), (390, 6)])
+def test_the_largest_moves_are_never_cut_off(lab, wide, columns):  # noqa: F811
+    """A narrow window leaves out the moves of 1 %, which the derivatives nearly say already."""
+    page = lab
+    page.set_viewport_size({"width": wide, "height": 844})
+    open_screen(page)
+    shown = page.evaluate("""() => [...document.querySelectorAll('.effects thead th')]
+        .filter((one) => one.checkVisibility()).map((one) => one.innerText)""")
+    assert len(shown) == columns
+    assert shown[-1].startswith("ΔC") and shown[-1].endswith("+10 %")
+    page.wait_for_function("""() => { const list = document.querySelector('.effects .listed');
+        return list.scrollWidth <= list.clientWidth; }""")
