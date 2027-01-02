@@ -1,6 +1,6 @@
 // The introduction: a row of slides, each with a picture that plays. The browser itself does the swiping, so a finger always has hold of it.
-// No slide turns by itself. What the pictures show was calculated before, by the backend of the lab: backend/tests/unit/record_intro.py and
-// record_slides.py.
+// No slide turns by itself. What the pictures show at first was calculated before, by the backend of the lab: backend/tests/unit/record_intro.py
+// and record_slides.py. As soon as somebody moves or adds something, the same methods run here: see live.js.
 import { showCourse } from "../core/course.js";
 import { drawing, element } from "../core/format.js";
 import { calm } from "../core/page.js";
@@ -27,6 +27,22 @@ const host = (k) => ({
   frame: slides[k].querySelector(".picture"), view: views[k], chosen: () => slides[k].querySelector(":checked")?.value,
   data: (name) => (data[name] ??= fetch(`assets/intro/${name}.json`).then((answer) => answer.json())),
   redraw: () => shows[k]?.at(parts[k]),
+  /** Somebody has changed what the picture is calculated from, and it plays again from its beginning. */
+  replay() {
+    if (k !== now || !shows[k]) return;
+    paused = -1;
+    paint();
+    put(k, calm() ? 1 : 0);
+    if (!calm()) run(true);
+  },
+  /** The same while somebody still moves something: the end of the new run is shown at once. */
+  show() {
+    if (k !== now || !shows[k]) return;
+    paused = k;
+    run(false);
+    put(k, 1);
+    paint();
+  },
 });
 const parts = slides.map(() => 0);
 function prepare(k) {
@@ -44,13 +60,16 @@ function put(k, part) {
   shows[k].at(part);
   if (k !== now) return;
   $("told").textContent = shows[k].told?.() ?? "";
+  if (painted < 1 && (part === 1 || part > painted + 0.02)) paint();
   bar.value = part * bar.max;
   fill(bar);
 }
+let painted = 1; // how much of the run the bar knows: one that is calculated now still grows
 /** The bar below has the colours of the run that the picture shows. */
 function paint() {
-  const { what, rows = [] } = shows[now].course?.() ?? {};
-  showCourse(bar, rows.map((valueAt) => Array.from({ length: 97 }, (_, n) => valueAt(n / 96))), { what, ruler: false });
+  const { what, rows = [], upto = 1 } = shows[now].course?.() ?? {}, count = Math.floor(96 * upto) + 1;
+  painted = upto;
+  showCourse(bar, rows.map((valueAt) => Array.from({ length: count }, (_, n) => valueAt(n / 96))), { what, ruler: false, places: 97 });
 }
 
 // ---- Where one is

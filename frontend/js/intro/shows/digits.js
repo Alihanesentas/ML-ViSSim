@@ -1,21 +1,23 @@
 // Handwritten digits: first as a sheet, then where PCA puts them, and then where UMAP moves them.
 import { bytes } from "../../core/page.js";
-import { between, cage, flat, gentle, GROUPS, inside, rgb, spaceOf, unpacked } from "../picture.js";
+import { hands, nearestTo } from "../hands.js";
+import { between, cage, flat, gentle, GROUPS, ink, inside, rgb, spaceOf, unpacked } from "../picture.js";
 
 const SIDE = 8, ROW = 25, NEAR = 5;
 
-export const hold = { up: "z", height: "Height: share of the five nearest that are another digit" };
+export const hold = { up: "z", height: "Height: share of the five nearest that are another digit", does: "Point at a digit to see its nearest ones", taps: "Tap a digit to see its nearest ones" };
 
 export default async function digits({ frame, data, chosen, redraw, view }) {
   const kept = await data("digits"), { digit, steps } = kept, path = unpacked(kept.path), count = digit.length, pixels = bytes(kept.pixels), sheet = flat(frame, redraw, view);
   const places = (k) => path.subarray(2 * count * k, 2 * count * (k + 1)), reach = steps.map((_, k) => places(k).reduce((most, v) => Math.max(most, Math.abs(v)), 0));
-  /** For every digit, how many of those nearest to it on the map show another one. */
-  const strays = [], straysAt = (k) => (strays[k] ??= Float32Array.from({ length: count }, (_, n) => {
-    const now = places(k), near = Array.from({ length: count }, (_, m) => [(now[2 * m] - now[2 * n]) ** 2 + (now[2 * m + 1] - now[2 * n + 1]) ** 2, m]).sort((a, b) => a[0] - b[0]).slice(1, NEAR + 1);
-    return near.filter(([, m]) => digit[m] !== digit[n]).length / NEAR;
-  }));
+  /** The digits that are nearest to one on the map. */
+  const nearTo = (k, n) => { const now = places(k); return Array.from({ length: count }, (_, m) => [(now[2 * m] - now[2 * n]) ** 2 + (now[2 * m + 1] - now[2 * n + 1]) ** 2, m]).filter(([, m]) => m !== n).sort((a, b) => a[0] - b[0]).slice(0, NEAR).map(([, m]) => m); };
+  /** For every digit, how many of those show another one. */
+  const strays = [], straysAt = (k) => (strays[k] ??= Float32Array.from({ length: count }, (_, n) => nearTo(k, n).filter((m) => digit[m] !== digit[n]).length / NEAR));
   const movedAt = (part) => inside((part - 0.38) / 0.58);
-  let method = "umap", sprites = null, told = "";
+  let method = "umap", sprites = null, told = "", spots = [], chosenOne = null;
+  const choose = (x, y, far) => { const found = x === undefined ? null : nearestTo(spots, x, y, far); if (found !== chosenOne) { chosenOne = found; redraw(); } };
+  hands(frame, { point: (x, y) => choose(x, y, 16), click: (x, y) => choose(x, y, 26) });
   if (chosen() === "pca") method = "pca";
   /** All digits side by side on one small canvas, each in the colour of its number. */
   const look = () => {
@@ -28,6 +30,17 @@ export default async function digits({ frame, data, chosen, redraw, view }) {
     pen.putImageData(image, 0, 0);
   };
   look();
+  /** One digit as large as its pixels can be seen, with lines to those that are nearest to it. */
+  const enlarge = (n, near, size) => {
+    const { pen, wide, high, top } = sheet, [x, y] = spots[n], side = wide > 620 ? 88 : 64, draw = (m, a, b, much) => pen.drawImage(sprites, (m % ROW) * SIDE, Math.floor(m / ROW) * SIDE, SIDE, SIDE, a, b, much, much);
+    pen.strokeStyle = ink("--ink", 0.85); pen.lineWidth = 1.6;
+    pen.beginPath(); for (const m of near) { pen.moveTo(x, y); pen.lineTo(...spots[m]); } pen.stroke();
+    for (const m of near) { const [a, b] = spots[m]; pen.beginPath(); pen.arc(a, b, size * 0.62, 0, 7); pen.stroke(); }
+    const row = near.length ? 30 : 0, left = Math.min(Math.max(x + (x > wide / 2 ? -side - size - 20 : size + 4), 8), wide - side - 24), above = Math.min(Math.max(y - side / 2, top + 8), high - side - row - 24);
+    pen.fillStyle = ink("--panel"); pen.fillRect(left, above, side + 16, side + 16 + row); pen.lineWidth = 1; pen.strokeStyle = ink("--ink", 0.5); pen.strokeRect(left, above, side + 16, side + 16 + row);
+    pen.imageSmoothingEnabled = false; draw(n, left + 8, above + 8, side); pen.imageSmoothingEnabled = true;
+    near.forEach((m, k) => draw(m, left + 8 + (k * side) / NEAR, above + side + 16, side / NEAR - 2));
+  };
   return {
     seconds: 9, choose(one) { method = one; }, look,
     at(part) {
@@ -48,6 +61,8 @@ export default async function digits({ frame, data, chosen, redraw, view }) {
       // What is nearer lies over the rest.
       if (!front) shown.sort((a, b) => a[3] - b[3]);
       for (const [n, x, y] of shown) pen.drawImage(sprites, (n % ROW) * SIDE, Math.floor(n / ROW) * SIDE, SIDE, SIDE, x - sharp / 2, y - sharp / 2, sharp, sharp);
+      spots = []; for (const [n, x, y] of shown) spots[n] = [x, y];
+      if (chosenOne !== null) enlarge(chosenOne, open < 0.5 ? [] : nearTo(Math.round(time), chosenOne), sharp);
       told = open < 0.5 ? `${count} digits, 64 pixels each` : moved ? `UMAP, step ${steps[Math.round(time)]}` : "PCA, the two main directions";
     },
     course: () => (method === "pca" ? {} : { what: "how often a near neighbour is another digit", rows: [(part) => kept.apart[Math.round(movedAt(part) * (steps.length - 1))]] }),

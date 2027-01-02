@@ -26,21 +26,35 @@ export class View {
   /**
    * up: "z" for a picture that lies on a table, "y" for one that stands, and null for one that can only be moved and brought nearer
    * height: says what the third axis stands for
+   * does, taps: what else can be done to it, with the mouse and with a finger
    */
-  constructor(host, { up = "z", height = "" }, onmove) {
+  constructor(host, { up = "z", height = "", does = "", taps = does }, onmove) {
     Object.assign(this, { host, up, onmove, height, now: { ...HOME }, goal: { ...HOME }, touched: false });
     this.ways = directions(up, this.now);
     this.back = element("button", { type: "button", class: "back", "aria-label": "Front view", hidden: true, onclick: () => this.home() }, "Front view");
     const fingers = matchMedia("(hover: none)").matches, turns = up ? "turn" : "move";
-    this.how = fingers ? `Two fingers ${turns} and zoom` : `Drag to ${turns}, scroll to zoom`;
+    this.does = fingers ? taps : does;
+    this.rest = fingers ? `Two fingers ${turns}${does ? "" : " and zoom"}` : `Drag ${/^Drag/.test(does) ? "elsewhere " : ""}to ${turns}, scroll to zoom`;
+    this.undo = element("button", { type: "button", class: "back", hidden: true }, "Reset");
     this.hint = element("span", {}, this.how);
     this.middle = null; // of the picture, if it is not that of its frame
     this.bar = element("div", { class: "hold", role: "group", "aria-label": "View of the picture" },
-      element("button", { type: "button", "aria-label": "Zoom out", onclick: () => this.closer(1 / 1.5) }, "−"), element("button", { type: "button", "aria-label": "Zoom in", onclick: () => this.closer(1.5) }, "+"), this.back, this.hint);
+      element("button", { type: "button", "aria-label": "Zoom out", onclick: () => this.closer(1 / 1.5) }, "−"), element("button", { type: "button", "aria-label": "Zoom in", onclick: () => this.closer(1.5) }, "+"), this.undo, this.back, this.hint);
     host.after(this.bar);
     host.dataset.live = "";
     this.#listen();
   }
+
+  get how() { return [this.does, this.rest].filter(Boolean).join(". "); }
+  /** Says what can be done now. */
+  offer(does, taps = does) {
+    const fingers = matchMedia("(hover: none)").matches;
+    this.does = fingers ? taps : does;
+    if (!fingers) this.rest = `Drag ${/^Drag/.test(does) ? "elsewhere " : ""}to ${this.up ? "turn" : "move"}, scroll to zoom`;
+    this.#say();
+  }
+  /** A key that takes back what somebody has changed. */
+  changed(takeBack) { this.undo.hidden = false; this.undo.onclick = () => { this.undo.hidden = true; takeBack(); }; }
 
   get flat() { return !this.now.turn && !this.now.tilt; }
   get lift() { return liftOf(this.ways); }
@@ -157,7 +171,6 @@ export class View {
       this.settle();
     });
     host.addEventListener("contextmenu", (event) => event.preventDefault());
-    host.addEventListener("dblclick", () => this.home());
 
     let pair = null;
     const read = ([a, b]) => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, wide: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), angle: Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) });

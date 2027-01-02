@@ -1,8 +1,12 @@
 // The error of every model on five folds, one fold after the other.
 import { drawAxes, withoutAxes } from "../../core/paper.js";
+import { element } from "../../core/format.js";
 import { flat, gentle, ink, inside, rgb } from "../picture.js";
 
 export default async function rivals({ frame, data, redraw }) {
+  const fingers = matchMedia("(hover: none)").matches;
+  // It stands there first, because the picture leaves room for it.
+  frame.after(element("div", { class: "hold" }, element("span", {}, `${fingers ? "Tap" : "Point at"} a dot to read its error`)));
   const { folds, known } = (await data("sine")).compared, sheet = flat(frame, redraw), count = folds[0].errors.length;
   const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
   const all = folds.map(({ name, label, errors }) => ({ own: name === "own", label: label || "a sin(b x)", errors })).sort((a, b) => mean(a.errors) - mean(b.errors));
@@ -12,6 +16,7 @@ export default async function rivals({ frame, data, redraw }) {
   const point = (to) => { if (to || pointer) { pointer = to; redraw(); } };
   frame.addEventListener("pointermove", ({ clientX, clientY }) => { const { left, top } = frame.getBoundingClientRect(); point([clientX - left, clientY - top]); });
   frame.addEventListener("pointerleave", () => point(null));
+  frame.addEventListener("click", ({ clientX, clientY }) => { const { left, top } = frame.getBoundingClientRect(); point([clientX - left, clientY - top]); });
   return {
     seconds: 6.5,
     at(part) {
@@ -25,7 +30,7 @@ export default async function rivals({ frame, data, redraw }) {
       withoutAxes(sheet.canvas);
       pen.save();
       pen.clearRect(0, 0, left, foot + 2);
-      let found = null, least = 14;
+      let found = null, least = fingers ? 26 : 14;
       pen.textBaseline = "middle";
       all.forEach(({ own, label, errors }, k) => {
         const y = begin + tall * (k + 0.5), tone = own ? "--way-2" : "--soft", shown = errors.slice(0, fold), size = Math.min(tall * 0.34, 14);
