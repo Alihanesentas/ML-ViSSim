@@ -279,11 +279,13 @@ function showResults() {
 function showCost(step) {
   const { panes: all } = state.shown, epochs = unit() === "epoch", at = (run, k) => (epochs ? run.epoch[k] : k);
   const log = all.every(({ run }) => run.cost.every((cost) => cost > 0));
+  // The chart leads only where a step has one place in it. In epochs, batches of another size lie elsewhere.
+  const longest = all.reduce((a, b) => (b.run.steps > a.run.steps ? b : a)).run, together = all.every(({ run }) => at(run, run.steps) === at(longest, run.steps));
   plot($("cost"), {
     x: { title: epochs ? "Epoch" : "Step", range: [0, Math.max(...all.map(({ run }) => at(run, run.steps)), 1e-9)] }, y: { title: "Cost", log },
     lines: all.map(({ run }, i) => ({ name: LETTERS[i], color: `var(${COLORS[i]})`, points: run.cost.map((cost, k) => [at(run, k), cost]) })),
     dots: all.map(({ run }, i) => { const k = Math.min(step, run.steps); return { points: [[at(run, k), run.cost[k]]], color: `var(${COLORS[i]})`, radius: 4.5 }; }),
-    cursor: epochs ? undefined : step, tooltip: true, time: epochs ? undefined : chartSteps(Array.from({ length: state.shown.last + 1 }, (_, k) => k)),
+    cursor: together ? at(longest, step) : undefined, tooltip: true, time: together ? chartSteps(Array.from({ length: state.shown.last + 1 }, (_, k) => at(longest, k))) : undefined,
   });
 }
 

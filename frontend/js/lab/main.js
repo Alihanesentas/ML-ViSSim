@@ -210,6 +210,7 @@ function control(one) {
     $("example-text").textContent = "";
     play(false);
     plan[one.name] = value;
+    sense.colour();
     run();
   };
   if (!one.options) return slider(one, plan[one.name], set);

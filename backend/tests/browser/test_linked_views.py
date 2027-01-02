@@ -19,7 +19,7 @@ CHARTS = {
     "borders": ("borders.html", None, "#progress"),
     "maze": ("maze.html", None, "#reward"),
     "gan": ("gan.html", None, "#loss"),
-    "diffusion": ("diffusion.html", None, "#distance"),
+    "diffusion": ("diffusion.html", "tab-distance", "#distance"),
     "attention": ("attention.html", None, "#right"),
     "physics": ("physics.html", "tab-curves", "#sizes"),
     "race": ("race.html", None, "#cost"),
@@ -66,14 +66,20 @@ def spot(page, chart, part):
     return box["x"] + part * box["width"], box["y"] + 0.6 * box["height"]
 
 
-@pytest.mark.parametrize("name", CHARTS)
-def test_a_chart_leads_the_page_to_a_step(page, address, name):  # noqa: F811
+def open_chart(page, address, name):  # noqa: F811
+    """Opens a page at the last step of its run, with the tab that holds its chart."""
     place, tab, chart = CHARTS[name]
     open_page(page, address, place)
     if tab:
         page.locator(f"#{tab}").click()
     expect(page.locator(f"{chart}.timed")).to_be_visible(timeout=20_000)
     still(page)
+    return chart
+
+
+@pytest.mark.parametrize("name", CHARTS)
+def test_a_chart_leads_the_page_to_a_step(page, address, name):  # noqa: F811
+    chart = open_chart(page, address, name)
     last, words = at(page), page.locator("#now").inner_text()
     page.mouse.move(*spot(page, chart, 0.3))
     page.wait_for_function("(last) => document.getElementById('time').value < last", arg=last)
@@ -85,7 +91,12 @@ def test_a_chart_leads_the_page_to_a_step(page, address, name):  # noqa: F811
         "() => [...document.querySelectorAll('svg.timed')].filter((one) => one.checkVisibility()"
         " && one.childElementCount).map((one) => one.getAttribute('aria-valuenow'))"
     )
-    assert cursors and len(set(cursors)) == 1
+    if name == "diffusion":
+        # One of its charts goes over the sampling steps, the other one over the noise that is left.
+        noise = re.match(r"t = (\d+)", page.locator("#now").inner_text())[1]
+        assert set(cursors) == {f"{shown:g}", noise}
+    else:
+        assert cursors and len(set(cursors)) == 1
     # Without the pointer everything is as before.
     page.mouse.move(2, 2)
     page.wait_for_function("(last) => document.getElementById('time').value == last", arg=last)
@@ -106,10 +117,7 @@ def test_a_chart_leads_the_page_to_a_step(page, address, name):  # noqa: F811
 
 @pytest.mark.parametrize("name", ["curves", "network", "diffusion", "maze"])
 def test_the_keys_move_along_a_chart(page, address, name):  # noqa: F811
-    place, _, chart = CHARTS[name]
-    open_page(page, address, place)
-    expect(page.locator(f"{chart}.timed")).to_be_visible(timeout=20_000)
-    still(page)
+    chart = open_chart(page, address, name)
     last, control = at(page), page.locator(chart)
     expect(control).to_have_attribute("role", "slider")
     control.focus()

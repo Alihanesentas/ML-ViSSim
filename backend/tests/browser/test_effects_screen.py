@@ -2,6 +2,7 @@
 
 import pytest
 from playwright.sync_api import expect
+from test_compare_surfaces import number
 from test_experiments import lab  # noqa: F401
 from test_page import address, browser  # noqa: F401
 
@@ -39,9 +40,7 @@ def test_the_list_is_sorted_and_a_weight_can_be_chosen(lab):  # noqa: F811
     page = lab
     open_screen(page)
     rows = page.evaluate(ROWS)
-    sizes = [
-        max(abs(float(v.replace("−", "-").replace("+", ""))) for v in row[-4:]) for row in rows
-    ]
+    sizes = [max(abs(number(v.removeprefix("+"))) for v in row[-4:]) for row in rows]
     assert sizes == sorted(sizes, reverse=True)
     expect(page.locator(".effects [aria-pressed=true]")).to_have_text(rows[0][0])
     name = rows[-1][0]
