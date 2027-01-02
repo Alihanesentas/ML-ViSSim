@@ -66,14 +66,16 @@ jobs:
         env:
           PART: ${{ matrix.part }}/5
 
-  # The version without a server, in the engines of Chrome and Safari. All pages take 15 to 25 minutes.
+  # The version without a server, in the engines of Chrome and Safari. All pages take up to 40 minutes in one
+  # of them, so three computers share them.
   site:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
+        part: [1, 2, 3]
     defaults:
       run:
         working-directory: backend
@@ -97,6 +99,7 @@ jobs:
       - run: pytest -q tests/browser/test_site.py
         env:
           SITE_BROWSER: ${{ matrix.engine }}
+          PART: ${{ matrix.part }}/3
 
   # Only what has passed every test goes online.
   publish:
