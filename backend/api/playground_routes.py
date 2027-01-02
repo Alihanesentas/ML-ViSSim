@@ -415,6 +415,12 @@ def create_playground_api() -> Blueprint:
         seen, _new, model, _start, at = _asked(body)
         return jsonify(checks.bend(model, seen, at, body.get("directions")))
 
+    @api.post("/weight_effects")
+    def weight_effects():
+        """What each weight does to the cost at one place, all others held."""
+        seen, _new, model, _start, at = _asked(read.json_body())
+        return jsonify(checks.effects(model, seen, at))
+
     @api.post("/begin_test")
     def begin_test():
         """What a test has to do: its rows, its splits, and the ready models that fit the data."""
