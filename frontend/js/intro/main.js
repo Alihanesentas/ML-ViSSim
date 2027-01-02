@@ -24,7 +24,7 @@ $("next").append(icon(RIGHT));
 const shows = slides.map(() => null), views = slides.map(() => null), asked = slides.map(() => null);
 const data = {};
 const host = (k) => ({
-  frame: slides[k].querySelector(".picture"), view: views[k], chosen: () => slides[k].querySelector(":checked")?.value,
+  frame: slides[k].querySelector(".picture"), view: views[k], chosen: (selector = ":checked") => slides[k].querySelector(selector)?.value,
   data: (name) => (data[name] ??= fetch(`assets/intro/${name}.json`).then((answer) => answer.json())),
   redraw: () => shows[k]?.at(parts[k]),
 });
@@ -131,7 +131,7 @@ bar.addEventListener("input", () => {
 });
 deck.addEventListener("change", async ({ target }) => {
   // After a finger or the mouse, the arrow keys go on turning the slides. Whoever came here with the Tab key goes on choosing with them.
-  if (pressed) target.blur();
+  if (pressed && !target.matches("select")) target.blur();
   await prepare(now);
   shows[now].choose?.(target.value);
   paint();
@@ -151,7 +151,7 @@ deck.addEventListener("scroll", () => {
 
 let pull = null;
 deck.addEventListener("pointerdown", (event) => {
-  if (event.pointerType !== "mouse" || event.button || event.target.closest("a, button, label, input, [data-live]")) return;
+  if (event.pointerType !== "mouse" || event.button || event.target.closest("a, button, label, select, input, [data-live]")) return;
   pull = { x: event.clientX, left: deck.scrollLeft, from: now, moved: 0 };
 });
 addEventListener("pointermove", (event) => {
@@ -192,7 +192,7 @@ $("next").onclick = () => { go(goal + 1); };
 const KEYS = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 };
 document.addEventListener("keydown", (event) => {
   const { key, target } = event;
-  if (event.altKey || event.ctrlKey || event.metaKey || target.matches?.("input")) return;
+  if (event.altKey || event.ctrlKey || event.metaKey || target.matches?.("input, select")) return;
   const view = views[now], turns = event.shiftKey && { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[key];
   if (view && (turns || "+=-0".includes(key))) {
     event.preventDefault();
