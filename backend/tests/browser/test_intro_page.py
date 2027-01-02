@@ -205,6 +205,12 @@ DRAWN = "(k) => document.querySelectorAll('.picture')[k].querySelector('canvas')
 LIVE = [0, 1, 2, 3, 4, 5, 7, 8]
 
 
+def drawn_anew(page, part, *before):
+    """The picture, as soon as it is none of those before. A slow machine draws it a little later."""
+    page.wait_for_function(f"([k, old]) => !old.includes(({DRAWN})(k))", arg=[part, before])
+    return page.evaluate(DRAWN, part)
+
+
 def held(page, part):
     """The middle of a picture, and its key that brings the front view back."""
     box = page.locator(".picture").nth(part).bounding_box()
@@ -224,19 +230,15 @@ def test_a_picture_is_turned_and_brought_nearer(open_at, part):
     page.mouse.move(x + 90, y + 20, steps=5)
     page.mouse.up()
     expect(back).to_be_visible()
-    page.wait_for_timeout(100)
-    turned = page.evaluate(DRAWN, part)
+    turned = drawn_anew(page, part, front)
     page.mouse.wheel(0, -200)
-    page.wait_for_timeout(100)
-    near = page.evaluate(DRAWN, part)
-    assert len({front, turned, near}) == 3
+    drawn_anew(page, part, front, turned)
     # The slide stays, and the front view is exactly the picture from before.
     rests(page, part)
     back.click()
     expect(back).to_be_hidden()
     page.mouse.move(5, 300)
-    page.wait_for_timeout(100)
-    assert page.evaluate(DRAWN, part) == front
+    page.wait_for_function(f"([k, front]) => ({DRAWN})(k) === front", arg=[part, front])
 
 
 def test_the_surface_is_held_with_the_mouse_and_the_keys(open_at):

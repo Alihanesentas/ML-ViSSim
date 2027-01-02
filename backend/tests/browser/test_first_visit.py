@@ -71,7 +71,8 @@ def test_the_way_leads_from_one_page_to_the_next(visitor, address):  # noqa: F81
     # Every example is opened once by somebody with a large window, the first three also on a phone.
     last = 10 if wide > 640 else 3
     for step in range(1, last + 1):
-        expect(way).to_contain_text(f"Step {step} of 10")
+        # It stands there as soon as the scripts of the next page have come, on a busy machine later.
+        expect(way).to_contain_text(f"Step {step} of 10", timeout=20_000)
         idle = (
             "!document.body.hasAttribute('aria-busy') && document.querySelector('#example option')"
         )
