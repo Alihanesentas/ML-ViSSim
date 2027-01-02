@@ -14,7 +14,11 @@ This version also brings everything listed under 0.4.0, which had no release of 
 - **The pictures of the introduction can be held:** dragging turns them, the wheel brings them nearer to the pointer, and with the right button or
   Shift they move. On a phone two fingers do it, and one goes on turning the slides. From the front they look as before. Turned, a third calculated number
   stands up: the probability of a class, the distance to a centre or the density that a clustering method goes by, the pheromone on a way, the steps of a fit
-  or of a diffusion behind each other. **Front view**, a double click or the key 0 brings the first view back.
+  or of a diffusion behind each other. **Front view** or the key 0 brings the first view back.
+- **The pictures of the introduction calculate again:** a click on the cost surface starts Adam and the swarm there. The points of the formula, the measurements
+  of the spring, the centres of k-means and of the mixture and the cities of the ants can be dragged, and a click gives the network, the clusters or the diffusion
+  model more points. The same methods as in the lab then run in the page, and **Reset** brings the recorded run back. Pointing at a handwritten digit shows its
+  nearest ones. With a finger a thing is held for a moment or moved up or down, and a sideways stroke goes on turning the slides.
 - **Comparison of models in the introduction:** pointing at a dot tells its model, its fold and its error.
 - **Every screen can be dragged in:** a screen that the data do not fit opens all the same, says what is missing and offers an example that
   has it. The data change only when that button is pressed, and **Undo** brings them back.

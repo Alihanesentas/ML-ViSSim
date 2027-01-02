@@ -32,7 +32,7 @@ export default async function digits({ frame, data, chosen, redraw, view }) {
   look();
   /** One digit as large as its pixels can be seen, with lines to those that are nearest to it. */
   const enlarge = (n, near, size) => {
-    const { pen, wide, high, top } = sheet, [x, y] = spots[n], side = 88, draw = (m, a, b, much) => pen.drawImage(sprites, (m % ROW) * SIDE, Math.floor(m / ROW) * SIDE, SIDE, SIDE, a, b, much, much);
+    const { pen, wide, high, top } = sheet, [x, y] = spots[n], side = wide > 620 ? 88 : 64, draw = (m, a, b, much) => pen.drawImage(sprites, (m % ROW) * SIDE, Math.floor(m / ROW) * SIDE, SIDE, SIDE, a, b, much, much);
     pen.strokeStyle = ink("--ink", 0.85); pen.lineWidth = 1.6;
     pen.beginPath(); for (const m of near) { pen.moveTo(x, y); pen.lineTo(...spots[m]); } pen.stroke();
     for (const m of near) { const [a, b] = spots[m]; pen.beginPath(); pen.arc(a, b, size * 0.62, 0, 7); pen.stroke(); }

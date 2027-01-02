@@ -1,5 +1,7 @@
 """The pictures of the introduction that somebody changes: what is new is calculated in the page."""
 
+import json
+
 import pytest
 from playwright.sync_api import expect
 from test_intro_page import DRAWN, go, open_at, rests  # noqa: F401
@@ -81,7 +83,7 @@ def test_the_page_goes_the_same_steps_as_the_lab(open_at):  # noqa: F811
                 const thetas = live.lbfgs(loss, start, steps);
                 const at = (k) => off(t.map((x) => live.springAt(thetas[k], loss, x)),
                     guesses.subarray(k * long, (k + 1) * long));
-                far[name + " early"] = Math.max(...[0, 4, 8, 12].map(at));
+                far[name + " early"] = Math.max(...[0, 3, 6, 9].map(at));
                 if (name === "physics") far[name] = at(steps.length - 1);
             }}
 
@@ -103,7 +105,7 @@ def test_the_page_goes_the_same_steps_as_the_lab(open_at):  # noqa: F811
         "physics": 0.02,
         "walk": 0.05,
     }
-    assert all(far[name] <= most for name, most in near.items()), far
+    assert all(far[name] <= most for name, most in near.items()), json.dumps(far)
 
 
 def test_a_network_and_a_colony_get_as_far_as_those_of_the_lab(open_at):  # noqa: F811
@@ -156,7 +158,7 @@ def test_both_methods_start_where_the_surface_is_pressed(open_at, size):  # noqa
     page = open_at(size)
     told = page.locator("#told")
     before = told.inner_text()
-    place = middle(page, SURFACE, -0.15, 0.15)
+    place = middle(page, SURFACE, 0.03, 0.02)
     page.mouse.click(*place) if size == "desk" else page.touchscreen.tap(*place)
     expect(reset_of(page, SURFACE)).to_be_visible()
     expect(told).not_to_have_text(before)
@@ -278,8 +280,9 @@ def test_a_turned_picture_takes_points_too(open_at):  # noqa: F811
 
 
 def test_every_picture_says_what_can_be_done(open_at):  # noqa: F811
-    words = ["Click a place", "Drag the points", "Click to add", "Click to add points", "Point at a digit"]
-    words += ["Drag a measurement", "Point at a dot", "Click to drop", "Drag a city"]
+    words = ["Click a place", "Drag the points", "Click to add a point", "Click to add points"]
+    words += ["Point at a digit", "Drag a measurement", "Point at a dot"]
+    words += ["Click to drop more points", "Drag a city"]
     page = open_at("desk")
     for part, said in enumerate(words):
         go(page, part)

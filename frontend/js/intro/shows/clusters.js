@@ -19,7 +19,7 @@ function likely({ centres, spreads, shares }) {
 
 const FAR = 2.4; // the squared distance that is as high as the picture goes
 const HEIGHTS = { means: "Height: squared distance to the nearest centre", mixture: "Height: density of the mixture", density: "Height: points within the radius" };
-const ADDS = ["Click to add points", "Tap to add points"], MOVES = ["Drag a centre or click to add points", "Hold a centre and move it, or tap to add points"];
+const ADDS = ["Click to add points", "Tap to add points"], MOVES = ["Drag a centre or click to add points", "Hold a centre to move it, tap to add points"];
 export const hold = { up: "z", height: HEIGHTS.density, does: ADDS[0], taps: ADDS[1] };
 
 export default async function clusters({ frame, data, chosen, redraw, replay, view }) {

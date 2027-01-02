@@ -26,14 +26,13 @@ export class View {
   /**
    * up: "z" for a picture that lies on a table, "y" for one that stands, and null for one that can only be moved and brought nearer
    * height: says what the third axis stands for
-   * does, taps: what else can be done to it, with the mouse and with a finger. Then two clicks are two, and no way back
+   * does, taps: what else can be done to it, with the mouse and with a finger
    */
   constructor(host, { up = "z", height = "", does = "", taps = does }, onmove) {
     Object.assign(this, { host, up, onmove, height, now: { ...HOME }, goal: { ...HOME }, touched: false });
     this.ways = directions(up, this.now);
     this.back = element("button", { type: "button", class: "back", "aria-label": "Front view", hidden: true, onclick: () => this.home() }, "Front view");
     const fingers = matchMedia("(hover: none)").matches, turns = up ? "turn" : "move";
-    this.busy = !!does;
     this.does = fingers ? taps : does;
     this.rest = fingers ? `Two fingers ${turns}${does ? "" : " and zoom"}` : `Drag ${/^Drag/.test(does) ? "elsewhere " : ""}to ${turns}, scroll to zoom`;
     this.undo = element("button", { type: "button", class: "back", hidden: true }, "Reset");
@@ -172,7 +171,6 @@ export class View {
       this.settle();
     });
     host.addEventListener("contextmenu", (event) => event.preventDefault());
-    host.addEventListener("dblclick", () => { if (!this.busy) this.home(); });
 
     let pair = null;
     const read = ([a, b]) => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, wide: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), angle: Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) });

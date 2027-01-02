@@ -82,7 +82,7 @@ with sync_playwright() as p:
             if k: g.evaluate("(k) => document.querySelectorAll('#marks button')[k].click()", k); g.wait_for_timeout(1500)
             n = f"{what}-{k}"
             if k in (0, 2, 3, 7):
-                g.wait_for_timeout(1000 if k != 2 else 7500); press(*spot(k, -.12, .1))
+                g.wait_for_timeout(1000 if k != 2 else 7500); press(*spot(k, .02 if k == 0 else -.12, .02 if k == 0 else .1))
                 if k == 2: g.wait_for_timeout(400); keep(n + "-a", g); press(*spot(k, .2, -.1))
                 g.wait_for_timeout(2600); keep(n + "-b", g); tell(k); g.wait_for_timeout(6500); keep(n + "-c", g); tell(k)
             if k == 1: drag(k, 20, -120 if small else -190, n)

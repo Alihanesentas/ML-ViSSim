@@ -106,7 +106,7 @@ body > .top:not(#none) { pointer-events: none; position: absolute; z-index: 2; i
   /* Two fingers zoom here, so the two keys for it can go. */
   .hold { grid-area: 1 / 1; margin: var(--over) 0 0; padding: 0 12px 0 20px; flex-direction: row-reverse; justify-content: space-between; height: 34px; }
   .hold button:not(.back) { display: none; }
-  .hold span { margin: 0 0 0 -8px; font-size: 13px; }
+  .hold span { margin: 0 auto 0 -8px; font-size: 13px; }
   /* The axes begin below the line that says how to hold the picture. */
   .picture:has(+ .hold) { --over: 78px; }
   .words { grid-area: 2 / 1; justify-content: flex-start; min-height: 244px; padding: 16px 20px 18px; border: 0; border-top: 2px solid var(--seam); }

@@ -74,7 +74,11 @@ function solid(frame, sine, rows, view) {
     const { left, top } = frame.getBoundingClientRect();
     pointed = null;
     canvas.dispatchEvent(new MouseEvent("dblclick", { clientX: left + x, clientY: top + y }));
-    return pointed;
+    if (pointed) return pointed;
+    // Beside the surface it is the place of the map below it.
+    const { space } = scene.cameras, eye = space.position, seen = eye.clone().set((2 * x) / canvas.clientWidth - 1, 1 - (2 * y) / canvas.clientHeight, 0.5).unproject(space).sub(eye), far = -eye.y / seen.y;
+    const place = [eye.x + far * seen.x, -eye.z - far * seen.z];
+    return far > 0 && place.every((v) => Math.abs(v) <= 1) ? place.map((v, axis) => v * REACH[axis]) : null;
   };
   return draw;
 }

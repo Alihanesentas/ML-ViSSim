@@ -5,10 +5,10 @@ permissions: {contents: read}
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 14
     strategy:
       fail-fast: false
-      matrix: {part: [hit, hands, hands-phone]}
+      matrix: {part: [hands, hands-light, pace]}
     env: {PART: "${{ matrix.part }}"}
     steps:
       - uses: actions/checkout@v4
