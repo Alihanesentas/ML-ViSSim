@@ -7,7 +7,7 @@ import re
 import numpy as np
 import pytest
 from playwright.sync_api import expect
-from test_intro_page import DRAWN, go, open_at  # noqa: F401
+from test_intro_page import DRAWN, go, looks_like, open_at  # noqa: F401
 from test_page import address, browser  # noqa: F401
 
 from models.own_activation import activation_of
@@ -130,9 +130,9 @@ def test_a_new_point_lets_the_training_go_on(open_at, size):  # noqa: F811
     (page.touchscreen.tap if size == "phone" else page.mouse.click)(*spot)
     expect(page.locator("#told")).to_contain_text("Epoch 420", timeout=10_000)
     expect(page.locator(f"{SLIDE} [data-key=L] small")).to_contain_text("301 points")
-    # The training loss, that of new points, and the run before the change
-    expect(page.locator(f"{SLIDE} .trace svg path[stroke-dasharray]")).not_to_have_count(0)
-    page.get_by_role("button", name="Undo").click()
+    # The training loss, that of new points, and the run before the change in a pale line
+    expect(page.locator(f"{SLIDE} .trace path[opacity]")).not_to_have_count(0)
+    page.locator(f"{SLIDE} .past button", has_text="Undo").click()
     expect(page.locator("#told")).to_have_text("Epoch 300, 98.6 % right")
     expect(page.locator(f"{SLIDE} [data-key=L] small")).to_contain_text("300 points")
 
@@ -158,7 +158,7 @@ def test_the_network_follows_a_point_that_is_dragged(open_at):  # noqa: F811
     page.mouse.move(*place(page, 0.2, 2.1), steps=8)
     page.mouse.up()
     expect(page.locator(f"{SLIDE} [data-key=L] small")).to_contain_text("299 points")
-    page.get_by_role("button", name="Start over").click()
+    page.locator(f"{SLIDE} .past button", has_text="Start over").click()
     expect(page.locator("#told")).to_have_text("Epoch 300, 98.6 % right")
 
 
@@ -219,5 +219,4 @@ def test_a_line_of_a_neuron_shows_its_own_answer(open_at):  # noqa: F811
     page.wait_for_timeout(100)
     assert len({whole, alone, page.evaluate(DRAWN, PART)}) == 3
     page.mouse.move(5, 300)
-    page.wait_for_timeout(100)
-    assert page.evaluate(DRAWN, PART) == whole
+    looks_like(page, PART, whole)

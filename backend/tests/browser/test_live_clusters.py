@@ -8,7 +8,7 @@ from math import exp, pi, sqrt
 import numpy as np
 import pytest
 from playwright.sync_api import expect
-from test_intro_page import DRAWN, PHONES, SIZES, go, rests
+from test_intro_page import DRAWN, PHONES, SIZES, go, looks_like, rests
 from test_page import address, browser  # noqa: F401
 
 from services.clusters.cluster_service import ClusterService, Search
@@ -256,6 +256,7 @@ def test_a_dragged_centre_begins_there_as_in_the_backend(slide, method):
     # The step before the last one, and the first one
     page.locator("#less").click()
     told(page, f"^Step {len(frames) - 2}")
+    page.locator("#more").click()
     page.keyboard.press("Control+z")
     told(page, f"^Settled after {len(KEPT[method]) - 1} steps")
 
@@ -293,12 +294,13 @@ def test_a_line_of_the_calculation_lights_up_what_it_is_about(slide):
             seen.add(page.evaluate(DRAWN, PART))
         assert before not in seen and len(seen) >= 4
         page.mouse.move(5, 300)
-        assert page.evaluate(DRAWN, PART) == before
+        looks_like(page, PART, before)
 
 
 def test_a_finger_adds_a_point_and_the_slide_stays(slide):
     page = slide("phone")
     box = page.locator(".picture").nth(PART).bounding_box()
-    page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] * 0.75)
+    # Left of the arcs there is room.
+    page.touchscreen.tap(box["x"] + box["width"] * 0.2, box["y"] + box["height"] * 0.35)
     told(page, "3 points left out")
     rests(page, PART)

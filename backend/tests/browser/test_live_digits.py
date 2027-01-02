@@ -216,7 +216,7 @@ def test_a_written_digit_lands_among_the_others(slide):
     near.press("Enter")
     expect(page.locator("#told")).to_have_text("The nearest is a 3")
     page.keyboard.press("Escape")
-    page.get_by_role("button", name="Undo").click()
+    page.locator(".slide:not([inert]) .past button", has_text="Undo").click()
     expect(page.locator("#told")).to_have_text("5 of 5 nearest are a 3")
     page.locator(".pad").get_by_role("button", name="Clear").click()
     expect(page.locator("#told")).to_have_text("PCA, the two main directions")

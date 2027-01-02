@@ -1,6 +1,7 @@
 """The comparison of the introduction is calculated in the page. Here the backend does the same."""
 
 import json
+import re
 
 import numpy as np
 import pytest
@@ -212,6 +213,45 @@ def choose(page, name: str, number):
     field.press("Enter")
 
 
+def test_a_dot_tells_its_error(slide):
+    picture = slide.locator("[data-show=rivals] .picture")
+    # Every dot is drawn again when the pointer comes to one of them.
+    dots = picture.evaluate(
+        """async (frame) => {
+            const pen = CanvasRenderingContext2D.prototype, before = pen.arc, seen = new Map();
+            pen.arc = function (x, y, ...rest) {
+                if (this.canvas.parentElement === frame) seen.set(`${x} ${y}`, [x, y]);
+                return before.call(this, x, y, ...rest);
+            };
+            const bar = document.getElementById("time");
+            bar.dispatchEvent(new Event("input"));
+            await new Promise((go) => setTimeout(go, 200));
+            pen.arc = before;
+            return [...seen.values()];
+        }"""
+    )
+    box, lines = picture.bounding_box(), slide.locator("[data-show=rivals] .sum .line")
+    below = [(x, y) for x, y in dots if y > 0.6 * box["height"]]
+    compared = json.loads(record_intro.FILE.read_text("utf-8"))["compared"]["folds"]
+    recorded = {one["name"]: one["errors"] for one in compared}
+    names = {"a sin(b x)": "own", "Polynomial": "polynomial", "Linear": "linear", "Mean": "guess"}
+    told = {}
+    for x, y in below:
+        slide.mouse.move(box["x"] + x, box["y"] + y)
+        error = value(slide, 1)
+        model = lines.nth(0).locator("small").inner_text().split(", ")[1].split(" at x")[0]
+        fold = int(re.search(r"fold (\d)", lines.nth(1).locator("small").inner_text())[1])
+        told[model, fold] = error
+    slide.mouse.move(5, 300)
+    assert len(told) >= 27
+    known = [
+        (one, name) for one in told for start, name in names.items() if one[0].startswith(start)
+    ]
+    assert len({name for _, name in known}) == 4
+    for (model, fold), name in known:
+        assert told[model, fold] == pytest.approx(recorded[name][fold - 1], rel=5e-4), (model, fold)
+
+
 def test_a_dragged_row_changes_the_errors_and_undo_brings_them_back(slide):
     before = [value(slide, line) for line in range(4)]
     compared = json.loads(record_intro.FILE.read_text("utf-8"))["compared"]["folds"]
@@ -239,7 +279,7 @@ def test_a_dragged_row_changes_the_errors_and_undo_brings_them_back(slide):
     expect(slide.locator("[data-show=rivals] .sum small").first).to_contain_text("at x = 2.18")
     assert value(slide, 0) < before[0] - 2
     assert value(slide, 1) > before[1] + 0.3
-    slide.get_by_role("button", name="Undo").click()
+    slide.locator("[data-show=rivals] .past button", has_text="Undo").click()
     expect(slide.locator("[data-show=rivals] .sum b").nth(1)).to_have_text(f"{before[1]}")
     assert [value(slide, line) for line in range(4)] == before
 
@@ -264,5 +304,5 @@ def test_the_sliders_and_the_rows_give_the_errors_of_the_backend(slide):
     expect(slide.locator("#told")).to_have_text("Fold 5 of 5, 4 of 24 rows held back")
     slide.get_by_role("button", name="One step back").click()
     expect(slide.locator("#told")).to_have_text("Fold 4 of 5, 5 of 24 rows held back")
-    slide.get_by_role("button", name="Start over").click()
+    slide.locator("[data-show=rivals] .past button", has_text="Start over").click()
     expect(slide.locator("#told")).to_contain_text("of 96 rows")

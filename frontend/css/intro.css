@@ -51,6 +51,12 @@ main#deck:not(#none) { position: absolute; inset: 0 0 var(--foot); display: flex
 .chips label:hover span, .chips :checked + span { background: var(--part-of); color: var(--ink); }
 .chips :focus-visible + span, a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
+/* Menus beside the chips */
+.words > .fit-options { gap: 2px 28px; margin-top: 2px; }
+.fit-options label, .spring-option { display: inline-flex; align-items: center; gap: 8px; color: var(--soft); font-size: 14px; }
+.spring-option { margin-top: 10px; }
+.fit-options select, .spring-option select { min-height: 30px; width: auto; }
+
 /* ---- The bench of a slide that calculates: sliders, the way back, the calculation of this moment, and a small chart */
 .words:has(.bench) :is(h1, h2) { margin-bottom: 12px; font-size: clamp(26px, min(3vw, 5vh), 52px); }
 .words:has(.bench) p { font-size: 17px; line-height: 1.38; }
@@ -152,11 +158,12 @@ body > .top:not(#none) { pointer-events: none; position: absolute; z-index: 2; i
   .hold span { margin: 0 0 0 -8px; font-size: 13px; }
   /* The axes begin below the line that says how to hold the picture. */
   .picture[data-live] { --over: 78px; }
-  .words { grid-area: 2 / 1; min-height: 244px; max-height: calc((100dvh - var(--foot)) * .5); padding: 16px 20px 18px; border: 0; border-top: 2px solid var(--seam); overscroll-behavior: contain; touch-action: pan-x pan-y; }
+  .words { grid-area: 2 / 1; min-height: 244px; max-height: calc((100dvh - var(--foot)) * .5); padding: 16px 20px 18px; border: 0; border-top: 2px solid var(--seam); overscroll-behavior: auto contain; touch-action: pan-x pan-y; }
   .words > :first-child { margin-top: 0; }
   /* The sliders come right below the title, and who wants to read more moves the panel up. */
   .words:has(.bench) { padding-top: 12px; }
   .words:has(.bench) :is(h1, h2) { margin-bottom: 4px; font-size: clamp(24px, 6.6vw, 40px); }
+  /* "Open the lab" stands above the picture all the time. */
   .words:has(.bench) > p { order: 1; margin-top: 12px; font-size: 16px; }
   .words:has(.bench) :is(h1, h2) { order: -2; }
   .words:has(.bench) .chips:not(#none) { order: -1; margin-top: 8px; }
@@ -198,6 +205,10 @@ body > .top:not(#none) { pointer-events: none; position: absolute; z-index: 2; i
   .words .actions { margin-top: 12px; }
   .words .maker { margin-top: 10px; }
   .actions a:not(#none) { padding: 9px 14px; }
+  .words:has(.bench) { max-height: calc((100dvh - var(--foot)) * .54); padding-top: 8px; }
+  .words:has(.bench) .chips span { min-height: 36px; }
+  .bench .setting { min-height: 36px; }
+  .fit-options select, .spring-option select { height: 36px; }
   body { --foot: 76px; }
 }
 /* A phone on its side */
@@ -209,7 +220,11 @@ body > .top:not(#none) { pointer-events: none; position: absolute; z-index: 2; i
   .hold { margin: 0 160px 0 0; padding-left: 8px; flex-direction: row; justify-content: flex-start; height: var(--over); }
   .words { grid-area: 1 / 1; min-height: 0; max-height: none; padding: var(--over) 16px 14px 24px; border: 0; border-right: 2px solid var(--seam); }
   .words:has(.bench) > p { font-size: 15px; }
-  .words:has(.bench) :is(h1, h2) { font-size: 24px; }
+  .words:has(.bench) :is(h1, h2) { margin-bottom: 4px; font-size: 24px; }
+  .words:has(.bench) .chips span { min-height: 34px; }
+  .bench { margin-top: 2px; }
+  .bench .setting { min-height: 34px; }
+  .fit-options select, .spring-option select { height: 32px; }
   #turn > :is(#less, #more) { display: none; }
   .words h1, .words h2 { margin-bottom: 7px; font-size: 28px; }
   .words .actions { margin-top: 9px; gap: 8px 16px; } .words .maker { margin-top: 6px; }
@@ -230,7 +245,3 @@ body > .top:not(#none) { pointer-events: none; position: absolute; z-index: 2; i
 }
 @media (prefers-reduced-motion: reduce) { .wall div { animation: none; } }
 
-.fit-options { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }
-.fit-options label, .spring-option { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
-.spring-option { margin-top: 10px; }
-.fit-options select, .spring-option select { min-height: 36px; width: auto; }

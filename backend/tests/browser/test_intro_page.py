@@ -1,6 +1,7 @@
 """The introduction: slides that a finger, a wheel or a key moves, each with a live picture."""
 
 import re
+from math import cos, sin
 
 import pytest
 from playwright.sync_api import expect
@@ -51,7 +52,8 @@ def rests(page, part):
     page.wait_for_function(
         """(k) => {
             const slide = document.getElementById("deck").children[k];
-            const { left, width } = slide.getBoundingClientRect(), drawn = "drawn" in slide.dataset;
+            const { left, width } = slide.getBoundingClientRect();
+            const drawn = "drawn" in slide.dataset && "rests" in document.body.dataset;
             return Math.abs(left) < 1 && Math.abs(width - innerWidth) < 1 && drawn;
         }""",
         arg=part,
@@ -66,7 +68,9 @@ def go(page, part):
 def swipe(page, far):
     """A finger that moves to the left by so many pixels, or to the right if they are negative."""
     size, session = page.viewport_size, page.context.new_cdp_session(page)
-    x, y = size["width"] * (0.85 if far > 0 else 0.15), size["height"] * 0.45
+    # On a phone on its side this is the picture. Below its axes there is nothing to take hold of.
+    down = 0.82 if size["width"] > size["height"] else 0.45
+    x, y = size["width"] * (0.85 if far > 0 else 0.15), size["height"] * down
 
     def finger(kind, *points):
         places = [{"x": at, "y": y} for at in points]
@@ -94,9 +98,10 @@ def test_every_slide_fits_the_window(open_at, size):
                 """(one) => {
                 const box = (e) => e.getBoundingClientRect().toJSON();
                 const words = one.querySelector(".words");
-                // Below the sliders of a slide that calculates, the panel can be moved.
+                // Below the sliders of a slide that calculates, the panel can be moved. "Open the
+                // lab" stands at the top of every slide as well.
                 const bench = words.querySelector(".bench");
-                const seen = bench ? "h1, h2, .chips, .actions, .knobs" : ".words > *";
+                const seen = bench ? "h1, h2, .chips, .fit-options, .knobs" : ".words > *";
                 return {
                     picture: box(one.querySelector(".picture")),
                     words: [...words.querySelectorAll(seen)].map(box),
@@ -253,10 +258,21 @@ def drawn_anew(page, part, *before):
 
 
 def held(page, part):
-    """The middle of a picture, and its key that brings the front view back."""
-    box = page.locator(".picture").nth(part).bounding_box()
+    """A place near the middle of a picture where nothing else can be taken hold of, and the key
+    that brings the front view back."""
+    picture = page.locator(".picture").nth(part)
+    box, k = picture.bounding_box(), 0
+    while True:
+        x = box["x"] + box["width"] / 2 + 9 * k**0.5 * cos(2.4 * k)
+        y = box["y"] + box["height"] / 2 + 9 * k**0.5 * sin(2.4 * k)
+        page.mouse.move(x, y)
+        page.wait_for_timeout(50)
+        if picture.evaluate("(one) => one.style.cursor") != "move":
+            break
+        k += 1
+        assert k < 150
     back = page.locator("#deck > section").nth(part).get_by_role("button", name="Front view")
-    return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, back
+    return x, y, back
 
 
 @pytest.mark.parametrize("part", LIVE[1:])
@@ -340,31 +356,6 @@ def test_two_fingers_turn_and_zoom_a_picture(open_at, part):
     back.tap()
     expect(back).to_be_hidden()
     assert page.evaluate("visualViewport.scale") == 1
-
-
-def test_a_dot_of_the_comparison_tells_its_error(open_at):
-    page = open_at("desk")
-    go(page, 6)
-    found = page.evaluate(
-        """async () => {
-            const { compared } = await (await fetch("/assets/intro/sine.json")).json();
-            const frame = document.querySelectorAll(".picture")[6], said = new Set();
-            const pen = CanvasRenderingContext2D.prototype, before = pen.fillText;
-            pen.fillText = function (text, ...rest) {
-                if (/, fold \\d: /.test(text)) said.add(text);
-                return before.call(this, text, ...rest);
-            };
-            const { left, top, width, height } = frame.getBoundingClientRect();
-            for (let y = 60; y < height; y += 12) for (let x = 250; x < width; x += 12)
-                frame.dispatchEvent(new PointerEvent("pointermove",
-                    { clientX: left + x, clientY: top + y }));
-            pen.fillText = before;
-            const all = compared.folds.flatMap(({ label, errors }) =>
-                errors.map((v, n) => `${label || "a sin(b x)"}, fold ${n + 1}: ${v.toFixed(3)}`));
-            return [[...said].filter((one) => !all.includes(one)), said.size, all.length];
-        }"""
-    )
-    assert not found[0] and found[1] > 0.6 * found[2]
 
 
 def test_the_page_calculates_as_the_lab_does(open_at):

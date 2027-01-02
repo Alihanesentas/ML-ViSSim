@@ -108,6 +108,7 @@ function look() {
   if (k === now) return;
   now = goal = k;
   document.body.dataset.part = k + 1;
+  delete document.body.dataset.rests;
   marks.forEach((one, n) => {
     one.classList.toggle("seen", n <= k);
     if (n === k) one.setAttribute("aria-current", "true"); else one.removeAttribute("aria-current");
@@ -155,6 +156,7 @@ async function arrive() {
   for (const id of ["less", "more"]) $(id).disabled = !shows[k].steps;
   put(k, calm() ? 1 : 0);
   if (!calm() && paused !== k) run(true);
+  document.body.dataset.rests = "";
   setTimeout(() => { if (k === now) prepare(k + 1)?.then(() => k === now && prepare(k - 1)); }, 250);
 }
 $("play").addEventListener("click", () => {

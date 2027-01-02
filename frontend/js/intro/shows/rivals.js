@@ -111,6 +111,13 @@ export default async function rivals({ frame, data, chosen, redraw, renew, view 
         for (const [v, x] of [[base + low, a], [base + high, b]]) if (v >= LEAST && v <= MOST) { pen.moveTo(x, y - size * 0.6); pen.lineTo(x, y + size * 0.6); }
         pen.stroke();
       }
+      if (k && narrow && time >= folds - 1e-6) {
+        // Here the names have no second line, so a short word stands beside the interval.
+        const { low, high } = against[k], word = low > 0 ? "higher" : high < 0 ? "lower" : "unclear", end = across(found[0].mean + high) + 7;
+        pen.font = "400 12px Barlow, sans-serif"; pen.fillStyle = ink("--soft");
+        const aside = end + pen.measureText(word).width > right - 4;
+        pen.textAlign = aside ? "right" : "left"; pen.fillText(word, aside ? across(Math.max(found[0].mean + low, LEAST)) - 7 : end, y);
+      }
       shown.forEach((v, n) => {
         const come = n < shown.length - 1 || time >= folds ? 1 : gentle((time - n) * 2), x = left + (right - left) * level(v) * come, mine = chosenOne && n === at.fold;
         pen.fillStyle = ink(tone, (n === at.fold ? 1 : 0.62) * come); sheet.dot(x, y, radius + (n === at.fold ? 1 : 0));
